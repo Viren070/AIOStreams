@@ -274,6 +274,10 @@ export interface FormatterContext {
   episodeRuntime?: number;
   absoluteEpisode?: number;
   relativeAbsoluteEpisode?: number;
+  logicalSeason?: number;
+  externalSeason?: number;
+  logicalEpisode?: number;
+  externalEpisode?: number;
   originalLanguage?: string;
   country?: string;
   episodeTitles?: string[];
