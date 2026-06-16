@@ -1228,14 +1228,22 @@ class StreamFilterer {
         }
       }
 
+      if (
+        requestedSeason === 0 &&
+        stream.parsedFile?.episodes?.length &&
+        !seasons?.includes(0)
+      ) {
+        return false;
+      }
+
       const matchesLogicalSeason = !!(
-        requestedSeason &&
+        requestedSeason !== undefined &&
         seasons &&
         seasons.length > 0 &&
         seasons.includes(requestedSeason)
       );
       const matchesExternalSeason = !!(
-        externalSeason &&
+        externalSeason !== undefined &&
         seasons &&
         seasons.length > 0 &&
         seasons.includes(externalSeason)
@@ -1258,7 +1266,7 @@ class StreamFilterer {
       ) {
         if (
           matchesExternalSeason &&
-          externalEpisode &&
+          externalEpisode !== undefined &&
           stream.parsedFile?.episodes?.length &&
           stream.parsedFile.episodes.includes(externalEpisode)
         ) {
@@ -1293,7 +1301,7 @@ class StreamFilterer {
       ) {
         if (
           matchesExternalSeason &&
-          externalEpisode &&
+          externalEpisode !== undefined &&
           stream.parsedFile.episodes.includes(externalEpisode)
         ) {
           // allow if explicit external season/episode tuple matches
