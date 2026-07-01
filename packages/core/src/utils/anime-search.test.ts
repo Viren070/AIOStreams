@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
 import type { AnimeEntry } from '../anime-database/index.js';
 import {
   buildAmbiguousAnimeQueryWaves,
@@ -11,16 +12,26 @@ import {
 
 describe('anime search metadata helpers', () => {
   it('extracts logical season numbers from common anime sequel titles', () => {
-    expect(
-      extractLogicalSeasonFromTitles(['Bungo Stray Dogs 4th Season'])
-    ).toBe(4);
-    expect(extractLogicalSeasonFromTitles(['Frieren Season 2'])).toBe(2);
-    expect(extractLogicalSeasonFromTitles(['Example Anime III Season'])).toBe(
+    assert.equal(
+      extractLogicalSeasonFromTitles(['Bungo Stray Dogs 4th Season']),
+      4
+    );
+    assert.equal(extractLogicalSeasonFromTitles(['Frieren Season 2']), 2);
+    assert.equal(
+      extractLogicalSeasonFromTitles(['Example Anime III Season']),
       3
     );
-    expect(
-      extractLogicalSeasonFromTitles(['Example Anime Final Season Part 2'])
-    ).toBeUndefined();
+    assert.equal(
+      extractLogicalSeasonFromTitles([
+        'Example Anime XI Season',
+        'Example Anime 4th Season',
+      ]),
+      4
+    );
+    assert.equal(
+      extractLogicalSeasonFromTitles(['Example Anime Final Season Part 2']),
+      undefined
+    );
   });
 
   it('converts external episode numbers to entry-relative logical episodes', () => {
@@ -30,8 +41,8 @@ describe('anime search metadata helpers', () => {
       tvdb: { seasonNumber: 3, seasonId: 1 },
     } as unknown as AnimeEntry;
 
-    expect(calculateLogicalEpisode(14, animeEntry)).toBe(1);
-    expect(calculateLogicalEpisode(25, animeEntry)).toBe(12);
+    assert.equal(calculateLogicalEpisode(14, animeEntry), 1);
+    assert.equal(calculateLogicalEpisode(25, animeEntry), 12);
   });
 
   it('keeps sequel-specific titles while deriving base-title search candidates', () => {
@@ -45,22 +56,34 @@ describe('anime search metadata helpers', () => {
 
     const titles = buildAnimeTitles(animeEntry, 'Bungo Stray Dogs', 4, 2023);
 
-    expect(titles).toContain('Bungo Stray Dogs 4th Season');
-    expect(
+    assert.ok(titles.includes('Bungo Stray Dogs 4th Season'));
+    assert.ok(
       selectAmbiguousAnimeBaseTitles({
         primaryTitle: titles[0],
         titles,
         externalTitle: 'Bungo Stray Dogs',
         logicalSeason: 4,
         seasonYear: 2023,
-      })
-    ).toContain('Bungo Stray Dogs');
-    expect(
+      }).includes('Bungo Stray Dogs')
+    );
+    assert.deepEqual(
+      selectAmbiguousAnimeBaseTitles({
+        primaryTitle: 'Bungo Stray Dogs 4th Season',
+        titles: [
+          'Bungo Stray Dogs 4th Season',
+          'Bungo Stray Dogs Season 4',
+          'Bungou Stray Dogs 4th Season',
+        ],
+        logicalSeason: 4,
+      }),
+      ['Bungo Stray Dogs', 'Bungou Stray Dogs']
+    );
+    assert.ok(
       selectAmbiguousAnimeEntryTitles({
         primaryTitle: titles[0],
         titles,
-      })
-    ).toContain('Bungo Stray Dogs 4th Season');
+      }).includes('Bungo Stray Dogs 4th Season')
+    );
   });
 
   it('builds bounded Bungo-style query waves for split-cour anime entries', () => {
@@ -74,8 +97,13 @@ describe('anime search metadata helpers', () => {
       seasonYear: 2023,
     });
 
-    expect(waves).toEqual([
-      ['Bungo Stray Dogs S04E01', 'Bungo Stray Dogs S04'],
+    assert.deepEqual(waves, [
+      [
+        'Bungo Stray Dogs S04E01',
+        'Bungo Stray Dogs S04',
+        'Bungou Stray Dogs S04E01',
+        'Bungou Stray Dogs S04',
+      ],
       [
         'Bungo Stray Dogs 4th Season 01',
         'Bungo Stray Dogs 4th Season E01',

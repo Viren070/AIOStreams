@@ -373,32 +373,6 @@ export abstract class BaseNabAddon<
       }
       results = searchResult.results;
     } else {
-      const canApplySeasonPackStrategy =
-        parsedId.mediaType === 'series' &&
-        !this.userData.forceQuerySearch &&
-        searchCapabilities.supportedParams.includes('season') &&
-        queryParams.season &&
-        queryParams.ep;
-
-      let primaryParams = queryParams;
-      let fallbackParams: Record<string, string> | undefined;
-      if (canApplySeasonPackStrategy) {
-        const { ep, ...seasonOnlyParams } = queryParams;
-        let strategy = this.userData.seasonPackStrategy;
-        if (strategy === 'dynamic') {
-          strategy =
-            metadata.ongoingSeason === true
-              ? 'episodeOnly'
-              : 'seasonPackFirstEpisodeFallback';
-        }
-        if (strategy === 'seasonPackFirstEpisodeFallback') {
-          primaryParams = seasonOnlyParams;
-          fallbackParams = queryParams;
-        } else if (strategy === 'episodeFirstSeasonPackFallback') {
-          fallbackParams = seasonOnlyParams;
-        }
-      }
-    } else {
       results = await this.fetchResults(searchFunction, primaryParams);
       if (results.length === 0 && fallbackParams) {
         this.logger.debug(
