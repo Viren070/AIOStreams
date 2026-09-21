@@ -12,6 +12,9 @@ import {
   getSeaDexInfoHashes,
   enrichParsedIdWithAnimeEntry,
   getTmdbEpisode,
+  parseStremioCoordinate,
+  calculateLogicalEpisode,
+  extractLogicalSeasonFromTitles,
   type PermittedPatterns,
 } from '../utils/index.js';
 import { SeaDexResult } from '../utils/seadex.js';
@@ -31,6 +34,10 @@ export interface ExtendedMetadata extends Metadata {
   absoluteEpisode?: number;
   relativeAbsoluteEpisode?: number; // Episode number within current AniDB entry (for split entries)
   seasonYear?: number; // For anime, the year of the season (e.g., 2021 for "Winter 2021")
+  logicalSeason?: number;
+  externalSeason?: number;
+  logicalEpisode?: number;
+  externalEpisode?: number;
 }
 
 export interface ExpressionContext {
@@ -56,6 +63,10 @@ export interface ExpressionContext {
   daysSinceFirstAired?: number;
   daysSinceLastAired?: number;
   latestSeason?: number;
+  logicalSeason?: number;
+  externalSeason?: number;
+  logicalEpisode?: number;
+  externalEpisode?: number;
   // Anime entry data
   anilistId?: number;
   malId?: number;
@@ -204,6 +215,20 @@ export class StreamContext {
           this.type as any
         );
 
+        const externalSeason = parseStremioCoordinate(this.parsedId?.season);
+        const externalEpisode = parseStremioCoordinate(this.parsedId?.episode);
+        const useLogicalAnimeCoordinates =
+          this.isAnime && externalSeason !== 0;
+        const logicalSeason = useLogicalAnimeCoordinates
+          ? extractLogicalSeasonFromTitles([
+              this.animeEntry?.title,
+              ...(this.animeEntry?.synonyms ?? []),
+            ])
+          : undefined;
+        const logicalEpisode = useLogicalAnimeCoordinates
+          ? calculateLogicalEpisode(externalEpisode, this.animeEntry)
+          : externalEpisode;
+
         // Calculate absolute episode for anime and eligible non-anime titles
         let absoluteEpisode: number | undefined;
         let relativeAbsoluteEpisode: number | undefined;
@@ -317,6 +342,10 @@ export class StreamContext {
           absoluteEpisode,
           relativeAbsoluteEpisode,
           seasonYear: this.animeEntry?.animeSeason?.year ?? undefined,
+          logicalSeason,
+          externalSeason,
+          logicalEpisode,
+          externalEpisode,
         };
 
         return extendedMetadata;
@@ -691,6 +720,10 @@ export class StreamContext {
       episodeRuntime: this._episodeDetails?.runtime,
       absoluteEpisode: this._metadata?.absoluteEpisode,
       relativeAbsoluteEpisode: this._metadata?.relativeAbsoluteEpisode,
+      logicalSeason: this._metadata?.logicalSeason,
+      externalSeason: this._metadata?.externalSeason,
+      logicalEpisode: this._metadata?.logicalEpisode,
+      externalEpisode: this._metadata?.externalEpisode,
       originalLanguage: iso6391ToLanguage(
         this._metadata?.originalLanguage || ''
       ),
@@ -740,6 +773,10 @@ export class StreamContext {
       daysSinceRelease: this.computeAgeInDays(),
       absoluteEpisode: this._metadata?.absoluteEpisode,
       relativeAbsoluteEpisode: this._metadata?.relativeAbsoluteEpisode,
+      logicalSeason: this._metadata?.logicalSeason,
+      externalSeason: this._metadata?.externalSeason,
+      logicalEpisode: this._metadata?.logicalEpisode,
+      externalEpisode: this._metadata?.externalEpisode,
       hasNextEpisode: !!this._metadata?.nextAirDate,
       daysUntilNextEpisode: this.computeDaysUntilNextEpisode(),
       daysSinceFirstAired: this.computeDaysSinceFirstAired(),

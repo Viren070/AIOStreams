@@ -15,7 +15,7 @@ import {
 import {
   BaseNabApi,
   Capabilities,
-  NabRateLimitError,
+  NabApiError,
   SearchResponse,
   SearchResultItem,
 } from './api.js';
@@ -81,7 +81,7 @@ interface SearchResultMetadata {
 }
 
 function isRateLimitError(error: unknown): boolean {
-  return error instanceof NabRateLimitError;
+  return error instanceof NabApiError && error.code === 429;
 }
 
 export abstract class BaseNabAddon<
