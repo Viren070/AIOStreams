@@ -188,8 +188,7 @@ export function isLatinSearchTitle(title: string): boolean {
 }
 
 export function selectAmbiguousAnimeBaseTitles(
-  metadata: AmbiguousAnimeTitleMetadata,
-  maxTitles = 2
+  metadata: AmbiguousAnimeTitleMetadata
 ): string[] {
   const stripped = dedupeCleanTitles([
     metadata.externalTitle,
@@ -206,23 +205,21 @@ export function selectAmbiguousAnimeBaseTitles(
     )
     .filter(isLatinSearchTitle);
 
-  return dedupeCleanTitles(stripped).slice(0, maxTitles);
+  return dedupeCleanTitles(stripped).slice(0, 2);
 }
 
 export function selectAmbiguousAnimeEntryTitles(
-  metadata: AmbiguousAnimeTitleMetadata,
-  maxTitles = 2
+  metadata: AmbiguousAnimeTitleMetadata
 ): string[] {
   return dedupeCleanTitles([metadata.primaryTitle, ...(metadata.titles ?? [])])
     .filter(isLatinSearchTitle)
-    .slice(0, maxTitles);
+    .slice(0, 2);
 }
 
 export function buildAmbiguousAnimeQueryWaves(
   metadata: AmbiguousAnimeTitleMetadata & {
     logicalEpisode?: number;
-  },
-  options: { maxBaseTitles?: number; maxEntryTitles?: number } = {}
+  }
 ): string[][] {
   if (!metadata.logicalSeason || !metadata.logicalEpisode) {
     return [];
@@ -236,14 +233,8 @@ export function buildAmbiguousAnimeQueryWaves(
 
   const season = logicalSeason.toString().padStart(2, '0');
   const episode = logicalEpisode.toString().padStart(2, '0');
-  const baseTitles = selectAmbiguousAnimeBaseTitles(
-    metadata,
-    options.maxBaseTitles ?? 2
-  );
-  const entryTitles = selectAmbiguousAnimeEntryTitles(
-    metadata,
-    options.maxEntryTitles ?? 2
-  );
+  const baseTitles = selectAmbiguousAnimeBaseTitles(metadata);
+  const entryTitles = selectAmbiguousAnimeEntryTitles(metadata);
 
   const wave1 = dedupeCleanTitles(
     baseTitles.flatMap((title) => [

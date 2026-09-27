@@ -112,4 +112,32 @@ describe('anime search metadata helpers', () => {
       ],
     ]);
   });
+
+  it('starts the second Bungo cour at its entry-relative episode one', () => {
+    const animeEntry = {
+      title: 'Bungou Stray Dogs 5th Season',
+      synonyms: ['Bungo Stray Dogs 5th Season'],
+      type: 'TV',
+      tvdb: { seasonNumber: 3, fromEpisode: 14 },
+    } as unknown as AnimeEntry;
+    const logicalEpisode = calculateLogicalEpisode(14, animeEntry);
+    const titles = buildAnimeTitles(animeEntry, 'Bungo Stray Dogs', 5, 2023);
+
+    assert.equal(logicalEpisode, 1);
+    assert.deepEqual(
+      buildAmbiguousAnimeQueryWaves({
+        primaryTitle: titles[0],
+        titles,
+        externalTitle: 'Bungo Stray Dogs',
+        logicalSeason: 5,
+        logicalEpisode,
+      })[0],
+      [
+        'Bungo Stray Dogs S05E01',
+        'Bungo Stray Dogs S05',
+        'Bungou Stray Dogs S05E01',
+        'Bungou Stray Dogs S05',
+      ]
+    );
+  });
 });

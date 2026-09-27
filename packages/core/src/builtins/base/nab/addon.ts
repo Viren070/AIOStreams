@@ -193,8 +193,8 @@ export abstract class BaseNabAddon<
     );
     if (categories?.length) queryParams.cat = categories.join(',');
 
-    if (preferQuerySearch) {
-    } else if (
+    if (
+      !preferQuerySearch &&
       // prefer tvdb ID over imdb ID for series
       parsedId.mediaType === 'series' &&
       searchCapabilities.supportedParams.includes('tvdbid') &&
@@ -276,7 +276,7 @@ export abstract class BaseNabAddon<
 
     const canApplySeasonPackStrategy =
       parsedId.mediaType === 'series' &&
-      !this.userData.forceQuerySearch &&
+      !preferQuerySearch &&
       !isDailySearch &&
       searchCapabilities.supportedParams.includes('season') &&
       queryParams.season &&
@@ -341,7 +341,6 @@ export abstract class BaseNabAddon<
         `Query search was requested for ${capabilities.server.title}, but the selected search function does not support q`
       );
     }
-    queryParams.extended = '1';
     let results: SearchResultItem<A['namespace']>[] = [];
     if (queryWaves.length > 0) {
       this.logger.debug('Performing query waves', { waves: queryWaves });
