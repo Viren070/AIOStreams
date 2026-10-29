@@ -1755,6 +1755,7 @@ export const MetaSchema = MetaPreviewSchema.extend({
   language: z.string().nullable().optional(),
   country: z.string().nullable().optional(),
   awards: z.string().nullable().optional(),
+  released: z.string().nullable().optional(),
   website: z.url().nullable().optional(),
   behaviorHints: z
     .looseObject({
