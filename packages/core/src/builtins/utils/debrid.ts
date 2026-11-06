@@ -111,6 +111,20 @@ export function filterTorrentsBeforeFetch<T extends Torrent>(
   return filtered;
 }
 
+/** A torrent processTorrents dropped, and why. */
+export interface RejectedTorrent {
+  hash: string;
+  title: string;
+  reason:
+    | 'country'
+    | 'title'
+    | 'season'
+    | 'episode'
+    | 'failed download'
+    | 'too many files'
+    | 'no file';
+}
+
 export async function processTorrents(
   torrents: Torrent[],
   debridServices: BuiltinDebridServices,
@@ -121,6 +135,7 @@ export async function processTorrents(
 ): Promise<{
   results: TorrentWithSelectedFile[];
   errors: { serviceId: BuiltinServiceId; error: Error }[];
+  rejected: RejectedTorrent[];
   serviceTimings: Record<
     string,
     {
@@ -134,10 +149,11 @@ export async function processTorrents(
   >;
 }> {
   if (torrents.length === 0) {
-    return { results: [], errors: [], serviceTimings: {} };
+    return { results: [], errors: [], rejected: [], serviceTimings: {} };
   }
   const results: TorrentWithSelectedFile[] = [];
   const errors: { serviceId: BuiltinServiceId; error: Error }[] = [];
+  const rejectedByHash = new Map<string, RejectedTorrent>();
 
   // Pre-compute title parsing once, shared across all parallel service calls.
   const sharedParsedTitlesMap = new Map<string, ParsedResult>();
@@ -170,6 +186,7 @@ export async function processTorrents(
         serviceId: service.id,
         results: [],
         error,
+        rejected: [],
         magnetCheckMs: 0,
         processingMs: 0,
         totalMs: 0,
@@ -198,6 +215,7 @@ export async function processTorrents(
   for (const {
     results: serviceResults,
     error,
+    rejected,
     serviceId,
     magnetCheckMs,
     processingMs,
@@ -212,6 +230,7 @@ export async function processTorrents(
     if (error instanceof Error) {
       errors.push({ serviceId, error });
     }
+    for (const r of rejected) rejectedByHash.set(r.hash, r);
     serviceTimings[serviceId] = {
       magnetCheckMs,
       processingMs,
@@ -223,7 +242,16 @@ export async function processTorrents(
     };
   }
 
-  return { results, errors, serviceTimings };
+  // File checks are per service, so skip hashes another service returned
+  const resultHashes = new Set(results.map((r) => r.hash));
+  return {
+    results,
+    errors,
+    rejected: [...rejectedByHash.values()].filter(
+      (r) => !resultHashes.has(r.hash)
+    ),
+    serviceTimings,
+  };
 }
 
 async function processTorrentsForDebridService(
@@ -236,6 +264,7 @@ async function processTorrentsForDebridService(
   sharedParsedTitlesMap?: Map<string, ParsedResult>
 ): Promise<{
   results: TorrentWithSelectedFile[];
+  rejected: RejectedTorrent[];
   magnetCheckMs: number;
   processingMs: number;
   totalMs: number;
@@ -255,6 +284,7 @@ async function processTorrentsForDebridService(
     );
     return {
       results: [],
+      rejected: [],
       magnetCheckMs: 0,
       processingMs: 0,
       totalMs: 0,
@@ -272,6 +302,7 @@ async function processTorrentsForDebridService(
   if (torrents.length === 0) {
     return {
       results: [],
+      rejected: [],
       magnetCheckMs: 0,
       processingMs: 0,
       totalMs: 0,
@@ -329,29 +360,40 @@ async function processTorrentsForDebridService(
     ? new Set(metadata.titles.map(normaliseTitle))
     : null;
 
-  // Filter torrents that pass validation checks
-  let filteredFailed = 0,
-    filteredTitle = 0,
-    filteredSeason = 0,
-    filteredEpisode = 0;
+  // Split torrents into valid and rejected
   const validTorrents: {
     torrent: Torrent;
     magnetCheckResult: DebridDownload | undefined;
     status: DebridDownload['status'] | undefined;
     parsedTitle: ParsedResult;
   }[] = [];
+  const rejected: RejectedTorrent[] = [];
+  // Only hashed torrents can be matched back to the streams they came from
+  const reject = (
+    torrent: Torrent,
+    title: string | undefined,
+    reason: RejectedTorrent['reason']
+  ) => {
+    if (torrent.hash) {
+      rejected.push({
+        hash: torrent.hash,
+        title: title || 'Unknown Title',
+        reason,
+      });
+    }
+  };
   for (const torrent of torrents) {
     const magnetCheckResult = torrent.hash
       ? magnetCheckMap.get(torrent.hash)
       : undefined;
     const status = settled.get(torrent) ?? magnetCheckResult?.status;
-    if (status === 'failed') {
-      filteredFailed++;
-      continue;
-    }
     const parsedTorrent = parsedTitlesMap.get(
       torrent.title ?? magnetCheckResult?.name ?? ''
     );
+    if (status === 'failed') {
+      reject(torrent, parsedTorrent?.title, 'failed download');
+      continue;
+    }
 
     if (metadata && parsedTorrent) {
       const reason = getValidationFailureReason(
@@ -361,21 +403,14 @@ async function processTorrentsForDebridService(
         torrent.confirmed,
         normTitles
       );
-      if (reason === 'country' || reason === 'title') {
-        filteredTitle++;
-        continue;
-      }
-      if (reason === 'season') {
-        filteredSeason++;
-        continue;
-      }
-      if (reason === 'episode') {
-        filteredEpisode++;
+      if (reason) {
+        reject(torrent, parsedTorrent.title, reason);
         continue;
       }
     }
 
     if (hasTooManySelectableFiles(magnetCheckResult?.files)) {
+      reject(torrent, parsedTorrent?.title, 'too many files');
       logger.debug(`Skipping torrent with too many files to select from`, {
         service: service.id,
         torrent: torrent.title,
@@ -416,7 +451,8 @@ async function processTorrentsForDebridService(
   });
 
   for (let i = 0; i < validTorrents.length; i++) {
-    const { torrent, magnetCheckResult, status } = validTorrents[i];
+    const { torrent, magnetCheckResult, status, parsedTitle } =
+      validTorrents[i];
     let file: DebridFile | undefined;
 
     file = magnetCheckResult
@@ -455,6 +491,8 @@ async function processTorrentsForDebridService(
           library: (magnetCheckResult?.library || torrent.library) === true,
         },
       });
+    } else {
+      reject(torrent, parsedTitle.title, 'no file');
     }
   }
 
@@ -474,6 +512,7 @@ async function processTorrentsForDebridService(
   ).length;
   return {
     results,
+    rejected,
     magnetCheckMs,
     processingMs: totalMs - magnetCheckMs,
     totalMs,
