@@ -27,9 +27,7 @@ import type { PrecomputeSubTimings } from '../streams/precomputer.js';
 import { StreamSelector } from '../parser/streamExpression.js';
 import {
   addEmbeddedSubtitleTracks,
-  defaultEmbeddedSubsDeps,
-  firstEligiblePayload,
-  prewarmEmbeddedSubtitle,
+  prewarmEmbeddedSubtitles,
 } from '../embedded-subs/index.js';
 import type {
   ParsedMeta,
@@ -542,23 +540,6 @@ export async function processStreams(
       selMs,
     },
   };
-}
-
-/** Fire-and-forget: starts extracting the most likely embedded subtitle. */
-function prewarmEmbeddedSubtitles(
-  streams: ParsedStream[],
-  userData: UserData
-): void {
-  try {
-    const payload = firstEligiblePayload(streams, userData);
-    if (payload) {
-      prewarmEmbeddedSubtitle(payload, defaultEmbeddedSubsDeps(userData.ip));
-    }
-  } catch (error) {
-    logger.warn('Embedded subtitle prewarm failed', {
-      error: error instanceof Error ? error.message : String(error),
-    });
-  }
 }
 
 async function precacheNextEpisode(

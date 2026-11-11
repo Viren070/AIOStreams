@@ -1,5 +1,5 @@
 import type { ParsedStream, Subtitle, UserData } from '../db/schemas.js';
-import { constants } from '../utils/index.js';
+import { constants, createLogger } from '../utils/index.js';
 import {
   isEmbeddedSubsEligible,
   preferredSubtitleLanguages,
@@ -9,6 +9,9 @@ import {
   encodeEmbeddedSubsPayload,
   type EmbeddedSubsPayload,
 } from './payload.js';
+import { defaultEmbeddedSubsDeps, prewarmEmbeddedSubtitle } from './service.js';
+
+const logger = createLogger('embedded-subs');
 
 export function buildEmbeddedSubtitleUrl(
   baseUrl: string,
@@ -81,4 +84,22 @@ export function firstEligiblePayload(
   if (!inputs) return undefined;
   const stream = streams.find(isEmbeddedSubsEligible);
   return stream && toPayload(stream, inputs.languages[0], inputs.apiKey);
+}
+
+/** Fire-and-forget: starts extracting the most likely embedded subtitle; never throws. */
+export function prewarmEmbeddedSubtitles(
+  streams: ParsedStream[],
+  userData: UserData
+): void {
+  try {
+    const payload = firstEligiblePayload(streams, userData);
+    if (payload) {
+      prewarmEmbeddedSubtitle(payload, defaultEmbeddedSubsDeps(userData.ip));
+    }
+  } catch (error) {
+    logger.warn(
+      { error: error instanceof Error ? error.message : String(error) },
+      'embedded subtitle prewarm failed'
+    );
+  }
 }

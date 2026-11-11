@@ -6,6 +6,7 @@ import {
   addEmbeddedSubtitleTracks,
   buildEmbeddedSubtitleUrl,
   firstEligiblePayload,
+  prewarmEmbeddedSubtitles,
 } from './inject.js';
 import { decodeEmbeddedSubsPayload } from './payload.js';
 
@@ -157,6 +158,13 @@ describe('embedded subtitles listing', () => {
         apiKey: 'rd-key',
       }
     );
+    assert.equal(firstEligiblePayload([mp4], userData()), undefined);
+  });
+
+  it('prewarmWithoutEligibleStreamDoesNothing', () => {
+    const mp4 = stream({ filename: 'a.mp4' });
+    assert.doesNotThrow(() => prewarmEmbeddedSubtitles([], userData()));
+    assert.doesNotThrow(() => prewarmEmbeddedSubtitles([mp4], userData()));
     assert.equal(firstEligiblePayload([mp4], userData()), undefined);
   });
 });
