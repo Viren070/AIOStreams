@@ -150,6 +150,31 @@ function el(id: number[], body: number[]): number[] {
 const ascii = (s: string) => [...new TextEncoder().encode(s)];
 
 describe('matroska synthetic elements', () => {
+  it('readsFlagForced', () => {
+    const entry = (number: number, forced?: number) =>
+      el(
+        [0xae],
+        [
+          ...el([0xd7], [number]),
+          ...el([0x83], [0x11]),
+          ...el([0x86], ascii('S_TEXT/UTF8')),
+          ...el([0x22, 0xb5, 0x9c], ascii('spa')),
+          ...(forced === undefined ? [] : el([0x55, 0xaa], [forced])),
+        ]
+      );
+    const tracks = parseTracks(
+      Uint8Array.from([...entry(1, 1), ...entry(2, 0), ...entry(3)])
+    );
+    assert.deepEqual(
+      tracks.map((t) => [t.number, t.forced]),
+      [
+        [1, true],
+        [2, false],
+        [3, false],
+      ]
+    );
+  });
+
   it('roundsTimesToWholeMilliseconds', () => {
     const duration = new Uint8Array(8);
     new DataView(duration.buffer).setFloat64(0, 1500.5);

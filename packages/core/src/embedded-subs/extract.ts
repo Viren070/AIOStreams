@@ -5,6 +5,7 @@ import {
   isCueIndexComplete,
   isTextSubtitle,
   matchesLanguage,
+  preferFullTrack,
 } from './domain.js';
 import {
   elementBody,
@@ -50,7 +51,7 @@ async function readElementBody(
   return reader.read(position + body.headerLength, body.size);
 }
 
-/** Extracts the first text subtitle track in `iso6392` as SRT; reads are sequential. */
+/** Extracts the text subtitle track in `iso6392` (a full one over a forced one) as SRT; reads are sequential. */
 export async function extractEmbeddedSubtitle(
   reader: RangeReader,
   iso6392: string
@@ -79,11 +80,13 @@ export async function extractEmbeddedSubtitle(
     segmentStart + positions.tracks
   );
   const track = tracksBody
-    ? parseTracks(tracksBody).find(
-        (t) =>
-          t.kind === 'subtitle' &&
-          isTextSubtitle(t.codecId) &&
-          matchesLanguage(t.language, iso6392)
+    ? preferFullTrack(
+        parseTracks(tracksBody).filter(
+          (t) =>
+            t.kind === 'subtitle' &&
+            isTextSubtitle(t.codecId) &&
+            matchesLanguage(t.language, iso6392)
+        )
       )
     : undefined;
   if (!track) return { kind: 'no-language' };

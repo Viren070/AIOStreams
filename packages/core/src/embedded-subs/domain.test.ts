@@ -10,6 +10,7 @@ import {
   matchesLanguage,
   messageSrt,
   noticeSrt,
+  preferFullTrack,
   preferredSubtitleLanguages,
 } from './domain.js';
 
@@ -167,5 +168,15 @@ describe('embedded-subs domain', () => {
     assert.equal(blockText('S_TEXT/ASS', ass), 'One\nTwo\nThree');
     const utf8 = new TextEncoder().encode('\r\nOne\r\n\r\nTwo\n\n');
     assert.equal(blockText('S_TEXT/UTF8', utf8), 'One\nTwo');
+  });
+
+  it('prefersAFullTrackOverAForcedOne', () => {
+    const forced = { number: 2, forced: true };
+    const named = { number: 3, forced: false, name: 'Español (Forzados)' };
+    const signs = { number: 4, forced: false, name: 'Signs & Songs' };
+    const full = { number: 5, forced: false, name: 'Español (Completos)' };
+    assert.equal(preferFullTrack([forced, named, signs, full]), full);
+    assert.equal(preferFullTrack([forced, named]), forced);
+    assert.equal(preferFullTrack([]), undefined);
   });
 });

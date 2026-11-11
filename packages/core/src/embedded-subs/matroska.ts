@@ -19,6 +19,7 @@ const ID = {
   trackType: 0x83,
   codecId: 0x86,
   trackName: 0x536e,
+  flagForced: 0x55aa,
   language: 0x22b59c,
   languageBcp47: 0x22b59d,
   cuePoint: 0xbb,
@@ -52,6 +53,7 @@ export interface MkvTrack {
   codecId: string;
   language: string;
   name?: string;
+  forced: boolean;
 }
 
 export interface CueRef {
@@ -191,6 +193,7 @@ export function parseTracks(body: Uint8Array): MkvTrack[] {
     let language: string | undefined;
     let bcp47: string | undefined;
     let name: string | undefined;
+    let forced = false;
     for (const f of children(body, entry.start, entry.end)) {
       if (f.id === ID.trackNumber) number = uint(body, f);
       else if (f.id === ID.trackType) type = uint(body, f);
@@ -198,6 +201,7 @@ export function parseTracks(body: Uint8Array): MkvTrack[] {
       else if (f.id === ID.language) language = text(body, f);
       else if (f.id === ID.languageBcp47) bcp47 = text(body, f);
       else if (f.id === ID.trackName) name = text(body, f);
+      else if (f.id === ID.flagForced) forced = uint(body, f) === 1;
     }
     tracks.push({
       number,
@@ -205,6 +209,7 @@ export function parseTracks(body: Uint8Array): MkvTrack[] {
       codecId,
       language: bcp47 ?? language ?? 'eng',
       ...(name !== undefined && { name }),
+      forced,
     });
   }
   return tracks;

@@ -80,6 +80,19 @@ export function isTextSubtitle(codecId: string): boolean {
   return TEXT_CODECS.has(codecId);
 }
 
+// Releases often flag forced tracks only in the name ("Forzados", "Signs & Songs")
+const FORCED_NAME = /forced|forzad|signs/i;
+
+/** The full track among same-language candidates; a forced one only if it is all there is. */
+export function preferFullTrack<T extends { forced: boolean; name?: string }>(
+  candidates: T[]
+): T | undefined {
+  return (
+    candidates.find((t) => !t.forced && !FORCED_NAME.test(t.name ?? '')) ??
+    candidates[0]
+  );
+}
+
 /** The displayed text of one subtitle block. */
 export function blockText(codecId: string, payload: Uint8Array): string {
   const raw = new TextDecoder('utf-8').decode(payload);
