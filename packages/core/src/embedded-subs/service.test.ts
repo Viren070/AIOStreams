@@ -305,4 +305,38 @@ describe('embedded subtitles service', () => {
     assert.equal(deps.opened.length, 2);
     assert.equal(maxActive, 1);
   });
+
+  it('prewarmNeverWaitsForABusyLimiter', async () => {
+    const resolved: string[] = [];
+    const deps = testDeps({
+      reader: () => fixtureReader(() => sleep(20)),
+      resolveTarget: async (url) => {
+        resolved.push(url);
+        return `https://x1.download.real-debrid.com/d/${url}/f.mkv`;
+      },
+    });
+    const busy = serveEmbeddedSubtitle(payload({ target: 'BUSY1' }), deps);
+    await sleep(5);
+    // One slot is still free, but it stays for on-demand requests
+    prewarmEmbeddedSubtitle(payload({ target: 'WARM1' }), deps);
+    await busy;
+    assert.deepEqual(resolved, ['BUSY1']);
+    assert.deepEqual(deps.opened, [
+      'https://x1.download.real-debrid.com/d/BUSY1/f.mkv',
+    ]);
+  });
+
+  it('prewarmsDoNotPileUp', async () => {
+    const deps = testDeps({ reader: () => fixtureReader(() => sleep(5)) });
+    prewarmEmbeddedSubtitle(payload({ target: 'WARM2' }), deps);
+    prewarmEmbeddedSubtitle(payload({ target: 'WARM3' }), deps);
+    await sleep(20);
+    assert.equal(deps.opened.length, 1);
+    assert.equal(deps.limit.pendingCount, 0);
+    // The on-demand request for the skipped file still works
+    assert.equal(
+      await serveEmbeddedSubtitle(payload({ target: 'WARM3' }), deps),
+      await expectedSpanishSrt()
+    );
+  });
 });

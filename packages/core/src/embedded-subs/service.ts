@@ -1,4 +1,4 @@
-import pLimit from 'p-limit';
+import pLimit, { type LimitFunction } from 'p-limit';
 import {
   parsePlaybackUrl,
   resolveExternalTarget,
@@ -32,8 +32,19 @@ export interface EmbeddedSubsDeps {
   resolveTarget(url: string): Promise<string | undefined>;
   openReader(url: string): RangeReader;
   cache: Pick<GrabCache<string>, 'fetch'>;
-  limit: <T>(fn: () => Promise<T>) => Promise<T>;
+  limit: LimitFunction;
   noticeAfterMs: number;
+}
+
+/** A prewarm that would have waited for the limiter; nothing ran, nothing is cached. */
+class PrewarmSkipped extends Error {}
+
+/**
+ * Prewarms are best effort: they start only on an idle limiter, so they never
+ * queue, never pile up, and leave a slot for the subtitle the user picks.
+ */
+function isIdle(limit: LimitFunction): boolean {
+  return limit.activeCount + limit.pendingCount === 0;
 }
 
 /** An expected outcome served as a message; thrown only so the cache doesn't keep it. */
@@ -79,7 +90,8 @@ export function resolveDirectUrl(
 /** The SRT for `payload`, from the cache or one shared extraction. */
 async function loadEmbeddedSubtitle(
   payload: EmbeddedSubsPayload,
-  deps: EmbeddedSubsDeps
+  deps: EmbeddedSubsDeps,
+  mode: 'request' | 'prewarm' = 'request'
 ): Promise<string> {
   const direct = await deps.resolveTarget(payload.target);
   if (!direct) throw new EmbeddedSubsError('SOURCE_UNAVAILABLE');
@@ -87,7 +99,7 @@ async function loadEmbeddedSubtitle(
   if (!id) throw new EmbeddedSubsError('NOT_REAL_DEBRID');
 
   const key = `${getSimpleTextHash(payload.apiKey).slice(0, API_KEY_HASH_CHARS)}:${id}:${payload.iso6392}`;
-  return deps.cache.fetch(key, () =>
+  const extract = () =>
     oneExtractionPerFile(id, () =>
       deps.limit(async () => {
         const outcome = await extractEmbeddedSubtitle(
@@ -114,8 +126,20 @@ async function loadEmbeddedSubtitle(
             return outcome.srt;
         }
       })
-    )
-  );
+    );
+
+  if (mode === 'prewarm') {
+    // Checked again here: the limiter may have filled up while the target resolved
+    return deps.cache.fetch(key, async () => {
+      if (!isIdle(deps.limit)) throw new PrewarmSkipped();
+      return extract();
+    });
+  }
+  return deps.cache.fetch(key, extract).catch((e: unknown) => {
+    // Joined a prewarm that was skipped: run the extraction for this request
+    if (e instanceof PrewarmSkipped) return deps.cache.fetch(key, extract);
+    throw e;
+  });
 }
 
 /** Never rejects: messages and failures become a one-cue SRT. */
@@ -125,21 +149,25 @@ function loadOrMessage(
 ): Promise<string> {
   return loadEmbeddedSubtitle(payload, deps).catch((e: unknown) => {
     if (e instanceof MessageOutcome) return e.srt;
-    // Resolver errors may quote the signed URL: log only what kind of failure it was
-    logger.debug(
-      {
-        lang: payload.iso6392,
-        reason:
-          e instanceof EmbeddedSubsError
-            ? e.code
-            : e instanceof Error
-              ? e.name
-              : typeof e,
-      },
-      'embedded subtitle extraction failed'
-    );
+    logFailure(payload, e);
     return messageSrt(LOAD_FAILED_MESSAGE);
   });
+}
+
+function logFailure(payload: EmbeddedSubsPayload, e: unknown): void {
+  // Resolver errors may quote the signed URL: log only what kind of failure it was
+  logger.debug(
+    {
+      lang: payload.iso6392,
+      reason:
+        e instanceof EmbeddedSubsError
+          ? e.code
+          : e instanceof Error
+            ? e.name
+            : typeof e,
+    },
+    'embedded subtitle extraction failed'
+  );
 }
 
 /**
@@ -161,12 +189,19 @@ export async function serveEmbeddedSubtitle(
   }
 }
 
-/** Starts the extraction in the background so the first request finds it ready. */
+/**
+ * Starts the extraction in the background so the first request finds it ready.
+ * Skipped, before resolving the target, unless the limiter is idle.
+ */
 export function prewarmEmbeddedSubtitle(
   payload: EmbeddedSubsPayload,
   deps: EmbeddedSubsDeps
 ): void {
-  void loadOrMessage(payload, deps);
+  if (!isIdle(deps.limit)) return;
+  loadEmbeddedSubtitle(payload, deps, 'prewarm').catch((e: unknown) => {
+    if (e instanceof PrewarmSkipped || e instanceof MessageOutcome) return;
+    logFailure(payload, e);
+  });
 }
 
 let cache: GrabCache<string> | undefined;
