@@ -90,11 +90,25 @@ export function blockText(codecId: string, payload: Uint8Array): string {
     index = raw.indexOf(',', index + 1);
     if (index === -1) return '';
   }
-  return raw
-    .slice(index + 1)
-    .replace(/\{[^}]*\}/g, '')
+  return withoutDrawings(raw.slice(index + 1))
     .replace(/\\[Nn]/g, '\n')
     .replace(/\\h/g, ' ');
+}
+
+/** Drops override tags and the vector drawings between {\p1} and {\p0} (sign typesetting). */
+function withoutDrawings(assText: string): string {
+  let drawing = false;
+  let out = '';
+  // Split with a capture group: odd parts are the {…} override blocks
+  assText.split(/(\{[^}]*\})/).forEach((part, i) => {
+    if (i % 2 === 0) {
+      if (!drawing) out += part;
+      return;
+    }
+    const scale = [...part.matchAll(/\\p(\d+)/g)].at(-1)?.[1];
+    if (scale !== undefined) drawing = Number(scale) > 0;
+  });
+  return out;
 }
 
 /** A cue index with far fewer entries than the runtime allows can't give every line. */

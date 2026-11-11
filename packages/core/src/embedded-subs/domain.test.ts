@@ -152,4 +152,11 @@ describe('embedded-subs domain', () => {
     }
     assert.match(messageSrt('x'), /00:00:00,000 --> 04:00:00,000/);
   });
+
+  it('assDrawingsAreDropped', () => {
+    const payload = new TextEncoder().encode(
+      '0,0,Sign,,0,0,0,,{\\an7\\pos(10,10)\\p1}m 0 0 l 100 0 100 100{\\p0}Exit{\\p2}m 1 1'
+    );
+    assert.equal(blockText('S_TEXT/ASS', payload), 'Exit');
+  });
 });
