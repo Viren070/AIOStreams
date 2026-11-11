@@ -8,6 +8,7 @@ import {
   isCueIndexComplete,
   isEmbeddedSubsEligible,
   matchesLanguage,
+  messageSrt,
   noticeSrt,
   preferredSubtitleLanguages,
 } from './domain.js';
@@ -142,5 +143,13 @@ describe('embedded-subs domain', () => {
       { startMs: 5000, endMs: 6000, text: 'c' },
       { startMs: 6000, endMs: 9000, text: 'd' },
     ]);
+  });
+
+  it('messagesWithoutUsableDurationUseTheDefault', () => {
+    for (const bad of [0, -5, Number.NaN]) {
+      assert.equal(messageSrt('x', bad), messageSrt('x'), String(bad));
+      assert.equal(noticeSrt(bad), noticeSrt(), String(bad));
+    }
+    assert.match(messageSrt('x'), /00:00:00,000 --> 04:00:00,000/);
   });
 });

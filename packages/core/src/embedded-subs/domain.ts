@@ -116,16 +116,23 @@ export function noLanguageMessage(languageName: string): string {
   return `No embedded subtitles in ${languageName}`;
 }
 
+/** A zero, negative or unknown runtime would make the message invisible. */
+function messageLengthMs(durationMs: number | undefined): number {
+  return durationMs !== undefined &&
+    Number.isFinite(durationMs) &&
+    durationMs > 0
+    ? durationMs
+    : DEFAULT_MESSAGE_MS;
+}
+
 /** A single cue covering the whole runtime. */
 export function messageSrt(text: string, durationMs?: number): string {
-  return cuesToSrt([
-    { startMs: 0, endMs: durationMs ?? DEFAULT_MESSAGE_MS, text },
-  ]);
+  return cuesToSrt([{ startMs: 0, endMs: messageLengthMs(durationMs), text }]);
 }
 
 /** The notice shown 10 s at the start of every minute, so it is seen wherever playback starts. */
 export function noticeSrt(durationMs?: number): string {
-  const total = durationMs ?? DEFAULT_MESSAGE_MS;
+  const total = messageLengthMs(durationMs);
   const cues: Cue[] = [];
   for (let start = 0; start < total; start += MINUTE_MS) {
     cues.push({
