@@ -93,4 +93,43 @@ describe('http range reader', () => {
     assert.equal(cancelled, true);
     assert.ok(pulled < 5);
   });
+
+  it('rejectsDeepReadWhenServerIgnoresRange', async () => {
+    let pulled = 0;
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled++;
+        controller.enqueue(new Uint8Array(1024));
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const { request, calls } = fakeRequest([
+      () => new Response(body, { status: 200 }),
+    ]);
+    const reader = createHttpRangeReader('https://rd.test/file.mkv', {
+      request,
+      backoffMs: 0,
+    });
+    await assert.rejects(() => reader.read(10 * 1024 * 1024, 16), /Range/);
+    assert.equal(calls.length, 1);
+    assert.equal(cancelled, true);
+    assert.ok(pulled < 5);
+  });
+
+  it('returnsWindowWithinCapWhenServerIgnoresRange', async () => {
+    const data = Uint8Array.from({ length: 200_000 }, (_, i) => i % 251);
+    const { request } = fakeRequest([
+      () => new Response(data, { status: 200 }),
+    ]);
+    const reader = createHttpRangeReader('https://rd.test/file.mkv', {
+      request,
+    });
+    assert.deepEqual(
+      [...(await reader.read(150_000, 10))],
+      [...data.subarray(150_000, 150_010)]
+    );
+  });
 });

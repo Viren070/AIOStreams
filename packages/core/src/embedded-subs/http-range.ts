@@ -15,27 +15,40 @@ export type Requester = (
   }
 ) => Promise<Response>;
 
-/** The first `limit` bytes of the body, cancelling the stream after that. */
-async function readPrefix(res: Response, limit: number): Promise<Uint8Array> {
-  if (!res.body) return new Uint8Array(await res.arrayBuffer());
+// A server that ignores Range streams from byte 0: reading deeper than this is pointless
+const MAX_IGNORED_RANGE_START = 1024 * 1024;
+
+/** Not transient: retrying would hit the same server behaviour. */
+class RangeUnsupportedError extends Error {}
+
+/** Bytes [start, start + length) of a body streamed from 0, keeping nothing else. */
+async function readWindow(
+  res: Response,
+  start: number,
+  length: number
+): Promise<Uint8Array> {
+  const end = start + length;
+  if (!res.body || start > MAX_IGNORED_RANGE_START) {
+    await res.body?.cancel().catch(() => undefined);
+    throw new RangeUnsupportedError('Server ignored the Range header');
+  }
   const reader = res.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  while (total < limit) {
+  const out = new Uint8Array(length);
+  let offset = 0;
+  let filled = 0;
+  while (offset < end) {
     const { done, value } = await reader.read();
     if (done) break;
-    chunks.push(value);
-    total += value.length;
+    const from = Math.max(start - offset, 0);
+    const to = Math.min(end - offset, value.length);
+    if (to > from) {
+      out.set(value.subarray(from, to), offset + from - start);
+      filled += to - from;
+    }
+    offset += value.length;
   }
   await reader.cancel().catch(() => undefined);
-  const out = new Uint8Array(Math.min(total, limit));
-  let at = 0;
-  for (const c of chunks) {
-    const part = c.subarray(0, Math.max(0, out.length - at));
-    out.set(part, at);
-    at += part.length;
-  }
-  return out;
+  return out.subarray(0, filled);
 }
 
 /**
@@ -68,9 +81,7 @@ export function createHttpRangeReader(
     }
     if (res.status === 206) return new Uint8Array(await res.arrayBuffer());
     // 200 means the server ignored Range and streams from byte 0: stop once enough arrived
-    return readPrefix(res, start + length).then((b) =>
-      b.subarray(start, start + length)
-    );
+    return readWindow(res, start, length);
   }
 
   return {
@@ -83,6 +94,7 @@ export function createHttpRangeReader(
         try {
           return await attempt(start, length);
         } catch (e) {
+          if (e instanceof RangeUnsupportedError) throw e;
           lastError = e;
         }
       }
