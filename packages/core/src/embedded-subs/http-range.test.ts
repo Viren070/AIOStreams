@@ -132,4 +132,28 @@ describe('http range reader', () => {
       [...data.subarray(150_000, 150_010)]
     );
   });
+
+  it('discardsTheBodyOfAFailedResponse', async () => {
+    let cancelled = 0;
+    const failing = () =>
+      new Response(
+        new ReadableStream<Uint8Array>({
+          pull(controller) {
+            controller.enqueue(new Uint8Array(1024));
+          },
+          cancel() {
+            cancelled++;
+          },
+        }),
+        { status: 503 }
+      );
+    const { request, calls } = fakeRequest([failing, ok([7])]);
+    const reader = createHttpRangeReader('https://rd.test/file.mkv', {
+      request,
+      backoffMs: 0,
+    });
+    assert.deepEqual([...(await reader.read(0, 1))], [7]);
+    assert.equal(calls.length, 2);
+    assert.equal(cancelled, 1);
+  });
 });

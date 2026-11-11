@@ -77,6 +77,8 @@ export function createHttpRangeReader(
       ignoreRecursion: true,
     });
     if (res.status !== 206 && res.status !== 200) {
+      // An unread body keeps the keep-alive socket busy, so the retry would open another
+      await res.body?.cancel().catch(() => undefined);
       throw new Error(`Range request failed: HTTP ${res.status}`);
     }
     if (res.status === 206) return new Uint8Array(await res.arrayBuffer());
