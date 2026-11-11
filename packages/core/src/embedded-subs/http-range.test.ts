@@ -70,4 +70,27 @@ describe('http range reader', () => {
     });
     assert.deepEqual([...(await reader.read(2, 2))], [2, 3]);
   });
+
+  it('stopsReadingAfterEnoughBytesWhenServerIgnoresRange', async () => {
+    let cancelled = false;
+    let pulled = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled++;
+        controller.enqueue(new Uint8Array(4).fill(pulled));
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const { request } = fakeRequest([
+      () => new Response(body, { status: 200 }),
+    ]);
+    const reader = createHttpRangeReader('https://rd.test/file.mkv', {
+      request,
+    });
+    assert.deepEqual([...(await reader.read(5, 2))], [2, 2]);
+    assert.equal(cancelled, true);
+    assert.ok(pulled < 5);
+  });
 });

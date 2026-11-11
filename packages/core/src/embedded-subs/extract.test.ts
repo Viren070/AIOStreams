@@ -58,6 +58,22 @@ function withTwoHourDuration(
 }
 
 describe('extractEmbeddedSubtitle', () => {
+  it('rejectsOversizeIndexElement', async () => {
+    const reader = memoryReader((_s, length, bytes) => {
+      const isCues =
+        length === 16 &&
+        [0x1c, 0x53, 0xbb, 0x6b].every((b, i) => bytes[i] === b);
+      if (!isCues) return bytes;
+      // unknown-size marker: 8-byte vint with every value bit set
+      return Uint8Array.from([
+        0x1c, 0x53, 0xbb, 0x6b, 0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff,
+      ]);
+    });
+    const out = await extractEmbeddedSubtitle(reader, 'spa');
+    assert.equal(out.kind, 'incomplete-index');
+    assert.ok(reader.calls.every((c) => c.length <= 8 * 1024 * 1024));
+  });
+
   it('extractsSpanishTrack', async () => {
     const out = await extractEmbeddedSubtitle(memoryReader(), 'spa');
     assert.equal(out.kind, 'subtitles');

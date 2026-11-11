@@ -15,6 +15,29 @@ export type Requester = (
   }
 ) => Promise<Response>;
 
+/** The first `limit` bytes of the body, cancelling the stream after that. */
+async function readPrefix(res: Response, limit: number): Promise<Uint8Array> {
+  if (!res.body) return new Uint8Array(await res.arrayBuffer());
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (total < limit) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    total += value.length;
+  }
+  await reader.cancel().catch(() => undefined);
+  const out = new Uint8Array(Math.min(total, limit));
+  let at = 0;
+  for (const c of chunks) {
+    const part = c.subarray(0, Math.max(0, out.length - at));
+    out.set(part, at);
+    at += part.length;
+  }
+  return out;
+}
+
 /**
  * Reads byte ranges of one URL. The URL is a signed link: it never appears in
  * errors or logs. `request` is injectable for tests; production uses makeRequest.
@@ -43,9 +66,11 @@ export function createHttpRangeReader(
     if (res.status !== 206 && res.status !== 200) {
       throw new Error(`Range request failed: HTTP ${res.status}`);
     }
-    const bytes = new Uint8Array(await res.arrayBuffer());
-    // 200 means the server ignored Range and sent from byte 0
-    return res.status === 200 ? bytes.subarray(start, start + length) : bytes;
+    if (res.status === 206) return new Uint8Array(await res.arrayBuffer());
+    // 200 means the server ignored Range and streams from byte 0: stop once enough arrived
+    return readPrefix(res, start + length).then((b) =>
+      b.subarray(start, start + length)
+    );
   }
 
   return {

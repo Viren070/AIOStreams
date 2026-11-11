@@ -30,6 +30,8 @@ const ELEMENT_HEADER_BYTES = 16;
 const BLOCK_WINDOW_BYTES = 4096 + 8;
 // The window starts 5 bytes after cluster start + relative position
 const BLOCK_WINDOW_SKIP = 5;
+// Real Cues of a 2 h film are ~150 KB; anything bigger is a corrupt header
+const MAX_INDEX_ELEMENT_BYTES = 8 * 1024 * 1024;
 const DEFAULT_TIMECODE_SCALE_NS = 1_000_000;
 
 /** Body of the element at `position`: one 16-byte header read, then one body read. */
@@ -44,6 +46,7 @@ async function readElementBody(
   } catch {
     return undefined;
   }
+  if (body.size > MAX_INDEX_ELEMENT_BYTES) return undefined;
   return reader.read(position + body.headerLength, body.size);
 }
 
