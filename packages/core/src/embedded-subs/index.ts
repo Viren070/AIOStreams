@@ -14,3 +14,4 @@ export {
   addEmbeddedSubtitleTracks,
   prewarmEmbeddedSubtitles,
 } from './inject.js';
+export { messageSrt, LOAD_FAILED_MESSAGE } from './domain.js';
