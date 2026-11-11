@@ -1,0 +1,170 @@
+import pLimit from 'p-limit';
+import {
+  parsePlaybackUrl,
+  resolveExternalTarget,
+  resolvePlaybackTarget,
+} from '../main/failover.js';
+import { createLogger, getSimpleTextHash, GrabCache } from '../utils/index.js';
+import {
+  LOAD_FAILED_MESSAGE,
+  messageSrt,
+  noLanguageMessage,
+  NOT_EXTRACTABLE_MESSAGE,
+  NOTICE_AFTER_MS,
+  noticeSrt,
+} from './domain.js';
+import { extractEmbeddedSubtitle, type RangeReader } from './extract.js';
+import { createHttpRangeReader } from './http-range.js';
+import {
+  EmbeddedSubsError,
+  parseRdDownloadId,
+  type EmbeddedSubsPayload,
+} from './payload.js';
+
+const logger = createLogger('embedded-subs');
+
+const MAX_CONCURRENT_EXTRACTIONS = 2;
+const CACHE_MEM_BYTES = 8 * 1024 * 1024;
+const CACHE_DISK_BYTES = 256 * 1024 * 1024;
+const API_KEY_HASH_CHARS = 16;
+
+export interface EmbeddedSubsDeps {
+  resolveTarget(url: string): Promise<string | undefined>;
+  openReader(url: string): RangeReader;
+  cache: Pick<GrabCache<string>, 'fetch'>;
+  limit: <T>(fn: () => Promise<T>) => Promise<T>;
+  noticeAfterMs: number;
+}
+
+/** An expected outcome served as a message; thrown only so the cache doesn't keep it. */
+class MessageOutcome extends Error {
+  constructor(readonly srt: string) {
+    super('message outcome');
+  }
+}
+
+/** Resolves only the primary target, without the failover chain. */
+export function resolveDirectUrl(
+  clientIp?: string
+): (url: string) => Promise<string | undefined> {
+  return async (url) => {
+    // Raw RD download links are already direct; probing them fails
+    // (Content-Type application/force-download).
+    if (parseRdDownloadId(url)) return url;
+    const target = parsePlaybackUrl(url);
+    return target
+      ? resolvePlaybackTarget(target, { clientIp })
+      : resolveExternalTarget(url, { clientIp });
+  };
+}
+
+/** The SRT for `payload`, from the cache or one shared extraction. */
+async function loadEmbeddedSubtitle(
+  payload: EmbeddedSubsPayload,
+  deps: EmbeddedSubsDeps
+): Promise<string> {
+  const direct = await deps.resolveTarget(payload.target);
+  if (!direct) throw new EmbeddedSubsError('SOURCE_UNAVAILABLE');
+  const id = parseRdDownloadId(direct);
+  if (!id) throw new EmbeddedSubsError('NOT_REAL_DEBRID');
+
+  const key = `${getSimpleTextHash(payload.apiKey).slice(0, API_KEY_HASH_CHARS)}:${id}:${payload.iso6392}`;
+  return deps.cache.fetch(key, () =>
+    deps.limit(async () => {
+      const outcome = await extractEmbeddedSubtitle(
+        deps.openReader(direct),
+        payload.iso6392
+      );
+      switch (outcome.kind) {
+        case 'no-language':
+          throw new MessageOutcome(messageSrt(noLanguageMessage(payload.name)));
+        case 'incomplete-index':
+          throw new MessageOutcome(
+            messageSrt(NOT_EXTRACTABLE_MESSAGE, outcome.durationMs)
+          );
+        case 'subtitles':
+          // Every block window failed: a transient read problem, not an empty track
+          if (outcome.lines === 0) {
+            throw new EmbeddedSubsError(
+              'SOURCE_UNAVAILABLE',
+              'no subtitle line could be read'
+            );
+          }
+          return outcome.srt;
+      }
+    })
+  );
+}
+
+/** Never rejects: messages and failures become a one-cue SRT. */
+function loadOrMessage(
+  payload: EmbeddedSubsPayload,
+  deps: EmbeddedSubsDeps
+): Promise<string> {
+  return loadEmbeddedSubtitle(payload, deps).catch((e: unknown) => {
+    if (e instanceof MessageOutcome) return e.srt;
+    // Resolver errors may quote the signed URL: log only what kind of failure it was
+    logger.debug(
+      {
+        lang: payload.iso6392,
+        reason:
+          e instanceof EmbeddedSubsError
+            ? e.code
+            : e instanceof Error
+              ? e.name
+              : typeof e,
+      },
+      'embedded subtitle extraction failed'
+    );
+    return messageSrt(LOAD_FAILED_MESSAGE);
+  });
+}
+
+/**
+ * The SRT for `payload`. A slow extraction answers with the notice after
+ * `noticeAfterMs` and keeps running, so a later request finds it cached.
+ */
+export async function serveEmbeddedSubtitle(
+  payload: EmbeddedSubsPayload,
+  deps: EmbeddedSubsDeps
+): Promise<string> {
+  let timer: NodeJS.Timeout | undefined;
+  const notice = new Promise<string>((resolve) => {
+    timer = setTimeout(() => resolve(noticeSrt()), deps.noticeAfterMs);
+  });
+  try {
+    return await Promise.race([loadOrMessage(payload, deps), notice]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Starts the extraction in the background so the first request finds it ready. */
+export function prewarmEmbeddedSubtitle(
+  payload: EmbeddedSubsPayload,
+  deps: EmbeddedSubsDeps
+): void {
+  void loadOrMessage(payload, deps);
+}
+
+let cache: GrabCache<string> | undefined;
+const limit = pLimit(MAX_CONCURRENT_EXTRACTIONS);
+
+export function defaultEmbeddedSubsDeps(clientIp?: string): EmbeddedSubsDeps {
+  // Built on first use: the cache directory comes from app config
+  cache ??= new GrabCache<string>({
+    name: 'embedded-subs',
+    maxMemBytes: CACHE_MEM_BYTES,
+    maxDiskBytes: CACHE_DISK_BYTES,
+    serialize: (v) => Buffer.from(v, 'utf8'),
+    deserialize: (b) => b.toString('utf8'),
+    sizeOf: (v) => Buffer.byteLength(v, 'utf8'),
+  });
+  return {
+    resolveTarget: resolveDirectUrl(clientIp),
+    openReader: (url) => createHttpRangeReader(url, { clientIp }),
+    cache,
+    limit,
+    noticeAfterMs: NOTICE_AFTER_MS,
+  };
+}

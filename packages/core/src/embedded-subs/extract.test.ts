@@ -106,6 +106,16 @@ describe('extractEmbeddedSubtitle', () => {
     });
   });
 
+  it('readFailurePropagates', async () => {
+    const failing: RangeReader = {
+      read: () => Promise.reject(new Error('network down')),
+    };
+    await assert.rejects(
+      extractEmbeddedSubtitle(failing, 'spa'),
+      /network down/
+    );
+  });
+
   it('incompleteIndex', async () => {
     const out = await extractEmbeddedSubtitle(
       memoryReader(withTwoHourDuration),

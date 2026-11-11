@@ -1,0 +1,283 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import pLimit from 'p-limit';
+import { GrabCache } from '../utils/index.js';
+import { messageSrt, noticeSrt } from './domain.js';
+import { extractEmbeddedSubtitle, type RangeReader } from './extract.js';
+import type { EmbeddedSubsPayload } from './payload.js';
+import {
+  prewarmEmbeddedSubtitle,
+  serveEmbeddedSubtitle,
+  type EmbeddedSubsDeps,
+} from './service.js';
+
+const file = new Uint8Array(
+  readFileSync(
+    fileURLToPath(new URL('./fixtures/fixture.mkv', import.meta.url))
+  )
+);
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const LOAD_FAILED = messageSrt("Couldn't load embedded subtitles");
+
+function fixtureReader(
+  beforeRead?: (call: number) => Promise<void>
+): RangeReader {
+  let call = 0;
+  return {
+    async read(start, length) {
+      await (beforeRead?.(call++) ?? new Promise((r) => setImmediate(r)));
+      return file.slice(start, Math.min(file.length, start + length));
+    },
+  };
+}
+
+function payload(over: Partial<EmbeddedSubsPayload> = {}): EmbeddedSubsPayload {
+  return {
+    target: 'FILE1',
+    iso6392: 'spa',
+    name: 'Spanish',
+    apiKey: 'key',
+    ...over,
+  };
+}
+
+/** Real GrabCache in a temp dir; every target resolves to an RD link carrying it as the download id. */
+function testDeps(
+  over: Partial<EmbeddedSubsDeps> & { reader?: () => RangeReader } = {}
+): EmbeddedSubsDeps & { opened: string[] } {
+  const opened: string[] = [];
+  const { reader, ...rest } = over;
+  return {
+    opened,
+    resolveTarget: async (url) =>
+      `https://x1.download.real-debrid.com/d/${url}/f.mkv`,
+    openReader: (url) => {
+      opened.push(url);
+      return (reader ?? (() => fixtureReader()))();
+    },
+    cache: new GrabCache<string>({
+      name: 'embedded-subs-test',
+      dir: mkdtempSync(join(tmpdir(), 'embedded-subs-')),
+      maxMemBytes: 1024 * 1024,
+      maxDiskBytes: 0,
+      serialize: (v) => Buffer.from(v, 'utf8'),
+      deserialize: (b) => b.toString('utf8'),
+      sizeOf: (v) => Buffer.byteLength(v, 'utf8'),
+    }),
+    limit: pLimit(2),
+    noticeAfterMs: 5_000,
+    ...rest,
+  };
+}
+
+async function expectedSpanishSrt(): Promise<string> {
+  const out = await extractEmbeddedSubtitle(fixtureReader(), 'spa');
+  assert.equal(out.kind, 'subtitles');
+  return out.kind === 'subtitles' ? out.srt : '';
+}
+
+function importsOf(name: string): string[] {
+  const src = readFileSync(
+    fileURLToPath(new URL(`./${name}`, import.meta.url)),
+    'utf8'
+  );
+  return [...src.matchAll(/^import[\s\S]*?from\s+'([^']+)'/gm)].map(
+    (m) => m[1]
+  );
+}
+
+describe('embedded subtitles service', () => {
+  it('layerBoundaries', () => {
+    const src = (name: string) =>
+      readFileSync(
+        fileURLToPath(new URL(`./${name}`, import.meta.url)),
+        'utf8'
+      );
+    assert.deepEqual(importsOf('matroska.ts'), []);
+    assert.doesNotMatch(src('matroska.ts'), /^import\b/m);
+    const forbidden = [
+      /http-range/,
+      /service/,
+      /grab-cache/,
+      /makeRequest/,
+      /express/,
+      /main\//,
+    ];
+    for (const name of ['domain.ts', 'extract.ts']) {
+      const imports = src(name).match(/^import[\s\S]*?from\s+'[^']+';/gm) ?? [];
+      for (const statement of imports) {
+        for (const pattern of forbidden) {
+          assert.doesNotMatch(statement, pattern, `${name}: ${statement}`);
+        }
+      }
+    }
+    assert.deepEqual(
+      importsOf('extract.ts').sort(),
+      ['../jellyfin/subtitles.js', './domain.js', './matroska.js'].sort()
+    );
+    assert.deepEqual(importsOf('payload.ts'), ['../utils/index.js']);
+    assert.deepEqual(importsOf('http-range.ts'), [
+      '../utils/index.js',
+      './extract.js',
+    ]);
+  });
+
+  it('servesExtractedSrt', async () => {
+    const deps = testDeps();
+    assert.equal(
+      await serveEmbeddedSubtitle(payload(), deps),
+      await expectedSpanishSrt()
+    );
+    // Second request is served from the cache
+    assert.equal(
+      await serveEmbeddedSubtitle(payload(), deps),
+      await expectedSpanishSrt()
+    );
+    assert.equal(deps.opened.length, 1);
+  });
+
+  it('concurrentRequestsShareOneExtraction', async () => {
+    const deps = testDeps();
+    const [a, b] = await Promise.all([
+      serveEmbeddedSubtitle(payload(), deps),
+      serveEmbeddedSubtitle(payload(), deps),
+    ]);
+    const srt = await expectedSpanishSrt();
+    assert.equal(a, srt);
+    assert.equal(b, srt);
+    assert.equal(deps.opened.length, 1);
+  });
+
+  it('slowExtractionReturnsNoticeThenResult', async () => {
+    const deps = testDeps({
+      noticeAfterMs: 50,
+      reader: () => fixtureReader((call) => sleep(call === 0 ? 200 : 0)),
+    });
+    assert.equal(await serveEmbeddedSubtitle(payload(), deps), noticeSrt());
+    await sleep(250);
+    assert.equal(
+      await serveEmbeddedSubtitle(payload(), deps),
+      await expectedSpanishSrt()
+    );
+    assert.equal(deps.opened.length, 1);
+  });
+
+  it('backgroundFailureAfterNoticeIsHandled', async () => {
+    const unhandled: unknown[] = [];
+    const onUnhandled = (e: unknown) => unhandled.push(e);
+    process.on('unhandledRejection', onUnhandled);
+    try {
+      const deps = testDeps({
+        noticeAfterMs: 20,
+        reader: () => ({
+          read: async () => {
+            await sleep(60);
+            throw new Error('network down');
+          },
+        }),
+      });
+      assert.equal(await serveEmbeddedSubtitle(payload(), deps), noticeSrt());
+      await sleep(120);
+      assert.deepEqual(unhandled, []);
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+    }
+  });
+
+  it('noLanguageIsNotCached', async () => {
+    const deps = testDeps();
+    const p = payload({ iso6392: 'ger', name: 'German' });
+    const expected = messageSrt('No embedded subtitles in German');
+    assert.equal(await serveEmbeddedSubtitle(p, deps), expected);
+    assert.equal(await serveEmbeddedSubtitle(p, deps), expected);
+    assert.equal(deps.opened.length, 2);
+  });
+
+  it('readerFailureIsNotCached', async () => {
+    let fail = true;
+    const deps = testDeps({
+      reader: () =>
+        fail
+          ? { read: async () => Promise.reject(new Error('network down')) }
+          : fixtureReader(),
+    });
+    assert.equal(await serveEmbeddedSubtitle(payload(), deps), LOAD_FAILED);
+    fail = false;
+    assert.equal(
+      await serveEmbeddedSubtitle(payload(), deps),
+      await expectedSpanishSrt()
+    );
+    assert.equal(deps.opened.length, 2);
+  });
+
+  it('trackWithoutReadableLinesIsAFailure', async () => {
+    // Head, info and index reads succeed; every block window comes back empty
+    const deps = testDeps({
+      reader: () => {
+        let call = 0;
+        return {
+          async read(start, length) {
+            return call++ < 7
+              ? file.slice(start, Math.min(file.length, start + length))
+              : new Uint8Array(0);
+          },
+        };
+      },
+    });
+    assert.equal(await serveEmbeddedSubtitle(payload(), deps), LOAD_FAILED);
+    assert.equal(await serveEmbeddedSubtitle(payload(), deps), LOAD_FAILED);
+    assert.equal(deps.opened.length, 2);
+  });
+
+  it('nonRdTargetGivesMessage', async () => {
+    const deps = testDeps({
+      resolveTarget: async () => 'https://example.com/file.mkv',
+    });
+    assert.equal(await serveEmbeddedSubtitle(payload(), deps), LOAD_FAILED);
+    const unresolved = testDeps({ resolveTarget: async () => undefined });
+    assert.equal(
+      await serveEmbeddedSubtitle(payload(), unresolved),
+      LOAD_FAILED
+    );
+    assert.equal(deps.opened.length + unresolved.opened.length, 0);
+  });
+
+  it('globalLimitOfTwo', async () => {
+    let active = 0;
+    let maxActive = 0;
+    const deps = testDeps({
+      reader: () =>
+        fixtureReader(async () => {
+          active++;
+          maxActive = Math.max(maxActive, active);
+          await sleep(5);
+          active--;
+        }),
+    });
+    const srts = await Promise.all(
+      ['FILE1', 'FILE2', 'FILE3'].map((target) =>
+        serveEmbeddedSubtitle(payload({ target }), deps)
+      )
+    );
+    const srt = await expectedSpanishSrt();
+    assert.deepEqual(srts, [srt, srt, srt]);
+    assert.equal(deps.opened.length, 3);
+    assert.equal(maxActive, 2);
+  });
+
+  it('prewarmFillsTheCache', async () => {
+    const deps = testDeps();
+    prewarmEmbeddedSubtitle(payload(), deps);
+    await sleep(100);
+    assert.equal(deps.opened.length, 1);
+    assert.equal(
+      await serveEmbeddedSubtitle(payload(), deps),
+      await expectedSpanishSrt()
+    );
+    assert.equal(deps.opened.length, 1);
+  });
+});

@@ -108,6 +108,14 @@ export function isCueIndexComplete(
   );
 }
 
+export const NOT_EXTRACTABLE_MESSAGE =
+  "Embedded subtitles in this file can't be extracted quickly";
+export const LOAD_FAILED_MESSAGE = "Couldn't load embedded subtitles";
+
+export function noLanguageMessage(languageName: string): string {
+  return `No embedded subtitles in ${languageName}`;
+}
+
 /** A single cue covering the whole runtime. */
 export function messageSrt(text: string, durationMs?: number): string {
   return cuesToSrt([

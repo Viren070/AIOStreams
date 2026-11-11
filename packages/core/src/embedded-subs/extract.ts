@@ -55,9 +55,11 @@ export async function extractEmbeddedSubtitle(
   reader: RangeReader,
   iso6392: string
 ): Promise<ExtractOutcome> {
+  // Read failures propagate: only an unparsable head means "no such track"
+  const head = await reader.read(0, HEAD_BYTES);
   let layout: ReturnType<typeof readSegmentLayout>;
   try {
-    layout = readSegmentLayout(await reader.read(0, HEAD_BYTES));
+    layout = readSegmentLayout(head);
   } catch {
     return { kind: 'no-language' };
   }
