@@ -1,0 +1,73 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHttpRangeReader } from './http-range.js';
+
+type Call = { url: string; headers: Record<string, string>; ip?: string };
+
+function fakeRequest(responses: (() => Response)[], calls: Call[] = []) {
+  return {
+    calls,
+    request: async (
+      url: string,
+      options: { headers: Record<string, string>; forwardIp?: string }
+    ) => {
+      calls.push({ url, headers: options.headers, ip: options.forwardIp });
+      return responses[Math.min(calls.length, responses.length) - 1]!();
+    },
+  };
+}
+
+const ok = (bytes: number[]) => () =>
+  new Response(new Uint8Array(bytes), { status: 206 });
+const status = (code: number) => () => new Response('x', { status: code });
+
+describe('http range reader', () => {
+  it('sendsRangeHeader', async () => {
+    const { request, calls } = fakeRequest([ok([1, 2, 3])]);
+    const reader = createHttpRangeReader('https://rd.test/file.mkv', {
+      request,
+      clientIp: '1.2.3.4',
+    });
+    const bytes = await reader.read(100, 3);
+    assert.deepEqual([...bytes], [1, 2, 3]);
+    assert.equal(calls[0]!.headers.Range, 'bytes=100-102');
+    assert.equal(calls[0]!.ip, '1.2.3.4');
+  });
+
+  it('retriesThenSucceeds', async () => {
+    const { request, calls } = fakeRequest([status(503), status(502), ok([9])]);
+    const reader = createHttpRangeReader('https://rd.test/file.mkv', {
+      request,
+      backoffMs: 0,
+    });
+    assert.deepEqual([...(await reader.read(0, 1))], [9]);
+    assert.equal(calls.length, 3);
+  });
+
+  it('rejectsOn404AfterRetries', async () => {
+    const { request, calls } = fakeRequest([status(404)]);
+    const reader = createHttpRangeReader('https://rd.test/file.mkv', {
+      request,
+      backoffMs: 0,
+    });
+    await assert.rejects(
+      () => reader.read(0, 1),
+      (e: Error) => {
+        assert.match(e.message, /404/);
+        assert.ok(!e.message.includes('rd.test'));
+        return true;
+      }
+    );
+    assert.equal(calls.length, 4);
+  });
+
+  it('slicesWhenServerIgnoresRange', async () => {
+    const { request } = fakeRequest([
+      () => new Response(new Uint8Array([0, 1, 2, 3, 4]), { status: 200 }),
+    ]);
+    const reader = createHttpRangeReader('https://rd.test/file.mkv', {
+      request,
+    });
+    assert.deepEqual([...(await reader.read(2, 2))], [2, 3]);
+  });
+});

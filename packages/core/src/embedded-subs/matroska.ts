@@ -259,11 +259,13 @@ function blockPayload(
 /**
  * Finds the block of `trackNumber` in a window that starts 5 bytes after
  * cluster start + relative position. A Cluster header is 5..12 bytes, so the
- * block begins at one of offsets 0..7 of the window.
+ * block begins at one of offsets 0..7 of the window. BlockDuration is
+ * returned in milliseconds using `timecodeScaleNs`.
  */
 export function findBlock(
   window: Uint8Array,
-  trackNumber: number
+  trackNumber: number,
+  timecodeScaleNs: number = DEFAULT_TIMECODE_SCALE_NS
 ): { payload: Uint8Array; durationMs?: number } | undefined {
   for (let offset = 0; offset <= 7; offset++) {
     const id = readVint(window, offset, true);
@@ -280,7 +282,8 @@ export function findBlock(
       for (const f of children(window, start, end)) {
         if (f.id === ID.block)
           payload = blockPayload(window.subarray(f.start, f.end), trackNumber);
-        else if (f.id === ID.blockDuration) durationMs = uint(window, f);
+        else if (f.id === ID.blockDuration)
+          durationMs = (uint(window, f) * timecodeScaleNs) / 1e6;
       }
       if (payload)
         return durationMs === undefined ? { payload } : { payload, durationMs };

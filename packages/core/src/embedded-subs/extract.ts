@@ -1,0 +1,119 @@
+import { cuesToSrt } from '../jellyfin/subtitles.js';
+import {
+  blockText,
+  cuesFromBlocks,
+  isCueIndexComplete,
+  isTextSubtitle,
+  matchesLanguage,
+} from './domain.js';
+import {
+  elementBody,
+  findBlock,
+  parseCues,
+  parseInfo,
+  parseTracks,
+  readSegmentLayout,
+} from './matroska.js';
+
+/** Port: reads `length` bytes of the media file starting at `start` (fewer at EOF). */
+export interface RangeReader {
+  read(start: number, length: number): Promise<Uint8Array>;
+}
+
+export type ExtractOutcome =
+  | { kind: 'subtitles'; srt: string; lines: number }
+  | { kind: 'no-language' }
+  | { kind: 'incomplete-index'; durationMs?: number };
+
+const HEAD_BYTES = 64 * 1024;
+const ELEMENT_HEADER_BYTES = 16;
+const BLOCK_WINDOW_BYTES = 4096 + 8;
+// The window starts 5 bytes after cluster start + relative position
+const BLOCK_WINDOW_SKIP = 5;
+const DEFAULT_TIMECODE_SCALE_NS = 1_000_000;
+
+/** Body of the element at `position`: one 16-byte header read, then one body read. */
+async function readElementBody(
+  reader: RangeReader,
+  position: number
+): Promise<Uint8Array | undefined> {
+  const header = await reader.read(position, ELEMENT_HEADER_BYTES);
+  let body: { headerLength: number; size: number };
+  try {
+    body = elementBody(header);
+  } catch {
+    return undefined;
+  }
+  return reader.read(position + body.headerLength, body.size);
+}
+
+/** Extracts the first text subtitle track in `iso6392` as SRT; reads are sequential. */
+export async function extractEmbeddedSubtitle(
+  reader: RangeReader,
+  iso6392: string
+): Promise<ExtractOutcome> {
+  let layout: ReturnType<typeof readSegmentLayout>;
+  try {
+    layout = readSegmentLayout(await reader.read(0, HEAD_BYTES));
+  } catch {
+    return { kind: 'no-language' };
+  }
+  const { segmentStart, positions } = layout;
+  if (positions.tracks === undefined) return { kind: 'no-language' };
+
+  const infoBody =
+    positions.info === undefined
+      ? undefined
+      : await readElementBody(reader, segmentStart + positions.info);
+  const info = infoBody
+    ? parseInfo(infoBody)
+    : { timecodeScaleNs: DEFAULT_TIMECODE_SCALE_NS };
+
+  const tracksBody = await readElementBody(
+    reader,
+    segmentStart + positions.tracks
+  );
+  const track = tracksBody
+    ? parseTracks(tracksBody).find(
+        (t) =>
+          t.kind === 'subtitle' &&
+          isTextSubtitle(t.codecId) &&
+          matchesLanguage(t.language, iso6392)
+      )
+    : undefined;
+  if (!track) return { kind: 'no-language' };
+
+  const incomplete: ExtractOutcome = {
+    kind: 'incomplete-index',
+    ...(info.durationMs !== undefined && { durationMs: info.durationMs }),
+  };
+  if (positions.cues === undefined) return incomplete;
+  const cuesBody = await readElementBody(reader, segmentStart + positions.cues);
+  if (!cuesBody) return incomplete;
+  const cues = parseCues(cuesBody, track.number, info.timecodeScaleNs);
+  if (!isCueIndexComplete(cues.length, info.durationMs)) return incomplete;
+
+  const blocks: { timeMs: number; durationMs?: number; text: string }[] = [];
+  for (const cue of cues) {
+    const window = await reader.read(
+      segmentStart +
+        cue.clusterPosition +
+        cue.relativePosition +
+        BLOCK_WINDOW_SKIP,
+      BLOCK_WINDOW_BYTES
+    );
+    const block = findBlock(window, track.number, info.timecodeScaleNs);
+    if (!block) continue;
+    blocks.push({
+      timeMs: cue.timeMs,
+      ...(block.durationMs !== undefined && { durationMs: block.durationMs }),
+      text: blockText(track.codecId, block.payload),
+    });
+  }
+  const subtitleCues = cuesFromBlocks(blocks);
+  return {
+    kind: 'subtitles',
+    srt: cuesToSrt(subtitleCues),
+    lines: subtitleCues.length,
+  };
+}

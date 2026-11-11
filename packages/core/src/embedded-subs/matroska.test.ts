@@ -128,3 +128,15 @@ describe('matroska reader', () => {
     assert.equal(findBlock(window, 3), undefined);
   });
 });
+
+describe('findBlock timecode scale', () => {
+  it('returns BlockDuration in ms for a non-default scale', () => {
+    // BlockGroup(a0) { Block(a1) track 1, tc 0, flags 0, "hi"; BlockDuration(9b) = 4 ticks }
+    const window = Uint8Array.from([
+      0xa0, 0x8b, 0xa1, 0x86, 0x81, 0, 0, 0, 0x68, 0x69, 0x9b, 0x81, 4,
+    ]);
+    // 4 ticks * 500 000 ns = 2 ms
+    assert.equal(findBlock(window, 1, 500_000)!.durationMs, 2);
+    assert.equal(findBlock(window, 1)!.durationMs, 4);
+  });
+});
