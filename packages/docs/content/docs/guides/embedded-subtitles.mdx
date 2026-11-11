@@ -1,0 +1,46 @@
+---
+title: Embedded Subtitles
+description: Serve the text subtitles embedded in Real-Debrid MKV files as external subtitles.
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+
+Some players cannot show the subtitle tracks embedded inside a video file,
+for example Stremio on Hisense VIDAA TVs. With **Embedded Subtitles**
+enabled, AIOStreams extracts those tracks from the file on Real-Debrid and
+offers them to the player as regular external subtitles.
+
+## Enabling it
+
+Go to **Miscellaneous** in the configuration page, find the **Embedded
+Subtitles** card and turn on **Enable**. The option is off by default; with it
+off, nothing changes in your streams.
+
+## What to expect
+
+- Streams get up to three extra subtitle tracks, one per language in your
+  preferred languages (in your preferred order), labelled
+  `<Language> (embedded)`.
+- The first time you select a track for an episode, extraction takes about a
+  minute. Until it is ready, the track shows a notice saying the subtitles are
+  being prepared. Select the track again after a few minutes.
+- Once extracted, subtitles are cached, so later plays are instant.
+- Films can take longer. They show the same notice while they are prepared.
+- Roughly one file in three cannot be extracted quickly. Those show the
+  message "Embedded subtitles in this file can't be extracted quickly".
+- If the file has no track in a language, the track shows "No embedded
+  subtitles in `<Language>`".
+
+## Limits
+
+- Only Real-Debrid is supported.
+- Only MKV files are supported.
+- Only text subtitles are extracted. Image-based subtitles such as PGS or
+  VobSub are not.
+- The server extracts at most two files at the same time, so several people
+  requesting new subtitles together may wait longer.
+
+<Callout type="info">
+  Extraction reads the subtitle data through your Real-Debrid link, so it
+  counts as normal Real-Debrid traffic from the server.
+</Callout>
