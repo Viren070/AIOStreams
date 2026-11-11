@@ -10,3 +10,4 @@ export {
   defaultEmbeddedSubsDeps,
 } from './service.js';
 export type { EmbeddedSubsDeps } from './service.js';
+export { addEmbeddedSubtitleTracks, firstEligiblePayload } from './inject.js';

@@ -25,6 +25,12 @@ import type { ContributionIds } from '../media-info/contribute.js';
 import type { ServiceWrapServiceTiming } from './serviceWrapper.js';
 import type { PrecomputeSubTimings } from '../streams/precomputer.js';
 import { StreamSelector } from '../parser/streamExpression.js';
+import {
+  addEmbeddedSubtitleTracks,
+  defaultEmbeddedSubsDeps,
+  firstEligiblePayload,
+  prewarmEmbeddedSubtitle,
+} from '../embedded-subs/index.js';
 import type {
   ParsedMeta,
   ParsedStream,
@@ -511,6 +517,14 @@ export async function processStreams(
     finalStreams = streamsWithExternalDownloads;
   }
 
+  if (ctx.userData.embeddedSubtitles) {
+    finalStreams = addEmbeddedSubtitleTracks(
+      finalStreams,
+      ctx.userData,
+      appConfig.bootstrap.baseUrl
+    );
+  }
+
   return {
     streams: finalStreams,
     errors,
@@ -528,6 +542,23 @@ export async function processStreams(
       selMs,
     },
   };
+}
+
+/** Fire-and-forget: starts extracting the most likely embedded subtitle. */
+function prewarmEmbeddedSubtitles(
+  streams: ParsedStream[],
+  userData: UserData
+): void {
+  try {
+    const payload = firstEligiblePayload(streams, userData);
+    if (payload) {
+      prewarmEmbeddedSubtitle(payload, defaultEmbeddedSubsDeps(userData.ip));
+    }
+  } catch (error) {
+    logger.warn('Embedded subtitle prewarm failed', {
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
 }
 
 async function precacheNextEpisode(
@@ -585,6 +616,9 @@ async function precacheNextEpisode(
   }
 
   const nextStreams = nextStreamsResponse.data.streams;
+  if (ctx.userData.embeddedSubtitles) {
+    prewarmEmbeddedSubtitles(nextStreams, ctx.userData);
+  }
 
   let selectedStreams: ParsedStream[] = [];
   const selector =
@@ -966,6 +1000,10 @@ export async function getStreams(
         });
       }
     }
+  }
+
+  if (ctx.userData.embeddedSubtitles && !preCaching) {
+    prewarmEmbeddedSubtitles(finalStreams, ctx.userData);
   }
 
   statistics.push(
