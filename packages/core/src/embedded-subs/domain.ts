@@ -143,12 +143,17 @@ export function cuesFromBlocks(
   const sorted = blocks
     .filter((b) => b.text.trim() !== '')
     .sort((a, b) => a.timeMs - b.timeMs);
-  return sorted.map((b, i) => ({
-    startMs: b.timeMs,
-    endMs:
-      b.timeMs +
-      (b.durationMs ??
-        (sorted[i + 1] ? sorted[i + 1].timeMs - b.timeMs : DEFAULT_CUE_MS)),
-    text: b.text,
-  }));
+  return sorted.map((b, i) => {
+    // Blocks sharing a start time all last until the next later one: a zero gap would hide them
+    let j = i + 1;
+    while (sorted[j] && sorted[j].timeMs === b.timeMs) j++;
+    const next = sorted[j];
+    const lengthMs =
+      b.durationMs !== undefined && b.durationMs > 0
+        ? b.durationMs
+        : next
+          ? next.timeMs - b.timeMs
+          : DEFAULT_CUE_MS;
+    return { startMs: b.timeMs, endMs: b.timeMs + lengthMs, text: b.text };
+  });
 }

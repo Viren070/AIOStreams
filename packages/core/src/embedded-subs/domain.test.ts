@@ -128,4 +128,19 @@ describe('embedded-subs domain', () => {
       { startMs: 9000, endMs: 12000, text: 'c' },
     ]);
   });
+
+  it('cuesFromBlocksNeverZeroLength', () => {
+    const cues = cuesFromBlocks([
+      { timeMs: 1000, text: 'a' },
+      { timeMs: 1000, text: 'b' },
+      { timeMs: 5000, durationMs: 0, text: 'c' },
+      { timeMs: 6000, durationMs: 0, text: 'd' },
+    ]);
+    assert.deepEqual(cues, [
+      { startMs: 1000, endMs: 5000, text: 'a' },
+      { startMs: 1000, endMs: 5000, text: 'b' },
+      { startMs: 5000, endMs: 6000, text: 'c' },
+      { startMs: 6000, endMs: 9000, text: 'd' },
+    ]);
+  });
 });
