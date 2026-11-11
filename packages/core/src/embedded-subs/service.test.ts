@@ -280,4 +280,29 @@ describe('embedded subtitles service', () => {
     );
     assert.equal(deps.opened.length, 1);
   });
+
+  it('oneExtractionAtATimePerFile', async () => {
+    let active = 0;
+    let maxActive = 0;
+    const deps = testDeps({
+      reader: () =>
+        fixtureReader(async () => {
+          active++;
+          maxActive = Math.max(maxActive, active);
+          await sleep(2);
+          active--;
+        }),
+    });
+    const [spa, eng] = await Promise.all([
+      serveEmbeddedSubtitle(payload({ target: 'SAMEFILE' }), deps),
+      serveEmbeddedSubtitle(
+        payload({ target: 'SAMEFILE', iso6392: 'eng', name: 'English' }),
+        deps
+      ),
+    ]);
+    assert.equal(spa, await expectedSpanishSrt());
+    assert.match(eng, /Hello/);
+    assert.equal(deps.opened.length, 2);
+    assert.equal(maxActive, 1);
+  });
 });

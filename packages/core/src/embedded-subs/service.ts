@@ -43,6 +43,24 @@ class MessageOutcome extends Error {
   }
 }
 
+// Tail of the extractions queued per RD download id
+const fileQueues = new Map<string, Promise<unknown>>();
+
+/**
+ * Runs `fn` after the extractions already queued for the same file: one Range
+ * connection per file next to the video (spec §4.4). Waiting holds no global slot.
+ */
+function oneExtractionPerFile<T>(id: string, fn: () => Promise<T>): Promise<T> {
+  const previous = fileQueues.get(id);
+  const run = previous ? previous.then(fn) : fn();
+  const tail = run.catch(() => undefined);
+  fileQueues.set(id, tail);
+  void tail.then(() => {
+    if (fileQueues.get(id) === tail) fileQueues.delete(id);
+  });
+  return run;
+}
+
 /** Resolves only the primary target, without the failover chain. */
 export function resolveDirectUrl(
   clientIp?: string
@@ -70,29 +88,33 @@ async function loadEmbeddedSubtitle(
 
   const key = `${getSimpleTextHash(payload.apiKey).slice(0, API_KEY_HASH_CHARS)}:${id}:${payload.iso6392}`;
   return deps.cache.fetch(key, () =>
-    deps.limit(async () => {
-      const outcome = await extractEmbeddedSubtitle(
-        deps.openReader(direct),
-        payload.iso6392
-      );
-      switch (outcome.kind) {
-        case 'no-language':
-          throw new MessageOutcome(messageSrt(noLanguageMessage(payload.name)));
-        case 'incomplete-index':
-          throw new MessageOutcome(
-            messageSrt(NOT_EXTRACTABLE_MESSAGE, outcome.durationMs)
-          );
-        case 'subtitles':
-          // Every block window failed: a transient read problem, not an empty track
-          if (outcome.lines === 0) {
-            throw new EmbeddedSubsError(
-              'SOURCE_UNAVAILABLE',
-              'no subtitle line could be read'
+    oneExtractionPerFile(id, () =>
+      deps.limit(async () => {
+        const outcome = await extractEmbeddedSubtitle(
+          deps.openReader(direct),
+          payload.iso6392
+        );
+        switch (outcome.kind) {
+          case 'no-language':
+            throw new MessageOutcome(
+              messageSrt(noLanguageMessage(payload.name))
             );
-          }
-          return outcome.srt;
-      }
-    })
+          case 'incomplete-index':
+            throw new MessageOutcome(
+              messageSrt(NOT_EXTRACTABLE_MESSAGE, outcome.durationMs)
+            );
+          case 'subtitles':
+            // Every block window failed: a transient read problem, not an empty track
+            if (outcome.lines === 0) {
+              throw new EmbeddedSubsError(
+                'SOURCE_UNAVAILABLE',
+                'no subtitle line could be read'
+              );
+            }
+            return outcome.srt;
+        }
+      })
+    )
   );
 }
 
