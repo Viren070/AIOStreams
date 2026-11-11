@@ -159,4 +159,13 @@ describe('embedded-subs domain', () => {
     );
     assert.equal(blockText('S_TEXT/ASS', payload), 'Exit');
   });
+
+  it('blankLinesInsideACueAreCollapsed', () => {
+    const ass = new TextEncoder().encode(
+      '0,0,Default,,0,0,0,,One\\N\\NTwo\\N\\h\\NThree\\N'
+    );
+    assert.equal(blockText('S_TEXT/ASS', ass), 'One\nTwo\nThree');
+    const utf8 = new TextEncoder().encode('\r\nOne\r\n\r\nTwo\n\n');
+    assert.equal(blockText('S_TEXT/UTF8', utf8), 'One\nTwo');
+  });
 });

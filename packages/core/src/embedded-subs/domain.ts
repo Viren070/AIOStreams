@@ -83,7 +83,21 @@ export function isTextSubtitle(codecId: string): boolean {
 /** The displayed text of one subtitle block. */
 export function blockText(codecId: string, payload: Uint8Array): string {
   const raw = new TextDecoder('utf-8').decode(payload);
-  if (codecId !== 'S_TEXT/ASS' && codecId !== 'S_TEXT/SSA') return raw;
+  return withoutBlankLines(
+    codecId === 'S_TEXT/ASS' || codecId === 'S_TEXT/SSA' ? assText(raw) : raw
+  );
+}
+
+/** A blank line ends an SRT cue, so the text after it would be lost. */
+function withoutBlankLines(text: string): string {
+  return text
+    .split(/\r?\n|\r/)
+    .filter((line) => line.trim() !== '')
+    .join('\n');
+}
+
+/** The Text field of an ASS/SSA block, without override tags. */
+function assText(raw: string): string {
   // ReadOrder,Layer,Style,Name,MarginL,MarginR,MarginV,Effect,Text: the text may hold commas
   let index = -1;
   for (let i = 0; i < 8; i++) {
