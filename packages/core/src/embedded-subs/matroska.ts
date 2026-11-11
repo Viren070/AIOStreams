@@ -34,6 +34,12 @@ const ID = {
 } as const;
 
 const DEFAULT_TIMECODE_SCALE_NS = 1_000_000;
+
+/** Ticks to whole milliseconds: SRT timestamps can't hold fractions. */
+function ticksToMs(ticks: number, timecodeScaleNs: number): number {
+  return Math.round((ticks * timecodeScaleNs) / 1e6);
+}
+
 const TRACK_KINDS: Record<number, MkvTrack['kind']> = {
   1: 'video',
   2: 'audio',
@@ -172,7 +178,7 @@ export function parseInfo(body: Uint8Array): {
   }
   return rawDuration === undefined
     ? { timecodeScaleNs }
-    : { timecodeScaleNs, durationMs: (rawDuration * timecodeScaleNs) / 1e6 };
+    : { timecodeScaleNs, durationMs: ticksToMs(rawDuration, timecodeScaleNs) };
 }
 
 export function parseTracks(body: Uint8Array): MkvTrack[] {
@@ -236,7 +242,7 @@ export function parseCues(
         relativePosition !== undefined
       ) {
         refs.push({
-          timeMs: (cueTime * timecodeScaleNs) / 1e6,
+          timeMs: ticksToMs(cueTime, timecodeScaleNs),
           clusterPosition,
           relativePosition,
         });
@@ -283,7 +289,7 @@ export function findBlock(
         if (f.id === ID.block)
           payload = blockPayload(window.subarray(f.start, f.end), trackNumber);
         else if (f.id === ID.blockDuration)
-          durationMs = (uint(window, f) * timecodeScaleNs) / 1e6;
+          durationMs = ticksToMs(uint(window, f), timecodeScaleNs);
       }
       if (payload)
         return durationMs === undefined ? { payload } : { payload, durationMs };

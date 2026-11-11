@@ -138,5 +138,38 @@ describe('findBlock timecode scale', () => {
     // 4 ticks * 500 000 ns = 2 ms
     assert.equal(findBlock(window, 1, 500_000)!.durationMs, 2);
     assert.equal(findBlock(window, 1)!.durationMs, 4);
+    // 4 ticks * 300 000 ns = 1.2 ms: whole milliseconds only
+    assert.equal(findBlock(window, 1, 300_000)!.durationMs, 1);
+  });
+});
+
+/** One EBML element; ids and sizes here fit the short forms used. */
+function el(id: number[], body: number[]): number[] {
+  return [...id, 0x80 | body.length, ...body];
+}
+const ascii = (s: string) => [...new TextEncoder().encode(s)];
+
+describe('matroska synthetic elements', () => {
+  it('roundsTimesToWholeMilliseconds', () => {
+    const duration = new Uint8Array(8);
+    new DataView(duration.buffer).setFloat64(0, 1500.5);
+    assert.equal(
+      parseInfo(Uint8Array.from(el([0x44, 0x89], [...duration]))).durationMs,
+      1501
+    );
+    const cues = Uint8Array.from(
+      el(
+        [0xbb],
+        [
+          ...el([0xb3], [3]),
+          ...el(
+            [0xb7],
+            [...el([0xf7], [1]), ...el([0xf1], [0]), ...el([0xf0], [0])]
+          ),
+        ]
+      )
+    );
+    // 3 ticks * 500 000 ns = 1.5 ms
+    assert.equal(parseCues(cues, 1, 500_000)[0]!.timeMs, 2);
   });
 });
