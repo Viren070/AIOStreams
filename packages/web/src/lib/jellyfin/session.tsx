@@ -1,7 +1,12 @@
 import React from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { configSessionToken, hasConfigSessionCookie } from './config-session';
-import { JellyfinClient, JellyfinError } from './client';
+import { ConnectionError, JellyfinClient, JellyfinError } from './client';
+import {
+  includesViewer,
+  loadPickerUsers,
+  loadStoredViewer,
+} from './session-auth';
 import { currentHost } from '@/lib/hosts';
 import {
   clearCredentials,
@@ -14,6 +19,7 @@ import { settings, syncPreferences } from '@/lib/settings';
 import { useLatest } from '@/hooks/use-latest';
 import { forgetSavedUser, forgetUser, savedUser, saveUser } from '@/lib/cache';
 import { watchServer } from './connection';
+import { isLaunchHash, launchAfterAuth } from '@/lib/launch';
 import { startOver } from '@/lib/paths';
 import { startPath } from '@/lib/start-page';
 import type {
@@ -27,10 +33,12 @@ import type {
 interface SessionValue {
   client: JellyfinClient;
   user: UserDto;
+  launchVerified: boolean;
+  verifyLaunch(): void;
   /** A client acting as another user of the configuration. */
   clientFor(userId: string): Promise<JellyfinClient>;
   switchUser(): void;
-  signOut(): void;
+  signOut(reason?: 'expired'): void;
   /** Only in the standalone build. */
   changeServer?: () => void;
 }
@@ -57,7 +65,12 @@ export type SessionPhase =
       users: PickableUser[];
       choose(userId: string, secret?: string): Promise<void>;
     }
-  | { kind: 'ready'; client: JellyfinClient; user: UserDto };
+  | {
+      kind: 'ready';
+      client: JellyfinClient;
+      user: UserDto;
+      launchVerified: boolean;
+    };
 
 const lastUserKey = (base: string) => `aiostreams-web-last-user:${base}`;
 /**
@@ -68,6 +81,16 @@ const leftKey = (base: string) => `aiostreams-web-left-user:${base}`;
 /** Picked on the shared picker, so its launch doesn't ask again. */
 const pickedKey = (base: string) => `aiostreams-web-picked-user:${base}`;
 const AWAY_MS = 30 * 60_000;
+
+function isHostedLaunch(): boolean {
+  return !__STANDALONE__ && isLaunchHash(location.hash);
+}
+
+function entryPath(): string {
+  return __STANDALONE__
+    ? startPath()
+    : launchAfterAuth(location.hash, startPath());
+}
 
 export function asksWho(base: string): boolean {
   const stored = readCredentials(base);
@@ -165,7 +188,18 @@ export function useSessionPhase(base: string, askAll?: () => void) {
   }, [askAll]);
 
   const adopt = React.useCallback(
-    (proof: JellyfinClient, auth: AuthenticationResult) => {
+    (
+      proof: JellyfinClient,
+      auth: AuthenticationResult,
+      expectedUser = auth.User?.Id,
+      pickerVerified = true
+    ) => {
+      const verified =
+        !!auth.AccessToken && !!expectedUser && auth.User?.Id === expectedUser;
+      if (isHostedLaunch() && !verified) {
+        setPhase({ kind: 'signed-out' });
+        return;
+      }
       const user = auth.User!;
       saveCredentials(base, {
         serverId: auth.ServerId ?? '',
@@ -179,6 +213,7 @@ export function useSessionPhase(base: string, askAll?: () => void) {
         kind: 'ready',
         client: proof.withToken(auth.AccessToken!),
         user,
+        launchVerified: verified && pickerVerified,
       });
     },
     [base]
@@ -191,68 +226,127 @@ export function useSessionPhase(base: string, askAll?: () => void) {
         ...(secret ? { Pw: secret } : {}),
       });
       queryClient.removeQueries({ queryKey: ['jf'] });
-      adopt(proof, auth);
+      adopt(proof, auth, userId);
     },
     [adopt, queryClient]
   );
 
   /**
-   * `stay`, still signed in here, carries on without a PIN. Whoever is picked
-   * starts on the start page, with no way back to the pages before.
+   * `stay`, still signed in here, carries on without a PIN. Reset history to
+   * the destination before the profile picker takes the router off screen.
    */
   const pick = React.useCallback(
-    async (proof: JellyfinClient, users: PickableUser[], stay?: UserDto) => {
+    async (
+      proof: JellyfinClient,
+      users: PickableUser[],
+      stay?: {
+        user: UserDto;
+        auth?: AuthenticationResult;
+        launchVerified: boolean;
+      },
+      path = startPath()
+    ) => {
       // Before the session's router unmounts: mounted again, it doesn't load a place it moved to meanwhile.
-      await startOver(startPath());
+      await startOver(path);
       setPhase({
         kind: 'picking',
         client: proof,
         users: users.map((u) =>
-          stay && u.user.Id === stay.Id ? { ...u, needs: null } : u
+          stay && u.user.Id === stay.user.Id ? { ...u, needs: null } : u
         ),
         choose: async (id, secret) => {
-          if (!stay || id !== stay.Id) return switchTo(proof, id, secret);
-          setPhase({ kind: 'ready', client: proof, user: stay });
+          if (!stay || id !== stay.user.Id) return switchTo(proof, id, secret);
+          if (stay.auth)
+            return adopt(proof, stay.auth, id, stay.launchVerified);
+          setPhase({
+            kind: 'ready',
+            client: proof,
+            user: stay.user,
+            launchVerified: stay.launchVerified,
+          });
         },
       });
     },
-    [switchTo]
+    [adopt, switchTo]
   );
 
   /** Who to pick from as the app opens, or null to carry on as before. */
-  const askWho = React.useCallback(
-    async (proof: JellyfinClient, left: boolean) => {
-      if (!left && !settings.account.askWho.read()) return null;
-      const users = await proof
-        .get<PickableUser[]>('/AIOStreams/Users')
-        .catch(() => null);
-      return users && (left || users.length > 1) ? users : null;
-    },
-    []
-  );
+  const askWho = React.useCallback(async (proof: JellyfinClient) => {
+    if (!settings.account.askWho.read()) return null;
+    const users = await loadPickerUsers(proof).catch(() => null);
+    return users && users.length > 1 ? users : null;
+  }, []);
+
+  // Retry the profile lookup with the sign-in that already succeeded.
+  const pendingEntry = React.useRef<{
+    proof: JellyfinClient;
+    auth: AuthenticationResult;
+    preferredUser?: string;
+  } | null>(null);
 
   /** Takes the only user or the last one used, and asks otherwise. */
   const enter = React.useCallback(
-    async (proof: JellyfinClient, signedIn?: AuthenticationResult) => {
-      const users = await proof
-        .get<PickableUser[]>('/AIOStreams/Users')
-        .catch((error: unknown) => {
-          // A server without the user picker has signed in the only user.
-          if (signedIn && error instanceof JellyfinError) return null;
-          throw error;
-        });
-      if (!users) return adopt(proof, signedIn!);
+    async (
+      proof: JellyfinClient,
+      signedIn: AuthenticationResult,
+      preferredUser?: string
+    ) => {
+      const viewerId = signedIn.User?.Id;
+      if (isHostedLaunch() && (!viewerId || !signedIn.AccessToken)) {
+        setPhase({ kind: 'signed-out' });
+        return;
+      }
+      const picker = await loadPickerUsers(proof).then(
+        (users) => ({ users }),
+        (error: unknown) => ({ error })
+      );
+      const launch = isHostedLaunch() || !!preferredUser;
+      // Ordinary navigation supports servers with no profile picker.
+      if (
+        'error' in picker &&
+        !launch &&
+        !(picker.error instanceof JellyfinError)
+      )
+        throw picker.error;
+      const users = 'users' in picker ? picker.users : null;
+      const pickerVerified = !!viewerId && includesViewer(users, viewerId);
+      if (!users || (launch && !pickerVerified)) {
+        if (!launch) return adopt(proof, signedIn, viewerId, false);
+        const retry = 'error' in picker && isTransientAuthError(picker.error);
+        pendingEntry.current = retry
+          ? { proof, auth: signedIn, preferredUser }
+          : null;
+        setPhase({ kind: retry ? 'unreachable' : 'signed-out' });
+        return;
+      }
       const last = storage.get<string>(lastUserKey(base));
-      const target =
-        users.length === 1 ? users[0] : users.find((u) => u.user.Id === last);
-      if (target && signedIn && signedIn.User?.Id === target.user.Id) {
-        adopt(proof, signedIn);
-      } else if (
-        !target ||
-        target.needs ||
-        (settings.account.askWho.read() && users.length > 1)
-      ) {
-        pick(proof, users);
+      const target = preferredUser
+        ? users.find((u) => u.user.Id === preferredUser)
+        : users.length === 1
+          ? users[0]
+          : users.find((u) => u.user.Id === last);
+      if (preferredUser && !target) {
+        setPhase({ kind: 'signed-out' });
+        return;
+      }
+      const stay =
+        target && target.user.Id === viewerId ? signedIn.User : undefined;
+      const left =
+        preferredUser && storage.get<string>(leftKey(base)) === preferredUser;
+      const ask = left || (settings.account.askWho.read() && users.length > 1);
+      if (stay && !(launch && ask)) {
+        adopt(proof, signedIn, viewerId, pickerVerified);
+      } else if (!target || target.needs || ask) {
+        await pick(
+          proof,
+          users,
+          stay && {
+            user: stay,
+            auth: signedIn,
+            launchVerified: pickerVerified,
+          },
+          entryPath()
+        );
       } else {
         await switchTo(proof, target.user.Id!);
       }
@@ -261,15 +355,26 @@ export function useSessionPhase(base: string, askAll?: () => void) {
   );
 
   const [attempt, setAttempt] = React.useState(0);
+  const checkingViewer = React.useRef(false);
   const retry = React.useCallback(() => {
     setPhase({ kind: 'loading' });
     setAttempt((n) => n + 1);
   }, []);
+  const verifyLaunch = React.useCallback(() => {
+    // A check that started on an ordinary page reads the current hash when it finishes.
+    if (isHostedLaunch() && !checkingViewer.current) setAttempt((n) => n + 1);
+  }, []);
 
   React.useEffect(() => {
     let cancelled = false;
+    checkingViewer.current = true;
     const anonymous = new JellyfinClient(base);
     const run = async () => {
+      const pending = pendingEntry.current;
+      pendingEntry.current = null;
+      if (pending?.proof.base === base)
+        return enter(pending.proof, pending.auth, pending.preferredUser);
+      let preferredUser: string | undefined;
       const stored = readCredentials(base);
       if (stored) {
         const client = anonymous.withToken(stored.token);
@@ -278,43 +383,71 @@ export function useSessionPhase(base: string, askAll?: () => void) {
         const left = storage.get<string>(leftKey(base)) === stored.userId;
         const mayAsk = asksWho(base);
         storage.remove(pickedKey(base));
-        if (saved && !mayAsk && !cancelled)
-          setPhase({ kind: 'ready', client, user: saved });
-        const [me, asking] = await Promise.all([
-          client.get<UserDto>('/Users/Me').then(
-            (user) => ({ user }),
-            (error: unknown) => ({ error })
-          ),
-          mayAsk ? askWho(client, left) : null,
-        ]);
-        if ('user' in me) {
-          saveUser(base, me.user);
-          if (!cancelled && asking)
-            return pick(client, asking, left ? undefined : me.user);
-          if (!cancelled)
-            setPhase((current) =>
-              current.kind === 'ready' &&
-              current.client === client &&
-              JSON.stringify(current.user) === JSON.stringify(me.user)
-                ? current
-                : { kind: 'ready', client, user: me.user }
+        if (saved && !mayAsk && !isLaunchHash(location.hash))
+          setPhase({
+            kind: 'ready',
+            client,
+            user: saved,
+            launchVerified: false,
+          });
+        const viewer = await loadStoredViewer(client, stored.userId, {
+          ask: mayAsk,
+          launch: isHostedLaunch,
+        });
+        if (cancelled || readCredentials(base)?.token !== stored.token) return;
+        if (viewer.kind === 'confirmed') {
+          const { user, users, launchVerified } = viewer;
+          saveUser(base, user);
+          if (users && (left || users.length > 1)) {
+            return pick(
+              client,
+              users,
+              left ? undefined : { user, launchVerified },
+              entryPath()
             );
+          }
+          setPhase((current) =>
+            current.kind === 'ready' &&
+            current.client === client &&
+            current.launchVerified === launchVerified &&
+            JSON.stringify(current.user) === JSON.stringify(user)
+              ? current
+              : { kind: 'ready', client, user, launchVerified }
+          );
           return;
         }
-        if (!isUnauthorized(me.error)) {
-          // Out of reach, a PIN can't be checked, so the last user comes in.
-          if (!cancelled)
-            setPhase((current) =>
-              current.kind === 'ready'
-                ? current
-                : saved
-                  ? { kind: 'ready', client, user: saved }
-                  : { kind: 'unreachable' }
-            );
+        const expired = viewer.kind === 'error' && isUnauthorized(viewer.error);
+        if (isHostedLaunch() && !expired) {
+          if (viewer.kind === 'error' && isTransientAuthError(viewer.error)) {
+            setPhase({ kind: 'unreachable' });
+          } else {
+            endSession(base, null);
+            setPhase({ kind: 'signed-out' });
+          }
           return;
         }
-        forgetSavedUser(base);
-        await startOver(startPath());
+        if (!expired) {
+          // Ordinary navigation can still open with the last user offline.
+          setPhase((current) =>
+            current.kind === 'ready'
+              ? current
+              : saved
+                ? { kind: 'ready', client, user: saved, launchVerified: false }
+                : { kind: 'unreachable' }
+          );
+          return;
+        }
+        if (isHostedLaunch()) {
+          // Use the cookie as proof to recover this profile, even if it signs in as the owner.
+          preferredUser = stored.userId;
+          forgetUser(base, stored.userId);
+          clearCredentials(base, 'expired');
+          setPhase({ kind: 'loading' });
+          queryClient.removeQueries({ queryKey: ['jf'] });
+        } else {
+          forgetSavedUser(base);
+          await startOver(entryPath());
+        }
       }
       if (!__STANDALONE__ && hasConfigSessionCookie() && !signedOut(base)) {
         const auth = await configSessionToken<WebTokenResult>().catch(
@@ -339,7 +472,8 @@ export function useSessionPhase(base: string, askAll?: () => void) {
                 );
                 await enter(
                   anonymous.withToken(signedIn.AccessToken!),
-                  signedIn
+                  signedIn,
+                  preferredUser
                 );
               },
             });
@@ -347,19 +481,27 @@ export function useSessionPhase(base: string, askAll?: () => void) {
         }
         if (auth?.AccessToken) {
           if (!cancelled)
-            await enter(anonymous.withToken(auth.AccessToken), auth);
+            await enter(
+              anonymous.withToken(auth.AccessToken),
+              auth,
+              preferredUser
+            );
           return;
         }
       }
       if (!cancelled) setPhase({ kind: 'signed-out' });
     };
-    run().catch(() => {
-      if (!cancelled) setPhase({ kind: 'signed-out' });
-    });
+    run()
+      .catch(() => {
+        if (!cancelled) setPhase({ kind: 'signed-out' });
+      })
+      .finally(() => {
+        if (!cancelled) checkingViewer.current = false;
+      });
     return () => {
       cancelled = true;
     };
-  }, [base, enter, pick, askWho, attempt]);
+  }, [base, enter, pick, attempt, queryClient]);
 
   const signIn = React.useCallback(
     async (username: string, password: string) => {
@@ -411,6 +553,7 @@ export function useSessionPhase(base: string, askAll?: () => void) {
       if (
         !away ||
         phase.kind !== 'ready' ||
+        isHostedLaunch() ||
         location.hash.startsWith('#/play/')
       )
         return;
@@ -418,20 +561,23 @@ export function useSessionPhase(base: string, askAll?: () => void) {
         if (settings.account.askWho.read()) void askShared();
         return;
       }
-      void askWho(phase.client, false).then(
-        (users) => users && pick(phase.client, users, phase.user)
-      );
+      void askWho(phase.client).then((users) => {
+        if (users && !isHostedLaunch()) return pick(phase.client, users, phase);
+      });
     };
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, [latest]);
 
-  const signOut = React.useCallback(async () => {
-    await startOver(startPath());
-    endSession(base, phase.kind === 'ready' ? phase.client.token : null);
-    queryClient.removeQueries({ queryKey: ['jf'] });
-    setPhase({ kind: 'signed-out' });
-  }, [base, phase, queryClient]);
+  const signOut = React.useCallback(
+    async (reason?: 'expired') => {
+      await startOver(reason === 'expired' ? entryPath() : startPath());
+      endSession(base, phase.kind === 'ready' ? phase.client.token : null);
+      queryClient.removeQueries({ queryKey: ['jf'] });
+      setPhase({ kind: 'signed-out' });
+    },
+    [base, phase, queryClient]
+  );
 
   // A token the server stops taking ends the session, rather than failing every page.
   React.useEffect(() => {
@@ -440,11 +586,13 @@ export function useSessionPhase(base: string, askAll?: () => void) {
       if (
         event.type === 'updated' &&
         event.action.type === 'error' &&
-        isUnauthorized(event.action.error)
+        isUnauthorized(event.action.error) &&
+        // The launch check handles cookie recovery while the saved viewer is unconfirmed.
+        (!isHostedLaunch() || phase.launchVerified)
       )
-        signOut();
+        signOut('expired');
     });
-  }, [phase.kind, queryClient, signOut]);
+  }, [phase, queryClient, signOut]);
 
   return {
     base,
@@ -454,12 +602,15 @@ export function useSessionPhase(base: string, askAll?: () => void) {
     switchUser,
     signOut,
     retry,
+    verifyLaunch,
   };
 }
 
 export function SessionProvider({
   client,
   user,
+  launchVerified,
+  verifyLaunch,
   switchUser,
   signOut,
   changeServer,
@@ -467,8 +618,10 @@ export function SessionProvider({
 }: {
   client: JellyfinClient;
   user: UserDto;
+  launchVerified: boolean;
+  verifyLaunch: () => void;
   switchUser: () => void;
-  signOut: () => void;
+  signOut: (reason?: 'expired') => void;
   changeServer?: () => void;
   children: React.ReactNode;
 }) {
@@ -497,8 +650,26 @@ export function SessionProvider({
   );
 
   const value = React.useMemo(
-    () => ({ client, user, clientFor, switchUser, signOut, changeServer }),
-    [client, user, clientFor, switchUser, signOut, changeServer]
+    () => ({
+      client,
+      user,
+      launchVerified,
+      verifyLaunch,
+      clientFor,
+      switchUser,
+      signOut,
+      changeServer,
+    }),
+    [
+      client,
+      user,
+      launchVerified,
+      verifyLaunch,
+      clientFor,
+      switchUser,
+      signOut,
+      changeServer,
+    ]
   );
   return (
     <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
@@ -507,4 +678,12 @@ export function SessionProvider({
 
 export function isUnauthorized(error: unknown): boolean {
   return error instanceof JellyfinError && error.status === 401;
+}
+
+function isTransientAuthError(error: unknown): boolean {
+  return (
+    error instanceof ConnectionError ||
+    (error instanceof JellyfinError &&
+      (error.status === 408 || error.status === 429 || error.status >= 500))
+  );
 }

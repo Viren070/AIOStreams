@@ -1256,6 +1256,10 @@ msgstr "Could not load your catalogs"
 msgid "Could not load your favourites"
 msgstr "Could not load your favourites"
 
+#: src/app/open/page.tsx
+msgid "Could not open this title on this server."
+msgstr "Could not open this title on this server."
+
 #: src/components/media/random-pick.tsx
 msgid "Could not pick one."
 msgstr "Could not pick one."
@@ -1941,6 +1945,7 @@ msgstr "Glass surface"
 msgid "GLSL shader files for the built-in mpv, applied in name order to what plays. Heavy ones can make video stutter."
 msgstr "GLSL shader files for the built-in mpv, applied in name order to what plays. Heavy ones can make video stutter."
 
+#: src/app/open/page.tsx
 #: src/router.tsx
 msgid "Go home"
 msgstr "Go home"
@@ -2569,6 +2574,10 @@ msgstr "More languages ({hidden})"
 msgid "More like this"
 msgstr "More like this"
 
+#: src/app/open/page.tsx
+msgid "More than one item matches this title link."
+msgstr "More than one item matches this title link."
+
 #: src/app/settings/_components/common.tsx
 msgid "Move {name} down"
 msgstr "Move {name} down"
@@ -3109,6 +3118,10 @@ msgstr "Open playlist"
 #: src/app/downloads/page.tsx
 msgid "Open the app's downloads"
 msgstr "Open the app's downloads"
+
+#: src/app/open/page.tsx
+msgid "Opening title…"
+msgstr "Opening title…"
 
 #: src/lib/input/actions.ts
 msgid "Opens the menu of what is selected, as a right click does."
@@ -5289,6 +5302,10 @@ msgstr "This server styles the app for everyone. Your own CSS applies on top of 
 #: src/components/media/random-pick.tsx
 msgid "This show has no episodes to pick from yet."
 msgstr "This show has no episodes to pick from yet."
+
+#: src/app/open/page.tsx
+msgid "This title link is invalid."
+msgstr "This title link is invalid."
 
 #: src/app/trailer/page.tsx
 msgid "This trailer can't play in the app."

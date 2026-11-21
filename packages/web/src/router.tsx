@@ -20,6 +20,7 @@ import { FavouritesPage } from './app/favourites/page';
 import { CalendarPage } from './app/calendar/page';
 import { LiveTvPage } from './app/live-tv/page';
 import { SearchPage } from './app/search/page';
+import { OpenPage } from './app/open/page';
 import { ItemPage } from './app/item/page';
 import { PersonPage } from './app/person/page';
 import { HistoryPage } from './app/history/page';
@@ -167,6 +168,12 @@ function LibraryRedirect({ viewId }: { viewId: string }): null {
   return null;
 }
 
+const openRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/open',
+  staticData: { page: () => <OpenPage /> },
+});
+
 const itemRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/item/$itemId',
@@ -250,6 +257,7 @@ const routeTree = rootRoute.addChildren([
     discoverIndexRoute,
     discoverRoute,
     libraryRoute,
+    openRoute,
     itemRoute,
     personRoute,
     playRoute,
