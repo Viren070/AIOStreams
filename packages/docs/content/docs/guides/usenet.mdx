@@ -535,6 +535,8 @@ The Newznab addon has an **AIOStreams Proxy Auth** option (a `username:password`
 - The **built-in engine** — AIOStreams already grabs the NZB itself.
 - **NzbDAV / AltMount / StremThru Newz co-hosted with AIOStreams** — the tool most likely shares AIOStreams' IP anyway, so proxying just adds a hop. The only reasons to still enable it here are to reuse AIOStreams' [NZB grab cache](#the-nzb-grab-cache) or to centrally apply the [outbound request controls](#outbound-request-controls) (header overrides, HTTP proxies) when the tool doesn't support them itself.
 
+**Use a dedicated Proxy Auth user.** Every link carries the Proxy Auth credentials, sealed so that only an instance with your `SECRET_KEY` can read them, and the same NZB always gets the same link. Give that user nothing but the `proxy` permission, for example `AIOSTREAMS_AUTH_PERMISSIONS=nzb=proxy`, so a link is never worth more than that. Changing that user's password stops every link issued so far; the next search returns new ones. Do not change the `SECRET_KEY` for this: it encrypts stored configurations and cannot be changed after first run. Every instance that may serve a link needs the same `SECRET_KEY`.
+
 ### The NZB Grab Cache
 
 AIOStreams keeps the `.nzb` files its proxy serves in memory and on disk, so a service fetching the same NZB again doesn't cost another grab from the indexer. The built-in engine keeps the NZBs it grabs itself. The sizes are under **Settings → Proxy → NZB** in the dashboard, or `PROXY_NZB_CACHE_BYTES` and `PROXY_NZB_DISK_CACHE_BYTES`; the defaults (64 MB memory, 1 GB disk) rarely need changing.
