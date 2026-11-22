@@ -208,6 +208,20 @@ describe('a sealed NZB link, fetched like an external service would', () => {
     expect(res.headers['content-disposition']).toContain('release.nzb');
   });
 
+  it('keeps no-store even when the token carries its own Cache-Control', async () => {
+    const token = core.sealProxyToken(
+      JSON.stringify({ username: USER, password: PASS }),
+      JSON.stringify({
+        url: indexerUrl('/getnzb/cached.nzb'),
+        type: 'nzb',
+        responseHeaders: { 'cache-control': 'public, max-age=3600' },
+      })
+    );
+    const res = await get(token);
+    expect(res.status).toBe(200);
+    expect(res.headers['cache-control']).toBe('private, no-store');
+  });
+
   it('answers HEAD with the same headers and no body', async () => {
     const token = await mint(indexerUrl(`/getnzb/head.nzb&r=${INDEXER_KEY}`));
     const res = await send('HEAD', `/api/v1/proxy/${token}/release.nzb`);

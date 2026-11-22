@@ -249,8 +249,6 @@ async function serveCachedNzb(
   res.status(200);
   res.set('Content-Type', 'application/x-nzb');
   res.set('Content-Length', String(nzb.length));
-  // Grabbed with the operator's indexer account; keep it out of shared caches.
-  res.set('Cache-Control', 'private, no-store');
   if (data.filename) {
     res.set(
       'Content-Disposition',
@@ -261,6 +259,9 @@ async function serveCachedNzb(
   if (data.responseHeaders) {
     res.set(data.responseHeaders);
   }
+  // Grabbed with the operator's indexer account; keep it out of shared caches.
+  // Set last so no header carried in the token can weaken it.
+  res.set('Cache-Control', 'private, no-store');
   logger.debug(`[${requestId}] Served NZB from cache`, {
     username,
     bytes: nzb.length,
