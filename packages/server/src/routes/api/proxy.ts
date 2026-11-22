@@ -150,10 +150,12 @@ function decodeAndAuthorizeRequest(
 ): { auth: ProxyAuth; data: ProxyData; encrypted: boolean } {
   const decoded = decodeProxyToken(encryptedAuthAndData);
   if (!decoded) {
-    logger.error(`[${requestId}] Decryption failed`);
+    // The caller's token, not a server fault: 401, and no error-level log line
+    // for every probe of this public route.
+    logger.warn(`[${requestId}] Invalid proxy token`);
     throw new APIError(
       constants.ErrorCode.ENCRYPTION_ERROR,
-      undefined,
+      401,
       'Could not decrypt data or auth'
     );
   }
@@ -188,15 +190,14 @@ function decodeAndAuthorizeRequest(
 
 /**
  * Build the outbound header set for an upstream request to `urlObj`: client
- * headers + the caller's `requestHeaders`, then per-host / `[context]` override
+ * headers + the caller's `requestHeaders`, then per-host override
  * headers, then any URL userinfo folded into a Basic auth header (and stripped
  * from `urlObj`). Header names are lowercased. Mutates `urlObj`.
  */
 function buildOutboundHeaders(
   clientHeaders: Record<string, string | string[] | undefined>,
   requestHeaders: Record<string, string> | undefined,
-  urlObj: URL,
-  context?: 'nzb_grabs'
+  urlObj: URL
 ): Record<string, string | string[] | undefined> {
   const headers = Object.fromEntries(
     Object.entries({ ...clientHeaders, ...requestHeaders }).map(
@@ -204,7 +205,7 @@ function buildOutboundHeaders(
     )
   );
   for (const [name, value] of Object.entries(
-    resolveHeaderOverride(urlObj, context)?.headers ?? {}
+    resolveHeaderOverride(urlObj)?.headers ?? {}
   )) {
     headers[name.toLowerCase()] = value;
   }
@@ -248,6 +249,8 @@ async function serveCachedNzb(
   res.status(200);
   res.set('Content-Type', 'application/x-nzb');
   res.set('Content-Length', String(nzb.length));
+  // Grabbed with the operator's indexer account; keep it out of shared caches.
+  res.set('Cache-Control', 'private, no-store');
   if (data.filename) {
     res.set(
       'Content-Disposition',
@@ -356,10 +359,17 @@ router.all(
       data = decodedData;
       const filename = req.params.filename as string | undefined;
 
-      if (
-        data.type === 'nzb' &&
-        (req.method === 'GET' || req.method === 'HEAD')
-      ) {
+      if (data.type === 'nzb') {
+        // Any other method would reach the generic relay below, which returns
+        // the destination's response unchecked instead of only an NZB.
+        if (req.method !== 'GET' && req.method !== 'HEAD') {
+          res.set('Allow', 'GET, HEAD');
+          throw new APIError(
+            constants.ErrorCode.BAD_REQUEST,
+            405,
+            'NZB links only support GET and HEAD'
+          );
+        }
         await serveCachedNzb(req.method, res, data, requestId, auth.username);
         return;
       }
@@ -424,17 +434,12 @@ router.all(
       let bodyDropped = false;
 
       while (true) {
-        const grabContext = data.type === 'nzb' ? 'nzb_grabs' : undefined;
         const urlObj = rewriteRequestUrl(new URL(currentUrl));
-        const { dispatcher, useProxy, proxyIndex } = resolveDispatcher(
-          urlObj,
-          grabContext
-        );
+        const { dispatcher, useProxy, proxyIndex } = resolveDispatcher(urlObj);
         const headers = buildOutboundHeaders(
           clientHeaders,
           data.requestHeaders,
-          urlObj,
-          grabContext
+          urlObj
         );
         if (bodyDropped) {
           for (const header of REQUEST_BODY_HEADERS) {
