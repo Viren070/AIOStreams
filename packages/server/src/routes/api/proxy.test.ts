@@ -97,6 +97,21 @@ async function mint(dest: string, type: 'nzb' | 'stream' = 'nzb') {
   return tokenOf((urls as string[])[0]);
 }
 
+/** The full sealed link, not just its token, as a service receives it. */
+async function mintUrl(dest: string, type: 'nzb' | 'stream' = 'nzb') {
+  const proxy = new core.BuiltinProxy({
+    id: core.constants.BUILTIN_SERVICE,
+    enabled: true,
+    url: 'http://localhost:3000',
+    credentials: `${USER}:${PASS}`,
+  } as never);
+  const urls = await proxy.generateUrls(
+    [{ url: dest, filename: 'release.nzb', type }],
+    false
+  );
+  return (urls as string[])[0];
+}
+
 /** A token sealed by the server for credentials that mint() would refuse. */
 const sealFor = (username: string, password: string, dest: string) =>
   core.sealProxyToken(
@@ -123,6 +138,14 @@ beforeAll(async () => {
     if (req.url?.startsWith('/redir-other')) {
       res.writeHead(302, { location: otherUrl('/secret') });
       return void res.end();
+    }
+    if (req.url?.startsWith('/err500')) {
+      res.writeHead(500, { 'content-type': 'text/plain' });
+      return void res.end('indexer failure');
+    }
+    if (req.url?.startsWith('/drop')) {
+      // A dead upstream: the connection resets before any response is sent.
+      return void req.socket.destroy();
     }
     res.writeHead(200, { 'content-type': 'application/x-nzb' });
     res.end(req.method === 'HEAD' ? undefined : NZB_DOC);
@@ -328,5 +351,44 @@ describe('destination policy still applies to a validly sealed token', () => {
     const res = await get(await mint(otherUrl('/secret')));
     expect(res.status).toBe(502);
     expect(otherHits).toEqual([]);
+  });
+});
+
+describe('sealed NZB link identity', () => {
+  it('gives the same NZB the same URL, and different NZBs different URLs', async () => {
+    const dest = indexerUrl(`/getnzb/same.nzb&r=${INDEXER_KEY}`);
+    const [a, b] = [await mintUrl(dest), await mintUrl(dest)];
+    expect(a).toBe(b);
+    expect(await mintUrl(dest)).not.toBe(await mintUrl(`${dest}x`));
+  });
+
+  it('never leaks the upstream URL, indexer key or password in a 200', async () => {
+    const dest = indexerUrl(`/getnzb/secret.nzb&r=${INDEXER_KEY}`);
+    const url = await mintUrl(dest);
+    const res = await get(tokenOf(url));
+    expect(res.status).toBe(200);
+    for (const secret of [dest, INDEXER_KEY, PASS, USER, '127.0.0.1']) {
+      expect(res.text).not.toContain(secret);
+      for (const value of Object.values(res.headers)) {
+        expect(String(value)).not.toContain(secret);
+      }
+    }
+  });
+});
+
+describe('upstream failures on a sealed NZB link', () => {
+  it('maps an upstream 500 to 502 without hanging or leaking', async () => {
+    const token = await mint(indexerUrl('/err500'));
+    const res = await get(token);
+    expect(res.status).toBe(502);
+    expect(res.text).not.toContain(INDEXER_KEY);
+    expect(res.text).not.toContain('indexer failure');
+  });
+
+  it('maps a dropped upstream connection to 502 without hanging', async () => {
+    const token = await mint(indexerUrl('/drop'));
+    const res = await get(token);
+    expect(res.status).toBe(502);
+    expect(res.text).not.toContain(INDEXER_KEY);
   });
 });
