@@ -40,10 +40,13 @@ const tokenOf = (url: string) =>
 /** Every base64url-looking run of the URL, decoded, plus the raw URL. */
 function readableForms(url: string): string[] {
   const runs = url.match(/[A-Za-z0-9_-]{8,}/g) ?? [];
-  return [
-    decodeURIComponent(url),
-    ...runs.map((r) => Buffer.from(r, 'base64url').toString('latin1')),
-  ];
+  const forms = [decodeURIComponent(url)];
+  for (const run of runs) {
+    for (const enc of ['base64', 'base64url'] as const) {
+      forms.push(Buffer.from(run, enc).toString('latin1'));
+    }
+  }
+  return forms;
 }
 
 describe('NZB proxy URLs (unencrypted mode)', () => {
@@ -181,5 +184,162 @@ describe('decodeProxyToken', () => {
     );
     // The legacy two-part form is the same encryption without the prefix.
     assert.ok(decodeProxyToken(token.slice(2)));
+  });
+
+  it('refuses a valid sealed body placed in a non-sealed mode', () => {
+    // The sealed body carries no key material: in an e-mode (or legacy
+    // two-part) position it is not AES-CBC ciphertext and must not decode.
+    const body = sealProxyToken(rawAuth, rawData).slice(2);
+    assert.equal(decodeProxyToken(`e.${body}.${body}`), null);
+    assert.equal(decodeProxyToken(`${body}.${body}`), null);
+  });
+
+  it('refuses a sealed token with another prefix case or an extra segment', () => {
+    const token = sealProxyToken(rawAuth, rawData);
+    assert.ok(decodeProxyToken(token));
+    assert.equal(decodeProxyToken(`S${token.slice(1)}`), null);
+    assert.equal(decodeProxyToken(`${token}.x`), null);
+  });
+
+  it('refuses the legacy base64 u form even for a real user', () => {
+    const u = `u.${toUrlSafeBase64(rawAuth)}.${toUrlSafeBase64(rawData)}`;
+    assert.equal(decodeProxyToken(u), null);
+    // The old prefix-less two-part base64 form is refused the same way.
+    assert.equal(
+      decodeProxyToken(
+        `${toUrlSafeBase64(rawAuth)}.${toUrlSafeBase64(rawData)}`
+      ),
+      null
+    );
+  });
+
+  it('refuses a sealed payload that is not {a: string, d: string}', () => {
+    const seal = (payload: unknown) =>
+      `s.${sealString(JSON.stringify(payload))}`;
+    assert.equal(decodeProxyToken(seal({ a: 1, d: rawData })), null);
+    assert.equal(decodeProxyToken(seal({ a: rawAuth, d: 2 })), null);
+    assert.equal(decodeProxyToken(seal({ a: rawAuth })), null); // missing d
+    assert.equal(decodeProxyToken(seal([rawAuth, rawData])), null); // array
+    assert.equal(decodeProxyToken(`s.${sealString('not json')}`), null);
+  });
+
+  it('binds each NZB to its own token and unwraps to its own URL', () => {
+    const a = sealProxyToken(
+      rawAuth,
+      JSON.stringify({ url: NZB_URL, type: 'nzb' })
+    );
+    const b = sealProxyToken(
+      rawAuth,
+      JSON.stringify({ url: `${NZB_URL}x`, type: 'nzb' })
+    );
+    assert.notEqual(a, b);
+    assert.equal(JSON.parse(decodeProxyToken(a)!.rawData).url, NZB_URL);
+    assert.equal(JSON.parse(decodeProxyToken(b)!.rawData).url, `${NZB_URL}x`);
+    assert.equal(
+      unwrapProxyUrl(`http://localhost:3000/proxy/${a}/x.nzb`),
+      NZB_URL
+    );
+    assert.equal(
+      unwrapProxyUrl(`http://localhost:3000/proxy/${b}/x.nzb`),
+      `${NZB_URL}x`
+    );
+  });
+});
+
+describe('sealString / openString', () => {
+  const key = Buffer.alloc(32, 0x42);
+  const otherKey = Buffer.alloc(32, 0x17);
+
+  const flip = (raw: Buffer, i: number): string => {
+    const b = Buffer.from(raw);
+    b[i] ^= 1;
+    return b.toString('base64url');
+  };
+
+  it('is deterministic for a key and across instances sharing it', () => {
+    const a = sealString('release', key);
+    const b = sealString('release', key);
+    // A second "instance" is just another Buffer holding the same key bytes.
+    const c = sealString('release', Buffer.from(key));
+    assert.equal(a, b);
+    assert.equal(b, c);
+    assert.equal(sealString('release2', key) === a, false);
+  });
+
+  it('separates keys: different keys never cross-open', () => {
+    const a = sealString('release', key);
+    const b = sealString('release', otherKey);
+    assert.notEqual(a, b);
+    assert.equal(openString(a, otherKey), null);
+    assert.equal(openString(b, key), null);
+    assert.equal(openString(a, key), 'release');
+    assert.equal(openString(b, otherKey), 'release');
+  });
+
+  it('rejects a single flipped bit in the nonce, tag or ciphertext', () => {
+    const raw = Buffer.from(sealString('release', key), 'base64url');
+    // nonce [0,12), tag [12,28), ciphertext [28,...)
+    for (const i of [0, 11, 12, 27, 28, raw.length - 1]) {
+      assert.equal(openString(flip(raw, i), key), null, `bit flip at ${i}`);
+    }
+  });
+
+  it('rejects a token with one byte appended or removed', () => {
+    const raw = Buffer.from(sealString('release', key), 'base64url');
+    const appended = Buffer.concat([raw, Buffer.from([0])]).toString(
+      'base64url'
+    );
+    const removed = raw.subarray(0, raw.length - 1).toString('base64url');
+    assert.equal(openString(appended, key), null);
+    assert.equal(openString(removed, key), null);
+  });
+
+  it('rejects tokens reassembled with a 4, 8 or 12 byte tag', () => {
+    const raw = Buffer.from(sealString('release', key), 'base64url');
+    const nonce = raw.subarray(0, 12);
+    const ciphertext = raw.subarray(28);
+    for (const tagLen of [4, 8, 12]) {
+      const reassembled = Buffer.concat([
+        nonce,
+        Buffer.alloc(tagLen, 0xaa),
+        ciphertext,
+      ]).toString('base64url');
+      assert.equal(openString(reassembled, key), null, `tag length ${tagLen}`);
+    }
+  });
+
+  it('rejects truncated and empty inputs', () => {
+    // Fewer than the 28 raw bytes a nonce+tag needs.
+    assert.equal(
+      openString(Buffer.alloc(27, 1).toString('base64url'), key),
+      null
+    );
+    assert.equal(openString('', key), null);
+    assert.equal(openString('s.', key), null);
+  });
+
+  it('accepts only the spelling it writes', () => {
+    const body = sealString('release', key);
+    assert.equal(openString(body, key), 'release');
+    const std = Buffer.from(body, 'base64url')
+      .toString('base64')
+      .replace(/=+$/, '');
+    const spellings = [
+      `${body}=`,
+      `${body}==`,
+      `${body}+`,
+      `${body}/`,
+      `${body.slice(0, 8)} ${body.slice(8)}`,
+      `${body.slice(0, 8)}.${body.slice(8)}`,
+      std, // the standard-base64 spelling, where it differs from base64url
+    ];
+    for (const spelling of spellings) {
+      if (spelling === body) continue;
+      assert.equal(
+        openString(spelling, key),
+        null,
+        `accepted ${JSON.stringify(spelling.slice(-8))}`
+      );
+    }
   });
 });

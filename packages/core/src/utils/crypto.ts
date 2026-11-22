@@ -165,8 +165,8 @@ function sealKeys(secretKey?: Buffer): { enc: Buffer; nonce: Buffer } {
 /**
  * Deterministic authenticated encryption (AES-256-GCM, nonce = HMAC of the
  * plaintext, as in SIV). Equal input gives an equal, unforgeable and opaque
- * output, for URLs a remote service identifies by their hash. Only equality of
- * two inputs is revealed.
+ * output, for URLs a remote service identifies by their hash. Only the
+ * equality and byte length of two inputs is revealed.
  */
 export function sealString(data: string, secretKey?: Buffer): string {
   const { enc, nonce: nonceKey } = sealKeys(secretKey);
