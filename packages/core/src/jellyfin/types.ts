@@ -76,6 +76,8 @@ export interface AiostreamsSourceExtension {
   externalUrl?: string;
   /** A YouTube video, which the client opens itself. */
   ytId?: string;
+  /** A torrent, which the client streams itself. */
+  torrent?: { infoHash: string; fileIdx?: number; sources?: string[] };
   type: string;
   /** Stremio's: the next episode's version with the same group plays on. */
   bingeGroup?: string;
@@ -113,6 +115,7 @@ export interface PlaySupport {
   /** Sends a version's `RequiredHttpHeaders`. */
   headers?: boolean;
   youtube?: boolean;
+  torrent?: boolean;
 }
 
 export interface PlaybackMemo {

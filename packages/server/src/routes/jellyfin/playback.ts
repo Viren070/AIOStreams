@@ -246,6 +246,7 @@ function playSupportOf(req: Request): PlaySupport {
   return {
     headers: body.EnableRequiredHttpHeaders === true,
     youtube: body.EnableYouTube === true,
+    torrent: body.EnableTorrents === true,
   };
 }
 

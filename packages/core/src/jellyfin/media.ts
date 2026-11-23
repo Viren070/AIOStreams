@@ -202,6 +202,7 @@ export function extensionFor(
         ? 'alt'
         : undefined,
     ytId: stream.url ? undefined : stream.ytId,
+    torrent: torrentOf(stream),
     type: stream.type,
     ...extra,
   };
@@ -252,11 +253,30 @@ export async function applyStoredMediaInfo(
   return true;
 }
 
-export const FULL_SUPPORT: PlaySupport = { headers: true, youtube: true };
+export const FULL_SUPPORT: PlaySupport = {
+  headers: true,
+  youtube: true,
+  torrent: true,
+};
+
+/** Not a private torrent, which can't be started from its hash. */
+function torrentOf(
+  stream: ParsedStream
+): AiostreamsSourceExtension['torrent'] | undefined {
+  const torrent = stream.torrent;
+  if (stream.url || stream.ytId || !torrent?.infoHash || torrent.private)
+    return undefined;
+  return {
+    infoHash: torrent.infoHash.toLowerCase(),
+    fileIdx: torrent.fileIdx,
+    sources: torrent.sources,
+  };
+}
 
 /** What playing a stream takes beyond fetching its URL; null when nothing plays it. */
 function needOf(stream: ParsedStream): keyof PlaySupport | undefined | null {
-  if (!stream.url) return stream.ytId ? 'youtube' : null;
+  if (!stream.url)
+    return stream.ytId ? 'youtube' : torrentOf(stream) ? 'torrent' : null;
   if (stream.proxied) return undefined;
   const headers =
     (stream.requestHeaders && Object.keys(stream.requestHeaders).length > 0) ||
@@ -340,7 +360,9 @@ export function sourceRecordFrom(
     msid: mediaSourceId(uuid, identity),
     url: stream.url
       ? withPlayPath(stream.url, 'jellyfin')
-      : `https://www.youtube.com/watch?v=${stream.ytId}`,
+      : stream.ytId
+        ? `https://www.youtube.com/watch?v=${stream.ytId}`
+        : `magnet:?xt=urn:btih:${torrentOf(stream)?.infoHash}`,
     requestHeaders: stream.proxied ? undefined : stream.requestHeaders,
     needs: needOf(stream) ?? undefined,
     filename: stream.filename,
