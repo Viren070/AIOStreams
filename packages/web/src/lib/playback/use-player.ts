@@ -12,6 +12,7 @@ import type { MediaStream } from '@/lib/jellyfin/types';
 import { appLog } from '@/lib/hosts/shell/bridge';
 import { useLatest } from '@/hooks/use-latest';
 import type { Chapter } from './chapters';
+import { useFailover } from './failover';
 import { useLiveRecovery } from './live-recovery';
 import {
   initialState,
@@ -277,6 +278,29 @@ export function usePlayer(
     if (laterSubtitles?.length) addLater.current();
   }, [laterSubtitles, addLater]);
 
+  const failover = useFailover(!liveSource, startMs, state, {
+    positionMs: () => playhead.positionMs,
+    load: (at) => {
+      restart();
+      engine.load(latestFile.current(at));
+    },
+    failed: (error, retry) => {
+      patch({ error });
+      setRetry({
+        label: retry.label,
+        run: () => {
+          restart();
+          retry.run();
+        },
+      });
+    },
+    cleared: () => {
+      patch({ error: null });
+      setRetry(undefined);
+    },
+    next: (at) => latest.current.onFailover?.(at) ?? Promise.resolve(false),
+  });
+
   handle.current = (event) => {
     switch (event.type) {
       case 'state':
@@ -303,20 +327,17 @@ export function usePlayer(
         const at = playhead.positionMs;
         if (live.current.durationMs - at <= EARLY_END_MS)
           return latest.current.onEnded();
-        patch({
-          error: t({
+        const resumeAt = clock(at);
+        return failover.failed(
+          t({
             comment: 'Follows "Playback failed:"',
             message: 'the stream ended early',
           }),
-        });
-        const resumeAt = clock(at);
-        return setRetry({
-          label: t`Resume from ${resumeAt}`,
-          run: () => {
-            restart();
-            engine.load(latestFile.current(at));
-          },
-        });
+          {
+            label: t`Resume from ${resumeAt}`,
+            run: () => engine.load(latestFile.current(at)),
+          }
+        );
       }
       case 'failed': {
         if (recovery && event.unsupported && !recovery.played)
@@ -324,17 +345,7 @@ export function usePlayer(
         // Another engine's offer comes first for a source that never played here.
         if (recovery && (!event.retry || recovery.played))
           return recovery.dropped(`failed: ${event.error}`);
-        patch({ error: event.error });
-        const again = event.retry;
-        return setRetry(
-          again && {
-            label: again.label,
-            run: () => {
-              restart();
-              again.run();
-            },
-          }
-        );
+        return failover.failed(event.error, event.retry);
       }
       case 'unplayable': {
         if (!chain[engineAt.current + 1]) return patch({ error: event.reason });

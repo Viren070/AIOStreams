@@ -659,6 +659,9 @@ export const settings = {
       )
     ),
   },
+  failover: {
+    enabled: device<boolean>('aiostreams-web-failover', true),
+  },
   video: {
     fit: device<VideoFit>('aiostreams-web-video-fit', 'fit', VIDEO_FITS),
     hardwareDecoding: device<boolean>(

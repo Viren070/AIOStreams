@@ -38,6 +38,7 @@ import {
   requiredHeaders,
   useYouTubeStream,
 } from '@/lib/playback/stream';
+import { nextVersions, noteStarted, noteFailed } from '@/lib/playback/failover';
 import { PlaybackReporter } from '@/lib/playback/reporter';
 import { currentHost } from '@/lib/hosts';
 import { appBridge, appLog } from '@/lib/hosts/shell/bridge';
@@ -429,6 +430,25 @@ function useNextLiveVersion(
   };
 }
 
+function useNextVersion(
+  item: BaseItemDto,
+  source: SourceInfo,
+  playlist?: string
+) {
+  const queryClient = useQueryClient();
+  const infoOptions = usePlaybackInfoOptions();
+  return async (startMs: number): Promise<boolean> => {
+    noteFailed(item.Id!, source);
+    const info = await queryClient
+      .fetchQuery(infoOptions(item.Id!))
+      .catch(() => undefined);
+    const next = nextVersions(item.Id!, playableSources(info), source)[0];
+    if (!next) return false;
+    appLog('info', `failover: version ${source.Id} failed`);
+    playOn({ itemId: item.Id!, sourceId: next.Id!, startMs, playlist });
+    return true;
+  };
+}
 /** Reports the playback the way a Jellyfin client does once it starts. */
 function useReporting(
   player: PlayerController,
@@ -856,6 +876,7 @@ function Player({
     );
   }, [playlistItemId, ended]);
   const nextLiveVersion = useNextLiveVersion(item, source, playlist);
+  const nextVersion = useNextVersion(item, source, playlist);
   const zap = useZap(item.Id!, item.Type === 'TvChannel');
   const [subtitleStyle] = useSetting(settings.subtitle.style);
   const [fit] = useSetting(settings.video.fit);
@@ -908,6 +929,7 @@ function Player({
     },
     // A party plays one version for everyone.
     onLiveFailed: playlistItemId ? undefined : nextLiveVersion,
+    onFailover: playlistItemId ? undefined : nextVersion,
     prefs,
     subtitleStyle,
     launched,
@@ -917,6 +939,10 @@ function Player({
   });
   const player = usePartyPlayer(own, playlistItemId);
   close.current = player.close;
+  const { started } = player.state;
+  React.useEffect(() => {
+    if (started) noteStarted(item.Id!);
+  }, [started, item.Id]);
   const segments = useShownSegments(
     item,
     useSegments(item.Id!).data?.Items,

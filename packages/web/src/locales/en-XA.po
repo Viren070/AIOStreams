@@ -382,6 +382,10 @@ msgstr ""
 msgid "A version plays the first of these it has, otherwise its own default. Original language is the one the title was made in."
 msgstr ""
 
+#: src/app/settings/starting.tsx
+msgid "A version that stops partway or stalls is opened again once. When that fails too, or a version doesn't load at all, the next one in the list plays from the same point."
+msgstr ""
+
 #: src/app/settings/cache.tsx
 msgid "A week"
 msgstr ""
@@ -4628,6 +4632,10 @@ msgstr ""
 msgid "Start on"
 msgstr ""
 
+#: src/app/settings/starting.tsx
+msgid "Starting playback"
+msgstr ""
+
 #: src/features/remote/remote-sheet.tsx
 msgid "Starting…"
 msgstr ""
@@ -5129,6 +5137,11 @@ msgid "the stream ended early"
 msgstr ""
 
 #. Follows "Playback failed:"
+#: src/lib/playback/failover.ts
+msgid "the stream stalled"
+msgstr ""
+
+#. Follows "Playback failed:"
 #: src/lib/playback/video.ts
 msgid "the stream stopped loading"
 msgstr ""
@@ -5415,6 +5428,7 @@ msgstr ""
 #: src/components/media/random-pick.tsx
 #: src/features/party/not-in-party.tsx
 #: src/features/versions/version-list.tsx
+#: src/lib/playback/failover.ts
 #: src/lib/playback/transcoding.ts
 #: src/lib/playback/use-player.ts
 msgid "Try again"
@@ -5422,6 +5436,10 @@ msgstr ""
 
 #: src/lib/party/party.ts
 msgid "Try starting the party again."
+msgstr ""
+
+#: src/app/settings/starting.tsx
+msgid "Try the next version when one doesn't start"
 msgstr ""
 
 #: src/app/settings/_components/version-settings.tsx

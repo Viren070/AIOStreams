@@ -382,6 +382,10 @@ msgstr "A track the version marks as its default plays even when another is in o
 msgid "A version plays the first of these it has, otherwise its own default. Original language is the one the title was made in."
 msgstr "A version plays the first of these it has, otherwise its own default. Original language is the one the title was made in."
 
+#: src/app/settings/starting.tsx
+msgid "A version that stops partway or stalls is opened again once. When that fails too, or a version doesn't load at all, the next one in the list plays from the same point."
+msgstr "A version that stops partway or stalls is opened again once. When that fails too, or a version doesn't load at all, the next one in the list plays from the same point."
+
 #: src/app/settings/cache.tsx
 msgid "A week"
 msgstr "A week"
@@ -4628,6 +4632,10 @@ msgstr "Start a party"
 msgid "Start on"
 msgstr "Start on"
 
+#: src/app/settings/starting.tsx
+msgid "Starting playback"
+msgstr "Starting playback"
+
 #: src/features/remote/remote-sheet.tsx
 msgid "Starting…"
 msgstr "Starting…"
@@ -5129,6 +5137,11 @@ msgid "the stream ended early"
 msgstr "the stream ended early"
 
 #. Follows "Playback failed:"
+#: src/lib/playback/failover.ts
+msgid "the stream stalled"
+msgstr "the stream stalled"
+
+#. Follows "Playback failed:"
 #: src/lib/playback/video.ts
 msgid "the stream stopped loading"
 msgstr "the stream stopped loading"
@@ -5415,6 +5428,7 @@ msgstr "Troubleshooting"
 #: src/components/media/random-pick.tsx
 #: src/features/party/not-in-party.tsx
 #: src/features/versions/version-list.tsx
+#: src/lib/playback/failover.ts
 #: src/lib/playback/transcoding.ts
 #: src/lib/playback/use-player.ts
 msgid "Try again"
@@ -5423,6 +5437,10 @@ msgstr "Try again"
 #: src/lib/party/party.ts
 msgid "Try starting the party again."
 msgstr "Try starting the party again."
+
+#: src/app/settings/starting.tsx
+msgid "Try the next version when one doesn't start"
+msgstr "Try the next version when one doesn't start"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Try them"
