@@ -19,6 +19,7 @@ use aiostreams_desktop_core::downloads::{self, Downloads};
 use aiostreams_desktop_core::external::{self, External};
 use aiostreams_desktop_core::playback::{self, PlayerState};
 use aiostreams_desktop_core::player::Player;
+use aiostreams_desktop_core::torrents;
 use aiostreams_desktop_core::{discord, licenses, now_playing, thumbnails};
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64;
@@ -227,6 +228,8 @@ pub struct Paths {
     download_folder: PathBuf,
     /// The upscaling shader, which mpv only reads from a file.
     upscaling_hook: PathBuf,
+    /// The torrent engine's state and disk cache.
+    torrents: PathBuf,
 }
 
 pub struct App {
@@ -332,6 +335,7 @@ fn main() {
         downloads: data_dir.join("downloads.json"),
         download_folder,
         upscaling_hook: data_dir.join("upscaling.glsl"),
+        torrents: data_dir.join("torrents"),
     });
     shell::run(App {
         args,
@@ -467,6 +471,11 @@ pub fn start_external(paths: &Paths, emit: impl Fn(Outbound) + Send + Sync + 'st
 /// `emit` is called on the download queue's thread.
 pub fn start_downloads(paths: &Paths, emit: impl Fn(Outbound) + Send + 'static) -> Downloads {
     Downloads::start(paths.downloads.clone(), paths.download_folder.clone(), emit)
+}
+
+/// `emit` is called on the torrent worker's thread.
+pub fn start_torrents(paths: &Paths, emit: impl Fn(Outbound) + Send + 'static) {
+    torrents::start(paths.torrents.clone(), emit)
 }
 
 const SUBTITLE_TYPES: &[&str] = &["srt", "vtt", "ass", "ssa", "sub", "sup"];
@@ -730,6 +739,7 @@ pub fn handle(
                 platform: platform::PLATFORM,
                 mpv,
                 ffmpeg,
+                engine: torrents::VERSION,
                 ac3_encoder: player.as_ref().is_some_and(Player::ac3_encoder),
                 super_resolution: platform::super_resolution(),
             });
@@ -807,6 +817,7 @@ pub fn handle(
         Inbound::DownloadConfig { concurrent } => {
             downloads.send(downloads::Command::SetConcurrent(concurrent))
         }
+        Inbound::Stream(request) => torrents::send(request),
         Inbound::WebError { message } => log::error!(target: "web", "{}", page_text(&message)),
         Inbound::Log { level, message } => {
             log::log!(target: "web", log::Level::from(level), "{}", page_text(&message))

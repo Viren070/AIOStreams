@@ -230,6 +230,18 @@ export const PARTY_REACTIONS = ['👍', '😂', '😮', '😢', '❤️', '🔥'
 export const CACHE_SIZES = ['auto', '128', '256', '512', '1000'] as const;
 export type CacheSize = (typeof CACHE_SIZES)[number];
 
+const onPhone = () => appBridge()?.platform === 'android' && !appBridge()?.tv;
+
+export const P2P_UPLOADS = [
+  0, 250_000, 1_000_000, 2_000_000, 5_000_000, 10_000_000, -1,
+] as const;
+export const P2P_CACHES = [
+  0, 1_000_000_000, 2_000_000_000, 5_000_000_000, 10_000_000_000,
+  20_000_000_000, 50_000_000_000,
+] as const;
+export const FAILOVER_STAGGERS = [2, 4, 6, 10, 15] as const;
+export const FAILOVER_GRACES = [0, 1, 2, 3, 5] as const;
+
 /** The most a stream may take in bits per second, which a server converts down to; 0 is the file as it is. */
 export const QUALITIES = [
   0, 20_000_000, 10_000_000, 8_000_000, 4_000_000, 2_000_000, 1_000_000,
@@ -659,8 +671,39 @@ export const settings = {
       )
     ),
   },
+  p2p: {
+    /** Torrent versions play through the app's own engine. */
+    enabled: local(device<boolean>('aiostreams-web-p2p', false)),
+    /** Bytes a second sent to peers; -1 has no cap. */
+    upload: device<number>(
+      'aiostreams-web-p2p-upload',
+      () => (appBridge()?.tv ? 0 : onPhone() ? 250_000 : 2_000_000),
+      P2P_UPLOADS
+    ),
+    cache: device<number>(
+      'aiostreams-web-p2p-cache',
+      () =>
+        appBridge()?.tv
+          ? 1_000_000_000
+          : onPhone()
+            ? 2_000_000_000
+            : 5_000_000_000,
+      P2P_CACHES
+    ),
+    incoming: local(device<boolean>('aiostreams-web-p2p-incoming', false)),
+  },
   failover: {
     enabled: device<boolean>('aiostreams-web-failover', true),
+    /** Versions starting at once; 1 tries them in turn. */
+    parallel: device<number>('aiostreams-web-failover-parallel', 1, [1, 2, 3]),
+    /** Seconds a version has before the next starts beside it. */
+    stagger: device<number>(
+      'aiostreams-web-failover-stagger',
+      4,
+      FAILOVER_STAGGERS
+    ),
+    /** Seconds a later version that is ready waits for an earlier one. */
+    grace: device<number>('aiostreams-web-failover-grace', 2, FAILOVER_GRACES),
   },
   video: {
     fit: device<VideoFit>('aiostreams-web-video-fit', 'fit', VIDEO_FITS),

@@ -5,6 +5,7 @@ import { onSettingsChange, settings, type PlayerEngine } from '@/lib/settings';
 import { backGesture, backPressed } from './back-slide';
 import { appBridge, ask } from './bridge';
 import { shellDownloads } from './downloads';
+import { shellStreams } from './streams';
 import { appEngine, setEngine, shellFeatures } from './player';
 import { resolveYouTube } from './youtube';
 
@@ -115,6 +116,9 @@ export const saveMpvConfig = (text: string) =>
 export const androidHost: Host = {
   name: 'android-app',
   resolveYouTube,
+  get streams() {
+    return appBridge()?.torrents ? shellStreams : undefined;
+  },
   get tv() {
     return appBridge()?.tv === true;
   },

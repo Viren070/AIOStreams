@@ -9,6 +9,7 @@ import {
 } from './bridge';
 import { shellDownloads } from './downloads';
 import { appEngine, shellFeatures } from './player';
+import { shellStreams } from './streams';
 import { resolveYouTube } from './youtube';
 
 export type DiscordStatus = ShellAnswer<'discord-status'>;
@@ -95,6 +96,9 @@ export const desktopHost: Host = {
     return shellFeatures();
   },
   resolveYouTube,
+  get streams() {
+    return appBridge()?.torrents ? shellStreams : undefined;
+  },
   downloads: {
     ...shellDownloads,
     folder: {

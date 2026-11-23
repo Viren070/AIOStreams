@@ -3,6 +3,7 @@ import type { JellyfinClient } from '@/lib/jellyfin/client';
 import { backdropUrl, logoUrl, posterUrl } from '@/lib/artwork/urls';
 import { requiredHeaders } from '@/lib/playback/stream';
 import { textSubtitles, subtitleUrl } from '@/lib/subtitles/tracks';
+import { torrentRef } from '@/lib/streams';
 import type { BaseItemDto, SourceInfo } from '@/lib/jellyfin/types';
 import type { HostFile, HostJob } from './types';
 
@@ -167,13 +168,15 @@ export function hostJob(
   const subtitles = opts.subtitles
     ? subtitleFiles(client, source, at)
     : { files: [], streams: [] };
+  const torrent = torrentRef(source);
   const job: HostJob = {
     id,
     title: place.base,
     versionId: source.Id!,
     files: [
       {
-        url: video,
+        url: torrent ? '' : video,
+        torrent,
         path: `${at}.${videoType(source)}`,
         kind: 'video',
         headers: requiredHeaders(source),

@@ -12,6 +12,7 @@ export const shellDownloads: DownloadsHost = {
   remove: (id, files) => send({ type: 'download-remove', id, files }),
   list: () => send({ type: 'download-list' }),
   headers: true,
+  torrents: true,
   configure: ({ concurrent, wifiOnly }) =>
     send({ type: 'download-config', concurrent, wifiOnly }),
   subscribe: (listener) =>

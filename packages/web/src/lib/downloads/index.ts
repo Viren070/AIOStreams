@@ -50,14 +50,16 @@ export function useMayDownload(): boolean {
 const downloadSupport = () => ({
   headers: !!downloadsHost()?.headers,
   youtube: false,
+  torrent: !!downloadsHost()?.torrents && !!currentHost().streams,
 });
 
-/** Whether a download can fetch the version; a YouTube one has no single file to save. */
+/** Whether a download can fetch the version; a YouTube one has no address to fetch. */
 export function downloadable(source: SourceInfo): boolean {
   const support = downloadSupport();
   return (
     !!downloadsHost() &&
     !source.aiostreams?.ytId &&
+    (support.torrent || !source.aiostreams?.torrent) &&
     (support.headers || !requiredHeaders(source))
   );
 }

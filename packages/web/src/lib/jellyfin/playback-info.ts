@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-query';
 import type { JellyfinClient, Purpose } from './client';
 import { useSession } from './session';
-import { playerSupport } from '@/lib/playback/player-choice';
+import { playerSupport, type PlaySupport } from '@/lib/playback/player-choice';
 import { deviceProfile } from '@/lib/playback/device-profile';
 import { settings, useSetting } from '@/lib/settings';
 import { mayConvert } from '@/lib/playback/quality';
@@ -60,7 +60,7 @@ export async function requestPlaybackInfo(
     /** The list the server kept, however old. */
     kept?: boolean;
     /** What the versions may need; the chosen player's by default. */
-    support?: { headers: boolean; youtube: boolean };
+    support?: PlaySupport;
     purpose?: Purpose;
     full?: boolean;
     maxBitrate?: number;
@@ -89,6 +89,7 @@ export async function requestPlaybackInfo(
         AllVersions: true,
         ...(support.headers && { EnableRequiredHttpHeaders: true }),
         ...(support.youtube && { EnableYouTube: true }),
+        ...(support.torrent && { EnableTorrents: true }),
       },
       { userId, ...listed },
       opts.purpose
@@ -135,6 +136,7 @@ export function usePlaybackInfoOptions() {
   const request = usePlaybackInfoRequest();
   const key = useKey();
   const maxBitrate = useMaxBitrate();
+  const [p2p] = useSetting(settings.p2p.enabled);
   return React.useCallback(
     (
       itemId: string,
@@ -151,11 +153,12 @@ export function usePlaybackInfoOptions() {
           ...(opts.full ? ['full'] : []),
           ...(opts.addonSubtitles ? ['addon-subtitles'] : []),
           ...(sourceId && maxBitrate ? [maxBitrate] : []),
+          ...(p2p ? ['p2p'] : []),
         ],
         queryFn: () => request(itemId, { sourceId, ...opts }),
         staleTime: 10 * 60_000,
       }),
-    [key, request, maxBitrate]
+    [key, request, maxBitrate, p2p]
   );
 }
 

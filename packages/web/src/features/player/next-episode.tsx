@@ -23,6 +23,8 @@ import {
 } from '@/lib/playback/session';
 import { playableSources } from '@/lib/playback/sources';
 import { playerUrl, requiredHeaders } from '@/lib/playback/stream';
+import { openFromEngine, streamsFromEngine } from '@/lib/playback/start';
+import type { EngineStream } from '@/lib/streams';
 import { useFindDownloaded } from '@/lib/downloads';
 import {
   focusOn,
@@ -333,16 +335,20 @@ export function useUpNextPrompt({
   React.useEffect(() => {
     if (!openDue || !next || downloaded(next)) return;
     let current = true;
+    // A torrent opened ahead starts warm, its details and first bytes in.
+    let opened: EngineStream | null = null;
     queryClient
       .fetchQuery(infoOptions(next.Id!))
       .then((info) => {
         const target = carryOn(playableSources(info), source, fallbackFirst);
-        if (current && target)
-          void queryClient.prefetchQuery(infoOptions(next.Id!, target.Id!));
+        if (!current || !target) return;
+        void queryClient.prefetchQuery(infoOptions(next.Id!, target.Id!));
+        opened = openFromEngine(target);
       })
       .catch(() => {});
     return () => {
       current = false;
+      opened?.close();
     };
   }, [
     openDue,
@@ -378,7 +384,8 @@ export function useUpNextPrompt({
       .fetchQuery(infoOptions(next.Id!, undefined, { full: true }))
       .then(async (info) => {
         const target = carryOn(playableSources(info), source, fallbackFirst);
-        if (!current || !target) return;
+        // The player can't read a torrent's address; it plays on through a start.
+        if (!current || !target || streamsFromEngine(target)) return;
         const url = await playerUrl(client, next.Id!, target);
         if (!current || !url) return;
         queueNext.current?.({

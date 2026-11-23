@@ -251,6 +251,9 @@ pub enum Inbound {
     DownloadConfig {
         concurrent: u32,
     },
+    /// A torrent stream message, which the engine's host answers.
+    #[serde(untagged)]
+    Stream(host::Request),
 }
 
 static REFUSED: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
@@ -302,11 +305,15 @@ pub enum FileKind {
 /// A file to fetch, at a path relative to the downloads folder.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DownloadFile {
+    /// Empty for a file of a torrent.
+    #[serde(default)]
     pub url: String,
     pub path: String,
     pub kind: FileKind,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub headers: BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub torrent: Option<host::TorrentSource>,
 }
 
 /// A file the page writes itself, such as the item's details.
@@ -436,6 +443,7 @@ pub enum Outbound {
         platform: &'static str,
         mpv: Option<String>,
         ffmpeg: Option<String>,
+        engine: &'static str,
         #[serde(rename = "ac3Encoder")]
         ac3_encoder: bool,
         /// The graphics card can upscale video itself.
@@ -490,6 +498,8 @@ pub enum Outbound {
         total: Option<u64>,
         speed: u64,
     },
+    #[serde(untagged)]
+    Stream(host::Message),
 }
 
 #[derive(Debug, Serialize)]

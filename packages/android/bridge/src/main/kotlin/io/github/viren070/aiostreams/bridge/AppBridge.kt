@@ -26,6 +26,8 @@ data class AppIdentity(
     val gamepadButtons: Boolean,
     /** The system's 24-hour clock setting, which the web view's time formats ignore. */
     val hours24: Boolean,
+    /** Torrents streamed by the app's own engine. */
+    val torrents: Boolean,
 )
 
 /**
@@ -60,8 +62,11 @@ class AppBridge(
     val connected: Boolean
         get() = reply != null
 
-    fun send(message: JsonObject) {
-        reply?.postMessage(message.toString())
+    fun send(message: JsonObject) = send(message.toString())
+
+    /** A message already in JSON. */
+    fun send(json: String) {
+        reply?.postMessage(json)
     }
 
     /** Stops sending to a page whose renderer is gone. */
@@ -101,6 +106,7 @@ class AppBridge(
             miniPlayer: ${identity.miniPlayer},
             gamepadButtons: ${identity.gamepadButtons},
             hours24: ${identity.hours24},
+            torrents: ${identity.torrents},
             device: ${JsonPrimitive(identity.device)},
             deviceId: ${JsonPrimitive(identity.deviceId)},
             send,

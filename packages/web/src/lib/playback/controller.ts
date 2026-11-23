@@ -11,6 +11,7 @@ import type { Playhead } from './playhead';
 import type { Open, ThumbnailFeed } from './thumbnails';
 import type { PlannedSkip, StatsRow, VideoFrame } from './engine';
 import type { PlaybackPrefs } from '@/lib/jellyfin/user-config';
+import type { EngineStream } from '@/lib/streams';
 import type {
   BaseItemDto,
   MediaStream,
@@ -202,6 +203,8 @@ export interface PlayerOptions {
   onLiveFailed?: () => Promise<boolean>;
   /** Plays the next version from `positionMs`; false when there is nothing else to play. */
   onFailover?: (positionMs: number) => Promise<boolean>;
+  /** The engine in the app serving the file, whose stats get a page. */
+  stream?: EngineStream;
   startPaused?: boolean;
   fit?: VideoFit;
   /** Kept from the saved volume, which it leaves alone. */

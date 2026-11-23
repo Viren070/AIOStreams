@@ -2,6 +2,7 @@ package io.github.viren070.aiostreams.downloads
 
 import io.github.viren070.aiostreams.logs.AppLog
 import java.io.File
+import java.io.IOException
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -36,6 +37,7 @@ class DownloadQueue(
     userAgent: String,
     /** False while only a metered network is up. */
     private val unmetered: () -> Boolean,
+    private val torrents: TorrentFiles? = null,
 ) {
     /** Messages for the page, in the bridge's `download-state` and `download-progress` shapes. */
     @Volatile
@@ -237,7 +239,7 @@ class DownloadQueue(
         }
         try {
             for (file in videos) {
-                fetcher.fetch(file.url, file.headers, place(folder, file.path), stop) { bytes, total ->
+                fetchVideo(spec.id, file, place(folder, file.path), stop) { bytes, total ->
                     post { progress(spec.id, bytes, total) }
                 }
             }
@@ -251,6 +253,24 @@ class DownloadQueue(
             beside.get()
         } catch (e: ExecutionException) {
             throw e.cause as? Exception ?: e
+        }
+    }
+
+    /** A torrent's file comes from the app's engine, held open while it is fetched. */
+    private fun fetchVideo(id: String, file: SpecFile, target: File, stop: AtomicBoolean, report: (Long, Long?) -> Unit) {
+        val torrent = file.torrent
+        if (torrent == null || target.exists()) return fetcher.fetch(file.url, file.headers, target, stop, report)
+        val links = torrents ?: throw Failed("this app can't download torrents")
+        val key = "$id/${file.path}"
+        val url = try {
+            links.hold(key, torrent.toString())
+        } catch (e: IOException) {
+            throw Failed(e.message ?: "the torrent didn't start")
+        }
+        try {
+            fetcher.fetch(url, file.headers, target, stop, report)
+        } finally {
+            links.release(key)
         }
     }
 
@@ -349,7 +369,8 @@ class DownloadQueue(
     private fun check(spec: DownloadSpec) {
         require(spec.id.isNotEmpty() && spec.id.length <= 64 && spec.id.all { it.isLetterOrDigit() || it in "-_" }) { "bad id" }
         for (file in spec.files) {
-            require(file.url.startsWith("http://") || file.url.startsWith("https://")) { "only http(s) addresses" }
+            val http = file.url.startsWith("http://") || file.url.startsWith("https://")
+            require(file.torrent != null || http) { "only http(s) addresses" }
             for ((name, value) in file.headers) require(Fetcher.allowed(name, value)) { "header $name is not allowed" }
             place(folder, file.path)
         }

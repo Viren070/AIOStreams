@@ -39,6 +39,8 @@ import {
   useYouTubeStream,
 } from '@/lib/playback/stream';
 import { nextVersions, noteStarted, noteFailed } from '@/lib/playback/failover';
+import { streamsFromEngine, useEngineStart } from '@/lib/playback/start';
+import type { EngineStream } from '@/lib/streams';
 import { PlaybackReporter } from '@/lib/playback/reporter';
 import { currentHost } from '@/lib/hosts';
 import { appBridge, appLog } from '@/lib/hosts/shell/bridge';
@@ -156,11 +158,15 @@ interface PlayerProps {
   local?: Download;
   /** A YouTube version's stream. */
   youTube?: string;
+  /** A version the app's engine streams, where it serves it. */
+  engine?: { url: string; stream?: EngineStream };
   /** Whether the cover still hides the player, until its first frame. */
   onCovered(covered: boolean): void;
   /** The playlist it was started from. */
   playlist?: string;
   onQuality?(bitrate: number, positionMs: number): void;
+  /** Loads the version again from there. */
+  onReload?(positionMs: number): void;
 }
 
 /**
@@ -217,6 +223,7 @@ export function PlayerPage({
     (!sourceId || sourceId === download.source.Id)
       ? download
       : undefined;
+  const { client } = useSession();
   const fetched = useItem(itemId);
   const item = { ...fetched, data: fetched.data ?? local?.item };
   const listed = usePlaybackInfo(itemId, { enabled: !local && !sourceId });
@@ -245,6 +252,10 @@ export function PlayerPage({
     setRestart((r) => ({ at, n: (r?.n ?? 0) + 1 }));
     setPlaying(null);
   }, []);
+  const reload = React.useCallback(
+    (at: number) => setRestart((r) => ({ at, n: (r?.n ?? 0) + 1 })),
+    []
+  );
   const [covered, setCovered] = React.useState(true);
   const sources = local ? [local.source!] : playableSources(info.data);
   const source = named ? sources.find((s) => s.Id === named) : sources[0];
@@ -267,6 +278,19 @@ export function PlayerPage({
   const zap = useZap(itemId, channel);
   const youTubeId = playing ? undefined : source?.aiostreams?.ytId;
   const youTube = useYouTubeStream(youTubeId);
+  const fromEngine =
+    !playing && !local && !!source && streamsFromEngine(source);
+  const engine = useEngineStart(client, itemId, source, fromEngine);
+  const engineStream = playing?.engine?.stream;
+  React.useEffect(() => () => engineStream?.close(), [engineStream]);
+  const opened = engine.opened;
+  const won = opened && opened.source.Id !== source?.Id ? opened : null;
+  // A later version that won plays under its own id, which switching versions goes by.
+  React.useEffect(() => {
+    if (!won) return;
+    won.stream?.close();
+    playOn({ itemId, sourceId: won.source.Id!, startMs, playlist });
+  }, [won, itemId, startMs, playlist]);
   const miniNow = React.useRef(mini);
   miniNow.current = mini;
   React.useEffect(() => {
@@ -289,6 +313,7 @@ export function PlayerPage({
     item.data &&
     source &&
     (!youTubeId || youTube.data) &&
+    (!fromEngine || (opened && !won)) &&
     !playback.isLoading &&
     !picks.isLoading
   ) {
@@ -301,6 +326,7 @@ export function PlayerPage({
       launched: player.kind === 'launched' ? player : undefined,
       local,
       youTube: youTube.data ?? undefined,
+      engine: opened ? { url: opened.url, stream: opened.stream } : undefined,
     });
   }
 
@@ -311,6 +337,7 @@ export function PlayerPage({
     playback.isLoading ||
     picks.isLoading ||
     youTube.isLoading ||
+    (fromEngine && !engine.opened && !engine.failed) ||
     (missing && !channel);
   useFullWindowFor(mini || (!playing && !loading));
   // Unless the next title's page took over.
@@ -326,7 +353,9 @@ export function PlayerPage({
     ? t`Nothing plays on this channel right now.`
     : youTubeId && !youTube.data
       ? t`This video didn't load.`
-      : t`This version is no longer available.`;
+      : engine.failed
+        ? t`This version didn't start.`
+        : t`This version is no longer available.`;
   if (mini && !playing)
     return <MiniPlayer item={item.data} error={loading ? undefined : failed} />;
   return (
@@ -336,7 +365,10 @@ export function PlayerPage({
           item={item.data}
           hidden={!!playing && !covered}
           status={
-            !sourceId && !playing && loading ? t`Finding a version…` : undefined
+            engine.status ??
+            (!sourceId && !playing && loading
+              ? t`Finding a version…`
+              : undefined)
           }
         />
       )}
@@ -350,6 +382,7 @@ export function PlayerPage({
             onCovered={setCovered}
             mini={mini}
             onQuality={changeQuality}
+            onReload={reload}
           />
         </VersionPickerProvider>
       ) : loading ? null : (
@@ -806,10 +839,12 @@ function Player({
   launched,
   local,
   youTube,
+  engine,
   onCovered,
   playlist,
   mini,
   onQuality,
+  onReload,
 }: PlayerProps) {
   const { client, user } = useSession();
   const video = React.useRef<HTMLVideoElement>(null);
@@ -819,7 +854,7 @@ function Player({
   // engines can't read goes to it last.
   const [engines] = React.useState((): EngineFactory[] => {
     const page = () => videoEngine(video);
-    if (local?.local || youTube)
+    if (local?.local || youTube || engine)
       return hostPlayer ? [hostPlayer] : pageEngines(video);
     const server = transcodeServer(client, user.Id!, item.Id!, maxBitrate);
     if (transcodes(source))
@@ -894,6 +929,7 @@ function Player({
     mayConvert(user) &&
     !local?.local &&
     !youTube &&
+    !engine &&
     !launched;
   // A download plays offline, and a YouTube video has none of these.
   const fromServer = React.useMemo(() => {
@@ -910,7 +946,7 @@ function Player({
     item,
     url: local?.local
       ? local.local.video
-      : (youTube ?? directUrl(client, item.Id!, source)),
+      : (youTube ?? engine?.url ?? directUrl(client, item.Id!, source)),
     headers: local?.local ? undefined : requiredHeaders(source),
     subtitleUrl: local ? localSubtitle : undefined,
     laterSubtitles,
@@ -930,6 +966,8 @@ function Player({
     // A party plays one version for everyone.
     onLiveFailed: playlistItemId ? undefined : nextLiveVersion,
     onFailover: playlistItemId ? undefined : nextVersion,
+    stream: engine?.stream,
+    thumbnails: engine ? false : undefined,
     prefs,
     subtitleStyle,
     launched,
@@ -939,6 +977,11 @@ function Player({
   });
   const player = usePartyPlayer(own, playlistItemId);
   close.current = player.close;
+  const position = useLatest(() => player.playhead.positionMs);
+  React.useEffect(
+    () => engine?.stream?.onCorrupt(() => onReload?.(position.current())),
+    [engine, onReload, position]
+  );
   const { started } = player.state;
   React.useEffect(() => {
     if (started) noteStarted(item.Id!);

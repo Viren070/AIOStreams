@@ -7,6 +7,8 @@ import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.Environment
 import io.github.viren070.aiostreams.downloads.DownloadQueue
+import io.github.viren070.aiostreams.downloads.TorrentFiles
+import io.github.viren070.aiostreams.natives.Torrents
 import java.io.File
 
 /** The process's one download queue, which outlives the activity. */
@@ -41,6 +43,9 @@ object Downloads {
 
     private const val FOLDER = "folder"
 
+    /** How long a torrent may take to find its details and verify its first piece. */
+    private const val HOLD_MS = 120_000L
+
     private fun create(context: Context): DownloadQueue {
         val connectivity = context.getSystemService(ConnectivityManager::class.java)
         unmetered = !connectivity.isActiveNetworkMetered
@@ -50,6 +55,14 @@ object Downloads {
             folder = folder(context),
             userAgent = "AIOStreams Android/${BuildConfig.VERSION_NAME}",
             unmetered = { unmetered },
+            torrents = object : TorrentFiles {
+                override fun hold(key: String, torrent: String): String {
+                    TorrentHost.start(context)
+                    return Torrents.hold(key, torrent, HOLD_MS)
+                }
+
+                override fun release(key: String) = Torrents.release(key)
+            },
         )
         queue.onWorkload = { work ->
             // A service where Android refuses the job, as from the background.

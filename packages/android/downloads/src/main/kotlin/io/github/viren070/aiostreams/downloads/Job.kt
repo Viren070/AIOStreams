@@ -2,6 +2,7 @@ package io.github.viren070.aiostreams.downloads
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 
 /** What the page hands over: files to fetch and texts to write, at paths inside the folder. */
 @Serializable
@@ -15,11 +16,22 @@ data class DownloadSpec(
 
 @Serializable
 data class SpecFile(
-    val url: String,
+    /** Empty for a file of a torrent. */
+    val url: String = "",
     val path: String,
     val kind: Kind,
     val headers: Map<String, String> = emptyMap(),
+    /** The page's torrent reference, which [TorrentFiles] opens. */
+    val torrent: JsonObject? = null,
 )
+
+/** Opens files of torrents for the queue, at loopback addresses held until released. */
+interface TorrentFiles {
+    /** Blocks until the file can be read; throws when it can't start. */
+    fun hold(key: String, torrent: String): String
+
+    fun release(key: String)
+}
 
 @Serializable
 data class SpecText(val path: String, val text: String)

@@ -10,6 +10,7 @@ import { subtitleUrl, textSubtitles } from '@/lib/subtitles/tracks';
 import { SUBTITLE_LIFT_MS, subtitleHeight } from '@/lib/subtitles/style';
 import type { MediaStream } from '@/lib/jellyfin/types';
 import { appLog } from '@/lib/hosts/shell/bridge';
+import { streamRows } from '@/lib/streams';
 import { useLatest } from '@/hooks/use-latest';
 import type { Chapter } from './chapters';
 import { useFailover } from './failover';
@@ -100,6 +101,7 @@ const serverTrack = (s: ServerSubtitle): Track => ({
 });
 
 const STATS_MS = 1000;
+const STREAM_PAGE = 'stream';
 
 /**
  * One set of controls over an engine, with what every player shares. Each of
@@ -477,7 +479,15 @@ export function usePlayer(
     patch({ muted });
   }, [engine, muted, patch]);
 
+  const { stream } = opts;
   React.useEffect(() => {
+    if (statsPage === STREAM_PAGE && stream) {
+      const stop = stream.stats((s) => statsRows.set(streamRows(s)));
+      return () => {
+        stop();
+        statsRows.set(undefined);
+      };
+    }
     const read = engine.stats?.read;
     if (!statsPage || !read) return;
     let stopped = false;
@@ -493,7 +503,7 @@ export function usePlayer(
       clearInterval(timer);
       statsRows.set(undefined);
     };
-  }, [engine, statsPage, statsRows]);
+  }, [engine, statsPage, statsRows, stream]);
 
   const [thumbnailsOn] = useSetting(settings.controls.thumbnails);
   const { pictures } = opts;
@@ -606,11 +616,14 @@ export function usePlayer(
     },
     setFrame: engine.setFrame && ((frame) => engine.setFrame!(frame)),
     chapters: chapters?.length ? chapters : opts.chapters,
-    stats: stats && {
-      pages: stats.pages,
+    stats: (stats || stream) && {
+      pages: [
+        ...(stats?.pages ?? []),
+        ...(stream ? [{ id: STREAM_PAGE, label: t`Stream engine` }] : []),
+      ],
       page: statsPage,
       show: (page) => {
-        stats.draw?.(page);
+        stats?.draw?.(page === STREAM_PAGE ? null : page);
         setStatsPage(page);
       },
       rows: statsRows,
