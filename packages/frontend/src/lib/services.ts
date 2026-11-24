@@ -1,11 +1,6 @@
 import {
+  ServiceCapability,
   ServiceId,
-  NZBDAV_SERVICE,
-  ALTMOUNT_SERVICE,
-  STREMIO_NNTP_SERVICE,
-  EASYNEWS_SERVICE,
-  STREMTHRU_NEWZ_SERVICE,
-  AIOSTREAMS_SERVICE,
 } from '../../../core/src/utils/constants';
 
 export const SERVICE_LOGO_MAP: Record<ServiceId, string> = {
@@ -33,42 +28,11 @@ export const SERVICE_LOGO_MAP: Record<ServiceId, string> = {
   torrin: 'https://torrin.app/favicon.png',
 };
 
-const USENET_SERVICE_IDS: string[] = [
-  NZBDAV_SERVICE,
-  ALTMOUNT_SERVICE,
-  STREMIO_NNTP_SERVICE,
-  EASYNEWS_SERVICE,
-  STREMTHRU_NEWZ_SERVICE,
-  AIOSTREAMS_SERVICE,
-];
-
-const DUAL_SERVICE_IDS: string[] = ['torbox'];
-
-export function isUsenetService(id: string): boolean {
-  return USENET_SERVICE_IDS.includes(id);
-}
-
-export function isDualService(id: string): boolean {
-  return DUAL_SERVICE_IDS.includes(id);
-}
-
-export type ServiceCategory = 'debrid' | 'usenet' | 'both';
-
-export function serviceCategory(id: string): ServiceCategory {
-  if (isDualService(id)) return 'both';
-  return isUsenetService(id) ? 'usenet' : 'debrid';
-}
-
-/** Section headings for the grouped service pickers, in display order. */
-export const SERVICE_GROUPS = [
-  { id: 'debrid', label: 'Debrid' },
+/** Service capabilities in display order. */
+export const SERVICE_GROUPS: readonly {
+  id: ServiceCapability;
+  label: string;
+}[] = [
+  { id: 'torrents', label: 'Torrents' },
   { id: 'usenet', label: 'Usenet' },
-] as const;
-
-export type ServiceGroupId = (typeof SERVICE_GROUPS)[number]['id'];
-
-/** A dual service is listed under both headings. */
-export function serviceInGroup(id: string, group: ServiceGroupId): boolean {
-  const category = serviceCategory(id);
-  return category === 'both' || category === group;
-}
+];

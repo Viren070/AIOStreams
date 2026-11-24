@@ -16,6 +16,7 @@ export * from './oidc.js';
 export * from './http/index.js';
 export * from './github.js';
 export * as constants from './constants.js';
+export * from './service-capabilities.js';
 export * from './config.js';
 export * from './languages.js';
 export * from './countries.js';

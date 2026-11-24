@@ -4,7 +4,7 @@ import { CheckIcon } from 'lucide-react';
 import { cn } from '@aiostreams/ui/core/styling';
 import MarkdownLite from '../../markdown-lite';
 import { ServiceLogo } from '../../service-logo';
-import { SERVICE_GROUPS, serviceInGroup } from '@/lib/services';
+import { SERVICE_GROUPS } from '@/lib/services';
 import { ProcessedTemplate } from '@/lib/templates/types';
 
 interface TemplateServiceSelectionStepProps {
@@ -39,7 +39,11 @@ export function TemplateServiceSelectionStep({
 
   const groups = SERVICE_GROUPS.map((group) => ({
     ...group,
-    services: available.filter((id) => serviceInGroup(id, group.id)),
+    services: available.filter((id) =>
+      status?.settings.services[id as ServiceId]?.capabilities.includes(
+        group.id
+      )
+    ),
   })).filter((group) => group.services.length > 0);
 
   // A single heading adds noise rather than structure.

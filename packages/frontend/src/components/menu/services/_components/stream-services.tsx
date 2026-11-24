@@ -1,8 +1,11 @@
 import { useStatus } from '@/context/status';
 import { useUserData } from '@/context/userData';
 import { useState, useEffect } from 'react';
-import { ServiceId } from '../../../../../../core/src/utils/constants';
-import { isDualService, isUsenetService } from '@/lib/services';
+import {
+  ServiceCapability,
+  ServiceId,
+} from '../../../../../../core/src/utils/constants';
+import { SERVICE_GROUPS } from '@/lib/services';
 import { ServiceLogo } from '../../../shared/service-logo';
 import { restrictToVerticalAxis } from '@dnd-kit/modifiers';
 import {
@@ -30,6 +33,19 @@ import TemplateOption from '../../../shared/template-option';
 import MarkdownLite from '../../../shared/markdown-lite';
 import { StatusResponse, UserData } from '@aiostreams/core';
 
+const CAPABILITY_BADGE: Record<ServiceCapability, string> = {
+  torrents:
+    'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400',
+  usenet: 'bg-blue-100 text-blue-700 dark:bg-blue-500/30 dark:text-blue-400',
+};
+
+const CAPABILITY_FILTER: Record<ServiceCapability, string> = {
+  torrents:
+    'bg-purple-100 text-purple-700 border-purple-300 dark:bg-purple-900/40 dark:text-purple-300 dark:border-purple-700',
+  usenet:
+    'bg-blue-100 text-blue-700 border-blue-300 dark:bg-blue-500/40 dark:text-blue-300 dark:border-blue-500',
+};
+
 export function StreamServices() {
   const { status } = useStatus();
   if (!status) return null;
@@ -40,7 +56,7 @@ export function StreamServices() {
   const [isDragging, setIsDragging] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<
-    'all' | 'debrid' | 'usenet'
+    'all' | ServiceCapability
   >('all');
 
   function handleDragEnd(event: any) {
@@ -162,13 +178,11 @@ export function StreamServices() {
   const filteredServices = (userData.services ?? []).filter((service) => {
     const svcMeta = status.settings.services[service.id];
     if (!svcMeta) return false;
-    if (categoryFilter !== 'all') {
-      const dual = isDualService(service.id);
-      const usenet = isUsenetService(service.id);
-      if (!dual) {
-        if (categoryFilter === 'debrid' && usenet) return false;
-        if (categoryFilter === 'usenet' && !usenet) return false;
-      }
+    if (
+      categoryFilter !== 'all' &&
+      !svcMeta.capabilities.includes(categoryFilter)
+    ) {
+      return false;
     }
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -211,31 +225,25 @@ export function StreamServices() {
           onValueChange={setSearchQuery}
         />
         <div className="flex gap-1.5 shrink-0">
-          {(['all', 'debrid', 'usenet'] as const).map((cat) => {
-            const activeClass =
-              cat === 'debrid'
-                ? 'bg-purple-100 text-purple-700 border-purple-300 dark:bg-purple-900/40 dark:text-purple-300 dark:border-purple-700'
-                : cat === 'usenet'
-                  ? 'bg-blue-100 text-blue-700 border-blue-300 dark:bg-blue-500/40 dark:text-blue-300 dark:border-blue-500'
-                  : 'bg-[--subtle-highlight] text-[--foreground] border-[--border]';
-            return (
+          {[{ id: 'all' as const, label: 'All' }, ...SERVICE_GROUPS].map(
+            ({ id, label }) => (
               <button
-                key={cat}
+                key={id}
                 type="button"
-                onClick={() => setCategoryFilter(cat)}
+                onClick={() => setCategoryFilter(id)}
                 className={cn(
-                  'px-3 py-1.5 rounded-full text-xs font-medium border transition-colors capitalize',
-                  categoryFilter === cat
-                    ? activeClass
-                    : 'border-[--border] text-[--muted] hover:bg-[--subtle]'
+                  'px-3 py-1.5 rounded-full text-xs font-medium border transition-colors',
+                  categoryFilter !== id
+                    ? 'border-[--border] text-[--muted] hover:bg-[--subtle]'
+                    : id === 'all'
+                      ? 'bg-[--subtle-highlight] text-[--foreground] border-[--border]'
+                      : CAPABILITY_FILTER[id]
                 )}
               >
-                {cat === 'all'
-                  ? 'All'
-                  : cat.charAt(0).toUpperCase() + cat.slice(1)}
+                {label}
               </button>
-            );
-          })}
+            )
+          )}
         </div>
       </div>
 
@@ -374,8 +382,6 @@ function ServiceItemRow({
   dragHandleProps,
 }: ServiceItemProps) {
   const disableEdit = meta.credentials.every((cred) => cred.forced);
-  const usenet = isUsenetService(service.id);
-  const dual = isDualService(service.id);
 
   return (
     <div className="px-3 py-2.5 bg-[var(--background)] rounded-[--radius-md] border flex gap-3 items-center relative">
@@ -394,24 +400,19 @@ function ServiceItemRow({
           <span className="font-semibold text-sm truncate">
             {meta?.name || service.id}
           </span>
-          {dual ? (
-            <>
-              <span className="text-xs px-1.5 py-0.5 rounded-full font-medium shrink-0 bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400">
-                Debrid
-              </span>
-              <span className="text-xs px-1.5 py-0.5 rounded-full font-medium shrink-0 bg-blue-100 text-blue-700 dark:bg-blue-500/30 dark:text-blue-400">
-                Usenet
-              </span>
-            </>
-          ) : usenet ? (
-            <span className="text-xs px-1.5 py-0.5 rounded-full font-medium shrink-0 bg-blue-100 text-blue-700 dark:bg-blue-500/30 dark:text-blue-400">
-              Usenet
+          {SERVICE_GROUPS.filter(({ id }) =>
+            meta.capabilities.includes(id)
+          ).map(({ id, label }) => (
+            <span
+              key={id}
+              className={cn(
+                'text-xs px-1.5 py-0.5 rounded-full font-medium shrink-0',
+                CAPABILITY_BADGE[id]
+              )}
+            >
+              {label}
             </span>
-          ) : (
-            <span className="text-xs px-1.5 py-0.5 rounded-full font-medium shrink-0 bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400">
-              Debrid
-            </span>
-          )}
+          ))}
         </div>
         <span className="text-xs text-[--muted] font-normal line-clamp-1">
           <MarkdownLite>{meta?.signUpText}</MarkdownLite>

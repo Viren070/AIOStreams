@@ -27,6 +27,7 @@ import {
   UsenetProvidersPage,
   MediaInfoPage,
   ReportsPage,
+  TorrentsPage,
   CommunityLayout,
   CommunityPendingPage,
   CommunityPublishedPage,
@@ -356,6 +357,12 @@ const dashboardReportsRoute = createRoute({
   component: ReportsPage,
 });
 
+const dashboardTorrentsRoute = createRoute({
+  getParentRoute: () => dashboardRoute,
+  path: 'torrents',
+  component: TorrentsPage,
+});
+
 const dashboardUsenetStatsRoute = createRoute({
   getParentRoute: () => dashboardUsenetRoute,
   path: 'stats',
@@ -409,6 +416,7 @@ const routeTree = rootRoute.addChildren([
     ]),
     dashboardMediaInfoRoute,
     dashboardReportsRoute,
+    dashboardTorrentsRoute,
     dashboardCommunityRoute.addChildren([
       dashboardCommunityIndexRoute,
       dashboardCommunityPendingRoute,

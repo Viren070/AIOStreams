@@ -13,6 +13,7 @@ import {
   BiInfoCircle,
   BiKey,
   BiListUl,
+  BiMagnet,
   BiNetworkChart,
   BiParty,
   BiPalette,
@@ -137,6 +138,8 @@ const CENSUS_HOLD_FIELDS: Record<string, VisibilityRule> = {
     equals: true,
   },
 };
+
+const TORRENT_ON: Visibility = { key: 'torrent.enabled', equals: true };
 
 /** Each share's own settings only matter once that share is switched on. */
 const FUSE_ON: Visibility = { key: 'shares.fuse.enabled', equals: true };
@@ -366,6 +369,58 @@ export const TAB_MANIFEST: Record<string, Omit<TabDef, 'section'>> = {
     editors: ['arr.instances', 'arr.queueCleanup.rules'],
   },
 
+  // --- the torrent engine ----------------------------------------------------
+  torrent: {
+    label: 'Torrents',
+    icon: BiMagnet,
+    group: 'Torrents',
+    order: 190,
+    fieldVisibility: {
+      'torrent.path': TORRENT_ON,
+      'torrent.cacheSize': TORRENT_ON,
+      'torrent.memoryLimit': TORRENT_ON,
+    },
+    cards: [
+      {
+        title: 'Engine',
+        keys: [
+          'torrent.enabled',
+          'torrent.path',
+          'torrent.cacheSize',
+          'torrent.memoryLimit',
+        ],
+      },
+      {
+        title: 'Results',
+        keys: ['torrent.seederThreshold', 'torrent.liveSeeders'],
+        visibleWhen: TORRENT_ON,
+      },
+      {
+        title: 'Seeding',
+        keys: [
+          'torrent.uploadLimit',
+          'torrent.seedCached',
+          'torrent.seedRatio',
+          'torrent.seedTime',
+          'torrent.privateTorrents',
+        ],
+        visibleWhen: TORRENT_ON,
+      },
+      {
+        title: 'Network',
+        keys: [
+          'torrent.listenPort',
+          'torrent.portFile',
+          'torrent.mapPort',
+          'torrent.wireguard',
+          'torrent.proxy',
+          'torrent.bind',
+          'torrent.blocklist',
+        ],
+        visibleWhen: TORRENT_ON,
+      },
+    ],
+  },
   // --- what lands in each user's configuration ------------------------------
   userDefaults: {
     label: 'User Defaults',

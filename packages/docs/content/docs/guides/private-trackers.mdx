@@ -3,7 +3,7 @@ title: Private Trackers
 description: How AIOStreams avoids hit-and-runs on private trackers, and how to configure it to never risk one.
 ---
 
-Private trackers require every download to be seeded back; failing to do so is a hit-and-run (H&R) and gets accounts banned. AIOStreams never seeds on your behalf and never adds a torrent to your debrid service unless you press play — here's exactly when that happens, and the settings that make it impossible to trigger by accident.
+Private trackers require every download to be seeded back; failing to do so is a hit-and-run (H&R) and gets accounts banned. AIOStreams never adds a torrent to your debrid service unless you press play, and only seeds on your behalf through the [built-in torrent engine](#the-built-in-torrent-engine) — here's exactly when that happens, and the settings that make it impossible to trigger by accident.
 
 ## Search vs. Playback
 
@@ -32,6 +32,10 @@ Use **Test Connection** on a Torznab addon to check which case you're in — it 
 > This indexer may need to download the torrent file for every result, which can affect performance or hit request limits. Consider lowering the results limit if you notice issues.
 
 This only applies to indexers added directly as **Torznab**/**Newznab** — going through NZBHydra2 or Prowlarr means the manager decides whether a hash comes back. Curated mid-to-high-tier trackers rarely hit this in practice — a search returns few results, so even hash-less ones mean few forced downloads.
+
+## The Built-in Torrent Engine
+
+The [built-in torrent engine](/docs/guides/torrents) only plays private torrents when **Private torrents** is on under **Settings → Torrents**. It then adds each one from its `.torrent` file, so your passkey reaches the tracker, downloads it whole and seeds it until it reaches the **Seeding ratio** or **Seeding time** set there, carrying on after restarts. Removing it from the library stops seeding it and deletes its files.
 
 ## Trumping Trackers
 

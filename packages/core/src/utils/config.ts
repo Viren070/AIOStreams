@@ -28,6 +28,7 @@ import {
   APIError,
 } from './index.js';
 import { assertConfigAccessKey } from './auth.js';
+import { supportedCapabilities } from './service-capabilities.js';
 import {
   knownHealthCheckIds,
   validateConditionalActivation,
@@ -81,6 +82,7 @@ export function getEnvironmentServiceDetails(): typeof constants.SERVICE_DETAILS
           id: service.id,
           name: service.name,
           shortName: service.shortName,
+          capabilities: supportedCapabilities(service.id),
           knownNames: service.knownNames,
           signUpText: service.signUpText,
           credentials: service.credentials.map((cred) => ({

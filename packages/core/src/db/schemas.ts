@@ -2036,6 +2036,7 @@ const StatusResponseSchema = z.object({
         id: z.enum(constants.SERVICES),
         name: z.string(),
         shortName: z.string(),
+        capabilities: z.array(z.enum(constants.SERVICE_CAPABILITIES)),
         knownNames: z.array(z.string()),
         signUpText: z.string(),
         credentials: z.array(OptionDefinition),

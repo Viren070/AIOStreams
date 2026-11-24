@@ -423,6 +423,9 @@ export const BUILTIN_SUPPORTED_SERVICES = [
 export type ServiceId = (typeof SERVICES)[number];
 export type BuiltinServiceId = (typeof BUILTIN_SUPPORTED_SERVICES)[number];
 
+export const SERVICE_CAPABILITIES = ['torrents', 'usenet'] as const;
+export type ServiceCapability = (typeof SERVICE_CAPABILITIES)[number];
+
 export const MEDIAFLOW_SERVICE = 'mediaflow' as const;
 export const STREMTHRU_SERVICE = 'stremthru' as const;
 export const BUILTIN_SERVICE = 'builtin' as const;
@@ -474,6 +477,7 @@ const SERVICE_DETAILS: Record<
     id: ServiceId;
     name: string;
     shortName: string;
+    capabilities: ServiceCapability[];
     knownNames: string[];
     signUpText: string;
     credentials: Option[];
@@ -483,6 +487,7 @@ const SERVICE_DETAILS: Record<
     id: REALDEBRID_SERVICE,
     name: 'Real-Debrid',
     shortName: 'RD',
+    capabilities: ['torrents'],
     knownNames: ['RD', 'Real Debrid', 'RealDebrid', 'Real-Debrid'],
     signUpText:
       "Don't have an account? [Sign up here](https://real-debrid.com/?id=9483829)",
@@ -501,6 +506,7 @@ const SERVICE_DETAILS: Record<
     id: ALLDEBRID_SERVICE,
     name: 'AllDebrid',
     shortName: 'AD',
+    capabilities: ['torrents'],
     knownNames: ['AD', 'All Debrid', 'AllDebrid', 'All-Debrid'],
     signUpText:
       "Don't have an account? [Sign up here](https://alldebrid.com/?uid=3n8qa&lang=en)",
@@ -519,6 +525,7 @@ const SERVICE_DETAILS: Record<
     id: PREMIUMIZE_SERVICE,
     name: 'Premiumize',
     shortName: 'PM',
+    capabilities: ['torrents'],
     knownNames: ['PM', 'Premiumize'],
     signUpText:
       "Don't have an account? [Sign up here](https://www.premiumize.me/register)",
@@ -537,6 +544,7 @@ const SERVICE_DETAILS: Record<
     id: DEBRIDLINK_SERVICE,
     name: 'Debrid-Link',
     shortName: 'DL',
+    capabilities: ['torrents'],
     knownNames: ['DL', 'Debrid Link', 'DebridLink', 'Debrid-Link'],
     signUpText:
       "Don't have an account? [Sign up here](https://debrid-link.com/id/EY0JO)",
@@ -555,6 +563,7 @@ const SERVICE_DETAILS: Record<
     id: TORBOX_SERVICE,
     name: 'TorBox',
     shortName: 'TB',
+    capabilities: ['torrents', 'usenet'],
     knownNames: ['TB', 'TorBox', 'Torbox', 'TRB'],
     signUpText:
       "Don't have an account? [Sign up here](https://torbox.app/subscription?referral=9ca21adb-dbcb-4fb0-9195-412a5f3519bc) or use my referral code `9ca21adb-dbcb-4fb0-9195-412a5f3519bc`.",
@@ -573,6 +582,7 @@ const SERVICE_DETAILS: Record<
     id: STREMIO_NNTP_SERVICE,
     name: 'Stremio NNTP',
     shortName: 'SN',
+    capabilities: ['usenet'],
     knownNames: ['SN', 'Stremio NNTP', 'StremioNntp', 'Stremio-NNTP'],
     signUpText:
       "Stream usenet directly from your provider via Stremio's NNTP client.",
@@ -597,6 +607,7 @@ const SERVICE_DETAILS: Record<
     id: NZBDAV_SERVICE,
     name: 'NzbDAV',
     shortName: 'ND',
+    capabilities: ['usenet'],
     knownNames: ['ND'],
     signUpText: 'Stream usenet directly from your provider via Nzb DAV.',
     credentials: [
@@ -662,14 +673,15 @@ const SERVICE_DETAILS: Record<
     id: AIOSTREAMS_SERVICE,
     name: 'AIOStreams',
     shortName: 'AIO',
+    capabilities: ['torrents', 'usenet'],
     knownNames: ['AIO', 'AIO Usenet', 'NZB', 'Native Usenet'],
     signUpText:
-      'Stream directly from your own NNTP providers via the built-in usenet engine. Providers are configured globally by the administrator.',
+      "Stream through this instance's own usenet engine, and its torrent engine where the administrator runs one.",
     credentials: [
       {
         id: 'note',
         name: 'Configuration Help',
-        description: `NNTP providers for this engine are configured **globally by the administrator** (Settings → Usenet), not here.\n\nTo authorise streaming through the built-in engine, provide an AIOStreams Auth Token below: a \`username:password\` pair defined in the \`AIOSTREAMS_AUTH\` environment variable.`,
+        description: `The usenet engine's NNTP providers and the torrent engine are set up **by the administrator** (Settings → Usenet and Settings → Torrents), not here. Torrents are only offered where the administrator has turned the torrent engine on.\n\nTo authorise streaming through the engines, provide an AIOStreams Auth Token below: a \`username:password\` pair defined in the \`AIOSTREAMS_AUTH\` environment variable.`,
         type: 'alert',
         intent: 'info',
         required: false,
@@ -678,7 +690,7 @@ const SERVICE_DETAILS: Record<
         id: 'aiostreamsAuth',
         name: 'AIOStreams Auth Token',
         description:
-          'A `username:password` pair for your AIOStreams instance, defined in the `AIOSTREAMS_AUTH` environment variable. Required to authorise streaming through the built-in usenet engine.',
+          'A `username:password` pair for your AIOStreams instance, defined in the `AIOSTREAMS_AUTH` environment variable. Required to authorise streaming through the built-in engines.',
         type: 'password',
         required: true,
       },
@@ -688,6 +700,7 @@ const SERVICE_DETAILS: Record<
     id: ALTMOUNT_SERVICE,
     name: 'AltMount',
     shortName: 'AM',
+    capabilities: ['usenet'],
     knownNames: ['AM'],
     signUpText: 'Stream usenet directly from your provider via AltMount.',
     credentials: [
@@ -754,6 +767,7 @@ const SERVICE_DETAILS: Record<
     id: OFFCLOUD_SERVICE,
     name: 'Offcloud',
     shortName: 'OC',
+    capabilities: ['torrents'],
     knownNames: ['OC', 'Offcloud'],
     signUpText:
       "Don't have an account? [Sign up here](https://offcloud.com/?=06202a3d)",
@@ -788,6 +802,7 @@ const SERVICE_DETAILS: Record<
     id: PUTIO_SERVICE,
     name: 'put.io',
     shortName: 'P.IO',
+    capabilities: ['torrents'],
     knownNames: ['PO', 'put.io', 'putio'],
     signUpText: "Don't have an account? [Sign up here](https://put.io/)",
     credentials: [
@@ -813,6 +828,7 @@ const SERVICE_DETAILS: Record<
     id: EASYNEWS_SERVICE,
     name: 'Easynews',
     shortName: 'EN',
+    capabilities: ['usenet'],
     knownNames: ['EN', 'Easynews'],
     signUpText:
       "Don't have an account? [Sign up here](https://www.easynews.com/)",
@@ -837,6 +853,7 @@ const SERVICE_DETAILS: Record<
     id: EASYDEBRID_SERVICE,
     name: 'EasyDebrid',
     shortName: 'ED',
+    capabilities: ['torrents'],
     knownNames: ['ED', 'EasyDebrid'],
     signUpText:
       "Don't have an account? [Sign up here](https://paradise-cloud.com/products/easydebrid)",
@@ -855,6 +872,7 @@ const SERVICE_DETAILS: Record<
     id: DEBRIDER_SERVICE,
     name: 'Debrider',
     shortName: 'DR',
+    capabilities: ['torrents'],
     knownNames: ['DBD', 'DR', 'DER', 'DB', 'Debrider'],
     signUpText: "Don't have an account? [Sign up here](https://debrider.app/)",
     credentials: [
@@ -872,6 +890,7 @@ const SERVICE_DETAILS: Record<
     id: PIKPAK_SERVICE,
     name: 'PikPak',
     shortName: 'PKP',
+    capabilities: ['torrents'],
     knownNames: ['PP', 'PikPak', 'PKP'],
     signUpText:
       "Don't have an account? [Sign up here](https://mypikpak.com/drive/activity/invited?invitation-code=72822731)",
@@ -896,6 +915,7 @@ const SERVICE_DETAILS: Record<
     id: SEEDR_SERVICE,
     name: 'Seedr',
     shortName: 'SDR',
+    capabilities: ['torrents'],
     knownNames: ['SR', 'Seedr', 'SDR'],
     signUpText:
       "Don't have an account? [Sign up here](https://www.seedr.cc/?r=6542079)",
@@ -914,6 +934,7 @@ const SERVICE_DETAILS: Record<
     id: STREMTHRU_NEWZ_SERVICE,
     name: 'StremThru Newz',
     shortName: 'ST',
+    capabilities: ['usenet'],
     knownNames: ['ST', 'StremThru Newz', 'StremThruNewz'],
     signUpText:
       'Stream usenet content via [StremThru](https://github.com/MunifTanjim/stremthru).',
@@ -948,6 +969,7 @@ const SERVICE_DETAILS: Record<
     id: TORRIN_SERVICE,
     name: 'Torrin',
     shortName: 'TR',
+    capabilities: ['torrents'],
     knownNames: ['TR', 'TI', 'TRN', 'Torrin'],
     signUpText:
       "Don't have an account? [Sign up here](https://torrin.app). Torrin is an open-source debrid service.",

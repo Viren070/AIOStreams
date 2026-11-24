@@ -3,6 +3,7 @@
   "pages": [
     "groups",
     "usenet",
+    "torrents",
     "private-trackers",
     "sonarr-radarr",
     "release-blocklist",

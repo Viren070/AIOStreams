@@ -15,7 +15,7 @@ router.use(corsMiddleware);
 
 /**
  * Byte-serving endpoint for native usenet streams. The token is an encrypted
- * capability minted by `NativeUsenetService.resolve` (which already validated
+ * capability minted by `NativeService.resolve` (which already validated
  * the user's `aiostreamsAuth`), so no additional auth is required here. Serves
  * HTTP Range requests directly from the NNTP engine — never via the builtin
  * proxy.

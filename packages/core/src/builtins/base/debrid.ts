@@ -314,10 +314,8 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
       nzbResults.length > 0 &&
       !(
         // allow no true nzb service if all have easynewsUrl and easynews is present as service.
-        (
-          nzbResults.every((nzb) => (nzb.easynewsUrl ? true : false)) &&
-          this.userData.services.some((s) => s.id === 'easynews')
-        )
+        nzbResults.every((nzb) => (nzb.easynewsUrl ? true : false)) &&
+        this.userData.services.some((s) => s.id === 'easynews')
       )
     ) {
       errorStreams.push(
@@ -458,16 +456,9 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
   }
 
   protected getTorrentServices(): T['services'] {
-    return this.userData.services.filter(
-      (s) =>
-        ![
-          'nzbdav',
-          'altmount',
-          'stremio_nntp',
-          'stremthru_newz',
-          'aiostreams',
-        ].includes(s.id)
-    );
+    const usenetOnly = ['nzbdav', 'altmount', 'stremio_nntp', 'stremthru_newz'];
+    if (!appConfig.torrent.enabled) usenetOnly.push('aiostreams');
+    return this.userData.services.filter((s) => !usenetOnly.includes(s.id));
   }
 
   protected getNzbServices(): T['services'] {

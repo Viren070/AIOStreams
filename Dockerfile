@@ -1,3 +1,7 @@
+# `source` builds the engine from its tag instead of taking its release.
+ARG ENGINE_FROM=release
+ARG ENGINE_VERSION=v1.2.0
+
 FROM node:24.18.1-slim AS base
 
 ENV PNPM_HOME="/pnpm"
@@ -101,6 +105,52 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
   go install -trimpath -ldflags="-s -w" github.com/AIOStreams/impersonate/cmd/impersonate@${IMPERSONATE_VERSION} \
   && cp "$(find /go/bin -name impersonate -type f | head -n 1)" /impersonate
 
+# Linked to glibc, so the preloaded mimalloc applies.
+FROM --platform=$BUILDPLATFORM debian:13-slim AS engine-release
+ARG TARGETARCH
+ARG ENGINE_VERSION
+RUN case "$TARGETARCH" in \
+    amd64) target=x86_64-unknown-linux-gnu ;; \
+    arm64) target=aarch64-unknown-linux-gnu ;; \
+    *) echo "unsupported architecture $TARGETARCH" && exit 1 ;; \
+  esac \
+  && apt-get update \
+  && apt-get install -y --no-install-recommends ca-certificates curl \
+  && rm -rf /var/lib/apt/lists/* \
+  && base="https://github.com/AIOStreams/engine/releases/download/${ENGINE_VERSION}" \
+  && cd /tmp \
+  && curl -fsSLO "$base/engine-$target.tar.gz" \
+  && curl -fsSLO "$base/SHA256SUMS" \
+  && grep " engine-$target.tar.gz\$" SHA256SUMS | sha256sum -c - \
+  && mkdir -p /out/bin \
+  && tar -xzf "engine-$target.tar.gz" -C /out/bin engine
+
+# Against the runtime image's glibc; cross-compiled, not emulated.
+FROM --platform=$BUILDPLATFORM rust:1.99-slim-trixie AS engine-source
+ARG TARGETARCH
+ARG ENGINE_VERSION
+ENV CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc \
+  CC_aarch64_unknown_linux_gnu=aarch64-linux-gnu-gcc \
+  CXX_aarch64_unknown_linux_gnu=aarch64-linux-gnu-g++ \
+  CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=x86_64-linux-gnu-gcc \
+  CC_x86_64_unknown_linux_gnu=x86_64-linux-gnu-gcc \
+  CXX_x86_64_unknown_linux_gnu=x86_64-linux-gnu-g++ \
+  CARGO_PROFILE_RELEASE_DEBUG=0 \
+  CARGO_PROFILE_RELEASE_STRIP=true
+RUN case "$TARGETARCH" in \
+    amd64) target=x86_64-unknown-linux-gnu; packages="gcc-x86-64-linux-gnu g++-x86-64-linux-gnu libc6-dev-amd64-cross" ;; \
+    arm64) target=aarch64-unknown-linux-gnu; packages="gcc-aarch64-linux-gnu g++-aarch64-linux-gnu libc6-dev-arm64-cross" ;; \
+    *) echo "unsupported architecture $TARGETARCH" && exit 1 ;; \
+  esac \
+  && apt-get update \
+  && apt-get install -y --no-install-recommends git $packages \
+  && rm -rf /var/lib/apt/lists/* \
+  && rustup target add "$target" \
+  && cargo install --locked --root /out --target "$target" \
+    --git https://github.com/AIOStreams/engine --tag "${ENGINE_VERSION}" engine
+
+FROM engine-${ENGINE_FROM} AS engine
+
 FROM debian:12-slim AS mimalloc
 RUN apt-get update \
   && apt-get install -y --no-install-recommends libmimalloc2.0 \
@@ -146,6 +196,7 @@ COPY --from=mimalloc /usr/local/lib/libmimalloc.so.2 /usr/local/lib/libmimalloc.
 ENV LD_PRELOAD=/usr/local/lib/libmimalloc.so.2
 COPY --from=ffprobe /src/ffprobe /usr/local/bin/ffprobe
 COPY --from=impersonate /impersonate /usr/local/bin/impersonate
+COPY --from=engine /out/bin/engine /usr/local/bin/engine
 ENV NODE_OPTIONS="--max-semi-space-size=8 --expose-gc"
 COPY --from=runtime /runtime /app
 

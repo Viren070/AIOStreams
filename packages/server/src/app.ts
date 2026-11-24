@@ -1,4 +1,4 @@
-﻿import express, { Express } from 'express';
+import express, { Express } from 'express';
 import {
   userApi,
   profilesApi,
@@ -18,6 +18,7 @@ import {
   authApi,
   dashboardApi,
   usenetApi,
+  torrentApi,
   jellyfinApi,
   mediaInfoApi,
   communityApi,
@@ -163,6 +164,7 @@ apiRouter.use('/reports', appReportsRateLimiter, reportsApi);
 apiRouter.use('/auth', authApi);
 apiRouter.use('/dashboard', dashboardApi);
 apiRouter.use('/usenet', usenetApi);
+apiRouter.use('/torrent', torrentApi);
 apiRouter.use('/jellyfin', jellyfinApi);
 apiRouter.use('/sabnzbd', sabnzbdRouter);
 apiRouter.use('/newznab', createNabRouter('newznab'));

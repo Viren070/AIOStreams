@@ -20,6 +20,7 @@ export { UsenetStatsPage } from '@/app/dashboard/usenet/stats-page';
 export { UsenetProvidersPage } from '@/app/dashboard/usenet/providers-page';
 export { MediaInfoPage } from '@/app/dashboard/media-info/media-info-page';
 export { ReportsPage } from '@/app/dashboard/reports/reports-page';
+export { TorrentsPage } from '@/app/dashboard/torrents/torrents-page';
 export { CommunityLayout } from '@/app/dashboard/community/community-layout';
 export { CommunityPendingPage } from '@/app/dashboard/community/pending-page';
 export { CommunityPublishedPage } from '@/app/dashboard/community/published-page';

@@ -1,4 +1,4 @@
-﻿import app from './app.js';
+import app from './app.js';
 import {
   attachJellyfinWebSocket,
   registerJellyfinTasks,
@@ -24,6 +24,8 @@ import {
   logStartupInfo,
   Cache,
   sharedBackend,
+  torrentEngine,
+  stopTorrentEngine,
   RegexAccess,
   SelAccess,
   AnimeDatabase,
@@ -451,6 +453,8 @@ async function start() {
     await initialiseAuth();
     await sharedBackend().start();
     startAnalytics();
+    // Kept torrents seed from boot rather than from the first stream.
+    void torrentEngine();
     await startNfsShare();
     await startFuseMount();
     const server = app.listen(appConfig.bootstrap.port, (error) => {
@@ -477,6 +481,7 @@ async function shutdown() {
   stopMetricsHistory();
   await stopFuseMount().catch(() => undefined);
   await stopNfsShare().catch(() => undefined);
+  await stopTorrentEngine().catch(() => undefined);
   // Write live sessions out so the next boot doesn't reclaim them as stale.
   streamRegistry.closeAll('stale');
   await flushStreamSessions().catch(() => undefined);

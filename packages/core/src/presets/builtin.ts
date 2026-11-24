@@ -8,6 +8,7 @@ import {
 } from '../parser/merge.js';
 import { ServiceId } from '../utils/constants.js';
 import {
+  appConfig,
   constants,
   ParsedMediaInfo,
   normaliseParsedMediaInfo,
@@ -15,7 +16,7 @@ import {
 } from '../utils/index.js';
 import { Preset } from './preset.js';
 import { releaseKeyKind } from '../release-blocklist/keys.js';
-import { stremthruSpecialCases } from './stremthru.js';
+import { StremThruPreset, stremthruSpecialCases } from './stremthru.js';
 
 export class BuiltinStreamParser extends StreamParser {
   protected override getReleaseKey(stream: Stream): string | undefined {
@@ -34,8 +35,7 @@ export class BuiltinStreamParser extends StreamParser {
   ): string[] {
     const languages = super.getLanguages(stream, currentParsedStream);
     const builtinLanguages = (stream as Record<string, unknown>).languages as
-      | string[]
-      | undefined;
+      string[] | undefined;
     if (builtinLanguages) {
       for (const lang of builtinLanguages) {
         if (!languages.includes(lang)) {
@@ -224,6 +224,13 @@ export class BuiltinStreamParser extends StreamParser {
 export class BuiltinAddonPreset extends Preset {
   static override getParser(): typeof StreamParser {
     return BuiltinStreamParser;
+  }
+
+  /** The services built-in torrent addons check their results with. */
+  protected static get torrentServices(): ServiceId[] {
+    return appConfig.torrent.enabled
+      ? [...StremThruPreset.supportedServices, constants.AIOSTREAMS_SERVICE]
+      : StremThruPreset.supportedServices;
   }
 
   protected static getServiceCredential(

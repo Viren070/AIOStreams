@@ -8,6 +8,7 @@ import {
   BiTask,
   BiData,
   BiCloudDownload,
+  BiMagnet,
   BiBlock,
   BiPlayCircle,
   BiCog,
@@ -80,6 +81,12 @@ export const NAV: DashboardNavItem[] = [
     href: '/dashboard/usenet',
     icon: BiCloudDownload,
     desc: 'Library, providers & stats',
+  },
+  {
+    label: 'Torrents',
+    href: '/dashboard/torrents',
+    icon: BiMagnet,
+    desc: 'The engine & its library',
   },
   {
     label: 'Media info',

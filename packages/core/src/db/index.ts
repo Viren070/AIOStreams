@@ -84,6 +84,11 @@ export {
   type PlaylistOwner,
 } from './repositories/jellyfin-playlists.js';
 export {
+  TorrentLibraryRepository,
+  type TorrentLibraryEntry,
+  type TorrentLibraryFile,
+} from './repositories/torrent-library.js';
+export {
   AppReportRepository,
   normaliseReportCode,
   formatReportCode,

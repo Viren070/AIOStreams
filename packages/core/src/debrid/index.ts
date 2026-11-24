@@ -21,7 +21,7 @@ import { NzbDAVService } from './nzbdav.js';
 import { AltmountService } from './altmount.js';
 import { StremioNNTPService } from './stremio-nntp.js';
 import { EasynewsService } from './easynews.js';
-import { NativeUsenetService } from './aiostreams.js';
+import { NativeService } from './aiostreams.js';
 
 export function getDebridService(
   serviceName: ServiceId,
@@ -81,7 +81,7 @@ export function getDebridService(
     case 'stremthru_newz':
       return createStremThruNewzService(config, pollInterval, maxWaitTime);
     case constants.AIOSTREAMS_SERVICE:
-      return new NativeUsenetService(config);
+      return new NativeService(config);
     default:
       if (StremThruPreset.supportedServices.includes(serviceName)) {
         return new StremThruService({

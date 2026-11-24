@@ -39,6 +39,7 @@ import {
   mediaInfoSchema,
   partySchema,
   appReportsSchema,
+  torrentSchema,
 } from './schema/index.js';
 
 export const runtimeSchemas = {
@@ -73,6 +74,7 @@ export const runtimeSchemas = {
   mediaInfo: mediaInfoSchema,
   party: partySchema,
   appReports: appReportsSchema,
+  torrent: torrentSchema,
 } as const;
 
 export const runtimeKeyAliases: Record<string, string> = {
