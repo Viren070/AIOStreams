@@ -8,11 +8,11 @@ import {
   resetUsenetStats,
   getUsenetProviders,
   saveUsenetProviders,
-  PERFORMANCE_PROFILES,
   testUsenetProvider,
   runProviderSpeedTest,
   addUsenetNzb,
   requeueUsenetNzb,
+  rebuildState,
   deleteUsenetLibraryEntry,
   clearUsenetLibrary,
   mintUsenetLibraryToken,
@@ -249,21 +249,7 @@ router.put('/providers', async (req, res) => {
   }
 });
 
-// GET /dashboard/usenet/settings — the performance-profile catalogue.
-router.get('/settings', (_req, res, next) => {
-  try {
-    res.status(200).json(
-      createResponse({
-        success: true,
-        data: { profiles: PERFORMANCE_PROFILES },
-      })
-    );
-  } catch (err) {
-    next(err);
-  }
-});
-
-// POST /dashboard/usenet/providers/test — dial + auth + DATE probe.
+// POST /dashboard/usenet/providers/test — sign in and time an answer.
 router.post('/providers/test', async (req, res, next) => {
   try {
     const result = await testUsenetProvider(
@@ -419,7 +405,9 @@ router.get('/library', async (req, res, next) => {
         success: true,
         data: {
           ...data,
-          entries: await annotateProbed(await annotateBlocked(data.entries)),
+          entries: (
+            await annotateProbed(await annotateBlocked(data.entries))
+          ).map((e) => ({ ...e, rebuild: rebuildState(e.nzbHash) })),
         },
       })
     );

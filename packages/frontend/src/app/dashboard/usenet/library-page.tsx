@@ -10,6 +10,7 @@ import {
   BiInfoCircle,
   BiExport,
   BiWrench,
+  BiFirstAid,
   BiSelectMultiple,
   BiCheckboxChecked,
   BiCheckbox,
@@ -68,6 +69,7 @@ import {
   usenetNzbExportUrl,
   releaseBlocklistKeys,
   type LibraryEntry,
+  type LibraryRebuild,
   type LibraryStatus,
   type LibrarySort,
   type LibrarySortDir,
@@ -516,6 +518,29 @@ function ProbedBadge({
   );
 }
 
+/** A rebuild's progress, or why it failed; a finished one shows in the status. */
+function RebuildState({ rebuild }: { rebuild: LibraryRebuild }) {
+  if (rebuild.error) {
+    return (
+      <span className="text-red-400">Rebuild failed: {rebuild.error}</span>
+    );
+  }
+  if (!rebuild.running) return null;
+  const label = rebuild.queued
+    ? 'waiting'
+    : rebuild.stage === 'recovery'
+      ? 'reading PAR2'
+      : rebuild.stage === 'reading'
+        ? `read ${Math.floor((100 * rebuild.done) / Math.max(1, rebuild.total))}%`
+        : 'solving';
+  return (
+    <span className="inline-flex items-center gap-1">
+      <BiFirstAid className="shrink-0" />
+      Rebuilding from PAR2 · {label}
+    </span>
+  );
+}
+
 /**
  * One library entry. `view='grid'` renders a slim vertical card; `view='list'`
  * renders a full-width horizontal row. Both share {@link EntryActions} and the
@@ -562,6 +587,7 @@ function EntryCard({
         </span>
       )}
       {!!e.probedFiles && <ProbedBadge entry={e} linked={!selectMode} />}
+      {e.rebuild && <RebuildState rebuild={e.rebuild} />}
     </>
   );
   const cardClass = cn(

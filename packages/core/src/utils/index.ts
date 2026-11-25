@@ -1,5 +1,6 @@
 export * from './cache.js';
 export * from './constants.js';
+export * from './disposition.js';
 export * from './env.js';
 export * from '../logging/logger.js';
 export * from '../logging/redact.js';

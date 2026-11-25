@@ -533,6 +533,16 @@ export class UsenetLibraryRepository {
     usenetLibraryBus.emit('change');
   }
 
+  static async markRebuilt(nzbHash: string): Promise<void> {
+    await getDb().exec(
+      sql`UPDATE usenet_library
+          SET status = 'available', progress = 1, fail_reason = NULL, error_code = NULL,
+              last_used_at = CURRENT_TIMESTAMP
+          WHERE nzb_hash = ${nzbHash}`
+    );
+    usenetLibraryBus.emit('change');
+  }
+
   /**
    * Record a successfully-inspected NZB and its streamable file list.
    * `status` may be `degraded` when the import's census confirmed small
@@ -822,6 +832,13 @@ export class UsenetLibraryRepository {
       sql`DELETE FROM usenet_library_aliases WHERE nzb_hash = ${nzbHash} OR alias_hash = ${nzbHash}`
     );
     usenetLibraryBus.emit('change');
+  }
+
+  static async allHashes(): Promise<string[]> {
+    const rows = await getDb().query<{ nzb_hash: string }>(
+      sql`SELECT nzb_hash FROM usenet_library`
+    );
+    return rows.map((r) => r.nzb_hash);
   }
 
   /** Remove every entry from the library. */

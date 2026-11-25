@@ -14,6 +14,7 @@ export * from './transformers/index.js';
 export * from './debrid/index.js';
 export * from './usenet/integration/index.js';
 export * from './torrent/index.js';
+export * from './engine/index.js';
 export * from './release-blocklist/index.js';
 export * from './stream-sessions/index.js';
 export * from './shares/index.js';

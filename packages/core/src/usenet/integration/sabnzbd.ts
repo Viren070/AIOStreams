@@ -13,11 +13,7 @@ import { appConfig } from '../../utils/index.js';
 import { addUsenetNzb, removeForArr } from './library.js';
 import { baseName, stripNzbExt, stripReleaseExt } from './naming.js';
 import { getUsenetProviders, getUsenetLiveStats } from './dashboard/index.js';
-import {
-  isCensusShadowLive,
-  censusShadowAgeMs,
-  censusShadowProgress,
-} from './census-shadow.js';
+import { isCensusLive, censusAgeMs, censusProgress } from './standing.js';
 import { arrConfigured } from '../../arr/index.js';
 import { completedJobPath, sanitizeShareName } from './share-provider.js';
 import { advertisedCategories } from './categories.js';
@@ -99,7 +95,7 @@ function pendingCensus(entry: UsenetLibraryEntry): boolean {
     !appConfig.usenet.arrWaitForCensus ||
     entry.origin !== 'sabnzbd' ||
     (entry.status !== 'available' && entry.status !== 'degraded') ||
-    !isCensusShadowLive(entry.nzbHash)
+    !isCensusLive(entry.nzbHash)
   ) {
     return false;
   }
@@ -107,7 +103,7 @@ function pendingCensus(entry: UsenetLibraryEntry): boolean {
   // timeout instead of the full census. Without one "condemn later" has no
   // later, so the hold lasts as long as the audit does.
   if (!arrConfigured()) return true;
-  const age = censusShadowAgeMs(entry.nzbHash) ?? 0;
+  const age = censusAgeMs(entry.nzbHash) ?? 0;
   return age < appConfig.usenet.arrCensusHoldTimeout * 1000;
 }
 
@@ -115,9 +111,9 @@ function sabStatusFor(entry: UsenetLibraryEntry): SabnzbdStatus {
   return pendingCensus(entry) ? 'Downloading' : sabStatus(entry.status);
 }
 
-function queuePercentage(entry: UsenetLibraryEntry): number {
+async function queuePercentage(entry: UsenetLibraryEntry): Promise<number> {
   if (!pendingCensus(entry)) return Math.round(entry.progress * 100);
-  const progress = censusShadowProgress(entry.nzbHash);
+  const progress = await censusProgress(entry.nzbHash);
   if (!progress || progress.total === 0) return 0;
   return Math.min(99, Math.floor((100 * progress.sampled) / progress.total));
 }
@@ -172,9 +168,9 @@ function entryName(entry: UsenetLibraryEntry): string {
 }
 
 /** A `mode=queue` slot (active imports projected as in-flight downloads). */
-function queueSlot(entry: UsenetLibraryEntry, index: number) {
+async function queueSlot(entry: UsenetLibraryEntry, index: number) {
   const mb = entry.bytesTotal;
-  const percentage = queuePercentage(entry);
+  const percentage = await queuePercentage(entry);
   const mbLeft = Math.max(0, Math.round(mb * (1 - percentage / 100)));
   const ageDays = Math.max(
     0,
@@ -338,7 +334,9 @@ async function buildQueue(
   params: Record<string, string>
 ): Promise<SabnzbdResult> {
   const { entries, total, start } = await listEntries('active', params);
-  const slots = entries.map((e, i) => queueSlot(e, start + i));
+  const slots = await Promise.all(
+    entries.map((e, i) => queueSlot(e, start + i))
+  );
   const mb = entries.reduce((n, e) => n + e.bytesTotal, 0);
   const mbLeft = entries.reduce(
     (n, e) => n + Math.max(0, e.bytesTotal - e.bytesDone),

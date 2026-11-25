@@ -117,20 +117,10 @@ export function sniffNotNzb(buf: Buffer): string | undefined {
   return `<${name}> document`;
 }
 
-/**
- * Process-wide download manager for grabbed `.nzb` files: a disk-backed,
- * restart-surviving, single-flighted grab layer (so a player resuming a stream
- * no longer re-downloads the same multi-MB NZB on every request).
- *
- * Built on the shared {@link GrabCache} primitive. Torrent metadata grabbing
- * uses the same primitive in `utils/torrent.ts` ({@link TorrentGrabber}); it
- * lives in a separate module only because it must import `debrid`/`builtins`
- * helpers (to parse torrents at grab time) which can't enter the `utils` barrel
- * import graph. NZBs differ in that they are parsed later, by the usenet engine
- * — so this manager just grabs the raw bytes.
- */
+/** Grabs `.nzb` files, and keeps the ones the NZB proxy serves. */
 class DownloadManager {
   private _nzb?: GrabCache<Buffer>;
+  private grabs = new Map<string, Promise<Buffer>>();
 
   /** Lazily build the NZB grab cache from live config. */
   private nzbCache(): GrabCache<Buffer> {
@@ -146,18 +136,31 @@ class DownloadManager {
     return this._nzb;
   }
 
-  /** Grab a raw NZB by URL (disk-cached, single-flighted). */
-  async fetchNzb(
+  /** Grab a raw NZB by URL, sharing one download between concurrent callers. */
+  grabNzb(
     url: string,
     opts: Omit<GrabOptions, 'userAgent'> = {}
   ): Promise<Buffer> {
-    // Default user-agent; a `[nzb_grabs]` (or per-host) override in
-    // REQUEST_HEADER_OVERRIDES takes priority inside makeRequest.
-    const userAgent = appConfig.http.defaultUserAgent;
+    let grab = this.grabs.get(url);
+    if (!grab) {
+      // Default user-agent; a `[nzb_grabs]` (or per-host) override in
+      // REQUEST_HEADER_OVERRIDES takes priority inside makeRequest.
+      const userAgent = appConfig.http.defaultUserAgent;
+      grab = this.download(url, { ...opts, userAgent }).finally(() =>
+        this.grabs.delete(url)
+      );
+      this.grabs.set(url, grab);
+    }
+    return grab;
+  }
+
+  /**
+   * Grab a raw NZB by URL through the disk-backed grab cache, so services
+   * fetching a proxied NZB again don't cost another indexer grab.
+   */
+  async cachedNzb(url: string): Promise<Buffer> {
     const cache = this.nzbCache();
-    const buf = await cache.fetch(url, () =>
-      this.download(url, { ...opts, userAgent })
-    );
+    const buf = await cache.fetch(url, () => this.grabNzb(url));
     // catches entries that were cached before sniffing was added
     const notNzb = sniffNotNzb(buf);
     if (!notNzb) return buf;

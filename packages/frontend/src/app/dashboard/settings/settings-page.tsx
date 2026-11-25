@@ -43,11 +43,7 @@ import {
   SECRET_CLEAR_SENTINEL,
 } from './_components/settings-field';
 import { SettingsActionsMenu } from './_components/settings-actions-menu';
-import {
-  editorFor,
-  editorsFor,
-  SETTINGS_FORM_WIDGETS,
-} from './_components/settings-editors';
+import { editorFor, editorsFor } from './_components/settings-editors';
 import {
   SettingsPanelsProvider,
   dirtyPanels,
@@ -372,7 +368,6 @@ function TabForm({
       {(methods) => {
         // Capture RHF instance so the submit handler can `reset` after save.
         methodsRef.current = methods;
-        const Widget = SETTINGS_FORM_WIDGETS[tab.section];
         // Render subsections in schema (walk) order — `tab.groups` is a Map
         // built in that order, so we only need to float the section root
         // (`''`) to the top. This lets the core schema control card order
@@ -400,8 +395,6 @@ function TabForm({
             }));
         return (
           <SettingsPanelsProvider panelsRef={panelsRef}>
-            {/* Drives cross-field state (e.g. the usenet performance profile). */}
-            {Widget && <Widget />}
             <div className="flex items-start justify-between gap-2">
               <SettingsPageHeader
                 title={tab.label}

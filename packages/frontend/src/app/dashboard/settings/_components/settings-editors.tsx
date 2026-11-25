@@ -3,7 +3,6 @@ import { ArrInstancesEditor } from './arr-instances-editor';
 import { QueueRulesEditor } from './queue-rules-editor';
 import { ConnectPanel } from './connect-panel';
 import { FuseStatusPanel } from './fuse-status-panel';
-import { UsenetProfileLinker } from './usenet-profile-linker';
 
 /**
  * Bespoke editors for settings the generic schema renderer cannot express:
@@ -38,12 +37,3 @@ export function editorsFor(keys: string[] | undefined): React.ComponentType[] {
     .map((k) => SETTINGS_EDITORS[k])
     .filter((c): c is React.ComponentType => !!c);
 }
-
-/**
- * Widgets rendered INSIDE a tab's settings form, keyed by tab id. They drive
- * form state (cross-field coupling) rather than owning a setting of their own,
- * and render nothing themselves.
- */
-export const SETTINGS_FORM_WIDGETS: Record<string, React.ComponentType> = {
-  usenet: UsenetProfileLinker,
-};

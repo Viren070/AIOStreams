@@ -13,9 +13,7 @@ allowBuilds:
   sqlite3: true
   ssh2: false
   unrs-resolver: true
-  yencode: true
 
 patchedDependencies:
   '@radix-ui/react-select@2.4.1': patches/@radix-ui__react-select@2.4.1.patch
   stremthru: patches/stremthru.patch
-  yencode@1.2.4: patches/yencode@1.2.4.patch

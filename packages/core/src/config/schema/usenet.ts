@@ -6,40 +6,6 @@ import type { RuntimeConfigSection } from '../types.js';
 const MB = 1000 * 1000;
 const GB = 1000 * MB;
 
-/**
- * Bundled performance presets. A profile sets the handful of knobs that trade
- * speed for CPU/RAM/connection use together, so the engine works great out of
- * the box and power users can step up (or define a `custom` profile). Resolved
- * to `EngineOptions` in `getUsenetEngineConfig`. `custom` is intentionally absent
- * here: it means "use the individual fields".
- */
-export const PERFORMANCE_PROFILES = {
-  conservative: {
-    prefetchSegments: 16,
-    maxConcurrentDownloads: 30,
-    segmentDiskCacheBytes: 1 * GB,
-  },
-  balanced: {
-    prefetchSegments: 32,
-    maxConcurrentDownloads: 0,
-    segmentDiskCacheBytes: 2 * GB,
-  },
-  high: {
-    prefetchSegments: 64,
-    maxConcurrentDownloads: 0,
-    segmentDiskCacheBytes: 8 * GB,
-  },
-} as const;
-
-export const PERFORMANCE_PROFILE_NAMES = [
-  'conservative',
-  'balanced',
-  'high',
-  'custom',
-] as const;
-
-export type PerformanceProfile = (typeof PERFORMANCE_PROFILE_NAMES)[number];
-
 /** Recheck cadence by NZB post age: max age -> interval, `*` for older. */
 export const RECHECK_DEFAULT_SCHEDULE: Record<string, string> = {
   '1d': '1h',
@@ -163,6 +129,16 @@ const unitInterval = z
  * `EngineOptions`; the engine itself never reads this or any UserData.
  */
 export const usenetSchema = {
+  enabled: {
+    schema: z.boolean(),
+    default: true,
+    label: 'Usenet engine',
+    description:
+      'Stream usenet releases on this instance from the providers below, as the usenet half of the **AIOStreams** service and through the SABnzbd API. Off closes every provider connection and keeps the providers for later.',
+    env: 'USENET_ENGINE',
+    requiresRestart: false,
+    secret: false,
+  },
   providers: {
     schema: z.array(providerConfigSchema),
     default: [],
@@ -184,20 +160,6 @@ export const usenetSchema = {
     // The bespoke multi-provider editor lives in the usenet dashboard, so this
     // field is hidden from the generic settings page (managed only there).
     ui: { kind: 'json' as const, hidden: true },
-  },
-  performanceProfile: {
-    schema: z.enum(PERFORMANCE_PROFILE_NAMES),
-    default: 'balanced',
-    label: 'Performance profile',
-    description:
-      'How hard the engine works. **balanced** (the default) is right for ' +
-      'most setups. **high** downloads more aggressively — best with a fast ' +
-      'connection and a powerful machine. **conservative** uses less memory ' +
-      'and CPU — best for small servers and NAS boxes. **custom** lets you ' +
-      'tune the individual values below yourself.',
-    env: 'USENET_PERFORMANCE_PROFILE',
-    requiresRestart: false,
-    secret: false,
   },
   maxConcurrentDownloads: {
     schema: nonNegativeInt,
@@ -232,11 +194,11 @@ export const usenetSchema = {
     default: 32,
     label: 'Read-ahead (segments)',
     description:
-      'How many pieces of the file each stream downloads ahead of the ' +
-      'current playback position, up to ' +
+      'How many pieces of the file each stream downloads ahead of where it ' +
+      'is playing, up to ' +
       MAX_PREFETCH_SEGMENTS +
-      '. Higher values ride out provider stalls better, but use more memory ' +
-      'per stream and re-fetch the whole read-ahead on every seek.',
+      '. **32** (the default) keeps 4K streams smooth; fewer can stall them ' +
+      'on a slower connection, and more mostly costs memory.',
     env: 'USENET_PREFETCH_SEGMENTS',
     requiresRestart: false,
     secret: false,
@@ -254,7 +216,7 @@ export const usenetSchema = {
     env: 'USENET_STREAMING_PRIORITY',
     requiresRestart: false,
     secret: false,
-    ui: { kind: 'number' as const, min: 0.5, max: 1, step: 0.01 },
+    ui: { kind: 'number' as const, min: 0.5, max: 1, step: 0.01, hidden: true },
   },
   segmentDiskCacheBytes: {
     schema: byteSize,
@@ -265,6 +227,46 @@ export const usenetSchema = {
       'The cache survives restarts and makes seeking and re-watching ' +
       'faster. Set to **0** to disable it.',
     env: 'USENET_SEGMENT_DISK_CACHE_BYTES',
+    requiresRestart: false,
+    secret: false,
+  },
+  memoryLimit: {
+    schema: byteSize,
+    default: 256 * MB,
+    label: 'Memory',
+    description:
+      "The most memory usenet streams may use. Streams and downloads take only what they're fetching, so it's seldom all in use; to keep what was played for seeking back and watching again, use the disk cache. Lower it on small servers.",
+    env: 'USENET_MEMORY_LIMIT',
+    requiresRestart: false,
+    secret: false,
+  },
+  wireguard: {
+    schema: z.union([z.string().min(1), z.null()]),
+    default: null,
+    label: 'WireGuard',
+    description:
+      "The `.conf` file a VPN provider gives out for WireGuard, which every provider connection then goes through. The engine runs the tunnel itself, so no VPN container is needed. The same file as the torrent engine's shares its tunnel. Not with a proxy.",
+    env: 'USENET_WIREGUARD',
+    requiresRestart: false,
+    secret: false,
+  },
+  proxy: {
+    schema: z.union([z.string().regex(/^socks5h?:\/\//), z.null()]),
+    default: null,
+    label: 'Proxy',
+    description:
+      "A SOCKS5 proxy every provider connection goes through, such as `socks5://user:password@gluetun:1080`. Debrid, addon and indexer requests don't use it.",
+    env: 'USENET_PROXY',
+    requiresRestart: false,
+    secret: true,
+  },
+  bind: {
+    schema: z.union([z.string().min(1), z.null()]),
+    default: null,
+    label: 'Bind',
+    description:
+      "A network interface or address provider connections are made from, such as a VPN's `wg0`. While it is gone, downloads wait rather than use another network.",
+    env: 'USENET_BIND',
     requiresRestart: false,
     secret: false,
   },
@@ -279,7 +281,7 @@ export const usenetSchema = {
     env: 'USENET_SEGMENT_TIMEOUT',
     requiresRestart: false,
     secret: false,
-    ui: { kind: 'duration' as const },
+    ui: { kind: 'duration' as const, hidden: true },
   },
   segmentStallTimeout: {
     schema: seconds,
@@ -292,7 +294,7 @@ export const usenetSchema = {
     env: 'USENET_SEGMENT_STALL_TIMEOUT',
     requiresRestart: false,
     secret: false,
-    ui: { kind: 'duration' as const },
+    ui: { kind: 'duration' as const, hidden: true },
   },
   dialTimeout: {
     schema: seconds,
@@ -303,7 +305,7 @@ export const usenetSchema = {
     env: 'USENET_DIAL_TIMEOUT',
     requiresRestart: false,
     secret: false,
-    ui: { kind: 'duration' as const },
+    ui: { kind: 'duration' as const, hidden: true },
   },
   idleConnection: {
     schema: seconds,
@@ -315,7 +317,7 @@ export const usenetSchema = {
     env: 'USENET_IDLE_CONNECTION',
     requiresRestart: false,
     secret: false,
-    ui: { kind: 'duration' as const },
+    ui: { kind: 'duration' as const, hidden: true },
   },
   streamIdleTimeout: {
     schema: seconds,
@@ -329,7 +331,7 @@ export const usenetSchema = {
     env: 'USENET_STREAM_IDLE_TIMEOUT',
     requiresRestart: false,
     secret: false,
-    ui: { kind: 'duration' as const },
+    ui: { kind: 'duration' as const, hidden: true },
   },
   circuitBreakerThreshold: {
     schema: positiveInt,
@@ -341,6 +343,7 @@ export const usenetSchema = {
     env: 'USENET_CIRCUIT_BREAKER_THRESHOLD',
     requiresRestart: false,
     secret: false,
+    ui: { hidden: true },
   },
   circuitBreakerCooldown: {
     schema: seconds,
@@ -351,47 +354,34 @@ export const usenetSchema = {
     env: 'USENET_CIRCUIT_BREAKER_COOLDOWN',
     requiresRestart: false,
     secret: false,
-    ui: { kind: 'duration' as const },
-  },
-  lazyRarResolution: {
-    schema: z.boolean(),
-    default: true,
-    label: 'Lazy RAR resolution',
-    description:
-      'Makes importing large multi-part RAR releases (like season packs) ' +
-      'much faster by reading some archive details on demand during ' +
-      'playback instead of all up front. Leave this on unless you are ' +
-      'troubleshooting a release that will not play.',
-    env: 'USENET_LAZY_RAR_RESOLUTION',
-    requiresRestart: false,
-    secret: false,
-  },
-  strictArchiveMembership: {
-    schema: z.boolean(),
-    default: false,
-    label: 'Strict archive membership',
-    description:
-      'Some releases hide their real file names (“obfuscated” posts). ' +
-      'Turning this on makes the engine identify every part of such split ' +
-      'archives individually, which fixes rare cases of parts being ' +
-      'matched up wrongly — at the cost of slower imports for those ' +
-      'releases. Leave off unless an obfuscated release imports broken.',
-    env: 'USENET_STRICT_ARCHIVE_MEMBERSHIP',
-    requiresRestart: false,
-    secret: false,
+    ui: { kind: 'duration' as const, hidden: true },
   },
   verifyMode: {
-    schema: z.enum(['none', 'census']),
-    default: 'census',
+    schema: z.enum(['none', 'sample', 'census']),
+    default: 'sample',
     label: 'Verify mode',
     description:
       'Whether to check that a release is actually complete on your ' +
-      'providers when it is imported. **census** (the default) checks every ' +
-      'part of the download without slowing the import down — badly ' +
-      'damaged releases are rejected straight away, and slightly damaged ' +
-      'ones are handled by the damage policy below. **none** skips the ' +
+      'providers when it is imported. **sample** (the default) checks a ' +
+      'spread of parts (see the sample size) and only checks everything ' +
+      'when that finds something missing: badly damaged releases are still ' +
+      'rejected, at a fraction of the CPU and connection time, but a single ' +
+      'missing part is usually only found once playback reaches it. ' +
+      '**census** checks every part of every release in the background, so ' +
+      'even slight damage is known before playback. **none** skips the ' +
       'check; broken releases will then only fail once you try to play them.',
     env: 'USENET_VERIFY_MODE',
+    requiresRestart: false,
+    secret: false,
+  },
+  verifySamples: {
+    schema: positiveInt,
+    default: 1000,
+    label: 'Verify sample size',
+    description:
+      'How many parts the **sample** verify mode checks. More finds small ' +
+      'damage more often, at more CPU and connection time per import.',
+    env: 'USENET_VERIFY_SAMPLES',
     requiresRestart: false,
     secret: false,
   },
@@ -464,6 +454,38 @@ export const usenetSchema = {
     requiresRestart: false,
     secret: false,
   },
+  discs: {
+    schema: z.enum(['titles', 'posted']),
+    default: 'titles',
+    label: 'Blu-ray and DVD releases',
+    description:
+      'How a Blu-ray or DVD posted as a disc image or as its folders is ' +
+      'offered. **titles** (the default) plays what the disc plays: the ' +
+      'film, or each episode of a TV disc, in any player, with its extras ' +
+      'in an Extras folder. **posted** serves ' +
+      'an image whole, for players that open disc images themselves, and ' +
+      "a disc's folders as the files they are.",
+    env: 'USENET_DISCS',
+    requiresRestart: false,
+    secret: false,
+  },
+  par2Rebuild: {
+    schema: z.boolean(),
+    default: false,
+    label: 'Rebuild from PAR2',
+    description:
+      'Rebuild articles your providers have lost from the PAR2 files posted ' +
+      'with the release, so it plays without gaps. When a check or playback ' +
+      'finds articles missing and the release has enough recovery data, the ' +
+      'engine checks every article, reads the whole release in the ' +
+      'background and keeps what it rebuilt on disk. A rebuild uses up to ' +
+      'half the memory setting; when that is too little for the damage, it ' +
+      'reads the release more than once. Each rebuild downloads at least the ' +
+      'full size of the release, so it is off by default.',
+    env: 'USENET_PAR2_REBUILD',
+    requiresRestart: false,
+    secret: false,
+  },
   maxNzbSize: {
     schema: byteSize,
     default: 150 * MB,
@@ -486,36 +508,6 @@ export const usenetSchema = {
       '`/api/v1/sabnzbd`, with an `AIOSTREAMS_AUTH` credential in ' +
       '`username:password` form as the API key.',
     env: 'USENET_SABNZBD_API_ENABLED',
-    requiresRestart: false,
-    secret: false,
-  },
-  verifyContent: {
-    schema: z.boolean(),
-    default: false,
-    label: 'Verify file contents',
-    description:
-      'While importing, read the first few kilobytes of each video file and ' +
-      'check it really is the container its name claims. The article audit ' +
-      'only proves the articles exist — this catches a release that was ' +
-      'posted or assembled wrong before it is played, so failover can move ' +
-      'on to another release. Costs about one article per file, at import ' +
-      'and on every recheck.',
-    env: 'USENET_VERIFY_CONTENT',
-    requiresRestart: false,
-    secret: false,
-  },
-  verifyArticleCrc: {
-    schema: z.boolean(),
-    default: true,
-    label: 'Verify article checksums',
-    description:
-      'Check every downloaded article against the checksum its poster wrote ' +
-      'into it, so a corrupt copy is treated like a missing one: another ' +
-      'provider is tried, and damage present on every provider is patched ' +
-      'over instead of playing as garbage. Basic size checks always run, so ' +
-      'this only controls the checksum — turn it off only for a release ' +
-      'whose poster wrote the wrong ones.',
-    env: 'USENET_VERIFY_ARTICLE_CRC',
     requiresRestart: false,
     secret: false,
   },

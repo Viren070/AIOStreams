@@ -25,7 +25,7 @@ import {
   Cache,
   sharedBackend,
   torrentEngine,
-  stopTorrentEngine,
+  stopEngine,
   RegexAccess,
   SelAccess,
   AnimeDatabase,
@@ -55,6 +55,8 @@ import {
   runLibraryRecheck,
   runUsenetArrQueueCleanup,
   requeueInterruptedInspects,
+  moveUploadedNzbs,
+  removeOldSegmentCache,
   backfillProxiedNzbAliases,
   flushAllDiskCaches,
   ReleaseBlocklistRemoteService,
@@ -444,7 +446,14 @@ async function start() {
     await recoverStreamSessions().catch((error) =>
       logger.warn('Failed to recover orphaned stream sessions:', error)
     );
-    void requeueInterruptedInspects();
+    void moveUploadedNzbs()
+      .catch((error) =>
+        logger.warn('Failed to move uploaded nzbs to the engine:', error)
+      )
+      .then(() => requeueInterruptedInspects());
+    void removeOldSegmentCache().catch((error) =>
+      logger.warn('Failed to remove the old usenet segment cache:', error)
+    );
     void TaskManager.hasSucceeded('usenet-proxied-aliases')
       .then((done) =>
         done ? undefined : TaskManager.runNow('usenet-proxied-aliases')
@@ -481,7 +490,7 @@ async function shutdown() {
   stopMetricsHistory();
   await stopFuseMount().catch(() => undefined);
   await stopNfsShare().catch(() => undefined);
-  await stopTorrentEngine().catch(() => undefined);
+  await stopEngine().catch(() => undefined);
   // Write live sessions out so the next boot doesn't reclaim them as stale.
   streamRegistry.closeAll('stale');
   await flushStreamSessions().catch(() => undefined);

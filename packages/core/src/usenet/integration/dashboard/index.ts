@@ -1,8 +1,10 @@
 /**
  * Usenet dashboard surface:
  *   - `providers.ts` provider CRUD (secret masking) + connection/speed tests
- *   - `stats.ts`     metrics drain/pruning + live stats + windowed overview
+ *   - `live.ts`      live stats from the running engine + metrics drain
+ *   - `stats.ts`     metrics pruning + windowed overview
  */
-export { PERFORMANCE_PROFILES } from '../../../config/schema/usenet.js';
 export * from './providers.js';
+export * from './live.js';
 export * from './stats.js';
+export * from './types.js';

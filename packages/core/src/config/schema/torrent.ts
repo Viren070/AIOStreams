@@ -15,16 +15,6 @@ export const torrentSchema = {
     requiresRestart: false,
     secret: false,
   },
-  path: {
-    schema: z.string().min(1),
-    default: 'engine',
-    label: 'Engine program',
-    description:
-      'The engine program to run. Leave it as **engine** to use the one on the PATH, which the Docker image includes.',
-    env: 'TORRENT_PATH',
-    requiresRestart: false,
-    secret: false,
-  },
   cacheSize: {
     schema: byteSize,
     default: 20 * GB,

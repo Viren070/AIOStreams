@@ -40,6 +40,7 @@ import {
   partySchema,
   appReportsSchema,
   torrentSchema,
+  engineSchema,
 } from './schema/index.js';
 
 export const runtimeSchemas = {
@@ -75,6 +76,7 @@ export const runtimeSchemas = {
   party: partySchema,
   appReports: appReportsSchema,
   torrent: torrentSchema,
+  engine: engineSchema,
 } as const;
 
 export const runtimeKeyAliases: Record<string, string> = {

@@ -276,9 +276,22 @@ export interface LibraryEntry {
   hiddenAt?: number;
   /** Which arr grabbed this, and how replacing it has gone. */
   arrLink?: ArrLink;
+  /** The last rebuild from the release's PAR2 set, or the one waiting or running. */
+  rebuild?: LibraryRebuild;
   probedFiles?: number;
   /** Video files that get probed, leaving out samples and extras. */
   probeableFiles?: number;
+}
+
+export interface LibraryRebuild {
+  stage: 'recovery' | 'reading' | 'rebuilding';
+  done: number;
+  total: number;
+  /** Waiting or running. */
+  running: boolean;
+  queued: boolean;
+  rebuilt: number | null;
+  error: string | null;
 }
 
 export type ArrRepairState =
@@ -329,8 +342,6 @@ export function releaseBlocklistKeys(e: LibraryEntry): string[] {
 }
 
 const ROOT = ['dashboard', 'usenet'] as const;
-
-const USENET_PERFORMANCE_PROFILES_QUERY_KEY = [...ROOT, 'settings'] as const;
 
 export type UsenetStatsResetTarget = 'providers' | 'indexers' | 'all';
 
@@ -473,25 +484,6 @@ export function useSpeedTestProvider() {
       api<ProviderSpeedTestResult>(
         `POST /dashboard/usenet/providers/${encodeURIComponent(id)}/speedtest`
       ),
-  });
-}
-
-// --- Performance profiles ----------------------------------------------------
-/** Concrete values a performance profile applies (matches core PERFORMANCE_PROFILES). */
-export interface UsenetProfilePreset {
-  prefetchSegments: number;
-  maxConcurrentDownloads: number;
-  segmentDiskCacheBytes: number;
-}
-export type UsenetProfiles = Record<string, UsenetProfilePreset>;
-
-export function useUsenetPerformanceProfiles(opts?: { enabled?: boolean }) {
-  return useQuery({
-    queryKey: USENET_PERFORMANCE_PROFILES_QUERY_KEY,
-    queryFn: () =>
-      api<{ profiles: UsenetProfiles }>('/dashboard/usenet/settings'),
-    staleTime: 10_000,
-    enabled: opts?.enabled ?? true,
   });
 }
 

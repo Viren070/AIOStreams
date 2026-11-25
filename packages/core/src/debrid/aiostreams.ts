@@ -15,8 +15,8 @@ import {
   TorrentDebridService,
   UsenetDebridService,
 } from './base.js';
+import { usenetEngineConfig } from '../usenet/engine/index.js';
 import {
-  getUsenetEngineConfig,
   NativeUsenetCredentialSchema,
   encodeUsenetStreamToken,
   libraryEntryToDownload,
@@ -120,8 +120,7 @@ export class NativeService
     nzbs: { name?: string; hash?: string }[]
   ): Promise<DebridDownload[]> {
     this.assertAuthorised();
-    const { providers } = getUsenetEngineConfig();
-    if (providers.length === 0) {
+    if (usenetEngineConfig().providers.length === 0) {
       logger.warn(
         'no usenet providers configured; treating all nzbs as unavailable'
       );
@@ -214,8 +213,7 @@ export class NativeService
       return this.torrents.resolve(playbackInfo, filename, signal);
     }
 
-    const { providers, options } = getUsenetEngineConfig();
-    if (providers.length === 0) {
+    if (usenetEngineConfig().providers.length === 0) {
       throw new DebridError('No usenet providers are configured', {
         statusCode: 503,
         statusText: 'Service Unavailable',
@@ -332,8 +330,6 @@ export class NativeService
     } = await resolveFileList(
       playbackInfo,
       resolved?.contentHash ?? nzbHash,
-      providers,
-      options,
       this.owner,
       existing?.files.length ? toDebridFiles(existing.files) : undefined,
       signal
@@ -385,12 +381,9 @@ export class NativeService
     const token = encodeUsenetStreamToken(streamToken);
 
     warmUsenetStreamTarget({
-      nzb: playbackInfo.nzb,
       hash: contentHash,
       fileIndex: selected.index,
       innerPath: selected.path,
-      providers,
-      options,
     });
     const url = `${appConfig.bootstrap.baseUrl}/api/v1/usenet/stream/${token}`;
     logger.debug(

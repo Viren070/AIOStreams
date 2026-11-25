@@ -30,3 +30,4 @@ export { mediaInfoSchema } from './media-info.js';
 export { partySchema } from './party.js';
 export { appReportsSchema } from './app-reports.js';
 export { torrentSchema } from './torrent.js';
+export { engineSchema } from './engine.js';
