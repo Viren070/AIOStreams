@@ -25,6 +25,7 @@
     miniPlayer: true,
     pip: __PIP__,
     torrents: true,
+    usenet: true,
     hours24: __HOURS24__,
     device: __DEVICE__,
     send,

@@ -6,9 +6,10 @@ import type { JellyfinClient } from '@/lib/jellyfin/client';
 import type { SourceInfo } from '@/lib/jellyfin/types';
 import { settings } from '@/lib/settings';
 import {
-  torrentRef,
+  engineSource,
   waitingText,
   type EngineStream,
+  type FileChoice,
   type StreamStats,
 } from '@/lib/streams';
 import { appLog } from '@/lib/hosts/shell/bridge';
@@ -34,18 +35,46 @@ interface Attempt {
   done: boolean;
 }
 
-export const streamsFromEngine = (source: SourceInfo) =>
-  !!source.aiostreams?.torrent && !!currentHost().streams;
-
-/** Opens the torrent of a version the app's engine streams. */
-export function openFromEngine(source: SourceInfo): EngineStream | null {
-  const torrent = torrentRef(source);
+export const streamsFromEngine = (source: SourceInfo) => {
   const streams = currentHost().streams;
-  if (!torrent || !streams) return null;
-  return streams.open(
-    torrent,
-    source.Bitrate ? Math.round(source.Bitrate / 8) : undefined
+  return (
+    (!!source.aiostreams?.torrent && !!streams?.torrent) ||
+    (!!source.aiostreams?.usenet && !!streams?.usenet)
   );
+};
+
+/** Opens the torrent or usenet release of a version the app's engine streams. */
+export function openFromEngine(
+  client: JellyfinClient,
+  itemId: string,
+  source: SourceInfo
+): EngineStream | null {
+  const from = engineSource(source);
+  const streams = currentHost().streams;
+  if (!from || !streams) return null;
+  return streams.open(from, {
+    bitrate: source.Bitrate ? Math.round(source.Bitrate / 8) : undefined,
+    choose: (files) => chooseFile(client, itemId, source, files),
+  });
+}
+
+async function chooseFile(
+  client: JellyfinClient,
+  itemId: string,
+  source: SourceInfo,
+  files: FileChoice[]
+): Promise<string> {
+  const answer = await client
+    .post<{ Index: number | null }>(`/Items/${itemId}/ChooseFile`, {
+      MediaSourceId: source.Id,
+      Files: files.map((f) => ({ Name: f.name, Size: f.size })),
+    })
+    .catch(() => null);
+  const index = answer?.Index;
+  const chosen =
+    (index != null ? files[index] : undefined) ??
+    files.reduce((a, b) => (b.size > a.size ? b : a));
+  return chosen.selector;
 }
 
 function attempt(
@@ -54,7 +83,7 @@ function attempt(
   source: SourceInfo,
   index: number
 ): Attempt {
-  const stream = openFromEngine(source);
+  const stream = openFromEngine(client, itemId, source);
   const ready = stream
     ? stream.ready
     : Promise.resolve(directUrl(client, itemId, source));

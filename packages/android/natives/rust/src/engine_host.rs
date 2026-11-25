@@ -1,16 +1,16 @@
 use std::sync::OnceLock;
 use std::time::Duration;
 
-use host::{Host, Profile, TorrentSource};
+use host::{Held, Host, Profile};
 use jni::JNIEnv;
 use jni::objects::{JClass, JObject, JString, JValue};
 use jni::sys::{jboolean, jlong, jstring};
 
 static HOST: OnceLock<Host> = OnceLock::new();
 
-/// Backs `Torrents.version`.
+/// Backs `EngineHost.version`.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_io_github_viren070_aiostreams_natives_Torrents_version(
+pub extern "system" fn Java_io_github_viren070_aiostreams_natives_EngineHost_version(
     env: JNIEnv,
     _class: JClass,
 ) -> jstring {
@@ -19,9 +19,9 @@ pub extern "system" fn Java_io_github_viren070_aiostreams_natives_Torrents_versi
         .unwrap_or(std::ptr::null_mut())
 }
 
-/// Backs `Torrents.start`: the host lives as long as the process, telling `listener`.
+/// Backs `EngineHost.start`: the host lives as long as the process, telling `listener`.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_io_github_viren070_aiostreams_natives_Torrents_start(
+pub extern "system" fn Java_io_github_viren070_aiostreams_natives_EngineHost_start(
     mut env: JNIEnv,
     _class: JClass,
     dir: JString,
@@ -65,12 +65,12 @@ pub extern "system" fn Java_io_github_viren070_aiostreams_natives_Torrents_start
         Ok(host) => {
             let _ = HOST.set(host);
         }
-        Err(e) => log::warn!("torrent host not started: {e}"),
+        Err(e) => log::warn!("engine host not started: {e}"),
     }
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_io_github_viren070_aiostreams_natives_Torrents_send(
+pub extern "system" fn Java_io_github_viren070_aiostreams_natives_EngineHost_send(
     mut env: JNIEnv,
     _class: JClass,
     json: JString,
@@ -81,22 +81,22 @@ pub extern "system" fn Java_io_github_viren070_aiostreams_natives_Torrents_send(
     u8::from(host.send_json(&String::from(json)))
 }
 
-/// Backs `Torrents.hold`: blocks until the file can be read, or throws an `IOException`.
+/// Backs `EngineHost.hold`: blocks until the file can be read, or throws an `IOException`.
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_io_github_viren070_aiostreams_natives_Torrents_hold(
+pub extern "system" fn Java_io_github_viren070_aiostreams_natives_EngineHost_hold(
     mut env: JNIEnv,
     _class: JClass,
     key: JString,
-    torrent: JString,
+    held: JString,
     timeout_ms: jlong,
 ) -> jstring {
     let held = (|| -> Result<String, String> {
-        let host = HOST.get().ok_or("the torrent host isn't running")?;
+        let host = HOST.get().ok_or("the engine host isn't running")?;
         let key: String = env.get_string(&key).map_err(|e| e.to_string())?.into();
-        let torrent: String = env.get_string(&torrent).map_err(|e| e.to_string())?.into();
-        let torrent: TorrentSource = serde_json::from_str(&torrent).map_err(|e| e.to_string())?;
+        let held: String = env.get_string(&held).map_err(|e| e.to_string())?.into();
+        let held: Held = serde_json::from_str(&held).map_err(|e| e.to_string())?;
         let timeout = Duration::from_millis(timeout_ms.max(0) as u64);
-        host.hold(&key, torrent, timeout)
+        host.hold(&key, held, timeout)
     })();
     let url = held.and_then(|url| env.new_string(url).map_err(|e| e.to_string()));
     match url {
@@ -109,7 +109,7 @@ pub extern "system" fn Java_io_github_viren070_aiostreams_natives_Torrents_hold(
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_io_github_viren070_aiostreams_natives_Torrents_release(
+pub extern "system" fn Java_io_github_viren070_aiostreams_natives_EngineHost_release(
     mut env: JNIEnv,
     _class: JClass,
     key: JString,

@@ -733,8 +733,9 @@ export function AppBlock({
           <ul className="space-y-2">
             <AppFact icon={<LibraryBig className="h-4 w-4" />}>
               Your catalogs become libraries and your streams become versions,
-              sorted and named as in Stremio. Debrid and Usenet streams play;
-              P2P torrents don&apos;t.
+              sorted and named as in Stremio. Streams with a link play
+              everywhere, and the desktop and Android apps play torrents and
+              Usenet releases themselves.
             </AppFact>
             <AppFact icon={<Users className="h-4 w-4" />}>
               A profile for everyone in your household, with progress kept

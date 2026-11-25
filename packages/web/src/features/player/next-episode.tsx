@@ -343,7 +343,7 @@ export function useUpNextPrompt({
         const target = carryOn(playableSources(info), source, fallbackFirst);
         if (!current || !target) return;
         void queryClient.prefetchQuery(infoOptions(next.Id!, target.Id!));
-        opened = openFromEngine(target);
+        opened = openFromEngine(client, next.Id!, target);
       })
       .catch(() => {});
     return () => {

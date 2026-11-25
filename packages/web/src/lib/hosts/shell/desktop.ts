@@ -97,7 +97,8 @@ export const desktopHost: Host = {
   },
   resolveYouTube,
   get streams() {
-    return appBridge()?.torrents ? shellStreams : undefined;
+    const bridge = appBridge();
+    return bridge?.torrents || bridge?.usenet ? shellStreams : undefined;
   },
   downloads: {
     ...shellDownloads,

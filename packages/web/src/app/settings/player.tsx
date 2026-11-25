@@ -55,7 +55,7 @@ import { mayConvert, qualityOptions } from '@/lib/playback/quality';
 import { canMinimise } from '@/lib/playback/session';
 import { SettingsCard, SettingsRow } from './_components/settings-card';
 import { GestureSettings } from './_components/gesture-settings';
-import { P2pCard } from './p2p';
+import { StreamingCard } from './streaming';
 import { StartingCard } from './starting';
 import { seconds, ShaderFilesRow } from './_components/common';
 
@@ -72,7 +72,7 @@ export function PlayerSection() {
     <>
       {!host.play && <PlayerCard />}
       {!host.play && <StartingCard />}
-      {!host.play && <P2pCard />}
+      {!host.play && <StreamingCard />}
       {android && <LeavingCard />}
       <ControlsCard />
       <VideoCard />

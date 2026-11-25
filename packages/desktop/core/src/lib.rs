@@ -1,6 +1,7 @@
 pub mod bridge;
 pub mod discord;
 pub mod downloads;
+pub mod engine;
 pub mod external;
 pub mod licenses;
 pub mod logs;
@@ -11,6 +12,5 @@ pub mod player;
 pub mod render;
 pub mod sound;
 pub mod thumbnails;
-pub mod torrents;
 pub mod upscale;
 pub mod youtube;

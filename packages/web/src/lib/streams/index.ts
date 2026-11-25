@@ -2,6 +2,7 @@ import { t } from '@lingui/core/macro';
 import { formatBytes, formatSpeed } from '@aiostreams/ui/core/format';
 import type { StatsRow } from '@/lib/playback/engine';
 import type { SourceInfo } from '@/lib/jellyfin/types';
+import { settings, NZB_USER_AGENT } from '@/lib/settings';
 
 /** How a stream an engine serves is doing, the same for any engine behind it. */
 export interface StreamStats {
@@ -40,6 +41,35 @@ export function torrentRef(source: SourceInfo): TorrentRef | undefined {
   };
 }
 
+export interface UsenetRef {
+  nzbUrl: string;
+  servers: string[];
+  /** Sent when fetching the NZB. */
+  userAgent?: string;
+}
+
+export function usenetRef(source: SourceInfo): UsenetRef | undefined {
+  const usenet = source.aiostreams?.usenet;
+  if (!usenet) return undefined;
+  const userAgent = settings.usenet.userAgent.read().trim() || NZB_USER_AGENT;
+  return { ...usenet, userAgent };
+}
+
+export type EngineSource = { torrent: TorrentRef } | { usenet: UsenetRef };
+
+export function engineSource(source: SourceInfo): EngineSource | undefined {
+  const torrent = torrentRef(source);
+  if (torrent) return { torrent };
+  const usenet = usenetRef(source);
+  return usenet ? { usenet } : undefined;
+}
+
+export interface FileChoice {
+  selector: string;
+  name: string;
+  size: number;
+}
+
 export interface TorrentHealth {
   seeders: number | null;
   leechers: number | null;
@@ -58,10 +88,35 @@ export interface EngineStream {
 }
 
 export interface EngineStreams {
-  open(torrent: TorrentRef, bitrate?: number): EngineStream;
+  torrent: boolean;
+  usenet: boolean;
+  /** `choose` answers a file's selector when the engine can't tell which to play. */
+  open(
+    source: EngineSource,
+    opts: {
+      bitrate?: number;
+      choose?: (files: FileChoice[]) => Promise<string>;
+    }
+  ): EngineStream;
   scrape(torrents: TorrentRef[]): Promise<Record<string, TorrentHealth>>;
   /** What the disk cache holds and may hold, emptied first with `clear`. */
   cache(clear: boolean): Promise<{ used: number; limit: number }>;
+  /** The network adapters the engines' traffic can be bound to. */
+  networks(): Promise<Network[]>;
+  /** Asks for an address's first byte, which an addon's link serves once it has resolved it. */
+  probe(url: string, headers?: Record<string, string>): Promise<Probed>;
+}
+
+export interface Network {
+  name: string;
+  addresses: string[];
+}
+
+/** The status and whole size of what an address served, else why it failed. */
+export interface Probed {
+  status: number | null;
+  size: number | null;
+  error: string | null;
 }
 
 /** What the loading screen says a stream waits for. */

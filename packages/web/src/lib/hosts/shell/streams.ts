@@ -1,15 +1,22 @@
-import { settings } from '@/lib/settings';
+import { onPhone, settings } from '@/lib/settings';
 import type {
+  EngineSource,
   EngineStream,
   EngineStreams,
+  FileChoice,
   StreamStats,
-  TorrentRef,
 } from '@/lib/streams';
 import { appBridge, ask } from './bridge';
 
 let opened = 0;
 
-function open(torrent: TorrentRef, bitrate?: number): EngineStream {
+function open(
+  source: EngineSource,
+  opts: {
+    bitrate?: number;
+    choose?: (files: FileChoice[]) => Promise<string>;
+  }
+): EngineStream {
   const shell = appBridge()!;
   const id = String(++opened);
   const statsListeners = new Set<(stats: StreamStats) => void>();
@@ -25,6 +32,19 @@ function open(torrent: TorrentRef, bitrate?: number): EngineStream {
       case 'stream-ready':
         if (m.id === id) settle.resolve(m.url);
         return;
+      case 'stream-files':
+        if (m.id !== id) return;
+        if (!opts.choose) {
+          settle.reject(new Error('the release holds more than one file'));
+          return;
+        }
+        opts.choose(m.files).then(
+          (selector) => {
+            if (!closed) shell.send({ type: 'stream-choose', id, selector });
+          },
+          (e: Error) => settle.reject(e)
+        );
+        return;
       case 'stream-failed':
         if (m.id === id) settle.reject(new Error(m.reason));
         return;
@@ -39,7 +59,12 @@ function open(torrent: TorrentRef, bitrate?: number): EngineStream {
         return;
     }
   });
-  shell.send({ type: 'stream-open', id, torrent, bitrate: bitrate ?? null });
+  shell.send({
+    type: 'stream-open',
+    id,
+    ...source,
+    bitrate: opts.bitrate ?? null,
+  });
   return {
     ready,
     stats(listen) {
@@ -69,6 +94,12 @@ function open(torrent: TorrentRef, bitrate?: number): EngineStream {
 let requests = 0;
 
 export const shellStreams: EngineStreams = {
+  get torrent() {
+    return !!appBridge()?.torrents;
+  },
+  get usenet() {
+    return !!appBridge()?.usenet;
+  },
   open,
   scrape(torrents) {
     const request = String(++requests);
@@ -82,18 +113,48 @@ export const shellStreams: EngineStreams = {
     ).then((m) => m.torrents);
   },
   cache(clear) {
-    return ask({ type: 'torrent-cache', clear }, 'torrent-cache', {
+    return ask({ type: 'engine-cache', clear }, 'engine-cache', {
       timeoutMs: 15_000,
     });
   },
+  networks() {
+    return ask({ type: 'engine-networks' }, 'engine-networks', {
+      timeoutMs: 15_000,
+    }).then((m) => m.networks);
+  },
+  probe(url, headers) {
+    const request = String(++requests);
+    return ask(
+      { type: 'engine-probe', request, url, headers: headers ?? {} },
+      'engine-probed',
+      {
+        // Longer than the host gives an addon to resolve the link.
+        timeoutMs: 100_000,
+        matches: (m) => m.request === request,
+      }
+    );
+  },
 };
 
-/** What the app's engine takes from this device's settings. */
-export function torrentSettings() {
+/** What the app's engines take from this device's settings. */
+export function engineSettings() {
+  const tv = !!appBridge()?.tv;
   const upload = settings.p2p.upload.read();
+  const vpn = settings.engine.vpn.read();
+  const wireguard = settings.engine.wireguard.read().trim();
+  const network = settings.engine.network.read();
   return {
     upload: upload < 0 ? null : upload,
-    cache: settings.p2p.cache.read(),
-    incoming: settings.p2p.incoming.read(),
+    cache: tv ? 0 : settings.engine.cache.read(),
+    incoming: settings.p2p.incoming.read() && !onPhone(),
+    clientVersion: appBridge()?.version ?? null,
+    torrent: settings.p2p.enabled.read(),
+    usenet: settings.usenet.enabled.read(),
+    vpn:
+      vpn === 'wireguard' && wireguard
+        ? { kind: 'wireguard', config: wireguard }
+        : vpn === 'network' && network
+          ? { kind: 'network', name: network }
+          : null,
   };
 }

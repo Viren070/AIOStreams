@@ -50,7 +50,8 @@ export function useMayDownload(): boolean {
 const downloadSupport = () => ({
   headers: !!downloadsHost()?.headers,
   youtube: false,
-  torrent: !!downloadsHost()?.torrents && !!currentHost().streams,
+  torrent: !!downloadsHost()?.torrents && !!currentHost().streams?.torrent,
+  usenet: !!downloadsHost()?.usenet && !!currentHost().streams?.usenet,
 });
 
 /** Whether a download can fetch the version; a YouTube one has no address to fetch. */
@@ -60,6 +61,7 @@ export function downloadable(source: SourceInfo): boolean {
     !!downloadsHost() &&
     !source.aiostreams?.ytId &&
     (support.torrent || !source.aiostreams?.torrent) &&
+    (support.usenet || !source.aiostreams?.usenet) &&
     (support.headers || !requiredHeaders(source))
   );
 }

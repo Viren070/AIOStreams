@@ -90,6 +90,7 @@ export async function requestPlaybackInfo(
         ...(support.headers && { EnableRequiredHttpHeaders: true }),
         ...(support.youtube && { EnableYouTube: true }),
         ...(support.torrent && { EnableTorrents: true }),
+        ...(support.usenet && { EnableUsenet: true }),
       },
       { userId, ...listed },
       opts.purpose
@@ -137,6 +138,7 @@ export function usePlaybackInfoOptions() {
   const key = useKey();
   const maxBitrate = useMaxBitrate();
   const [p2p] = useSetting(settings.p2p.enabled);
+  const [usenet] = useSetting(settings.usenet.enabled);
   return React.useCallback(
     (
       itemId: string,
@@ -154,11 +156,12 @@ export function usePlaybackInfoOptions() {
           ...(opts.addonSubtitles ? ['addon-subtitles'] : []),
           ...(sourceId && maxBitrate ? [maxBitrate] : []),
           ...(p2p ? ['p2p'] : []),
+          ...(usenet ? ['usenet'] : []),
         ],
         queryFn: () => request(itemId, { sourceId, ...opts }),
         staleTime: 10 * 60_000,
       }),
-    [key, request, maxBitrate, p2p]
+    [key, request, maxBitrate, p2p, usenet]
   );
 }
 

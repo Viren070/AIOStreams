@@ -13,6 +13,7 @@ export const shellDownloads: DownloadsHost = {
   list: () => send({ type: 'download-list' }),
   headers: true,
   torrents: true,
+  usenet: true,
   configure: ({ concurrent, wifiOnly }) =>
     send({ type: 'download-config', concurrent, wifiOnly }),
   subscribe: (listener) =>

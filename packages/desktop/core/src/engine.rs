@@ -1,10 +1,10 @@
-//! The page's torrent streams and the downloads', which the engine's host serves.
+//! The page's torrent and usenet streams and the downloads', which the engine's host serves.
 
 use std::path::PathBuf;
 use std::sync::OnceLock;
 use std::time::Duration;
 
-use host::{Host, Profile, Request, TorrentSource};
+use host::{Held, Host, Profile, Request};
 
 pub use host::VERSION;
 
@@ -19,7 +19,7 @@ pub fn start(dir: PathBuf, emit: impl Fn(Outbound) + Send + 'static) {
         Ok(host) => {
             let _ = HOST.set(host);
         }
-        Err(e) => log::warn!("torrent host not started: {e}"),
+        Err(e) => log::warn!("engine host not started: {e}"),
     }
 }
 
@@ -29,11 +29,11 @@ pub fn send(request: Request) {
     }
 }
 
-/// A loopback address to download a torrent's file from, held open until `release`.
-pub fn hold(key: &str, torrent: TorrentSource, timeout: Duration) -> Result<String, String> {
+/// A loopback address to download a release's file from, held open until `release`.
+pub fn hold(key: &str, held: Held, timeout: Duration) -> Result<String, String> {
     HOST.get()
-        .ok_or_else(|| "the torrent host isn't running".to_string())?
-        .hold(key, torrent, timeout)
+        .ok_or_else(|| "the engine host isn't running".to_string())?
+        .hold(key, held, timeout)
 }
 
 pub fn release(key: &str) {

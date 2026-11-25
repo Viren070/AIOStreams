@@ -7,8 +7,8 @@ import android.net.NetworkCapabilities
 import android.os.Build
 import android.os.Environment
 import io.github.viren070.aiostreams.downloads.DownloadQueue
-import io.github.viren070.aiostreams.downloads.TorrentFiles
-import io.github.viren070.aiostreams.natives.Torrents
+import io.github.viren070.aiostreams.downloads.EngineFiles
+import io.github.viren070.aiostreams.natives.EngineHost
 import java.io.File
 
 /** The process's one download queue, which outlives the activity. */
@@ -43,7 +43,7 @@ object Downloads {
 
     private const val FOLDER = "folder"
 
-    /** How long a torrent may take to find its details and verify its first piece. */
+    /** How long a torrent may take to find its details and verify its first piece, or a usenet release to import. */
     private const val HOLD_MS = 120_000L
 
     private fun create(context: Context): DownloadQueue {
@@ -55,13 +55,13 @@ object Downloads {
             folder = folder(context),
             userAgent = "AIOStreams Android/${BuildConfig.VERSION_NAME}",
             unmetered = { unmetered },
-            torrents = object : TorrentFiles {
-                override fun hold(key: String, torrent: String): String {
-                    TorrentHost.start(context)
-                    return Torrents.hold(key, torrent, HOLD_MS)
+            engine = object : EngineFiles {
+                override fun hold(key: String, held: String): String {
+                    Engines.start(context)
+                    return EngineHost.hold(key, held, HOLD_MS)
                 }
 
-                override fun release(key: String) = Torrents.release(key)
+                override fun release(key: String) = EngineHost.release(key)
             },
         )
         queue.onWorkload = { work ->

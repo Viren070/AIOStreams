@@ -4,11 +4,11 @@ import android.app.ActivityManager
 import android.app.UiModeManager
 import android.content.Context
 import android.content.res.Configuration
-import io.github.viren070.aiostreams.natives.Torrents
+import io.github.viren070.aiostreams.natives.EngineHost
 import java.io.File
 
-/** The process's one torrent host, which the page's streams and the downloads share. */
-object TorrentHost : Torrents.Listener {
+/** The process's one engine host, which the page's streams and the downloads share. */
+object Engines : EngineHost.Listener {
     /** Where the page's messages go while it shows. */
     @Volatile
     var send: ((String) -> Unit)? = null
@@ -19,7 +19,7 @@ object TorrentHost : Torrents.Listener {
 
     /** Once per process; later calls do nothing. */
     fun start(context: Context) {
-        Torrents.start(File(context.filesDir, "torrents").path, profile(context), this)
+        EngineHost.start(File(context.filesDir, "torrents").path, profile(context), this)
     }
 
     private fun profile(context: Context) = when {

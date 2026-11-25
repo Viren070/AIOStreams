@@ -1,3 +1,4 @@
+import { HEADER_PRESETS } from '@aiostreams/core/src/utils/http/header-presets';
 import { storage } from '@/lib/storage';
 import { CACHE_CATEGORIES } from '@/lib/cache/store';
 import { appBridge } from '@/lib/hosts/shell/bridge';
@@ -230,15 +231,20 @@ export const PARTY_REACTIONS = ['👍', '😂', '😮', '😢', '❤️', '🔥'
 export const CACHE_SIZES = ['auto', '128', '256', '512', '1000'] as const;
 export type CacheSize = (typeof CACHE_SIZES)[number];
 
-const onPhone = () => appBridge()?.platform === 'android' && !appBridge()?.tv;
+export const onPhone = () =>
+  appBridge()?.platform === 'android' && !appBridge()?.tv;
 
 export const P2P_UPLOADS = [
   0, 250_000, 1_000_000, 2_000_000, 5_000_000, 10_000_000, -1,
 ] as const;
-export const P2P_CACHES = [
+export const ENGINE_CACHES = [
   0, 1_000_000_000, 2_000_000_000, 5_000_000_000, 10_000_000_000,
   20_000_000_000, 50_000_000_000,
 ] as const;
+/** A common download program's, which indexers that check the agent know. */
+export const NZB_USER_AGENT = HEADER_PRESETS.sabnzbd['User-Agent'];
+export const VPN_KINDS = ['off', 'wireguard', 'network'] as const;
+export type VpnKind = (typeof VPN_KINDS)[number];
 export const FAILOVER_STAGGERS = [2, 4, 6, 10, 15] as const;
 export const FAILOVER_GRACES = [0, 1, 2, 3, 5] as const;
 
@@ -680,17 +686,29 @@ export const settings = {
       () => (appBridge()?.tv ? 0 : onPhone() ? 250_000 : 2_000_000),
       P2P_UPLOADS
     ),
-    cache: device<number>(
-      'aiostreams-web-p2p-cache',
-      () =>
-        appBridge()?.tv
-          ? 1_000_000_000
-          : onPhone()
-            ? 2_000_000_000
-            : 5_000_000_000,
-      P2P_CACHES
-    ),
     incoming: local(device<boolean>('aiostreams-web-p2p-incoming', false)),
+  },
+  usenet: {
+    /** Usenet versions play through the app's own engine. */
+    enabled: device<boolean>('aiostreams-web-usenet', true),
+    /** Sent when fetching a release's NZB; empty sends the default. */
+    userAgent: device<string>(
+      'aiostreams-web-usenet-user-agent',
+      NZB_USER_AGENT
+    ),
+  },
+  engine: {
+    /** Bytes of what was played kept on disk, torrent and usenet versions together. */
+    cache: device<number>(
+      'aiostreams-web-engine-cache',
+      () => (onPhone() ? 2_000_000_000 : 5_000_000_000),
+      ENGINE_CACHES
+    ),
+    vpn: local(device<VpnKind>('aiostreams-web-vpn', 'off', VPN_KINDS)),
+    /** A WireGuard `.conf`, private key included, so never synced. */
+    wireguard: local(device<string>('aiostreams-web-vpn-wireguard', '')),
+    /** The network adapter traffic is bound to, such as a VPN app's. */
+    network: local(device<string>('aiostreams-web-vpn-network', '')),
   },
   failover: {
     enabled: device<boolean>('aiostreams-web-failover', true),

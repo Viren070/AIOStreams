@@ -27,7 +27,7 @@ import {
   LuHouse,
   LuLanguages,
   LuListMusic,
-  LuPictureInPicture,
+  LuMagnet,
   LuPictureInPicture2,
   LuPuzzle,
   LuSettings2,
@@ -295,6 +295,12 @@ const MORE: Array<{
   href: string;
 }> = [
   {
+    icon: LuMagnet,
+    title: 'Torrents and Usenet on the device',
+    body: 'The desktop and Android apps stream torrents and Usenet releases themselves, with no debrid service.',
+    href: '/apps#torrents-and-usenet-on-the-device',
+  },
+  {
     icon: LuSmartphone,
     title: 'Play on another device',
     body: 'Send a title to the TV and use your phone as its remote.',
@@ -302,14 +308,8 @@ const MORE: Array<{
   },
   {
     icon: LuPictureInPicture2,
-    title: 'Mini player',
-    body: 'Keep watching in a corner while you browse.',
-    href: '/apps#playing',
-  },
-  {
-    icon: LuPictureInPicture,
-    title: 'Picture-in-picture',
-    body: 'Keep watching in a small window over your other apps, in a browser, on Windows and on Android.',
+    title: 'Mini player and picture-in-picture',
+    body: 'Keep watching in a corner while you browse, or in a small window over your other apps.',
     href: '/apps#playing',
   },
   {
@@ -332,9 +332,9 @@ const MORE: Array<{
   },
   {
     icon: LuUsers,
-    title: 'Households',
-    body: 'A user each, with their own history and an optional PIN.',
-    href: '/apps/media-server#users-and-pins',
+    title: 'Profiles',
+    body: 'A profile each, with their own history and an optional PIN.',
+    href: '/apps/media-server#profiles-and-pins',
   },
   {
     icon: LuLanguages,
@@ -739,6 +739,11 @@ function OwnInstance() {
       icon: LuServer,
       title: 'A built-in Usenet engine',
       body: 'Streams releases straight from your provider, archives included. First to the first byte in the public benchmark.',
+    },
+    {
+      icon: LuMagnet,
+      title: 'A built-in torrent engine',
+      body: 'Streams torrents from their swarms as ordinary streams any device plays, through a VPN of its own if you like.',
     },
     {
       icon: LuWandSparkles,

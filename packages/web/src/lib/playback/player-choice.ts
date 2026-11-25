@@ -158,7 +158,8 @@ export function playerSupport(): PlaySupport {
   return {
     headers: page && !!host.playerFeatures?.includes('headers'),
     youtube: page && !!host.resolveYouTube,
-    torrent: page && !!host.streams && settings.p2p.enabled.read(),
+    torrent: page && !!host.streams?.torrent && settings.p2p.enabled.read(),
+    usenet: page && !!host.streams?.usenet && settings.usenet.enabled.read(),
   };
 }
 
@@ -166,6 +167,7 @@ export interface PlaySupport {
   headers: boolean;
   youtube: boolean;
   torrent: boolean;
+  usenet: boolean;
 }
 
 /** Each version is still checked as it opens. */

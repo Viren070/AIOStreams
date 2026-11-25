@@ -305,7 +305,7 @@ pub enum FileKind {
 /// A file to fetch, at a path relative to the downloads folder.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct DownloadFile {
-    /// Empty for a file of a torrent.
+    /// Empty for a file of a torrent or usenet release.
     #[serde(default)]
     pub url: String,
     pub path: String,
@@ -314,6 +314,10 @@ pub struct DownloadFile {
     pub headers: BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub torrent: Option<host::TorrentSource>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub usenet: Option<host::UsenetSource>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub choose: Option<String>,
 }
 
 /// A file the page writes itself, such as the item's details.

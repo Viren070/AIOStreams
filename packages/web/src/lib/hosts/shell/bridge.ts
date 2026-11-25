@@ -3,7 +3,12 @@ import type { HostEvent } from '@/lib/downloads/types';
 import type { LicenseList } from '@/lib/licenses';
 import type { TimeRange } from '@/lib/playback/playhead';
 import type { Span } from '@/lib/subtitles/align';
-import type { StreamStats, TorrentHealth } from '@/lib/streams';
+import type {
+  FileChoice,
+  Network,
+  StreamStats,
+  TorrentHealth,
+} from '@/lib/streams';
 import { createLive, useLive } from '@/lib/live-value';
 
 /** A track as the app's player lists it; `url` is where an added one came from. */
@@ -183,6 +188,7 @@ export type ShellMessage =
       speed: number;
     }
   | { type: 'stream-ready'; id: string; url: string }
+  | { type: 'stream-files'; id: string; files: FileChoice[] }
   | { type: 'stream-problem'; id: string; problem: string }
   | { type: 'stream-failed'; id: string; reason: string }
   | { type: 'stream-corrupt'; id: string }
@@ -192,7 +198,15 @@ export type ShellMessage =
       request: string;
       torrents: Record<string, TorrentHealth>;
     }
-  | { type: 'torrent-cache'; used: number; limit: number };
+  | { type: 'engine-cache'; used: number; limit: number }
+  | { type: 'engine-networks'; networks: Network[] }
+  | {
+      type: 'engine-probed';
+      request: string;
+      status: number | null;
+      size: number | null;
+      error: string | null;
+    };
 
 /** A press on the system's media controls; positions and offsets are milliseconds. */
 export type MediaKey =
@@ -216,6 +230,8 @@ interface ShellBridge {
   miniPlayer?: boolean;
   /** The app streams torrents with its own engine. */
   torrents?: boolean;
+  /** The app streams usenet releases with its own engine. */
+  usenet?: boolean;
   /** The app sends a controller's buttons as `gamepad` messages. */
   gamepadButtons?: boolean;
   /** The system's 12- or 24-hour clock, where the app can tell. */

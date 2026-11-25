@@ -37,7 +37,7 @@ class DownloadQueue(
     userAgent: String,
     /** False while only a metered network is up. */
     private val unmetered: () -> Boolean,
-    private val torrents: TorrentFiles? = null,
+    private val engine: EngineFiles? = null,
 ) {
     /** Messages for the page, in the bridge's `download-state` and `download-progress` shapes. */
     @Volatile
@@ -256,16 +256,16 @@ class DownloadQueue(
         }
     }
 
-    /** A torrent's file comes from the app's engine, held open while it is fetched. */
+    /** A torrent's or usenet release's file comes from the app's engine, held open while it is fetched. */
     private fun fetchVideo(id: String, file: SpecFile, target: File, stop: AtomicBoolean, report: (Long, Long?) -> Unit) {
-        val torrent = file.torrent
-        if (torrent == null || target.exists()) return fetcher.fetch(file.url, file.headers, target, stop, report)
-        val links = torrents ?: throw Failed("this app can't download torrents")
+        val held = file.held()
+        if (held == null || target.exists()) return fetcher.fetch(file.url, file.headers, target, stop, report)
+        val links = engine ?: throw Failed("this app can't download torrents or usenet releases")
         val key = "$id/${file.path}"
         val url = try {
-            links.hold(key, torrent.toString())
+            links.hold(key, held)
         } catch (e: IOException) {
-            throw Failed(e.message ?: "the torrent didn't start")
+            throw Failed(e.message ?: "the file wasn't ready")
         }
         try {
             fetcher.fetch(url, file.headers, target, stop, report)
@@ -370,7 +370,7 @@ class DownloadQueue(
         require(spec.id.isNotEmpty() && spec.id.length <= 64 && spec.id.all { it.isLetterOrDigit() || it in "-_" }) { "bad id" }
         for (file in spec.files) {
             val http = file.url.startsWith("http://") || file.url.startsWith("https://")
-            require(file.torrent != null || http) { "only http(s) addresses" }
+            require(file.held() != null || http) { "only http(s) addresses" }
             for ((name, value) in file.headers) require(Fetcher.allowed(name, value)) { "header $name is not allowed" }
             place(folder, file.path)
         }

@@ -47,7 +47,7 @@ import io.github.viren070.aiostreams.bridge.WebApp
 import io.github.viren070.aiostreams.downloads.DownloadChannel
 import io.github.viren070.aiostreams.logs.AppLog
 import io.github.viren070.aiostreams.mpv.MpvEngine
-import io.github.viren070.aiostreams.natives.Torrents
+import io.github.viren070.aiostreams.natives.EngineHost
 import io.github.viren070.aiostreams.playback.Change
 import io.github.viren070.aiostreams.playback.PlayerChannel
 import io.github.viren070.aiostreams.playback.PlayerProtocol
@@ -185,10 +185,11 @@ class MainActivity : ComponentActivity() {
             gamepadButtons = true,
             hours24 = DateFormat.is24HourFormat(this),
             torrents = true,
+            usenet = true,
         )
         bridge = AppBridge(web, app.origins, identity, ::onMessage)
-        TorrentHost.send = { json -> runOnUiThread { bridge.send(json) } }
-        TorrentHost.start(this)
+        Engines.send = { json -> runOnUiThread { bridge.send(json) } }
+        Engines.start(this)
         updater = Updater(this, ::askForNotifications) { bridge.send(it) }
         pip = PictureInPicture(this, playback.stage)
         focus = AudioFocus(
@@ -250,7 +251,7 @@ class MainActivity : ComponentActivity() {
 
     private fun onMessage(type: String, message: JsonObject) {
         if (player.handle(type, message) || downloads.handle(type, message) || updater.handle(type, message)) return
-        if (torrent(type, message)) return
+        if (toEngine(type, message)) return
         when (type) {
             "app-info" -> bridge.send(buildJsonObject {
                 put("type", "app-info")
@@ -258,7 +259,7 @@ class MainActivity : ComponentActivity() {
                 put("platform", "android")
                 put("mpv", playback.engine.property("mpv-version"))
                 put("ffmpeg", playback.engine.property("ffmpeg-version"))
-                put("engine", Torrents.version())
+                put("engine", EngineHost.version())
                 put("player", playback.engine.description)
                 put("ac3Encoder", AudioEncoder.has("ac3"))
             })
@@ -561,8 +562,9 @@ class MainActivity : ComponentActivity() {
         notifications.launch(permission)
     }
 
-    private fun torrent(type: String, message: JsonObject) =
-        (type.startsWith("stream-") || type.startsWith("torrent-")) && Torrents.send(message.toString())
+    private fun toEngine(type: String, message: JsonObject) =
+        (type.startsWith("stream-") || type.startsWith("torrent-") || type.startsWith("engine-")) &&
+        EngineHost.send(message.toString())
 
     /** Kept by the app, as the page's storage goes with the address it loads from. */
     private fun onTv() =
@@ -640,7 +642,7 @@ class MainActivity : ComponentActivity() {
         updater.release()
         voice.release()
         Downloads.queue(this).send = null
-        TorrentHost.send = null
+        Engines.send = null
         MediaController.releaseFuture(controller)
         PlaybackService.player = null
         focus.release()

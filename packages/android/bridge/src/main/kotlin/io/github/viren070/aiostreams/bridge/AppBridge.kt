@@ -28,6 +28,8 @@ data class AppIdentity(
     val hours24: Boolean,
     /** Torrents streamed by the app's own engine. */
     val torrents: Boolean,
+    /** Usenet releases streamed by the app's own engine. */
+    val usenet: Boolean,
 )
 
 /**
@@ -107,6 +109,7 @@ class AppBridge(
             gamepadButtons: ${identity.gamepadButtons},
             hours24: ${identity.hours24},
             torrents: ${identity.torrents},
+            usenet: ${identity.usenet},
             device: ${JsonPrimitive(identity.device)},
             deviceId: ${JsonPrimitive(identity.deviceId)},
             send,

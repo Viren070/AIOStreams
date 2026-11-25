@@ -117,7 +117,8 @@ export const androidHost: Host = {
   name: 'android-app',
   resolveYouTube,
   get streams() {
-    return appBridge()?.torrents ? shellStreams : undefined;
+    const bridge = appBridge();
+    return bridge?.torrents || bridge?.usenet ? shellStreams : undefined;
   },
   get tv() {
     return appBridge()?.tv === true;

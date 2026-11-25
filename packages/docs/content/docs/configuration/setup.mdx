@@ -58,7 +58,7 @@ One configuration serves all of these at once, so you can start with one and add
 
     Two things work differently from Stremio:
 
-    - **It plays streams with a link**: debrid, Usenet and direct links. P2P torrents stay in Stremio, so get a service in step 2.
+    - **It plays streams with a link**: debrid, Usenet and direct links. The desktop and Android apps also play [torrents themselves](/apps#torrents-and-usenet-on-the-device), but in a browser or on a TV, get a service in step 2.
     - **It only sees what your configuration provides**, so it needs catalogs and metadata from an addon inside AIOStreams. Step 7 adds one.
     - **It needs an instance with its media server on.** The ElfHosted public instance has it off, so the app can't sign in there: pick another instance in step 4. A private ElfHosted instance has it off too until you turn it on.
 
@@ -92,7 +92,7 @@ A **debrid service** is a paid service that maintains a large cache of torrents 
 
 Streams from debrid-enabled addons are labelled as either **cached** (available instantly) or **uncached** (needs to be downloaded to the debrid service first before you can stream it). For popular content, the vast majority of results will already be cached.
 
-**In Stremio, a service is optional but recommended. The AIOStreams app needs one**, since it doesn't play P2P torrents. P2P streams work without one, provided there are enough seeders, but in many countries (including Germany and the United States) torrenting without a VPN exposes you to ISP warnings, throttling, or fines. A debrid service avoids this, since you stream over HTTPS from the debrid provider's servers. Using one also gives you:
+**In Stremio and the desktop and Android apps, a service is optional but recommended. The AIOStreams app in a browser or on a TV needs one**, since it doesn't play P2P torrents there. P2P streams work without one, provided there are enough seeders, but in many countries (including Germany and the United States) torrenting without a VPN exposes you to ISP warnings, throttling, or fines. A debrid service avoids this, since you stream over HTTPS from the debrid provider's servers. Using one also gives you:
 
 - Instant streaming of cached content at high speeds (4K, HDR, Dolby Atmos without buffering)
 - No reliance on seeders

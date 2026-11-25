@@ -852,6 +852,23 @@ async function saveReport(
   }
 }
 
+export async function chooseReleaseFile(
+  title: string,
+  files: { name: string; size: number }[],
+  metadata?: TitleMetadata
+): Promise<number | undefined> {
+  const listed = files.map((file, index) => ({ ...file, index }));
+  const parsed = await parseFileNames(selectableFileNames(title, listed));
+  const picked = await selectFileInTorrentOrNZB(
+    { type: 'usenet', nzb: '', hash: '', title, size: 0 },
+    { id: '', status: 'downloaded', files: listed },
+    parsed,
+    metadata
+  );
+  const index = picked?.index;
+  return index !== undefined && index >= 0 ? index : undefined;
+}
+
 export const VIDEO_FILE_EXTENSIONS = [
   '.3g2',
   '.3gp',

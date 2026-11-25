@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from 'express';
 import {
   allSourcesOf,
+  chooseReleaseFile,
   config as appConfig,
   createLogger,
   encodeItemId,
@@ -336,6 +337,28 @@ async function playbackInfo(req: Request, res: Response) {
 router.get('/Items/:itemId/PlaybackInfo', jfOptional(playbackInfo));
 router.post('/Items/:itemId/PlaybackInfo', jfOptional(playbackInfo));
 router.get('/Items/:itemId/MediaSources', jfOptional(playbackInfo));
+
+async function chooseFile(req: Request, res: Response) {
+  const loc = await locate(req, param(req, 'itemId'));
+  const files = bodyOf(req).Files;
+  const memo = loc && Array.isArray(files) ? await ensureMemo(loc) : null;
+  if (!loc || !memo || !Array.isArray(files)) {
+    res.status(404).json({ Message: 'Item not found' });
+    return;
+  }
+  const source = pickSource(memo, loc.requestedMsid);
+  const index = await chooseReleaseFile(
+    source?.filename ?? source?.extension.folderName ?? '',
+    files.map((f: { Name?: unknown; Size?: unknown }) => ({
+      name: String(f.Name ?? ''),
+      size: Number(f.Size) || 0,
+    })),
+    memo.titleMetadata
+  );
+  res.json({ Index: index ?? null });
+}
+
+router.post('/Items/:itemId/ChooseFile', jfOptional(chooseFile));
 
 async function streamHandler(req: Request, res: Response) {
   const loc = await locate(req, param(req, 'itemId'), { bySession: true });

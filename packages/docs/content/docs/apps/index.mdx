@@ -5,7 +5,7 @@ description: Your catalogs and streams as a streaming app, on your computer, pho
 
 import { Callout } from 'fumadocs-ui/components/callout';
 
-The AIOStreams app browses and plays what your configuration finds, with your catalogs as libraries and your streams as versions, sorted and named by your formatter as in Stremio. There's nothing to self-host and no Jellyfin to install: it signs in to your configuration's [media server](/apps/media-server), which runs on your AIOStreams instance. It plays streams with a link, such as debrid and Usenet ones; P2P torrents are [left out](/apps/media-server#before-you-start).
+The AIOStreams app browses and plays what your configuration finds, with your catalogs as libraries and your streams as versions, sorted and named by your formatter as in Stremio. There's nothing to self-host and no Jellyfin to install: it signs in to your configuration's [media server](/apps/media-server), which runs on your AIOStreams instance. It plays streams with a link, such as debrid and Usenet ones, and the desktop and Android apps also play [torrents and Usenet releases themselves](#torrents-and-usenet-on-the-device).
 
 ![The AIOStreams app on a TV, a computer and a phone: Sintel playing with styled subtitles on the TV, the home page with Project Hail Mary featured on the computer, and Severance's show page on the phone](/apps/hero.webp)
 
@@ -45,6 +45,17 @@ After you sign in as the owner, the app asks which profile is watching, or opens
 The installed apps sign in to Jellyfin servers as well, so a Jellyfin library can be in the same app as your configuration. Add a server, or move between your servers, with **Change server** under **Settings → Account**. A server that transcodes converts what your device can't play, and **Quality** under **Settings → Player** caps how much a stream takes. A few things come from AIOStreams itself, such as **Drop show** and the details on each [version](/apps/media-server#versions), so other servers don't have them.
 
 It works the other way too: [Jellyfin apps](/apps/jellyfin) such as Infuse and Swiftfin sign in to your configuration.
+
+## Torrents and Usenet on the device
+
+The desktop and Android apps have their own engine for the two kinds of stream that have no link to play:
+
+- **Torrents.** Turn on **Play torrent versions** under **Settings → Player**, and torrent versions play straight from the torrent's peers, with no debrid service. Everyone in a torrent can see the address it plays from, so the app asks before turning it on.
+- **Usenet releases** from the [NNTP service](/guides/usenet#nntp), which the app downloads from the servers your configuration names. **Play usenet versions** is on by default, and each one's connections count toward the server's limit.
+
+Under **Advanced**, **VPN** sends this traffic through a WireGuard tunnel the app runs itself, or in the desktop app through one network, such as a VPN app's. What was played stays on the device up to **Keep on disk**, so going back or watching again needs no download, and [downloads](/apps/offline) of these versions use the engine too.
+
+In a browser and on LG and Samsung TVs, these versions are left out. A [torrent engine on your own instance](/guides/torrents) turns torrents into ordinary streams, which play there too.
 
 ## What it has
 
