@@ -1,4 +1,4 @@
-﻿import { Addon, ParsedStream, UserData } from '../db/schemas.js';
+import { Addon, ParsedStream, UserData } from '../db/schemas.js';
 import {
   constants,
   createLogger,
@@ -422,7 +422,7 @@ async function buildDebridStreams(
       let url: string | undefined;
       if (
         result.service &&
-        result.service.id !== 'stremio_nntp' &&
+        result.service.id !== 'nntp' &&
         encryptedStoreAuth &&
         fileInfo
       ) {

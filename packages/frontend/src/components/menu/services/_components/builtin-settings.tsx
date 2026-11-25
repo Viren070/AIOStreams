@@ -11,7 +11,7 @@ import {
   BUILTIN_SUPPORTED_SERVICES,
   NZBDAV_SERVICE,
   ALTMOUNT_SERVICE,
-  STREMIO_NNTP_SERVICE,
+  NNTP_SERVICE,
   EASYNEWS_SERVICE,
 } from '../../../../../../core/src/utils/constants';
 
@@ -102,7 +102,7 @@ export function ServiceWrapCard() {
                   ![
                     NZBDAV_SERVICE,
                     ALTMOUNT_SERVICE,
-                    STREMIO_NNTP_SERVICE,
+                    NNTP_SERVICE,
                     EASYNEWS_SERVICE,
                   ].includes(s.id)
               )

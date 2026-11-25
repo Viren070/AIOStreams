@@ -18,8 +18,7 @@ export const SERVICE_LOGO_MAP: Record<ServiceId, string> = {
   debrider: 'https://debrider.app/icon.svg',
   easynews: '/assets/easynews_logo.png',
   stremthru_newz: 'https://emojiapi.dev/api/v1/sparkles/256.png',
-  stremio_nntp:
-    'https://raw.githubusercontent.com/Stremio/stremio-brand/refs/heads/master/logos/PNG/stremio-logo-800px.png',
+  nntp: 'https://emojiapi.dev/api/v1/newspaper/256.png',
   nzbdav:
     'https://raw.githubusercontent.com/nzbdav-dev/nzbdav/refs/heads/main/frontend/public/logo.svg',
   altmount:

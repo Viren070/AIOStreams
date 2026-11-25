@@ -19,7 +19,7 @@ import { TorboxDebridService } from './torbox.js';
 import { StremThruPreset } from '../presets/stremthru.js';
 import { NzbDAVService } from './nzbdav.js';
 import { AltmountService } from './altmount.js';
-import { StremioNNTPService } from './stremio-nntp.js';
+import { NntpService } from './nntp.js';
 import { EasynewsService } from './easynews.js';
 import { NativeService } from './aiostreams.js';
 
@@ -74,8 +74,8 @@ export function getDebridService(
         pollingInterval: pollInterval,
         maxWaitTime: maxWaitTime,
       });
-    case 'stremio_nntp':
-      return new StremioNNTPService(config);
+    case 'nntp':
+      return new NntpService(config);
     case 'easynews':
       return new EasynewsService(config);
     case 'stremthru_newz':

@@ -375,7 +375,7 @@ const SEEDR_SERVICE = 'seedr';
 const EASYNEWS_SERVICE = 'easynews';
 const NZBDAV_SERVICE = 'nzbdav';
 const ALTMOUNT_SERVICE = 'altmount';
-const STREMIO_NNTP_SERVICE = 'stremio_nntp';
+const NNTP_SERVICE = 'nntp';
 const STREMTHRU_NEWZ_SERVICE = 'stremthru_newz';
 const AIOSTREAMS_SERVICE = 'aiostreams';
 const TORRIN_SERVICE = 'torrin';
@@ -395,7 +395,7 @@ const SERVICES = [
   EASYNEWS_SERVICE,
   NZBDAV_SERVICE,
   ALTMOUNT_SERVICE,
-  STREMIO_NNTP_SERVICE,
+  NNTP_SERVICE,
   STREMTHRU_NEWZ_SERVICE,
   AIOSTREAMS_SERVICE,
   TORRIN_SERVICE,
@@ -413,7 +413,7 @@ export const BUILTIN_SUPPORTED_SERVICES = [
   OFFCLOUD_SERVICE,
   NZBDAV_SERVICE,
   ALTMOUNT_SERVICE,
-  STREMIO_NNTP_SERVICE,
+  NNTP_SERVICE,
   EASYNEWS_SERVICE,
   STREMTHRU_NEWZ_SERVICE,
   AIOSTREAMS_SERVICE,
@@ -425,6 +425,11 @@ export type BuiltinServiceId = (typeof BUILTIN_SUPPORTED_SERVICES)[number];
 
 export const SERVICE_CAPABILITIES = ['torrents', 'usenet'] as const;
 export type ServiceCapability = (typeof SERVICE_CAPABILITIES)[number];
+
+/** Service ids that saved configs, templates and older instances may still send. */
+export const LEGACY_SERVICE_IDS: Record<string, ServiceId> = {
+  stremio_nntp: NNTP_SERVICE,
+};
 
 export const MEDIAFLOW_SERVICE = 'mediaflow' as const;
 export const STREMTHRU_SERVICE = 'stremthru' as const;
@@ -578,19 +583,27 @@ const SERVICE_DETAILS: Record<
       },
     ],
   },
-  [STREMIO_NNTP_SERVICE]: {
-    id: STREMIO_NNTP_SERVICE,
-    name: 'Stremio NNTP',
-    shortName: 'SN',
+  [NNTP_SERVICE]: {
+    id: NNTP_SERVICE,
+    name: 'NNTP',
+    shortName: 'UN',
     capabilities: ['usenet'],
-    knownNames: ['SN', 'Stremio NNTP', 'StremioNntp', 'Stremio-NNTP'],
+    knownNames: [
+      'UN',
+      'NNTP',
+      'SN',
+      'Stremio NNTP',
+      'StremioNntp',
+      'Stremio-NNTP',
+    ],
     signUpText:
-      "Stream usenet directly from your provider via Stremio's NNTP client.",
+      'Stream usenet straight from your provider, played by the client itself.',
     credentials: [
       {
         id: 'note',
         name: '',
-        description: `This is a new Stremio feature that allows Stremio to connect directly to Usenet NNTP servers you provide. It is currently [only supported on Stremio V5 Desktop](https://blog.stremio.com/stremio-new-stream-sources-usenet-rar-zip-ftp-and-more/).`,
+        description:
+          'These streams only play in clients that have their own usenet engine: the client connects to the servers below itself.',
         type: 'alert',
         intent: 'warning',
       },
@@ -1824,7 +1837,7 @@ export {
   SEEDR_SERVICE,
   NZBDAV_SERVICE,
   ALTMOUNT_SERVICE,
-  STREMIO_NNTP_SERVICE,
+  NNTP_SERVICE,
   EASYNEWS_SERVICE,
   STREMTHRU_NEWZ_SERVICE,
   AIOSTREAMS_SERVICE,

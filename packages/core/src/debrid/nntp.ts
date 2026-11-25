@@ -7,10 +7,10 @@ import {
 import { ServiceId, createLogger, fromUrlSafeBase64 } from '../utils/index.js';
 import { NNTPServers, NNTPServersSchema } from '../db/schemas.js';
 
-const logger = createLogger('stremio-nntp');
+const logger = createLogger('nntp');
 
-export class StremioNNTPService implements UsenetDebridService {
-  readonly serviceName: ServiceId = 'stremio_nntp';
+export class NntpService implements UsenetDebridService {
+  readonly serviceName: ServiceId = 'nntp';
   readonly capabilities = { torrents: false, usenet: true };
   readonly serviceLogger = logger;
 

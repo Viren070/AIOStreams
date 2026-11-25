@@ -3,6 +3,7 @@ import { createRequire } from 'module';
 import type UserAgentType from 'user-agents';
 import { parseTime } from '../../utils/time.js';
 import { Env } from '../../utils/env.js';
+import { LEGACY_SERVICE_IDS } from '../../utils/constants.js';
 
 const requireCjs = createRequire(import.meta.url);
 let UserAgent: typeof UserAgentType | undefined;
@@ -183,7 +184,13 @@ export const cacheTtlMap = z.union([
  * Empty / missing yields an empty record.
  */
 export const serviceCredentialsMap = z.union([
-  z.record(z.string(), z.record(z.string(), z.string())),
+  z
+    .record(z.string(), z.record(z.string(), z.string()))
+    .transform((map) =>
+      Object.fromEntries(
+        Object.entries(map).map(([id, c]) => [LEGACY_SERVICE_IDS[id] ?? id, c])
+      )
+    ),
   z.string().transform((value, ctx) => {
     const out: Record<string, Record<string, string>> = {};
     if (!value.trim()) return out;
@@ -208,7 +215,8 @@ export const serviceCredentialsMap = z.union([
         });
         return z.NEVER;
       }
-      const sid = lhs.slice(0, dot).trim();
+      const typed = lhs.slice(0, dot).trim();
+      const sid = LEGACY_SERVICE_IDS[typed] ?? typed;
       const cid = lhs.slice(dot + 1).trim();
       if (!sid || !cid) {
         ctx.addIssue({

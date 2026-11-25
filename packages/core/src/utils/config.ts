@@ -35,6 +35,7 @@ import {
   validateVariants,
 } from '../variants/runtime.js';
 import { isOwner, migrateProfiles } from './profiles.js';
+import { renameLegacyServiceIds } from './service-ids.js';
 import { parseSyncedUrl } from './sync/index.js';
 import { ZodError } from 'zod';
 import {
@@ -576,6 +577,7 @@ function removeInvalidPresetReferences(config: UserData) {
 }
 
 export function applyMigrations(config: any): UserData {
+  renameLegacyServiceIds(config);
   if (
     config &&
     config.addonPassword !== undefined &&

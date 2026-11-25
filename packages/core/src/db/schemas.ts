@@ -55,7 +55,10 @@ function formatterTemplate() {
   });
 }
 
-const ServiceIds = z.enum(constants.SERVICES);
+const ServiceIds = z.preprocess(
+  (id) => (typeof id === 'string' && constants.LEGACY_SERVICE_IDS[id]) || id,
+  z.enum(constants.SERVICES)
+);
 
 const Resolutions = z.enum(constants.RESOLUTIONS);
 
@@ -1501,7 +1504,7 @@ export const ParsedStreamSchema = z.object({
   folderName: z.string().optional(),
   service: z
     .object({
-      id: z.enum(constants.SERVICES),
+      id: ServiceIds,
       cached: z.boolean(),
     })
     .optional(),
@@ -1819,7 +1822,7 @@ export const AIOStream = StreamSchema.extend({
       folderName: z.string().optional(),
       service: z
         .object({
-          id: z.enum(constants.SERVICES),
+          id: ServiceIds,
           cached: z.boolean(),
         })
         .optional(),

@@ -26,9 +26,7 @@ export class UsenetStreamerParser extends StreamParser {
     currentParsedStream: ParsedStream
   ): ParsedStream['service'] | undefined {
     return {
-      id: stream.nzbUrl
-        ? constants.STREMIO_NNTP_SERVICE
-        : constants.NZBDAV_SERVICE,
+      id: stream.nzbUrl ? constants.NNTP_SERVICE : constants.NZBDAV_SERVICE,
       cached: true,
     };
   }
@@ -70,7 +68,7 @@ export class UsenetStreamerPreset extends Preset {
   static override get METADATA(): PresetMetadata {
     const supportedServices = [
       constants.NZBDAV_SERVICE,
-      constants.STREMIO_NNTP_SERVICE,
+      constants.NNTP_SERVICE,
     ];
     const supportedResources = [constants.STREAM_RESOURCE];
 

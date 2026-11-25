@@ -1,4 +1,4 @@
-﻿import {
+import {
   CacheAndPlaySchema,
   Manifest,
   Meta,
@@ -349,7 +349,7 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
 
     let servers: string[] | undefined;
     const encodedNntpServers = this.userData?.services.find(
-      (s) => s.id === 'stremio_nntp'
+      (s) => s.id === 'nntp'
     )?.credential;
     try {
       if (encodedNntpServers) {
@@ -371,7 +371,7 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
     } catch (error) {
       if (error instanceof ZodError) {
         this.logger.error(
-          `Failed to parse NNTP servers for Stremio NNTP stream: ${formatZodError(error)}`
+          `Failed to parse NNTP servers for NNTP stream: ${formatZodError(error)}`
         );
       }
       throw error;
@@ -383,7 +383,7 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
           id: service.id,
           credential: service.credential,
         };
-        if (service.id === 'stremio_nntp' && servers) {
+        if (service.id === 'nntp' && servers) {
           acc[service.id] = servers;
         } else {
           acc[service.id] = encryptString(JSON.stringify(auth)).data ?? '';
@@ -456,7 +456,7 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
   }
 
   protected getTorrentServices(): T['services'] {
-    const usenetOnly = ['nzbdav', 'altmount', 'stremio_nntp', 'stremthru_newz'];
+    const usenetOnly = ['nzbdav', 'altmount', 'nntp', 'stremthru_newz'];
     if (!appConfig.torrent.enabled) usenetOnly.push('aiostreams');
     return this.userData.services.filter((s) => !usenetOnly.includes(s.id));
   }
@@ -467,7 +467,7 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
         'nzbdav',
         'altmount',
         'torbox',
-        'stremio_nntp',
+        'nntp',
         'stremthru_newz',
         'aiostreams',
       ].includes(s.id)
@@ -926,7 +926,7 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
 
     return {
       url:
-        torrentOrNzb.service && torrentOrNzb.service.id != 'stremio_nntp'
+        torrentOrNzb.service && torrentOrNzb.service.id != 'nntp'
           ? generatePlaybackUrl(
               encryptedStoreAuth! as string,
               metadataId!,
@@ -941,13 +941,13 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
         torrentOrNzb.type === 'usenet' ? torrentOrNzb.releaseKey : undefined,
       idMatched: torrentOrNzb.confirmed === true ? true : undefined,
       servers:
-        torrentOrNzb.service?.id === 'stremio_nntp'
+        torrentOrNzb.service?.id === 'nntp'
           ? (encryptedStoreAuth as string[])
           : undefined,
       name,
       description,
       type:
-        torrentOrNzb.service?.id === 'stremio_nntp'
+        torrentOrNzb.service?.id === 'nntp'
           ? 'stremio-usenet'
           : torrentOrNzb.type,
       age: torrentOrNzb.age,

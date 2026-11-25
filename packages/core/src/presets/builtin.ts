@@ -252,8 +252,7 @@ export class BuiltinAddonPreset extends Preset {
             aiostreamsAuth: credentials.aiostreamsAuth,
           })
         ),
-      [constants.STREMIO_NNTP_SERVICE]: (credentials: any) =>
-        credentials.servers, // this will be a base64 encoded json string of the nntp server config { username, password, host, port, useSsl, connections }[]
+      [constants.NNTP_SERVICE]: (credentials: any) => credentials.servers, // this will be a base64 encoded json string of the nntp server config { username, password, host, port, useSsl, connections }[]
       [constants.EASYNEWS_SERVICE]: (credentials: any) =>
         toUrlSafeBase64(
           JSON.stringify({
