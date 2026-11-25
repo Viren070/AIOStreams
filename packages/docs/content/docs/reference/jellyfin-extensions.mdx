@@ -92,6 +92,7 @@ object:
 | `bingeGroup`  | string | Autoplay picks the next episode's version with the same group, as Stremio's `bingeGroup` |
 | `ytId`        | string | A YouTube video, which the app's player opens itself rather than the version's address   |
 | `torrent`     | object | `infoHash`, optional `fileIdx` and `sources` (as Stremio's): the app streams the torrent |
+| `usenet`      | object | `nzbUrl` and `servers` (as Stremio's): the app streams the release from those servers    |
 | `index`       | number | Its place in the list; the app shows a notice (a `Placeholder`, sent last) at its place  |
 
 The [version search, quick filters and badges](/reference/version-badges) also read these, all optional:
@@ -123,10 +124,11 @@ In the `PlaybackInfo` body:
 | `EnableRequiredHttpHeaders` | The app's player sends a version's standard `RequiredHttpHeaders` with its requests      |
 | `EnableYouTube`             | The app's player opens a version by its `ytId`                                           |
 | `EnableTorrents`            | The app streams a version by its `torrent`                                               |
+| `EnableUsenet`              | The app streams a version by its `usenet`                                                |
 | `AllVersions`               | List versions past the configured limit, up to the app's own; one named joins the list   |
 
-Other clients send none of these, so a version that only plays with its headers, as a YouTube video
-or as a torrent, is listed only when the body says the app can play it.
+Other clients send none of these, so a version that only plays with its headers, as a YouTube video,
+a torrent or a usenet release, is listed only when the body says the app can play it.
 
 The app sends `SkipSubtitles` with every list and every play, so a slow subtitle addon never holds
 up the start. Once the version plays, it names it again without the field and adds the external

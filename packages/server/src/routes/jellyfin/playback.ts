@@ -247,6 +247,7 @@ function playSupportOf(req: Request): PlaySupport {
     headers: body.EnableRequiredHttpHeaders === true,
     youtube: body.EnableYouTube === true,
     torrent: body.EnableTorrents === true,
+    usenet: body.EnableUsenet === true,
   };
 }
 

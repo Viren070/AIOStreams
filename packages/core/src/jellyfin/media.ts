@@ -203,6 +203,7 @@ export function extensionFor(
         : undefined,
     ytId: stream.url ? undefined : stream.ytId,
     torrent: torrentOf(stream),
+    usenet: usenetOf(stream),
     type: stream.type,
     ...extra,
   };
@@ -257,6 +258,7 @@ export const FULL_SUPPORT: PlaySupport = {
   headers: true,
   youtube: true,
   torrent: true,
+  usenet: true,
 };
 
 /** Not a private torrent, which can't be started from its hash. */
@@ -273,10 +275,23 @@ function torrentOf(
   };
 }
 
+function usenetOf(
+  stream: ParsedStream
+): AiostreamsSourceExtension['usenet'] | undefined {
+  if (stream.url || !stream.nzbUrl || !stream.servers?.length) return undefined;
+  return { nzbUrl: stream.nzbUrl, servers: stream.servers };
+}
+
 /** What playing a stream takes beyond fetching its URL; null when nothing plays it. */
 function needOf(stream: ParsedStream): keyof PlaySupport | undefined | null {
   if (!stream.url)
-    return stream.ytId ? 'youtube' : torrentOf(stream) ? 'torrent' : null;
+    return stream.ytId
+      ? 'youtube'
+      : torrentOf(stream)
+        ? 'torrent'
+        : usenetOf(stream)
+          ? 'usenet'
+          : null;
   if (stream.proxied) return undefined;
   const headers =
     (stream.requestHeaders && Object.keys(stream.requestHeaders).length > 0) ||
@@ -362,7 +377,8 @@ export function sourceRecordFrom(
       ? withPlayPath(stream.url, 'jellyfin')
       : stream.ytId
         ? `https://www.youtube.com/watch?v=${stream.ytId}`
-        : `magnet:?xt=urn:btih:${torrentOf(stream)?.infoHash}`,
+        : (usenetOf(stream)?.nzbUrl ??
+          `magnet:?xt=urn:btih:${torrentOf(stream)?.infoHash}`),
     requestHeaders: stream.proxied ? undefined : stream.requestHeaders,
     needs: needOf(stream) ?? undefined,
     filename: stream.filename,
