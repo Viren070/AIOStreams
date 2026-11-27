@@ -8,6 +8,12 @@ import {
   type PlaybackTarget,
 } from '../debrid/utils.js';
 import { UsenetLibraryRepository } from '../db/repositories/usenet-library.js';
+import { TorrentLibraryRepository } from '../db/repositories/torrent-library.js';
+import { torrentFiles } from '../torrent/integration/library.js';
+import {
+  decodeTorrentStreamUrl,
+  type TorrentStreamToken,
+} from '../torrent/integration/tokens.js';
 import type {
   ProbeKind,
   ProbePath,
@@ -41,7 +47,7 @@ import {
   type MediaInfoIdentity,
 } from './identity.js';
 import { mediaInfoProber } from './probe.js';
-import { engineReader, httpReader } from './readers.js';
+import { httpReader, torrentReader, usenetReader } from './readers.js';
 import { isSharedKey } from './remote.js';
 import type { MediaInfoRecord } from './record.js';
 
@@ -86,8 +92,28 @@ function usenetKeys(releaseKey?: string, nzbUrl?: string): string[] {
   return keys;
 }
 
+type EngineStream =
+  | { kind: 'usenet'; token: UsenetStreamToken }
+  | { kind: 'torrent'; token: TorrentStreamToken };
+
+function decodeEngineStreamUrl(url: string): EngineStream | undefined {
+  const usenet = decodeUsenetStreamUrl(url);
+  if (usenet) return { kind: 'usenet', token: usenet };
+  const torrent = decodeTorrentStreamUrl(url);
+  return torrent ? { kind: 'torrent', token: torrent } : undefined;
+}
+
+function queueEngineProbe(
+  stream: EngineStream,
+  path: ProbePath
+): Promise<string | undefined> {
+  return stream.kind === 'usenet'
+    ? queueUsenetProbe(stream.token, path)
+    : queueTorrentProbe(stream.token, path);
+}
+
 /** Probe a usenet file through our engine; returns the key to wait on. */
-export async function queueEngineProbe(
+export async function queueUsenetProbe(
   decoded: UsenetStreamToken,
   path: ProbePath
 ): Promise<string | undefined> {
@@ -121,7 +147,38 @@ export async function queueEngineProbe(
         season: decoded.season,
         episode: decoded.episode,
       }),
-    open: () => engineReader(decoded),
+    open: () => usenetReader(decoded),
+  });
+}
+
+/** Probe a library torrent's file through our engine; returns the key to wait on. */
+export async function queueTorrentProbe(
+  decoded: TorrentStreamToken,
+  path: ProbePath
+): Promise<string | undefined> {
+  const key = torrentKey(decoded.hash);
+  if (!key) return undefined;
+  const entry = await TorrentLibraryRepository.get(decoded.hash).catch(
+    () => undefined
+  );
+  const files = entry ? torrentFiles(entry.files) : [];
+  return mediaInfoProber.queue({
+    releaseKeys: [key],
+    file:
+      files.find((f) => f.index === decoded.fileIndex)?.path ??
+      decoded.filename,
+    releaseFiles: featureFiles(files).length,
+    title: entry?.name,
+    path,
+    kind: 'torrent',
+    reader: 'engine',
+    onStored: async (record, file) =>
+      contribute({
+        source: { kind: 'torrent', infoHash: decoded.hash },
+        file,
+        record,
+      }),
+    open: () => torrentReader(decoded),
   });
 }
 
@@ -223,9 +280,9 @@ export interface PlaybackPlay {
 export async function onPlay(play: PlaybackPlay): Promise<void> {
   if (!probesOn(play.path)) return;
   try {
-    const token = decodeUsenetStreamUrl(play.resolvedUrl);
-    if (token) {
-      await queueEngineProbe(token, play.path);
+    const engineStream = decodeEngineStreamUrl(play.resolvedUrl);
+    if (engineStream) {
+      await queueEngineProbe(engineStream, play.path);
       return;
     }
     const fileInfo = await decodeFileInfo(play.target.fileInfoRaw);
@@ -343,8 +400,12 @@ async function queuePrePlay(
         resolvePlaybackTarget(owned, { clientIp }),
         remaining()
       );
-      const token = resolved ? decodeUsenetStreamUrl(resolved) : undefined;
-      return token ? queueEngineProbe(token, 'jellyfin') : undefined;
+      const engineStream = resolved
+        ? decodeEngineStreamUrl(resolved)
+        : undefined;
+      return engineStream
+        ? queueEngineProbe(engineStream, 'jellyfin')
+        : undefined;
     }
     // Our proxy reads from this server, so a link resolved here is the same IP.
     const viaOurProxy =

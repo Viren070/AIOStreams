@@ -1,4 +1,3 @@
-import { posix } from 'node:path';
 import {
   TorrentLibraryRepository,
   torrentLibraryBus,
@@ -11,6 +10,8 @@ import {
   type ShareJobFile,
 } from '../../shares/index.js';
 import { appConfig } from '../../utils/index.js';
+import { probesOn, queueTorrentProbe } from '../../media-info/play.js';
+import { torrentFiles } from './library.js';
 import { openTorrentStream } from './stream-session.js';
 import { encodeTorrentStreamToken, type TorrentStreamToken } from './tokens.js';
 import { qbittorrentCategories } from './arr-bridge.js';
@@ -29,28 +30,22 @@ function asJob(entry: TorrentLibraryEntry): TorrentJob {
     hidden: !!entry.hiddenAt,
     added: new Date(entry.addedAt),
     entry,
-    files: entry.files.map((f) => ({
-      index: f.index,
-      path: f.path,
-      name: posix.basename(f.path),
-      size: f.size,
-    })),
+    files: torrentFiles(entry.files),
   };
 }
 
-function token(
+function streamToken(
   { entry }: TorrentJob,
   file: ShareJobFile,
   owner: string
-): string {
-  const decoded: TorrentStreamToken = {
+): TorrentStreamToken {
+  return {
     hash: entry.hash,
     fileIndex: file.index,
     filename: file.name,
     sources: entry.sources.length ? entry.sources : undefined,
     owner,
   };
-  return encodeTorrentStreamToken(decoded);
 }
 
 /** The torrent library under `/torrents`; a torrent's own folders nest in `content/`. */
@@ -63,19 +58,26 @@ const share = createLibraryShare<TorrentJob>({
   },
   categories: qbittorrentCategories,
   read(job, file, ctx) {
-    const minted = token(job, file, ctx.owner);
+    const decoded = streamToken(job, file, ctx.owner);
+    const minted = encodeTorrentStreamToken(decoded);
     return {
       etag: `"${job.id}-${file.index}"`,
-      open: (range, signal) =>
-        openTorrentStream({ token: minted, range, head: false, signal }).catch(
-          (err) => {
-            throw ShareError.from(err);
-          }
-        ),
+      open: (range, signal) => {
+        if (probesOn('shares')) void queueTorrentProbe(decoded, 'shares');
+        return openTorrentStream({
+          token: minted,
+          range,
+          head: false,
+          signal,
+        }).catch((err) => {
+          throw ShareError.from(err);
+        });
+      },
     };
   },
   strmUrl: (job, file, owner) =>
-    `${appConfig.bootstrap.baseUrl}/api/v1/torrent/stream/${token(job, file, owner)}/` +
+    `${appConfig.bootstrap.baseUrl}/api/v1/torrent/stream/` +
+    `${encodeTorrentStreamToken(streamToken(job, file, owner))}/` +
     encodeURIComponent(file.name),
   async retire(id) {
     const outcome = await retireTorrentDownload(id, { deleteFiles: false });

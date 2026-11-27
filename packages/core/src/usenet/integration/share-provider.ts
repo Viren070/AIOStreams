@@ -14,7 +14,7 @@ import {
 } from '../../shares/index.js';
 import { appConfig } from '../../utils/index.js';
 import { openUsenetStream, usenetStreamEtag } from './stream-session.js';
-import { probesOn, queueEngineProbe } from '../../media-info/play.js';
+import { probesOn, queueUsenetProbe } from '../../media-info/play.js';
 import { libraryFileToken, libraryFileName, removeForArr } from './library.js';
 import { encodeUsenetStreamToken } from './tokens.js';
 import { stripNzbExt } from './naming.js';
@@ -74,7 +74,7 @@ const share = createLibraryShare<UsenetJob>({
       etag: usenetStreamEtag(token, file.size),
       open: (range, signal) => {
         // Repeat reads are deduped by the prober before they reach the db.
-        if (probesOn('shares')) void queueEngineProbe(token, 'shares');
+        if (probesOn('shares')) void queueUsenetProbe(token, 'shares');
         return openUsenetStream(token, {
           start: range?.start,
           end: range?.endExclusive,

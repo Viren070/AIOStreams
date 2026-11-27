@@ -4,7 +4,7 @@ import {
   type UsenetLibraryOrigin,
 } from '../../db/index.js';
 import { featureFiles } from '../../debrid/utils.js';
-import { probesOn, queueEngineProbe } from '../../media-info/play.js';
+import { probesOn, queueUsenetProbe } from '../../media-info/play.js';
 import { libraryFileToken } from './library.js';
 
 /** Probe every file of a library entry, so its versions list real tracks. */
@@ -15,7 +15,7 @@ export async function queueLibraryProbes(nzbHash: string): Promise<void> {
   );
   if (!entry?.nzbUrl || entry.status === 'failed') return;
   for (const file of featureFiles(entry.files)) {
-    await queueEngineProbe(libraryFileToken(entry, file), 'library');
+    await queueUsenetProbe(libraryFileToken(entry, file), 'library');
   }
 }
 

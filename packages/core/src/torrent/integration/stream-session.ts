@@ -35,6 +35,12 @@ function rangeHeader(range?: ByteRangeRequest): string | undefined {
   return `bytes=${range.start ?? 0}-${end}`;
 }
 
+function decode(token: string): TorrentStreamToken {
+  const decoded = decodeTorrentStreamToken(token);
+  if (!decoded) throw failure('invalid torrent stream token', 404, 'NOT_FOUND');
+  return decoded;
+}
+
 /** The program forgets torrents when it starts again, and the library remembers them. */
 async function addBack(
   engine: TorrentEngine,
@@ -51,17 +57,11 @@ async function addBack(
 
 /** The program's answer for the token's file, adding the torrent back when it must. */
 async function request(
-  token: string,
+  decoded: TorrentStreamToken,
   range: string | undefined,
   head: boolean,
   signal?: AbortSignal
-): Promise<{
-  decoded: TorrentStreamToken;
-  engine: TorrentEngine;
-  res: Dispatcher.ResponseData;
-}> {
-  const decoded = decodeTorrentStreamToken(token);
-  if (!decoded) throw failure('invalid torrent stream token', 404, 'NOT_FOUND');
+): Promise<{ engine: TorrentEngine; res: Dispatcher.ResponseData }> {
   const engine = await torrentEngine();
   if (!engine) {
     throw failure(
@@ -90,7 +90,7 @@ async function request(
           'BAD_GATEWAY'
         );
   }
-  return { decoded, engine, res };
+  return { engine, res };
 }
 
 /** One range of a torrent's file, from the engine's shared stream of it. */
@@ -100,8 +100,9 @@ export async function openTorrentStream(opts: {
   head: boolean;
   signal: AbortSignal;
 }): Promise<OpenedByteStream> {
-  const { decoded, res } = await request(
-    opts.token,
+  const decoded = decode(opts.token);
+  const { res } = await request(
+    decoded,
     rangeHeader(opts.range),
     opts.head,
     opts.signal
@@ -134,6 +135,35 @@ export async function openTorrentStream(opts: {
   return { ...opened, stream: res.body, size, start, end };
 }
 
+export async function openTorrentFile(decoded: TorrentStreamToken): Promise<{
+  size: number;
+  open(start: number, end: number, signal: AbortSignal): Promise<Readable>;
+}> {
+  const { engine, res } = await request(decoded, undefined, true);
+  await res.body.dump();
+  return {
+    size: Number(res.headers['content-length'] ?? 0),
+    open: async (start, end, signal) => {
+      const range = await engine.file(
+        decoded.hash,
+        decoded.fileIndex,
+        `bytes=${start}-${end - 1}`,
+        false,
+        signal
+      );
+      if (range.statusCode >= 400) {
+        await range.body.dump();
+        throw failure(
+          `torrent engine answered ${range.statusCode}`,
+          502,
+          'BAD_GATEWAY'
+        );
+      }
+      return range.body;
+    },
+  };
+}
+
 /**
  * Gives the engine the player's socket to answer this request, so the bytes
  * skip Node. False when the socket can't go, for the caller to serve it with
@@ -143,9 +173,10 @@ export async function handOffTorrentStream(
   token: string,
   player: { socket: Socket; method: string; headers: [string, string][] }
 ): Promise<boolean> {
+  const decoded = decode(token);
   // Asked first so a torrent the engine forgot is added back, and a failure
   // still gets this route's answer.
-  const { decoded, engine, res } = await request(token, undefined, true);
+  const { engine, res } = await request(decoded, undefined, true);
   await res.body.dump();
   const id = handOff(player.socket, player, {
     program: engine.program,
