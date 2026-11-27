@@ -58,6 +58,30 @@ export function probesOn(path: ProbePath): boolean {
   return probe && probeOn.includes(path);
 }
 
+/**
+ * Fed in as earlier probes end, so a pack neither overflows the queue nor
+ * crowds out plays.
+ */
+export async function probeLibraryFiles<T>(
+  files: T[],
+  queue: (file: T) => Promise<string | undefined>,
+  present: () => Promise<boolean>
+): Promise<void> {
+  const running = new Set<Promise<unknown>>();
+  for (const file of files) {
+    while (running.size >= appConfig.mediaInfo.maxConcurrentProbes) {
+      await Promise.race(running);
+    }
+    if (!(await present())) return;
+    const key = await queue(file);
+    if (!key) continue;
+    const settled: Promise<unknown> = mediaInfoProber
+      .settled(key)
+      .finally(() => running.delete(settled));
+    running.add(settled);
+  }
+}
+
 const md5 = (value: string) => createHash('md5').update(value).digest('hex');
 
 function within<T>(work: Promise<T>, ms: number): Promise<T | undefined> {
