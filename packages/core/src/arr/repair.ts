@@ -52,7 +52,8 @@ export async function repairArrDownload(
   download: ArrLinkedDownload
 ): Promise<{ outcome: RepairOutcome; link?: ArrLink }> {
   let link = download.link;
-  if (!link) {
+  // A repair queued before the download was linked carries no instance yet.
+  if (!link?.instanceId) {
     link = await linkArrProvenance(download);
     if (!link) return { outcome: 'not-linked' };
   }
