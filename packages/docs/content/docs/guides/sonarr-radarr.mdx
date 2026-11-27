@@ -1,13 +1,13 @@
 ---
 title: Sonarr / Radarr
-description: Use the built-in Usenet engine as a download client, so the arrs build a library that streams instead of downloads.
+description: Use the built-in Usenet and torrent engines as download clients, so the arrs build a library that streams instead of downloads.
 ---
 
 import { Callout } from 'fumadocs-ui/components/callout';
 import { Steps, Step } from 'fumadocs-ui/components/steps';
 import { Tabs, Tab } from 'fumadocs-ui/components/tabs';
 
-AIOStreams can act as a **SABnzbd download client** for Sonarr and Radarr. They grab NZBs as usual, but nothing is downloaded: AIOStreams inspects the release, exposes it as a file, and the arr imports a symlink into your library. Plex, Jellyfin or Emby then play it, and the bytes are streamed from Usenet on demand.
+AIOStreams can act as a **SABnzbd download client** for Sonarr and Radarr. They grab NZBs as usual, but nothing is downloaded: AIOStreams inspects the release, exposes it as a file, and the arr imports a symlink into your library. Plex, Jellyfin or Emby then play it, and the bytes are streamed from Usenet on demand. With the [torrent engine](/guides/torrents) on, it can be their **qBittorrent download client** for torrents too: see [Torrents](#torrents).
 
 What you get out of it:
 
@@ -287,6 +287,22 @@ Do it in this order:
 That order matters: a category is only offered to the arr once AIOStreams knows about it, and an arr refuses to save a download client whose category it cannot find. Saving the instance row also creates the category's folder under `completed/` straight away, so the arr's **Test** and its path health check both pass before you have grabbed anything.
 
 The names must match character for character, including case. `Radarr4K` in the arr and `radarr4k` in AIOStreams are two different categories, and you will get two folders.
+
+## Torrents
+
+With the [torrent engine](/guides/torrents) on, AIOStreams is also a **qBittorrent download client**, unless **qBittorrent API Enabled** under **Settings → Torrents** (`TORRENT_QBITTORRENT_API_ENABLED`) is off. It works like the SABnzbd one: nothing is downloaded up front, a torrent counts as complete once its details arrive from the swarm, and the arr imports it from the same mount, under `torrents/completed/<category>`, as files that stream from the swarm on demand.
+
+In Sonarr or Radarr: **Settings → Download Clients → + → qBittorrent**.
+
+| Field               | Value                                        |
+| ------------------- | -------------------------------------------- |
+| Host / Port         | your AIOStreams host and port                |
+| URL Base            | `/api/v1/qbittorrent`                        |
+| Username / Password | your `AIOSTREAMS_AUTH` username and password |
+| Category            | `tv` for Sonarr, `movies` for Radarr         |
+| Use SSL             | on if AIOStreams is behind HTTPS             |
+
+A torrent whose details never arrive fails after ten minutes, so the arr grabs another release.
 
 ## A full Docker setup
 

@@ -19,3 +19,9 @@ export {
   openTorrentStream,
 } from './integration/stream-session.js';
 export { applyLiveSeeders } from './integration/seeders.js';
+export {
+  handleQbittorrentRequest,
+  type QbittorrentRequest,
+  type QbittorrentResult,
+} from './integration/qbittorrent.js';
+export { repairTorrentNow } from './integration/arr-bridge.js';

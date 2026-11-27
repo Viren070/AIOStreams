@@ -20,7 +20,7 @@ import { onTorrentEngineStart, torrentEngine } from '../engine/host.js';
 import type { EngineTorrent, TorrentEngine } from '../engine/client.js';
 import { encodeTorrentStreamToken } from './tokens.js';
 import { trackerCounts } from './seeders.js';
-import { removeLibraryTorrent } from './library.js';
+import { isReady, removeLibraryTorrent, saveTorrent } from './library.js';
 
 const logger = createLogger('torrent');
 
@@ -216,45 +216,28 @@ export class NativeTorrents {
     return this.#save(engine, torrent, info.sources, file);
   }
 
-  /** Private torrents are kept, so they download whole and seed to the goals. */
   async #save(
     engine: TorrentEngine,
     torrent: EngineTorrent,
     sources: string[],
     file: Buffer | undefined
   ): Promise<TorrentLibraryEntry> {
-    if (!torrent.files) {
+    if (!isReady(torrent)) {
       throw failure(
         "no peers sent the torrent's details in time",
         404,
         'DOWNLOAD_FAILED'
       );
     }
-    const isPrivate = torrent.private === true;
-    if (isPrivate && !appConfig.torrent.privateTorrents) {
+    if (torrent.private && !appConfig.torrent.privateTorrents) {
       await engine.remove(torrent.hash, false).catch(() => {});
       throw failure('private torrents are off', 403, 'FORBIDDEN');
     }
-    const entry: TorrentLibraryEntry = {
-      hash: torrent.hash,
-      name: torrent.name ?? torrent.hash,
-      size: torrent.length ?? 0,
-      files: torrent.files.map((f) => ({
-        index: f.index,
-        path: f.path,
-        size: f.length,
-      })),
+    return saveTorrent(engine, torrent, {
       sources,
-      private: isPrivate,
-      kept: isPrivate,
-      torrentFile: isPrivate ? file?.toString('base64') : undefined,
+      file,
       owner: this.owner,
-      addedAt: Date.now(),
-      lastUsedAt: Date.now(),
-    };
-    await TorrentLibraryRepository.save(entry);
-    if (entry.kept) await engine.keep(entry.hash);
-    return entry;
+    });
   }
 
   async #choose(

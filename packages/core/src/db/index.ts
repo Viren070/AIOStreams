@@ -85,8 +85,11 @@ export {
 } from './repositories/jellyfin-playlists.js';
 export {
   TorrentLibraryRepository,
+  torrentLibraryBus,
   type TorrentLibraryEntry,
   type TorrentLibraryFile,
+  type TorrentLibraryOrigin,
+  type TorrentLibraryStatus,
 } from './repositories/torrent-library.js';
 export {
   AppReportRepository,

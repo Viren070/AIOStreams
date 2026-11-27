@@ -2,10 +2,61 @@ import { appConfig } from '../../utils/index.js';
 import {
   TorrentLibraryRepository,
   type TorrentLibraryEntry,
+  type TorrentLibraryOrigin,
 } from '../../db/index.js';
 import { torrentEngine } from '../engine/host.js';
-import type { EngineStatus, EngineSwarm } from '../engine/client.js';
+import type {
+  EngineFile,
+  EngineStatus,
+  EngineSwarm,
+  EngineTorrent,
+  TorrentEngine,
+} from '../engine/client.js';
 import { listenPort } from '../engine/settings.js';
+
+/** A torrent whose metadata the engine has. */
+export type ReadyTorrent = EngineTorrent & { files: EngineFile[] };
+
+export function isReady(torrent: EngineTorrent): torrent is ReadyTorrent {
+  return torrent.files !== null;
+}
+
+/**
+ * Puts a torrent whose metadata arrived in the library. Private torrents are
+ * kept, so they download whole and seed to the goals.
+ */
+export async function saveTorrent(
+  engine: TorrentEngine,
+  torrent: ReadyTorrent,
+  opts: {
+    sources: string[];
+    /** The `.torrent` it was added from, which a private one restarts from. */
+    file?: Buffer;
+    owner?: string;
+    origin?: TorrentLibraryOrigin;
+  }
+): Promise<TorrentLibraryEntry> {
+  const isPrivate = torrent.private === true;
+  await TorrentLibraryRepository.save({
+    hash: torrent.hash,
+    name: torrent.name ?? torrent.hash,
+    size: torrent.length ?? 0,
+    files: torrent.files.map((f) => ({
+      index: f.index,
+      path: f.path,
+      size: f.length,
+    })),
+    sources: opts.sources,
+    private: isPrivate,
+    kept: isPrivate,
+    torrentFile: isPrivate ? opts.file?.toString('base64') : undefined,
+    owner: opts.owner,
+    origin: opts.origin,
+  });
+  const entry = (await TorrentLibraryRepository.get(torrent.hash))!;
+  if (entry.kept) await engine.keep(entry.hash);
+  return entry;
+}
 
 export interface LibraryTorrent extends Omit<
   TorrentLibraryEntry,

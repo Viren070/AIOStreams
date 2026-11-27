@@ -49,6 +49,7 @@ import { watchSessionTracks } from './0048_watch_session_tracks.js';
 import { jellyfinPlaylists } from './0049_jellyfin_playlists.js';
 import { watchSessionLive } from './0050_watch_session_live.js';
 import { torrentLibrary } from './0051_torrent_library.js';
+import { torrentLibraryDownloads } from './0053_torrent_library_downloads.js';
 import type { Migration } from './types.js';
 
 export const MIGRATIONS: readonly Migration[] = [
@@ -103,6 +104,7 @@ export const MIGRATIONS: readonly Migration[] = [
   jellyfinPlaylists,
   watchSessionLive,
   torrentLibrary,
+  torrentLibraryDownloads,
 ];
 
 export type { Migration } from './types.js';

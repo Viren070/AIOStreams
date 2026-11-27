@@ -87,6 +87,20 @@ export const torrentSchema = {
     requiresRestart: false,
     secret: false,
   },
+  qbittorrentApiEnabled: {
+    schema: z.boolean(),
+    default: true,
+    label: 'qBittorrent-compatible API',
+    description:
+      'Lets apps like Sonarr and Radarr send torrents to AIOStreams as if it ' +
+      'were a qBittorrent download client. Add one with `/api/v1/qbittorrent` ' +
+      'as its URL base and an `AIOSTREAMS_AUTH` username and password. Its ' +
+      'torrents stream from their swarms like any other, and import from ' +
+      '`torrents/completed` on the share.',
+    env: 'TORRENT_QBITTORRENT_API_ENABLED',
+    requiresRestart: false,
+    secret: false,
+  },
   seederThreshold: {
     schema: nonNegativeInt,
     default: 3,
