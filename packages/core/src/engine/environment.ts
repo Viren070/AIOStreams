@@ -2,23 +2,20 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { config as appConfig } from '../config/index.js';
 import { getCacheFolder, getDataFolder } from '../utils/general.js';
-import {
-  downloadsFolder,
-  listenPort,
-  LIVE_SETTINGS,
-} from '../torrent/engine/settings.js';
+import { downloadsFolder } from '../torrent/engine/settings.js';
 
-/** Usenet settings the program reads from its environment. */
-const USENET_ROUTE = new Set([
-  'usenet.wireguard',
-  'usenet.proxy',
-  'usenet.bind',
-]);
+/**
+ * The settings the program reads when it starts: each engine's route. The
+ * rest reach a running engine as its configuration.
+ */
+const ROUTES = new Set(
+  ['usenet', 'torrent'].flatMap((engine) =>
+    ['wireguard', 'proxy', 'bind'].map((name) => `${engine}.${name}`)
+  )
+);
 
-/** Whether changing `key` needs the program started again, as it reads it at start. */
 export function restartsEngine(key: string): boolean {
-  if (key === 'engine.path' || USENET_ROUTE.has(key)) return true;
-  return key.startsWith('torrent.') && !LIVE_SETTINGS.has(key);
+  return key === 'engine.path' || ROUTES.has(key);
 }
 
 /** Ours, which the program has but for `fatal`. */
@@ -34,7 +31,6 @@ export function engineLogLevel(): string {
 export function engineEnvironment(): NodeJS.ProcessEnv {
   const t = appConfig.torrent;
   const u = appConfig.usenet;
-  const port = listenPort();
   const env: NodeJS.ProcessEnv = Object.fromEntries(
     Object.entries(process.env).filter(([name]) => !name.startsWith('ENGINE_'))
   );
@@ -47,19 +43,9 @@ export function engineEnvironment(): NodeJS.ProcessEnv {
     ENGINE_USENET_BIND: u.bind ?? undefined,
     ENGINE_TORRENT_CACHE: path.join(getCacheFolder(), 'torrent'),
     ENGINE_TORRENT_DOWNLOADS: downloadsFolder(),
-    ENGINE_TORRENT_DISK: String(t.cacheSize),
-    ENGINE_TORRENT_MEMORY: String(t.memoryLimit),
-    ENGINE_TORRENT_UPLOAD:
-      t.uploadLimit > 0 ? String(t.uploadLimit) : 'unlimited',
-    ENGINE_TORRENT_SEED_RATIO: String(t.seedRatio),
-    ENGINE_TORRENT_SEED_TIME: String(t.seedTime),
-    ENGINE_TORRENT_SEED_CACHED: t.seedCached ? '1' : undefined,
-    ENGINE_TORRENT_LISTEN: port > 0 ? String(port) : undefined,
-    ENGINE_TORRENT_MAP_PORT: t.mapPort ? '1' : undefined,
     ENGINE_TORRENT_WIREGUARD: t.wireguard ?? undefined,
     ENGINE_TORRENT_PROXY: t.proxy ?? undefined,
     ENGINE_TORRENT_BIND: t.bind ?? undefined,
-    ENGINE_TORRENT_BLOCKLIST: t.blocklist ?? undefined,
   };
   for (const [name, value] of Object.entries(set)) {
     if (value !== undefined) env[name] = value;

@@ -52,6 +52,9 @@ export interface LiveTiles {
   articlesLastMinute: number;
   /** Errors (transient + missing) in the last 60s. */
   errorsLastMinute: number;
+  /** Bytes the engine's memory pool holds, and the most it may; 0 while it isn't running. */
+  memoryHeld: number;
+  memoryBudget: number;
   /** Bytes downloaded in the last 60s. */
   bytesLastMinute: number;
 }

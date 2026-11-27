@@ -19,6 +19,7 @@ import {
   dashboardApi,
   usenetApi,
   torrentApi,
+  engineApi,
   jellyfinApi,
   mediaInfoApi,
   communityApi,
@@ -166,6 +167,7 @@ apiRouter.use('/auth', authApi);
 apiRouter.use('/dashboard', dashboardApi);
 apiRouter.use('/usenet', usenetApi);
 apiRouter.use('/torrent', torrentApi);
+apiRouter.use('/engine', engineApi);
 apiRouter.use('/jellyfin', jellyfinApi);
 apiRouter.use('/sabnzbd', sabnzbdRouter);
 apiRouter.use('/qbittorrent', qbittorrentRouter);

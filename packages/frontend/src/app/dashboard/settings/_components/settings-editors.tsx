@@ -2,7 +2,6 @@ import React from 'react';
 import { ArrInstancesEditor } from './arr-instances-editor';
 import { QueueRulesEditor } from './queue-rules-editor';
 import { ConnectPanel } from './connect-panel';
-import { FuseStatusPanel } from './fuse-status-panel';
 
 /**
  * Bespoke editors for settings the generic schema renderer cannot express:
@@ -18,13 +17,11 @@ import { FuseStatusPanel } from './fuse-status-panel';
 export const SETTINGS_EDITORS: Record<string, React.ComponentType> = {
   'arr.instances': ArrInstancesEditor,
   'arr.queueCleanup.rules': QueueRulesEditor,
-  // Not settings at all: the FUSE mount's runtime state (mounted, failed,
-  // unavailable and why), and mount recipes built from the live config, which
-  // is the step users get wrong far more often than any of the toggles.
-  'shares.fuse': FuseStatusPanel,
+  // Not a setting at all: mount recipes built from the live config, which is
+  // the step users get wrong far more often than any of the toggles.
   'shares.connect': ConnectPanel,
   // `usenet.providers` is deliberately absent: the provider editor keeps its
-  // own page under the usenet dashboard.
+  // own page.
 };
 
 /** One editor by key, for a card slot that places it itself. */

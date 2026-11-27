@@ -43,9 +43,7 @@ export class EngineProgram {
   constructor(
     readonly child: ChildProcess,
     address: string,
-    private readonly token: string,
-    /** Started with its torrent engine. */
-    readonly torrents: boolean
+    private readonly token: string
   ) {
     this.#pool = new Pool(`http://${address}`, { keepAliveTimeout: 30_000 });
   }

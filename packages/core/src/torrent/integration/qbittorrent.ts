@@ -9,6 +9,7 @@ import { torrentEngine } from '../engine/host.js';
 import type { EngineSwarm } from '../engine/client.js';
 import { qbittorrentCategories } from './arr-bridge.js';
 import { addTorrentDownload, retireTorrentDownload } from './downloads.js';
+import { torrentMagnet } from './library.js';
 import { torrentCompletedJobPath } from './share-provider.js';
 
 const logger = createLogger('torrent/qbittorrent');
@@ -98,7 +99,7 @@ async function info(entry: TorrentLibraryEntry, swarm?: EngineSwarm) {
     infohash_v1: entry.hash,
     infohash_v2: '',
     name: entry.name,
-    magnet_uri: `magnet:?xt=urn:btih:${entry.hash}`,
+    magnet_uri: torrentMagnet(entry),
     size: entry.size,
     total_size: entry.size,
     progress: ready ? 1 : 0,
@@ -218,7 +219,12 @@ async function add(req: QbittorrentRequest): Promise<QbittorrentResult> {
   let failed = 0;
   for (const input of inputs) {
     try {
-      await addTorrentDownload({ ...input, category, owner: req.owner });
+      await addTorrentDownload({
+        ...input,
+        origin: 'qbittorrent',
+        category,
+        owner: req.owner,
+      });
     } catch (err) {
       failed++;
       logger.warn(

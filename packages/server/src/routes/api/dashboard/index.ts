@@ -35,6 +35,7 @@ import sharesDashboard from './shares.js';
 import mediaInfoDashboard from './media-info.js';
 import reportsDashboard from './reports.js';
 import torrentsDashboard from './torrents.js';
+import engineDashboard from './engine.js';
 
 const router: Router = Router();
 const logger = createLogger('dashboard');
@@ -66,8 +67,11 @@ router.use('/media-info', mediaInfoDashboard);
 // Reports the apps sent.
 router.use('/reports', reportsDashboard);
 
-// The torrent engine and its library.
+// Torrent library actions and the torrent engine's state.
 router.use('/torrents', torrentsDashboard);
+
+// The engine's library across usenet and torrents.
+router.use('/engine', engineDashboard);
 
 function csv(v: unknown): string[] | undefined {
   if (typeof v !== 'string' || !v.trim()) return undefined;

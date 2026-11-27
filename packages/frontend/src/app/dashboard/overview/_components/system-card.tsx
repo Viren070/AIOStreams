@@ -9,7 +9,7 @@ import { OverviewCard, Reading } from './overview-card';
  * can actually act on.
  */
 export function SystemCard({ metrics }: { metrics: SystemMetrics }) {
-  const { cpu, memory, process: proc } = metrics;
+  const { cpu, memory, process: proc, engine } = metrics;
   const memRatio = memory.total > 0 ? memory.used / memory.total : 0;
 
   return (
@@ -23,7 +23,11 @@ export function SystemCard({ metrics }: { metrics: SystemMetrics }) {
         <Reading
           label="CPU"
           value={`${Math.round(cpu.total)}%`}
-          hint={`${Math.round(cpu.process)}% this process · ${cpu.cores} cores`}
+          hint={
+            engine
+              ? `${Math.round(cpu.process)}% server · ${Math.round(engine.cpu)}% engine`
+              : `${Math.round(cpu.process)}% this process · ${cpu.cores} cores`
+          }
           ratio={cpu.total / 100}
         />
         <Reading
@@ -36,10 +40,14 @@ export function SystemCard({ metrics }: { metrics: SystemMetrics }) {
         />
         <Reading
           label="Process memory"
-          value={formatBytes(memory.rss)}
-          hint={`${formatBytes(memory.heapUsed)} of ${formatBytes(
-            memory.heapTotal
-          )} heap`}
+          value={formatBytes(memory.rss + (engine?.rss ?? 0))}
+          hint={
+            engine
+              ? `${formatBytes(memory.rss)} server · ${formatBytes(engine.rss)} engine`
+              : `${formatBytes(memory.heapUsed)} of ${formatBytes(
+                  memory.heapTotal
+                )} heap`
+          }
         />
       </div>
     </OverviewCard>

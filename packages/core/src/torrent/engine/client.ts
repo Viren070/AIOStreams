@@ -1,5 +1,6 @@
 import type { Dispatcher } from 'undici';
 import { notFound, type EngineProgram } from '../../engine/index.js';
+import type { TorrentEngineConfig } from './settings.js';
 
 export interface EngineFile {
   /** Its place in the torrent's file list, which streams open it by. */
@@ -45,6 +46,19 @@ export interface EngineStatus {
   connected: number;
   downRate: number;
   upRate: number;
+  /** Since the program started, removed torrents included. */
+  downloaded: number;
+  uploaded: number;
+  wasted: number;
+  cache: EngineCache | null;
+}
+
+export interface EngineCache {
+  bytes: number;
+  budget: number;
+  torrents: number;
+  /** Bytes read back since the program started. */
+  reads: number;
 }
 
 export interface Scraped {
@@ -60,45 +74,65 @@ export interface TorrentSource {
   sources?: string[];
 }
 
+function addPath(waitMs: number, keep?: boolean): string {
+  return `/torrent/torrents?wait=${waitMs}${keep ? '&keep=1' : ''}`;
+}
+
 export class TorrentEngine {
   constructor(readonly program: EngineProgram) {}
 
+  /**
+   * Starts the engine, or starts it again for a changed configuration;
+   * `started` says it did, which drops the torrents added before.
+   */
+  configure(config: TorrentEngineConfig): Promise<{ started: boolean }> {
+    return this.program.json('PUT', '/torrent/config', {
+      body: JSON.stringify(config),
+      type: 'application/json',
+    });
+  }
+
+  stop(): Promise<void> {
+    return this.program.json('DELETE', '/torrent/config');
+  }
+
+  /** `keep` keeps all its files too, in the same step. */
   add(
     torrent: TorrentSource,
     waitMs: number,
-    signal?: AbortSignal
+    opts: { keep?: boolean; signal?: AbortSignal } = {}
   ): Promise<EngineTorrent> {
-    return this.program.json('POST', `/torrents?wait=${waitMs}`, {
+    return this.program.json('POST', addPath(waitMs, opts.keep), {
       body: JSON.stringify(torrent),
       type: 'application/json',
-      signal,
+      signal: opts.signal,
     });
   }
 
   addFile(
     file: Buffer,
     waitMs: number,
-    signal?: AbortSignal
+    opts: { keep?: boolean; signal?: AbortSignal } = {}
   ): Promise<EngineTorrent> {
-    return this.program.json('POST', `/torrents?wait=${waitMs}`, {
+    return this.program.json('POST', addPath(waitMs, opts.keep), {
       body: file,
       type: 'application/x-bittorrent',
-      signal,
+      signal: opts.signal,
     });
   }
 
   async get(hash: string): Promise<EngineTorrent | undefined> {
     return this.program
-      .json<EngineTorrent>('GET', `/torrents/${hash}`)
+      .json<EngineTorrent>('GET', `/torrent/torrents/${hash}`)
       .catch(notFound);
   }
 
   list(): Promise<EngineTorrent[]> {
-    return this.program.json('GET', '/torrents');
+    return this.program.json('GET', '/torrent/torrents');
   }
 
   keep(hash: string, files?: number[]): Promise<void> {
-    return this.program.json('POST', `/torrents/${hash}/keep`, {
+    return this.program.json('POST', `/torrent/torrents/${hash}/keep`, {
       body: JSON.stringify({ files }),
       type: 'application/json',
     });
@@ -108,12 +142,15 @@ export class TorrentEngine {
   remove(hash: string, deleteFiles: boolean): Promise<void> {
     return this.program.json(
       'DELETE',
-      `/torrents/${hash}${deleteFiles ? '?files=1' : ''}`
+      `/torrent/torrents/${hash}${deleteFiles ? '?files=1' : ''}`
     );
   }
 
   async metainfo(hash: string): Promise<Buffer | undefined> {
-    const res = await this.program.request('GET', `/torrents/${hash}/metainfo`);
+    const res = await this.program.request(
+      'GET',
+      `/torrent/torrents/${hash}/metainfo`
+    );
     if (res.statusCode === 404) {
       await res.body.dump();
       return undefined;
@@ -125,14 +162,18 @@ export class TorrentEngine {
     torrents: TorrentSource[],
     withinMs: number
   ): Promise<Record<string, Scraped>> {
-    return this.program.json('POST', '/scrape', {
+    return this.program.json('POST', '/torrent/scrape', {
       body: JSON.stringify({ torrents, within: withinMs }),
       type: 'application/json',
     });
   }
 
   status(): Promise<EngineStatus> {
-    return this.program.json('GET', '/status');
+    return this.program.json('GET', '/torrent/status');
+  }
+
+  static filePath(hash: string, index: number): string {
+    return `/torrent/torrents/${hash}/files/${index}`;
   }
 
   /** The file's bytes for `range`, answered as the program answers it. */
@@ -145,7 +186,7 @@ export class TorrentEngine {
   ): Promise<Dispatcher.ResponseData> {
     return this.program.request(
       head ? 'HEAD' : 'GET',
-      `/torrents/${hash}/files/${index}`,
+      TorrentEngine.filePath(hash, index),
       { headers: range ? { range } : undefined, signal }
     );
   }

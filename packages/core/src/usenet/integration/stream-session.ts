@@ -297,10 +297,7 @@ function placed(res: Dispatcher.ResponseData): {
 
 async function lastModifiedOf(hash: string): Promise<Date> {
   const entry = await UsenetLibraryRepository.get(hash).catch(() => undefined);
-  const addedAt = entry?.addedAt ? new Date(entry.addedAt) : undefined;
-  return addedAt && !Number.isNaN(addedAt.getTime())
-    ? addedAt
-    : USENET_LAST_MODIFIED;
+  return entry?.addedAt ? new Date(entry.addedAt) : USENET_LAST_MODIFIED;
 }
 
 /** Warms the file a resolve picked, as a season pack's episode isn't the one an import warms. */

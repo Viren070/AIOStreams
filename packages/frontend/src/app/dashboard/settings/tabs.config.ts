@@ -344,6 +344,11 @@ export const TAB_MANIFEST: Record<string, Omit<TabDef, 'section'>> = {
         ],
         visibleWhen: TORRENT_ON,
       },
+      {
+        title: 'Import & API',
+        keys: ['torrent.qbittorrentApiEnabled'],
+        visibleWhen: TORRENT_ON,
+      },
     ],
   },
   shares: {
@@ -352,7 +357,7 @@ export const TAB_MANIFEST: Record<string, Omit<TabDef, 'section'>> = {
     group: 'Engine',
     order: 170,
     fieldVisibility: SHARE_FIELDS,
-    editors: ['shares.fuse', 'shares.connect'],
+    editors: ['shares.connect'],
     cards: [
       {
         title: 'Mount it here',
@@ -368,9 +373,6 @@ export const TAB_MANIFEST: Record<string, Omit<TabDef, 'section'>> = {
           'shares.fuse.owner',
         ],
       },
-      // Runtime state for the setting directly above it, rather than pushed
-      // below every other card on the tab.
-      { editor: 'shares.fuse' },
       {
         title: 'WebDAV server',
         keys: ['shares.webdav.enabled'],

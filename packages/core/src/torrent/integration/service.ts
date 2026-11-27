@@ -1,4 +1,3 @@
-import path from 'node:path';
 import { appConfig, createLogger, makeRequest } from '../../utils/index.js';
 import {
   TorrentLibraryRepository,
@@ -16,11 +15,18 @@ import {
   selectFileInTorrentOrNZB,
   type Torrent,
 } from '../../debrid/utils.js';
+import { engineNotRunning } from '../../engine/index.js';
 import { onTorrentEngineStart, torrentEngine } from '../engine/host.js';
 import type { EngineTorrent, TorrentEngine } from '../engine/client.js';
 import { encodeTorrentStreamToken } from './tokens.js';
 import { trackerCounts } from './seeders.js';
-import { isReady, removeLibraryTorrent, saveTorrent } from './library.js';
+import {
+  addToEngine,
+  isReady,
+  removeLibraryTorrent,
+  saveTorrent,
+  torrentFiles,
+} from './library.js';
 
 const logger = createLogger('torrent');
 
@@ -36,14 +42,8 @@ type TorrentPlaybackInfo = PlaybackInfo & { type: 'torrent' };
 onTorrentEngineStart((engine) => {
   void TorrentLibraryRepository.kept()
     .then(async (entries) => {
-      for (const entry of entries) {
-        if (entry.torrentFile) {
-          await engine.addFile(Buffer.from(entry.torrentFile, 'base64'), 0);
-        } else {
-          await engine.add({ source: entry.hash, sources: entry.sources }, 0);
-        }
-        await engine.keep(entry.hash);
-      }
+      // In one step, so one already complete and seeded parks before it announces.
+      for (const entry of entries) await addToEngine(engine, entry, 0, true);
     })
     .catch((err) => logger.warn({ err }, 'failed to add back kept torrents'));
 });
@@ -66,22 +66,13 @@ function failure(
 async function engineOrFail(): Promise<TorrentEngine> {
   const engine = await torrentEngine();
   if (!engine) {
-    throw failure(
-      'the torrent engine is not running',
-      503,
-      'SERVICE_UNAVAILABLE'
-    );
+    throw failure(engineNotRunning('torrent'), 503, 'SERVICE_UNAVAILABLE');
   }
   return engine;
 }
 
 function files(entry: TorrentLibraryEntry): DebridFile[] {
-  return entry.files.map((f) => ({
-    index: f.index,
-    name: path.posix.basename(f.path),
-    path: f.path,
-    size: f.size,
-  }));
+  return torrentFiles(entry.files);
 }
 
 function toDownload(
@@ -207,11 +198,11 @@ export class NativeTorrents {
         ? await downloadTorrentFile(info.downloadUrl, signal)
         : undefined;
     const torrent = file
-      ? await engine.addFile(file, METADATA_WAIT, signal)
+      ? await engine.addFile(file, METADATA_WAIT, { signal })
       : await engine.add(
           { source: info.hash, sources: info.sources },
           METADATA_WAIT,
-          signal
+          { signal }
         );
     return this.#save(engine, torrent, info.sources, file);
   }

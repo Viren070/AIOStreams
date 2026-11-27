@@ -3,7 +3,9 @@ import { createLogger } from '../../logging/logger.js';
 import {
   engineProgram,
   onEngineMessage,
+  onEngineStart,
   type EngineProgram,
+  type EngineRunState,
 } from '../../engine/index.js';
 import { UsenetEngine, type EngineDamage } from './client.js';
 import { usenetEngineConfig } from './config.js';
@@ -14,6 +16,7 @@ interface Held {
   engine: UsenetEngine;
   /** Whether the program took the configuration last pushed. */
   configured: Promise<boolean>;
+  outcome?: EngineRunState;
 }
 
 const held = new WeakMap<EngineProgram, Held>();
@@ -22,6 +25,8 @@ let watching = false;
 const standingListeners = new Set<
   (release: string, damage: EngineDamage) => void
 >();
+
+onEngineStart(() => void usenetEngine());
 
 onEngineMessage((message) => {
   if (message.type !== 'usenet') return;
@@ -37,24 +42,39 @@ onEngineMessage((message) => {
  * the program can't run or no provider is set up.
  */
 export async function usenetEngine(): Promise<UsenetEngine | undefined> {
-  if (!appConfig.usenet.enabled) return undefined;
+  // Without providers the program isn't started for usenet's sake.
+  if (usenetEngineConfig().providers.length === 0) return undefined;
   const program = await engineProgram();
   if (!program) return undefined;
   watchSettings();
   last = program;
   let h = held.get(program);
   if (!h) {
-    const engine = new UsenetEngine(program);
-    h = { engine, configured: configure(engine) };
-    held.set(program, h);
+    const fresh: Held = {
+      engine: new UsenetEngine(program),
+      configured: Promise.resolve(false),
+    };
+    fresh.configured = configure(fresh);
+    held.set(program, fresh);
+    h = fresh;
   }
   return (await h.configured) ? h.engine : undefined;
 }
 
+function current(): Held | undefined {
+  if (!last || last.child.exitCode !== null) return undefined;
+  return held.get(last);
+}
+
 /** The usenet engine of the program running now, without starting one. */
 export function runningUsenetEngine(): UsenetEngine | undefined {
-  if (!last || last.child.exitCode !== null) return undefined;
-  return held.get(last)?.engine;
+  return current()?.engine;
+}
+
+/** Where the usenet engine stands, without starting it. */
+export function usenetEngineState(): EngineRunState {
+  if (usenetEngineConfig().providers.length === 0) return { state: 'off' };
+  return current()?.outcome ?? { state: 'stopped' };
 }
 
 /** A release's standing changed: what playing or checking it found. */
@@ -64,24 +84,27 @@ export function onReleaseStanding(
   standingListeners.add(listener);
 }
 
-/** `wasOn`: providers went to it before, so an empty list goes too and closes them. */
-function configure(engine: UsenetEngine, wasOn = false): Promise<boolean> {
+/** `wasOn`: it was configured before, so having no providers now stops it. */
+function configure(h: Held, wasOn = false): Promise<boolean> {
   const config = usenetEngineConfig();
   if (config.providers.length === 0) {
+    h.outcome = undefined;
     return wasOn
-      ? engine.configure(config).then(
+      ? h.engine.stop().then(
           () => false,
           () => false
         )
       : Promise.resolve(false);
   }
-  return engine.configure(config).then(
-    () => true,
+  return h.engine.configure(config).then(
+    () => {
+      h.outcome = { state: 'running' };
+      return true;
+    },
     (err) => {
-      logger.warn(
-        { err: (err as Error).message },
-        'usenet engine not configured'
-      );
+      const error = (err as Error).message;
+      logger.warn({ err: error }, 'usenet engine not configured');
+      h.outcome = { state: 'failed', error };
       return false;
     }
   );
@@ -93,9 +116,7 @@ function watchSettings(): void {
   watching = true;
   subscribeToConfig(({ changed }) => {
     if (![...changed].some((key) => key.startsWith('usenet.'))) return;
-    const program = last;
-    const h = program && held.get(program);
-    if (!program || !h || program.child.exitCode !== null) return;
-    h.configured = h.configured.then((wasOn) => configure(h.engine, wasOn));
+    const h = current();
+    if (h) h.configured = h.configured.then((wasOn) => configure(h, wasOn));
   });
 }

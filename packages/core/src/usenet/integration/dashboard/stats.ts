@@ -5,6 +5,10 @@ import {
   UsenetIndexerMetricsRepository,
 } from '../../../db/index.js';
 import { drainUsenetMetrics, getUsenetLiveStats } from './live.js';
+import {
+  activityWindow,
+  type ActivityWindow,
+} from '../../../engine/windows.js';
 import type {
   CacheStats,
   LiveTiles,
@@ -13,11 +17,10 @@ import type {
   ProviderState,
 } from './types.js';
 
-export type UsenetStatsWindow = '24h' | '7d' | '30d' | 'all';
+export type UsenetStatsWindow = ActivityWindow;
 
 const logger = createLogger('usenet/stats');
 
-const HOUR_MS = 3_600_000;
 const DAY_MS = 86_400_000;
 
 function configProviders(): ProviderSetting[] {
@@ -139,24 +142,6 @@ function avgLatency(sumTtfbMs: number, samples: number): number | null {
   return samples > 0 ? Math.round(sumTtfbMs / samples) : null;
 }
 
-function resolveWindow(window: UsenetStatsWindow): {
-  sinceMs: number;
-  bucketMs: number;
-} {
-  const now = Date.now();
-  switch (window) {
-    case '24h':
-      return { sinceMs: now - DAY_MS, bucketMs: HOUR_MS };
-    case '7d':
-      return { sinceMs: now - 7 * DAY_MS, bucketMs: HOUR_MS };
-    case '30d':
-      return { sinceMs: now - 30 * DAY_MS, bucketMs: DAY_MS };
-    case 'all':
-    default:
-      return { sinceMs: 0, bucketMs: DAY_MS };
-  }
-}
-
 /** Prune rollups older than `retentionDays`. Returns rows removed. */
 export async function pruneUsenetMetrics(
   retentionDays: number
@@ -272,7 +257,7 @@ export async function resetUsenetStats(
 export async function getUsenetStatsOverview(
   window: UsenetStatsWindow
 ): Promise<UsenetStatsOverview> {
-  const { sinceMs, bucketMs } = resolveWindow(window);
+  const { sinceMs, bucketMs } = activityWindow(window);
   const configured = configProviders();
 
   const { live, pool, cache } = getUsenetLiveStats();

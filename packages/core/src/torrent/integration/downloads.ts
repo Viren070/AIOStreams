@@ -4,6 +4,7 @@ import {
   type TorrentLibraryEntry,
 } from '../../db/index.js';
 import { extractTrackersFromMagnet } from '../../builtins/utils/debrid.js';
+import { engineNotRunning } from '../../engine/index.js';
 import { onTorrentEngineStart, torrentEngine } from '../engine/host.js';
 import type { TorrentEngine } from '../engine/client.js';
 import {
@@ -16,14 +17,16 @@ import {
   condemnTorrentDownload,
   onTorrentDownloadReady,
 } from './arr-bridge.js';
+import { queueTorrentProbes } from './library-probes.js';
 
 const logger = createLogger('torrent/downloads');
 
 /**
- * Torrents an arr hands over through the qBittorrent API. One is listed as
- * soon as it is added, then waits for a peer to send its metadata; past the
- * deadline it fails and the arr is asked to replace it. Like every library
- * torrent it is streamed from its swarm, never downloaded, unless it is kept.
+ * Torrents added on the dashboard or handed over by an arr through the
+ * qBittorrent API. One is listed as soon as it is added, then waits for a
+ * peer to send its metadata; past the deadline it fails, and an arr is asked
+ * to replace it. Like every library torrent it is streamed from its swarm,
+ * never downloaded, unless it is kept.
  */
 
 /** How long a torrent may wait for its metadata, counted from when it was added. */
@@ -62,20 +65,21 @@ async function fetchTorrentLink(
 
 async function engineOrThrow(): Promise<TorrentEngine> {
   const engine = await torrentEngine();
-  if (!engine) throw new Error('the torrent engine is not running');
+  if (!engine) throw new Error(engineNotRunning('torrent'));
   return engine;
 }
 
 /**
- * Hands a torrent over: a magnet, an info hash, a `.torrent` link or the file
+ * Adds a torrent: a magnet, an info hash, a `.torrent` link or the file
  * itself. Resolves once it is in the library; its metadata may come later.
  */
 export async function addTorrentDownload(input: {
   link?: string;
   file?: Buffer;
+  origin: 'dashboard' | 'qbittorrent';
   category?: string;
   owner?: string;
-}): Promise<void> {
+}): Promise<TorrentLibraryEntry> {
   const engine = await engineOrThrow();
   let { link, file } = input;
   if (link && /^https?:/i.test(link)) {
@@ -91,11 +95,13 @@ export async function addTorrentDownload(input: {
     hash: torrent.hash,
     name: torrent.name ?? torrent.hash,
     sources: link?.startsWith('magnet:') ? extractTrackersFromMagnet(link) : [],
+    origin: input.origin,
     category: input.category,
     owner: input.owner,
   });
   if (isReady(torrent)) await ready(engine, torrent, file);
   else void watch(torrent.hash);
+  return (await TorrentLibraryRepository.get(torrent.hash))!;
 }
 
 /** Its metadata arrived: into the library, unless private ones are off. */
@@ -113,9 +119,10 @@ async function ready(
   const saved = await saveTorrent(engine, torrent, {
     sources: entry.sources,
     file,
-    origin: 'qbittorrent',
+    origin: entry.origin,
   });
   onTorrentDownloadReady(saved);
+  if (saved.origin === 'dashboard') void queueTorrentProbes(saved);
 }
 
 async function fail(entry: TorrentLibraryEntry, reason: string): Promise<void> {
@@ -160,6 +167,22 @@ async function watch(hash: string): Promise<void> {
   } finally {
     watching.delete(hash);
   }
+}
+
+/**
+ * A failed torrent waits for its metadata again; a ready one is probed where
+ * its files lack media info.
+ */
+export async function requeueTorrent(hash: string): Promise<void> {
+  const entry = await TorrentLibraryRepository.get(hash);
+  if (!entry) throw new Error('No torrent in the library has that hash');
+  await engineOrThrow();
+  if (entry.status === 'ready') {
+    void queueTorrentProbes(entry);
+    return;
+  }
+  await TorrentLibraryRepository.retry(hash);
+  void watch(hash);
 }
 
 // The program forgets torrents when it starts again; the waits resume.

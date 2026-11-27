@@ -63,6 +63,7 @@ export interface EngineRepair {
   running: boolean;
   queued: boolean;
   rebuilt: number | null;
+  tookMs: number | null;
   error: string | null;
 }
 
@@ -218,6 +219,10 @@ export class UsenetEngine {
       body: JSON.stringify(config),
       type: 'application/json',
     });
+  }
+
+  stop(): Promise<void> {
+    return this.program.json('DELETE', '/usenet/config');
   }
 
   /** Parses an NZB without importing it; `keep` keeps it for a later import. */

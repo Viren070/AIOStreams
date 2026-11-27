@@ -38,7 +38,7 @@ import {
 // ---------------------------------------------------------------------------
 
 /** Chart axis label for a bucket timestamp, varying granularity by window. */
-function fmtBucketLabel(ms: number, window: UsenetWindow): string {
+export function fmtBucketLabel(ms: number, window: UsenetWindow): string {
   const d = new Date(ms);
   const p = (n: number) => String(n).padStart(2, '0');
   if (window === '24h') return `${p(d.getHours())}:00`;
@@ -49,7 +49,7 @@ function fmtBucketLabel(ms: number, window: UsenetWindow): string {
 
 const WINDOWS: UsenetWindow[] = ['24h', '7d', '30d', 'all'];
 
-function WindowToggle({
+export function WindowToggle({
   value,
   onChange,
 }: {
@@ -156,7 +156,7 @@ function poolHealth(p: ProviderPoolInfo): PoolHealth {
   };
 }
 
-function timeAgo(at: number): string {
+export function timeAgo(at: number): string {
   const ms = Date.now() - at;
   return ms < 1000 ? 'just now' : `${formatDurationMs(ms)} ago`;
 }
@@ -279,7 +279,7 @@ function LivePanel() {
           description="Fetches have been parked for over a minute with no wire activity. If this persists, check provider reachability or re-save the provider settings to rebuild the connection pools."
         />
       )}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <Stat
           label="Active streams"
           value={tiles ? String(tiles.activeStreams) : '—'}
@@ -329,6 +329,15 @@ function LivePanel() {
             )
           }
           hint={d ? `${formatBytes(d.cache.diskBytes)} on disk` : ''}
+        />
+        <Stat
+          label="Memory"
+          value={tiles?.memoryBudget ? formatBytes(tiles.memoryHeld) : '—'}
+          hint={
+            tiles?.memoryBudget
+              ? `of ${formatBytes(tiles.memoryBudget)} for articles`
+              : ''
+          }
         />
       </div>
 
@@ -1015,22 +1024,16 @@ function StatsSection({
 // ---------------------------------------------------------------------------
 
 /**
- * Stats section: live "now" tiles + connections, plus windowed historical
- * provider performance and throughput.
+ * Live "now" tiles + connections, plus windowed historical provider
+ * performance and throughput.
  */
-export function UsenetStatsPage() {
-  const [window, setWindow] = React.useState<UsenetWindow>('24h');
+export function UsenetActivity({ window }: { window: UsenetWindow }) {
   const [resetting, setResetting] = React.useState<ResetStatsTarget | null>(
     null
   );
   const stats = useUsenetStats(window);
   return (
     <div className="space-y-6">
-      {/* Window selector lives here (not the page header) so it never squishes
-          the heading on narrow screens. */}
-      <div className="flex justify-end">
-        <WindowToggle value={window} onChange={setWindow} />
-      </div>
       <LivePanel />
       <DashboardQueryBoundary
         query={stats}

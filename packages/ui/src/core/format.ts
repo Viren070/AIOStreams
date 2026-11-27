@@ -260,15 +260,15 @@ export function formatCompact(value: number): string {
 }
 
 /**
- * Format a timestamp (ISO 8601 string) as a date-time in the browser's locale
- * and timezone, e.g. `6/13/2026, 3:45:12 PM`. The single helper for every
- * absolute date shown in the dashboard. Empty or unparseable inputs are
- * returned unchanged.
+ * Format a timestamp (ISO 8601 string or epoch ms) as a date-time in the
+ * browser's locale and timezone, e.g. `6/13/2026, 3:45:12 PM`. The single
+ * helper for every absolute date shown in the dashboard. Empty or unparseable
+ * inputs are returned unchanged.
  */
-export function formatDateTime(iso: string): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString();
+export function formatDateTime(value: string | number): string {
+  if (!value) return '';
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleString();
 }
 
 /**

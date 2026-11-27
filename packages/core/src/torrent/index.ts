@@ -1,4 +1,9 @@
-export { torrentEngine, onTorrentEngineStart } from './engine/host.js';
+export {
+  onTorrentEngineStart,
+  runningTorrentEngine,
+  torrentEngine,
+  torrentEngineState,
+} from './engine/host.js';
 export {
   TorrentEngine,
   type EngineStatus,
@@ -7,13 +12,28 @@ export {
 } from './engine/client.js';
 export { NativeTorrents } from './integration/service.js';
 export {
+  clearTorrentLibrary,
+  exportTorrentFile,
   removeLibraryTorrent,
+  setTorrentKept,
   torrentDetails,
-  torrentOverview,
-  type LibraryTorrent,
+  torrentFileUrl,
   type TorrentDetails,
-  type TorrentOverview,
 } from './integration/library.js';
+export {
+  torrentOverview,
+  type TorrentOverview,
+} from './integration/overview.js';
+export {
+  drainTorrentMetrics,
+  getTorrentActivity,
+  getTorrentLive,
+  pruneTorrentMetrics,
+  type TorrentActivity,
+  type TorrentActivityRow,
+  type TorrentLive,
+} from './integration/activity.js';
+export { addTorrentDownload, requeueTorrent } from './integration/downloads.js';
 export {
   handOffTorrentStream,
   openTorrentStream,

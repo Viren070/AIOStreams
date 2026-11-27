@@ -1,5 +1,5 @@
 import { DebridError } from '../../debrid/base.js';
-import { EngineError } from '../../engine/index.js';
+import { EngineError, engineNotRunning } from '../../engine/index.js';
 import type { EngineRelease } from '../engine/index.js';
 
 const ARCHIVE_REASONS: Record<string, string> = {
@@ -122,7 +122,7 @@ export function friendlyUsenetError(err: unknown): {
 
 /** The engine program can't run, or has no providers to ask. */
 export function noEngine(): DebridError {
-  return new DebridError('the usenet engine is not running', {
+  return new DebridError(engineNotRunning('usenet'), {
     statusCode: 503,
     statusText: 'Service Unavailable',
     code: 'SERVICE_UNAVAILABLE',

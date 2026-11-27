@@ -15,13 +15,17 @@ import { api } from '@/lib/api';
 import { useStatus } from '@/context/status';
 import { useSystemStream } from '@/app/dashboard/system/use-system';
 import { formatDuration } from '@aiostreams/ui/core/format';
-import { useUsenetGlance } from '@/app/dashboard/usenet/queries';
+import { useUsenetGlance } from '@/app/dashboard/engine/usenet/queries';
+import {
+  useEngineStatus,
+  useTorrentOverview,
+} from '@/app/dashboard/engine/queries';
 import { useCommunityItems } from '@/app/dashboard/community/queries';
 import { ActiveStreamsCard } from './_components/active-streams-card';
 import { BandwidthCard } from './_components/bandwidth-card';
 import { SectionLinks } from './_components/section-links';
 import { SystemCard } from './_components/system-card';
-import { UsenetCard } from './_components/usenet-card';
+import { EngineCard } from './_components/engine-card';
 import { VersionCard } from './_components/version-card';
 import { CardNote, OverviewCard } from './_components/overview-card';
 
@@ -136,10 +140,13 @@ export function DashboardHome() {
   const pending = useCommunityItems({ pending: true, limit: 1 });
   const pendingCount = pending.data?.total ?? 0;
 
-  // An empty provider list means usenet isn't set up on this instance.
-  const usenet = useUsenetGlance();
-  const usenetData = usenet.data;
-  const showUsenet = (usenetData?.pool.providers.length ?? 0) > 0;
+  const engine = useEngineStatus().data;
+  const usenet = useUsenetGlance().data;
+  const torrents = useTorrentOverview().data;
+  const showEngine =
+    !!engine &&
+    (engine.engines.usenet.state !== 'off' ||
+      engine.engines.torrent.state !== 'off');
 
   const errRate24 = React.useMemo(() => {
     // Approximation: % of recent task runs in error state (we don't store
@@ -224,12 +231,14 @@ export function DashboardHome() {
       <div
         className={cn(
           'grid grid-cols-1 gap-3 sm:grid-cols-2',
-          showUsenet && 'xl:grid-cols-3'
+          showEngine && 'xl:grid-cols-3'
         )}
       >
         <ActiveStreamsCard />
         <BandwidthCard />
-        {showUsenet && usenetData && <UsenetCard data={usenetData} />}
+        {showEngine && (
+          <EngineCard status={engine} usenet={usenet} torrents={torrents} />
+        )}
       </div>
 
       {/* Activity / logs */}

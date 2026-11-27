@@ -142,14 +142,11 @@ async function storageFor(entry: UsenetLibraryEntry): Promise<string> {
 }
 
 function completedUnix(entry: UsenetLibraryEntry): number {
-  return entry.completedAt
-    ? Math.floor(entry.completedAt / 1000)
-    : toUnix(entry.lastUsedAt);
+  return toUnix(entry.completedAt ?? entry.lastUsedAt);
 }
 
 const toMb = (bytes: number): string => (bytes / 1_000_000).toFixed(2);
-const toUnix = (iso: string): number =>
-  Math.floor(new Date(iso).getTime() / 1000);
+const toUnix = (ms: number): number => Math.floor(ms / 1000);
 const humanSize = (bytes: number): string => formatBytes(bytes, 1000);
 
 function csv(value: string | undefined): string[] {
@@ -175,7 +172,7 @@ async function queueSlot(entry: UsenetLibraryEntry, index: number) {
   const mbLeft = Math.max(0, Math.round(mb * (1 - percentage / 100)));
   const ageDays = Math.max(
     0,
-    Math.floor((Date.now() - new Date(entry.addedAt).getTime()) / DAY_MS)
+    Math.floor((Date.now() - entry.addedAt) / DAY_MS)
   );
   return {
     status: sabStatusFor(entry),

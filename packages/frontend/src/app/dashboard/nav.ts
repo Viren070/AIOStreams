@@ -7,8 +7,7 @@ import {
   BiGroup,
   BiTask,
   BiData,
-  BiCloudDownload,
-  BiMagnet,
+  BiChip,
   BiBlock,
   BiPlayCircle,
   BiCog,
@@ -16,7 +15,7 @@ import {
   BiScan,
   BiBug,
 } from 'react-icons/bi';
-import { SECTIONS } from '@/app/dashboard/usenet/sections';
+import { ENGINE_SECTIONS } from '@/app/dashboard/engine/sections';
 import { BLOCKLIST_SECTIONS } from '@/app/dashboard/blocklist/sections';
 import { STREAMS_SECTIONS } from '@/app/dashboard/streams/sections';
 import { COMMUNITY_SECTIONS } from '@/app/dashboard/community/sections';
@@ -77,16 +76,10 @@ export const NAV: DashboardNavItem[] = [
     desc: 'Active, history & bandwidth',
   },
   {
-    label: 'Usenet',
-    href: '/dashboard/usenet',
-    icon: BiCloudDownload,
-    desc: 'Library, providers & stats',
-  },
-  {
-    label: 'Torrents',
-    href: '/dashboard/torrents',
-    icon: BiMagnet,
-    desc: 'The engine & its library',
+    label: 'Engine',
+    href: '/dashboard/engine',
+    icon: BiChip,
+    desc: 'Usenet & torrents: library, activity & providers',
   },
   {
     label: 'Media info',
@@ -132,7 +125,7 @@ export function sectionHref(base: string, id: string): string {
  */
 export const SECTIONED: Record<string, readonly DashboardSection[]> = {
   '/dashboard/streams': STREAMS_SECTIONS,
-  '/dashboard/usenet': SECTIONS,
+  '/dashboard/engine': ENGINE_SECTIONS,
   '/dashboard/blocklist': BLOCKLIST_SECTIONS,
   '/dashboard/community': COMMUNITY_SECTIONS,
 };

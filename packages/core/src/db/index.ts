@@ -20,6 +20,7 @@ export {
   type UsenetLibraryStatusGroup,
   type UsenetLibrarySort,
   type UsenetLibrarySortDir,
+  type UsenetRebuild,
 } from './repositories/usenet-library.js';
 export {
   ReleaseBlocklistRepository,
@@ -91,6 +92,11 @@ export {
   type TorrentLibraryOrigin,
   type TorrentLibraryStatus,
 } from './repositories/torrent-library.js';
+export {
+  TorrentMetricsRepository,
+  type TorrentTraffic,
+  type TorrentTrafficBucket,
+} from './repositories/torrent-metrics.js';
 export {
   AppReportRepository,
   normaliseReportCode,

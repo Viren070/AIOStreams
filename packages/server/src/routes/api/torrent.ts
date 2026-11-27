@@ -25,11 +25,14 @@ router.get(
   '/stream/:token{/:filename}',
   async (req: Request, res: Response, next: NextFunction) => {
     const token = String(req.params.token);
+    const disposition =
+      req.query.download !== undefined ? 'attachment' : 'inline';
     try {
       const handed = await handOffTorrentStream(token, {
         socket: req.socket,
         method: req.method,
         headers: headerPairs(req.rawHeaders),
+        disposition,
       });
       if (handed) return;
       await serveRangeStream(req, res, {
@@ -40,6 +43,7 @@ router.get(
             head: req.method === 'HEAD',
             signal,
           }),
+        disposition,
       });
     } catch (err) {
       if (err instanceof DebridError) {
@@ -47,7 +51,14 @@ router.get(
           { err },
           'torrent stream failed before any bytes were sent'
         );
-        res.redirect(302, `/static/${mapDebridErrorToStaticFile(err.code)}`);
+        // A download has no player to show the error video.
+        if (disposition === 'attachment') {
+          res
+            .status(err.statusCode || 502)
+            .json({ success: false, detail: err.message });
+        } else {
+          res.redirect(302, `/static/${mapDebridErrorToStaticFile(err.code)}`);
+        }
         return;
       }
       next(err);

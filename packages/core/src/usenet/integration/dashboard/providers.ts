@@ -1,7 +1,7 @@
 import { settingsStore } from '../../../config/index.js';
 import { createLogger } from '../../../logging/logger.js';
 import { UsenetMetricsRepository } from '../../../db/index.js';
-import { engineProgram } from '../../../engine/index.js';
+import { engineNotRunning, engineProgram } from '../../../engine/index.js';
 import { UsenetEngine, engineProvider } from '../../engine/index.js';
 import { fetchNzb } from '../library.js';
 import type { ProviderSetting } from './types.js';
@@ -128,7 +128,7 @@ export async function testUsenetProvider(
   }
   const engine = await checksEngine();
   if (!engine) {
-    return { ok: false, error: 'the engine is not running', code: 'engine' };
+    return { ok: false, error: engineNotRunning('usenet'), code: 'engine' };
   }
   try {
     const answer = await engine.testProvider({
@@ -228,7 +228,7 @@ async function speedTest(
   }
   const engine = await checksEngine();
   if (!engine) {
-    return { ok: false, error: 'the engine is not running', code: 'engine' };
+    return { ok: false, error: engineNotRunning('usenet'), code: 'engine' };
   }
   try {
     const answer = await engine.speedTest(engineProvider(config), xml, signal);

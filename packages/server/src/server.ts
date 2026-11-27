@@ -25,6 +25,7 @@ import {
   Cache,
   sharedBackend,
   torrentEngine,
+  usenetEngine,
   stopEngine,
   RegexAccess,
   SelAccess,
@@ -52,6 +53,8 @@ import {
   flushPendingIds,
   drainUsenetMetrics,
   pruneUsenetMetrics,
+  drainTorrentMetrics,
+  pruneTorrentMetrics,
   runLibraryRecheck,
   runArrQueueCleanup,
   requeueInterruptedInspects,
@@ -175,9 +178,9 @@ function registerCacheTasks() {
   });
 }
 
-// Retain usenet provider rollups for ~13 months so the "all time" / monthly
-// views have history without the table growing unbounded.
-const USENET_METRICS_RETENTION_DAYS = 400;
+// Retain the engines' hourly rollups for ~13 months so the "all time" /
+// monthly views have history without the tables growing unbounded.
+const METRICS_RETENTION_DAYS = 400;
 
 function registerUsenetTasks() {
   TaskManager.register({
@@ -229,7 +232,40 @@ function registerUsenetTasks() {
     destructive: true,
     multiReplica: 'single',
     run: async () => {
-      const n = await pruneUsenetMetrics(USENET_METRICS_RETENTION_DAYS);
+      const n = await pruneUsenetMetrics(METRICS_RETENTION_DAYS);
+      return { ok: true, message: `pruned ${n} metric rows` };
+    },
+  });
+  TaskManager.register({
+    id: 'torrent-metrics-drain',
+    label: 'Flush torrent metrics',
+    description:
+      "Drains the torrent engine's traffic counters into the hourly table " +
+      'behind the Activity charts.',
+    category: 'torrent',
+    kind: 'scheduled',
+    intervalMs: 60_000,
+    enabled: true,
+    destructive: false,
+    multiReplica: 'all',
+    run: async () => {
+      const recorded = await drainTorrentMetrics();
+      return { ok: true, message: recorded ? 'flushed' : 'nothing moved' };
+    },
+  });
+  TaskManager.register({
+    id: 'torrent-metrics-prune',
+    label: 'Prune old torrent metrics',
+    description:
+      'Deletes torrent traffic rollups older than the retention window.',
+    category: 'torrent',
+    kind: 'scheduled',
+    intervalMs: 24 * 60 * 60_000,
+    enabled: true,
+    destructive: true,
+    multiReplica: 'single',
+    run: async () => {
+      const n = await pruneTorrentMetrics(METRICS_RETENTION_DAYS);
       return { ok: true, message: `pruned ${n} metric rows` };
     },
   });
@@ -462,7 +498,9 @@ async function start() {
     await initialiseAuth();
     await sharedBackend().start();
     startAnalytics();
-    // Kept torrents seed from boot rather than from the first stream.
+    // Started now rather than on first use: a program that can't run shows at
+    // once, and kept torrents seed.
+    void usenetEngine();
     void torrentEngine();
     await startNfsShare();
     await startFuseMount();

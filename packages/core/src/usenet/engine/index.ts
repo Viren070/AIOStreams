@@ -2,6 +2,7 @@ export {
   usenetEngine,
   onReleaseStanding,
   runningUsenetEngine,
+  usenetEngineState,
 } from './host.js';
 export { engineProvider, usenetEngineConfig } from './config.js';
 export {

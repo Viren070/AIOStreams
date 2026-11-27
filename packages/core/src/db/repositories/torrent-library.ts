@@ -180,13 +180,16 @@ export class TorrentLibraryRepository {
   }
 
   /**
-   * A torrent an arr handed over, before its metadata. One already here is
-   * handed over again: it joins the category and comes back from hidden.
+   * A torrent handed over by an arr or added on the dashboard, before its
+   * metadata. An arr taking over one already here gives it its category and
+   * brings it back from hidden; the dashboard never takes one from an arr. A
+   * failed one waits for its metadata again.
    */
   static async addDownload(entry: {
     hash: string;
     name: string;
     sources: string[];
+    origin: 'dashboard' | 'qbittorrent';
     category?: string;
     owner?: string;
   }): Promise<void> {
@@ -195,14 +198,28 @@ export class TorrentLibraryRepository {
       sql`INSERT INTO torrent_library (hash, name, size, files, sources, private, kept,
                                        owner, origin, category, status, added_at, last_used_at)
           VALUES (${entry.hash}, ${entry.name}, 0, '[]', ${JSON.stringify(entry.sources)},
-                  0, 0, ${entry.owner ?? null}, 'qbittorrent', ${entry.category ?? null},
-                  'metadata', ${now}, ${now})
+                  0, 0, ${entry.owner ?? null}, ${entry.origin},
+                  ${entry.category ?? null}, 'metadata', ${now}, ${now})
           ON CONFLICT(hash) DO UPDATE SET
-            origin = 'qbittorrent', category = EXCLUDED.category, hidden_at = NULL,
+            origin = CASE WHEN torrent_library.origin = 'qbittorrent' THEN 'qbittorrent'
+                          ELSE EXCLUDED.origin END,
+            category = CASE WHEN EXCLUDED.origin = 'qbittorrent' THEN EXCLUDED.category
+                            ELSE torrent_library.category END,
+            hidden_at = CASE WHEN EXCLUDED.origin = 'qbittorrent' THEN NULL
+                             ELSE torrent_library.hidden_at END,
+            added_at = CASE WHEN EXCLUDED.origin = 'qbittorrent' OR torrent_library.status = 'failed'
+                            THEN EXCLUDED.added_at ELSE torrent_library.added_at END,
             status = CASE WHEN torrent_library.status = 'failed' THEN 'metadata'
                           ELSE torrent_library.status END,
-            fail_reason = NULL, added_at = EXCLUDED.added_at,
+            fail_reason = NULL,
             last_used_at = EXCLUDED.last_used_at`
+    );
+    changed();
+  }
+
+  static async setKept(hash: string, kept: boolean): Promise<void> {
+    await getDb().exec(
+      sql`UPDATE torrent_library SET kept = ${kept ? 1 : 0} WHERE hash = ${hash}`
     );
     changed();
   }
@@ -236,6 +253,15 @@ export class TorrentLibraryRepository {
     await getDb().exec(
       sql`UPDATE torrent_library SET status = 'failed', fail_reason = ${reason}
           WHERE hash = ${hash}`
+    );
+    changed();
+  }
+
+  static async retry(hash: string): Promise<void> {
+    await getDb().exec(
+      sql`UPDATE torrent_library SET status = 'metadata', fail_reason = NULL,
+            added_at = ${Date.now()}
+          WHERE hash = ${hash} AND status = 'failed'`
     );
     changed();
   }
@@ -294,6 +320,18 @@ export class TorrentLibraryRepository {
     await getDb().exec(
       sql`UPDATE torrent_library SET last_used_at = ${Date.now()} WHERE hash = ${hash}`
     );
+  }
+
+  static async allHashes(): Promise<string[]> {
+    const rows = await getDb().query<{ hash: string }>(
+      sql`SELECT hash FROM torrent_library`
+    );
+    return rows.map((r) => r.hash);
+  }
+
+  static async clear(): Promise<void> {
+    await getDb().exec(sql`DELETE FROM torrent_library`);
+    changed();
   }
 
   static async remove(hash: string): Promise<boolean> {

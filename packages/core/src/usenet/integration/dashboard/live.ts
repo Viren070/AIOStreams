@@ -166,6 +166,8 @@ function tiles(stats: UsenetEngineStats | undefined): LiveTiles {
     peakBytesPerSec: Math.round(peak),
     articlesLastMinute: latest ? latest.articles - minute.articles : 0,
     errorsLastMinute: latest ? latest.errors - minute.errors : 0,
+    memoryHeld: stats?.memory.held ?? 0,
+    memoryBudget: stats?.memory.budget ?? 0,
     bytesLastMinute: latest ? latest.bytes - minute.bytes : 0,
   };
 }

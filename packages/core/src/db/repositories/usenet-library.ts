@@ -41,6 +41,15 @@ export interface UsenetLibraryFile {
   holes?: number[][];
 }
 
+/** A rebuild of an entry's missing articles from its PAR2 set. */
+export interface UsenetRebuild {
+  /** Epoch ms. */
+  endedAt: number;
+  articles?: number;
+  tookMs?: number;
+  error?: string;
+}
+
 export type UsenetLibraryStatus =
   | 'queued'
   | 'inspecting'
@@ -97,8 +106,9 @@ export interface UsenetLibraryEntry {
   /** Machine-readable failure code. */
   errorCode?: string;
   failCount: number;
-  addedAt: string;
-  lastUsedAt: string;
+  /** Epoch ms, as is `lastUsedAt`. */
+  addedAt: number;
+  lastUsedAt: number;
   /** Stable SABnzbd slot id (defaults to the nzb hash). */
   nzoId?: string;
   /** Stage-based progress 0..1 (no true % for native streaming). */
@@ -132,6 +142,7 @@ export interface UsenetLibraryEntry {
    */
   hiddenAt?: number;
   arrLink?: ArrLink;
+  rebuilds: UsenetRebuild[];
 }
 
 interface UsenetLibraryRow {
@@ -144,8 +155,8 @@ interface UsenetLibraryRow {
   fail_reason: string | null;
   error_code: string | null;
   fail_count: number | string | null;
-  added_at: string | Date;
-  last_used_at: string | Date;
+  added_at: number | string;
+  last_used_at: number | string;
   nzo_id: string | null;
   progress: number | string | null;
   bytes_done: number | string | null;
@@ -165,6 +176,7 @@ interface UsenetLibraryRow {
   check_count: number | string | null;
   hidden_at: number | string | null;
   arr_link: string | null;
+  rebuilds: string | null;
   [k: string]: unknown;
 }
 
@@ -172,13 +184,11 @@ function optNumber(v: number | string | null | undefined): number | undefined {
   return v == null ? undefined : Number(v);
 }
 
-function parseArrLink(raw: string | null): ArrLink | undefined {
+function parseObject<T>(raw: string | null): T | undefined {
   if (!raw) return undefined;
   try {
     const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === 'object'
-      ? (parsed as ArrLink)
-      : undefined;
+    return parsed && typeof parsed === 'object' ? (parsed as T) : undefined;
   } catch {
     return undefined;
   }
@@ -189,19 +199,6 @@ const VALID_ORIGINS = new Set<UsenetLibraryOrigin>([
   'dashboard',
   'sabnzbd',
 ]);
-
-/**
- * Normalise a DB timestamp to an ISO-8601 UTC string. pg returns `Date`
- * objects; SQLite returns the bare `YYYY-MM-DD HH:MM:SS` UTC text stored by
- * CURRENT_TIMESTAMP.
- */
-function toIso(v: string | Date): string {
-  if (v instanceof Date) return v.toISOString();
-  const s = String(v);
-  // Leave already-zoned strings (Z suffix or ±HH:MM offset) untouched.
-  if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(s)) return s;
-  return s.replace(' ', 'T') + 'Z';
-}
 
 function parseFiles(raw: string | null): UsenetLibraryFile[] {
   if (!raw) return [];
@@ -236,8 +233,8 @@ function mapRow(row: UsenetLibraryRow): UsenetLibraryEntry {
     failReason: row.fail_reason ?? undefined,
     errorCode: row.error_code ?? undefined,
     failCount: Number(row.fail_count ?? 0),
-    addedAt: toIso(row.added_at),
-    lastUsedAt: toIso(row.last_used_at),
+    addedAt: Number(row.added_at),
+    lastUsedAt: Number(row.last_used_at),
     nzoId: row.nzo_id ?? row.nzb_hash,
     progress: row.progress == null ? 0 : Number(row.progress),
     bytesDone: Number(row.bytes_done ?? 0),
@@ -260,11 +257,12 @@ function mapRow(row: UsenetLibraryRow): UsenetLibraryEntry {
     nextCheckAt: optNumber(row.next_check_at),
     checkCount: Number(row.check_count ?? 0),
     hiddenAt: optNumber(row.hidden_at),
-    arrLink: parseArrLink(row.arr_link),
+    arrLink: parseObject<ArrLink>(row.arr_link),
+    rebuilds: parseObject<UsenetRebuild[]>(row.rebuilds) ?? [],
   };
 }
 
-const COLUMNS = sql`nzb_hash, name, size, file_index, files, status, fail_reason, error_code, fail_count, added_at, last_used_at, nzo_id, progress, bytes_done, bytes_total, owner, source, import_ms, nzb_url, category, password, release_key, origin, posted_at, completed_at, last_checked_at, next_check_at, check_count, hidden_at, arr_link`;
+const COLUMNS = sql`nzb_hash, name, size, file_index, files, status, fail_reason, error_code, fail_count, added_at, last_used_at, nzo_id, progress, bytes_done, bytes_total, owner, source, import_ms, nzb_url, category, password, release_key, origin, posted_at, completed_at, last_checked_at, next_check_at, check_count, hidden_at, arr_link, rebuilds`;
 
 /**
  * Persistence for the native usenet library/history, one row per NZB,
@@ -479,12 +477,13 @@ export class UsenetLibraryRepository {
     releaseKey?: string;
     postedAt?: number;
   }): Promise<void> {
+    const now = Date.now();
     await getDb().exec(
       sql`INSERT INTO usenet_library
-            (nzb_hash, name, files, status, fail_count, last_used_at,
+            (nzb_hash, name, files, status, fail_count, added_at, last_used_at,
              nzo_id, progress, bytes_done, bytes_total, owner, source, nzb_url, category, release_key, origin, posted_at)
           VALUES
-            (${entry.nzbHash}, ${entry.name ?? null}, '[]', 'queued', 0, CURRENT_TIMESTAMP,
+            (${entry.nzbHash}, ${entry.name ?? null}, '[]', 'queued', 0, ${now}, ${now},
              ${entry.nzbHash}, 0, 0, ${entry.bytesTotal ?? 0}, ${entry.owner ?? null}, ${entry.source ?? 'auto'}, ${entry.nzbUrl ?? null}, ${entry.category ?? null}, ${entry.releaseKey ?? null}, ${entry.origin ?? null}, ${entry.postedAt ?? null})
           ON CONFLICT(nzb_hash) DO UPDATE SET
             name = COALESCE(EXCLUDED.name, usenet_library.name),
@@ -500,7 +499,7 @@ export class UsenetLibraryRepository {
             completed_at = NULL,
             next_check_at = NULL,
             hidden_at = NULL,
-            last_used_at = CURRENT_TIMESTAMP`
+            last_used_at = EXCLUDED.last_used_at`
     );
     usenetLibraryBus.emit('change');
   }
@@ -527,7 +526,7 @@ export class UsenetLibraryRepository {
       : sql``;
     await getDb().exec(
       sql`UPDATE usenet_library
-          SET status = ${status}, progress = ${progress}, last_used_at = CURRENT_TIMESTAMP
+          SET status = ${status}, progress = ${progress}, last_used_at = ${Date.now()}
           WHERE nzb_hash = ${nzbHash}${guard}`
     );
     usenetLibraryBus.emit('change');
@@ -537,7 +536,18 @@ export class UsenetLibraryRepository {
     await getDb().exec(
       sql`UPDATE usenet_library
           SET status = 'available', progress = 1, fail_reason = NULL, error_code = NULL,
-              last_used_at = CURRENT_TIMESTAMP
+              last_used_at = ${Date.now()}
+          WHERE nzb_hash = ${nzbHash}`
+    );
+    usenetLibraryBus.emit('change');
+  }
+
+  static async setRebuilds(
+    nzbHash: string,
+    rebuilds: UsenetRebuild[]
+  ): Promise<void> {
+    await getDb().exec(
+      sql`UPDATE usenet_library SET rebuilds = ${JSON.stringify(rebuilds)}
           WHERE nzb_hash = ${nzbHash}`
     );
     usenetLibraryBus.emit('change');
@@ -571,11 +581,11 @@ export class UsenetLibraryRepository {
     const now = Date.now();
     await getDb().exec(
       sql`INSERT INTO usenet_library
-            (nzb_hash, name, size, file_index, files, status, fail_reason, error_code, fail_count, last_used_at,
+            (nzb_hash, name, size, file_index, files, status, fail_reason, error_code, fail_count, added_at, last_used_at,
              nzo_id, progress, bytes_done, bytes_total, owner, source, import_ms, nzb_url, password, release_key,
              origin, posted_at, completed_at, last_checked_at, next_check_at)
           VALUES
-            (${entry.nzbHash}, ${entry.name ?? null}, ${entry.size ?? null}, ${entry.fileIndex ?? null}, ${filesJson}, ${status}, NULL, NULL, 0, CURRENT_TIMESTAMP,
+            (${entry.nzbHash}, ${entry.name ?? null}, ${entry.size ?? null}, ${entry.fileIndex ?? null}, ${filesJson}, ${status}, NULL, NULL, 0, ${now}, ${now},
              ${entry.nzbHash}, 1, ${entry.size ?? 0}, ${entry.size ?? 0}, ${entry.owner ?? null}, ${entry.source ?? 'auto'}, ${entry.importMs ?? null}, ${entry.nzbUrl ?? null}, ${entry.password ?? null}, ${entry.releaseKey ?? null},
              ${entry.origin ?? null}, ${entry.postedAt ?? null}, ${now}, ${now}, ${entry.nextCheckAt ?? null})
           ON CONFLICT(nzb_hash) DO UPDATE SET
@@ -601,7 +611,7 @@ export class UsenetLibraryRepository {
             last_checked_at = EXCLUDED.last_checked_at,
             next_check_at = EXCLUDED.next_check_at,
             hidden_at = NULL,
-            last_used_at = CURRENT_TIMESTAMP`
+            last_used_at = EXCLUDED.last_used_at`
     );
     usenetLibraryBus.emit('change');
   }
@@ -616,9 +626,9 @@ export class UsenetLibraryRepository {
     const now = Date.now();
     await getDb().exec(
       sql`INSERT INTO usenet_library
-            (nzb_hash, name, files, status, fail_reason, error_code, fail_count, last_used_at, nzo_id, progress, completed_at)
+            (nzb_hash, name, files, status, fail_reason, error_code, fail_count, added_at, last_used_at, nzo_id, progress, completed_at)
           VALUES
-            (${nzbHash}, ${name ?? null}, '[]', 'failed', ${reason}, ${errorCode ?? null}, 1, CURRENT_TIMESTAMP, ${nzbHash}, 1, ${now})
+            (${nzbHash}, ${name ?? null}, '[]', 'failed', ${reason}, ${errorCode ?? null}, 1, ${now}, ${now}, ${nzbHash}, 1, ${now})
           ON CONFLICT(nzb_hash) DO UPDATE SET
             status = 'failed',
             fail_reason = EXCLUDED.fail_reason,
@@ -627,7 +637,7 @@ export class UsenetLibraryRepository {
             fail_count = usenet_library.fail_count + 1,
             completed_at = EXCLUDED.completed_at,
             next_check_at = NULL,
-            last_used_at = CURRENT_TIMESTAMP`
+            last_used_at = EXCLUDED.last_used_at`
     );
     usenetLibraryBus.emit('change');
   }
@@ -635,7 +645,7 @@ export class UsenetLibraryRepository {
   /** Bump the activity timestamp for an entry (best-effort). */
   static async touch(nzbHash: string): Promise<void> {
     await getDb().exec(
-      sql`UPDATE usenet_library SET last_used_at = CURRENT_TIMESTAMP WHERE nzb_hash = ${nzbHash}`
+      sql`UPDATE usenet_library SET last_used_at = ${Date.now()} WHERE nzb_hash = ${nzbHash}`
     );
   }
 

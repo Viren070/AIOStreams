@@ -12,27 +12,14 @@ import {
   runProviderSpeedTest,
   addUsenetNzb,
   requeueUsenetNzb,
-  rebuildState,
   deleteUsenetLibraryEntry,
   clearUsenetLibrary,
   mintUsenetLibraryToken,
   exportUsenetLibraryNzb,
+  repairArrEntryNow,
   UsenetLibraryRepository,
-  usenetLibraryBus,
-  ReleaseBlocklistRepository,
-  blocklistEvalOptions,
-  nzbContentKey,
-  MediaInfoRepository,
-  mediaInfoProber,
-  featureFiles,
-  type ProbeFinished,
   type UsenetStatsWindow,
   type UsenetStatsResetTarget,
-  type UsenetLibraryStatusGroup,
-  type UsenetLibraryStatus,
-  type UsenetLibraryOrigin,
-  type UsenetLibrarySort,
-  type UsenetLibrarySortDir,
 } from '@aiostreams/core';
 import { ZodError } from 'zod';
 import { createResponse } from '../../../utils/responses.js';
@@ -51,28 +38,6 @@ const RESET_TARGETS: UsenetStatsResetTarget[] = [
   'indexers',
   'all',
 ];
-const STATUS_GROUPS: UsenetLibraryStatusGroup[] = ['active', 'history', 'all'];
-const LIBRARY_STATUSES: UsenetLibraryStatus[] = [
-  'queued',
-  'inspecting',
-  'available',
-  'degraded',
-  'failed',
-  'streaming',
-];
-const LIBRARY_SORTS: UsenetLibrarySort[] = [
-  'activity',
-  'added',
-  'name',
-  'size',
-];
-const LIBRARY_SORT_DIRS: UsenetLibrarySortDir[] = ['asc', 'desc'];
-const LIBRARY_ORIGINS: UsenetLibraryOrigin[] = [
-  'playback',
-  'dashboard',
-  'sabnzbd',
-];
-
 function username(req: { user?: { username?: string } }): string {
   return req.user?.username ?? 'admin';
 }
@@ -272,150 +237,6 @@ router.post('/providers/:id/speedtest', async (req, res, next) => {
   }
 });
 
-// GET /dashboard/usenet/library?status=active|history|all — library rows.
-// GET /dashboard/usenet/library/stream — SSE: pushes a coalesced `change` event
-// whenever a library entry is added, transitions, or is removed, so the
-// dashboard list updates live without polling. Registered before the
-// `/library/:hash/...` routes so `stream` isn't read as a hash.
-router.get('/library/stream', (req, res) => {
-  res.statusCode = 200;
-  res.setHeader('Content-Type', 'text/event-stream');
-  res.setHeader('Cache-Control', 'no-cache, no-transform');
-  res.setHeader('Connection', 'keep-alive');
-  res.setHeader('X-Accel-Buffering', 'no');
-  res.flushHeaders();
-
-  let closed = false;
-  let pending: NodeJS.Timeout | null = null;
-  // Coalesce bursts (bulk drops, multi-file inspection) into one frame per tick.
-  const onChange = () => {
-    if (closed || pending) return;
-    pending = setTimeout(() => {
-      pending = null;
-      if (!closed) res.write('data: {"type":"change"}\n\n');
-    }, 250);
-  };
-  // A stored probe changes an entry's media info badge.
-  const onProbe = ({ releaseKeys, outcome }: ProbeFinished) => {
-    if (outcome === 'stored' && releaseKeys.some((k) => k.startsWith('nh1:')))
-      onChange();
-  };
-  usenetLibraryBus.on('change', onChange);
-  mediaInfoProber.on('finished', onProbe);
-  const hb = setInterval(() => res.write(':hb\n\n'), 15000);
-
-  req.on('close', () => {
-    closed = true;
-    usenetLibraryBus.off('change', onChange);
-    mediaInfoProber.off('finished', onProbe);
-    if (pending) clearTimeout(pending);
-    clearInterval(hb);
-    res.end();
-  });
-});
-
-/**
- * Annotate library rows with whether the release blocklist currently flags
- * them (under the wd1 fingerprint and/or nh1 content-hash key)
- */
-async function annotateBlocked<
-  T extends { nzbHash: string; releaseKey?: string },
->(entries: T[]): Promise<Array<T & { blocked: boolean }>> {
-  const keysFor = (e: T) =>
-    [e.releaseKey, nzbContentKey(e.nzbHash)].filter((k): k is string => !!k);
-  try {
-    const keys = [...new Set(entries.flatMap(keysFor))];
-    if (keys.length === 0) {
-      return entries.map((e) => ({ ...e, blocked: false }));
-    }
-    const verdicts = await ReleaseBlocklistRepository.evaluateKeys(
-      keys,
-      blocklistEvalOptions()
-    );
-    return entries.map((e) => ({
-      ...e,
-      blocked: keysFor(e).some((k) => verdicts.get(k)?.filtered),
-    }));
-  } catch (err) {
-    logger.warn({ err }, 'blocklist annotation of library entries failed');
-    return entries.map((e) => ({ ...e, blocked: false }));
-  }
-}
-
-/** How many of each entry's probeable files have media info. */
-async function annotateProbed<
-  T extends { nzbHash: string; files: Parameters<typeof featureFiles>[0] },
->(
-  entries: T[]
-): Promise<Array<T & { probedFiles: number; probeableFiles: number }>> {
-  const counts = await MediaInfoRepository.countByPost(
-    entries.map((e) => e.nzbHash)
-  ).catch((err) => {
-    logger.warn({ err }, 'media info annotation of library entries failed');
-    return new Map<string, number>();
-  });
-  return entries.map((e) => ({
-    ...e,
-    probedFiles: counts.get(e.nzbHash) ?? 0,
-    probeableFiles: featureFiles(e.files).length,
-  }));
-}
-
-router.get('/library', async (req, res, next) => {
-  try {
-    const limit = Number(req.query.limit ?? 50);
-    const offset = Number(req.query.offset ?? 0);
-    const statusParam = String(req.query.status ?? 'all');
-    const group = STATUS_GROUPS.includes(
-      statusParam as UsenetLibraryStatusGroup
-    )
-      ? (statusParam as UsenetLibraryStatusGroup)
-      : 'all';
-    // Optional explicit status filter (CSV), e.g. ?statuses=failed,queued.
-    const statuses = String(req.query.statuses ?? '')
-      .split(',')
-      .map((s) => s.trim())
-      .filter((s): s is UsenetLibraryStatus =>
-        LIBRARY_STATUSES.includes(s as UsenetLibraryStatus)
-      );
-    const search = String(req.query.q ?? '').trim();
-    const sortParam = String(req.query.sort ?? '') as UsenetLibrarySort;
-    const sort = LIBRARY_SORTS.includes(sortParam) ? sortParam : undefined;
-    const dirParam = String(req.query.dir ?? '') as UsenetLibrarySortDir;
-    const dir = LIBRARY_SORT_DIRS.includes(dirParam) ? dirParam : undefined;
-    // Optional origin filter (CSV), e.g. ?origin=sabnzbd.
-    const origins = String(req.query.origin ?? '')
-      .split(',')
-      .map((s) => s.trim())
-      .filter((s): s is UsenetLibraryOrigin =>
-        LIBRARY_ORIGINS.includes(s as UsenetLibraryOrigin)
-      );
-    const data = await UsenetLibraryRepository.list({
-      limit: Number.isFinite(limit) ? limit : 50,
-      offset: Number.isFinite(offset) ? offset : 0,
-      group,
-      statuses,
-      search: search || undefined,
-      sort,
-      dir,
-      origins,
-    });
-    res.status(200).json(
-      createResponse({
-        success: true,
-        data: {
-          ...data,
-          entries: (
-            await annotateProbed(await annotateBlocked(data.entries))
-          ).map((e) => ({ ...e, rebuild: rebuildState(e.nzbHash) })),
-        },
-      })
-    );
-  } catch (err) {
-    next(err);
-  }
-});
-
 // GET /dashboard/usenet/library/:hash/files — file/folder tree for browsing.
 router.get('/library/:hash/files', async (req, res, next) => {
   try {
@@ -575,6 +396,17 @@ router.post('/library/requeue', async (req, res, next) => {
         data: { requeued, failed: errors.length, error: errors[0] },
       })
     );
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /dashboard/usenet/library/:hash/repair: have the arr that grabbed it
+// replace it.
+router.post('/library/:hash/repair', async (req, res, next) => {
+  try {
+    const outcome = await repairArrEntryNow(req.params.hash);
+    res.status(200).json(createResponse({ success: true, data: { outcome } }));
   } catch (err) {
     next(err);
   }

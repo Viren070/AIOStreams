@@ -1,11 +1,18 @@
 import { createLogger } from '../../logging/logger.js';
-import { usenetLibraryBus } from '../../db/index.js';
+import {
+  UsenetLibraryRepository,
+  usenetLibraryBus,
+  type UsenetRebuild,
+} from '../../db/index.js';
 import { usenetEngine, type EngineRepair } from '../engine/index.js';
 
 const logger = createLogger('usenet/rebuild');
 
 /** How often a running rebuild's progress is read from the engine. */
 const POLL_MS = 1000;
+
+/** A release that can't be rebuilt fails again at each recheck that finds it damaged. */
+const KEPT_REBUILDS = 20;
 
 /** Each entry's last rebuild from its PAR2 set, or the one waiting or running. */
 const rebuilds = new Map<string, EngineRepair>();
@@ -58,14 +65,40 @@ async function follow(nzbHash: string): Promise<void> {
         ?.repair;
       note(nzbHash, repair ?? undefined);
       if (!repair?.running) {
-        logger.info(
-          { nzbHash, rebuilt: repair?.rebuilt, error: repair?.error },
-          'rebuild finished'
-        );
+        if (repair) {
+          await finished(nzbHash, repair).catch((err) =>
+            logger.warn({ nzbHash, err }, 'par2 rebuild not recorded')
+          );
+        }
         return;
       }
     }
   } finally {
     following.delete(nzbHash);
+  }
+}
+
+async function finished(nzbHash: string, repair: EngineRepair): Promise<void> {
+  const entry = await UsenetLibraryRepository.get(nzbHash);
+  if (!entry) return;
+  const run: UsenetRebuild = repair.error
+    ? { endedAt: Date.now(), error: repair.error }
+    : {
+        endedAt: Date.now(),
+        articles: repair.rebuilt ?? 0,
+        tookMs: repair.tookMs ?? undefined,
+      };
+  await UsenetLibraryRepository.setRebuilds(
+    nzbHash,
+    [...entry.rebuilds, run].slice(-KEPT_REBUILDS)
+  );
+  const { name } = entry;
+  if (run.error) {
+    logger.warn({ nzbHash, name, error: run.error }, 'par2 rebuild failed');
+  } else {
+    logger.info(
+      { nzbHash, name, articles: run.articles, tookMs: run.tookMs },
+      'rebuilt missing articles from par2'
+    );
   }
 }

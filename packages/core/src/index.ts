@@ -15,6 +15,10 @@ export * from './debrid/index.js';
 export * from './usenet/integration/index.js';
 export * from './torrent/index.js';
 export * from './engine/index.js';
+// Kept out of `engine/index.ts`: they read both libraries, which import that.
+export * from './engine/library.js';
+export * from './engine/archive.js';
+export * from './engine/windows.js';
 export * from './release-blocklist/index.js';
 export * from './stream-sessions/index.js';
 export * from './shares/index.js';

@@ -9,8 +9,8 @@ import {
   useFuseMountAction,
   useFuseStatus,
   type FuseMountState,
-} from '../queries';
-import { useConfigValue } from './use-config-value';
+} from '@/app/dashboard/settings/queries';
+import { useConfigValue } from '@/app/dashboard/settings/_components/use-config-value';
 
 /**
  * The FUSE mount is runtime state, not a setting: it can be unavailable on a
@@ -46,7 +46,8 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-export function FuseStatusPanel() {
+/** The local mount's state, with mount and unmount; nothing while it's off. */
+export function MountCard() {
   const enabled = useConfigValue('shares.fuse.enabled') === 'true';
   const status = useFuseStatus({ enabled });
   const action = useFuseMountAction();
@@ -77,7 +78,7 @@ export function FuseStatusPanel() {
     <Card className="p-4 space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="font-semibold">Mount status</p>
+          <p className="font-semibold">Local mount</p>
           <p className="text-sm text-[--muted]">
             AIOStreams mounts the library itself; Sonarr, Radarr and your media
             server read it as an ordinary folder with real symlinks.

@@ -61,7 +61,7 @@ router.use((_req: Request, res: Response, next: NextFunction) => {
 
 // Not part of the API: send someone who opens it in a browser to the library.
 router.get('/', (_req, res) => {
-  res.redirect('/dashboard/torrents');
+  res.redirect('/dashboard/engine/library');
 });
 
 router.post('/api/v2/auth/login', (req: Request, res: Response) => {

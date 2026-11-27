@@ -64,21 +64,26 @@ const fmtClock = (ts: number) => {
 };
 
 /**
- * The parts that add up to RSS.
+ * The parts that add up to the server's RSS, then the engine's.
  */
 const MEMORY_PARTS = [
   { key: 'heapUsed', label: 'Heap used', color: 'var(--brand)' },
   { key: 'heapSlack', label: 'Heap slack', color: '#06b6d4' },
   { key: 'external', label: 'External', color: '#a855f7' },
   { key: 'other', label: 'Other', color: '#64748b' },
+  { key: 'engine', label: 'Engine', color: '#f59e0b' },
 ] as const;
 
-function memoryParts(memory: MetricsSample['memory']) {
+function memoryParts(
+  memory: MetricsSample['memory'],
+  engine: MetricsSample['engine']
+) {
   return {
     heapUsed: memory.heapUsed,
     heapSlack: Math.max(0, memory.heapTotal - memory.heapUsed),
     external: memory.external,
     other: Math.max(0, memory.rss - memory.heapTotal - memory.external),
+    engine: engine?.rss ?? 0,
   };
 }
 
@@ -102,8 +107,13 @@ function buildMemoryChart(
     };
   }
   return {
-    data: history.map((s) => ({ t: fmtClock(s.ts), ...memoryParts(s.memory) })),
-    series: MEMORY_PARTS.map((p) => ({
+    data: history.map((s) => ({
+      t: fmtClock(s.ts),
+      ...memoryParts(s.memory, s.engine),
+    })),
+    series: MEMORY_PARTS.filter(
+      (p) => p.key !== 'engine' || history.some((s) => s.engine)
+    ).map((p) => ({
       key: p.key,
       label: p.label,
       color: p.color,
@@ -113,17 +123,20 @@ function buildMemoryChart(
 
 function MemoryUsage({
   memory,
+  engine,
   history,
 }: {
   memory: SystemMetrics['memory'];
+  engine: SystemMetrics['engine'];
   history: MetricsSample[];
 }) {
   const [scope, setScope] = React.useState<MemoryScope>('process');
   const chart = buildMemoryChart(history, scope);
-  const current = memoryParts(memory);
+  const current = memoryParts(memory, engine);
+  const processes = memory.rss + (engine?.rss ?? 0);
   const rows =
     scope === 'process'
-      ? MEMORY_PARTS.map((p) => ({
+      ? MEMORY_PARTS.filter((p) => p.key !== 'engine' || engine).map((p) => ({
           label: p.label,
           color: p.color,
           value: current[p.key],
@@ -131,7 +144,10 @@ function MemoryUsage({
       : [
           { label: 'Used', color: 'var(--brand)', value: memory.used },
           { label: 'Free', color: '#64748b', value: memory.free },
-          { label: 'This process', color: '#a855f7', value: memory.rss },
+          { label: 'Server', color: '#a855f7', value: memory.rss },
+          ...(engine
+            ? [{ label: 'Engine', color: '#f59e0b', value: engine.rss }]
+            : []),
         ];
 
   return (
@@ -144,7 +160,7 @@ function MemoryUsage({
               {scope === 'process' ? 'RSS' : 'Used'}
             </span>
             <span className="font-medium">
-              {formatBytes(scope === 'process' ? memory.rss : memory.used)}
+              {formatBytes(scope === 'process' ? processes : memory.used)}
             </span>
             {scope === 'system' && (
               <span className="text-xs text-[--muted]">
@@ -173,7 +189,12 @@ function MemoryUsage({
         valueFormatter={formatBytes}
         yTickFormatter={formatBytes}
       />
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4 text-sm">
+      <div
+        className={cn(
+          'grid grid-cols-2 gap-4 mt-4 text-sm',
+          rows.length > 4 ? 'md:grid-cols-5' : 'md:grid-cols-4'
+        )}
+      >
         {rows.map((r) => (
           <div key={r.label}>
             <div className="text-xs text-[--muted] flex items-center gap-1.5">
@@ -240,21 +261,44 @@ interface CpuChartData {
 
 /**
  * Build the chart-friendly data + series declarations from the rolling CPU
- * history. `system + average` and `process + average` collapse to a single
- * line; `system + per-core` shows one line per core; `process + per-core` is
- * meaningless (process CPU is a single aggregate) so we fall back to average.
+ * history. `system + average` collapses to a single line; `process` shows
+ * the server, the engine and their total; `system + per-core` shows one line
+ * per core; `process + per-core` is meaningless (each process is a single
+ * aggregate) so we fall back to average.
  */
 function buildCpuChart(
   history: MetricsSample[],
   scope: CpuScope,
   view: CpuView
 ): CpuChartData {
-  if (scope === 'process' || view === 'average') {
-    const key = scope === 'process' ? 'process' : 'total';
-    const label = scope === 'process' ? 'Process' : 'System';
+  if (scope === 'process') {
+    if (!history.some((s) => s.engine)) {
+      return {
+        data: history.map((s) => ({
+          t: fmtClock(s.ts),
+          server: s.cpu.process,
+        })),
+        series: [{ key: 'server', label: 'Server' }],
+      };
+    }
     return {
-      data: history.map((s) => ({ t: fmtClock(s.ts), [key]: s.cpu[key] })),
-      series: [{ key, label }],
+      data: history.map((s) => ({
+        t: fmtClock(s.ts),
+        server: s.cpu.process,
+        engine: s.engine?.cpu ?? 0,
+        total: s.cpu.process + (s.engine?.cpu ?? 0),
+      })),
+      series: [
+        { key: 'server', label: 'Server' },
+        { key: 'engine', label: 'Engine' },
+        { key: 'total', label: 'Total' },
+      ],
+    };
+  }
+  if (view === 'average') {
+    return {
+      data: history.map((s) => ({ t: fmtClock(s.ts), total: s.cpu.total })),
+      series: [{ key: 'total', label: 'System' }],
     };
   }
   // system + per-core
@@ -327,7 +371,9 @@ export function SystemPage() {
   const diskPct = m.disk ? (m.disk.used / m.disk.total) * 100 : 0;
   const chart = buildCpuChart(history, cpuScope, cpuView);
   const currentCpu =
-    cpuScope === 'process' ? (m.cpu.process ?? 0) : m.cpu.total;
+    cpuScope === 'process'
+      ? (m.cpu.process ?? 0) + (m.engine?.cpu ?? 0)
+      : m.cpu.total;
 
   return (
     <PageWrapper className="p-4 sm:p-8 space-y-6">
@@ -437,12 +483,12 @@ export function SystemPage() {
           xKey="t"
           series={chart.series}
           height={220}
-          hideLegend={cpuView !== 'per-core' || cpuScope === 'process'}
+          hideLegend={chart.series.length === 1}
           valueFormatter={(v) => `${v}%`}
         />
       </Card>
 
-      <MemoryUsage memory={m.memory} history={history} />
+      <MemoryUsage memory={m.memory} engine={m.engine} history={history} />
 
       <Card className="p-4">
         <h3 className="text-sm font-semibold mb-3">Process</h3>

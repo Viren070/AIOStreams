@@ -660,7 +660,18 @@ function FileRow({
   );
 }
 
-function ProbedFiles({ nzb, origins }: { nzb?: string; origins: string[] }) {
+interface ReleaseFilter {
+  kind: MediaInfoKind;
+  hash: string;
+}
+
+function ProbedFiles({
+  release,
+  origins,
+}: {
+  release?: ReleaseFilter;
+  origins: string[];
+}) {
   const navigate = useNavigate();
   const [searchInput, setSearchInput] = React.useState('');
   const search = useDebounce(searchInput, 300);
@@ -668,12 +679,12 @@ function ProbedFiles({ nzb, origins }: { nzb?: string; origins: string[] }) {
   const [origin, setOrigin] = React.useState('all');
   const [page, setPage] = React.useState(1);
   const [open, setOpen] = React.useState<ProbedFile | null>(null);
-  React.useEffect(() => setPage(1), [search, nzb, kind, origin]);
+  React.useEffect(() => setPage(1), [search, release?.hash, kind, origin]);
   const query = useProbedFiles({
     limit: PAGE_SIZE,
     offset: (page - 1) * PAGE_SIZE,
     search,
-    nzb,
+    release,
     kind: kind === 'all' ? undefined : kind,
     origin: origin === 'all' ? undefined : origin,
   });
@@ -686,7 +697,9 @@ function ProbedFiles({ nzb, origins }: { nzb?: string; origins: string[] }) {
   ];
   const filtered = !!search.trim() || kind !== 'all' || origin !== 'all';
   const items = query.data?.items ?? [];
-  const nzbName = nzb ? items[0]?.nzbName : undefined;
+  const releaseName = release
+    ? (items[0]?.title ?? items[0]?.nzbName ?? release.hash)
+    : undefined;
   return (
     <div className="space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -697,7 +710,7 @@ function ProbedFiles({ nzb, origins }: { nzb?: string; origins: string[] }) {
           onValueChange={setSearchInput}
           fieldClass="sm:flex-1 sm:min-w-0"
         />
-        {!nzb && (
+        {!release && (
           <Select
             value={kind}
             options={KIND_OPTIONS}
@@ -713,11 +726,13 @@ function ProbedFiles({ nzb, origins }: { nzb?: string; origins: string[] }) {
             fieldClass="sm:w-40 sm:shrink-0"
           />
         )}
-        {nzb && (
+        {release && (
           <div className="flex min-w-0 items-center gap-1 rounded-full border border-[--border] py-1 pl-3 pr-1 text-xs sm:max-w-[50%]">
-            <span className="shrink-0 text-[--muted]">NZB</span>
-            <span className="min-w-0 truncate" title={nzbName ?? nzb}>
-              {nzbName ?? nzb}
+            <span className="shrink-0 text-[--muted]">
+              {release.kind === 'usenet' ? 'NZB' : 'Torrent'}
+            </span>
+            <span className="min-w-0 truncate" title={releaseName}>
+              {releaseName}
             </span>
             <IconButton
               size="xs"
@@ -738,8 +753,8 @@ function ProbedFiles({ nzb, origins }: { nzb?: string; origins: string[] }) {
             <Card className="p-8 text-center text-sm text-[--muted]">
               {filtered
                 ? 'No files match this filter.'
-                : nzb
-                  ? 'No file of this NZB has been probed yet. Files are probed when they are played.'
+                : release
+                  ? `No file of this ${release.kind === 'usenet' ? 'NZB' : 'torrent'} has been probed yet. Files are probed when they are played.`
                   : 'No files yet. Files are probed when they are played.'}
             </Card>
           ) : (
@@ -749,7 +764,7 @@ function ProbedFiles({ nzb, origins }: { nzb?: string; origins: string[] }) {
                   <FileRow
                     key={`${file.releaseKey}:${file.file}`}
                     file={file}
-                    showRelease={!nzb}
+                    showRelease={!release}
                     onOpen={setOpen}
                   />
                 ))}
@@ -897,13 +912,22 @@ function Attempts() {
 }
 
 export function MediaInfoPage() {
-  const { nzb } = useSearch({ from: '/dashboard/media-info' });
+  const { nzb, torrent } = useSearch({ from: '/dashboard/media-info' });
+  const release = React.useMemo<ReleaseFilter | undefined>(
+    () =>
+      nzb
+        ? { kind: 'usenet', hash: nzb }
+        : torrent
+          ? { kind: 'torrent', hash: torrent }
+          : undefined,
+    [nzb, torrent]
+  );
   const summary = useMediaInfoSummary();
   const live = useMediaInfoLive();
   const [view, setView] = React.useState<View>('files');
   React.useEffect(() => {
-    if (nzb) setView('files');
-  }, [nzb]);
+    if (release) setView('files');
+  }, [release]);
 
   return (
     <PageWrapper className="p-4 sm:p-8 space-y-4">
@@ -927,7 +951,7 @@ export function MediaInfoPage() {
       <ViewToggle value={view} onChange={setView} />
       {view === 'files' ? (
         <ProbedFiles
-          nzb={nzb}
+          release={release}
           origins={summary.data?.stored.byOrigin.map((s) => s.origin) ?? EMPTY}
         />
       ) : (

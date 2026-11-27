@@ -3,11 +3,12 @@ import { Readable } from 'node:stream';
 import type { Dispatcher } from 'undici';
 import { TorrentLibraryRepository } from '../../db/index.js';
 import { DebridError } from '../../debrid/base.js';
-import { handOff } from '../../engine/index.js';
+import { engineNotRunning, handOff } from '../../engine/index.js';
 import { contentDisposition } from '../../utils/disposition.js';
 import type { ByteRangeRequest, OpenedByteStream } from '../../shares/types.js';
 import { torrentEngine } from '../engine/host.js';
-import type { TorrentEngine } from '../engine/client.js';
+import { TorrentEngine } from '../engine/client.js';
+import { addToEngine } from './library.js';
 import { decodeTorrentStreamToken, type TorrentStreamToken } from './tokens.js';
 
 /** A torrent's bytes never change, so nothing about the file dates it. */
@@ -47,12 +48,8 @@ async function addBack(
   token: TorrentStreamToken
 ): Promise<void> {
   const entry = await TorrentLibraryRepository.get(token.hash);
-  if (entry?.torrentFile) {
-    await engine.addFile(Buffer.from(entry.torrentFile, 'base64'), 0);
-  } else {
-    const sources = token.sources ?? entry?.sources;
-    await engine.add({ source: token.hash, sources }, 0);
-  }
+  if (entry) await addToEngine(engine, entry, 0);
+  else await engine.add({ source: token.hash, sources: token.sources }, 0);
 }
 
 /** The program's answer for the token's file, adding the torrent back when it must. */
@@ -64,11 +61,7 @@ async function request(
 ): Promise<{ engine: TorrentEngine; res: Dispatcher.ResponseData }> {
   const engine = await torrentEngine();
   if (!engine) {
-    throw failure(
-      'the torrent engine is not running',
-      503,
-      'SERVICE_UNAVAILABLE'
-    );
+    throw failure(engineNotRunning('torrent'), 503, 'SERVICE_UNAVAILABLE');
   }
   const open = () =>
     engine.file(decoded.hash, decoded.fileIndex, range, head, signal);
@@ -171,7 +164,12 @@ export async function openTorrentFile(decoded: TorrentStreamToken): Promise<{
  */
 export async function handOffTorrentStream(
   token: string,
-  player: { socket: Socket; method: string; headers: [string, string][] }
+  player: {
+    socket: Socket;
+    method: string;
+    headers: [string, string][];
+    disposition: 'inline' | 'attachment';
+  }
 ): Promise<boolean> {
   const decoded = decode(token);
   // Asked first so a torrent the engine forgot is added back, and a failure
@@ -180,11 +178,14 @@ export async function handOffTorrentStream(
   await res.body.dump();
   const id = handOff(player.socket, player, {
     program: engine.program,
-    path: `/torrents/${decoded.hash}/files/${decoded.fileIndex}`,
+    path: TorrentEngine.filePath(decoded.hash, decoded.fileIndex),
     extra: [
       ['ETag', `"${decoded.hash}-${decoded.fileIndex}"`],
       ['Last-Modified', LAST_MODIFIED.toUTCString()],
-      ['Content-Disposition', contentDisposition('inline', decoded.filename)],
+      [
+        'Content-Disposition',
+        contentDisposition(player.disposition, decoded.filename),
+      ],
     ],
     closed: () => {},
   });

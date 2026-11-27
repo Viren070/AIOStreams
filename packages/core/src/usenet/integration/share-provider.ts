@@ -28,14 +28,13 @@ interface UsenetJob extends ShareJob {
 }
 
 function asJob(entry: UsenetLibraryEntry): UsenetJob {
-  const added = new Date(entry.addedAt);
   return {
     id: entry.nzbHash,
     name: stripNzbExt(entry.name ?? entry.nzbHash),
     category: entry.category,
     client: entry.origin === 'sabnzbd',
     hidden: !!entry.hiddenAt,
-    added: Number.isNaN(added.getTime()) ? SHARE_EPOCH : added,
+    added: entry.addedAt ? new Date(entry.addedAt) : SHARE_EPOCH,
     entry,
     files: entry.files
       .filter((f) => f.streamable !== false && f.index !== undefined)

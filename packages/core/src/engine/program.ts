@@ -29,6 +29,7 @@ export interface EngineMessage {
 let current: Promise<EngineProgram | undefined> | undefined;
 let running: EngineProgram | undefined;
 let unavailableUntil = 0;
+let startFailure: string | undefined;
 let watching = false;
 const startedListeners = new Set<(program: EngineProgram) => void>();
 const messageListeners = new Set<(message: EngineMessage) => void>();
@@ -49,6 +50,11 @@ export function engineProgram(): Promise<EngineProgram | undefined> {
     return program;
   });
   return current;
+}
+
+/** The program while it runs, without starting it. */
+export function runningEngine(): EngineProgram | undefined {
+  return running;
 }
 
 /** Runs each time the program starts, such as to add back kept torrents. */
@@ -93,36 +99,55 @@ function watchSettings(): void {
   });
 }
 
+/** Why the program last failed to start; undefined once it starts. */
+export function engineStartFailure(): string | undefined {
+  return startFailure;
+}
+
+export function engineNotRunning(engine: 'usenet' | 'torrent'): string {
+  const why = startFailure ? `: the program ${startFailure}` : '';
+  return `the ${engine} engine is not running${why}`;
+}
+
+function spawnFailure(program: string, err: NodeJS.ErrnoException): string {
+  if (err.code === 'ENOENT') {
+    return `was not found at "${program}"; set ENGINE_PATH or put it on the PATH`;
+  }
+  if (err.code === 'EACCES') return `at "${program}" is not allowed to run`;
+  return `could not run: ${err.message}`;
+}
+
 function start(): Promise<EngineProgram | undefined> {
   const program = appConfig.engine.path;
-  const torrents = appConfig.torrent.enabled;
   const token = randomBytes(32).toString('hex');
   return new Promise((resolve) => {
     let engine: EngineProgram | undefined;
     let settled = false;
-    const settle = (result?: EngineProgram) => {
+    // Its reason, when it stops before it's ready.
+    let lastLine = '';
+    const settle = (result?: EngineProgram, failure?: string) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      startFailure = result ? undefined : failure;
+      if (failure) {
+        logger.warn(
+          { program, failure },
+          'engine unavailable; torrents and usenet releases are not streamed'
+        );
+      }
       resolve(result);
     };
-    const child = spawn(program, ['serve', ...(torrents ? [] : ['--no-torrent'])], {
+    const child = spawn(program, ['serve'], {
       env: engineEnvironment(),
       stdio: ['pipe', 'pipe', 'pipe', 'ipc'],
       windowsHide: true,
     });
     const timer = setTimeout(() => {
-      logger.warn({ program }, 'engine did not start in time');
       child.kill();
-      settle();
+      settle(undefined, `did not start within ${START_TIMEOUT / 1000} s`);
     }, START_TIMEOUT);
-    child.once('error', (err) => {
-      logger.warn(
-        { program, err: err.message },
-        'engine unavailable; torrents and usenet releases are not streamed'
-      );
-      settle();
-    });
+    child.once('error', (err) => settle(undefined, spawnFailure(program, err)));
     child.once('exit', (code, signal) => {
       if (engine && running === engine) {
         logger.warn({ code, signal }, 'engine exited');
@@ -134,7 +159,10 @@ function start(): Promise<EngineProgram | undefined> {
           listener({ type: 'exited', program: engine });
         }
       }
-      settle();
+      settle(
+        undefined,
+        `stopped (${code ?? signal}) before it was ready${lastLine ? `: ${lastLine}` : ''}`
+      );
     });
     child.on('message', (message: EngineMessage) => {
       for (const listener of messageListeners) listener(message);
@@ -142,15 +170,17 @@ function start(): Promise<EngineProgram | undefined> {
     createInterface({ input: child.stdout! }).once('line', (line) => {
       const address = /^listening (127\.0\.0\.1:\d+)$/.exec(line)?.[1];
       if (!address) {
-        logger.warn({ line }, 'engine said something unexpected');
         child.kill();
-        return settle();
+        return settle(undefined, `said something unexpected: ${line}`);
       }
-      engine = new EngineProgram(child, address, token, torrents);
-      logger.info({ program, pid: child.pid, torrents }, 'engine started');
+      engine = new EngineProgram(child, address, token);
+      logger.info({ program, pid: child.pid }, 'engine started');
       settle(engine);
     });
-    createInterface({ input: child.stderr! }).on('line', relay);
+    createInterface({ input: child.stderr! }).on('line', (line) => {
+      lastLine = line;
+      relay(line);
+    });
     child.stdin!.write(`${token}\n`);
     child.unref();
     child.channel?.unref();

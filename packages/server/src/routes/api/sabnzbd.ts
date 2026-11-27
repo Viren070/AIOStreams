@@ -38,7 +38,7 @@ function send(
 // The protocol endpoint lives at `<base>/api`; the bare base is not part of the
 // SABnzbd API, so send a human who opens it in a browser to the usenet library.
 router.get('/', (_req, res) => {
-  res.redirect('/dashboard/usenet/library');
+  res.redirect('/dashboard/engine/library');
 });
 
 /**
