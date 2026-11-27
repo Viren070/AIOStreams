@@ -15,8 +15,9 @@ import { baseName, stripNzbExt, stripReleaseExt } from './naming.js';
 import { getUsenetProviders, getUsenetLiveStats } from './dashboard/index.js';
 import { isCensusLive, censusAgeMs, censusProgress } from './standing.js';
 import { arrConfigured } from '../../arr/index.js';
-import { completedJobPath, sanitizeShareName } from './share-provider.js';
-import { advertisedCategories } from './categories.js';
+import { sanitizeShareName } from '../../shares/index.js';
+import { completedJobPath } from './share-provider.js';
+import { advertisedCategories } from './arr-bridge.js';
 import { nzoIdFor, hashFromNzoId } from './sabnzbd-ids.js';
 
 const logger = createLogger('usenet/sabnzbd');

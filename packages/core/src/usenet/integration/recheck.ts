@@ -12,7 +12,8 @@ import {
   shouldSkipDegraded,
 } from './damage-policy.js';
 import { nextCheckAt, withinRecheckWindow } from './recheck-schedule.js';
-import { enqueueArrRepair, processArrRepairs } from './arr-bridge.js';
+import { enqueueArrRepair } from './arr-bridge.js';
+import { processArrRepairs } from '../../arr/index.js';
 
 const logger = createLogger('usenet/recheck');
 

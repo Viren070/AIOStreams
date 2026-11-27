@@ -53,7 +53,7 @@ import {
   drainUsenetMetrics,
   pruneUsenetMetrics,
   runLibraryRecheck,
-  runUsenetArrQueueCleanup,
+  runArrQueueCleanup,
   requeueInterruptedInspects,
   moveUploadedNzbs,
   removeOldSegmentCache,
@@ -265,7 +265,7 @@ function registerUsenetTasks() {
     enabled: true,
     destructive: true,
     multiReplica: 'single',
-    run: async () => runUsenetArrQueueCleanup(),
+    run: async () => runArrQueueCleanup(),
   });
 }
 

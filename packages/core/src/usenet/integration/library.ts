@@ -73,11 +73,8 @@ import {
 import { encodeUsenetStreamToken, type UsenetStreamToken } from './tokens.js';
 import { inspectScheduler, type InspectPriority } from './inspect-scheduler.js';
 import { nextCheckAt } from './recheck-schedule.js';
-import {
-  onArrDownloadReady,
-  enqueueArrRepair,
-  processArrRepairs,
-} from './arr-bridge.js';
+import { onArrDownloadReady, enqueueArrRepair } from './arr-bridge.js';
+import { processArrRepairs } from '../../arr/index.js';
 import { arrConfigured, nudgeArrs } from '../../arr/index.js';
 import { shouldSkipDegraded } from './damage-policy.js';
 import {
