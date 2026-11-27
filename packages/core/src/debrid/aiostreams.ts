@@ -44,6 +44,7 @@ import {
 import { markReleaseDeadForCode } from '../release-blocklist/feedback.js';
 import { nzbContentKey } from '../release-blocklist/keys.js';
 import { NativeTorrents } from '../torrent/index.js';
+import { engineStreamPath } from '../engine/urls.js';
 
 const logger = createLogger('usenet/service');
 
@@ -385,7 +386,7 @@ export class NativeService
       fileIndex: selected.index,
       innerPath: selected.path,
     });
-    const url = `${appConfig.bootstrap.baseUrl}/api/v1/usenet/stream/${token}`;
+    const url = appConfig.bootstrap.baseUrl + engineStreamPath(token);
     logger.debug(
       {
         hash: contentHash,

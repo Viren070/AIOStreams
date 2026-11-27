@@ -12,18 +12,11 @@ export interface TorrentStreamToken {
 }
 
 export function encodeTorrentStreamToken(token: TorrentStreamToken): string {
-  const enc = encryptString(JSON.stringify(token));
+  const enc = encryptString(JSON.stringify({ kind: 'torrent', ...token }));
   if (!enc.success) {
     throw new Error('failed to encrypt torrent stream token');
   }
   return enc.data;
-}
-
-export function decodeTorrentStreamUrl(
-  url: string
-): TorrentStreamToken | undefined {
-  const token = /\/api\/v1\/torrent\/stream\/([^/?#]+)/.exec(url)?.[1];
-  return token ? decodeTorrentStreamToken(token) : undefined;
 }
 
 export function decodeTorrentStreamToken(

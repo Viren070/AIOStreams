@@ -20,6 +20,7 @@ import { onTorrentEngineStart, torrentEngine } from '../engine/host.js';
 import type { EngineTorrent, TorrentEngine } from '../engine/client.js';
 import { encodeTorrentStreamToken } from './tokens.js';
 import { trackerCounts } from './seeders.js';
+import { engineStreamPath } from '../../engine/urls.js';
 import {
   addToEngine,
   isReady,
@@ -147,7 +148,7 @@ export class NativeTorrents {
       { hash, file: file.path ?? file.name, index: file.index },
       'minted torrent stream url'
     );
-    return `${appConfig.bootstrap.baseUrl}/api/v1/torrent/stream/${token}`;
+    return appConfig.bootstrap.baseUrl + engineStreamPath(token);
   }
 
   /** Adds a magnet or info hash, waiting for its file list. */

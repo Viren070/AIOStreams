@@ -10,10 +10,8 @@ import {
 import { UsenetLibraryRepository } from '../db/repositories/usenet-library.js';
 import { TorrentLibraryRepository } from '../db/repositories/torrent-library.js';
 import { torrentFiles } from '../torrent/integration/library.js';
-import {
-  decodeTorrentStreamUrl,
-  type TorrentStreamToken,
-} from '../torrent/integration/tokens.js';
+import type { TorrentStreamToken } from '../torrent/integration/tokens.js';
+import { decodeEngineStreamUrl, type EngineStream } from '../engine/urls.js';
 import type {
   ProbeKind,
   ProbePath,
@@ -36,10 +34,7 @@ import {
   type ContributedSource,
   type ContributionIds,
 } from './contribute.js';
-import {
-  decodeUsenetStreamUrl,
-  type UsenetStreamToken,
-} from '../usenet/integration/tokens.js';
+import type { UsenetStreamToken } from '../usenet/integration/tokens.js';
 import type { ParsedStream } from '../db/schemas.js';
 import {
   mediaInfoIdentity,
@@ -114,17 +109,6 @@ function usenetKeys(releaseKey?: string, nzbUrl?: string): string[] {
   const urlKey = nzbUrlKey(nzbUrl);
   if (urlKey) keys.push(urlKey);
   return keys;
-}
-
-type EngineStream =
-  | { kind: 'usenet'; token: UsenetStreamToken }
-  | { kind: 'torrent'; token: TorrentStreamToken };
-
-function decodeEngineStreamUrl(url: string): EngineStream | undefined {
-  const usenet = decodeUsenetStreamUrl(url);
-  if (usenet) return { kind: 'usenet', token: usenet };
-  const torrent = decodeTorrentStreamUrl(url);
-  return torrent ? { kind: 'torrent', token: torrent } : undefined;
 }
 
 function queueEngineProbe(

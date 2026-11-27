@@ -14,6 +14,7 @@ import type {
   EngineTorrent,
   TorrentEngine,
 } from '../engine/client.js';
+import { engineStreamPath } from '../../engine/urls.js';
 import { encodeTorrentStreamToken } from './tokens.js';
 
 /** A torrent whose metadata the engine has. */
@@ -198,7 +199,7 @@ export async function torrentFileUrl(
     sources: entry.sources.length ? entry.sources : undefined,
     owner: opts.owner,
   });
-  const url = `/api/v1/torrent/stream/${token}/${encodeURIComponent(file.name)}`;
+  const url = engineStreamPath(token, file.name);
   return {
     url: opts.download ? `${url}?download=1` : url,
     filename: file.name,

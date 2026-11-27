@@ -16,6 +16,7 @@ import { openTorrentStream } from './stream-session.js';
 import { encodeTorrentStreamToken, type TorrentStreamToken } from './tokens.js';
 import { qbittorrentCategories } from './arr-bridge.js';
 import { retireTorrentDownload } from './downloads.js';
+import { engineStreamPath } from '../../engine/urls.js';
 
 interface TorrentJob extends ShareJob {
   entry: TorrentLibraryEntry;
@@ -76,9 +77,11 @@ const share = createLibraryShare<TorrentJob>({
     };
   },
   strmUrl: (job, file, owner) =>
-    `${appConfig.bootstrap.baseUrl}/api/v1/torrent/stream/` +
-    `${encodeTorrentStreamToken(streamToken(job, file, owner))}/` +
-    encodeURIComponent(file.name),
+    appConfig.bootstrap.baseUrl +
+    engineStreamPath(
+      encodeTorrentStreamToken(streamToken(job, file, owner)),
+      file.name
+    ),
   async retire(id) {
     const outcome = await retireTorrentDownload(id, { deleteFiles: false });
     return outcome === 'missing' ? 'missing' : 'removed';

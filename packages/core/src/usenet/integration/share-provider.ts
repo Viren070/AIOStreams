@@ -19,6 +19,7 @@ import { libraryFileToken, libraryFileName, removeForArr } from './library.js';
 import { encodeUsenetStreamToken } from './tokens.js';
 import { stripNzbExt } from './naming.js';
 import { advertisedCategories } from './arr-bridge.js';
+import { engineStreamPath } from '../../engine/urls.js';
 
 const TREE_STATUSES: UsenetLibraryStatus[] = ['available', 'degraded'];
 
@@ -91,10 +92,7 @@ const share = createLibraryShare<UsenetJob>({
     const token = encodeUsenetStreamToken(
       libraryFileToken(job.entry, file, owner)
     );
-    return (
-      `${appConfig.bootstrap.baseUrl}/api/v1/usenet/stream/${token}/` +
-      encodeURIComponent(name)
-    );
+    return appConfig.bootstrap.baseUrl + engineStreamPath(token, name);
   },
   async retire(id) {
     const outcome = await removeForArr(id, { deleteFiles: false });

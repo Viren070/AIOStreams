@@ -18,6 +18,7 @@ import {
   exportUsenetLibraryNzb,
   repairArrEntryNow,
   UsenetLibraryRepository,
+  engineStreamPath,
   type UsenetStatsWindow,
   type UsenetStatsResetTarget,
 } from '@aiostreams/core';
@@ -441,9 +442,7 @@ async function mintAndRespond(
       );
       return;
     }
-    const url = `/api/v1/usenet/stream/${minted.token}${
-      download ? '?download=1' : ''
-    }`;
+    const url = `${engineStreamPath(minted.token)}${download ? '?download=1' : ''}`;
     res.status(200).json(
       createResponse({
         success: true,
