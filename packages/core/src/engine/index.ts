@@ -22,7 +22,9 @@ export { removeOldSegmentCache } from './environment.js';
 export {
   EngineError,
   EngineProgram,
+  fileReadHeaders,
   notFound,
   type EngineRequest,
+  type FileRead,
   type HandedStream,
 } from './client.js';

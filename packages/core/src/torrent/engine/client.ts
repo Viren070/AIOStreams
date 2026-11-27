@@ -1,5 +1,10 @@
 import type { Dispatcher } from 'undici';
-import { notFound, type EngineProgram } from '../../engine/index.js';
+import {
+  fileReadHeaders,
+  notFound,
+  type EngineProgram,
+  type FileRead,
+} from '../../engine/index.js';
 import type { TorrentEngineConfig } from './settings.js';
 
 export interface EngineFile {
@@ -180,14 +185,12 @@ export class TorrentEngine {
   file(
     hash: string,
     index: number,
-    range: string | undefined,
-    head: boolean,
-    signal?: AbortSignal
+    opts: FileRead = {}
   ): Promise<Dispatcher.ResponseData> {
     return this.program.request(
-      head ? 'HEAD' : 'GET',
+      opts.head ? 'HEAD' : 'GET',
       TorrentEngine.filePath(hash, index),
-      { headers: range ? { range } : undefined, signal }
+      { headers: fileReadHeaders(opts), signal: opts.signal }
     );
   }
 }

@@ -64,7 +64,7 @@ async function request(
     throw failure(engineNotRunning('torrent'), 503, 'SERVICE_UNAVAILABLE');
   }
   const open = () =>
-    engine.file(decoded.hash, decoded.fileIndex, range, head, signal);
+    engine.file(decoded.hash, decoded.fileIndex, { range, head, signal });
   let res = await open();
   if (res.statusCode === 404) {
     await res.body.dump();
@@ -137,13 +137,11 @@ export async function openTorrentFile(decoded: TorrentStreamToken): Promise<{
   return {
     size: Number(res.headers['content-length'] ?? 0),
     open: async (start, end, signal) => {
-      const range = await engine.file(
-        decoded.hash,
-        decoded.fileIndex,
-        `bytes=${start}-${end - 1}`,
-        false,
-        signal
-      );
+      const range = await engine.file(decoded.hash, decoded.fileIndex, {
+        range: `bytes=${start}-${end - 1}`,
+        background: true,
+        signal,
+      });
       if (range.statusCode >= 400) {
         await range.body.dump();
         throw failure(

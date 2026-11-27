@@ -236,13 +236,13 @@ async function request(
 ): Promise<{ res: Dispatcher.ResponseData; hash: string; selector: string }> {
   let hash = canonicalHashes.get(decoded.hash) ?? decoded.hash;
   let selector = await selectorFor(decoded, hash);
-  let res = await engine.file(hash, selector, range, head, signal);
+  let res = await engine.file(hash, selector, { range, head, signal });
   // Asked after, as a HEAD answer has no body to say the release isn't added.
   if (res.statusCode === 404 && !(await engine.get(hash))) {
     await res.body.dump();
     hash = await addToEngine(engine, decoded);
     selector = await selectorFor(decoded, hash);
-    res = await engine.file(hash, selector, range, head, signal);
+    res = await engine.file(hash, selector, { range, head, signal });
   }
   return { res, hash, selector };
 }
@@ -337,13 +337,11 @@ export async function openUsenetFile(decoded: UsenetStreamToken): Promise<{
   return {
     size,
     open: async (start, end, signal) => {
-      const range = await engine.file(
-        hash,
-        selector,
-        `bytes=${start}-${end - 1}`,
-        false,
-        signal
-      );
+      const range = await engine.file(hash, selector, {
+        range: `bytes=${start}-${end - 1}`,
+        background: true,
+        signal,
+      });
       if (range.statusCode >= 400) throw await failure(range);
       return range.body;
     },

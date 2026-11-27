@@ -24,6 +24,22 @@ export interface EngineRequest {
   signal?: AbortSignal;
 }
 
+export interface FileRead {
+  range?: string;
+  head?: boolean;
+  /** Fetches only what it reads, behind every player. */
+  background?: boolean;
+  signal?: AbortSignal;
+}
+
+export function fileReadHeaders(read: FileRead): Record<string, string> {
+  return {
+    ...(read.range && { range: read.range }),
+    // RFC 9218's background urgency.
+    ...(read.background && { priority: 'u=7' }),
+  };
+}
+
 /** A player's request, read from the socket handed over with it. */
 export interface HandedStream {
   /** Given back in what the program reports about the stream. */

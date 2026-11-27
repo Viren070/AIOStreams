@@ -1,5 +1,10 @@
 import type { Dispatcher } from 'undici';
-import { notFound, type EngineProgram } from '../../engine/index.js';
+import {
+  fileReadHeaders,
+  notFound,
+  type EngineProgram,
+  type FileRead,
+} from '../../engine/index.js';
 
 export interface EngineInnerFile {
   path: string;
@@ -313,14 +318,13 @@ export class UsenetEngine {
   file(
     hash: string,
     selector: string,
-    range: string | undefined,
-    head: boolean,
-    signal?: AbortSignal
+    opts: FileRead = {}
   ): Promise<Dispatcher.ResponseData> {
-    return this.program.request(head ? 'HEAD' : 'GET', filePath(hash, selector), {
-      headers: range ? { range } : undefined,
-      signal,
-    });
+    return this.program.request(
+      opts.head ? 'HEAD' : 'GET',
+      filePath(hash, selector),
+      { headers: fileReadHeaders(opts), signal: opts.signal }
+    );
   }
 }
 
