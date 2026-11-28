@@ -7,6 +7,7 @@ import {
   engineRoute,
   listEngineLibrary,
   mediaInfoProber,
+  setLibraryProtected,
   torrentEngineState,
   torrentLibraryBus,
   usenetEngineState,
@@ -108,6 +109,29 @@ router.get('/library/:kind/:id/archive', async (req, res, next) => {
       return;
     }
     res.status(200).json(createResponse({ success: true, data: minted }));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /dashboard/engine/library/:kind/:id/protect: { protected } keeps an item
+// until someone deletes it, or lets the retention remove it again.
+router.post('/library/:kind/:id/protect', async (req, res, next) => {
+  try {
+    const kind = one(req.params.kind, KINDS);
+    const value = (req.body ?? {}).protected === true;
+    if (!kind || !(await setLibraryProtected(kind, req.params.id, value))) {
+      res.status(404).json(
+        createResponse({
+          success: false,
+          error: { code: 'NOT_FOUND', message: 'No such item in the library' },
+        })
+      );
+      return;
+    }
+    res
+      .status(200)
+      .json(createResponse({ success: true, data: { protected: value } }));
   } catch (err) {
     next(err);
   }

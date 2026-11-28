@@ -152,6 +152,17 @@ export function useSetKept() {
   );
 }
 
+/** Keeps an item until someone deletes it, or lets the retention remove it. */
+export function useSetProtected() {
+  return useLibraryMutation(
+    (input: { item: EngineLibraryItem; protected: boolean }) =>
+      api(
+        `POST /dashboard/engine/library/${input.item.kind}/${encodeURIComponent(input.item.id)}/protect`,
+        { body: { protected: input.protected } }
+      )
+  );
+}
+
 export function useRequeue() {
   return useLibraryMutation(
     async (ids: { usenet: string[]; torrent: string[] }) => {

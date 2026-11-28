@@ -46,6 +46,7 @@ export interface TorrentLibraryEntry {
   hiddenAt?: number;
   addedAt: number;
   lastUsedAt: number;
+  protected: boolean;
 }
 
 interface TorrentRow {
@@ -66,11 +67,12 @@ interface TorrentRow {
   hidden_at: number | string | null;
   added_at: number | string;
   last_used_at: number | string;
+  protected: number | boolean | null;
   [k: string]: unknown;
 }
 
 const COLUMNS = raw(
-  'hash, name, size, files, sources, private, kept, torrent_file, owner, origin, category, status, fail_reason, arr_link, hidden_at, added_at, last_used_at'
+  'hash, name, size, files, sources, private, kept, torrent_file, owner, origin, category, status, fail_reason, arr_link, hidden_at, added_at, last_used_at, protected'
 );
 
 function parseJson<T>(text: string | null, valid: (v: unknown) => boolean) {
@@ -105,6 +107,7 @@ function fromRow(row: TorrentRow): TorrentLibraryEntry {
     hiddenAt: row.hidden_at == null ? undefined : Number(row.hidden_at),
     addedAt: Number(row.added_at),
     lastUsedAt: Number(row.last_used_at),
+    protected: Boolean(Number(row.protected ?? 0)),
   };
 }
 
@@ -322,27 +325,34 @@ export class TorrentLibraryRepository {
     );
   }
 
+  static async setProtected(hash: string, value: boolean): Promise<void> {
+    await getDb().exec(
+      sql`UPDATE torrent_library SET protected = ${value ? 1 : 0} WHERE hash = ${hash}`
+    );
+    changed();
+  }
+
   static async unusedSince(
     before: number,
     limit: number
   ): Promise<TorrentLibraryEntry[]> {
     const rows = await getDb().query<TorrentRow>(
       sql`SELECT ${COLUMNS} FROM torrent_library
-          WHERE last_used_at < ${before} AND status != 'metadata'
+          WHERE protected = 0 AND last_used_at < ${before} AND status != 'metadata'
           ORDER BY last_used_at ASC LIMIT ${limit}`
     );
     return rows.map(fromRow);
   }
 
-  static async allHashes(): Promise<string[]> {
+  static async unprotectedHashes(): Promise<string[]> {
     const rows = await getDb().query<{ hash: string }>(
-      sql`SELECT hash FROM torrent_library`
+      sql`SELECT hash FROM torrent_library WHERE protected = 0`
     );
     return rows.map((r) => r.hash);
   }
 
-  static async clear(): Promise<void> {
-    await getDb().exec(sql`DELETE FROM torrent_library`);
+  static async clearUnprotected(): Promise<void> {
+    await getDb().exec(sql`DELETE FROM torrent_library WHERE protected = 0`);
     changed();
   }
 

@@ -194,7 +194,8 @@ onTorrentEngineStart(() => {
 
 /**
  * What a download client's "remove" means for a torrent: a ready one is hidden,
- * as the arr's links point into `by-id/`, unless the arr copied its files out.
+ * as the arr's links point into `by-id/`, unless the arr copied its files out;
+ * a protected one is always hidden.
  */
 export async function retireTorrentDownload(
   hash: string,
@@ -203,7 +204,7 @@ export async function retireTorrentDownload(
   const entry = await TorrentLibraryRepository.get(hash);
   if (!entry) return 'missing';
   const copied = appConfig.arr.importMode === 'content' && opts.deleteFiles;
-  if (entry.status !== 'ready' || copied) {
+  if ((entry.status !== 'ready' || copied) && !entry.protected) {
     await removeLibraryTorrent(hash);
     return 'deleted';
   }

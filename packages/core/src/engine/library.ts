@@ -73,6 +73,7 @@ interface LibraryItemBase {
   lastUsedAt: number;
   /** The arr imported it and took it off its queue. */
   hidden: boolean;
+  protected: boolean;
   arrLink?: ArrLink;
   files: number;
   /** Its video files that get probed, and how many have media info. */
@@ -259,6 +260,24 @@ export async function listEngineLibrary(
   return { items, total };
 }
 
+/** Whether an item stays until someone deletes it; false when there's no such item. */
+export async function setLibraryProtected(
+  kind: EngineLibraryKind,
+  id: string,
+  value: boolean
+): Promise<boolean> {
+  if (kind === 'usenet') {
+    const resolved = await UsenetLibraryRepository.getResolved(id);
+    if (!resolved) return false;
+    await UsenetLibraryRepository.setProtected(resolved.entry.nzbHash, value);
+    return true;
+  }
+  const entry = await TorrentLibraryRepository.get(id.toLowerCase());
+  if (!entry) return false;
+  await TorrentLibraryRepository.setProtected(entry.hash, value);
+  return true;
+}
+
 export type EngineLibraryCounts = Record<
   EngineLibraryKind,
   { total: number; importing: number }
@@ -324,6 +343,7 @@ function usenetItem(entry: UsenetLibraryEntry): UsenetLibraryItem {
     addedAt: entry.addedAt,
     lastUsedAt: entry.lastUsedAt,
     hidden: !!entry.hiddenAt,
+    protected: entry.protected,
     arrLink: entry.arrLink,
     files: files.length,
     probeableFiles: featureFiles(files).length,
@@ -349,6 +369,7 @@ function torrentItem(entry: TorrentLibraryEntry): TorrentLibraryItem {
     addedAt: entry.addedAt,
     lastUsedAt: entry.lastUsedAt,
     hidden: !!entry.hiddenAt,
+    protected: entry.protected,
     arrLink: entry.arrLink,
     files: entry.files.length,
     probeableFiles: featureFiles(torrentFiles(entry.files)).length,

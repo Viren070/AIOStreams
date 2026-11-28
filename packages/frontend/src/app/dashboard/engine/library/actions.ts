@@ -11,6 +11,7 @@ export interface LibraryActions {
   repair(item: EngineLibraryItem): void;
   remove(items: EngineLibraryItem[]): void;
   setKept(item: EngineLibraryItem, keep: boolean): void;
+  setProtected(item: EngineLibraryItem, value: boolean): void;
 }
 
 /** A usenet entry imports again from its source NZB, which some lack. */

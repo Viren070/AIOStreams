@@ -845,11 +845,14 @@ export async function deleteUsenetLibraryEntry(nzbHash: string): Promise<void> {
   await forgetRelease(nzbHash);
 }
 
+/** Every unprotected entry out of the library and the engine. */
 export async function clearUsenetLibrary(): Promise<void> {
-  const hashes = await UsenetLibraryRepository.allHashes();
-  forgetCensus();
-  forgetRebuild();
-  await UsenetLibraryRepository.clear();
+  const hashes = await UsenetLibraryRepository.unprotectedHashes();
+  for (const hash of hashes) {
+    forgetCensus(hash);
+    forgetRebuild(hash);
+  }
+  await UsenetLibraryRepository.clearUnprotected();
   for (const hash of hashes) await forgetRelease(hash);
 }
 
@@ -1128,7 +1131,7 @@ async function assertNotBlocklisted(nzbHash: string): Promise<void> {
  * hidden rather than deleted: the arr's library now holds a link into
  * `by-id/`, so the row must stay a valid stream target. Rows that were never
  * imported (failed, still queued) and `content`-mode rows the arr copied
- * out of are really gone.
+ * out of are really gone, unless protected.
  */
 export async function removeForArr(
   nzbHash: string,
@@ -1138,7 +1141,7 @@ export async function removeForArr(
   if (!entry) return 'missing';
   const imported = entry.status === 'available' || entry.status === 'degraded';
   const copied = appConfig.arr.importMode === 'content' && opts.deleteFiles;
-  if (!imported || copied) {
+  if ((!imported || copied) && !entry.protected) {
     await deleteUsenetLibraryEntry(nzbHash);
     return 'deleted';
   }

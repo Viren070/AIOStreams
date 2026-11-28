@@ -30,7 +30,7 @@ export const torrentSchema = {
     default: 0,
     label: 'Library retention',
     description:
-      'How long a torrent stays in the library after it was last played or read, with its downloaded files, once it is done downloading and seeding. **0** keeps torrents until they are deleted. A torrent Sonarr or Radarr imported goes too, which it then shows as missing, so set **0** when one imports from the library.',
+      'How long a torrent stays in the library after it was last played or read, with its downloaded files, once it is done downloading and seeding. **0** keeps torrents until they are deleted. Protected ones always stay. A torrent Sonarr or Radarr imported goes too, which it then shows as missing, so set **0** when one imports from the library.',
     env: 'TORRENT_LIBRARY_RETENTION',
     requiresRestart: false,
     secret: false,

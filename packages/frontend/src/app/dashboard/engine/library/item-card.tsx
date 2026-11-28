@@ -12,6 +12,8 @@ import {
   BiFirstAid,
   BiFolderOpen,
   BiInfoCircle,
+  BiLock,
+  BiLockOpen,
   BiPlay,
   BiRefresh,
   BiScan,
@@ -178,6 +180,18 @@ function ItemMeta({
         </span>
       )}
       <SwarmMeta item={item} />
+      {item.protected && (
+        <Tooltip
+          trigger={
+            <span className="inline-flex items-center gap-1">
+              <BiLock className="shrink-0" />
+              protected
+            </span>
+          }
+        >
+          Stays until you delete it
+        </Tooltip>
+      )}
       {item.probedFiles > 0 && <ProbedBadge item={item} linked={!selecting} />}
       {item.kind === 'usenet' && <RebuildState item={item} />}
     </>
@@ -344,6 +358,12 @@ function ItemActions({ item }: { item: EngineLibraryItem }) {
               </DropdownMenuItem>
             </>
           )}
+          <DropdownMenuItem
+            onSelect={() => actions.setProtected(item, !item.protected)}
+          >
+            {item.protected ? <BiLockOpen /> : <BiLock />}
+            {item.protected ? 'Unprotect' : 'Protect'}
+          </DropdownMenuItem>
           {/* Only what a download client grabbed can be replaced through it;
               the repair is idempotent, so a finished one can run again. */}
           {item.arrLink && (
@@ -388,7 +408,8 @@ function ItemActions({ item }: { item: EngineLibraryItem }) {
 
 /**
  * One library item: a card in the grid, a row in the list. In select mode the
- * whole card toggles its selection and the actions hide.
+ * whole card toggles its selection and the actions hide; a protected item
+ * can't be selected, so no bulk action reaches it.
  */
 export function ItemCard({
   item,
@@ -411,14 +432,16 @@ export function ItemCard({
       {item.failReason}
     </span>
   );
+  const selectable = selecting && !item.protected;
   const cardClass = cn(
     // The ring is a box-shadow, which transition-colors alone wouldn't fade.
-    'transition-[background-color,box-shadow] duration-200',
-    selecting && 'cursor-pointer hover:bg-white/[0.018]',
+    'transition-[background-color,box-shadow,opacity] duration-200',
+    selectable && 'cursor-pointer hover:bg-white/[0.018]',
+    selecting && item.protected && 'opacity-50',
     // Inset so the grid's edges don't clip it.
     selected && 'ring-1 ring-inset ring-brand/60 bg-brand/[0.06]'
   );
-  const onClick = selecting ? () => onToggle(item, !selected) : undefined;
+  const onClick = selectable ? () => onToggle(item, !selected) : undefined;
   const meta = (
     <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-[--muted]">
       <ItemMeta item={item} selecting={selecting} />

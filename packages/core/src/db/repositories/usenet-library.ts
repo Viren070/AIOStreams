@@ -142,6 +142,7 @@ export interface UsenetLibraryEntry {
    */
   hiddenAt?: number;
   arrLink?: ArrLink;
+  protected: boolean;
   rebuilds: UsenetRebuild[];
 }
 
@@ -176,6 +177,7 @@ interface UsenetLibraryRow {
   check_count: number | string | null;
   hidden_at: number | string | null;
   arr_link: string | null;
+  protected: number | boolean | null;
   rebuilds: string | null;
   [k: string]: unknown;
 }
@@ -258,11 +260,12 @@ function mapRow(row: UsenetLibraryRow): UsenetLibraryEntry {
     checkCount: Number(row.check_count ?? 0),
     hiddenAt: optNumber(row.hidden_at),
     arrLink: parseObject<ArrLink>(row.arr_link),
+    protected: Boolean(Number(row.protected ?? 0)),
     rebuilds: parseObject<UsenetRebuild[]>(row.rebuilds) ?? [],
   };
 }
 
-const COLUMNS = sql`nzb_hash, name, size, file_index, files, status, fail_reason, error_code, fail_count, added_at, last_used_at, nzo_id, progress, bytes_done, bytes_total, owner, source, import_ms, nzb_url, category, password, release_key, origin, posted_at, completed_at, last_checked_at, next_check_at, check_count, hidden_at, arr_link, rebuilds`;
+const COLUMNS = sql`nzb_hash, name, size, file_index, files, status, fail_reason, error_code, fail_count, added_at, last_used_at, nzo_id, progress, bytes_done, bytes_total, owner, source, import_ms, nzb_url, category, password, release_key, origin, posted_at, completed_at, last_checked_at, next_check_at, check_count, hidden_at, arr_link, protected, rebuilds`;
 
 /**
  * Persistence for the native usenet library/history, one row per NZB,
@@ -649,13 +652,21 @@ export class UsenetLibraryRepository {
     );
   }
 
+  static async setProtected(nzbHash: string, value: boolean): Promise<void> {
+    await getDb().exec(
+      sql`UPDATE usenet_library SET protected = ${value ? 1 : 0}
+          WHERE nzb_hash = ${nzbHash}`
+    );
+    usenetLibraryBus.emit('change');
+  }
+
   static async unusedSince(
     before: number,
     limit: number
   ): Promise<UsenetLibraryEntry[]> {
     const rows = await getDb().query<UsenetLibraryRow>(
       sql`SELECT ${COLUMNS} FROM usenet_library
-          WHERE last_used_at < ${before}
+          WHERE protected = 0 AND last_used_at < ${before}
             AND status IN ('available', 'degraded', 'failed')
           ORDER BY last_used_at ASC LIMIT ${limit}`
     );
@@ -857,17 +868,19 @@ export class UsenetLibraryRepository {
     usenetLibraryBus.emit('change');
   }
 
-  static async allHashes(): Promise<string[]> {
+  static async unprotectedHashes(): Promise<string[]> {
     const rows = await getDb().query<{ nzb_hash: string }>(
-      sql`SELECT nzb_hash FROM usenet_library`
+      sql`SELECT nzb_hash FROM usenet_library WHERE protected = 0`
     );
     return rows.map((r) => r.nzb_hash);
   }
 
-  /** Remove every entry from the library. */
-  static async clear(): Promise<void> {
-    await getDb().exec(sql`DELETE FROM usenet_library`);
-    await getDb().exec(sql`DELETE FROM usenet_library_aliases`);
+  static async clearUnprotected(): Promise<void> {
+    await getDb().exec(sql`DELETE FROM usenet_library WHERE protected = 0`);
+    await getDb().exec(
+      sql`DELETE FROM usenet_library_aliases
+          WHERE nzb_hash NOT IN (SELECT nzb_hash FROM usenet_library)`
+    );
     usenetLibraryBus.emit('change');
   }
 

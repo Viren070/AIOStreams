@@ -52,6 +52,7 @@ import { torrentLibrary } from './0051_torrent_library.js';
 import { torrentLibraryDownloads } from './0053_torrent_library_downloads.js';
 import { usenetLibraryEpochMs } from './0054_usenet_library_epoch_ms.js';
 import { torrentMetrics } from './0055_torrent_metrics.js';
+import { libraryProtected } from './0056_library_protected.js';
 import { usenetLibraryRebuilds } from './0057_usenet_library_rebuilds.js';
 import type { Migration } from './types.js';
 
@@ -110,6 +111,7 @@ export const MIGRATIONS: readonly Migration[] = [
   torrentLibraryDownloads,
   usenetLibraryEpochMs,
   torrentMetrics,
+  libraryProtected,
   usenetLibraryRebuilds,
 ];
 

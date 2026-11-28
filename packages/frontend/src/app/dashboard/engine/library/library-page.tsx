@@ -56,6 +56,7 @@ import {
   useRepair,
   useRequeue,
   useSetKept,
+  useSetProtected,
   useUnblockReleases,
   type EngineLibraryItem,
   type EngineLibraryKind,
@@ -244,6 +245,7 @@ export function EngineLibraryPage() {
   const requeue = useRequeue();
   const repair = useRepair();
   const setKept = useSetKept();
+  const setProtected = useSetProtected();
 
   const exitSelect = () => {
     setSelecting(false);
@@ -290,7 +292,7 @@ export function EngineLibraryPage() {
         : 'every usenet release and torrent';
   const confirmClear = useConfirmationDialog({
     title: 'Delete everything',
-    description: `Remove ${clearing} from the library, including ones still importing, and delete what the engine downloaded of them. This can't be undone.`,
+    description: `Remove ${clearing} from the library, including ones still importing, and delete what the engine downloaded of them. Protected ones stay. This can't be undone.`,
     actionText: 'Delete all',
     actionIntent: 'alert-subtle',
     onConfirm: () => {
@@ -421,6 +423,16 @@ export function EngineLibraryPage() {
         confirmUnkeep.open();
       }
     },
+    setProtected(item, value) {
+      setProtected
+        .mutateAsync({ item, protected: value })
+        .then(() =>
+          toast.success(
+            value ? 'Protected until you delete it' : 'No longer protected'
+          )
+        )
+        .catch((e: Error) => toast.error(e.message || 'Could not change it'));
+    },
   };
 
   const toggle = (item: EngineLibraryItem, value: boolean) =>
@@ -430,12 +442,13 @@ export function EngineLibraryPage() {
       else next.delete(itemKey(item));
       return next;
     });
+  const selectable = items.filter((i) => !i.protected);
   const allSelected =
-    items.length > 0 && items.every((i) => selected.has(itemKey(i)));
+    selectable.length > 0 && selectable.every((i) => selected.has(itemKey(i)));
   const toggleAll = () =>
     setSelected((current) => {
       const next = new Map(current);
-      for (const item of items) {
+      for (const item of selectable) {
         if (allSelected) next.delete(itemKey(item));
         else next.set(itemKey(item), item);
       }
@@ -516,7 +529,7 @@ export function EngineLibraryPage() {
                       icon={
                         allSelected ? <BiCheckbox /> : <BiCheckboxChecked />
                       }
-                      disabled={items.length === 0}
+                      disabled={selectable.length === 0}
                       onClick={toggleAll}
                     />
                     <ToolButton

@@ -235,13 +235,13 @@ export async function removeLibraryTorrent(hash: string): Promise<void> {
   await TorrentLibraryRepository.remove(id);
 }
 
-/** Every torrent out of the library, and out of the engine with its files. */
+/** Every unprotected torrent out of the library, and out of the engine with its files. */
 export async function clearTorrentLibrary(): Promise<void> {
   const engine = await torrentEngine();
   if (engine) {
-    for (const hash of await TorrentLibraryRepository.allHashes()) {
+    for (const hash of await TorrentLibraryRepository.unprotectedHashes()) {
       await engine.remove(hash, true).catch(() => {});
     }
   }
-  await TorrentLibraryRepository.clear();
+  await TorrentLibraryRepository.clearUnprotected();
 }

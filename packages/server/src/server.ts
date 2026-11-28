@@ -276,7 +276,7 @@ function registerUsenetTasks() {
     description:
       'Deletes usenet releases and torrents nothing has played or read for ' +
       'the library retention set in the usenet and torrent settings, with ' +
-      'everything the engines keep of them.',
+      'everything the engines keep of them. Protected entries stay.',
     category: 'maintenance',
     kind: 'scheduled',
     intervalMs: 60 * 60_000,
