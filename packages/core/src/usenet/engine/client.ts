@@ -266,6 +266,11 @@ export class UsenetEngine {
     return this.program.json('DELETE', `/usenet/releases/${hash}`);
   }
 
+  /** Bytes on disk: the article cache, kept NZBs with their records, and rebuilt articles. */
+  disk(): Promise<{ cache: number; nzbs: number; rebuilt: number }> {
+    return this.program.json('GET', '/usenet/disk');
+  }
+
   async keptNzb(hash: string): Promise<Buffer | undefined> {
     const res = await this.program.request(
       'GET',

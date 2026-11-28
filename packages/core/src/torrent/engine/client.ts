@@ -126,6 +126,11 @@ export class TorrentEngine {
     });
   }
 
+  /** Bytes on disk: the piece cache, kept torrents' files, and metainfo with records. */
+  disk(): Promise<{ cache: number; downloads: number; metadata: number }> {
+    return this.program.json('GET', '/torrent/disk');
+  }
+
   async get(hash: string): Promise<EngineTorrent | undefined> {
     return this.program
       .json<EngineTorrent>('GET', `/torrent/torrents/${hash}`)

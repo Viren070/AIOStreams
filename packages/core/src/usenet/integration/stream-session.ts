@@ -7,6 +7,7 @@ import { contentDisposition } from '../../utils/disposition.js';
 import { DebridError } from '../../debrid/base.js';
 import { UsenetLibraryRepository } from '../../db/index.js';
 import { handOff, stopHanded } from '../../engine/index.js';
+import { noteLibraryUse } from '../../engine/use.js';
 import {
   filePath,
   onReleaseStanding,
@@ -413,6 +414,7 @@ export async function openUsenetStream(
   const { res, hash } = opened;
   const close = noteStreamOpen(hash);
   noteStreamActivity(hash);
+  noteLibraryUse('usenet', hash);
   const { size, start, end } = placed(res);
   const filename = decoded.filename;
   handle.setInfo({ size, filename, start });
@@ -482,6 +484,7 @@ export async function handOffUsenetStream(
     throw toDebridError(err);
   }
   const close = noteStreamOpen(hash);
+  noteLibraryUse('usenet', hash);
   handle.setInfo({ size, filename: decoded.filename });
   const lastModified = await lastModifiedOf(hash);
   let reported = 0;

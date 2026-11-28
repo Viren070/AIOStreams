@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   countEngineLibrary,
   engineArchiveUrl,
+  engineDisk,
   engineProgramStatus,
   engineRoute,
   listEngineLibrary,
@@ -43,22 +44,26 @@ function one<T extends string>(value: unknown, allowed: T[]): T | undefined {
   return allowed.includes(value as T) ? (value as T) : undefined;
 }
 
-// GET /dashboard/engine/status: the program, where each engine stands, and
-// each one's part of the library.
+// GET /dashboard/engine/status: the program, where each engine stands, each
+// one's part of the library, and what each stores on disk.
 router.get('/status', async (_req, res, next) => {
   try {
-    const [program, library] = await Promise.all([
-      engineProgramStatus(),
-      countEngineLibrary(),
-    ]);
+    const [program, library, disk, usenetRoute, torrentRoute] =
+      await Promise.all([
+        engineProgramStatus(),
+        countEngineLibrary(),
+        engineDisk(),
+        engineRoute('usenet'),
+        engineRoute('torrent'),
+      ]);
     const engines = {
-      usenet: { ...usenetEngineState(), route: engineRoute('usenet') },
-      torrent: { ...torrentEngineState(), route: engineRoute('torrent') },
+      usenet: { ...usenetEngineState(), route: usenetRoute },
+      torrent: { ...torrentEngineState(), route: torrentRoute },
     };
     res.status(200).json(
       createResponse({
         success: true,
-        data: { program, engines, library },
+        data: { program, engines, library, disk },
       })
     );
   } catch (err) {

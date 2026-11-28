@@ -47,7 +47,7 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 }
 
 /** The local mount's state, with mount and unmount; nothing while it's off. */
-export function MountCard() {
+export function MountCard({ className }: { className?: string }) {
   const enabled = useConfigValue('shares.fuse.enabled') === 'true';
   const status = useFuseStatus({ enabled });
   const action = useFuseMountAction();
@@ -75,7 +75,7 @@ export function MountCard() {
   };
 
   return (
-    <Card className="p-4 space-y-4">
+    <Card className={cn('p-4 space-y-4', className)}>
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="font-semibold">Local mount</p>

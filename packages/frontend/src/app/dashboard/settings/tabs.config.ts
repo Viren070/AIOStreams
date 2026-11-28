@@ -232,6 +232,7 @@ export const TAB_MANIFEST: Record<string, Omit<TabDef, 'section'>> = {
       ...VERIFY_FIELDS,
       ...RECHECK_FIELDS,
       ...CENSUS_HOLD_FIELDS,
+      'usenet.libraryRetention': USENET_ON,
     },
     label: 'Usenet',
     icon: BiCloudDownload,
@@ -240,7 +241,7 @@ export const TAB_MANIFEST: Record<string, Omit<TabDef, 'section'>> = {
     cards: [
       {
         title: 'Engine',
-        keys: ['usenet.enabled'],
+        keys: ['usenet.enabled', 'usenet.libraryRetention'],
       },
       {
         title: 'Performance',
@@ -308,12 +309,18 @@ export const TAB_MANIFEST: Record<string, Omit<TabDef, 'section'>> = {
     order: 165,
     fieldVisibility: {
       'torrent.cacheSize': TORRENT_ON,
+      'torrent.libraryRetention': TORRENT_ON,
       'torrent.memoryLimit': TORRENT_ON,
     },
     cards: [
       {
         title: 'Engine',
-        keys: ['torrent.enabled', 'torrent.cacheSize', 'torrent.memoryLimit'],
+        keys: [
+          'torrent.enabled',
+          'torrent.cacheSize',
+          'torrent.libraryRetention',
+          'torrent.memoryLimit',
+        ],
       },
       {
         title: 'Results',

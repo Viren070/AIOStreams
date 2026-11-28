@@ -649,6 +649,19 @@ export class UsenetLibraryRepository {
     );
   }
 
+  static async unusedSince(
+    before: number,
+    limit: number
+  ): Promise<UsenetLibraryEntry[]> {
+    const rows = await getDb().query<UsenetLibraryRow>(
+      sql`SELECT ${COLUMNS} FROM usenet_library
+          WHERE last_used_at < ${before}
+            AND status IN ('available', 'degraded', 'failed')
+          ORDER BY last_used_at ASC LIMIT ${limit}`
+    );
+    return rows.map(mapRow);
+  }
+
   /** Hide (or unhide) a row from the arr-facing views; see `hiddenAt`. */
   static async setHidden(nzbHash: string, hidden: boolean): Promise<void> {
     await getDb().exec(

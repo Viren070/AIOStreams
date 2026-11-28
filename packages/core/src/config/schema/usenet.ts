@@ -139,6 +139,17 @@ export const usenetSchema = {
     requiresRestart: false,
     secret: false,
   },
+  libraryRetention: {
+    schema: seconds,
+    default: 0,
+    label: 'Library retention',
+    description:
+      'How long a usenet release stays in the library after it was last played or read, with the NZB the engine keeps of it. **0** keeps releases until they are deleted. A release Sonarr or Radarr imported goes too, which it then shows as missing, so set **0** when one imports from the library.',
+    env: 'USENET_LIBRARY_RETENTION',
+    requiresRestart: false,
+    secret: false,
+    ui: { kind: 'duration' },
+  },
   providers: {
     schema: z.array(providerConfigSchema),
     default: [],

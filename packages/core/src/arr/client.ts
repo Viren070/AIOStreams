@@ -185,6 +185,15 @@ export class ArrClient {
     await this.command('RefreshMonitoredDownloads');
   }
 
+  /** Have the arr look at a movie's (Radarr) or series' (Sonarr) files again. */
+  async rescan(parentId: number): Promise<void> {
+    if (this.instance.type === 'radarr') {
+      await this.command('RescanMovie', { movieId: parentId });
+    } else {
+      await this.command('RescanSeries', { seriesId: parentId });
+    }
+  }
+
   /** Files the arr has for a movie (Radarr) or series (Sonarr). */
   async listFiles(parentId: number): Promise<ArrFileRecord[]> {
     return this.instance.type === 'radarr'

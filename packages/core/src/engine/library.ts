@@ -21,7 +21,10 @@ import { nzbContentKey, torrentKey } from '../release-blocklist/keys.js';
 import { runningTorrentEngine } from '../torrent/engine/host.js';
 import type { EngineSwarm } from '../torrent/engine/client.js';
 import { torrentFiles, torrentMagnet } from '../torrent/integration/library.js';
-import type { EngineRepair } from '../usenet/engine/index.js';
+import {
+  runningUsenetEngine,
+  type EngineRepair,
+} from '../usenet/engine/index.js';
 import { rebuildState } from '../usenet/integration/rebuild.js';
 
 /**
@@ -285,6 +288,24 @@ export async function countEngineLibrary(): Promise<EngineLibraryCounts> {
     usenet: count(usenet, USENET_STATES),
     torrent: count(torrent, TORRENT_STATES),
   };
+}
+
+export interface EngineDisk {
+  /** Null while that engine isn't running. */
+  usenet: { cache: number; nzbs: number; rebuilt: number } | null;
+  torrent: { cache: number; downloads: number; metadata: number } | null;
+}
+
+export async function engineDisk(): Promise<EngineDisk> {
+  const [usenet, torrent] = await Promise.all([
+    runningUsenetEngine()
+      ?.disk()
+      .catch(() => null) ?? null,
+    runningTorrentEngine()
+      ?.disk()
+      .catch(() => null) ?? null,
+  ]);
+  return { usenet, torrent };
 }
 
 function usenetItem(entry: UsenetLibraryEntry): UsenetLibraryItem {

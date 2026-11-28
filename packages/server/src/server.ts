@@ -56,6 +56,7 @@ import {
   drainTorrentMetrics,
   pruneTorrentMetrics,
   runLibraryRecheck,
+  pruneLibraries,
   runArrQueueCleanup,
   requeueInterruptedInspects,
   moveUploadedNzbs,
@@ -267,6 +268,27 @@ function registerUsenetTasks() {
     run: async () => {
       const n = await pruneTorrentMetrics(METRICS_RETENTION_DAYS);
       return { ok: true, message: `pruned ${n} metric rows` };
+    },
+  });
+  TaskManager.register({
+    id: 'engine-library-retention',
+    label: 'Remove unused library entries',
+    description:
+      'Deletes usenet releases and torrents nothing has played or read for ' +
+      'the library retention set in the usenet and torrent settings, with ' +
+      'everything the engines keep of them.',
+    category: 'maintenance',
+    kind: 'scheduled',
+    intervalMs: 60 * 60_000,
+    enabled: true,
+    destructive: true,
+    multiReplica: 'single',
+    run: async () => {
+      const { usenet, torrent } = await pruneLibraries();
+      return {
+        ok: true,
+        message: `removed ${usenet} usenet releases and ${torrent} torrents`,
+      };
     },
   });
   TaskManager.register({

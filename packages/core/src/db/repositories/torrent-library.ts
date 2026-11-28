@@ -322,6 +322,18 @@ export class TorrentLibraryRepository {
     );
   }
 
+  static async unusedSince(
+    before: number,
+    limit: number
+  ): Promise<TorrentLibraryEntry[]> {
+    const rows = await getDb().query<TorrentRow>(
+      sql`SELECT ${COLUMNS} FROM torrent_library
+          WHERE last_used_at < ${before} AND status != 'metadata'
+          ORDER BY last_used_at ASC LIMIT ${limit}`
+    );
+    return rows.map(fromRow);
+  }
+
   static async allHashes(): Promise<string[]> {
     const rows = await getDb().query<{ hash: string }>(
       sql`SELECT hash FROM torrent_library`

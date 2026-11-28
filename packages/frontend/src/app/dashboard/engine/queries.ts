@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type {
+  EngineDisk,
   EngineLibraryCounts,
   EngineLibraryKind,
   EngineProgramStatus,
@@ -23,9 +24,13 @@ export interface EngineStatus {
   program: EngineProgramStatus;
   engines: Record<EngineLibraryKind, EngineRunState & { route: EngineRoute }>;
   library: EngineLibraryCounts;
+  disk: EngineDisk;
 }
 
-/** The program, where each engine stands, and each one's part of the library. */
+/**
+ * The program, where each engine stands, each one's part of the library, and
+ * what each stores on disk.
+ */
 export function useEngineStatus() {
   return useQuery({
     queryKey: ['dashboard', 'engine', 'status'],

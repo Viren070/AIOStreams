@@ -4,6 +4,7 @@ import type { Dispatcher } from 'undici';
 import { TorrentLibraryRepository } from '../../db/index.js';
 import { DebridError } from '../../debrid/base.js';
 import { engineNotRunning, handOff } from '../../engine/index.js';
+import { noteLibraryUse } from '../../engine/use.js';
 import { contentDisposition } from '../../utils/disposition.js';
 import type { ByteRangeRequest, OpenedByteStream } from '../../shares/types.js';
 import { torrentEngine } from '../engine/host.js';
@@ -100,6 +101,7 @@ export async function openTorrentStream(opts: {
     opts.head,
     opts.signal
   );
+  noteLibraryUse('torrent', decoded.hash);
   const opened = {
     filename: decoded.filename,
     etag: `"${decoded.hash}-${decoded.fileIndex}"`,
@@ -174,6 +176,7 @@ export async function handOffTorrentStream(
   // still gets this route's answer.
   const { engine, res } = await request(decoded, undefined, true);
   await res.body.dump();
+  noteLibraryUse('torrent', decoded.hash);
   const id = handOff(player.socket, player, {
     program: engine.program,
     path: TorrentEngine.filePath(decoded.hash, decoded.fileIndex),

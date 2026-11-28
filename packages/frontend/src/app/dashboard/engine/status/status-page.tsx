@@ -478,6 +478,80 @@ function TorrentCard({ status }: { status: EngineStatus | undefined }) {
   );
 }
 
+function DiskRow({
+  title,
+  run,
+  parts,
+}: {
+  title: string;
+  run: EngineRunState['state'];
+  parts: [string, number][] | null;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+      <span className="w-full shrink-0 sm:w-24">{title}</span>
+      {parts ? (
+        <dl className="grid min-w-0 flex-1 grid-cols-3 gap-3">
+          {parts.map(([label, bytes]) => (
+            <Reading key={label} label={label} value={formatBytes(bytes)} />
+          ))}
+        </dl>
+      ) : (
+        <span className="text-[--muted]">
+          {run === 'running' ? '—' : RUN_LABEL[run]}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function DiskCard({ status }: { status: EngineStatus | undefined }) {
+  const usenet = status?.disk.usenet ?? null;
+  const torrent = status?.disk.torrent ?? null;
+  const total =
+    (usenet ? usenet.cache + usenet.nzbs + usenet.rebuilt : 0) +
+    (torrent ? torrent.cache + torrent.downloads + torrent.metadata : 0);
+  return (
+    <Card className="space-y-3 p-4">
+      <div>
+        <div className="flex items-baseline gap-2">
+          <p className="font-semibold">On disk</p>
+          <span className="ml-auto text-sm font-medium tabular-nums">
+            {formatBytes(total)}
+          </span>
+        </div>
+        <p className="text-sm text-[--muted]">
+          The engines' caches, and what they keep for the library.
+        </p>
+      </div>
+      <div className="space-y-2">
+        <DiskRow
+          title="Usenet"
+          run={(status?.engines.usenet ?? STOPPED).state}
+          parts={
+            usenet && [
+              ['Cache', usenet.cache],
+              ['NZBs', usenet.nzbs],
+              ['Rebuilt articles', usenet.rebuilt],
+            ]
+          }
+        />
+        <DiskRow
+          title="Torrents"
+          run={(status?.engines.torrent ?? STOPPED).state}
+          parts={
+            torrent && [
+              ['Cache', torrent.cache],
+              ['Downloads', torrent.downloads],
+              ['Metadata', torrent.metadata],
+            ]
+          }
+        />
+      </div>
+    </Card>
+  );
+}
+
 function CopyRow({
   label,
   on,
@@ -569,8 +643,9 @@ export function EngineStatusPage() {
         <TorrentCard status={status} />
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <MountCard />
+        <DiskCard status={status} />
         <DownloadClientsCard />
+        <MountCard className="lg:col-span-2" />
       </div>
     </div>
   );
