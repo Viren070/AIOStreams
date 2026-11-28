@@ -178,9 +178,10 @@ export function parseDuration(text: string): number | null {
 
 /**
  * Format a millisecond duration as a friendly, round-trippable string:
- * `0ms`, `850ms`, `1.5s`, `30s`, `2m 30s`, `1h 5m`, `2w 3d`. Sub-second values
- * show `ms`; sub-minute values show seconds (with up to 2 decimals); larger
- * values use up to two coarse units. Pairs with {@link parseDuration}.
+ * `0ms`, `850ms`, `1.5s`, `30s`, `2m 30s`, `1h 5m`, `2w`, `30d`. Sub-second
+ * values show `ms`; sub-minute values show seconds (with up to 2 decimals);
+ * larger values use up to two coarse units, weeks only when whole. Pairs with
+ * {@link parseDuration}.
  */
 export function formatDurationMs(ms: number): string {
   if (!Number.isFinite(ms) || ms < 0) return '';
@@ -198,6 +199,7 @@ export function formatDurationMs(ms: number): string {
   let rem = Math.round(s);
   const parts: string[] = [];
   for (const [unit, size] of units) {
+    if (unit === 'w' && rem % size !== 0) continue;
     if (rem >= size) {
       parts.push(`${Math.floor(rem / size)}${unit}`);
       rem %= size;
