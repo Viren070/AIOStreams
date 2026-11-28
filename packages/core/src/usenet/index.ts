@@ -104,13 +104,20 @@ const ARCHIVE_INSPECT_TIMEOUT_MS = 120_000;
 /**
  * Pinned segment-arena budget bounds. Slot demand tracks concurrent decodes
  * (pins on already-resident entries consume no new slots), so the budget
- * scales with the connection budget, floored to cover the archive re-touch
- * set and capped because a large pinned live-set has its own major-GC
+ * scales with the connection budget, floored to cover the archive window
+ * path's re-touch set (prefetchSegments of ~1 MiB articles plus the in-flight
+ * overlap) and capped because a large pinned live-set has its own major-GC
  * marking cost.
+ *
+ * The floor matters: with read-ahead 32 and ~30 download slots a 64 MiB arena
+ * evicts at the full fetch rate, discarding exactly the boundary segments
+ * the next window re-touches and pushing every re-touch onto the disk tier.
+ * Measured with the 64 MiB floor the arena ran at constant eviction churn;
+ * 192 MiB keeps the re-touch set resident (issue #1946 diagnostics).
  */
-const SEGMENT_ARENA_MIN_BYTES = 64 * 1024 * 1024;
-const SEGMENT_ARENA_MAX_BYTES = 160 * 1024 * 1024;
-const SEGMENT_ARENA_PER_DOWNLOAD_BYTES = 1.5 * 1024 * 1024;
+const SEGMENT_ARENA_MIN_BYTES = 192 * 1024 * 1024;
+const SEGMENT_ARENA_MAX_BYTES = 512 * 1024 * 1024;
+const SEGMENT_ARENA_PER_DOWNLOAD_BYTES = 6 * 1024 * 1024;
 
 function segmentArenaBytes(maxConcurrentDownloads: number): number {
   return Math.min(

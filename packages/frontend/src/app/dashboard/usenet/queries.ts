@@ -68,6 +68,21 @@ export interface CacheStats {
   diskBytes: number;
   diskCount: number;
   diskHits: number;
+  /** Pinned in-RAM arena bytes (decoded bodies, serve-path tier). */
+  arenaBytes?: number;
+  /** Resident arena entries. */
+  arenaEntries?: number;
+  /** Arena entries pinned by in-flight reads (should hover near 0). */
+  arenaPinned?: number;
+  arenaEvictions?: number;
+  /** Background segment-cache writes in flight. */
+  pendingWrites?: number;
+  /** Bytes held by in-flight background writes. */
+  pendingWriteBytes?: number;
+  /** Persist attempts dropped because the write queue was saturated. */
+  droppedPersists?: number;
+  /** Persist attempts that failed on disk I/O. */
+  failedPersists?: number;
 }
 
 export interface ProviderLiveInfo {
@@ -282,11 +297,7 @@ export interface LibraryEntry {
 }
 
 export type ArrRepairState =
-  | 'pending'
-  | 'blocklisted'
-  | 'searched'
-  | 'done'
-  | 'failed';
+  'pending' | 'blocklisted' | 'searched' | 'done' | 'failed';
 
 export interface ArrRepair {
   state: ArrRepairState;
@@ -310,11 +321,7 @@ export interface ArrLink {
 
 /** Outcomes `POST /dashboard/arr/repairs/:hash` can report. */
 export type RepairOutcome =
-  | 'repaired'
-  | 'already-handled'
-  | 'not-linked'
-  | 'deferred'
-  | 'failed';
+  'repaired' | 'already-handled' | 'not-linked' | 'deferred' | 'failed';
 
 /**
  * Every blocklist key a library entry is known by: the portable `wd1:`

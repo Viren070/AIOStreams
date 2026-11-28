@@ -328,7 +328,27 @@ function LivePanel() {
               '—'
             )
           }
-          hint={d ? `${formatBytes(d.cache.diskBytes)} on disk` : ''}
+          hint={
+            d
+              ? [
+                  `${formatBytes(d.cache.diskBytes)} on disk`,
+                  d.cache.arenaBytes !== undefined
+                    ? `${formatBytes(d.cache.arenaBytes)} in RAM arena`
+                    : '',
+                  d.cache.pendingWrites
+                    ? `${d.cache.pendingWrites} writes pending`
+                    : '',
+                  d.cache.droppedPersists
+                    ? `${d.cache.droppedPersists} dropped persists`
+                    : '',
+                  d.cache.failedPersists
+                    ? `${d.cache.failedPersists} failed persists`
+                    : '',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')
+              : ''
+          }
         />
       </div>
 

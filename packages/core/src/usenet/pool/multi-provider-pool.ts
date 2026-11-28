@@ -279,14 +279,33 @@ export class MultiProviderPool {
     const id = segment.messageId;
     let lease: ArenaLease | null | undefined;
     try {
-      let data = await this.cache.getAsync(id);
-      if (data) {
-        // Disk hit: promote into the arena (one memcpy) when a slot is free,
-        // so serve-path re-touches stop paying the disk round-trip.
-        lease = this.arena.checkout(data.body.length);
-        if (lease) {
-          data.body.copy(lease.slot, 0);
-          data = { ...data, body: lease.slot.subarray(0, data.body.length) };
+      let data: SegmentData | undefined;
+      // Pooled disk read: the recycled buffer is released as soon as the body
+      // has been copied out, so a stream of disk hits (archive-window boundary
+      // re-touches at full serve rate) never allocates a fresh full-segment
+      // buffer per hit — the freed-but-allocator-held pages otherwise grow RSS
+      // at the stream's bitrate (issue #1946).
+      const diskHit = await this.cache.getAsyncPooled(id);
+      if (diskHit) {
+        try {
+          const body = diskHit.value.body;
+          // Disk hit: promote into the arena (one memcpy) when a slot is free,
+          // so serve-path re-touches stop paying the disk round-trip.
+          lease = this.arena.checkout(body.length);
+          if (lease) {
+            body.copy(lease.slot, 0);
+            data = {
+              ...diskHit.value,
+              body: lease.slot.subarray(0, body.length),
+            };
+          } else {
+            // Arena exhausted: take an owned copy so the pooled read buffer
+            // can be recycled immediately (this is rare — nothing stays
+            // pinned, so checkouts only fail under budget pressure).
+            data = { ...diskHit.value, body: Buffer.from(body) };
+          }
+        } finally {
+          diskHit.release();
         }
       } else {
         const need = Math.max(1 << 20, segment.bytes ?? 0);
@@ -331,8 +350,9 @@ export class MultiProviderPool {
 
   /**
    * Fetch + decode one segment into a caller-owned buffer (a per-stream decode
-   * slot). `out` is invoked lazily at decode time: cache hits never check a
-   * slot out, and no slot is held while waiting on the download semaphore.
+   * slot). `out` is invoked lazily, only once a body is actually in hand
+   * (arena hit, disk hit or decode): no slot is checked out while awaiting
+   * the arena, the disk tier or the download semaphore.
    * Deliberately not single-flighted: the body may be a view into the slot,
    * whose recycle policy belongs to this one caller. Concurrent streams of the
    * same file may duplicate a fetch until the disk tier catches up.
@@ -365,9 +385,26 @@ export class MultiProviderPool {
     if (cached !== undefined) {
       throw this.cachedMissError(segment.messageId, cached);
     }
-    // Disk hits return owned bodies (fresh deserialize) and ignore `out`.
-    const fromDisk = await this.cache.getAsync(segment.messageId);
-    if (fromDisk) return fromDisk;
+    // Pooled disk hit: read into a recycled buffer and copy straight into the
+    // caller's slot (same shape as the arena hit above), so a warm-cache
+    // replay never allocates a fresh full-segment buffer per served segment —
+    // the freed-but-allocator-held pages otherwise grow RSS at the stream's
+    // bitrate (issue #1946). Oversized bodies fall back to an owned copy,
+    // which the caller detects (body not in its slot) and handles.
+    const diskHit = await this.cache.getAsyncPooled(segment.messageId);
+    if (diskHit) {
+      try {
+        const body = diskHit.value.body;
+        const dst = out();
+        if (dst.length >= body.length) {
+          body.copy(dst, 0);
+          return { ...diskHit.value, body: dst.subarray(0, body.length) };
+        }
+        return { ...diskHit.value, body: Buffer.from(body) };
+      } finally {
+        diskHit.release();
+      }
+    }
     return awaitAbortable(
       this.runFetch(segment, nzbHash, priority, out, signal),
       signal

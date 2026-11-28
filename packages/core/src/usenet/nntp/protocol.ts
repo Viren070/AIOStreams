@@ -83,6 +83,16 @@ export class NntpOnreadParser {
   dest: Buffer | null = null;
   /** Confirmed decoded-into-`dest` length; on `ended` this is the body length. */
   bodyLen = 0;
+  /**
+   * Largest read extent this parser has copied into a buffered body (body +
+   * terminator + any pipelined spill-over from the next response).
+   * Connections size future body slots from this high-water mark so the
+   * geometric-growth branch fires at most once per connection: an NZB whose
+   * `bytes=` under-declares by even a few bytes would otherwise grow — and
+   * then discard with the next body — a fresh doubled buffer on EVERY article
+   * (issue #1946).
+   */
+  maxBodyBytes = 0;
   /** `dest` scan watermark: bytes already searched for the terminator. */
   private scanned = 0;
 
@@ -165,15 +175,21 @@ export class NntpOnreadParser {
     let dest = this.dest!;
     const win = nread - off;
     const start = this.bodyLen; // dest offset where this read lands
-    if (start + win > dest.length) {
+    // Extent this read forces into `dest`: body bytes plus the terminator
+    // plus any spill-over from the pipelined next response sharing the read.
+    const extent = start + win;
+    if (extent > dest.length) {
       // Oversize article: grow geometrically, copy what we have, keep going.
-      const grown = Buffer.allocUnsafe(Math.max(dest.length * 2, start + win));
+      const grown = Buffer.allocUnsafe(Math.max(dest.length * 2, extent));
       dest.copy(grown, 0, 0, start);
       dest = grown;
       this.dest = grown;
     }
     buf.copy(dest, start, off, nread);
-    const writtenEnd = start + win;
+    const writtenEnd = extent;
+    // High-water for future slot sizing (issue #1946): recorded before the
+    // terminator rewinds bodyLen, so it covers the full copy extent.
+    if (writtenEnd > this.maxBodyBytes) this.maxBodyBytes = writtenEnd;
     // Back up the scan by TERM_OVERLAP so a terminator that straddled the prior
     // read's tail is still found; never re-scan confirmed bytes twice otherwise.
     // The subarray BOUNDS the scan to written bytes (the slot's tail is stale).

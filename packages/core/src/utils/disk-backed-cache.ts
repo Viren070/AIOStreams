@@ -56,7 +56,31 @@ export interface DiskBackedCacheStats {
   /** Subset of hits that were served from the disk tier. */
   diskHits: number;
   hitRate: number;
+  /** Persist attempts dropped because the background write queue was saturated. */
+  droppedPersists: number;
+  /** Persist attempts that failed on disk I/O. */
+  failedPersists: number;
+  /** Background writes currently in flight. */
+  pendingWrites: number;
+  /** Approximate bytes held by in-flight background writes. */
+  pendingWriteBytes: number;
 }
+
+/**
+ * A pooled disk-read result (see {@link DiskBackedCache.getAsyncPooled}).
+ * `value` may alias recycled memory: copy out everything you need (including
+ * any sub-view the codec produced, e.g. a segment body) before calling
+ * {@link release}, which returns the read buffer to the pool. Release is
+ * idempotent. Values promoted from L1 are already owned and release is a
+ * no-op.
+ */
+export interface PooledRead<V> {
+  readonly value: V;
+  release(): void;
+}
+
+/** Release handle for values that don't borrow pooled memory (L1 / owned). */
+const NOOP_RELEASE = (): void => {};
 
 /**
  * Live registry of all {@link DiskBackedCache} instances so the dashboard can
@@ -117,6 +141,10 @@ export class DiskBackedCache<V> {
   private hits = 0;
   private misses = 0;
   private diskHits = 0;
+  /** Persist attempts dropped because the write queue was saturated. */
+  private droppedPersists = 0;
+  /** Persist attempts that failed on disk I/O. */
+  private failedPersists = 0;
 
   private readonly dir: string;
   private readonly indexPath: string;
@@ -126,6 +154,12 @@ export class DiskBackedCache<V> {
   private pendingWrites = new Map<string, Promise<void>>();
   /** Approximate bytes held by in-flight disk writes (serialized payloads). */
   private pendingWriteBytes = 0;
+  /** Evictions queued while a write for the same file was in flight (see {@link dropDisk}). */
+  private pendingDeletes = new Set<string>();
+  /** Epoch ms of the oldest in-flight write (queue-age signal); 0 when idle. */
+  private pendingOldestAt = 0;
+  /** Rate limit for the write-queue saturation warning. */
+  private lastQueueStallWarnAt = 0;
   /** Serialises index persistence. */
   private indexFlush: Promise<void> = Promise.resolve();
   private indexDirty = false;
@@ -239,6 +273,15 @@ export class DiskBackedCache<V> {
     return entry.value;
   }
 
+  /**
+   * Refresh disk LRU recency (map re-insertion only; `diskBytes` is unchanged:
+   * the replaced entry's bytes remain counted for the re-inserted one).
+   */
+  private touchDisk(fileKey: string, size: number): void {
+    this.disk.delete(fileKey);
+    this.disk.set(fileKey, { size });
+  }
+
   /** L1 → L2 lookup; promotes disk hits back into memory. */
   async getAsync(key: string): Promise<V | undefined> {
     const hot = this.peek(key);
@@ -265,11 +308,108 @@ export class DiskBackedCache<V> {
       this.hits++;
       this.diskHits++;
       // Refresh disk recency + promote to L1.
-      this.disk.delete(fileKey);
-      this.disk.set(fileKey, { size: buf.length });
+      this.touchDisk(fileKey, buf.length);
       this.addToMem(key, value, this.opts.sizeOf(value));
       return value;
     } catch (err) {
+      // File vanished or is corrupt — drop the index entry.
+      logger.debug(
+        { name: this.opts.name, key, err: (err as Error)?.message },
+        'disk cache entry unreadable; dropped'
+      );
+      this.dropDisk(fileKey);
+      this.misses++;
+      return undefined;
+    }
+  }
+
+  /**
+   * Pooled variant of {@link getAsync} for hot paths that consume the value
+   * synchronously and copy it out: the read lands in a recycled buffer, so a
+   * stream of disk hits does not allocate a fresh full-value buffer per read
+   * (whose freed-but-allocator-held pages then grow RSS at the serve rate —
+   * the issue #1946 leak).
+   *
+   * Contract: `value` (and any sub-view the codec produced) is only valid
+   * until {@link PooledRead.release}; copy out first, release in a `finally`.
+   * L1 hits are already owned and release is a no-op. Pooled results are not
+   * promoted to L1 (they alias recycled memory); oversized entries fall back
+   * to an owned read.
+   */
+  async getAsyncPooled(key: string): Promise<PooledRead<V> | undefined> {
+    const hot = this.peek(key);
+    if (hot !== undefined) {
+      this.hits++;
+      return { value: hot, release: NOOP_RELEASE };
+    }
+    if (!this.diskEnabled()) {
+      this.misses++;
+      return undefined;
+    }
+    await this.ready.catch(() => {});
+    const fileKey = this.fileKey(key);
+    if (!this.disk.has(fileKey)) {
+      this.misses++;
+      return undefined;
+    }
+    // Ensure any in-flight write for this key has settled before reading.
+    const pending = this.pendingWrites.get(fileKey);
+    if (pending) await pending.catch(() => {});
+    let slot: Buffer | undefined;
+    try {
+      const path = this.filePath(fileKey);
+      const handle = await fs.open(path, 'r');
+      try {
+        const need = (await handle.stat()).size;
+        if (need > DiskBackedCache.MAX_POOLED_READ_BYTES) {
+          // Oversized entry: read the classic way into an owned buffer.
+          const buf = await fs.readFile(path);
+          const value = this.opts.deserialize(buf);
+          this.hits++;
+          this.diskHits++;
+          this.touchDisk(fileKey, buf.length);
+          this.addToMem(key, value, this.opts.sizeOf(value));
+          return { value, release: NOOP_RELEASE };
+        }
+        slot = this.acquireReadBuf(need);
+        let filled = 0;
+        while (filled < need) {
+          const { bytesRead } = await handle.read(
+            slot,
+            filled,
+            need - filled,
+            filled
+          );
+          if (bytesRead <= 0) break;
+          filled += bytesRead;
+        }
+        if (filled !== need) {
+          throw new Error(`short read: ${filled} of ${need} bytes`);
+        }
+        const value = this.opts.deserialize(slot.subarray(0, filled));
+        this.hits++;
+        this.diskHits++;
+        this.touchDisk(fileKey, filled);
+        // No L1 promotion here: `value` (and codec sub-views) alias pooled
+        // memory that is recycled on release, so retaining it in L1 would
+        // hand later readers corrupted bytes. The pooled path is for callers
+        // that copy out synchronously; the classic {@link getAsync} promotes.
+        const pooled = slot;
+        slot = undefined;
+        let released = false;
+        return {
+          value,
+          release: (): void => {
+            if (released) return;
+            released = true;
+            this.releaseReadBuf(pooled);
+          },
+        };
+      } finally {
+        await handle.close().catch(() => {});
+      }
+    } catch (err) {
+      if (slot) this.releaseReadBuf(slot);
       // File vanished or is corrupt — drop the index entry.
       logger.debug(
         { name: this.opts.name, key, err: (err as Error)?.message },
@@ -333,15 +473,26 @@ export class DiskBackedCache<V> {
   private static readonly MAX_PENDING_WRITE_BYTES = 128 * 1024 * 1024;
 
   /**
-   * Recycled write-buffer ring for the zero-alloc serialize path. Bounded by the
-   * same {@link MAX_PENDING_WRITES} backpressure; a slot returns to the pool once
-   * its `fs.writeFile` settles.
+   * Byte cap for the recycled write-buffer ring: the slot count alone lets
+   * large payloads retain unbounded pooled memory (64 × an 8 MB value would
+   * bank half a GB).
+   */
+  private static readonly MAX_WRITE_POOL_BYTES = 32 * 1024 * 1024;
+
+  /**
+   * Recycled write-buffer ring for the zero-alloc serialize path. Bounded by
+   * slot count and bytes; a slot returns to the pool once its `fs.writeFile`
+   * settles.
    */
   private writePool: Buffer[] = [];
+  private writePoolBytes = 0;
 
   private acquireWriteBuf(size: number): Buffer {
     const slot = this.writePool.pop();
-    if (slot && slot.length >= size) return slot;
+    if (slot) {
+      this.writePoolBytes -= slot.length;
+      if (slot.length >= size) return slot;
+    }
     // 64 KiB granularity: payloads that vary by a few bytes share one size.
     return Buffer.allocUnsafe(
       Math.ceil(Math.max(size, 1 << 20) / 65536) * 65536
@@ -349,8 +500,49 @@ export class DiskBackedCache<V> {
   }
 
   private releaseWriteBuf(buf: Buffer): void {
-    if (this.writePool.length < DiskBackedCache.MAX_PENDING_WRITES) {
+    if (
+      this.writePool.length < DiskBackedCache.MAX_PENDING_WRITES &&
+      this.writePoolBytes + buf.length <= DiskBackedCache.MAX_WRITE_POOL_BYTES
+    ) {
       this.writePool.push(buf);
+      this.writePoolBytes += buf.length;
+    }
+  }
+
+  /**
+   * Recycled read-buffer pool for the {@link DiskBackedCache.getAsyncPooled}
+   * hot path. Without it, every disk hit allocates a fresh full-value buffer
+   * that is copied out and discarded within milliseconds; at segment-serve
+   * rates that churn dominates RSS growth, because allocator-held freed pages
+   * (mimalloc is preloaded in several distributions) are not returned to the
+   * OS — see issue #1946.
+   */
+  private static readonly MAX_READ_POOL_SLOTS = 8;
+  private static readonly MAX_READ_POOL_BYTES = 16 * 1024 * 1024;
+  /** Reads larger than this bypass the pool and use a fresh owned buffer. */
+  private static readonly MAX_POOLED_READ_BYTES = 8 * 1024 * 1024;
+
+  private readPool: Buffer[] = [];
+  private readPoolBytes = 0;
+
+  private acquireReadBuf(size: number): Buffer {
+    const slot = this.readPool.pop();
+    if (slot) {
+      this.readPoolBytes -= slot.length;
+      if (slot.length >= size) return slot;
+    }
+    return Buffer.allocUnsafe(
+      Math.ceil(Math.max(size, 1 << 20) / 65536) * 65536
+    );
+  }
+
+  private releaseReadBuf(buf: Buffer): void {
+    if (
+      this.readPool.length < DiskBackedCache.MAX_READ_POOL_SLOTS &&
+      this.readPoolBytes + buf.length <= DiskBackedCache.MAX_READ_POOL_BYTES
+    ) {
+      this.readPool.push(buf);
+      this.readPoolBytes += buf.length;
     }
   }
 
@@ -360,7 +552,26 @@ export class DiskBackedCache<V> {
       this.pendingWrites.size >= DiskBackedCache.MAX_PENDING_WRITES ||
       this.pendingWriteBytes >= DiskBackedCache.MAX_PENDING_WRITE_BYTES
     ) {
-      return; // saturated — skip this persist rather than queue it
+      this.droppedPersists++;
+      // A saturated queue that never drains silently disables the disk tier
+      // for the rest of the engine's life — make that visible, with the queue
+      // age, instead of dropping persists forever without a trace.
+      if (Date.now() - this.lastQueueStallWarnAt > 60_000) {
+        this.lastQueueStallWarnAt = Date.now();
+        logger.warn(
+          {
+            name: this.opts.name,
+            pendingWrites: this.pendingWrites.size,
+            pendingWriteBytes: this.pendingWriteBytes,
+            pendingOldestMs: this.pendingOldestAt
+              ? Date.now() - this.pendingOldestAt
+              : 0,
+            droppedPersists: this.droppedPersists,
+          },
+          'disk cache persist queue saturated; dropping persists until it drains'
+        );
+      }
+      return;
     }
     const fileKey = this.fileKey(key);
     const existing = this.disk.get(fileKey);
@@ -395,6 +606,7 @@ export class DiskBackedCache<V> {
       try {
         await fs.writeFile(this.filePath(fileKey), payload);
       } catch (err) {
+        this.failedPersists++;
         // Roll back the index entry on write failure.
         this.dropDisk(fileKey);
         logger.debug(
@@ -407,10 +619,23 @@ export class DiskBackedCache<V> {
         if (this.pendingWrites.get(fileKey) === write) {
           this.pendingWrites.delete(fileKey);
         }
+        // An eviction queued while this write was in flight: unlink only when
+        // no newer persist has re-indexed the file (a newer persist re-adds
+        // the index entry before writing, so the file must stay for it).
+        if (
+          this.pendingDeletes.delete(fileKey) &&
+          !this.disk.has(fileKey) &&
+          !this.pendingWrites.has(fileKey)
+        ) {
+          fs.rm(this.filePath(fileKey), { force: true }).catch(() => {});
+        }
+        if (this.pendingWrites.size === 0) this.pendingOldestAt = 0;
       }
     };
+    const wasEmpty = this.pendingWrites.size === 0;
     write = run();
     this.pendingWrites.set(fileKey, write);
+    if (wasEmpty) this.pendingOldestAt = Date.now();
   }
 
   /** Evict least-recently-used disk entries until within budget. */
@@ -429,6 +654,15 @@ export class DiskBackedCache<V> {
     this.diskBytes -= entry.size;
     this.indexDirty = true;
     this.scheduleIndexFlush();
+    if (this.pendingWrites.has(fileKey)) {
+      // A write for this file is still in flight: unlinking now would let the
+      // write recreate the file after the unlink, leaving an unreferenced
+      // orphan that only a restart cleans up. Defer the unlink to the write's
+      // completion (its finally re-checks whether a newer persist has since
+      // taken over the key and re-indexed the file).
+      this.pendingDeletes.add(fileKey);
+      return;
+    }
     fs.rm(this.filePath(fileKey), { force: true }).catch(() => {});
   }
 
@@ -443,6 +677,10 @@ export class DiskBackedCache<V> {
       misses: this.misses,
       diskHits: this.diskHits,
       hitRate: total > 0 ? this.hits / total : 0,
+      droppedPersists: this.droppedPersists,
+      failedPersists: this.failedPersists,
+      pendingWrites: this.pendingWrites.size,
+      pendingWriteBytes: this.pendingWriteBytes,
     };
   }
 
@@ -468,6 +706,11 @@ export class DiskBackedCache<V> {
     this.disk.clear();
     this.diskBytes = 0;
     this.indexDirty = true;
+    this.pendingDeletes.clear();
+    this.writePool = [];
+    this.writePoolBytes = 0;
+    this.readPool = [];
+    this.readPoolBytes = 0;
     if (this.diskEnabled()) {
       await fs.rm(this.dir, { recursive: true, force: true }).catch(() => {});
       await fs.mkdir(this.dir, { recursive: true }).catch(() => {});

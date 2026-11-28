@@ -95,10 +95,11 @@ export class SegmentsStream extends OrderedParallelStream {
     // zero-fills immediately, with no fetch or failover round-trip. Only
     // confirmed 430s are persisted, hence the fixed kind.
     if (this.knownHoles?.has(idx) && this.padTask(idx, 'missing')) return;
-    // Slots are acquired lazily via the provider (never for cache hits) and
-    // idempotently across failover retries. Slot size is bounded by
-    // `segment.bytes`, an upper bound on the decoded size; when that is
-    // absent or under-declared, `decodeArticle` falls back to an owned
+    // Slots are acquired lazily via the provider, only once a body is in hand
+    // (arena and disk hits copy into the slot too, so warm-cache replays stay
+    // zero-alloc), and idempotently across failover retries. Slot size is
+    // bounded by `segment.bytes`, an upper bound on the decoded size; when
+    // that is absent or under-declared, `decodeArticle` falls back to an owned
     // buffer.
     let slot: Buffer | undefined;
     this.pool

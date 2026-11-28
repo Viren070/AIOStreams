@@ -1,5 +1,8 @@
 import { SegmentData } from '../types.js';
-import { DiskBackedCache } from '../../utils/disk-backed-cache.js';
+import {
+  DiskBackedCache,
+  type PooledRead,
+} from '../../utils/disk-backed-cache.js';
 import { SegmentArena } from './segment-arena.js';
 import { SegmentIntegrityError } from './yenc.js';
 
@@ -22,6 +25,14 @@ export interface CacheStats {
   /** Arena entries currently pinned by in-flight reads (hovers near 0). */
   arenaPinned?: number;
   arenaEvictions?: number;
+  /** Background segment-cache writes in flight. */
+  pendingWrites?: number;
+  /** Approximate bytes held by in-flight background writes. */
+  pendingWriteBytes?: number;
+  /** Persist attempts dropped because the write queue was saturated. */
+  droppedPersists?: number;
+  /** Persist attempts that failed on disk I/O. */
+  failedPersists?: number;
 }
 
 export interface SegmentCacheOptions {
@@ -154,6 +165,20 @@ export class SegmentCache {
   }
 
   /**
+   * Pooled disk lookup for hot serve paths that copy the body out
+   * synchronously (see {@link DiskBackedCache.getAsyncPooled}): the read
+   * buffer is recycled instead of allocating a fresh full-segment buffer per
+   * hit, which at archive-window re-touch rates otherwise dominates RSS
+   * growth (issue #1946). Callers MUST copy `value.body` (or hand it to an
+   * arena slot) before calling `release()`.
+   */
+  getAsyncPooled(
+    messageId: string
+  ): Promise<PooledRead<SegmentData> | undefined> {
+    return this.cache.getAsyncPooled(messageId);
+  }
+
+  /**
    * Insert a decoded segment, written through to disk. `skipMem` must be set
    * when `data.body` is a view into a recycled decode slot: the disk tier
    * copies it out synchronously, but the mem tier would retain the view past
@@ -186,6 +211,10 @@ export class SegmentCache {
       arenaEntries: a.entries,
       arenaPinned: a.pinned,
       arenaEvictions: a.evictions,
+      pendingWrites: s.pendingWrites,
+      pendingWriteBytes: s.pendingWriteBytes,
+      droppedPersists: s.droppedPersists,
+      failedPersists: s.failedPersists,
     };
   }
 

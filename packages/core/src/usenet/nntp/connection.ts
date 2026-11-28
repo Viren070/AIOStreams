@@ -745,10 +745,20 @@ export class NntpConnection {
     if (head.consumer) {
       parser.beginStreamingBody(head.consumer);
     } else {
-      // Pooled slot sized from the declared article size (the parser grows it
-      // if the post under-declared); the slot's own tail is the terminator carry.
+      // Pooled slot sized from the declared article size AND the connection's
+      // measured body high-water: a post whose NZB `bytes=` under-declares by
+      // even a few bytes would otherwise hit the parser's geometric-growth
+      // branch on EVERY article, allocating (and discarding with the next
+      // body) a fresh doubled buffer per article — at wire-fetch rates that
+      // churn dominates RSS growth (issue #1946). The high-water makes growth
+      // fire at most once per connection.
       parser.beginBufferedBody(
-        this.acquireRaw(head.expectedBytes ?? RAW_DEFAULT_BYTES)
+        this.acquireRaw(
+          Math.max(
+            head.expectedBytes ?? RAW_DEFAULT_BYTES,
+            this.parser.maxBodyBytes
+          )
+        )
       );
     }
     return true;
