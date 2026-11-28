@@ -50,7 +50,7 @@ export class SubtitleSyncPreset extends Preset {
           { id: 'website', url: SITE },
           {
             id: 'github',
-            url: 'https://github.com/AleksaB98/subtitle-sync-for-stremio',
+            url: 'https://github.com/AleksaB98/subtitle-sync',
           },
           { id: 'ko-fi', url: 'https://ko-fi.com/antebellum' },
         ],
