@@ -15,7 +15,7 @@ import {
 import { appLog } from '@/lib/hosts/shell/bridge';
 import { nextVersions, noteFailed } from './failover';
 import { playableSources } from './sources';
-import { directUrl } from './stream';
+import { directUrl, requiredHeaders } from './stream';
 
 /** How long versions have to start before none is played. */
 const MAX_WAIT_MS = 90_000;
@@ -86,8 +86,22 @@ function attempt(
   const stream = openFromEngine(client, itemId, source);
   const ready = stream
     ? stream.ready
-    : Promise.resolve(directUrl(client, itemId, source));
+    : served(directUrl(client, itemId, source), source);
   return { index, source, ready, stream: stream ?? undefined, done: false };
+}
+
+/** A link's address once it serves the version's file. */
+async function served(url: string, source: SourceInfo): Promise<string> {
+  const streams = currentHost().streams;
+  if (!streams) return url;
+  const probed = await streams.probe(url, requiredHeaders(source));
+  if (probed.error) throw new Error(probed.error);
+  if (!probed.status || probed.status >= 400)
+    throw new Error(`the link answered ${probed.status}`);
+  // An addon's error clip is a few MB beside the file it stands in for.
+  if (probed.size && source.Size && probed.size < source.Size / 4)
+    throw new Error('the link served something other than the file');
+  return url;
 }
 /**
  * Starts `first`, then the versions after it as the failover settings say, and
@@ -99,7 +113,9 @@ function race(
   itemId: string,
   first: SourceInfo,
   rest: () => Promise<SourceInfo[]>,
-  onStats: (stats: StreamStats | null) => void
+  onStats: (stats: StreamStats | null) => void,
+  /** Slots the player already takes up with a version of its own. */
+  taken = 0
 ): { done: Promise<Opened | null>; cancel(): void } {
   const on = settings.failover.enabled.read();
   const candidates = [first];
@@ -109,7 +125,7 @@ function race(
       (list) => void candidates.push(...list),
       () => undefined
     ));
-  const parallel = on ? settings.failover.parallel.read() : 1;
+  const parallel = on ? settings.failover.parallel.read() - taken : 1;
   const staggerMs = settings.failover.stagger.read() * 1000;
   const graceMs = settings.failover.grace.read() * 1000;
   const attempts: Attempt[] = [];
@@ -244,4 +260,71 @@ export function useEngineStart(
   }, [client, queryClient, itemId, id]);
   const current = state.for === id ? state : { opened: null, failed: false };
   return { ...current, status: waitingText(stats) };
+}
+
+/**
+ * While the player is still opening a version from a link, starts the versions after it
+ * as the failover settings say, and gives the first of them to get ready once the one
+ * playing has had its grace too.
+ */
+export function useStandby(
+  client: JellyfinClient,
+  itemId: string,
+  source: SourceInfo | undefined,
+  opening: boolean
+): Opened | null {
+  const queryClient = useQueryClient();
+  const infoOptions = usePlaybackInfoOptions();
+  const [won, setWon] = React.useState<Opened | null>(null);
+  const latest = React.useRef({ source, infoOptions });
+  latest.current = { source, infoOptions };
+  const id =
+    opening && !!currentHost().streams && settings.failover.enabled.read()
+      ? source?.Id
+      : undefined;
+  React.useEffect(() => {
+    const { source, infoOptions } = latest.current;
+    if (!id || !source || settings.failover.parallel.read() < 2) return;
+    let over = false;
+    let run: ReturnType<typeof race> | undefined;
+    let ready: Opened | null = null;
+    let timer = setTimeout(() => {
+      void queryClient
+        .fetchQuery(infoOptions(itemId))
+        .then((info) => {
+          const [first, ...rest] = nextVersions(
+            itemId,
+            playableSources(info),
+            source
+          );
+          if (!first || over) return null;
+          run = race(
+            client,
+            itemId,
+            first,
+            async () => rest,
+            () => {},
+            1
+          );
+          return run.done;
+        })
+        .then((opened) => {
+          if (!opened) return;
+          ready = opened;
+          if (over) return void opened.stream?.close();
+          timer = setTimeout(() => {
+            ready = null;
+            setWon(opened);
+          }, settings.failover.grace.read() * 1000);
+        })
+        .catch(() => undefined);
+    }, settings.failover.stagger.read() * 1000);
+    return () => {
+      over = true;
+      clearTimeout(timer);
+      run?.cancel();
+      ready?.stream?.close();
+    };
+  }, [client, queryClient, itemId, id]);
+  return won && won.source.Id !== source?.Id ? won : null;
 }

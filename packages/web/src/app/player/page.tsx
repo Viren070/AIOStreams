@@ -39,7 +39,11 @@ import {
   useYouTubeStream,
 } from '@/lib/playback/stream';
 import { nextVersions, noteStarted, noteFailed } from '@/lib/playback/failover';
-import { streamsFromEngine, useEngineStart } from '@/lib/playback/start';
+import {
+  streamsFromEngine,
+  useEngineStart,
+  useStandby,
+} from '@/lib/playback/start';
 import type { EngineStream } from '@/lib/streams';
 import { PlaybackReporter } from '@/lib/playback/reporter';
 import { currentHost } from '@/lib/hosts';
@@ -285,12 +289,23 @@ export function PlayerPage({
   React.useEffect(() => () => engineStream?.close(), [engineStream]);
   const opened = engine.opened;
   const won = opened && opened.source.Id !== source?.Id ? opened : null;
+  const fromLink =
+    playing &&
+    !playing.engine &&
+    !playing.launched &&
+    !playing.local &&
+    !playing.youTube &&
+    !playing.source.IsInfiniteStream
+      ? playing.source
+      : undefined;
+  const standby = useStandby(client, itemId, fromLink, covered);
+  const winner = won ?? standby;
   // A later version that won plays under its own id, which switching versions goes by.
   React.useEffect(() => {
-    if (!won) return;
-    won.stream?.close();
-    playOn({ itemId, sourceId: won.source.Id!, startMs, playlist });
-  }, [won, itemId, startMs, playlist]);
+    if (!winner) return;
+    winner.stream?.close();
+    playOn({ itemId, sourceId: winner.source.Id!, startMs, playlist });
+  }, [winner, itemId, startMs, playlist]);
   const miniNow = React.useRef(mini);
   miniNow.current = mini;
   React.useEffect(() => {

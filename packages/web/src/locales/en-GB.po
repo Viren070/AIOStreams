@@ -6108,10 +6108,6 @@ msgstr "Wheel up"
 msgid "When"
 msgstr "When"
 
-#: src/app/settings/starting.tsx
-msgid "When a torrent version is slow to start, the next version starts beside it, and the first to be ready plays."
-msgstr "When a torrent version is slow to start, the next version starts beside it, and the first to be ready plays."
-
 #: src/app/settings/audio.tsx
 msgid "When a version has more than one kind of audio track, the first of these it has plays."
 msgstr "When a version has more than one kind of audio track, the first of these it has plays."
@@ -6119,6 +6115,10 @@ msgstr "When a version has more than one kind of audio track, the first of these
 #: src/app/settings/subtitles.tsx
 msgid "When a version has more than one subtitle in your language, the first of these it has shows. Commentary comes last."
 msgstr "When a version has more than one subtitle in your language, the first of these it has shows. Commentary comes last."
+
+#: src/app/settings/starting.tsx
+msgid "When a version is slow to start, the next one starts beside it, and the first to be ready plays. A version from an addon's link counts as ready once the addon has found the file, which can add it to your debrid service."
+msgstr "When a version is slow to start, the next one starts beside it, and the first to be ready plays. A version from an addon's link counts as ready once the addon has found the file, which can add it to your debrid service."
 
 #: src/app/settings/subtitles.tsx
 msgid "When the audio is not in my language"

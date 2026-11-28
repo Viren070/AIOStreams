@@ -28,7 +28,7 @@ export function StartingCard() {
       {enabled && (
         <Select
           label={t`Versions starting at once`}
-          help={t`When a torrent version is slow to start, the next version starts beside it, and the first to be ready plays.`}
+          help={t`When a version is slow to start, the next one starts beside it, and the first to be ready plays. A version from an addon's link counts as ready once the addon has found the file, which can add it to your debrid service.`}
           options={[1, 2, 3].map((n) => ({
             value: String(n),
             label: n === 1 ? t`One at a time` : String(n),
