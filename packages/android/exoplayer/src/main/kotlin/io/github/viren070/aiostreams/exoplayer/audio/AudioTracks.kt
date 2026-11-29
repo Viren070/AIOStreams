@@ -22,7 +22,7 @@ internal class AudioTracks(context: Context) :
     override fun getAudioOutput(config: OutputConfig): AudioOutput {
         // Amlogic's packer breaks TrueHD at a disc's seamless branches, so it's packed here.
         // A tunnel keeps the device's own packing, as its sync needs the plain stream.
-        if (AMLOGIC && config.encoding == C.ENCODING_DOLBY_TRUEHD && !config.isTunneling) {
+        if (MatOutput.PACKS && config.encoding == C.ENCODING_DOLBY_TRUEHD && !config.isTunneling) {
             MatOutput.create(config)?.let { return it }
         }
         val output = super.getAudioOutput(config)
@@ -35,6 +35,5 @@ internal class AudioTracks(context: Context) :
 
     private companion object {
         const val START_BYTES = 64 shl 10
-        val AMLOGIC = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && Build.SOC_MANUFACTURER.equals("Amlogic", ignoreCase = true)
     }
 }

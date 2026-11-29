@@ -2,6 +2,7 @@ package io.github.viren070.aiostreams.exoplayer.audio
 
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.os.Build
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.util.Clock
@@ -77,6 +78,9 @@ internal class MatOutput private constructor(
     }
 
     companion object {
+        /** Whether TrueHD is packed here: on Amlogic, whose own packer breaks at a branch. */
+        val PACKS = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && Build.SOC_MANUFACTURER.equals("Amlogic", ignoreCase = true)
+
         private const val TAG = "exo"
         private const val SAMPLE_RATE = 192_000
         private const val CHANNEL_MASK = AudioFormat.CHANNEL_OUT_7POINT1_SURROUND
