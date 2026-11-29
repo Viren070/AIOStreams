@@ -34,15 +34,13 @@ export const applyUserAgentTemplate = (value: string): string => {
     .replace(/{random}/g, () => randomUserAgent());
 };
 
-/** Resolve function for nullable user-agent strings. */
 export const applyNullableUserAgentTemplate = (
   v: string | null
 ): string | null => (v === null ? null : applyUserAgentTemplate(v));
 
-/** A user-agent string. Stores the raw template; use `applyUserAgentTemplate` as the field `resolve`. */
+/** Stores the raw template; use `applyUserAgentTemplate` as the field's `transform`. */
 export const userAgentString = z.string();
 
-/** Nullable variant of {@link userAgentString}. Use `applyNullableUserAgentTemplate` as the field `resolve`. */
 export const nullableUserAgentString = z.union([z.string(), z.null()]);
 
 const trimTrailingSlash = (value: string) =>
@@ -311,7 +309,7 @@ export const serviceTimeMap = z.union([
  * `[nzb_grabs]`) describing the kind of request. A value is either a literal
  * user-agent or a `{preset}` reference to a built-in header set (see
  * `header-presets.ts`). Stores raw template values; use
- * `applyUserAgentMapTemplates` as the field `resolve`.
+ * `applyUserAgentMapTemplates` as the field's `transform`.
  */
 export const userAgentMap = z.union([
   z.record(z.string(), z.string()),
@@ -339,7 +337,6 @@ export const userAgentMap = z.union([
   }),
 ]);
 
-/** Resolve function for {@link userAgentMap} fields. */
 export const applyUserAgentMapTemplates = (
   record: Record<string, string>
 ): Record<string, string> => {

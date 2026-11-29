@@ -220,7 +220,7 @@ router.get('/settings', async (_req, res) => {
     .map((m) => {
       let value: unknown;
       try {
-        value = settingsStore.getEffectiveValue(m.key);
+        value = settingsStore.getConfiguredValue(m.key);
       } catch {
         value = m.default;
       }
@@ -242,7 +242,7 @@ router.get('/settings', async (_req, res) => {
     .map((m) => {
       let value: unknown;
       try {
-        value = settingsStore.getEffectiveValue(m.key);
+        value = settingsStore.getConfiguredValue(m.key);
       } catch {
         value = m.default;
       }
@@ -413,7 +413,7 @@ router.post('/settings/import/env', async (req, res) => {
   for (const m of candidates) {
     let value: unknown;
     try {
-      value = settingsStore.getEffectiveValue(m.key);
+      value = settingsStore.getConfiguredValue(m.key);
     } catch (err) {
       failed.push({
         key: m.key,
@@ -547,7 +547,7 @@ router.get('/settings/export', (req, res) => {
       continue;
     }
     try {
-      settings[m.key] = settingsStore.getEffectiveValue(m.key);
+      settings[m.key] = settingsStore.getConfiguredValue(m.key);
     } catch {
       /* skip unreadable */
     }
