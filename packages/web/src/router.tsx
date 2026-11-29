@@ -27,6 +27,7 @@ import { DownloadsPage } from './app/downloads/page';
 import { openPlayback } from './lib/playback/session';
 import { endNowPlaying } from './lib/playback/now-playing';
 import { TrailerPage } from './app/trailer/page';
+import { LinkPage } from './app/link/page';
 import { Button } from '@aiostreams/ui/button';
 import { LuffyError } from '@aiostreams/ui/shared/luffy-error';
 import { SettingsPage } from './app/settings/page';
@@ -227,6 +228,21 @@ function TrailerRouteView(): React.ReactElement {
   );
 }
 
+const linkRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/play/link',
+  validateSearch: (search: Record<string, unknown>) => ({
+    url: search.url == null ? '' : String(search.url),
+  }),
+  component: LinkRouteView,
+});
+
+function LinkRouteView(): React.ReactElement {
+  const { url } = linkRoute.useSearch();
+  React.useEffect(() => endNowPlaying, []);
+  return <LinkPage key={url} text={url} />;
+}
+
 /** The layout draws the player, which plays on in the mini player after its page closes. */
 function PlayRouteView(): null {
   const { itemId } = playRoute.useParams();
@@ -254,6 +270,7 @@ const routeTree = rootRoute.addChildren([
     personRoute,
     playRoute,
     trailerRoute,
+    linkRoute,
   ]),
 ]);
 

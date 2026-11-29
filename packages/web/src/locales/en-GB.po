@@ -739,6 +739,7 @@ msgstr "Automatic"
 msgid "Automatic lists episodes on narrow screens and puts them in a row on wide ones."
 msgstr "Automatic lists episodes on narrow screens and puts them in a row on wide ones."
 
+#: src/app/link/page.tsx
 #: src/app/player/page.tsx
 #: src/app/servers/page.tsx
 #: src/app/settings/_components/licenses.tsx
@@ -748,6 +749,7 @@ msgstr "Automatic lists episodes on narrow screens and puts them in a row on wid
 #: src/components/shell/history-buttons.tsx
 #: src/features/party/not-in-party.tsx
 #: src/features/player/controls.tsx
+#: src/features/player/failure.tsx
 #: src/features/player/next-episode.tsx
 #: src/lib/input/actions.ts
 msgid "Back"
@@ -1024,6 +1026,10 @@ msgstr "Checking…"
 #: src/app/settings/player.tsx
 msgid "Choose"
 msgstr "Choose"
+
+#: src/app/link/page.tsx
+msgid "Choose a file"
+msgstr "Choose a file"
 
 #: src/app/settings/streaming.tsx
 msgid "Choose a network"
@@ -2707,8 +2713,8 @@ msgid "Movies"
 msgstr "Movies"
 
 #: src/app/search/page.tsx
-msgid "Movies, shows and people"
-msgstr "Movies, shows and people"
+msgid "Movies, shows, people or a link"
+msgstr "Movies, shows, people or a link"
 
 #: src/lib/input/actions.ts
 msgid "Moving around"
@@ -3075,6 +3081,10 @@ msgstr "Now: {shown}"
 msgid "Nowhere"
 msgstr "Nowhere"
 
+#: src/lib/playback/links.ts
+msgid "NZB links can't play in the app yet."
+msgstr "NZB links can't play in the app yet."
+
 #: src/app/settings/streaming.tsx
 msgid "NZB user agent"
 msgstr "NZB user agent"
@@ -3234,6 +3244,10 @@ msgstr "Open main menu"
 #: src/features/playlists/playlists.tsx
 msgid "Open playlist"
 msgstr "Open playlist"
+
+#: src/app/link/page.tsx
+msgid "Open settings"
+msgstr "Open settings"
 
 #: src/app/downloads/page.tsx
 msgid "Open the app's downloads"
@@ -3568,6 +3582,10 @@ msgstr "Play in the background"
 msgid "Play it automatically"
 msgstr "Play it automatically"
 
+#: src/app/search/page.tsx
+msgid "Play link"
+msgstr "Play link"
+
 #: src/app/settings/playback.tsx
 msgid "Play lists the versions to choose from, but resuming goes back to the version you were watching. Hold Play to do the other: start the first version, or list them when resuming."
 msgstr "Play lists the versions to choose from, but resuming goes back to the version you were watching. Hold Play to do the other: start the first version, or list them when resuming."
@@ -3665,6 +3683,7 @@ msgstr "Playback controls"
 msgid "Playback failed"
 msgstr "Playback failed"
 
+#: src/app/link/page.tsx
 #: src/app/player/page.tsx
 msgid "Playback failed: {failure}"
 msgstr "Playback failed: {failure}"
@@ -5451,6 +5470,14 @@ msgstr "This code has expired."
 msgid "This copy does not update itself."
 msgstr "This copy does not update itself."
 
+#: src/lib/playback/links.ts
+msgid "This device can't play torrents."
+msgstr "This device can't play torrents."
+
+#: src/lib/playback/links.ts
+msgid "This device can't play YouTube links."
+msgstr "This device can't play YouTube links."
+
 #: src/lib/party/follow.ts
 msgid "This device couldn't read what the party is playing."
 msgstr "This device couldn't read what the party is playing."
@@ -5471,9 +5498,17 @@ msgstr "This is what the device recorded about it. Sending or saving the report 
 msgid "This isn't a .wgsl pass file."
 msgstr "This isn't a .wgsl pass file."
 
+#: src/lib/playback/links.ts
+msgid "This isn't a link the app can play."
+msgstr "This isn't a link the app can play."
+
 #: src/lib/jellyfin/queries.ts
 msgid "This item was not found"
 msgstr "This item was not found"
+
+#: src/app/link/page.tsx
+msgid "This link didn't start: {error}"
+msgstr "This link didn't start: {error}"
 
 #: src/app/sign-in/page.tsx
 msgid "This profile has a PIN."
@@ -5535,6 +5570,7 @@ msgstr "This version didn't start."
 msgid "This version is no longer available."
 msgstr "This version is no longer available."
 
+#: src/app/link/page.tsx
 #: src/app/player/page.tsx
 msgid "This video didn't load."
 msgstr "This video didn't load."
@@ -5608,6 +5644,10 @@ msgstr "Top bar"
 msgid "Top tabs"
 msgstr "Top tabs"
 
+#: src/lib/playback/links.ts
+msgid "Torrent"
+msgstr "Torrent"
+
 #: src/lib/playback/controller.ts
 msgid "Track {n}"
 msgstr "Track {n}"
@@ -5673,6 +5713,10 @@ msgstr "Turn off"
 #: src/app/settings/streaming.tsx
 msgid "Turn on"
 msgstr "Turn on"
+
+#: src/lib/playback/links.ts
+msgid "Turn on Play torrent versions in settings to play torrents."
+msgstr "Turn on Play torrent versions in settings to play torrents."
 
 #: src/app/settings/audio.tsx
 msgid "Turn other surround sound into Dolby Digital"
@@ -6300,3 +6344,7 @@ msgstr "Your rating"
 #: src/app/settings/cache.tsx
 msgid "Your watch history and totals."
 msgstr "Your watch history and totals."
+
+#: src/lib/playback/links.ts
+msgid "YouTube video"
+msgstr "YouTube video"

@@ -198,7 +198,7 @@ export const OBJECT_FIT: Record<VideoFit, string> = {
   stretch: 'object-fill',
 };
 
-function pageEngines(
+export function pageEngines(
   video: React.RefObject<HTMLVideoElement | null>
 ): EngineFactory[] {
   const own = videoEngine(video);
@@ -727,7 +727,7 @@ function windowSize(source: SourceInfo): { width: number; height: number } {
 }
 
 /** Sized from the video's height, as a cue is by default; Firefox reads a percentage against the page font. */
-function cueCss(style: SubtitleStyle): string {
+export function cueCss(style: SubtitleStyle): string {
   const css = subtitleCss(style);
   return `video::cue {
     font-size: calc(${subtitleScale(style)} * 5vh);
@@ -800,7 +800,7 @@ function useQueue(item: BaseItemDto, playlist?: string) {
     );
 }
 
-function useKeepAwake(player: PlayerController, own: boolean) {
+export function useKeepAwake(player: PlayerController, own: boolean) {
   const awake = own && player.state.started && !player.state.paused;
   React.useEffect(() => {
     const { keepAwake } = currentHost();
@@ -1280,7 +1280,7 @@ function Player({
   );
 }
 
-function PageSubtitle({
+export function PageSubtitle({
   text,
   lift,
   ...props
@@ -1293,7 +1293,7 @@ function PageSubtitle({
   return line ? <SubtitleText text={line} lift={shownLift} {...props} /> : null;
 }
 
-function PlayerStats({ rows }: { rows: Live<StatsRow[] | undefined> }) {
+export function PlayerStats({ rows }: { rows: Live<StatsRow[] | undefined> }) {
   const shown = useLive(rows);
   if (!shown?.length) return null;
   return (

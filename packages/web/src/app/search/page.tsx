@@ -2,7 +2,14 @@ import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import React from 'react';
 import { toast } from 'sonner';
-import { BiHistory, BiMicrophone, BiSearch, BiX } from 'react-icons/bi';
+import {
+  BiCog,
+  BiHistory,
+  BiMicrophone,
+  BiPlayCircle,
+  BiSearch,
+  BiX,
+} from 'react-icons/bi';
 import { Button, IconButton } from '@aiostreams/ui/button';
 import {
   ContextMenu,
@@ -25,6 +32,7 @@ import {
   useSchedules,
 } from '@/features/live-tv/live-tv';
 import { settings, useSetting } from '@/lib/settings';
+import { linkProblem, parseLink, type PlayLink } from '@/lib/playback/links';
 import { useSearchHistory } from './search-history';
 import { cardImages, cardShape, animatedPosterOf } from '@/lib/artwork/urls';
 import { itemSubtitle, progressOf } from '@/lib/format';
@@ -59,7 +67,9 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
   const [chosen, setChosen] = React.useState(initialTerm);
   const typed = term.trim();
   const debounced = useDebounce(typed, 400);
-  const query = typed === chosen ? typed : debounced;
+  // A link plays rather than searches, and isn't kept as a recent search.
+  const link = React.useMemo(() => parseLink(typed), [typed]);
+  const query = link ? '' : typed === chosen ? typed : debounced;
   const [combine] = useSetting(settings.interface.combineSearch);
   // One search per kind, so neither fills the other's result limit.
   const mixed = useSearch(query, 'Movie,Series', combine);
@@ -78,7 +88,7 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
   const episodeItems = episodes.isPlaceholderData
     ? []
     : (episodes.data?.Items ?? []);
-  const suggesting = typed !== chosen;
+  const suggesting = typed !== chosen && !link;
   const suggestions = useSearchSuggestions(
     useDebounce(typed, 200),
     SUGGESTIONS,
@@ -166,10 +176,12 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
           value={term}
           onValueChange={setTerm}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') choose(term);
+            if (e.key !== 'Enter') return;
+            if (!link) choose(term);
+            else if (!linkProblem(link)) navigate(to.link(typed));
           }}
           placeholder={
-            voice?.hearing ? t`Listening…` : t`Movies, shows and people`
+            voice?.hearing ? t`Listening…` : t`Movies, shows, people or a link`
           }
           leftIcon={<BiSearch className="text-xl" />}
           data-ui="search-input"
@@ -177,6 +189,7 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
         />
         {!voiceFirst && voice?.button}
       </div>
+      {link && <LinkRow link={link} text={typed} />}
       {hints.length > 0 && (
         <ul data-ui="search-suggestions" className="-mx-2 max-w-xl">
           {hints.map((hint) => (
@@ -342,6 +355,39 @@ function ChannelRow({
         />
       ))}
     </MediaRow>
+  );
+}
+
+/** Plays the link, or says why this device can't, opening the settings where one would let it. */
+function LinkRow({ link, text }: { link: PlayLink; text: string }) {
+  const problem = linkProblem(link);
+  const fix = problem?.inSettings;
+  const Icon = fix ? BiCog : BiPlayCircle;
+  return (
+    <div data-ui="search-link" className="-mx-2 flex max-w-xl">
+      <button
+        type="button"
+        data-focus="own"
+        disabled={!!problem && !fix}
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-2 text-start transition-colors focus-visible:bg-white/10 enabled:hover:bg-white/[0.04] disabled:opacity-60 [[data-tv]_&]:py-3"
+        onClick={() => navigate(fix ? to.settings('player') : to.link(text))}
+      >
+        <Icon className="flex-none text-2xl text-[--muted]" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate">
+            <Trans>Play link</Trans>
+          </span>
+          <span
+            className={cn(
+              'block text-sm text-[--muted]',
+              !problem && 'truncate'
+            )}
+          >
+            {problem?.reason ?? link.name}
+          </span>
+        </span>
+      </button>
+    </div>
   );
 }
 

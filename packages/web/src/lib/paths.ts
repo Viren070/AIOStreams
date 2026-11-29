@@ -52,6 +52,8 @@ export const to = {
     `/play/${itemId}?source=${sourceId}${startMs ? `&start=${Math.round(startMs)}` : ''}${playlist ? `&playlist=${playlist}` : ''}`,
   trailer: (itemId: string, index = 0) =>
     `/play/trailer/${itemId}${index ? `?trailer=${index}` : ''}`,
+  /** A pasted address, magnet or info hash, played outside any title. */
+  link: (text: string) => `/play/link?url=${encodeURIComponent(text)}`,
 };
 
 /** An episode has no page of its own; it opens its show at its season. */
