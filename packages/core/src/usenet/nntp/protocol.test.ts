@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DOT_TERMINATOR, NntpOnreadParser } from './protocol.js';
+import { bodySlotWant, DOT_TERMINATOR, NntpOnreadParser } from './protocol.js';
 
 /**
  * Regression test for the issue #1946 wire-fetch churn: a release whose NZB
@@ -107,5 +107,34 @@ describe('NntpOnreadParser buffered-body growth (issue #1946)', () => {
       'a fitting slot must never be replaced by the growth path'
     );
     assert.equal(parser.maxBodyBytes, bodyLen + DOT_TERMINATOR.length);
+  });
+});
+
+describe('bodySlotWant (issue #1946, review finding: oversized history)', () => {
+  const POOL_CAP = 4 * 1024 * 1024;
+  const FALLBACK = 1024 * 1024;
+
+  test('the measured high-water sizes the slot when the declaration under-states', () => {
+    assert.equal(bodySlotWant(716800, 745_000, POOL_CAP, FALLBACK), 745_000);
+  });
+
+  test('a single oversized article cannot push later bodies off the pooled path', () => {
+    // One 8 MiB body would poison the high-water; every later small article
+    // must still get a pooled slot, not a fresh ≥8 MiB allocation per body.
+    assert.equal(
+      bodySlotWant(716800, 8 * 1024 * 1024 + 5, POOL_CAP, FALLBACK),
+      POOL_CAP
+    );
+  });
+
+  test('an explicitly oversized declaration still takes the fresh-buffer path', () => {
+    assert.equal(
+      bodySlotWant(10 * 1024 * 1024, 745_000, POOL_CAP, FALLBACK),
+      10 * 1024 * 1024
+    );
+  });
+
+  test('no declaration and no history falls back to the default slot', () => {
+    assert.equal(bodySlotWant(undefined, 0, POOL_CAP, FALLBACK), FALLBACK);
   });
 });

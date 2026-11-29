@@ -9,6 +9,7 @@ import {
   isConnectionLimitResponse,
 } from './errors.js';
 import {
+  bodySlotWant,
   CRLF,
   DOT_TERMINATOR,
   NntpOnreadParser,
@@ -746,17 +747,21 @@ export class NntpConnection {
       parser.beginStreamingBody(head.consumer);
     } else {
       // Pooled slot sized from the declared article size AND the connection's
-      // measured body high-water: a post whose NZB `bytes=` under-declares by
-      // even a few bytes would otherwise hit the parser's geometric-growth
-      // branch on EVERY article, allocating (and discarding with the next
-      // body) a fresh doubled buffer per article — at wire-fetch rates that
-      // churn dominates RSS growth (issue #1946). The high-water makes growth
-      // fire at most once per connection.
+      // measured body high-water (clamped to the pool cap): a post whose NZB
+      // `bytes=` under-declares by even a few bytes would otherwise hit the
+      // parser's geometric-growth branch on EVERY article, allocating (and
+      // discarding with the next body) a fresh doubled buffer per article —
+      // at wire-fetch rates that churn dominates RSS growth (issue #1946).
+      // The high-water makes growth fire at most once per connection, and the
+      // clamp keeps a single oversized article from pinning every later body
+      // on this connection to the unpooled fresh-allocation path.
       parser.beginBufferedBody(
         this.acquireRaw(
-          Math.max(
-            head.expectedBytes ?? RAW_DEFAULT_BYTES,
-            this.parser.maxBodyBytes
+          bodySlotWant(
+            head.expectedBytes,
+            this.parser.maxBodyBytes,
+            RAW_POOL_CAP,
+            RAW_DEFAULT_BYTES
           )
         )
       );

@@ -54,6 +54,9 @@ describe('SegmentCache pooled disk reads (issue #1946)', () => {
   test('pooled hits copy out of a recycled read buffer, hit after hit', async () => {
     const cache = await freshCache();
     try {
+      // set() does not await the constructor's async load(); the first
+      // background write could otherwise race the namespace mkdir.
+      await cache.whenReady();
       const data = segment(700 * 1024, 0x5a);
       // Persisted through the same write path the engine uses (`skipMem`,
       // because a slot-backed body must not enter the disabled mem tier).
@@ -85,6 +88,7 @@ describe('SegmentCache pooled disk reads (issue #1946)', () => {
   test('metadata survives the pooled round-trip and misses stay misses', async () => {
     const cache = await freshCache();
     try {
+      await cache.whenReady();
       const data = segment(4096, 0xa3);
       cache.set('<meta@test>', data, { skipMem: true });
 
@@ -104,6 +108,7 @@ describe('SegmentCache pooled disk reads (issue #1946)', () => {
   test('cache stats carry the write-queue health fields', async () => {
     const cache = await freshCache();
     try {
+      await cache.whenReady();
       cache.set('<stats@test>', segment(2048, 0x11), { skipMem: true });
       // A pooled read of the same key awaits its in-flight write, giving a
       // deterministic drain point without a public flush API.

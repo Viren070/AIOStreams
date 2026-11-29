@@ -83,6 +83,9 @@ describe('DiskBackedCache pooled reads (issue #1946)', () => {
   test('a pooled disk read recycles the same buffer across hits instead of allocating per hit', async () => {
     const cache = new DiskBackedCache<Framed>(framedCodec(await freshDir()));
     try {
+      // set() does not await the constructor's async load(): the first write
+      // could race the namespace mkdir otherwise (review finding).
+      await cache.whenReady();
       const body = Buffer.from('x'.repeat(1024));
       cache.set('k', { n: 7, body });
       await cache.flush();
@@ -119,6 +122,7 @@ describe('DiskBackedCache pooled reads (issue #1946)', () => {
   test('pooled and classic lookups agree, and misses stay misses', async () => {
     const cache = new DiskBackedCache<Framed>(framedCodec(await freshDir()));
     try {
+      await cache.whenReady();
       const body = Buffer.from('y'.repeat(64));
       cache.set('present', { n: 1, body });
       await cache.flush();
@@ -140,6 +144,7 @@ describe('DiskBackedCache pooled reads (issue #1946)', () => {
   test('oversized entries take the owned fallback and still round-trip', async () => {
     const cache = new DiskBackedCache<Framed>(framedCodec(await freshDir()));
     try {
+      await cache.whenReady();
       const body = Buffer.alloc(9 * 1024 * 1024, 0xab);
       cache.set('big', { n: 3, body });
       await cache.flush();
@@ -159,6 +164,7 @@ describe('DiskBackedCache pooled reads (issue #1946)', () => {
     const cache = new DiskBackedCache<Framed>(framedCodec(dir));
     const filesDir = path.join(dir, 'test-framed');
     try {
+      await cache.whenReady();
       // set() registers the write synchronously, so the delete below lands
       // while fs.writeFile is still in flight: the unlink must be deferred
       // to the write's completion (previously it raced and orphaned files).
@@ -180,6 +186,7 @@ describe('DiskBackedCache pooled reads (issue #1946)', () => {
   test('stats expose write-queue health', async () => {
     const cache = new DiskBackedCache<Framed>(framedCodec(await freshDir()));
     try {
+      await cache.whenReady();
       cache.set('k', { n: 1, body: Buffer.from('q'.repeat(256)) });
       await cache.flush();
 
@@ -187,6 +194,61 @@ describe('DiskBackedCache pooled reads (issue #1946)', () => {
       assert.equal(stats.pendingWrites, 0);
       assert.equal(stats.droppedPersists, 0);
       assert.equal(stats.failedPersists, 0);
+    } finally {
+      await cache.close();
+    }
+  });
+
+  test('a recency refresh preserves the indexed weight (review finding: touchDisk)', async () => {
+    const cache = new DiskBackedCache<Framed>(framedCodec(await freshDir()));
+    try {
+      await cache.whenReady();
+      const body = Buffer.from('w'.repeat(2048)); // indexed at 2048…
+      cache.set('k', { n: 1, body });
+      await cache.flush();
+
+      const before = cache.stats().diskBytes;
+      // …while the serialized file is 4 + 12 + 2048 bytes. Hits must not
+      // replace the indexed weight with the file length, or deletes subtract
+      // more than set() added and diskBytes drifts low.
+      const hit = await cache.getAsync('k');
+      assert.ok(hit);
+      const pooledHit = await cache.getAsyncPooled('k');
+      assert.ok(pooledHit);
+      pooledHit.release();
+      assert.equal(cache.stats().diskBytes, before);
+
+      await cache.delete('k');
+      assert.equal(cache.stats().diskBytes, 0);
+    } finally {
+      await cache.close();
+    }
+  });
+
+  test('an evict → re-persist → re-evict interleaving does not orphan the file (review finding: deferred deletes)', async () => {
+    const dir = await freshDir();
+    const cache = new DiskBackedCache<Framed>(framedCodec(dir));
+    const filesDir = path.join(dir, 'test-framed');
+    try {
+      await cache.whenReady();
+      const body = Buffer.from('v'.repeat(512));
+      // W1 in flight…
+      cache.set('k', { n: 1, body });
+      // …evicted while in flight (marker queued, unlink deferred)…
+      await cache.delete('k');
+      // …re-persisted (re-indexes the entry, W2 replaces W1 in flight)…
+      cache.set('k', { n: 2, body });
+      // …and evicted again before either write settles. The marker must
+      // survive W1's completion (which sees W2 still in flight) so W2's
+      // completion performs the unlink; consuming it at W1 would orphan the
+      // file until a restart.
+      await cache.delete('k');
+
+      assert.equal(await cache.getAsync('k'), undefined);
+      await waitUntil(
+        () => existsSync(filesDir) && readdirSync(filesDir).length === 0,
+        're-evicted file to be unlinked after the last write settles'
+      );
     } finally {
       await cache.close();
     }

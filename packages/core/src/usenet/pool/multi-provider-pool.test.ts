@@ -74,6 +74,7 @@ describe('MultiProviderPool direct-path disk hits (issue #1946)', () => {
   test('a disk hit copies into the caller slot, lazily, hit after hit', async () => {
     const { pool, cache } = await freshPool();
     try {
+      await cache.whenReady();
       const ref: NzbSegmentRef = {
         messageId: '<serve@test>',
         number: 1,
@@ -125,6 +126,7 @@ describe('MultiProviderPool direct-path disk hits (issue #1946)', () => {
   test('an oversized body falls back to an owned copy (caller releases its slot)', async () => {
     const { pool, cache } = await freshPool();
     try {
+      await cache.whenReady();
       const ref: NzbSegmentRef = {
         messageId: '<oversize@test>',
         number: 1,

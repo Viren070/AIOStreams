@@ -179,6 +179,17 @@ export class SegmentCache {
   }
 
   /**
+   * Resolves once the on-disk cache index has been loaded and reconciled (the
+   * namespace directory exists from then on). Callers that persist directly
+   * after construction — tests are the realistic case, since production's
+   * first `set()` always follows network I/O — should await this first so
+   * the background write cannot race the directory creation.
+   */
+  whenReady(): Promise<void> {
+    return this.cache.whenReady();
+  }
+
+  /**
    * Insert a decoded segment, written through to disk. `skipMem` must be set
    * when `data.body` is a view into a recycled decode slot: the disk tier
    * copies it out synchronously, but the mem tier would retain the view past

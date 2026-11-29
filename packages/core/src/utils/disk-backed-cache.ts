@@ -274,12 +274,17 @@ export class DiskBackedCache<V> {
   }
 
   /**
-   * Refresh disk LRU recency (map re-insertion only; `diskBytes` is unchanged:
-   * the replaced entry's bytes remain counted for the re-inserted one).
+   * Refresh disk LRU recency only. The entry keeps the weight {@link set}
+   * indexed it at, so `diskBytes` stays consistent with what eviction will
+   * subtract: replacing the weight with the serialized file length (body plus
+   * header/metadata) drifts the budget low on every touched entry, letting
+   * the disk tier overshoot `maxDiskBytes` by the metadata bytes.
    */
-  private touchDisk(fileKey: string, size: number): void {
+  private touchDisk(fileKey: string): void {
+    const entry = this.disk.get(fileKey);
+    if (!entry) return;
     this.disk.delete(fileKey);
-    this.disk.set(fileKey, { size });
+    this.disk.set(fileKey, entry);
   }
 
   /** L1 → L2 lookup; promotes disk hits back into memory. */
@@ -308,7 +313,7 @@ export class DiskBackedCache<V> {
       this.hits++;
       this.diskHits++;
       // Refresh disk recency + promote to L1.
-      this.touchDisk(fileKey, buf.length);
+      this.touchDisk(fileKey);
       this.addToMem(key, value, this.opts.sizeOf(value));
       return value;
     } catch (err) {
@@ -367,7 +372,7 @@ export class DiskBackedCache<V> {
           const value = this.opts.deserialize(buf);
           this.hits++;
           this.diskHits++;
-          this.touchDisk(fileKey, buf.length);
+          this.touchDisk(fileKey);
           this.addToMem(key, value, this.opts.sizeOf(value));
           return { value, release: NOOP_RELEASE };
         }
@@ -389,7 +394,7 @@ export class DiskBackedCache<V> {
         const value = this.opts.deserialize(slot.subarray(0, filled));
         this.hits++;
         this.diskHits++;
-        this.touchDisk(fileKey, filled);
+        this.touchDisk(fileKey);
         // No L1 promotion here: `value` (and codec sub-views) alias pooled
         // memory that is recycled on release, so retaining it in L1 would
         // hand later readers corrupted bytes. The pooled path is for callers
@@ -619,15 +624,24 @@ export class DiskBackedCache<V> {
         if (this.pendingWrites.get(fileKey) === write) {
           this.pendingWrites.delete(fileKey);
         }
-        // An eviction queued while this write was in flight: unlink only when
-        // no newer persist has re-indexed the file (a newer persist re-adds
-        // the index entry before writing, so the file must stay for it).
-        if (
-          this.pendingDeletes.delete(fileKey) &&
-          !this.disk.has(fileKey) &&
-          !this.pendingWrites.has(fileKey)
-        ) {
-          fs.rm(this.filePath(fileKey), { force: true }).catch(() => {});
+        // A deferred eviction (queued by dropDisk while a write for this key
+        // was in flight) resolves here, once this write has settled:
+        //  - a newer persist has re-indexed the file → the eviction is moot,
+        //    drop the marker (the file must stay for the new entry);
+        //  - another write for this key is still in flight → leave the marker
+        //    for it: an evict → re-persist → re-evict interleaving would
+        //    otherwise strand the marker on an earlier write and orphan the
+        //    file until a restart;
+        //  - this was the last write and the entry is still evicted → unlink.
+        // Our own map entry was removed above, so "no writes in flight" is
+        // accurate at this point.
+        if (this.pendingDeletes.has(fileKey)) {
+          if (this.disk.has(fileKey)) {
+            this.pendingDeletes.delete(fileKey);
+          } else if (!this.pendingWrites.has(fileKey)) {
+            this.pendingDeletes.delete(fileKey);
+            fs.rm(this.filePath(fileKey), { force: true }).catch(() => {});
+          }
         }
         if (this.pendingWrites.size === 0) this.pendingOldestAt = 0;
       }

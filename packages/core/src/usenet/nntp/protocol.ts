@@ -237,3 +237,21 @@ export class NntpOnreadParser {
     return { ended: false, off: nread };
   }
 }
+
+/**
+ * Size the raw-body slot for a buffered read: the declared article size, backed
+ * by the connection's measured high-water ({@link NntpOnreadParser.maxBodyBytes})
+ * — clamped to the raw pool's slot cap, so one oversized article cannot push
+ * every later body on that connection onto the unpooled fresh-allocation path
+ * at the high-water size (issue #1946). An explicitly oversized declaration
+ * still wins: `acquireRaw` keeps its fresh-buffer fallback for sizes the pool
+ * was never meant to bank.
+ */
+export function bodySlotWant(
+  declared: number | undefined,
+  maxBodyBytes: number,
+  poolCap: number,
+  fallback: number
+): number {
+  return Math.max(declared ?? fallback, Math.min(maxBodyBytes, poolCap));
+}
