@@ -316,10 +316,19 @@ const BitrateFilterOptions = z.object({
   resolution: z.partialRecord(Resolutions, SizeFilter).optional(),
 });
 
+/** Only false turns a capability off. */
+export const ServiceCapabilityToggles = z.partialRecord(
+  z.enum(constants.SERVICE_CAPABILITIES),
+  z.boolean()
+);
+
+export type ServiceCapabilityToggles = z.infer<typeof ServiceCapabilityToggles>;
+
 const ServiceSchema = z.object({
   id: ServiceIds,
   enabled: z.boolean().optional(),
   credentials: z.record(z.string().min(1), z.string()),
+  capabilities: ServiceCapabilityToggles.optional(),
 });
 
 export type Service = z.infer<typeof ServiceSchema>;

@@ -9,11 +9,8 @@ import { DurationInput } from '@aiostreams/ui/duration-input';
 import {
   ServiceId,
   BUILTIN_SUPPORTED_SERVICES,
-  NZBDAV_SERVICE,
-  ALTMOUNT_SERVICE,
-  NNTP_SERVICE,
-  EASYNEWS_SERVICE,
 } from '../../../../../../core/src/utils/constants';
+import { usesCapability } from '@/lib/services';
 
 export function ServiceWrapCard() {
   const { status } = useStatus();
@@ -99,12 +96,7 @@ export function ServiceWrapCard() {
                   (BUILTIN_SUPPORTED_SERVICES as readonly string[]).includes(
                     s.id
                   ) &&
-                  ![
-                    NZBDAV_SERVICE,
-                    ALTMOUNT_SERVICE,
-                    NNTP_SERVICE,
-                    EASYNEWS_SERVICE,
-                  ].includes(s.id)
+                  usesCapability(s, status?.settings.services[s.id], 'torrents')
               )
               .map((service) => ({
                 label:

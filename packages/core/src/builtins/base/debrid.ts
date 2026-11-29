@@ -19,6 +19,7 @@ import {
   getSimpleTextHash,
   getTimeTakenSincePoint,
   SERVICE_DETAILS,
+  usesCapability,
 } from '../../utils/index.js';
 import { config as appConfig } from '../../config/index.js';
 import { TorrentGrabber } from '../../utils/torrent.js';
@@ -309,15 +310,7 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
         })
       );
     }
-    if (
-      nzbServices.length === 0 &&
-      nzbResults.length > 0 &&
-      !(
-        // allow no true nzb service if all have easynewsUrl and easynews is present as service.
-        nzbResults.every((nzb) => (nzb.easynewsUrl ? true : false)) &&
-        this.userData.services.some((s) => s.id === 'easynews')
-      )
-    ) {
+    if (nzbServices.length === 0 && nzbResults.length > 0) {
       errorStreams.push(
         this._createErrorStream({
           title: `${this.name}`,
@@ -337,9 +330,7 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
       ),
       processNZBs(
         nzbResults,
-        nzbServices.concat(
-          this.userData.services.filter((s) => s.id === 'easynews')
-        ),
+        nzbServices,
         id,
         searchMetadata,
         this.clientIp,
@@ -456,22 +447,11 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
   }
 
   protected getTorrentServices(): T['services'] {
-    const usenetOnly = ['nzbdav', 'altmount', 'nntp', 'stremthru_newz'];
-    if (!appConfig.torrent.enabled) usenetOnly.push('aiostreams');
-    return this.userData.services.filter((s) => !usenetOnly.includes(s.id));
+    return this.userData.services.filter((s) => usesCapability(s, 'torrents'));
   }
 
   protected getNzbServices(): T['services'] {
-    return this.userData.services.filter((s) =>
-      [
-        'nzbdav',
-        'altmount',
-        'torbox',
-        'nntp',
-        'stremthru_newz',
-        'aiostreams',
-      ].includes(s.id)
-    );
+    return this.userData.services.filter((s) => usesCapability(s, 'usenet'));
   }
 
   protected buildQueries(

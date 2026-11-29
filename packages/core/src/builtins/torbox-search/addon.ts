@@ -154,7 +154,7 @@ export class TorBoxSearchAddon extends BaseDebridAddon<TorBoxSearchAddonConfig> 
     }
 
     // Usenet on TorBox Search only works with TorBox service
-    if (!this.userData.services.some((s) => s.id === 'torbox')) {
+    if (!this.getNzbServices().some((s) => s.id === 'torbox')) {
       return [];
     }
 

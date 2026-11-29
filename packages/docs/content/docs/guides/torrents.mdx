@@ -19,7 +19,7 @@ It is the torrent half of the **AIOStreams** service, the same service the [buil
 
 Turn on **Torrent engine** under **Settings → Torrents** in the dashboard, or set `TORRENT_ENGINE=true`. The Docker image includes the engine program. When running from source, download it for your system from the engine's [releases](https://github.com/AIOStreams/engine/releases) or install it with `cargo install --locked --git https://github.com/AIOStreams/engine engine`, so `aiostreams-engine` is on the PATH, or point `ENGINE_PATH` at it.
 
-Then add the **AIOStreams** service to a configuration with an AIOStreams Auth Token, a `username:password` pair from `AIOSTREAMS_AUTH`, as for the usenet engine. Built-in torrent addons such as Knaben, Torznab, Prowlarr and EZTV now offer it among their services.
+Then add the **AIOStreams** service to a configuration with an AIOStreams Auth Token, a `username:password` pair from `AIOSTREAMS_AUTH`, as for the usenet engine. Built-in torrent addons such as Knaben, Torznab, Prowlarr and EZTV now offer it among their services, and Service Wrap can resolve torrents with it. To keep a configuration on the usenet engine only, turn off **Torrents** under **Use for** in the service's settings.
 
 ## What Results Show
 

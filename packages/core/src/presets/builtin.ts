@@ -8,15 +8,15 @@ import {
 } from '../parser/merge.js';
 import { ServiceId } from '../utils/constants.js';
 import {
-  appConfig,
   constants,
   ParsedMediaInfo,
   normaliseParsedMediaInfo,
+  supportedCapabilities,
   toUrlSafeBase64,
 } from '../utils/index.js';
 import { Preset } from './preset.js';
 import { releaseKeyKind } from '../release-blocklist/keys.js';
-import { StremThruPreset, stremthruSpecialCases } from './stremthru.js';
+import { stremthruSpecialCases } from './stremthru.js';
 
 export class BuiltinStreamParser extends StreamParser {
   protected override getReleaseKey(stream: Stream): string | undefined {
@@ -228,9 +228,9 @@ export class BuiltinAddonPreset extends Preset {
 
   /** The services built-in torrent addons check their results with. */
   protected static get torrentServices(): ServiceId[] {
-    return appConfig.torrent.enabled
-      ? [...StremThruPreset.supportedServices, constants.AIOSTREAMS_SERVICE]
-      : StremThruPreset.supportedServices;
+    return constants.BUILTIN_SUPPORTED_SERVICES.filter((id) =>
+      supportedCapabilities(id).includes('torrents')
+    );
   }
 
   protected static getServiceCredential(
@@ -306,6 +306,8 @@ export class BuiltinAddonPreset extends Preset {
       services: services.map((service) => ({
         id: service,
         credential: this.getServiceCredential(service, userData),
+        capabilities: userData.services?.find((s) => s.id === service)
+          ?.capabilities,
       })),
       cacheAndPlay: userData.cacheAndPlay,
       autoRemoveDownloads: userData.autoRemoveDownloads,

@@ -33,6 +33,9 @@ import TemplateOption from '../../../shared/template-option';
 import MarkdownLite from '../../../shared/markdown-lite';
 import { StatusResponse, UserData } from '@aiostreams/core';
 
+type ConfiguredService = Exclude<UserData['services'], undefined>[number];
+type CapabilityToggles = NonNullable<ConfiguredService['capabilities']>;
+
 const CAPABILITY_BADGE: Record<ServiceCapability, string> = {
   torrents:
     'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400',
@@ -53,6 +56,9 @@ export function StreamServices() {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalService, setModalService] = useState<ServiceId | null>(null);
   const [modalValues, setModalValues] = useState<Record<string, any>>({});
+  const [modalCapabilities, setModalCapabilities] = useState<
+    CapabilityToggles | undefined
+  >();
   const [isDragging, setIsDragging] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<
@@ -82,6 +88,7 @@ export function StreamServices() {
     setModalService(service);
     const svc = userData.services?.find((s) => s.id === service);
     setModalValues(svc?.credentials || {});
+    setModalCapabilities(svc?.capabilities);
     setModalOpen(true);
   };
 
@@ -89,14 +96,23 @@ export function StreamServices() {
     setModalOpen(false);
     setModalService(null);
     setModalValues({});
+    setModalCapabilities(undefined);
   };
 
-  const handleModalSubmit = (values: Record<string, any>) => {
+  const handleModalSubmit = (
+    values: Record<string, any>,
+    capabilities: CapabilityToggles | undefined
+  ) => {
     setUserData((prev) => {
       const newUserData = { ...prev };
       newUserData.services = (newUserData.services ?? []).map((service) => {
         if (service.id === modalService) {
-          return { ...service, enabled: true, credentials: values };
+          return {
+            ...service,
+            enabled: true,
+            credentials: values,
+            capabilities,
+          };
         }
         return service;
       });
@@ -359,6 +375,7 @@ export function StreamServices() {
         onOpenChange={setModalOpen}
         serviceId={modalService}
         values={modalValues}
+        capabilities={modalCapabilities}
         onSubmit={handleModalSubmit}
         onClose={handleModalClose}
       />
@@ -367,7 +384,7 @@ export function StreamServices() {
 }
 
 type ServiceItemProps = {
-  service: Exclude<UserData['services'], undefined>[number];
+  service: ConfiguredService;
   meta: Exclude<StatusResponse['settings']['services'][ServiceId], undefined>;
   onEdit: () => void;
   onToggleEnabled: (v: boolean) => void;
@@ -381,7 +398,8 @@ function ServiceItemRow({
   onToggleEnabled,
   dragHandleProps,
 }: ServiceItemProps) {
-  const disableEdit = meta.credentials.every((cred) => cred.forced);
+  const credentialsForced = meta.credentials.every((cred) => cred.forced);
+  const disableEdit = credentialsForced && meta.capabilities.length < 2;
 
   return (
     <div className="px-3 py-2.5 bg-[var(--background)] rounded-[--radius-md] border flex gap-3 items-center relative">
@@ -402,17 +420,23 @@ function ServiceItemRow({
           </span>
           {SERVICE_GROUPS.filter(({ id }) =>
             meta.capabilities.includes(id)
-          ).map(({ id, label }) => (
-            <span
-              key={id}
-              className={cn(
-                'text-xs px-1.5 py-0.5 rounded-full font-medium shrink-0',
-                CAPABILITY_BADGE[id]
-              )}
-            >
-              {label}
-            </span>
-          ))}
+          ).map(({ id, label }) => {
+            const turnedOff = service.capabilities?.[id] === false;
+            return (
+              <span
+                key={id}
+                title={turnedOff ? `${label} turned off` : undefined}
+                className={cn(
+                  'text-xs px-1.5 py-0.5 rounded-full font-medium shrink-0',
+                  turnedOff
+                    ? 'bg-[--subtle] text-[--muted] line-through'
+                    : CAPABILITY_BADGE[id]
+                )}
+              >
+                {label}
+              </span>
+            );
+          })}
         </div>
         <span className="text-xs text-[--muted] font-normal line-clamp-1">
           <MarkdownLite>{meta?.signUpText}</MarkdownLite>
@@ -422,7 +446,7 @@ function ServiceItemRow({
         <Switch
           value={!!service.enabled}
           onValueChange={onToggleEnabled}
-          disabled={disableEdit}
+          disabled={credentialsForced}
         />
         <IconButton
           intent="gray-outline"
@@ -493,6 +517,7 @@ function ServiceModal({
   onOpenChange,
   serviceId,
   values,
+  capabilities,
   onSubmit,
   onClose,
 }: {
@@ -500,19 +525,43 @@ function ServiceModal({
   onOpenChange: (v: boolean) => void;
   serviceId: ServiceId | null;
   values: Record<string, any>;
-  onSubmit: (v: Record<string, any>) => void;
+  capabilities: CapabilityToggles | undefined;
+  onSubmit: (
+    v: Record<string, any>,
+    capabilities: CapabilityToggles | undefined
+  ) => void;
   onClose: () => void;
 }) {
   const { status } = useStatus();
   const [localValues, setLocalValues] = useState<Record<string, any>>({});
+  const [localCapabilities, setLocalCapabilities] = useState<CapabilityToggles>(
+    {}
+  );
 
   useEffect(() => {
-    if (open) setLocalValues(values);
-  }, [open, values]);
+    if (open) {
+      setLocalValues(values);
+      setLocalCapabilities(capabilities ?? {});
+    }
+  }, [open, values, capabilities]);
 
   if (!status || !serviceId) return null;
   const meta = status.settings.services[serviceId]!;
   const credentials = meta.credentials || [];
+  const choices = SERVICE_GROUPS.filter(({ id }) =>
+    meta.capabilities.includes(id)
+  );
+  const onCount = choices.filter(
+    ({ id }) => localCapabilities[id] !== false
+  ).length;
+
+  const setCapability = (capability: ServiceCapability, on: boolean) =>
+    setLocalCapabilities((prev) => {
+      const next = { ...prev };
+      if (on) delete next[capability];
+      else next[capability] = false;
+      return next;
+    });
 
   return (
     <Modal
@@ -524,7 +573,12 @@ function ServiceModal({
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
-          onSubmit(localValues);
+          onSubmit(
+            localValues,
+            Object.keys(localCapabilities).length > 0
+              ? localCapabilities
+              : undefined
+          );
         }}
       >
         {credentials.map((opt) => (
@@ -537,6 +591,30 @@ function ServiceModal({
             }
           />
         ))}
+        {choices.length > 1 && (
+          <section className="space-y-1.5">
+            <h3 className="text-xs font-medium text-[--muted]">Use for</h3>
+            <ul className="divide-y divide-gray-800 overflow-hidden rounded-md border border-gray-800">
+              {choices.map(({ id, label }) => {
+                const on = localCapabilities[id] !== false;
+                return (
+                  <li
+                    key={id}
+                    className="flex items-center justify-between gap-3 px-3 py-2.5"
+                  >
+                    <span className="text-sm">{label}</span>
+                    <Switch
+                      aria-label={label}
+                      value={on}
+                      disabled={on && onCount === 1}
+                      onValueChange={(v) => setCapability(id, v)}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
         <div className="flex gap-2">
           <Button
             type="button"

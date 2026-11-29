@@ -6,6 +6,8 @@ import {
   getSimpleTextHash,
   encryptString,
   BuiltinServiceId,
+  toUrlSafeBase64,
+  usesCapability,
 } from '../utils/index.js';
 import { layerMediaInfo } from '../media-info/apply.js';
 import {
@@ -149,9 +151,8 @@ export async function resolveServiceWrappedStreams(
     return { streams: otherStreams, errors, hasNewStreams: false };
   }
 
-  // Split services into torrent-capable only (exclude usenet-only services)
-  const torrentServices = debridServices.filter(
-    (s) => !['nzbdav', 'altmount'].includes(s.id)
+  const torrentServices = debridServices.filter((s) =>
+    usesCapability(s, 'torrents')
   );
 
   // Reconstruct Torrent[] from wrapped external P2P AND reconfigure streams
@@ -279,6 +280,7 @@ function buildDebridServices(userData: UserData): BuiltinDebridServices {
             typeof credential === 'string'
               ? credential
               : JSON.stringify(credential),
+          capabilities: service.capabilities,
         });
       }
     } catch (error) {
@@ -600,6 +602,10 @@ export function getServiceCredential(service: {
         email: creds.email,
         password: creds.password,
       });
+    case constants.AIOSTREAMS_SERVICE:
+      return toUrlSafeBase64(
+        JSON.stringify({ aiostreamsAuth: creds.aiostreamsAuth })
+      );
     default:
       return creds.apiKey;
   }

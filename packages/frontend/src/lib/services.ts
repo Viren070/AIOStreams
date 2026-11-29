@@ -1,3 +1,4 @@
+import type { StatusResponse, UserData } from '@aiostreams/core';
 import {
   ServiceCapability,
   ServiceId,
@@ -27,6 +28,12 @@ export const SERVICE_LOGO_MAP: Record<ServiceId, string> = {
   torrin: 'https://torrin.app/favicon.png',
 };
 
+type ServiceDetails = NonNullable<
+  StatusResponse['settings']['services'][ServiceId]
+>;
+
+type ConfiguredService = NonNullable<UserData['services']>[number];
+
 /** Service capabilities in display order. */
 export const SERVICE_GROUPS: readonly {
   id: ServiceCapability;
@@ -35,3 +42,14 @@ export const SERVICE_GROUPS: readonly {
   { id: 'torrents', label: 'Torrents' },
   { id: 'usenet', label: 'Usenet' },
 ];
+
+export function usesCapability(
+  service: ConfiguredService,
+  details: ServiceDetails | undefined,
+  capability: ServiceCapability
+): boolean {
+  return (
+    service.capabilities?.[capability] !== false &&
+    !!details?.capabilities.includes(capability)
+  );
+}
