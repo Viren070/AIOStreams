@@ -18,6 +18,7 @@ import {
   UnprocessedTorrent,
   isSeasonWrong,
   isEpisodeWrong,
+  episodeInPackRange,
   isTitleWrong,
   isCountryWrong,
   DebridDownload,
@@ -82,8 +83,10 @@ function getValidationFailureReason(
       }
     }
   }
-  if (isSeasonWrong(parsed, metadata)) return 'season';
-  if (isEpisodeWrong(parsed, metadata)) return 'episode';
+  if (!episodeInPackRange(rawTitle, parsed, metadata)) {
+    if (isSeasonWrong(parsed, metadata)) return 'season';
+    if (isEpisodeWrong(parsed, metadata)) return 'episode';
+  }
   return null;
 }
 
@@ -508,10 +511,11 @@ export async function processTorrentsForP2P(
       if (isCountryWrong(parsedTorrent, metadata)) {
         continue;
       }
-      if (isSeasonWrong(parsedTorrent, metadata)) {
-        continue;
-      }
-      if (isEpisodeWrong(parsedTorrent, metadata)) {
+      if (
+        (isSeasonWrong(parsedTorrent, metadata) ||
+          isEpisodeWrong(parsedTorrent, metadata)) &&
+        !episodeInPackRange(torrent.title, parsedTorrent, metadata)
+      ) {
         continue;
       }
     }
