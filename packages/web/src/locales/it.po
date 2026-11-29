@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-11-20 14:23+0000\n"
+"PO-Revision-Date: 2026-11-29 19:51+0000\n"
 "Last-Translator: Nicola Bortoletto <translate@nicolabortoletto.com>\n"
 "Language-Team: Italian <https://hosted.weblate.org/projects/aiostreams/web-app/it/>\n"
 "Language: it\n"
@@ -166,11 +166,11 @@ msgstr "{n, plural, one {Dopo # episodio} other {Dopo # episodi}}"
 
 #: src/features/versions/unaired-question.tsx
 msgid "{name} airs {day} ({until}). Download it anyway?"
-msgstr "{name} va in onda il {day} ({until}). Scaricare comunque?"
+msgstr "{name} va in onda {day} ({until}). Scaricare comunque?"
 
 #: src/features/versions/unaired-question.tsx
 msgid "{name} airs {day} ({until}). Play it anyway?"
-msgstr "{name} va in onda il {day} ({until}). Riprodurre comunque?"
+msgstr "{name} va in onda {day} ({until}). Riprodurre comunque?"
 
 #: src/features/party/party-host.tsx
 msgid "{name} joined the party"
@@ -254,7 +254,7 @@ msgstr "{total, plural, one {# titolo} other {# titoli}}"
 
 #: src/app/item/_components/seasons.tsx
 msgid "{unairedCount, plural, one {# unaired} other {# unaired}}"
-msgstr "{unairedCount, plural, one {# non ancora trasmesso} other {# non ancora trasmessi}}"
+msgstr "{unairedCount, plural, one {# in arrivo} other {# in arrivo}}"
 
 #: src/features/player/options.tsx
 msgid "{unread, plural, one {Watch party, # new message} other {Watch party, # new messages}}"
@@ -1633,7 +1633,7 @@ msgstr "Gli episodi finiscono senza proporre il successivo."
 
 #: src/app/settings/browsing.tsx
 msgid "Episodes that haven't aired yet show as unaired, ask before playing, and are passed over when playing on or downloading a season. Turn off if their air dates are often wrong."
-msgstr "Gli episodi non ancora trasmessi vengono contrassegnati come tali, chiedono conferma prima della riproduzione e vengono saltati quando si prosegue la riproduzione o si scarica una stagione. Disattiva se le date di messa in onda sono spesso errate."
+msgstr "Gli episodi non ancora andati in onda vengono mostrati come “In arrivo”, richiedono conferma prima della riproduzione e vengono saltati durante la riproduzione continua o il download di una stagione. Disattiva l'opzione se le date di messa in onda risultano spesso errate."
 
 #: src/lib/input/keys.ts
 msgid "Esc"
@@ -2366,7 +2366,7 @@ msgstr "Segna come visto"
 
 #: src/app/settings/browsing.tsx
 msgid "Mark unaired episodes"
-msgstr "Contrassegna gli episodi non ancora trasmessi"
+msgstr "Contrassegna gli episodi non ancora andati in onda"
 
 #: src/app/history/page.tsx src/app/item/_components/actions.tsx
 #: src/components/media/item-menu.tsx
@@ -2727,7 +2727,7 @@ msgstr "Velocità normale"
 
 #: src/features/versions/unaired-question.tsx
 msgid "Not aired yet"
-msgstr "Non ancora trasmesso."
+msgstr "Non ancora in onda"
 
 #: src/lib/hosts/shell/index.ts
 msgid "Not checked yet."
@@ -2755,7 +2755,7 @@ msgstr "Niente"
 
 #: src/app/calendar/page.tsx
 msgid "Nothing airs this month from your shows or watchlist."
-msgstr "Nessun episodio in uscita questo mese tra le tue serie e la watchlist."
+msgstr "Questo mese non va in onda nulla tra le tue serie e la tua lista."
 
 #: src/app/downloads/page.tsx
 msgid "Nothing downloaded yet. Download a movie or episode from its page, or a whole season from the show's."
@@ -5257,7 +5257,7 @@ msgstr "Macchina da scrivere"
 
 #: src/components/media/episodes.tsx src/lib/format.ts
 msgid "Unaired"
-msgstr "Non trasmesso"
+msgstr "In arrivo"
 
 #: src/app/settings/browsing.tsx
 msgid "Under posters"
