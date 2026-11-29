@@ -26,3 +26,4 @@ export { CommunityPendingPage } from '@/app/dashboard/community/pending-page';
 export { CommunityPublishedPage } from '@/app/dashboard/community/published-page';
 export { CommunityBlocksPage } from '@/app/dashboard/community/blocks-page';
 export { DashboardHome } from '@/app/dashboard/overview/overview-page';
+export { DashboardPageList } from '@/app/dashboard/shell';

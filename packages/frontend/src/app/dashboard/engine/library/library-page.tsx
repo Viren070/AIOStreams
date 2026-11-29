@@ -461,28 +461,28 @@ export function EngineLibraryPage() {
       <div className="space-y-4 overflow-x-hidden">
         <AddCard />
 
-        <div className="flex flex-col gap-2 xl:flex-row xl:items-center">
+        <div className="flex flex-col gap-2 page-xl:flex-row page-xl:items-center">
           <TextInput
             leftIcon={<BiSearch />}
             placeholder="Search by name…"
             value={searchInput}
             onValueChange={setSearchInput}
-            fieldClass="xl:flex-1 xl:min-w-0"
+            fieldClass="page-xl:flex-1 page-xl:min-w-0"
           />
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center xl:shrink-0">
+          <div className="flex flex-col gap-2 page-sm:flex-row page-sm:flex-wrap page-sm:items-center page-xl:shrink-0">
             <Select
               value={kind}
               options={KIND_OPTIONS}
               onValueChange={(v) => setKind(v as EngineLibraryKind | 'all')}
-              fieldClass="sm:w-44 sm:flex-auto xl:flex-none"
+              fieldClass="page-sm:w-44 page-sm:flex-auto page-xl:flex-none"
             />
             <Select
               value={state}
               options={STATE_OPTIONS}
               onValueChange={(v) => setState(v as EngineLibraryState | 'all')}
-              fieldClass="sm:w-36 sm:flex-auto xl:flex-none"
+              fieldClass="page-sm:w-36 page-sm:flex-auto page-xl:flex-none"
             />
-            <div className="flex items-stretch gap-2 sm:flex-auto xl:flex-none">
+            <div className="flex items-stretch gap-2 page-sm:flex-auto page-xl:flex-none">
               <Select
                 value={sort}
                 options={SORT_OPTIONS}
@@ -490,7 +490,7 @@ export function EngineLibraryPage() {
                   setSort(v as EngineLibrarySort);
                   setDir(DEFAULT_DIR[v as EngineLibrarySort]);
                 }}
-                fieldClass="sm:w-40 sm:flex-auto xl:flex-none"
+                fieldClass="page-sm:w-40 page-sm:flex-auto page-xl:flex-none"
               />
               <ToolButton
                 label={dir === 'asc' ? 'Ascending' : 'Descending'}
@@ -506,10 +506,10 @@ export function EngineLibraryPage() {
                 setPageSize(Number(v));
                 store(PAGE_SIZE_KEY, v);
               }}
-              fieldClass="sm:w-32 sm:flex-auto xl:flex-none"
+              fieldClass="page-sm:w-32 page-sm:flex-auto page-xl:flex-none"
             />
-            <div className="flex items-center justify-between gap-2 sm:justify-start sm:shrink-0">
-              <div className="hidden sm:block">
+            <div className="flex items-center justify-between gap-2 page-sm:justify-start page-sm:shrink-0">
+              <div className="hidden page-sm:block">
                 <ViewToggle
                   value={view}
                   onChange={(v) => {
@@ -601,7 +601,7 @@ export function EngineLibraryPage() {
               <div
                 className={cn(
                   shownView === 'grid'
-                    ? 'grid gap-3 sm:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-4 5xl:grid-cols-5'
+                    ? 'grid gap-3 page-sm:grid-cols-2 page-xl:grid-cols-3 3xl:grid-cols-4 5xl:grid-cols-5'
                     : 'flex flex-col gap-2'
                 )}
               >

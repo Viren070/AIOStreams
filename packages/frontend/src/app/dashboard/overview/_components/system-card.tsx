@@ -19,7 +19,7 @@ export function SystemCard({ metrics }: { metrics: SystemMetrics }) {
       title="System"
       aside={`up ${formatDuration(proc.uptimeSec)}`}
     >
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 page-sm:grid-cols-3">
         <Reading
           label="CPU"
           value={`${Math.round(cpu.total)}%`}

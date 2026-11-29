@@ -53,7 +53,7 @@ export function AllActivity({ window }: { window: UsenetWindow }) {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 page-lg:grid-cols-5 gap-3">
         <Stat
           label="Download speed"
           value={formatSpeed(usenetSpeed + torrentSpeed)}

@@ -32,7 +32,9 @@ import {
   CommunityPendingPage,
   CommunityPublishedPage,
   CommunityBlocksPage,
+  DashboardPageList,
 } from './routes/dashboard-pages';
+import { slideDashboardPages } from './app/dashboard/phone-slide';
 import { SplashscreenPage } from './routes/splashscreen-page';
 import { ConfigureRoute } from './routes/configure-route';
 import { OAuthCallback } from './routes/oauth-callback';
@@ -161,6 +163,12 @@ const dashboardIndexRoute = createRoute({
   getParentRoute: () => dashboardRoute,
   path: '/',
   component: DashboardHome,
+});
+
+const dashboardPagesRoute = createRoute({
+  getParentRoute: () => dashboardRoute,
+  path: 'pages',
+  component: DashboardPageList,
 });
 
 const dashboardAnalyticsRoute = createRoute({
@@ -438,6 +446,7 @@ const routeTree = rootRoute.addChildren([
   partyInviteRoute,
   dashboardRoute.addChildren([
     dashboardIndexRoute,
+    dashboardPagesRoute,
     dashboardAnalyticsRoute,
     dashboardLogsRoute,
     dashboardSystemRoute,
@@ -482,7 +491,14 @@ export const router = createRouter({
   context: { queryClient },
   trailingSlash: 'never',
   defaultPreload: 'intent',
+  // Back to a list returns to where it was left. The configure page keeps
+  // its own scroll positions, in step with its slides.
+  scrollRestoration: ({ location }) =>
+    location.pathname === '/dashboard' ||
+    location.pathname.startsWith('/dashboard/'),
 });
+
+slideDashboardPages(router);
 
 declare module '@tanstack/react-router' {
   interface Register {

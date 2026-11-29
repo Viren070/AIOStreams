@@ -472,7 +472,7 @@ export function ItemCard({
 
   return (
     <Card
-      className={cn(cardClass, 'flex flex-col h-full p-3 sm:p-4')}
+      className={cn(cardClass, 'flex flex-col h-full p-3 page-sm:p-4')}
       onClick={onClick}
     >
       <div className="min-w-0 space-y-1">

@@ -707,7 +707,7 @@ function ProviderRow({
             </Tooltip>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 page-sm:grid-cols-2 page-lg:grid-cols-3 gap-3">
             <BasicField label="Name">
               <TextInput
                 value={d.name}
@@ -715,7 +715,7 @@ function ProviderRow({
                 onValueChange={(v) => onChange({ name: v })}
               />
             </BasicField>
-            <BasicField label="Host" className="lg:col-span-2">
+            <BasicField label="Host" className="page-lg:col-span-2">
               <TextInput
                 value={d.host}
                 placeholder="news.example.com"
@@ -760,7 +760,7 @@ function ProviderRow({
                 onValueChange={(v) => onChange({ username: v })}
               />
             </BasicField>
-            <BasicField label="Password" className="lg:col-span-2">
+            <BasicField label="Password" className="page-lg:col-span-2">
               <PasswordInput
                 value={d.password}
                 autoComplete="new-password"

@@ -96,13 +96,13 @@ function ProgramCard({ status }: { status: EngineStatus | undefined }) {
         <span className="font-semibold">Engine program</span>
       </div>
       <Pill
-        className="ml-auto sm:order-last sm:ml-0"
+        className="ml-auto page-sm:order-last page-sm:ml-0"
         state={
           program?.running ? 'running' : program?.error ? 'failed' : 'stopped'
         }
       />
       {program?.running ? (
-        <dl className="grid w-full grid-cols-3 gap-3 sm:w-auto sm:min-w-0 sm:flex-1 sm:grid-cols-5">
+        <dl className="grid w-full grid-cols-3 gap-3 page-sm:w-auto page-sm:min-w-0 page-sm:flex-1 page-sm:grid-cols-5">
           <Reading label="Version" value={info?.version ?? '—'} />
           <Reading
             label="Up"
@@ -118,7 +118,7 @@ function ProgramCard({ status }: { status: EngineStatus | undefined }) {
       ) : (
         <p
           className={cn(
-            'w-full text-sm break-words sm:w-auto sm:min-w-0 sm:flex-1',
+            'w-full text-sm break-words page-sm:w-auto page-sm:min-w-0 page-sm:flex-1',
             program?.error ? 'text-red-400' : 'text-[--muted]'
           )}
         >
@@ -344,20 +344,20 @@ function EngineCard({
       {run.state === 'off' ? (
         <p className="text-sm text-[--muted]">Turned off.</p>
       ) : (
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-3 page-sm:grid-cols-4">
           {readings.map((r) => (
             <Reading key={r.label} label={r.label} value={r.value} />
           ))}
         </dl>
       )}
-      <div className="mt-auto flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4 sm:gap-y-2 sm:border-t sm:border-[--border] sm:pt-3">
+      <div className="mt-auto flex flex-col gap-3 page-sm:flex-row page-sm:flex-wrap page-sm:items-center page-sm:gap-x-4 page-sm:gap-y-2 page-sm:border-t page-sm:border-[--border] page-sm:pt-3">
         {run.state !== 'off' && (
           <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[--muted]">
-            <Fact icon={BiGlobe}>{routeLabel(run.route)}</Fact>
+            <RouteFact route={run.route} />
             {facts}
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-2 border-t border-[--border] pt-3 sm:ml-auto sm:border-0 sm:pt-0 [&>*]:flex-1 [&>*]:justify-center sm:[&>*]:flex-none">
+        <div className="flex flex-wrap items-center gap-2 border-t border-[--border] pt-3 page-sm:ml-auto page-sm:border-0 page-sm:pt-0 [&>*]:flex-1 [&>*]:justify-center page-sm:[&>*]:flex-none">
           <Link
             to="/dashboard/engine/library"
             search={{ kind }}
@@ -489,7 +489,7 @@ function DiskRow({
 }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-      <span className="w-full shrink-0 sm:w-24">{title}</span>
+      <span className="w-full shrink-0 page-sm:w-24">{title}</span>
       {parts ? (
         <dl className="grid min-w-0 flex-1 grid-cols-3 gap-3">
           {parts.map(([label, bytes]) => (
@@ -564,7 +564,7 @@ function CopyRow({
   const url = `${window.location.origin}${path}`;
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-      <span className="w-full shrink-0 sm:w-36">{label}</span>
+      <span className="w-full shrink-0 page-sm:w-36">{label}</span>
       {on ? (
         <>
           <span className="min-w-0 flex-1 truncate font-mono text-xs text-[--muted]">
@@ -638,14 +638,14 @@ export function EngineStatusPage() {
   return (
     <div className="space-y-4">
       <ProgramCard status={status} />
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 page-lg:grid-cols-2">
         <UsenetCard status={status} />
         <TorrentCard status={status} />
       </div>
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 page-lg:grid-cols-2">
         <DiskCard status={status} />
         <DownloadClientsCard />
-        <MountCard className="lg:col-span-2" />
+        <MountCard className="page-lg:col-span-2" />
       </div>
     </div>
   );

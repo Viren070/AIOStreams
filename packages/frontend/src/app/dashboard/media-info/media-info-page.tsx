@@ -28,7 +28,7 @@ import {
   formatPercent,
   relativeTime,
 } from '@aiostreams/ui/core/format';
-import { PageWrapper } from '@/components/shared/page-wrapper';
+import { DashboardPage } from '@/app/dashboard/dashboard-page';
 import { DashboardQueryBoundary } from '@/components/shared/dashboard-query-boundary';
 import {
   useCancelProbe,
@@ -392,7 +392,7 @@ function SummaryTiles({ summary }: { summary: MediaInfoSummary }) {
   const failures = day.failed + day.timeout;
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 page-lg:grid-cols-4">
         <Stat
           label="Files with tracks"
           value={formatCompact(stored.total)}
@@ -432,7 +432,7 @@ function SummaryTiles({ summary }: { summary: MediaInfoSummary }) {
           spark={summary.recentMs.length > 1 ? summary.recentMs : undefined}
         />
       </div>
-      <div className="grid gap-3 lg:grid-cols-2">
+      <div className="grid gap-3 page-lg:grid-cols-2">
         <SourcesCard summary={summary} />
         <ProbingCard summary={summary} />
       </div>
@@ -580,7 +580,7 @@ function ViewToggle({
       aria-pressed={value === v}
       onClick={() => onChange(v)}
       className={cn(
-        'flex-1 rounded-full px-3 py-1.5 text-sm font-medium transition-colors sm:flex-none',
+        'flex-1 rounded-full px-3 py-1.5 text-sm font-medium transition-colors page-sm:flex-none',
         value === v
           ? 'bg-brand/10 text-brand'
           : 'text-[--muted] hover:text-[--foreground]'
@@ -590,7 +590,7 @@ function ViewToggle({
     </button>
   );
   return (
-    <div className="flex items-center gap-1 rounded-full border border-[--border] p-1 sm:inline-flex">
+    <div className="flex items-center gap-1 rounded-full border border-[--border] p-1 page-sm:inline-flex">
       {item('files', 'Probed files')}
       {item('attempts', 'Attempts')}
     </div>
@@ -702,20 +702,20 @@ function ProbedFiles({
     : undefined;
   return (
     <div className="space-y-3">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-2 page-sm:flex-row page-sm:items-center">
         <TextInput
           leftIcon={<BiSearch />}
           placeholder="Search by name, hash or release key…"
           value={searchInput}
           onValueChange={setSearchInput}
-          fieldClass="sm:flex-1 sm:min-w-0"
+          fieldClass="page-sm:flex-1 page-sm:min-w-0"
         />
         {!release && (
           <Select
             value={kind}
             options={KIND_OPTIONS}
             onValueChange={(v) => setKind(v as MediaInfoKind | 'all')}
-            fieldClass="sm:w-48 sm:shrink-0"
+            fieldClass="page-sm:w-48 page-sm:shrink-0"
           />
         )}
         {origins.length > 0 && (
@@ -723,11 +723,11 @@ function ProbedFiles({
             value={origin}
             options={originOptions}
             onValueChange={setOrigin}
-            fieldClass="sm:w-40 sm:shrink-0"
+            fieldClass="page-sm:w-40 page-sm:shrink-0"
           />
         )}
         {release && (
-          <div className="flex min-w-0 items-center gap-1 rounded-full border border-[--border] py-1 pl-3 pr-1 text-xs sm:max-w-[50%]">
+          <div className="flex min-w-0 items-center gap-1 rounded-full border border-[--border] py-1 pl-3 pr-1 text-xs page-sm:max-w-[50%]">
             <span className="shrink-0 text-[--muted]">
               {release.kind === 'usenet' ? 'NZB' : 'Torrent'}
             </span>
@@ -857,25 +857,25 @@ function Attempts() {
   });
   return (
     <div className="space-y-3">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-2 page-sm:flex-row page-sm:items-center">
         <TextInput
           leftIcon={<BiSearch />}
           placeholder="Search by file name…"
           value={searchInput}
           onValueChange={setSearchInput}
-          fieldClass="sm:flex-1 sm:min-w-0"
+          fieldClass="page-sm:flex-1 page-sm:min-w-0"
         />
         <Select
           value={path}
           options={PATH_OPTIONS}
           onValueChange={(v) => setPath(v as ProbePath | 'all')}
-          fieldClass="sm:w-40 sm:shrink-0"
+          fieldClass="page-sm:w-40 page-sm:shrink-0"
         />
         <Select
           value={outcome}
           options={OUTCOME_OPTIONS}
           onValueChange={(v) => setOutcome(v as ProbeOutcome | 'all')}
-          fieldClass="sm:w-44 sm:shrink-0"
+          fieldClass="page-sm:w-44 page-sm:shrink-0"
         />
       </div>
       <DashboardQueryBoundary
@@ -930,14 +930,7 @@ export function MediaInfoPage() {
   }, [release]);
 
   return (
-    <PageWrapper className="p-4 sm:p-8 space-y-4">
-      <div>
-        <h2>Media info</h2>
-        <p className="text-[--muted]">
-          The tracks inside played files, probed here or read from other
-          sources, so clients see real audio and subtitle lists.
-        </p>
-      </div>
+    <DashboardPage className="space-y-4">
       <StatusAlert summary={summary.data} live={live.data} />
       <DashboardQueryBoundary
         query={summary}
@@ -957,7 +950,7 @@ export function MediaInfoPage() {
       ) : (
         <Attempts />
       )}
-    </PageWrapper>
+    </DashboardPage>
   );
 }
 

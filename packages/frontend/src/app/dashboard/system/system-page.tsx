@@ -1,7 +1,7 @@
 import React from 'react';
 import { toast } from 'sonner';
 import { BiPowerOff } from 'react-icons/bi';
-import { PageWrapper } from '@/components/shared/page-wrapper';
+import { DashboardPage } from '@/app/dashboard/dashboard-page';
 import { Card } from '@aiostreams/ui/card';
 import { Button } from '@aiostreams/ui/button';
 import { Alert } from '@aiostreams/ui/alert';
@@ -192,7 +192,7 @@ function MemoryUsage({
       <div
         className={cn(
           'grid grid-cols-2 gap-4 mt-4 text-sm',
-          rows.length > 4 ? 'md:grid-cols-5' : 'md:grid-cols-4'
+          rows.length > 4 ? 'page-md:grid-cols-5' : 'page-md:grid-cols-4'
         )}
       >
         {rows.map((r) => (
@@ -352,18 +352,18 @@ export function SystemPage() {
   if (!m) {
     if (error)
       return (
-        <PageWrapper className="p-4 sm:p-8">
+        <DashboardPage>
           <DashboardErrorCard
             title="Failed to load system metrics"
             message={error}
             onRetry={retry}
           />
-        </PageWrapper>
+        </DashboardPage>
       );
     return (
-      <PageWrapper className="p-4 sm:p-8">
+      <DashboardPage>
         <DashboardLoading />
-      </PageWrapper>
+      </DashboardPage>
     );
   }
 
@@ -376,36 +376,30 @@ export function SystemPage() {
       : m.cpu.total;
 
   return (
-    <PageWrapper className="p-4 sm:p-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2>System</h2>
-          <p className="text-[--muted]">
-            <span
-              className={`inline-block w-2 h-2 rounded-full align-middle ${
-                connected ? 'bg-emerald-500' : 'bg-[--muted]'
-              }`}
-            />{' '}
-            <span className="text-xs">
-              {connected ? 'live' : 'reconnecting'}
-            </span>
-          </p>
-        </div>
-        <div className="flex gap-2">
-          <Button
-            intent="alert-outline"
-            size="sm"
-            disabled={!m.lifecycleEnabled || stopping}
-            loading={stopping}
-            leftIcon={<BiPowerOff />}
-            onClick={stopConfirm.open}
-          >
-            STOP
-          </Button>
-          <ConfirmationDialog {...stopConfirm} />
-        </div>
-      </div>
-
+    <DashboardPage
+      description={
+        <>
+          <span
+            className={`inline-block w-2 h-2 rounded-full align-middle ${
+              connected ? 'bg-emerald-500' : 'bg-[--muted]'
+            }`}
+          />{' '}
+          <span className="text-xs">{connected ? 'live' : 'reconnecting'}</span>
+        </>
+      }
+      actions={
+        <Button
+          intent="alert-outline"
+          size="sm"
+          disabled={!m.lifecycleEnabled || stopping}
+          loading={stopping}
+          leftIcon={<BiPowerOff />}
+          onClick={stopConfirm.open}
+        >
+          STOP
+        </Button>
+      }
+    >
       {!m.lifecycleEnabled && (
         <Alert
           intent="info"
@@ -413,7 +407,7 @@ export function SystemPage() {
         />
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 page-md:grid-cols-3 gap-3">
         <Gauge
           label="CPU"
           pct={m.cpu.total}
@@ -436,7 +430,7 @@ export function SystemPage() {
       </div>
 
       <Card className="p-4">
-        <div className="flex items-start sm:items-center justify-between flex-col sm:flex-row gap-2 mb-3">
+        <div className="flex items-start page-sm:items-center justify-between flex-col page-sm:flex-row gap-2 mb-3">
           <div>
             <h3 className="text-sm font-semibold">CPU utilisation</h3>
             <p className="text-xs text-[--muted]">
@@ -492,7 +486,7 @@ export function SystemPage() {
 
       <Card className="p-4">
         <h3 className="text-sm font-semibold mb-3">Process</h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+        <div className="grid grid-cols-2 page-md:grid-cols-4 gap-4 text-sm">
           {[
             ['Uptime', formatDuration(m.process.uptimeSec)],
             ['Node', m.process.nodeVersion],
@@ -506,6 +500,7 @@ export function SystemPage() {
           ))}
         </div>
       </Card>
-    </PageWrapper>
+      <ConfirmationDialog {...stopConfirm} />
+    </DashboardPage>
   );
 }

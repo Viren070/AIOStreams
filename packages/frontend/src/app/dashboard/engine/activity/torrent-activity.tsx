@@ -24,7 +24,7 @@ export function ratio(up: number, down: number): string {
 function LivePanel({ live }: { live: TorrentLive }) {
   const cache = live.cache;
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <div className="grid grid-cols-2 page-lg:grid-cols-4 gap-3">
       <Stat
         label="Download speed"
         value={formatSpeed(live.downRate)}
@@ -62,7 +62,7 @@ function StatsSection({ data }: { data: TorrentActivity }) {
   }));
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 page-lg:grid-cols-5 gap-3">
         <Stat label="Downloaded" value={formatBytes(t.downloaded)} />
         <Stat label="Uploaded" value={formatBytes(t.uploaded)} />
         <Stat
@@ -114,7 +114,7 @@ function TorrentTable({ items }: { items: TorrentActivityRow[] }) {
     return <p className="text-sm text-[--muted]">No torrents in the engine.</p>;
   }
   return (
-    <div className="overflow-x-auto -mx-4 px-4 lg:mx-0 lg:px-0">
+    <div className="overflow-x-auto -mx-4 px-4 page-lg:mx-0 page-lg:px-0">
       <table className="w-full text-sm min-w-[760px]">
         <thead className="text-[--muted] text-xs uppercase">
           <tr

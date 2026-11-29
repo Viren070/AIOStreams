@@ -8,7 +8,13 @@ import { Form } from '@aiostreams/ui/form';
 import { Alert } from '@aiostreams/ui/alert';
 import { Card } from '@aiostreams/ui/card';
 import { cn } from '@aiostreams/ui/core/styling';
-import { PageWrapper } from '@/components/shared/page-wrapper';
+import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
+import { DashboardPage } from '@/app/dashboard/dashboard-page';
+import { DASHBOARD_PAGES } from '@/app/dashboard/nav';
+import { useParentNav } from '@/app/dashboard/shell';
+import { WIDE_LAYOUT } from '@/components/shell/breakpoints';
+import { NavList } from '@/components/shell/nav-list';
+import { isSliding } from '@/lib/slide';
 import { Spinner } from '@aiostreams/ui/loading-spinner';
 import { LuffyError } from '@aiostreams/ui/shared/luffy-error';
 import {
@@ -52,6 +58,23 @@ import {
 } from './_components/settings-panels';
 import MarkdownLite from '@/components/shared/markdown-lite';
 import { useScrollToField } from '@/components/shared/command-palette/use-scroll-to-field';
+
+const SETTINGS = DASHBOARD_PAGES.settings.href;
+
+/** Fades in when mounted, unless a slide brings it in. */
+function FadeIn({ children }: { children: React.ReactNode }) {
+  const [fade] = React.useState(() => !isSliding());
+  return (
+    <div
+      className={cn(
+        'space-y-4',
+        fade && 'animate-in fade-in-0 slide-in-from-bottom-2 duration-300'
+      )}
+    >
+      {children}
+    </div>
+  );
+}
 
 /** One slot in a tab's body: a card of fields, or a bespoke editor. */
 type CardEntry =
@@ -485,16 +508,19 @@ export function SettingsPage() {
   }, [data, tabs]);
   const search = useSearch({ from: '/dashboard/settings' });
   const navigate = useNavigate({ from: '/dashboard/settings' });
+  // Narrower screens list the tabs, and open one as a page of its own.
+  const wide = useMediaQuery(WIDE_LAYOUT);
+  const { down, up } = useParentNav();
+  // Older links carry a config section rather than a tab id.
+  const requested = search.tab ? tabIdForSection(search.tab) : undefined;
 
   const [tab, setTab] = React.useState<string>('');
   React.useEffect(() => {
     if (!tabs.length) return;
-    // Older links carry a config section rather than a tab id.
-    const requested = search.tab ? tabIdForSection(search.tab) : undefined;
     if (requested && tabs.some((t) => t.section === requested))
       setTab(requested);
     else if (!tab) setTab(tabs[0].section);
-  }, [tabs, search.tab]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [tabs, requested]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const clearField = React.useCallback(() => {
     navigate({
@@ -506,7 +532,11 @@ export function SettingsPage() {
   }, [navigate]);
 
   // A field only exists in the DOM once its tab is the active one.
-  useScrollToField(search.field, Boolean(tab) && tabs.length > 0, clearField);
+  useScrollToField(
+    search.field,
+    (wide ? Boolean(tab) : Boolean(requested)) && tabs.length > 0,
+    clearField
+  );
 
   const onTabChange = (v: string) => {
     setTab(v);
@@ -520,17 +550,17 @@ export function SettingsPage() {
 
   if (isLoading)
     return (
-      <PageWrapper className="p-8 flex items-center justify-center">
+      <DashboardPage className="flex items-center justify-center">
         <Spinner className="w-8 h-8" />
-      </PageWrapper>
+      </DashboardPage>
     );
   if (error || !data)
     return (
-      <PageWrapper className="p-8">
+      <DashboardPage>
         <LuffyError title="Failed to load settings" reset={() => refetch()}>
           <p className="text-sm text-[--muted]">{String(error)}</p>
         </LuffyError>
-      </PageWrapper>
+      </DashboardPage>
     );
 
   // group tabs by `group` for the nav rail
@@ -538,35 +568,61 @@ export function SettingsPage() {
   for (const t of tabs)
     (groups.get(t.group) ?? groups.set(t.group, []).get(t.group)!).push(t);
 
+  if (!wide) {
+    const picked = tabs.find((t) => t.section === requested);
+    return (
+      <DashboardPage
+        className="space-y-4 relative"
+        onBack={picked && (() => up(SETTINGS))}
+      >
+        <FadeIn key={picked?.section ?? ''}>
+          {picked ? (
+            <TabForm tab={picked} allKeys={data.keys} managed={managed} />
+          ) : (
+            <NavList
+              variant="rows"
+              current={null}
+              groups={[...groups.entries()].map(([label, items]) => ({
+                label,
+                items: items.map((t) => ({
+                  id: t.section,
+                  title: t.label,
+                  icon: t.icon,
+                  href: `${SETTINGS}?tab=${t.section}`,
+                })),
+              }))}
+              onOpen={(id) => down(`${SETTINGS}?tab=${id}`)}
+            />
+          )}
+        </FadeIn>
+      </DashboardPage>
+    );
+  }
+
   return (
-    <PageWrapper className="p-4 sm:p-8 space-y-4 relative">
+    <DashboardPage className="space-y-4 relative">
       <Tabs
         value={tab}
         onValueChange={onTabChange}
         variant="pill"
-        className={cn(
-          'w-full grid grid-cols-1 lg:grid lg:grid-cols-[280px,1fr] gap-4'
-        )}
+        className="grid w-full grid-cols-[280px,1fr] gap-4"
         triggerClass={cn(
-          'text-base px-6 rounded-[--radius-md] w-fit lg:w-full rounded-lg border-0',
+          'h-9 w-full justify-start rounded-lg border-0 px-3 text-base',
           'data-[state=active]:bg-[--subtle] data-[state=active]:text-white',
           'dark:hover:text-white',
-          'h-9 lg:justify-start px-3 transition-all duration-200 hover:bg-white/[0.03] hover:transform'
+          'transition-all duration-200 hover:bg-white/[0.03] hover:transform'
         )}
-        listClass={cn(
-          'w-full flex flex-wrap lg:flex-nowrap h-fit',
-          'lg:block p-2 lg:p-0'
-        )}
+        listClass="block h-fit w-full"
       >
-        <TabsList className="flex-wrap max-w-full lg:space-y-2 lg:sticky lg:top-4">
+        <TabsList className="sticky top-24 max-w-full space-y-2">
           <SettingsNavCard>
-            <div className="overflow-x-none overflow-y-hidden rounded-[--radius-md] space-y-1 lg:space-y-3 flex justify-center flex-wrap lg:block">
+            <div className="space-y-3 overflow-y-hidden rounded-[--radius-md]">
               {[...groups.entries()].map(([groupName, groupTabs]) => (
                 <Card
                   key={groupName}
-                  className="lg:p-2 contents lg:block border-0 bg-transparent lg:border lg:bg-gray-950/5 dark:lg:bg-gray-950/40"
+                  className="block border bg-gray-950/5 p-2 dark:bg-gray-950/40"
                 >
-                  <p className="hidden lg:block px-3 py-1 text-[10px] uppercase tracking-wider text-[--muted] font-semibold">
+                  <p className="px-3 py-1 text-[10px] uppercase tracking-wider text-[--muted] font-semibold">
                     {groupName}
                   </p>
                   {groupTabs.map((t) => (
@@ -599,6 +655,6 @@ export function SettingsPage() {
           ))}
         </div>
       </Tabs>
-    </PageWrapper>
+    </DashboardPage>
   );
 }

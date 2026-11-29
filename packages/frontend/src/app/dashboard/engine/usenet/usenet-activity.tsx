@@ -279,7 +279,7 @@ function LivePanel() {
           description="Fetches have been parked for over a minute with no wire activity. If this persists, check provider reachability or re-save the provider settings to rebuild the connection pools."
         />
       )}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 page-lg:grid-cols-5 gap-3">
         <Stat
           label="Active streams"
           value={tiles ? String(tiles.activeStreams) : '—'}
@@ -478,7 +478,7 @@ function ProviderTable({
     );
   }
   return (
-    <div className="overflow-x-auto -mx-4 px-4 lg:mx-0 lg:px-0">
+    <div className="overflow-x-auto -mx-4 px-4 page-lg:mx-0 page-lg:px-0">
       <table className="w-full text-sm min-w-[800px]">
         <thead className="text-[--muted] text-xs uppercase">
           <tr className="text-left border-b border-[--border]">
@@ -740,7 +740,7 @@ function IndexerTable({
     );
   }
   return (
-    <div className="overflow-x-auto -mx-4 px-4 lg:mx-0 lg:px-0">
+    <div className="overflow-x-auto -mx-4 px-4 page-lg:mx-0 page-lg:px-0">
       <table className="w-full text-sm min-w-[720px]">
         <thead className="text-[--muted] text-xs uppercase">
           <tr className="text-left border-b border-[--border]">
@@ -904,7 +904,7 @@ function StatsSection({
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 page-lg:grid-cols-5 gap-3">
         <Stat label="Data downloaded" value={formatBytes(data.totals.bytes)} />
         <Stat
           label="Avg download speed"
@@ -973,7 +973,7 @@ function StatsSection({
           />
         </div>
         {share.length > 0 ? (
-          <div className="grid lg:grid-cols-[1fr,240px] gap-6 items-center">
+          <div className="grid page-lg:grid-cols-[1fr,240px] gap-6 items-center">
             <ProviderTable providers={data.providers} onReset={onReset} />
             <div className="mx-auto w-full max-w-[240px] aspect-square">
               <DonutChart
@@ -1000,7 +1000,7 @@ function StatsSection({
           />
         </div>
         {grabShare.length > 0 ? (
-          <div className="grid lg:grid-cols-[1fr,240px] gap-6 items-center">
+          <div className="grid page-lg:grid-cols-[1fr,240px] gap-6 items-center">
             <IndexerTable indexers={data.indexers} onReset={onReset} />
             <div className="mx-auto w-full max-w-[240px] aspect-square">
               <DonutChart
