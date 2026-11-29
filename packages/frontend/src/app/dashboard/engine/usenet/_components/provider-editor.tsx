@@ -374,17 +374,12 @@ export function ProviderEditor({ providers }: { providers: MaskedProvider[] }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
           <h3 className="text-sm font-semibold">NNTP providers</h3>
           <p className="text-xs text-[--muted]">
-            Lower priority numbers are tried first. Give two providers the same
-            priority to put them in one load-balanced group (shown bracketed) so
-            they split load by free capacity instead of one sitting idle as
-            failover — the up arrow groups a provider with the one above, the
-            down arrow splits it back out. Mark metered block accounts as
-            backups (the toggle applies to the whole group) so they’re only used
-            when a primary misses an article.
+            Tried in priority order. Providers that share a priority split the
+            load, and backups only fill in missing articles.
           </p>
         </div>
         <Button
@@ -520,7 +515,7 @@ function PriorityField({
         min={1}
         hideControls
         size="sm"
-        className="w-16 text-center tabular-nums"
+        className="w-12 text-center tabular-nums"
         aria-label="Priority"
         onValueChange={(n) => {
           latest.current = Number.isFinite(n) && n >= 1 ? Math.round(n) : 1;
@@ -598,50 +593,49 @@ function ProviderRow({
         grouped && !isGroupTail && 'rounded-b-none'
       )}
     >
-      <div className="flex items-start gap-3">
-        <div className="flex flex-col items-center gap-1 pt-1">
-          <Tooltip
-            trigger={
-              <IconButton
-                size="xs"
-                intent="gray-subtle"
-                icon={<BiChevronUp />}
-                disabled={!canGroupUp}
-                onClick={onGroupUp}
-                aria-label="Group with provider above"
-              />
-            }
-          >
-            Group with the provider above
-          </Tooltip>
-          <PriorityField value={d.priority} onCommit={onSetPriority} />
-          <Tooltip
-            trigger={
-              <IconButton
-                size="xs"
-                intent="gray-subtle"
-                icon={<BiChevronDown />}
-                disabled={!canUngroup}
-                onClick={onUngroup}
-                aria-label="Split out of group"
-              />
-            }
-          >
-            Split out into its own priority
-          </Tooltip>
-        </div>
-
-        <div className="flex-1 space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[180px]">
-              <span className="font-medium text-sm">
-                {d.name || d.host || 'New provider'}
-              </span>
-              {d.isBackup && <Pill intent="warning">backup</Pill>}
-              {grouped && <Pill intent="success">load-balanced</Pill>}
-              <StateBadge result={testResult} />
-              <SpeedBadge result={speedResult} />
-            </div>
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1">
+            <Tooltip
+              trigger={
+                <IconButton
+                  size="xs"
+                  intent="gray-subtle"
+                  icon={<BiChevronUp />}
+                  disabled={!canGroupUp}
+                  onClick={onGroupUp}
+                  aria-label="Group with provider above"
+                />
+              }
+            >
+              Group with the provider above
+            </Tooltip>
+            <PriorityField value={d.priority} onCommit={onSetPriority} />
+            <Tooltip
+              trigger={
+                <IconButton
+                  size="xs"
+                  intent="gray-subtle"
+                  icon={<BiChevronDown />}
+                  disabled={!canUngroup}
+                  onClick={onUngroup}
+                  aria-label="Split out of group"
+                />
+              }
+            >
+              Split out into its own priority
+            </Tooltip>
+          </div>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <span className="truncate text-sm font-medium">
+              {d.name || d.host || 'New provider'}
+            </span>
+            {d.isBackup && <Pill intent="warning">backup</Pill>}
+            {grouped && <Pill intent="success">load-balanced</Pill>}
+            <StateBadge result={testResult} />
+            <SpeedBadge result={speedResult} />
+          </div>
+          <div className="ml-auto flex items-center gap-2">
             <Tooltip
               trigger={
                 <IconButton
@@ -706,97 +700,97 @@ function ProviderRow({
               Remove provider
             </Tooltip>
           </div>
+        </div>
 
-          <div className="grid grid-cols-1 page-sm:grid-cols-2 page-lg:grid-cols-3 gap-3">
-            <BasicField label="Name">
-              <TextInput
-                value={d.name}
-                placeholder="Friendly name"
-                onValueChange={(v) => onChange({ name: v })}
-              />
-            </BasicField>
-            <BasicField label="Host" className="page-lg:col-span-2">
-              <TextInput
-                value={d.host}
-                placeholder="news.example.com"
-                onValueChange={(v) => onChange({ host: v })}
-              />
-            </BasicField>
-
-            <BasicField label="Port">
-              <NumberInput
-                value={d.port}
-                min={1}
-                max={65535}
-                hideControls
-                onValueChange={(v) => onChange({ port: v || 0 })}
-              />
-            </BasicField>
-            <BasicField label="Max connections">
-              <NumberInput
-                value={d.maxConnections}
-                min={1}
-                onValueChange={(v) => onChange({ maxConnections: v || 1 })}
-              />
-            </BasicField>
-            <BasicField
-              label="Pipeline depth"
-              moreHelp="How many requests can be waiting on each connection at once. 1 (the default) sends one request at a time. Higher values (e.g. 4–8) can reach full speed with far fewer connections — especially useful when the provider's server is far away — and automatically fall back to 1 if the provider doesn't support it."
-            >
-              <NumberInput
-                value={d.pipelineDepth}
-                min={1}
-                max={20}
-                onValueChange={(v) =>
-                  onChange({ pipelineDepth: Math.min(20, Math.max(1, v || 1)) })
-                }
-              />
-            </BasicField>
-
-            <BasicField label="Username">
-              <TextInput
-                value={d.username}
-                autoComplete="off"
-                onValueChange={(v) => onChange({ username: v })}
-              />
-            </BasicField>
-            <BasicField label="Password" className="page-lg:col-span-2">
-              <PasswordInput
-                value={d.password}
-                autoComplete="new-password"
-                placeholder={d.hasPassword ? '•••••••• (unchanged)' : ''}
-                onValueChange={(v) => onChange({ password: v })}
-              />
-            </BasicField>
-          </div>
-
-          {/* Toggles grouped together so they read as one set of options.
-              (Enabled lives as the power icon button in the header row.) */}
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-md border border-white/[0.06] px-3 py-2.5">
-            <Switch
-              value={d.tls}
-              onValueChange={(v) => onChange({ tls: v })}
-              label="SSL/TLS"
-              side="right"
+        <div className="grid grid-cols-1 page-sm:grid-cols-2 page-lg:grid-cols-3 gap-3">
+          <BasicField label="Name">
+            <TextInput
+              value={d.name}
+              placeholder="Friendly name"
+              onValueChange={(v) => onChange({ name: v })}
             />
-            <Switch
-              value={d.isBackup}
-              onValueChange={onSetBackup}
-              label="Backup"
-              moreHelp={
-                grouped
-                  ? 'Applies to the whole group — backup providers are only used when a download is missing pieces on your main providers.'
-                  : 'Only used when a download is missing pieces on your main providers — ideal for metered block accounts.'
+          </BasicField>
+          <BasicField label="Host" className="page-lg:col-span-2">
+            <TextInput
+              value={d.host}
+              placeholder="news.example.com"
+              onValueChange={(v) => onChange({ host: v })}
+            />
+          </BasicField>
+
+          <BasicField label="Port">
+            <NumberInput
+              value={d.port}
+              min={1}
+              max={65535}
+              hideControls
+              onValueChange={(v) => onChange({ port: v || 0 })}
+            />
+          </BasicField>
+          <BasicField label="Max connections">
+            <NumberInput
+              value={d.maxConnections}
+              min={1}
+              onValueChange={(v) => onChange({ maxConnections: v || 1 })}
+            />
+          </BasicField>
+          <BasicField
+            label="Pipeline depth"
+            moreHelp="How many requests can be waiting on each connection at once. 1 (the default) sends one request at a time. Higher values (e.g. 4–8) can reach full speed with far fewer connections — especially useful when the provider's server is far away — and automatically fall back to 1 if the provider doesn't support it."
+          >
+            <NumberInput
+              value={d.pipelineDepth}
+              min={1}
+              max={20}
+              onValueChange={(v) =>
+                onChange({ pipelineDepth: Math.min(20, Math.max(1, v || 1)) })
               }
-              side="right"
             />
-            <Switch
-              value={d.tlsSkipVerify}
-              onValueChange={(v) => onChange({ tlsSkipVerify: v })}
-              label="Skip TLS verify"
-              side="right"
+          </BasicField>
+
+          <BasicField label="Username">
+            <TextInput
+              value={d.username}
+              autoComplete="off"
+              onValueChange={(v) => onChange({ username: v })}
             />
-          </div>
+          </BasicField>
+          <BasicField label="Password" className="page-lg:col-span-2">
+            <PasswordInput
+              value={d.password}
+              autoComplete="new-password"
+              placeholder={d.hasPassword ? '•••••••• (unchanged)' : ''}
+              onValueChange={(v) => onChange({ password: v })}
+            />
+          </BasicField>
+        </div>
+
+        {/* Toggles grouped together so they read as one set of options.
+            (Enabled lives as the power icon button in the header row.) */}
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-md border border-white/[0.06] px-3 py-2.5">
+          <Switch
+            value={d.tls}
+            onValueChange={(v) => onChange({ tls: v })}
+            label="SSL/TLS"
+            side="right"
+          />
+          <Switch
+            value={d.isBackup}
+            onValueChange={onSetBackup}
+            label="Backup"
+            moreHelp={
+              grouped
+                ? 'Applies to the whole group — backup providers are only used when a download is missing pieces on your main providers.'
+                : 'Only used when a download is missing pieces on your main providers — ideal for metered block accounts.'
+            }
+            side="right"
+          />
+          <Switch
+            value={d.tlsSkipVerify}
+            onValueChange={(v) => onChange({ tlsSkipVerify: v })}
+            label="Skip TLS verify"
+            side="right"
+          />
         </div>
       </div>
       <ConfirmationDialog {...confirmDelete} />
