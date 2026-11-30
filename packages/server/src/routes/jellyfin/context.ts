@@ -451,6 +451,13 @@ function wantsListVersions(req: Request, client: ClientInfo): boolean {
   return /infuse/i.test(`${client.name} ${req.get('user-agent') ?? ''}`);
 }
 
+/** Jellyfin includes MediaSources only when the request's `fields` names them. */
+function wantsMediaSources(req: Request): boolean {
+  return (qs(req, 'fields') ?? '')
+    .split(',')
+    .some((field) => field.trim().toLowerCase() === 'mediasources');
+}
+
 function urlUserId(req: Request): string | undefined {
   const fromPath = /^\/Users\/([0-9a-f-]{32,36})(?:\/|$)/i.exec(req.path)?.[1];
   const raw = fromPath ?? qs(req, 'userId');
@@ -605,6 +612,7 @@ async function buildContext(
       userId,
       uuid,
       listVersions: wantsListVersions(req, client),
+      sourcesRequested: wantsMediaSources(req),
       markUnaired: finalUserData.jellyfin?.markUnaired ?? false,
     },
     engine: getEngine,
