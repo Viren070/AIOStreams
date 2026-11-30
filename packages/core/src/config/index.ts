@@ -83,6 +83,8 @@ export const runtimeKeyAliases: Record<string, string> = {
   'userLimits.maxNzbFailoverCount': 'userLimits.maxFailoverAttempts',
   'usenet.maxDownloadConnections': 'usenet.maxConcurrentDownloads',
   'jellyfin.maxPersonas': 'jellyfin.maxProfiles',
+  'builtins.grab.nzbCacheBytes': 'proxy.nzb.cacheBytes',
+  'builtins.grab.nzbDiskCacheBytes': 'proxy.nzb.diskCacheBytes',
 };
 
 export const settingsStore = new SettingsStore(

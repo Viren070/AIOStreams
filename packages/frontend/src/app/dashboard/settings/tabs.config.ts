@@ -456,7 +456,7 @@ export const TAB_MANIFEST: Record<string, Omit<TabDef, 'section'>> = {
     group: 'Traffic',
     order: 320,
     // What's left of `proxy` once the per-user defaults move out.
-    sections: ['proxy.encryption', 'proxy.ip'],
+    sections: ['proxy.encryption', 'proxy.ip', 'proxy.nzb'],
   },
   streams: {
     label: 'Streams',

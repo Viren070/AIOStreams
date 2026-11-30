@@ -434,27 +434,6 @@ export const builtinsSchema = {
     },
   },
   grab: {
-    nzbCacheBytes: {
-      schema: byteSize,
-      default: 64 * MB,
-      label: 'NZB grab cache size',
-      description:
-        'In-memory cache size for grabbed .nzb files. Accepts plain bytes or `64MB`-style strings.',
-      env: 'BUILTIN_NZB_GRAB_CACHE_BYTES',
-      requiresRestart: false,
-      secret: false,
-    },
-    nzbDiskCacheBytes: {
-      schema: byteSize,
-      default: 1 * GB,
-      label: 'NZB grab disk cache size',
-      description:
-        'On-disk cache size for grabbed .nzb files (survives restarts). Set to ' +
-        '`0` to disable the disk tier. Accepts plain bytes or `1GB`-style strings.',
-      env: 'BUILTIN_NZB_GRAB_DISK_CACHE_BYTES',
-      requiresRestart: false,
-      secret: false,
-    },
     torrentCacheBytes: {
       schema: byteSize,
       default: 64 * MB,

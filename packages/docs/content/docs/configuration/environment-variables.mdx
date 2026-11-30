@@ -272,6 +272,13 @@ neither the environment variable nor a stored value is present.
 | -------------------- | -------------- | ------ | ------- | ------------------------------------------- |
 | `PROXY_IP_CACHE_TTL` | IP › Cache TTL | number | `900`   | Cache TTL for resolved proxy IPs (seconds). |
 
+#### NZB
+
+| Environment Variable         | UI Setting             | Type | Default      | Description                                                                                                              |
+| ---------------------------- | ---------------------- | ---- | ------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `PROXY_NZB_CACHE_BYTES`      | NZB › Cache Bytes      | size | `64000000`   | Memory for the `.nzb` files AIOStreams' proxy serves, so a service fetching one again costs the indexer no further grab. |
+| `PROXY_NZB_DISK_CACHE_BYTES` | NZB › Disk Cache Bytes | size | `1000000000` | Disk for the same, kept across restarts. **0** keeps nothing on disk.                                                    |
+
 ### Rate Limits
 
 | Environment Variable  | UI Setting | Type    | Default  | Description                                                     |
@@ -983,12 +990,10 @@ neither the environment variable nor a stored value is present.
 
 #### Grab
 
-| Environment Variable                    | UI Setting                      | Type | Default      | Description                                                                                                                                           |
-| --------------------------------------- | ------------------------------- | ---- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `BUILTIN_NZB_GRAB_CACHE_BYTES`          | Grab › NZB Cache Bytes          | size | `64000000`   | In-memory cache size for grabbed .nzb files. Accepts plain bytes or `64MB`-style strings.                                                             |
-| `BUILTIN_NZB_GRAB_DISK_CACHE_BYTES`     | Grab › NZB Disk Cache Bytes     | size | `1000000000` | On-disk cache size for grabbed .nzb files (survives restarts). Set to `0` to disable the disk tier. Accepts plain bytes or `1GB`-style strings.       |
-| `BUILTIN_TORRENT_GRAB_CACHE_BYTES`      | Grab › Torrent Cache Bytes      | size | `64000000`   | In-memory cache size for grabbed .torrent files. Accepts plain bytes or `64MB`-style strings.                                                         |
-| `BUILTIN_TORRENT_GRAB_DISK_CACHE_BYTES` | Grab › Torrent Disk Cache Bytes | size | `512000000`  | On-disk cache size for grabbed .torrent files (survives restarts). Set to `0` to disable the disk tier. Accepts plain bytes or `512MB`-style strings. |
+| Environment Variable                    | UI Setting                      | Type | Default     | Description                                                                                                                                           |
+| --------------------------------------- | ------------------------------- | ---- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BUILTIN_TORRENT_GRAB_CACHE_BYTES`      | Grab › Torrent Cache Bytes      | size | `64000000`  | In-memory cache size for grabbed .torrent files. Accepts plain bytes or `64MB`-style strings.                                                         |
+| `BUILTIN_TORRENT_GRAB_DISK_CACHE_BYTES` | Grab › Torrent Disk Cache Bytes | size | `512000000` | On-disk cache size for grabbed .torrent files (survives restarts). Set to `0` to disable the disk tier. Accepts plain bytes or `512MB`-style strings. |
 
 #### GDrive
 

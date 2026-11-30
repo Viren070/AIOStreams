@@ -1,4 +1,5 @@
-import { GrabCache } from './grab-cache.js';
+import { DiskBackedCache } from './disk-backed-cache.js';
+import { getCacheFolder } from './general.js';
 import { makeRequest, makeUrlLogSafe } from './http/index.js';
 import { config as appConfig } from '../config/index.js';
 import { createLogger } from '../logging/logger.js';
@@ -119,20 +120,17 @@ export function sniffNotNzb(buf: Buffer): string | undefined {
 
 /** Grabs `.nzb` files, and keeps the ones the NZB proxy serves. */
 class DownloadManager {
-  private _nzb?: GrabCache<Buffer>;
+  private _nzb?: DiskBackedCache<Buffer>;
   private grabs = new Map<string, Promise<Buffer>>();
 
-  /** Lazily build the NZB grab cache from live config. */
-  private nzbCache(): GrabCache<Buffer> {
-    if (!this._nzb) {
-      const g = appConfig.builtins.grab;
-      this._nzb = new GrabCache<Buffer>({
-        name: 'grab-nzb',
-        maxMemBytes: g.nzbCacheBytes,
-        maxDiskBytes: g.nzbDiskCacheBytes,
-        ...rawBytes,
-      });
-    }
+  private nzbCache(): DiskBackedCache<Buffer> {
+    this._nzb ??= new DiskBackedCache<Buffer>({
+      name: 'grab-nzb',
+      dir: getCacheFolder(),
+      maxMemBytes: appConfig.proxy.nzb.cacheBytes,
+      maxDiskBytes: appConfig.proxy.nzb.diskCacheBytes,
+      ...rawBytes,
+    });
     return this._nzb;
   }
 
@@ -155,15 +153,20 @@ class DownloadManager {
   }
 
   /**
-   * Grab a raw NZB by URL through the disk-backed grab cache, so services
-   * fetching a proxied NZB again don't cost another indexer grab.
+   * Grab a raw NZB by URL through the disk-backed cache, so services fetching
+   * a proxied NZB again don't cost another indexer grab.
    */
   async cachedNzb(url: string): Promise<Buffer> {
     const cache = this.nzbCache();
-    const buf = await cache.fetch(url, () => this.grabNzb(url));
+    const hit = await cache.getAsync(url);
+    if (!hit) {
+      const buf = await this.grabNzb(url);
+      cache.set(url, buf);
+      return buf;
+    }
     // catches entries that were cached before sniffing was added
-    const notNzb = sniffNotNzb(buf);
-    if (!notNzb) return buf;
+    const notNzb = sniffNotNzb(hit);
+    if (!notNzb) return hit;
     await cache.delete(url);
     throw new NotAnNzbError(notNzb);
   }

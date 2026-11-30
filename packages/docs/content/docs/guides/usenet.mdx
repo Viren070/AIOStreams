@@ -525,7 +525,7 @@ The Newznab addon has an **AIOStreams Proxy Auth** option (a `username:password`
 
 ### The NZB Grab Cache
 
-AIOStreams keeps grabbed `.nzb` files in a two-tier cache (in-memory plus on-disk) so the same NZB is never fetched from an indexer twice. It applies both to proxied grabs and to grabs made by the built-in Usenet engine. The sizes are configurable in the dashboard under **Settings → Built-in → Grab** — the defaults (64 MB memory, 1 GB disk) are reasonably sized and rarely need changing.
+AIOStreams keeps the `.nzb` files its proxy serves in memory and on disk, so a service fetching the same NZB again doesn't cost another grab from the indexer. The built-in engine keeps the NZBs it grabs itself. The sizes are under **Settings → Proxy → NZB** in the dashboard, or `PROXY_NZB_CACHE_BYTES` and `PROXY_NZB_DISK_CACHE_BYTES`; the defaults (64 MB memory, 1 GB disk) rarely need changing.
 
 ### Indexer Managers
 
