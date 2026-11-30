@@ -93,7 +93,7 @@ export async function httpReader(
   }
   const first = rewriteRequestUrl(new URL(url));
   first.hash = '';
-  if (head.url !== first.href && isOwnHostRedirect(url, head.url)) {
+  if (head.url !== first.href && isOwnHostRedirect(first.href, head.url)) {
     throw new Error('redirected to an error video');
   }
   if (size < MIN_PLAUSIBLE_FILE_SIZE) {
