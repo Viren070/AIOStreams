@@ -1,4 +1,4 @@
-import { ParsedStream, Stream, UserData } from '../db/index.js';
+import { Option, ParsedStream, Stream, UserData } from '../db/index.js';
 import { StreamParser, getRegexForTextAfterEmojis } from '../parser/index.js';
 import FileParser from '../parser/file.js';
 import {
@@ -224,6 +224,24 @@ export class BuiltinStreamParser extends StreamParser {
 export class BuiltinAddonPreset extends Preset {
   static override getParser(): typeof StreamParser {
     return BuiltinStreamParser;
+  }
+
+  protected static get torrentLookupOption(): Option {
+    return {
+      id: 'torrentLookup',
+      name: '.torrent Lookups',
+      description:
+        "When the `.torrent` of a result that came without an info hash is fetched to find it: before showing results, in the background so the next search has it, or only when it's played. Uses the instance's setting when left empty. A private tracker's results are only fetched when played.",
+      type: 'select',
+      required: false,
+      showInSimpleMode: false,
+      default: undefined,
+      options: [
+        { label: 'Before showing results', value: 'search' },
+        { label: 'In the background', value: 'background' },
+        { label: 'When played', value: 'play' },
+      ],
+    };
   }
 
   /** The services built-in torrent addons check their results with. */

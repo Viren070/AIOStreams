@@ -59,6 +59,7 @@ export class KnabenPreset extends TorznabPreset {
         ],
         default: [],
       },
+      this.torrentLookupOption,
       {
         id: 'useMultipleInstances',
         name: 'Use Multiple Instances',
@@ -95,7 +96,10 @@ export class KnabenPreset extends TorznabPreset {
     options: Record<string, any>
   ): string {
     return `${appConfig.bootstrap.internalUrl}/builtins/knaben/${this.base64EncodeJSON(
-      this.getBaseConfig(userData, services),
+      {
+        ...this.getBaseConfig(userData, services),
+        torrentLookup: options.torrentLookup,
+      },
       'urlSafe'
     )}/manifest.json`;
   }

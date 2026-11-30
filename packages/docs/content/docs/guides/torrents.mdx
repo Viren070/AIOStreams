@@ -24,7 +24,7 @@ Then add the **AIOStreams** service to a configuration with an AIOStreams Auth T
 ## What Results Show
 
 - A torrent the engine has played before is in its library and shows as **cached**.
-- Any other torrent shows as cached when its trackers report at least **Seeders for cached** seeders (3 by default), so sorting and filtering by cached status keep the healthy ones first.
+- Any other torrent shows as cached when its trackers report at least **Seeders for cached** seeders (3 by default), so sorting and filtering by cached status keep the healthy ones first. A result that came without its hash goes by the count its indexer gave, until its `.torrent` is fetched (see [Hash-less Indexers](/docs/guides/private-trackers#hash-less-indexers-a-separate-non-hr-issue)).
 - A torrent that recently failed to start here, finding no peers or none with its details or its file, is left out.
 
 **Live seeder counts** replace the seeder count each torrent result carries with what its trackers report now, for every configuration on the instance, not only those using the engine. Counts are shared between configurations and kept for an hour, so a title already looked up costs nothing.

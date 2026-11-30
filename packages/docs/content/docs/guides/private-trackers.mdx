@@ -7,7 +7,7 @@ Private trackers require every download to be seeded back; failing to do so is a
 
 ## Search vs. Playback
 
-**Search** (listing results) checks whether each result's hash is already **cached** on your debrid service, to show the ⚡/⏳ badge — it never adds anything to your debrid service. For hash-less results it may fetch the `.torrent` file to resolve a hash (see [Hash-less Indexers](#hash-less-indexers-a-separate-non-hr-issue)), but that's just a metadata read, not a download from the tracker's swarm — no seeding obligation starts from it.
+**Search** (listing results) checks whether each result's hash is already **cached** on your debrid service, to show the ⚡/⏳ badge — it never adds anything to your debrid service. For a public result without a hash it may fetch the `.torrent` file to find one (see [Hash-less Indexers](#hash-less-indexers-a-separate-non-hr-issue)), which is a metadata read, not a download from the tracker's swarm, so no seeding obligation starts from it. A private tracker's `.torrent` files are only fetched when you press play.
 
 **Playback** is the only moment anything is added:
 
@@ -20,18 +20,25 @@ Once an uncached private torrent is added, AIOStreams protects the seed afterwar
 
 - **Auto Remove Downloads** (on the **Services** page, Advanced mode) skips cleanup for a download the debrid service itself reports as private — the normal case on a private-tracker-aware service like TorBox.
 - A losing failover race's cleanup is slightly more thorough here: it also falls back to the indexer's own private flag if the debrid service didn't report one.
-- **Use torrent download URLs** (`BUILTIN_DEBRID_USE_TORRENT_DOWNLOAD_URL`, instance-level, on by default) prefers a tracker's `.torrent` URL over a bare magnet, since most private trackers embed your passkey there — needed for the debrid service's download to attribute correctly to your account.
-- The indexer-derived `private` flag comes from the indexer's `type="private"` attribute, or, when a `.torrent` had to be downloaded (see below), the BEP27 flag parsed from it directly — separate from the debrid service's own `private` field that Auto Remove Downloads checks.
+- A private result is added to the service from its `.torrent` file, which AIOStreams fetches and uploads, since most private trackers put your passkey there and the download must count against your account. A result the service already has cached is added by magnet, so your passkey never reaches it.
+- A public result is added from its `.torrent` file too when it was already fetched, or when **Prefer Files** (`BUILTIN_TORRENT_PREFER_FILES`, on by default) is on and the indexer says whether it's private; otherwise by magnet.
+- The indexer-derived `private` flag comes from the indexer's `type="private"` attribute, or, when a `.torrent` was fetched (see below), the BEP27 flag parsed from it directly — separate from the debrid service's own `private` field that Auto Remove Downloads checks.
 
 ## Hash-less Indexers (a separate, non-H&R issue)
 
-A Torznab/Newznab feed should include each result's hash directly (`torznab:attr infohash` or a magnet enclosure). When it does, AIOStreams never touches the tracker again until playback. When it doesn't, AIOStreams must download the `.torrent` file for **every** candidate result just to get its hash — not only the one you play. That's slower and can trip an indexer's rate limit from the extra request volume (a request-rate problem, not a seeding one).
+A Torznab/Newznab feed should include each result's hash directly (`torznab:attr infohash` or a magnet enclosure). When it does, AIOStreams never touches the tracker again until playback. When it doesn't, the hash comes from the result's `.torrent` file, fetched as **.torrent Lookups** says (`BUILTIN_TORRENT_LOOKUP` for the instance, which each Torznab, Jackett, Prowlarr and Knaben addon can override):
+
+- **Before showing results**: fetched within the lookup timeout, so the cached badge is right on the first search, at the cost of a slower search.
+- **In the background** (the default): results show at once, those without a hash as not cached, and their hashes are known by the next search.
+- **When played**: only the result you play is fetched.
+
+A private tracker's results are only fetched when played, whatever the setting. Every fetch is a request to the indexer, so many hash-less results can trip its rate limit (a request-rate problem, not a seeding one). A link that fails is left alone for a while rather than fetched on every search.
 
 Use **Test Connection** on a Torznab addon to check which case you're in — it flags a missing hash with:
 
-> This indexer may need to download the torrent file for every result, which can affect performance or hit request limits. Consider lowering the results limit if you notice issues.
+> This indexer's results may each need their `.torrent` file fetched to find their hash, which can hit its request limits. The addon's `.torrent` Lookups option sets when that happens; consider lowering the results limit if you notice issues.
 
-This only applies to indexers added directly as **Torznab**/**Newznab** — going through NZBHydra2 or Prowlarr means the manager decides whether a hash comes back. Curated mid-to-high-tier trackers rarely hit this in practice — a search returns few results, so even hash-less ones mean few forced downloads.
+Going through NZBHydra2, Jackett or Prowlarr means the manager decides whether a hash comes back. Curated mid-to-high-tier trackers rarely hit this in practice — a search returns few results, so even hash-less ones mean few fetches.
 
 ## The Built-in Torrent Engine
 

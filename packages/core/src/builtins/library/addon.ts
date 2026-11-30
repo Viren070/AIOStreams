@@ -14,7 +14,7 @@ import {
 import { config as appConfig } from '../../config/index.js';
 import {
   NZB,
-  UnprocessedTorrent,
+  Torrent,
   DebridFile,
   generatePlaybackUrl,
   FileInfo,
@@ -537,9 +537,7 @@ export class LibraryAddon extends BaseDebridAddon<LibraryAddonConfig> {
     return this.services.filter((service) => service.sources.includes(source));
   }
 
-  protected async _searchTorrents(
-    parsedId: ParsedId
-  ): Promise<UnprocessedTorrent[]> {
+  protected async _searchTorrents(parsedId: ParsedId): Promise<Torrent[]> {
     const services = this.servicesFor('torrent');
     if (services.length === 0) return [];
     const metadata = await this.getSearchMetadata();

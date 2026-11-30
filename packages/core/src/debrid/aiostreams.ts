@@ -478,6 +478,15 @@ export class NativeService
     return this.torrents.check(magnets);
   }
 
+  knownStatus(torrent: {
+    hash?: string;
+    seeders?: number;
+    private?: boolean;
+  }): DebridDownload['status'] | undefined {
+    this.assertAuthorised();
+    return this.torrents.knownStatus(torrent);
+  }
+
   async listMagnets(): Promise<DebridDownload[]> {
     this.assertAuthorised();
     return this.torrents.list();
@@ -488,9 +497,9 @@ export class NativeService
     return this.torrents.add(magnet);
   }
 
-  async addTorrent(torrent: string): Promise<DebridDownload> {
+  async addTorrent(file: Buffer): Promise<DebridDownload> {
     this.assertAuthorised();
-    return this.torrents.addFile(torrent);
+    return this.torrents.addFile(file);
   }
 
   async getMagnet(magnetId: string): Promise<DebridDownload> {

@@ -1,4 +1,4 @@
-import { appConfig, createLogger, makeRequest } from '../../utils/index.js';
+import { appConfig, createLogger } from '../../utils/index.js';
 import {
   TorrentLibraryRepository,
   type TorrentLibraryEntry,
@@ -21,6 +21,7 @@ import type { EngineTorrent, TorrentEngine } from '../engine/client.js';
 import { encodeTorrentStreamToken } from './tokens.js';
 import { trackerCounts } from './seeders.js';
 import { engineStreamPath } from '../../engine/urls.js';
+import { fileToAdd } from '../metainfo/index.js';
 import {
   addToEngine,
   isReady,
@@ -33,7 +34,6 @@ const logger = createLogger('torrent');
 
 /** How long a resolve waits for a torrent's metadata from its swarm. */
 const METADATA_WAIT = 20_000;
-const TORRENT_FILE_TIMEOUT = 15_000;
 /** How a torrent last went that says it won't play. */
 const FAILED = new Set(['noPeers', 'noMetadata', 'unavailable']);
 
@@ -161,12 +161,23 @@ export class NativeTorrents {
     );
   }
 
-  /** Adds the `.torrent` at `url`, waiting for its file list. */
-  async addFile(url: string): Promise<DebridDownload> {
+  async addFile(file: Buffer): Promise<DebridDownload> {
     const engine = await engineOrFail();
-    const file = await downloadTorrentFile(url);
     const torrent = await engine.addFile(file, METADATA_WAIT);
     return toDownload(await this.#save(engine, torrent, [], file), 'cached');
+  }
+
+  /** One without a hash goes by its indexer's seeders, as trackers can't be asked. */
+  knownStatus(torrent: {
+    hash?: string;
+    seeders?: number;
+    private?: boolean;
+  }): DebridDownload['status'] | undefined {
+    if (torrent.private && !appConfig.torrent.privateTorrents) return 'failed';
+    if (torrent.hash) return undefined;
+    return (torrent.seeders ?? -1) >= appConfig.torrent.seederThreshold
+      ? 'cached'
+      : 'unknown';
   }
 
   async list(): Promise<DebridDownload[]> {
@@ -194,10 +205,7 @@ export class NativeTorrents {
     if (info.private && !appConfig.torrent.privateTorrents) {
       throw failure('private torrents are off', 403, 'FORBIDDEN');
     }
-    const file =
-      info.private && info.downloadUrl
-        ? await downloadTorrentFile(info.downloadUrl, signal)
-        : undefined;
+    const file = await fileToAdd(info, false);
     const torrent = file
       ? await engine.addFile(file, METADATA_WAIT, { signal })
       : await engine.add(
@@ -262,23 +270,4 @@ export class NativeTorrents {
     }
     return file;
   }
-}
-
-async function downloadTorrentFile(
-  url: string,
-  signal?: AbortSignal
-): Promise<Buffer> {
-  const res = await makeRequest(url, {
-    timeout: TORRENT_FILE_TIMEOUT,
-    signal,
-    context: 'torrent_grabs',
-  });
-  if (!res.ok) {
-    throw failure(
-      `the .torrent download answered ${res.status}`,
-      502,
-      'BAD_GATEWAY'
-    );
-  }
-  return Buffer.from(await res.arrayBuffer());
 }

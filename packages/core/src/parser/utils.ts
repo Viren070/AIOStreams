@@ -505,6 +505,21 @@ export function extractInfoHashFromMagnet(magnet: string): string | undefined {
   return base32ToHex(match);
 }
 
+export function validateInfoHash(
+  infoHash: string | undefined
+): string | undefined {
+  if (!infoHash) return undefined;
+  if (/^[a-f0-9]{40}$/i.test(infoHash)) return infoHash.toLowerCase();
+  if (/^[a-z2-7]{32}$/i.test(infoHash)) return base32ToHex(infoHash);
+  return undefined;
+}
+
+export function extractTrackersFromMagnet(magnet: string): string[] {
+  return new URL(magnet.replace('&amp;', '&')).searchParams
+    .getAll('tr')
+    .filter((tracker) => tracker.trim() !== '');
+}
+
 /** Matches one or more flag emojis (each two regional indicator chars) after an indicator emoji. */
 function getFlagRegex(indicator: string): RegExp {
   const escapedIndicator = indicator.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

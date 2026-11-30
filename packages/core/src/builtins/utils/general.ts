@@ -307,14 +307,14 @@ export async function searchWithBackgroundRefresh<T>(
     await bgRefreshCache.set(
       bgCacheKey,
       Date.now(),
-      appConfig.builtins.torrent.minimumBackgroundRefreshInterval
+      appConfig.builtins.scrape.minimumBackgroundRefreshInterval
     );
   } else if (emptyResultTTL) {
     await searchCache.set(searchCacheKey, result, emptyResultTTL);
     await bgRefreshCache.set(
       bgCacheKey,
       Date.now(),
-      appConfig.builtins.torrent.minimumBackgroundRefreshInterval
+      appConfig.builtins.scrape.minimumBackgroundRefreshInterval
     );
   }
 
@@ -351,7 +351,7 @@ function triggerBackgroundRefresh<T>(options: {
       const lastRefresh = await bgRefreshCache.get(bgCacheKey);
       const now = Date.now();
       const intervalMs =
-        appConfig.builtins.torrent.minimumBackgroundRefreshInterval * 1000;
+        appConfig.builtins.scrape.minimumBackgroundRefreshInterval * 1000;
 
       if (lastRefresh && now - lastRefresh < intervalMs) {
         // Not enough time has passed since last refresh
@@ -369,7 +369,7 @@ function triggerBackgroundRefresh<T>(options: {
         await bgRefreshCache.set(
           bgCacheKey,
           refreshedAt,
-          appConfig.builtins.torrent.minimumBackgroundRefreshInterval
+          appConfig.builtins.scrape.minimumBackgroundRefreshInterval
         );
         logger.info(`Background refreshed cache for: ${searchCacheKey}`);
       } else if (emptyResultTTL) {
@@ -382,7 +382,7 @@ function triggerBackgroundRefresh<T>(options: {
         await bgRefreshCache.set(
           bgCacheKey,
           refreshedAt,
-          appConfig.builtins.torrent.minimumBackgroundRefreshInterval
+          appConfig.builtins.scrape.minimumBackgroundRefreshInterval
         );
       }
     } catch (error) {

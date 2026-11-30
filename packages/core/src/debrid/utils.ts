@@ -216,20 +216,12 @@ interface BaseFile {
 
 export interface Torrent extends BaseFile {
   type: 'torrent';
-  downloadUrl?: string;
-  sources: string[];
-  hash: string;
-  files?: DebridFile[];
-  // magnet?: string;
-  private?: boolean;
-}
-
-export interface UnprocessedTorrent extends BaseFile {
-  type: 'torrent';
+  /** Unknown until its `.torrent` is fetched, for some indexers' results. */
   hash?: string;
   guid?: string;
   downloadUrl?: string;
   sources: string[];
+  files?: DebridFile[];
   private?: boolean;
   serviceItemId?: string;
 }

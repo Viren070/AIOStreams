@@ -22,7 +22,7 @@ import {
   usesCapability,
 } from '../../utils/index.js';
 import { config as appConfig } from '../../config/index.js';
-import { TorrentGrabber } from '../../utils/torrent.js';
+import { findHashes } from '../../torrent/metainfo/index.js';
 import {
   BuiltinDebridServices,
   PlaybackInfo,
@@ -30,7 +30,6 @@ import {
   NZB,
   TorrentWithSelectedFile,
   NZBWithSelectedFile,
-  UnprocessedTorrent,
   ServiceAuth,
   DebridError,
   generatePlaybackUrl,
@@ -42,7 +41,7 @@ import {
 import {
   processTorrents,
   processNZBs,
-  filterUnprocessedTorrentsPreDownload,
+  filterTorrentsBeforeFetch,
 } from '../utils/debrid.js';
 import {
   calculateAbsoluteEpisode,
@@ -90,6 +89,7 @@ export const BaseDebridConfigSchema = z.object({
   cacheAndPlay: CacheAndPlaySchema.optional(),
   autoRemoveDownloads: z.boolean().optional(),
   checkOwned: z.boolean().optional().default(true),
+  torrentLookup: z.enum(['search', 'background', 'play']).optional(),
 });
 export type BaseDebridConfig = z.infer<typeof BaseDebridConfigSchema>;
 
@@ -262,41 +262,19 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
       ];
     }
 
-    const torrentsToDownload = filterUnprocessedTorrentsPreDownload(
-      torrentResults.filter((t) => !t.hash && t.downloadUrl),
-      searchMetadata
-    );
-    torrentResults = torrentResults.filter((t) => t.hash);
-    if (torrentsToDownload.length > 0) {
-      this.logger.info(
-        `Fetching metadata for ${torrentsToDownload.length} torrents`
+    if (torrentResults.some((t) => !t.hash)) {
+      const worth = new Set(
+        filterTorrentsBeforeFetch(
+          torrentResults.filter((t) => !t.hash),
+          searchMetadata
+        )
       );
-      const start = Date.now();
-      const metadataPromises = torrentsToDownload.map(async (torrent) => {
-        try {
-          const metadata = await TorrentGrabber.getMetadata(torrent);
-          if (!metadata) {
-            return torrent.hash ? (torrent as Torrent) : null;
-          }
-          return {
-            ...torrent,
-            hash: metadata.hash,
-            sources: metadata.sources,
-            files: metadata.files,
-            private: metadata.private,
-          } as Torrent;
-        } catch (error) {
-          return torrent.hash ? (torrent as Torrent) : null;
-        }
+      torrentResults = await findHashes(torrentResults, {
+        lookup:
+          this.userData.torrentLookup ?? appConfig.builtins.torrent.lookup,
+        within: appConfig.builtins.torrent.lookupTimeout,
+        worth: (t) => worth.has(t),
       });
-
-      const enrichedResults = (await Promise.all(metadataPromises)).filter(
-        (r): r is Torrent => r !== null
-      );
-      this.logger.info(
-        `Got info for ${enrichedResults.length} torrents in ${getTimeTakenSincePoint(start)}`
-      );
-      torrentResults = [...torrentResults, ...enrichedResults];
     }
 
     const torrentServices = this.getTorrentServices();
@@ -649,9 +627,7 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
     return queries;
   }
 
-  protected abstract _searchTorrents(
-    parsedId: ParsedId
-  ): Promise<UnprocessedTorrent[]>;
+  protected abstract _searchTorrents(parsedId: ParsedId): Promise<Torrent[]>;
   protected abstract _searchNzbs(parsedId: ParsedId): Promise<NZB[]>;
 
   protected async _getSearchMetadata(
@@ -851,6 +827,8 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
         ? {
             type: 'torrent',
             downloadUrl: torrentOrNzb.downloadUrl,
+            guid: torrentOrNzb.guid,
+            indexer: torrentOrNzb.indexer,
             title: torrentOrNzb.title,
             hash: torrentOrNzb.hash,
             private: torrentOrNzb.private,

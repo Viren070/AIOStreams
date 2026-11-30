@@ -200,16 +200,6 @@ export const builtinsSchema = {
       requiresRestart: false,
       secret: false,
     },
-    useTorrentDownloadUrl: {
-      schema: z.boolean(),
-      default: true,
-      label: 'Use torrent download URLs',
-      description:
-        'Prefer .torrent URLs over magnets for better private-tracker compatibility.',
-      env: 'BUILTIN_DEBRID_USE_TORRENT_DOWNLOAD_URL',
-      requiresRestart: false,
-      secret: false,
-    },
     metadataStore: {
       schema: z.union([debridStore, z.null()]),
       default: null,
@@ -381,47 +371,6 @@ export const builtinsSchema = {
         secret: false,
       },
     },
-  },
-  getTorrent: {
-    timeout: {
-      schema: positiveInt,
-      default: 5000,
-      label: 'Get-torrent timeout (ms)',
-      description: 'Timeout for fetching torrent files.',
-      env: 'BUILTIN_GET_TORRENT_TIMEOUT',
-      requiresRestart: false,
-      secret: false,
-    },
-    concurrency: {
-      schema: positiveInt,
-      default: 5,
-      label: 'Get-torrent concurrency',
-      description: 'Maximum concurrent torrent fetches.',
-      env: 'BUILTIN_GET_TORRENT_CONCURRENCY',
-      requiresRestart: false,
-      secret: false,
-    },
-    lazily: {
-      schema: z.boolean(),
-      default: true,
-      label: 'Lazy torrent fetching',
-      description:
-        'Fetch torrents lazily in the background. First search returns immediately with available results.',
-      env: 'BUILTIN_GET_TORRENT_LAZILY',
-      requiresRestart: false,
-      secret: false,
-    },
-  },
-  torrent: {
-    metadataCacheTtl: {
-      schema: seconds,
-      default: Week,
-      label: 'Torrent metadata cache TTL (s)',
-      description: 'Cache TTL for torrent metadata.',
-      env: 'BUILTIN_TORRENT_METADATA_CACHE_TTL',
-      requiresRestart: false,
-      secret: false,
-    },
     minimumBackgroundRefreshInterval: {
       schema: seconds,
       default: Day,
@@ -433,25 +382,90 @@ export const builtinsSchema = {
       secret: false,
     },
   },
-  grab: {
-    torrentCacheBytes: {
-      schema: byteSize,
-      default: 64 * MB,
-      label: 'Torrent grab cache size',
+  torrent: {
+    lookup: {
+      // true and false are what BUILTIN_GET_TORRENT_LAZILY took.
+      schema: z.preprocess(
+        (v) => (typeof v === 'boolean' ? (v ? 'background' : 'search') : v),
+        z.enum(['search', 'background', 'play'])
+      ),
+      default: 'background',
+      label: '.torrent lookups',
       description:
-        'In-memory cache size for grabbed .torrent files. Accepts plain bytes or `64MB`-style strings.',
-      env: 'BUILTIN_TORRENT_GRAB_CACHE_BYTES',
+        "When the `.torrent` of an indexer result that came without an info hash is fetched to find it. **search** waits for them before answering. **background** answers at once, showing those results as not cached, and fetches them for the next search. **play** fetches one only when it's played. A private tracker's results are only fetched when played, and a link that failed is left alone for a while. Each indexer addon can choose its own.",
+      env: ['BUILTIN_TORRENT_LOOKUP', 'BUILTIN_GET_TORRENT_LAZILY'],
       requiresRestart: false,
       secret: false,
     },
-    torrentDiskCacheBytes: {
+    lookupTimeout: {
+      schema: positiveInt,
+      default: 5000,
+      label: '.torrent lookup timeout (ms)',
+      description:
+        'How long a search waits for the `.torrent` files it fetches, all together, when lookups are at **search**.',
+      env: ['BUILTIN_TORRENT_LOOKUP_TIMEOUT', 'BUILTIN_GET_TORRENT_TIMEOUT'],
+      requiresRestart: false,
+      secret: false,
+    },
+    fetchConcurrency: {
+      schema: positiveInt,
+      default: 5,
+      label: '.torrent fetches at once',
+      description:
+        'How many `.torrent` files the instance fetches at once, at most two from any one site.',
+      env: [
+        'BUILTIN_TORRENT_FETCH_CONCURRENCY',
+        'BUILTIN_GET_TORRENT_CONCURRENCY',
+      ],
+      requiresRestart: false,
+      secret: false,
+    },
+    metadataCacheTtl: {
+      schema: seconds,
+      default: Week,
+      label: '.torrent metadata cache TTL (s)',
+      description:
+        "How long what was read from a result's `.torrent` (its info hash, files and trackers) is remembered, so its result has a hash on later searches without fetching it again.",
+      env: 'BUILTIN_TORRENT_METADATA_CACHE_TTL',
+      requiresRestart: false,
+      secret: false,
+    },
+    fileCacheBytes: {
+      schema: byteSize,
+      default: 64 * MB,
+      label: '.torrent file cache size',
+      description:
+        'Memory for `.torrent` files, kept for adding their torrents to services.',
+      env: [
+        'BUILTIN_TORRENT_FILE_CACHE_BYTES',
+        'BUILTIN_TORRENT_GRAB_CACHE_BYTES',
+      ],
+      requiresRestart: false,
+      secret: false,
+    },
+    fileDiskCacheBytes: {
       schema: byteSize,
       default: 512 * MB,
-      label: 'Torrent grab disk cache size',
+      label: '.torrent file disk cache size',
       description:
-        'On-disk cache size for grabbed .torrent files (survives restarts). Set ' +
-        'to `0` to disable the disk tier. Accepts plain bytes or `512MB`-style strings.',
-      env: 'BUILTIN_TORRENT_GRAB_DISK_CACHE_BYTES',
+        'Disk for the same, kept across restarts. **0** keeps nothing on disk.',
+      env: [
+        'BUILTIN_TORRENT_FILE_DISK_CACHE_BYTES',
+        'BUILTIN_TORRENT_GRAB_DISK_CACHE_BYTES',
+      ],
+      requiresRestart: false,
+      secret: false,
+    },
+    preferFiles: {
+      schema: z.boolean(),
+      default: true,
+      label: 'Prefer .torrent files',
+      description:
+        "Add a torrent that isn't cached on the service from its `.torrent` rather than a magnet when the indexer says whether it's private. A private torrent, or one known only by its `.torrent`, always goes from the file; one that is cached always goes as a magnet, so a passkey never reaches the service for it.",
+      env: [
+        'BUILTIN_TORRENT_PREFER_FILES',
+        'BUILTIN_DEBRID_USE_TORRENT_DOWNLOAD_URL',
+      ],
       requiresRestart: false,
       secret: false,
     },
@@ -935,6 +949,8 @@ export const builtinsSchema = {
       env: 'BUILTIN_KNABEN_DOWNLOAD_TORRENTS',
       description:
         'When true, attempt to fetch .torrent files for Knaben results without an infohash.',
+      deprecated:
+        "Knaben's results without an info hash follow the `.torrent` lookups setting, which Knaben's addon can override, and a link that fails is left alone for a while.",
       requiresRestart: false,
       secret: false,
     },

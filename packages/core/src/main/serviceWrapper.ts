@@ -319,7 +319,7 @@ function buildAndDeduplicateTorrents(streams: ParsedStream[]): Torrent[] {
   const seenHashes = new Set<string>();
   const uniqueTorrents: Torrent[] = [];
   for (const torrent of torrents) {
-    if (!seenHashes.has(torrent.hash)) {
+    if (torrent.hash && !seenHashes.has(torrent.hash)) {
       seenHashes.add(torrent.hash);
       uniqueTorrents.push(torrent);
     }
@@ -396,7 +396,7 @@ async function buildDebridStreams(
       : undefined;
 
     // Find ALL original ParsedStreams this result came from (by infoHash).
-    const originals = p2pByHash.get(result.hash) ?? [];
+    const originals = (result.hash && p2pByHash.get(result.hash)) || [];
     const isPrivate = result.private;
 
     // If no originals found (shouldn't happen), create a minimal fallback

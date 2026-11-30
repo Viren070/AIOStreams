@@ -269,7 +269,10 @@ function queueDebridProbe(input: {
     title: fileInfo.title,
     pendingName: input.filename,
     path: input.path,
-    source: key ? { kind: 'torrent', infoHash: fileInfo.hash } : undefined,
+    source:
+      key && fileInfo.hash
+        ? { kind: 'torrent', infoHash: fileInfo.hash }
+        : undefined,
     ids: input.ids,
     waited: input.waited,
   });

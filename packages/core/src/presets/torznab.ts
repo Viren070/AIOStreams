@@ -149,6 +149,7 @@ export class TorznabPreset extends BuiltinAddonPreset {
           forceInUi: false,
         },
       },
+      this.torrentLookupOption,
       {
         id: 'paginate',
         name: 'Paginate Results',
@@ -276,6 +277,7 @@ export class TorznabPreset extends BuiltinAddonPreset {
       forceInitialLimit: options.initialLimit,
       paginate: options.paginate ?? false,
       seasonEpisodeStrategy: options.seasonEpisodeStrategy ?? 'episode',
+      torrentLookup: options.torrentLookup,
     };
 
     const configString = this.base64EncodeJSON(config, 'urlSafe');

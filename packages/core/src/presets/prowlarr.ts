@@ -186,6 +186,7 @@ export class ProwlarrPreset extends BuiltinAddonPreset {
         default: undefined,
         emptyIsUndefined: true,
       },
+      this.torrentLookupOption,
       {
         id: 'useMultipleInstances',
         name: 'Use Multiple Instances',
@@ -314,6 +315,7 @@ export class ProwlarrPreset extends BuiltinAddonPreset {
       indexers: indexers || [],
       sources: options.sources || [],
       tags: typeof options.tags === 'string' ? options.tags.split(',') : [],
+      torrentLookup: options.torrentLookup,
     };
 
     const configString = this.base64EncodeJSON(config, 'urlSafe');

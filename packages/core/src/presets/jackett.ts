@@ -113,6 +113,7 @@ export class JackettPreset extends TorznabPreset {
           },
         ],
       },
+      this.torrentLookupOption,
       {
         id: 'useMultipleInstances',
         name: 'Use Multiple Instances',
@@ -167,6 +168,7 @@ export class JackettPreset extends TorznabPreset {
       apiPath: '/api',
       apiKey: jackettApiKey,
       forceQuerySearch: true,
+      torrentLookup: options.torrentLookup,
     };
 
     const configString = this.base64EncodeJSON(config, 'urlSafe');
