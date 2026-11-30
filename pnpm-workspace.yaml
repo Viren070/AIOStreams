@@ -14,6 +14,9 @@ allowBuilds:
   ssh2: false
   unrs-resolver: true
 
+minimumReleaseAgeExclude:
+  - '@aiostreams/jassub@0.1.2'
+
 patchedDependencies:
   '@radix-ui/react-select@2.4.1': patches/@radix-ui__react-select@2.4.1.patch
   stremthru: patches/stremthru.patch
