@@ -92,7 +92,9 @@ export async function httpReader(
     );
   }
   const requested = rewriteRequestUrl(new URL(url)).href;
-  if (head.redirected && isOwnHostRedirect(requested, head.url)) {
+  const errorVideo = (response: Response) =>
+    response.redirected && isOwnHostRedirect(requested, response.url);
+  if (errorVideo(head)) {
     throw new Error('redirected to an error video');
   }
   if (size < MIN_PLAUSIBLE_FILE_SIZE) {
@@ -113,6 +115,10 @@ export async function httpReader(
         `bytes=${start}-${end - 1}`,
         AbortSignal.any([signal, rangeSignal])
       );
+      if (errorVideo(response)) {
+        await response.body?.cancel().catch(() => undefined);
+        throw new Error('redirected to an error video');
+      }
       if (response.status !== 206 || !response.body) {
         await response.body?.cancel().catch(() => undefined);
         throw new Error(`range read failed (${response.status})`);
