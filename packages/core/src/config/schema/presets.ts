@@ -104,7 +104,6 @@ function basicPreset<E extends Record<string, RuntimeConfigField<any>>>(opts: {
   label: string;
   default: string | string[] | null;
   envBase: string;
-  description?: string;
   timeoutEnv: string;
   userAgentEnv: string;
   extras?: E;
@@ -114,7 +113,6 @@ function basicPreset<E extends Record<string, RuntimeConfigField<any>>>(opts: {
       label: opts.label,
       default: opts.default,
       envBase: opts.envBase,
-      description: opts.description,
     }),
     defaultTimeout: timeoutField(opts.label, opts.timeoutEnv),
     defaultUserAgent: userAgentField(opts.label, opts.userAgentEnv),
