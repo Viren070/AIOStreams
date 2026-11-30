@@ -6,7 +6,7 @@ import { YencDecodeError } from '../pool/yenc.js';
  * branch on these.
  */
 export type NntpErrorKind =
-  /** Article missing on this provider (430): content-level, try elsewhere. */
+  /** Article missing on this provider (430/423/451): content-level, try elsewhere. */
   | 'article_not_found'
   /** Authentication rejected (480/481): bad credentials, provider-level, terminal. */
   | 'auth_failed'
@@ -159,6 +159,7 @@ export function classifyNntpStatus(code: number): NntpErrorKind {
   switch (code) {
     case 430: // no such article
     case 423: // no such article number in group
+    case 451:
       return 'article_not_found';
     case 411: // no such group
       return 'no_such_group';

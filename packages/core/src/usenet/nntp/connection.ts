@@ -422,15 +422,12 @@ export class NntpConnection {
     const resp = await this.command(`STAT <${messageId}>`, signal, timeoutMs);
     const status = parseStatusLine(resp);
     if (status.code === 223) return true;
-    if (status.code === 430 || status.code === 423) return false;
-    throw new NntpError(
-      classifyNntpStatus(status.code),
-      `STAT failed: ${resp}`,
-      {
-        code: status.code,
-        provider: this.label,
-      }
-    );
+    const kind = classifyNntpStatus(status.code);
+    if (kind === 'article_not_found') return false;
+    throw new NntpError(kind, `STAT failed: ${resp}`, {
+      code: status.code,
+      provider: this.label,
+    });
   }
 
   /** DATE: cheap health check / keepalive. */
