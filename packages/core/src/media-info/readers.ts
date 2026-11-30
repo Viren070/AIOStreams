@@ -91,12 +91,8 @@ export async function httpReader(
       `no ranged reads from ${new URL(url).host} (${head.status})`
     );
   }
-  const first = rewriteRequestUrl(new URL(url));
-  first.hash = '';
-  first.username = '';
-  first.password = '';
-  const redirected = head.url !== first.href;
-  if (redirected && isOwnHostRedirect(first.href, head.url)) {
+  const requested = rewriteRequestUrl(new URL(url)).href;
+  if (head.redirected && isOwnHostRedirect(requested, head.url)) {
     throw new Error('redirected to an error video');
   }
   if (size < MIN_PLAUSIBLE_FILE_SIZE) {
@@ -106,7 +102,7 @@ export async function httpReader(
     contentDispositionName(head.headers.get('content-disposition')) ??
     pathName(head.url) ??
     pathName(url);
-  const target = redirected ? head.url : url;
+  const target = head.redirected ? head.url : url;
   let bytesRead = 0;
   return {
     size,
