@@ -194,6 +194,9 @@ const NZB_ACCEPT = {
   'application/x-nzb': ['.nzb'],
   'application/xml': ['.nzb'],
   'text/xml': ['.nzb'],
+  // iOS Files reports an opaque type for .nzb files; match the extension so
+  // picking one there does not show it as unselectable.
+  'application/octet-stream': ['.nzb'],
 } as const;
 
 /**
