@@ -93,7 +93,10 @@ export async function httpReader(
   }
   const first = rewriteRequestUrl(new URL(url));
   first.hash = '';
-  if (head.url !== first.href && isOwnHostRedirect(first.href, head.url)) {
+  first.username = '';
+  first.password = '';
+  const redirected = head.url !== first.href;
+  if (redirected && isOwnHostRedirect(first.href, head.url)) {
     throw new Error('redirected to an error video');
   }
   if (size < MIN_PLAUSIBLE_FILE_SIZE) {
@@ -103,7 +106,7 @@ export async function httpReader(
     contentDispositionName(head.headers.get('content-disposition')) ??
     pathName(head.url) ??
     pathName(url);
-  const target = head.url || url;
+  const target = redirected ? head.url : url;
   let bytesRead = 0;
   return {
     size,
