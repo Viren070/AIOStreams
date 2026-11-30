@@ -367,6 +367,15 @@ export function qs(req: Request, name: string): string | undefined {
   return undefined;
 }
 
+/** Every value of a query parameter, for one that may be repeated. */
+export function qsAll(req: Request, name: string): string[] {
+  const lower = name.toLowerCase();
+  return Object.entries(req.query)
+    .filter(([k]) => k.toLowerCase() === lower)
+    .flatMap(([, v]) => (Array.isArray(v) ? v : [v]))
+    .filter((v): v is string => typeof v === 'string');
+}
+
 export function qi(req: Request, name: string, fallback: number): number {
   const v = qs(req, name);
   if (v == null || v === '') return fallback;
@@ -451,10 +460,13 @@ function wantsListVersions(req: Request, client: ClientInfo): boolean {
   return /infuse/i.test(`${client.name} ${req.get('user-agent') ?? ''}`);
 }
 
-/** Jellyfin includes MediaSources only when the request's `fields` names them. */
+/**
+ * Jellyfin includes MediaSources only when the request's `fields` names them,
+ * either comma-separated or as repeated `fields` parameters.
+ */
 function wantsMediaSources(req: Request): boolean {
-  return (qs(req, 'fields') ?? '')
-    .split(',')
+  return qsAll(req, 'fields')
+    .flatMap((value) => value.split(','))
     .some((field) => field.trim().toLowerCase() === 'mediasources');
 }
 
