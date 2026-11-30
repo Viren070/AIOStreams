@@ -96,20 +96,6 @@ export class CauldronPreset extends Preset {
         showInSimpleMode: false,
       },
       {
-        id: 'streamMode',
-        name: 'Stream Mode',
-        description:
-          'With several services in one instance: list each result once, through the first service that has it cached (Best), or once per service (All).',
-        type: 'select',
-        required: false,
-        showInSimpleMode: false,
-        default: 'best',
-        options: [
-          { label: 'Best', value: 'best' },
-          { label: 'All', value: 'all' },
-        ],
-      },
-      {
         id: 'mediaTypes',
         name: 'Media Types',
         description:
@@ -260,7 +246,8 @@ export class CauldronPreset extends Preset {
         provider: service,
         api_key: this.getServiceCredential(service, userData),
       })),
-      stream_mode: options.streamMode === 'all' ? 'all' : 'best',
+      // One stream per service, so AIOStreams sees every service's copy.
+      stream_mode: 'all',
     };
 
     return `${url}/${this.base64EncodeJSON(config, 'urlSafe')}/manifest.json`;
