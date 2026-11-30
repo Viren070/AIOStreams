@@ -17,6 +17,7 @@ import {
 import { Preset } from './preset.js';
 import { releaseKeyKind } from '../release-blocklist/keys.js';
 import { stremthruSpecialCases } from './stremthru.js';
+import { encodeQbittorrentCredential } from '../debrid/qbittorrent/index.js';
 
 export class BuiltinStreamParser extends StreamParser {
   protected override getReleaseKey(stream: Stream): string | undefined {
@@ -292,6 +293,7 @@ export class BuiltinAddonPreset extends Preset {
             aiostreamsAuth: credentials.aiostreamsAuth,
           })
         ),
+      [constants.QBITTORRENT_SERVICE]: encodeQbittorrentCredential,
     };
     const altmountSpecialCase: Partial<
       Record<ServiceId, (credentials: any) => any>

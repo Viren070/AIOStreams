@@ -11,6 +11,7 @@ import { UsenetLibraryRepository } from '../db/repositories/usenet-library.js';
 import { TorrentLibraryRepository } from '../db/repositories/torrent-library.js';
 import { torrentFiles } from '../torrent/integration/library.js';
 import type { TorrentStreamToken } from '../torrent/integration/tokens.js';
+import type { QbittorrentStreamToken } from '../debrid/qbittorrent/tokens.js';
 import { decodeEngineStreamUrl, type EngineStream } from '../engine/urls.js';
 import type {
   ProbeKind,
@@ -42,7 +43,12 @@ import {
   type MediaInfoIdentity,
 } from './identity.js';
 import { mediaInfoProber } from './probe.js';
-import { httpReader, torrentReader, usenetReader } from './readers.js';
+import {
+  httpReader,
+  qbittorrentReader,
+  torrentReader,
+  usenetReader,
+} from './readers.js';
 import { isSharedKey } from './remote.js';
 import type { MediaInfoRecord } from './record.js';
 
@@ -115,9 +121,39 @@ function queueEngineProbe(
   stream: EngineStream,
   path: ProbePath
 ): Promise<string | undefined> {
-  return stream.kind === 'usenet'
-    ? queueUsenetProbe(stream.token, path)
-    : queueTorrentProbe(stream.token, path);
+  switch (stream.kind) {
+    case 'usenet':
+      return queueUsenetProbe(stream.token, path);
+    case 'torrent':
+      return queueTorrentProbe(stream.token, path);
+    case 'qbittorrent':
+      return queueQbittorrentProbe(stream.token, path);
+  }
+}
+
+async function queueQbittorrentProbe(
+  decoded: QbittorrentStreamToken,
+  path: ProbePath
+): Promise<string | undefined> {
+  const key = torrentKey(decoded.hash);
+  if (!key) return undefined;
+  return mediaInfoProber.queue({
+    releaseKeys: [key],
+    file: decoded.filename,
+    releaseFiles: 0,
+    path,
+    kind: 'torrent',
+    reader: 'engine',
+    onStored: async (record, file) => {
+      if (decoded.private) return;
+      contribute({
+        source: { kind: 'torrent', infoHash: decoded.hash },
+        file,
+        record,
+      });
+    },
+    open: () => qbittorrentReader(decoded),
+  });
 }
 
 /** Probe a usenet file through our engine; returns the key to wait on. */

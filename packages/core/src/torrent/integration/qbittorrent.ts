@@ -11,6 +11,11 @@ import { qbittorrentCategories } from './arr-bridge.js';
 import { addTorrentDownload, retireTorrentDownload } from './downloads.js';
 import { torrentMagnet } from './library.js';
 import { torrentCompletedJobPath } from './share-provider.js';
+import type {
+  TorrentFile,
+  TorrentInfo,
+  TorrentState,
+} from '../../qbittorrent/api.js';
 
 const logger = createLogger('torrent/qbittorrent');
 
@@ -20,8 +25,6 @@ const logger = createLogger('torrent/qbittorrent');
  * to them once its metadata is in, as any file of it streams on demand; they
  * import from `torrents/completed/` on the share. The HTTP layer (sessions,
  * multipart) lives in the server package.
- *
- * Reference: https://github.com/qbittorrent/qBittorrent/wiki/WebUI-API-(qBittorrent-5.0)
  */
 
 export const QBITTORRENT_VERSION = 'v5.1.2';
@@ -67,7 +70,10 @@ function savePath(category?: string): string {
  * Ready torrents are complete to the arr. A kept one seeds until its goals and
  * reports so, since the arr only removes a download that has stopped.
  */
-function stateOf(entry: TorrentLibraryEntry, swarm?: EngineSwarm): string {
+function stateOf(
+  entry: TorrentLibraryEntry,
+  swarm?: EngineSwarm
+): TorrentState {
   if (entry.status === 'metadata') return 'metaDL';
   if (entry.status === 'failed') return 'error';
   if (!entry.kept) return 'stoppedUP';
@@ -85,7 +91,10 @@ async function swarms(): Promise<Map<string, EngineSwarm>> {
   );
 }
 
-async function info(entry: TorrentLibraryEntry, swarm?: EngineSwarm) {
+async function info(
+  entry: TorrentLibraryEntry,
+  swarm?: EngineSwarm
+): Promise<TorrentInfo> {
   const ready = entry.status === 'ready';
   const job = ready ? await torrentCompletedJobPath(entry) : undefined;
   const save = savePath(entry.category);
@@ -357,7 +366,7 @@ export async function handleQbittorrentRequest(
       const job = await torrentCompletedJobPath(entry);
       const folder = job?.job ?? sanitizeShareName(entry.name);
       return ok(
-        entry.files.map((f) => ({
+        entry.files.map((f): TorrentFile => ({
           index: f.index,
           name: posix.join(folder, posix.basename(f.path)),
           size: f.size,

@@ -1,5 +1,5 @@
 import { config } from '../config/index.js';
-import { StreamType } from './constants.js';
+import { QBITTORRENT_SERVICE, StreamType } from './constants.js';
 
 const DEFAULT_REASON = 'Disabled by owner of the instance';
 
@@ -35,7 +35,17 @@ export class FeatureControl {
   }
 
   public static get disabledServices(): Map<string, string> {
-    return parseReasonMap(config.userLimits.disabled.services);
+    const disabled = parseReasonMap(config.userLimits.disabled.services);
+    if (
+      config.services.qbittorrent.allowedRoots.length === 0 &&
+      !disabled.has(QBITTORRENT_SERVICE)
+    ) {
+      disabled.set(
+        QBITTORRENT_SERVICE,
+        "Not offered until the instance's owner allows qBittorrent's download folders"
+      );
+    }
+    return disabled;
   }
 
   public static get disabledStreamTypes(): Set<StreamType> {

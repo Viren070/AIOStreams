@@ -29,9 +29,19 @@ import { cn } from '@aiostreams/ui/core/styling';
 import { Switch } from '@aiostreams/ui/switch';
 import { Modal } from '@aiostreams/ui/modal';
 import { Alert } from '@aiostreams/ui/alert';
-import TemplateOption from '../../../shared/template-option';
+import TemplateOption, {
+  EndpointTestSummary,
+  type EndpointTestResult,
+} from '../../../shared/template-option';
 import MarkdownLite from '../../../shared/markdown-lite';
-import { StatusResponse, UserData } from '@aiostreams/core';
+import { Tooltip } from '@aiostreams/ui/tooltip';
+import { BiTestTube } from 'react-icons/bi';
+import type {
+  QbittorrentTest,
+  StatusResponse,
+  UserData,
+} from '@aiostreams/core';
+import { api } from '@/lib/api';
 
 type ConfiguredService = Exclude<UserData['services'], undefined>[number];
 type CapabilityToggles = NonNullable<ConfiguredService['capabilities']>;
@@ -512,6 +522,74 @@ function SortableServiceItem({
   );
 }
 
+function summarise(test: QbittorrentTest): EndpointTestResult {
+  if (!test.ok) {
+    return { ok: false, title: "Couldn't connect", description: test.error };
+  }
+  const n = test.torrents;
+  return {
+    ok: true,
+    title: `Connected to qBittorrent ${test.version}`,
+    description: `It holds ${n} torrent${n === 1 ? '' : 's'} added from here.`,
+  };
+}
+
+function QbittorrentTestButton({
+  values,
+  onResult,
+}: {
+  values: Record<string, any>;
+  onResult: (result: EndpointTestResult | null) => void;
+}) {
+  const [testing, setTesting] = useState(false);
+
+  const test = async () => {
+    setTesting(true);
+    onResult(null);
+    try {
+      const result = await api<QbittorrentTest>(
+        'POST /debrid/qbittorrent/test',
+        {
+          body: {
+            url: values.url,
+            username: values.username,
+            password: values.password ?? '',
+          },
+        }
+      );
+      onResult(summarise(result));
+    } catch (err) {
+      onResult(
+        summarise({
+          ok: false,
+          error: err instanceof Error ? err.message : String(err),
+        })
+      );
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  return (
+    <Tooltip
+      trigger={
+        <IconButton
+          type="button"
+          intent="gray-subtle"
+          icon={<BiTestTube />}
+          onClick={test}
+          loading={testing}
+          disabled={!values.url || !values.username || testing}
+          aria-label="Test connection"
+          className="shrink-0"
+        />
+      }
+    >
+      Test connection
+    </Tooltip>
+  );
+}
+
 function ServiceModal({
   open,
   onOpenChange,
@@ -537,11 +615,13 @@ function ServiceModal({
   const [localCapabilities, setLocalCapabilities] = useState<CapabilityToggles>(
     {}
   );
+  const [testResult, setTestResult] = useState<EndpointTestResult | null>(null);
 
   useEffect(() => {
     if (open) {
       setLocalValues(values);
       setLocalCapabilities(capabilities ?? {});
+      setTestResult(null);
     }
   }, [open, values, capabilities]);
 
@@ -581,16 +661,52 @@ function ServiceModal({
           );
         }}
       >
-        {credentials.map((opt) => (
-          <TemplateOption
-            key={opt.id}
-            option={{ ...opt, required: false }}
-            value={opt.forced || opt.default || localValues[opt.id]}
-            onChange={(v) =>
-              setLocalValues((prev) => ({ ...prev, [opt.id]: v || undefined }))
-            }
-          />
-        ))}
+        {credentials.map((opt) => {
+          const tested = serviceId === 'qbittorrent' && opt.id === 'url';
+          const field = (
+            <TemplateOption
+              option={{
+                ...opt,
+                required: false,
+                description: tested ? '' : opt.description,
+              }}
+              value={opt.forced || opt.default || localValues[opt.id]}
+              onChange={(v) => {
+                setTestResult(null);
+                setLocalValues((prev) => ({
+                  ...prev,
+                  [opt.id]: v || undefined,
+                }));
+              }}
+            />
+          );
+          if (tested) {
+            return (
+              <div key={opt.id}>
+                <div className="flex items-end gap-2">
+                  <div className="flex-1 min-w-0">{field}</div>
+                  <QbittorrentTestButton
+                    values={localValues}
+                    onResult={setTestResult}
+                  />
+                </div>
+                {opt.description && (
+                  <div className="text-xs text-[--muted] mt-1">
+                    <MarkdownLite>{opt.description}</MarkdownLite>
+                  </div>
+                )}
+              </div>
+            );
+          }
+          return (
+            <div key={opt.id} className="space-y-2">
+              {field}
+              {serviceId === 'qbittorrent' &&
+                opt.id === 'password' &&
+                testResult && <EndpointTestSummary result={testResult} />}
+            </div>
+          );
+        })}
         {choices.length > 1 && (
           <section className="space-y-1.5">
             <h3 className="text-xs font-medium text-[--muted]">Use for</h3>

@@ -307,6 +307,8 @@ export const TAB_MANIFEST: Record<string, Omit<TabDef, 'section'>> = {
     icon: BiMagnet,
     group: 'Engine',
     order: 165,
+    // Instance settings, unlike the rest of `services`.
+    sections: ['torrent', 'services.qbittorrent'],
     fieldVisibility: {
       'torrent.cacheSize': TORRENT_ON,
       'torrent.libraryRetention': TORRENT_ON,
@@ -355,6 +357,10 @@ export const TAB_MANIFEST: Record<string, Omit<TabDef, 'section'>> = {
         title: 'Import & API',
         keys: ['torrent.qbittorrentApiEnabled'],
         visibleWhen: TORRENT_ON,
+      },
+      {
+        title: 'qBittorrent service',
+        keys: ['services.qbittorrent.allowedRoots'],
       },
     ],
   },

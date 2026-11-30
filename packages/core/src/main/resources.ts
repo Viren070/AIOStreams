@@ -90,6 +90,10 @@ async function pingStream(
   });
 }
 
+function pingable(stream: ParsedStream): boolean {
+  return !!stream.url && stream.service?.id !== constants.QBITTORRENT_SERVICE;
+}
+
 async function pingStreamUrls(
   streams: ParsedStream[],
   play: { path: 'stremio' | 'jellyfin'; ids: ContributionIds }
@@ -609,11 +613,11 @@ async function precacheNextEpisode(
 
   const singleStreamOnly = ctx.userData.precacheSingleStream !== false;
   const streamsToCache = selectedStreams
-    .filter((s) => s.url)
+    .filter(pingable)
     .slice(0, singleStreamOnly ? 1 : appConfig.userLimits.maxBackgroundPings);
 
   if (streamsToCache.length === 0) {
-    logger.debug({ id }, 'skipping precaching, no selected stream had a url');
+    logger.debug({ id }, 'skipping precaching, no selected stream to ping');
     return;
   }
 
@@ -924,7 +928,7 @@ export async function getStreams(
         streamsToPreload = (
           await streamSelector.select(finalStreams, preloadSelector)
         )
-          .filter((s) => s.url)
+          .filter(pingable)
           .slice(
             0,
             preloadSingleStream ? 1 : appConfig.userLimits.maxBackgroundPings

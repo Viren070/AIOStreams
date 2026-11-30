@@ -1,4 +1,4 @@
-import { serviceCredentialsMap } from './helpers.js';
+import { commaSeparatedList, serviceCredentialsMap } from './helpers.js';
 import type { RuntimeConfigSection } from '../types.js';
 
 /**
@@ -18,7 +18,7 @@ export const servicesSchema = {
       ui: 'Default credentials pre-filled into user configurations when not provided (users can still override them).',
       env:
         'Default credentials pre-filled into user configurations when not provided. Format: one `serviceId.credentialId=value` entry per line (use `\\n` if your environment cannot store multiline values). ' +
-        'Service IDs: `realdebrid`, `alldebrid`, `premiumize`, `debridlink`, `torbox`, `torrin`, `offcloud`, `putio`, `easynews`, `easydebrid`, `debrider`, `pikpak`, `seedr`, `nzbdav`, `altmount`, `nntp`, `stremthru_newz`, `aiostreams`. ' +
+        'Service IDs: `realdebrid`, `alldebrid`, `premiumize`, `debridlink`, `torbox`, `torrin`, `offcloud`, `putio`, `easynews`, `easydebrid`, `debrider`, `pikpak`, `seedr`, `nzbdav`, `altmount`, `nntp`, `stremthru_newz`, `aiostreams`, `qbittorrent`. ' +
         'Credential IDs vary by service (e.g. `apiKey`, `username`, `password`, `clientId`, `encodedToken`). ' +
         'Example: `realdebrid.apiKey=xxx` / `easynews.username=user` / `easynews.password=pass`.',
     },
@@ -39,5 +39,17 @@ export const servicesSchema = {
     requiresRestart: false,
     secret: true,
     ui: { multiline: true },
+  },
+  qbittorrent: {
+    allowedRoots: {
+      schema: commaSeparatedList,
+      default: [] as string[],
+      label: 'qBittorrent download folders',
+      description:
+        "Folders on this instance where qBittorrent's downloads can be read, such as `/downloads`, which offers the **qBittorrent** service. Streams only read files inside them, so set only the folders qBittorrent downloads to. The service is hidden while this is empty.",
+      env: 'QBITTORRENT_ALLOWED_ROOTS',
+      requiresRestart: false,
+      secret: false,
+    },
   },
 } as const satisfies RuntimeConfigSection;

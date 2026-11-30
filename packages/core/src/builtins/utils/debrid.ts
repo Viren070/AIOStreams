@@ -442,13 +442,16 @@ async function processTorrentsForDebridService(
         ...torrent,
         title: torrent.title ?? magnetCheckResult?.name,
         size: magnetCheckResult?.size || torrent.size,
+        seeders: magnetCheckResult?.seeders ?? torrent.seeders,
         indexer: torrent.library ? undefined : torrent.indexer,
         file,
         parsedMediaInfo,
         service: {
           id: service.id,
           // The account lists queued and stalled items too, so it is not proof.
-          cached: status === 'cached' || torrent.library === true,
+          cached:
+            (status === 'cached' && file.complete !== false) ||
+            torrent.library === true,
           library: (magnetCheckResult?.library || torrent.library) === true,
         },
       });

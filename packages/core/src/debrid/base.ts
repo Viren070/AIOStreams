@@ -183,6 +183,8 @@ const DebridFileSchema = z.object({
   link: z.string().optional(),
   path: z.string().optional(),
   index: z.number().optional(),
+  /** False for a file the service holds only part of. */
+  complete: z.boolean().optional(),
 });
 
 export type DebridFile = z.infer<typeof DebridFileSchema>;
@@ -206,6 +208,7 @@ export interface DebridDownload {
     | 'unknown'
     | 'uploading';
   files?: DebridFile[];
+  seeders?: number;
 }
 
 const TitleMetadataSchema = z.object({

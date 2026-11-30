@@ -4,10 +4,12 @@ import {
   DebridError,
   decodeEngineStream,
   handOffEngineArchive,
+  handOffQbittorrentStream,
   handOffTorrentStream,
   handOffUsenetStream,
   openEngineArchive,
   openNativeUsenetStream,
+  openQbittorrentStream,
   openTorrentStream,
   type UsenetStreamToken,
 } from '@aiostreams/core';
@@ -91,11 +93,36 @@ async function serveTorrent(
   });
 }
 
+async function serveQbittorrent(
+  req: Request,
+  res: Response,
+  token: string
+): Promise<void> {
+  const as = disposition(req);
+  const handed = await handOffQbittorrentStream(token, {
+    socket: req.socket,
+    method: req.method,
+    headers: headerPairs(req.rawHeaders),
+    disposition: as,
+  });
+  if (handed) return;
+  await serveRangeStream(req, res, {
+    open: (range, signal) =>
+      openQbittorrentStream({
+        token,
+        range,
+        head: req.method === 'HEAD',
+        signal,
+      }),
+    disposition: as,
+  });
+}
+
 /**
- * A usenet or torrent file from the engine. The token is an encrypted
- * capability minted by whoever already checked the user's credential. The
- * connection is handed to the engine, which answers it directly; one that
- * can't be is served through here.
+ * A usenet, torrent or qBittorrent file from the engine. The token is an
+ * encrypted capability minted by whoever already checked the user's
+ * credential. The connection is handed to the engine, which answers it
+ * directly; one that can't be is served through here.
  */
 export async function serveEngineStream(
   req: Request,
@@ -106,7 +133,9 @@ export async function serveEngineStream(
   const stream = decodeEngineStream(token);
   try {
     if (stream?.kind === 'torrent') await serveTorrent(req, res, token);
-    else await serveUsenet(req, res, token, stream?.token);
+    else if (stream?.kind === 'qbittorrent') {
+      await serveQbittorrent(req, res, token);
+    } else await serveUsenet(req, res, token, stream?.token);
   } catch (err) {
     if (err instanceof DebridError) {
       logger.warn({ err }, 'engine stream failed before any bytes were sent');

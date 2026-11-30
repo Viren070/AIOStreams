@@ -4,6 +4,7 @@
     "groups",
     "usenet",
     "torrents",
+    "qbittorrent",
     "private-trackers",
     "sonarr-radarr",
     "release-blocklist",

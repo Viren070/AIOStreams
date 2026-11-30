@@ -23,6 +23,7 @@ Once an uncached private torrent is added, AIOStreams protects the seed afterwar
 - A private result is added to the service from its `.torrent` file, which AIOStreams fetches and uploads, since most private trackers put your passkey there and the download must count against your account. A result the service already has cached is added by magnet, so your passkey never reaches it.
 - A public result is added from its `.torrent` file too when it was already fetched, or when **Prefer Files** (`BUILTIN_TORRENT_PREFER_FILES`, on by default) is on and the indexer says whether it's private; otherwise by magnet.
 - The indexer-derived `private` flag comes from the indexer's `type="private"` attribute, or, when a `.torrent` was fetched (see below), the BEP27 flag parsed from it directly — separate from the debrid service's own `private` field that Auto Remove Downloads checks.
+- With the [qBittorrent service](/docs/guides/qbittorrent), the torrent downloads and seeds in your own client, which the tracker already allows.
 
 ## Hash-less Indexers (a separate, non-H&R issue)
 

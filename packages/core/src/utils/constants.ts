@@ -379,6 +379,7 @@ const NNTP_SERVICE = 'nntp';
 const STREMTHRU_NEWZ_SERVICE = 'stremthru_newz';
 const AIOSTREAMS_SERVICE = 'aiostreams';
 const TORRIN_SERVICE = 'torrin';
+const QBITTORRENT_SERVICE = 'qbittorrent';
 
 const SERVICES = [
   REALDEBRID_SERVICE,
@@ -399,6 +400,7 @@ const SERVICES = [
   STREMTHRU_NEWZ_SERVICE,
   AIOSTREAMS_SERVICE,
   TORRIN_SERVICE,
+  QBITTORRENT_SERVICE,
 ] as const;
 
 export const BUILTIN_SUPPORTED_SERVICES = [
@@ -418,6 +420,7 @@ export const BUILTIN_SUPPORTED_SERVICES = [
   STREMTHRU_NEWZ_SERVICE,
   AIOSTREAMS_SERVICE,
   TORRIN_SERVICE,
+  QBITTORRENT_SERVICE,
 ] as const;
 
 export type ServiceId = (typeof SERVICES)[number];
@@ -706,6 +709,71 @@ const SERVICE_DETAILS: Record<
           'A `username:password` pair for your AIOStreams instance, defined in the `AIOSTREAMS_AUTH` environment variable. Required to authorise streaming through the built-in engines.',
         type: 'password',
         required: true,
+      },
+    ],
+  },
+  [QBITTORRENT_SERVICE]: {
+    id: QBITTORRENT_SERVICE,
+    name: 'qBittorrent',
+    shortName: 'QB',
+    capabilities: ['torrents'],
+    knownNames: ['QB', 'qBit', 'qBittorrent'],
+    signUpText:
+      'Stream torrents through your own qBittorrent while it downloads them, where they stay and seed.',
+    credentials: [
+      {
+        id: 'note',
+        name: 'Configuration Help',
+        description:
+          '**Files:** AIOStreams reads what qBittorrent downloads, so it needs the download folder on its own filesystem, under one of the folders the administrator allows. If the folder sits at another path there, set **Path Mappings**.\n\n**Seeding:** torrents are never removed from qBittorrent, so they seed under its own rules.\n\n**Sign-in:** the WebUI needs a username and password. qBittorrent bans an address after a few wrong passwords, so test the connection before saving.',
+        type: 'alert',
+        intent: 'info',
+        required: false,
+      },
+      {
+        id: 'url',
+        name: 'WebUI URL',
+        description: "qBittorrent's WebUI, such as http://qbittorrent:8080",
+        type: 'url',
+        required: true,
+      },
+      {
+        id: 'username',
+        name: 'Username',
+        description: 'The WebUI username.',
+        type: 'string',
+        required: true,
+      },
+      {
+        id: 'password',
+        name: 'Password',
+        description: 'The WebUI password.',
+        type: 'password',
+        required: true,
+      },
+      {
+        id: 'pathMappings',
+        name: 'Path Mappings',
+        description:
+          "Where qBittorrent's paths are on this instance, when they differ, as `qBittorrent's path=this instance's path`, more than one separated by `;`. For example `/downloads=/data/torrents`.",
+        type: 'string',
+        required: false,
+      },
+      {
+        id: 'category',
+        name: 'Category',
+        description:
+          "The category torrents AIOStreams adds go in, for tools or rules that work by category. qBittorrent moves them to the category's save path when it manages them automatically, so that path must be one AIOStreams can read too.",
+        type: 'string',
+        required: false,
+      },
+      {
+        id: 'skipOtherFiles',
+        name: 'Download Only the Played File',
+        description:
+          "In torrents AIOStreams adds with several files, such as a season pack, don't download the files that aren't played. Saves time and disk, but such a torrent never completes, which **private trackers count as a hit and run**.",
+        type: 'boolean',
+        required: false,
       },
     ],
   },
@@ -1837,6 +1905,7 @@ export {
   SEEDR_SERVICE,
   NZBDAV_SERVICE,
   ALTMOUNT_SERVICE,
+  QBITTORRENT_SERVICE,
   NNTP_SERVICE,
   EASYNEWS_SERVICE,
   STREMTHRU_NEWZ_SERVICE,

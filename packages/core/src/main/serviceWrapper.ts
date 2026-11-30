@@ -18,6 +18,7 @@ import {
   fileInfoStore,
   TitleMetadata,
   FileInfo,
+  encodeQbittorrentCredential,
 } from '../debrid/index.js';
 import { processTorrents } from '../builtins/utils/debrid.js';
 import { StreamContext } from '../streams/context.js';
@@ -588,15 +589,17 @@ async function buildDebridStreams(
  */
 export function getServiceCredential(service: {
   id: string;
-  credentials?: Record<string, string>;
+  credentials?: Record<string, string | boolean>;
 }): string | undefined {
   const creds = service.credentials;
   if (!creds) return undefined;
+  const text = (key: string) =>
+    typeof creds[key] === 'string' ? creds[key] : undefined;
 
   // Only need to handle torrent-based services.
   switch (service.id) {
     case constants.SEEDR_SERVICE:
-      return creds.encodedToken;
+      return text('encodedToken');
     case constants.PIKPAK_SERVICE:
       return JSON.stringify({
         email: creds.email,
@@ -606,7 +609,9 @@ export function getServiceCredential(service: {
       return toUrlSafeBase64(
         JSON.stringify({ aiostreamsAuth: creds.aiostreamsAuth })
       );
+    case constants.QBITTORRENT_SERVICE:
+      return encodeQbittorrentCredential(creds);
     default:
-      return creds.apiKey;
+      return text('apiKey');
   }
 }
