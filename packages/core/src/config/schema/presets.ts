@@ -104,6 +104,7 @@ function basicPreset<E extends Record<string, RuntimeConfigField<any>>>(opts: {
   label: string;
   default: string | string[] | null;
   envBase: string;
+  description?: string;
   timeoutEnv: string;
   userAgentEnv: string;
   extras?: E;
@@ -113,6 +114,7 @@ function basicPreset<E extends Record<string, RuntimeConfigField<any>>>(opts: {
       label: opts.label,
       default: opts.default,
       envBase: opts.envBase,
+      description: opts.description,
     }),
     defaultTimeout: timeoutField(opts.label, opts.timeoutEnv),
     defaultUserAgent: userAgentField(opts.label, opts.userAgentEnv),
@@ -344,6 +346,15 @@ export const presetsSchema = {
     envBase: 'STREMTHRU_TORZ_URL',
     timeoutEnv: 'DEFAULT_STREMTHRU_TORZ_TIMEOUT',
     userAgentEnv: 'DEFAULT_STREMTHRU_TORZ_USER_AGENT',
+  }),
+  cauldron: basicPreset({
+    label: 'Cauldron',
+    default: null,
+    envBase: 'CAULDRON_URL',
+    description:
+      'Base URL(s) of Cauldron instances users can pick from. Cauldron is self-hosted, so none is set by default.',
+    timeoutEnv: 'DEFAULT_CAULDRON_TIMEOUT',
+    userAgentEnv: 'DEFAULT_CAULDRON_USER_AGENT',
   }),
   streamfusion: basicPreset({
     label: 'StreamFusion',

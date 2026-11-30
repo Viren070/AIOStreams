@@ -607,6 +607,14 @@ neither the environment variable nor a stored value is present.
 | `DEFAULT_STREMTHRU_TORZ_TIMEOUT`    | Stremthru Torz › Default Timeout    | number | —                                                 | Default timeout for the StremThru Torz addon (milliseconds). Falls back to the global default when unset. |
 | `DEFAULT_STREMTHRU_TORZ_USER_AGENT` | Stremthru Torz › Default User Agent | string | —                                                 | Default User-Agent for the StremThru Torz addon. Supports `{version}`/`{random}` placeholders.            |
 
+#### Cauldron
+
+| Environment Variable          | UI Setting                    | Type   | Default | Description                                                                                                |
+| ----------------------------- | ----------------------------- | ------ | ------- | ---------------------------------------------------------------------------------------------------------- |
+| `CAULDRON_URL`                | Cauldron › URL                | list   | `[]`    | Base URL(s) of Cauldron instances users can pick from. Cauldron is self-hosted, so none is set by default. |
+| `DEFAULT_CAULDRON_TIMEOUT`    | Cauldron › Default Timeout    | number | —       | Default timeout for the Cauldron addon (milliseconds). Falls back to the global default when unset.        |
+| `DEFAULT_CAULDRON_USER_AGENT` | Cauldron › Default User Agent | string | —       | Default User-Agent for the Cauldron addon. Supports `{version}`/`{random}` placeholders.                   |
+
 #### Streamfusion
 
 | Environment Variable              | UI Setting                        | Type   | Default                                   | Description                                                                                             |
