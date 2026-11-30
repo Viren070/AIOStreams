@@ -102,14 +102,14 @@ export async function httpReader(
     contentDispositionName(head.headers.get('content-disposition')) ??
     pathName(head.url) ??
     pathName(url);
-  const target = head.redirected ? head.url : url;
   let bytesRead = 0;
   return {
     size,
     name,
     open: async (start, end, rangeSignal) => {
       const response = await read(
-        target,
+        // Re-follows redirects, so makeRequest's per-hop auth rules apply.
+        url,
         `bytes=${start}-${end - 1}`,
         AbortSignal.any([signal, rangeSignal])
       );
