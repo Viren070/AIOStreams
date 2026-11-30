@@ -107,10 +107,13 @@ describe('CauldronPreset', () => {
     assert.equal(addons[0].identifier, undefined);
   });
 
-  it('asks for a URL when none is set', async () => {
-    await assert.rejects(
-      CauldronPreset.generateAddons(userData([]), { name: 'My Cauldron' }),
-      /My Cauldron needs the URL of your Cauldron instance/
+  it('uses the default instance without a URL', async () => {
+    const addons = await CauldronPreset.generateAddons(userData([]), {});
+
+    assert.equal(addons.length, 1);
+    assert.match(
+      addons[0].manifestUrl,
+      /^https:\/\/cauldron\.forthewizards\.uk\/[A-Za-z0-9_-]+\/manifest\.json$/
     );
   });
 });

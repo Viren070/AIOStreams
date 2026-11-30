@@ -349,10 +349,8 @@ export const presetsSchema = {
   }),
   cauldron: basicPreset({
     label: 'Cauldron',
-    default: null,
+    default: ['https://cauldron.forthewizards.uk'],
     envBase: 'CAULDRON_URL',
-    description:
-      'Base URL(s) of Cauldron instances users can pick from. Cauldron is self-hosted, so none is set by default.',
     timeoutEnv: 'DEFAULT_CAULDRON_TIMEOUT',
     userAgentEnv: 'DEFAULT_CAULDRON_USER_AGENT',
   }),
