@@ -218,8 +218,7 @@ export interface PlaybackPlay {
 }
 
 /**
- * A debrid file is read only where that adds no IP to the account. TorBox
- * torrents are left to StremThru, which probes every link it generates.
+ * A debrid file is read only where that adds no IP to the account.
  */
 export async function onPlay(play: PlaybackPlay): Promise<void> {
   if (!probesOn(play.path)) return;
@@ -232,10 +231,8 @@ export async function onPlay(play: PlaybackPlay): Promise<void> {
     const fileInfo = await decodeFileInfo(play.target.fileInfoRaw);
     const service = decodeStoreAuth(play.target)?.id;
     if (!fileInfo || !service) return;
-    const torbox = service === constants.TORBOX_SERVICE;
-    if (torbox && fileInfo.type === 'torrent') return;
-    if (!play.viaProxy && !(torbox && fileInfo.type === 'usenet')) return;
-    // Here it is a TorBox usenet file, or a debrid file our proxy reads.
+    if (!play.viaProxy && service !== constants.TORBOX_SERVICE) return;
+    // Here it is a TorBox file, or a debrid file our proxy reads.
     const metadata = await metadataStore()
       .get(play.target.metadataId)
       .catch(() => undefined);
