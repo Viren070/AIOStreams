@@ -58,7 +58,7 @@ export class SeaDexPreset extends TorznabPreset {
     return {
       ID: 'seadex',
       NAME: 'SeaDex',
-      LOGO: 'https://releases.moe/favicon.png',
+      LOGO: 'https://seadex.moe/favicon.png',
       URL: [`${appConfig.bootstrap.internalUrl}/builtins/seadex`],
       TIMEOUT: appConfig.presets.defaultTimeout,
       USER_AGENT: appConfig.http.defaultUserAgent,

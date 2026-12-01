@@ -763,7 +763,7 @@ export const builtinsSchema = {
   seadex: {
     url: {
       schema: urlString,
-      default: 'https://releases.moe',
+      default: 'https://seadex.moe',
       label: 'SeaDex URL',
       env: 'BUILTIN_SEADEX_URL',
       description: 'Base URL for the SeaDex built-in addon.',

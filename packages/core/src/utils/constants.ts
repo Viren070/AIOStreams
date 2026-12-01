@@ -1613,7 +1613,7 @@ export const SORT_CRITERIA_DETAILS: Record<
     name: 'SeaDex',
     defaultDirection: 'desc',
     description:
-      'Whether the stream is a SeaDex release (curated best anime releases from releases.moe)',
+      'Whether the stream is a SeaDex release (curated best anime releases from seadex.moe)',
     ascendingDescription: 'Streams that are not listed on SeaDex are preferred',
     descendingDescription:
       'Streams that are marked as the Best release on SeaDex are preferred, followed by the Alternative release',
