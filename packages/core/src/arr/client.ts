@@ -5,6 +5,8 @@ import type { ArrInstance } from './types.js';
 const logger = createLogger('arr');
 
 const TIMEOUT_MS = 15_000;
+const HISTORY_PAGE_SIZE = 250;
+const HISTORY_PAGES = 20;
 
 /** A Sonarr/Radarr history record (only the fields we act on). */
 export interface ArrHistoryRecord {
@@ -159,13 +161,33 @@ export class ArrClient {
   /**
    * History for one download id. The arrs record every grab and import
    * against the id the download client reported (our `nzo_id`), so this is
-   * the join between a library row and what the arr did with it.
+   * the join between a library row and what the arr did with it. Sonarr
+   * writes a record per episode, newest first, so a pack's grab can sit
+   * pages deep.
    */
   async history(downloadId: string): Promise<ArrHistoryRecord[]> {
-    const res = await this.call<{ records?: ArrHistoryRecord[] }>('history', {
-      query: { downloadId, page: '1', pageSize: '50' },
-    });
-    return res?.records ?? [];
+    const records: ArrHistoryRecord[] = [];
+    for (let page = 1; page <= HISTORY_PAGES; page++) {
+      const res = await this.call<{
+        records?: ArrHistoryRecord[];
+        totalRecords?: number;
+      }>('history', {
+        query: {
+          downloadId,
+          page: String(page),
+          pageSize: String(HISTORY_PAGE_SIZE),
+        },
+      });
+      const batch = res?.records ?? [];
+      records.push(...batch);
+      const total = res?.totalRecords;
+      if (
+        batch.length < HISTORY_PAGE_SIZE ||
+        (total !== undefined && records.length >= total)
+      )
+        break;
+    }
+    return records;
   }
 
   /** Mark a grab failed: the arr blocklists the release. */
@@ -205,12 +227,19 @@ export class ArrClient {
         })) ?? []);
   }
 
-  async deleteFile(fileId: number): Promise<void> {
+  /** Whether the record was there to delete. */
+  async deleteFile(fileId: number): Promise<boolean> {
     const path =
       this.instance.type === 'radarr'
         ? `moviefile/${fileId}`
         : `episodefile/${fileId}`;
-    await this.call(path, { method: 'DELETE' });
+    try {
+      await this.call(path, { method: 'DELETE' });
+      return true;
+    } catch (err) {
+      if (err instanceof ArrApiError && err.status === 404) return false;
+      throw err;
+    }
   }
 
   /** Search for a replacement for whatever the failed grab was for. */
