@@ -1,5 +1,6 @@
 import {
   decodeItemId,
+  flushPendingIds,
   identityFor,
   JellyfinRepository,
   WatchStateRepository,
@@ -13,6 +14,7 @@ import { once } from 'node:events';
 import type { Server } from 'node:http';
 import {
   afterAll,
+  afterEach,
   beforeAll,
   beforeEach,
   describe,
@@ -69,6 +71,10 @@ beforeAll(async () => {
 afterAll(async () => {
   server.close();
   await once(server, 'close');
+});
+
+afterEach(async () => {
+  await flushPendingIds();
 });
 
 beforeEach(() => {
