@@ -78,6 +78,18 @@ export async function resolveServiceWrappedStreams(
 
   const errors: ServiceWrapError[] = [];
 
+  // Build BuiltinDebridServices from user's service configuration
+  const debridServices = buildDebridServices(userData);
+
+  if (debridServices.length === 0) {
+    errors.push({
+      title: '❌ No debrid services',
+      description:
+        'No debrid services are configured to process service-wrapped addon results.',
+    });
+    return { streams, errors, hasNewStreams: false };
+  }
+
   // Build set of preset instanceIds that are in scope for service wrap
   const serviceWrapPresets = userData.serviceWrap.presets;
   const isPresetInScope = (presetId: string) =>
@@ -136,18 +148,6 @@ export async function resolveServiceWrappedStreams(
     },
     'resolving streams through debrid services'
   );
-
-  // Build BuiltinDebridServices from user's service configuration
-  const debridServices = buildDebridServices(userData);
-
-  if (debridServices.length === 0) {
-    errors.push({
-      title: '❌ No debrid services',
-      description:
-        'No debrid services are configured to process service-wrapped addon results.',
-    });
-    return { streams: otherStreams, errors, hasNewStreams: false };
-  }
 
   // Split services into torrent-capable only (exclude usenet-only services)
   const torrentServices = debridServices.filter(
