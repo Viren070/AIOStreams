@@ -166,6 +166,14 @@ type WebTokenResult =
       branding: Branding;
     };
 
+// Check which session owns a token exchange before applying its result or error.
+function tokenResult(request: Promise<AuthenticationResult>) {
+  return request.then(
+    (auth) => ({ auth }),
+    (error: unknown) => ({ error })
+  );
+}
+
 interface ConfigurationEntry {
   expectedToken?: string;
   preferredUser?: string;
@@ -235,13 +243,16 @@ export function useSessionPhase(base: string, askAll?: () => void) {
       pickerVerified = true,
       isCurrent?: () => boolean
     ) => {
-      const auth = await proof.post<AuthenticationResult>('/AIOStreams/Token', {
-        UserId: userId,
-        ...(secret ? { Pw: secret } : {}),
-      });
+      const result = await tokenResult(
+        proof.post<AuthenticationResult>('/AIOStreams/Token', {
+          UserId: userId,
+          ...(secret ? { Pw: secret } : {}),
+        })
+      );
       if (isCurrent && !isCurrent()) return;
+      if ('error' in result) throw result.error;
       queryClient.removeQueries({ queryKey: ['jf'] });
-      adopt(proof, auth, userId, pickerVerified);
+      adopt(proof, result.auth, userId, pickerVerified);
     },
     [adopt, queryClient]
   );
@@ -404,12 +415,12 @@ export function useSessionPhase(base: string, askAll?: () => void) {
     let cancelled = false;
     checkingViewer.current = true;
     const anonymous = new JellyfinClient(base);
-    // A cookie exchange can span a PIN prompt or retry. Prefer any newer sign-in.
-    const stillCurrent = (entry: ConfigurationEntry) => {
+    // A profile check can span a PIN prompt or retry. Prefer any newer sign-in.
+    const stillCurrent = (expectedToken?: string) => {
       if (cancelled) return false;
       if (
-        readCredentials(base)?.token === entry.expectedToken &&
-        !signedOut(base)
+        readCredentials(base)?.token === expectedToken &&
+        (expectedToken || !signedOut(base))
       )
         return true;
       retry();
@@ -421,7 +432,7 @@ export function useSessionPhase(base: string, askAll?: () => void) {
       if (pending?.proof.base === base) {
         const { configuration } = pending;
         const isCurrent = configuration
-          ? () => stillCurrent(configuration)
+          ? () => stillCurrent(configuration.expectedToken)
           : undefined;
         if (isCurrent && !isCurrent()) return;
         return enter(pending.proof, pending.auth, configuration, isCurrent);
@@ -448,12 +459,8 @@ export function useSessionPhase(base: string, askAll?: () => void) {
           ask: mayAsk,
           launch: requiresProfileCheck,
         });
-        if (cancelled) return;
-        if (readCredentials(base)?.token !== stored.token) {
-          // Another tab changed profiles while the server was confirming this one.
-          retry();
-          return;
-        }
+        const isCurrent = () => stillCurrent(stored.token);
+        if (!isCurrent()) return;
         if (viewer.kind === 'confirmed') {
           const { user, users, launchVerified } = viewer;
           saveUser(base, user);
@@ -462,7 +469,8 @@ export function useSessionPhase(base: string, askAll?: () => void) {
               client,
               users,
               left ? undefined : { user, launchVerified },
-              entryPath()
+              entryPath(),
+              isCurrent
             );
           }
           setPhase((current) =>
@@ -513,7 +521,7 @@ export function useSessionPhase(base: string, askAll?: () => void) {
           preferredUser,
           expectedToken: preferredUser ? undefined : stored?.token,
         };
-        const isCurrent = () => stillCurrent(configuration);
+        const isCurrent = () => stillCurrent(configuration.expectedToken);
         if (!isCurrent()) return;
         const auth = await configSessionToken<WebTokenResult>().catch(
           () => null
@@ -533,10 +541,12 @@ export function useSessionPhase(base: string, askAll?: () => void) {
             ],
             choose: async (_id, pin) => {
               if (!isCurrent()) return;
-              const signedIn = await configSessionToken<AuthenticationResult>({
-                pin: pin ?? '',
-              });
+              const result = await tokenResult(
+                configSessionToken<AuthenticationResult>({ pin: pin ?? '' })
+              );
               if (!isCurrent()) return;
+              if ('error' in result) throw result.error;
+              const signedIn = result.auth;
               await enter(
                 anonymous.withToken(signedIn.AccessToken!),
                 signedIn,
