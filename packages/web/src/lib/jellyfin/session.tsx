@@ -93,10 +93,10 @@ function entryPath(): string {
 
 export function asksWho(base: string): boolean {
   const stored = readCredentials(base);
-  if (!stored || storage.get<string>(pickedKey(base)) === stored.userId)
-    return false;
+  if (!stored) return false;
+  if (storage.get<string>(leftKey(base)) === stored.userId) return true;
   return (
-    storage.get<string>(leftKey(base)) === stored.userId ||
+    storage.get<string>(pickedKey(base)) !== stored.userId &&
     settings.account.askWho.read()
   );
 }
@@ -167,6 +167,7 @@ type WebTokenResult =
     };
 
 interface ConfigurationEntry {
+  expectedToken?: string;
   preferredUser?: string;
 }
 
@@ -231,12 +232,14 @@ export function useSessionPhase(base: string, askAll?: () => void) {
       proof: JellyfinClient,
       userId: string,
       secret?: string,
-      pickerVerified = true
+      pickerVerified = true,
+      isCurrent?: () => boolean
     ) => {
       const auth = await proof.post<AuthenticationResult>('/AIOStreams/Token', {
         UserId: userId,
         ...(secret ? { Pw: secret } : {}),
       });
+      if (isCurrent && !isCurrent()) return;
       queryClient.removeQueries({ queryKey: ['jf'] });
       adopt(proof, auth, userId, pickerVerified);
     },
@@ -256,10 +259,12 @@ export function useSessionPhase(base: string, askAll?: () => void) {
         auth?: AuthenticationResult;
         launchVerified: boolean;
       },
-      path = startPath()
+      path = startPath(),
+      isCurrent?: () => boolean
     ) => {
       // Before the session's router unmounts: mounted again, it doesn't load a place it moved to meanwhile.
       await startOver(path);
+      if (isCurrent && !isCurrent()) return;
       setPhase({
         kind: 'picking',
         client: proof,
@@ -267,7 +272,9 @@ export function useSessionPhase(base: string, askAll?: () => void) {
           stay && u.user.Id === stay.user.Id ? { ...u, needs: null } : u
         ),
         choose: async (id, secret) => {
-          if (!stay || id !== stay.user.Id) return switchTo(proof, id, secret);
+          if (isCurrent && !isCurrent()) return;
+          if (!stay || id !== stay.user.Id)
+            return switchTo(proof, id, secret, true, isCurrent);
           if (stay.auth)
             return adopt(proof, stay.auth, id, stay.launchVerified);
           setPhase({
@@ -301,7 +308,8 @@ export function useSessionPhase(base: string, askAll?: () => void) {
     async (
       proof: JellyfinClient,
       signedIn: AuthenticationResult,
-      configuration?: ConfigurationEntry
+      configuration?: ConfigurationEntry,
+      isCurrent?: () => boolean
     ) => {
       const preferredUser = configuration?.preferredUser;
       const viewerId = signedIn.User?.Id;
@@ -313,6 +321,7 @@ export function useSessionPhase(base: string, askAll?: () => void) {
         (users) => ({ users }),
         (error: unknown) => ({ error })
       );
+      if (isCurrent && !isCurrent()) return;
       const launch = isHostedLaunch() || !!preferredUser;
       if ('error' in picker) {
         if ((launch || configuration) && isTransientAuthError(picker.error)) {
@@ -359,10 +368,17 @@ export function useSessionPhase(base: string, askAll?: () => void) {
             auth: signedIn,
             launchVerified: pickerVerified,
           },
-          entryPath()
+          entryPath(),
+          isCurrent
         );
       } else {
-        await switchTo(proof, target.user.Id!, undefined, pickerVerified);
+        await switchTo(
+          proof,
+          target.user.Id!,
+          undefined,
+          pickerVerified,
+          isCurrent
+        );
       }
     },
     [adopt, base, pick, switchTo]
@@ -388,11 +404,28 @@ export function useSessionPhase(base: string, askAll?: () => void) {
     let cancelled = false;
     checkingViewer.current = true;
     const anonymous = new JellyfinClient(base);
+    // A cookie exchange can span a PIN prompt or retry. Prefer any newer sign-in.
+    const stillCurrent = (entry: ConfigurationEntry) => {
+      if (cancelled) return false;
+      if (
+        readCredentials(base)?.token === entry.expectedToken &&
+        !signedOut(base)
+      )
+        return true;
+      retry();
+      return false;
+    };
     const run = async () => {
       const pending = pendingEntry.current;
       pendingEntry.current = null;
-      if (pending?.proof.base === base)
-        return enter(pending.proof, pending.auth, pending.configuration);
+      if (pending?.proof.base === base) {
+        const { configuration } = pending;
+        const isCurrent = configuration
+          ? () => stillCurrent(configuration)
+          : undefined;
+        if (isCurrent && !isCurrent()) return;
+        return enter(pending.proof, pending.auth, configuration, isCurrent);
+      }
       let preferredUser: string | undefined;
       const stored = readCredentials(base);
       if (stored) {
@@ -476,40 +509,51 @@ export function useSessionPhase(base: string, askAll?: () => void) {
         }
       }
       if (!__STANDALONE__ && hasConfigSessionCookie() && !signedOut(base)) {
+        const configuration = {
+          preferredUser,
+          expectedToken: preferredUser ? undefined : stored?.token,
+        };
+        const isCurrent = () => stillCurrent(configuration);
+        if (!isCurrent()) return;
         const auth = await configSessionToken<WebTokenResult>().catch(
           () => null
         );
+        if (!isCurrent()) return;
         if (auth && 'needsPin' in auth) {
-          if (!cancelled)
-            setPhase({
-              kind: 'picking',
-              client: anonymous,
-              branding: auth.branding,
-              users: [
-                {
-                  user: auth.User,
-                  avatar: auth.avatar,
-                  needs: 'pin',
-                },
-              ],
-              choose: async (_id, pin) => {
-                const signedIn = await configSessionToken<AuthenticationResult>(
-                  { pin: pin ?? '' }
-                );
-                await enter(
-                  anonymous.withToken(signedIn.AccessToken!),
-                  signedIn,
-                  { preferredUser }
-                );
+          setPhase({
+            kind: 'picking',
+            client: anonymous,
+            branding: auth.branding,
+            users: [
+              {
+                user: auth.User,
+                avatar: auth.avatar,
+                needs: 'pin',
               },
-            });
+            ],
+            choose: async (_id, pin) => {
+              if (!isCurrent()) return;
+              const signedIn = await configSessionToken<AuthenticationResult>({
+                pin: pin ?? '',
+              });
+              if (!isCurrent()) return;
+              await enter(
+                anonymous.withToken(signedIn.AccessToken!),
+                signedIn,
+                configuration,
+                isCurrent
+              );
+            },
+          });
           return;
         }
         if (auth?.AccessToken) {
-          if (!cancelled)
-            await enter(anonymous.withToken(auth.AccessToken), auth, {
-              preferredUser,
-            });
+          await enter(
+            anonymous.withToken(auth.AccessToken),
+            auth,
+            configuration,
+            isCurrent
+          );
           return;
         }
       }
