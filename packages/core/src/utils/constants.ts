@@ -606,7 +606,7 @@ const SERVICE_DETAILS: Record<
         id: 'note',
         name: '',
         description:
-          'These streams only play in clients that have their own usenet engine: the client connects to the servers below itself.',
+          "These streams only play in clients with their own usenet engine, which connect to the servers below themselves: the AIOStreams apps, Stremio on some platforms and versions, and Nuvio's beta. Running your own instance? The AIOStreams service streams from the server instead, on any client. [Which to choose](https://aiostreams.org/guides/usenet#client-or-server).",
         type: 'alert',
         intent: 'warning',
       },

@@ -72,8 +72,8 @@ All of the NNTP streamers pull articles straight from your provider — the diff
   options above.)
 - **TorBox Pro** also plays on any device, but you bring your own indexers.
 - **NNTP** needs no hosting either, but still needs a provider and your own
-  indexers, only plays in clients with their own usenet engine, and doesn't
-  work with every provider — see its [drawbacks](#nntp).
+  indexers, and only plays in clients with their own usenet engine — see its
+  [drawbacks](#nntp).
 
 </Callout>
 
@@ -148,9 +148,14 @@ Streams are served directly from your instance under your `BASE_URL` — there i
 The one NNTP option that needs no server at all: here, the tool that converts Usenet articles into video **is the client itself**. AIOStreams sends your provider details and the NZB location with the stream, and the client connects to your provider and streams natively.
 
 <Callout type="warn">
-  Only clients with their own usenet engine can play these results, such as the
-  AIOStreams [desktop and Android apps](/apps#torrents-and-usenet-on-the-device),
-  Stremio's newer apps and Nuvio. Other clients cannot.
+  Only clients with their own usenet engine can play these results:
+
+- the AIOStreams [desktop and Android apps](/apps#torrents-and-usenet-on-the-device)
+- Stremio, on some platforms and versions
+- Nuvio, in its beta
+
+Other clients cannot.
+
 </Callout>
 
 **Setup:**
@@ -167,12 +172,19 @@ The one NNTP option that needs no server at all: here, the tool that converts Us
   </Step>
 </Steps>
 
-**Drawbacks:**
+#### Client or Server?
 
-- Limited to the two clients above.
-- Does not work with every provider.
-- Harder to debug — streaming happens entirely inside Stremio.
-- [Failover](#4-make-it-resilient-failover) cannot protect these streams, since playback never touches AIOStreams.
+NNTP streams from the client. The **AIOStreams** service streams from the server instead: your instance's [built-in engine](#the-built-in-engine-aiostreams) does the work and the client plays an ordinary HTTP stream. The AIOStreams apps run the exact same engine as the server, so the choice is about where it runs, not how well it streams.
+
+NNTP needs no instance of your own. What doing the streaming on the device means:
+
+- **The device does the work.** Downloading, decoding and unpacking articles costs CPU and memory. A server is usually more powerful than the client, and a TV in particular is likely to play better streaming from the server.
+- **The device connects to your provider.** From the server, all your provider traffic goes through your instance, and your devices only ever talk to AIOStreams.
+- **The device grabs the NZB**, while AIOStreams searched for it — a mismatch some indexers count against you (see [Search IP vs. Grab IP](#search-ip-vs-grab-ip)). The Newznab addon's [AIOStreams Proxy Auth](#proxying-nzb-grabs-through-aiostreams) fixes that, but it needs `AIOSTREAMS_AUTH`, meaning your own instance, at which point its built-in engine is right there.
+- **AIOStreams' [failover](#4-make-it-resilient-failover) can't step in**, since playback never reaches your instance. The AIOStreams apps fail over on their own instead: when a version doesn't start, or stalls partway and stalls again once reopened, they play the next one from the same point (**Settings → Starting playback**).
+- **Problems are harder to debug**, since the streaming happens inside the client.
+
+So with your own instance, use the AIOStreams service. NNTP is for when you don't have one, on a client that supports it.
 
 ### TorBox
 
@@ -458,7 +470,7 @@ Failover can only act where AIOStreams controls playback — where your player's
 - **Built-in addons** (marked with a _Built-in_ ribbon in the addon marketplace), and
 - **service-wrapped addons** (external addons whose results AIOStreams resolves through your debrid service).
 
-NNTP results are excluded — playback happens entirely inside the client. Additionally, the **Include External Addon Targets** option lets failover _fall over to_ results from external addons (e.g. a Comet debrid link) even though a direct click on those can't trigger failover; such targets are health-checked by probing before your player is redirected.
+NNTP results are excluded — playback happens entirely inside the client, though the AIOStreams apps [fail over between versions themselves](#client-or-server). Additionally, the **Include External Addon Targets** option lets failover _fall over to_ results from external addons (e.g. a Comet debrid link) even though a direct click on those can't trigger failover; such targets are health-checked by probing before your player is redirected.
 
 ### Key Settings
 
