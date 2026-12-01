@@ -698,6 +698,37 @@ export const ParentConfigSchema = z.object({
 
 export type ParentConfig = z.infer<typeof ParentConfigSchema>;
 
+/** A user's rating endpoint, read by `jellyfin/custom-ratings.ts`. */
+const RatingSourceSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1)
+    .max(40)
+    .regex(/[a-z0-9]/i, 'Rating source name needs a letter or digit'),
+  url: z
+    .string()
+    .trim()
+    .max(2000)
+    .regex(
+      /^https?:\/\/[^\s/?#]+/i,
+      'Rating source URL must start with http:// or https://'
+    ),
+  icon: z.preprocess(
+    (v) => (v === '' ? undefined : v),
+    z
+      .string()
+      .max(4096)
+      .regex(
+        /^(https:\/\/|data:image\/)/i,
+        'Rating source icon must be an https:// URL or a data:image URI'
+      )
+      .optional()
+  ),
+});
+
+export type RatingSource = z.infer<typeof RatingSourceSchema>;
+
 export const UserDataSchema = z.object({
   uuid: z.string().uuid().optional(),
   parentConfig: ParentConfigSchema.optional(),
@@ -1001,6 +1032,16 @@ export const UserDataSchema = z.object({
     (v) => (v === '' ? undefined : v),
     z.string().optional()
   ),
+  customRatingSources: z
+    .array(RatingSourceSchema)
+    .max(5)
+    .refine((list) => {
+      const slugs = list.map((s) =>
+        s.name.toLowerCase().replace(/[^a-z0-9]/g, '')
+      );
+      return new Set(slugs).size === slugs.length;
+    }, 'Rating source names must differ in letters or digits')
+    .optional(),
   posterService: z
     .enum([
       'rpdb',
