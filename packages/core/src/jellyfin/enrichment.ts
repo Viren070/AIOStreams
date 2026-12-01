@@ -488,6 +488,10 @@ export function readEnrichment(input: MetaPreview | Meta): Enrichment {
   const imdb = upTo(10, imdbRatingOf(input));
   if (ratings.length && imdb && !ratings.some((s) => s.source === 'imdb'))
     ratings.unshift({ source: 'imdb', value: imdb, scale: 10 });
+  // The same for CriticRating, which the apps show as Tomatoes.
+  const critic = upTo(100, meta.criticRating);
+  if (ratings.length && critic && !ratings.some((s) => s.source === 'tomatoes'))
+    ratings.push({ source: 'tomatoes', value: critic, scale: 100 });
   // Whole first, as ISO names hold commas ("Korea, Republic of").
   const countries = meta.countries?.length
     ? meta.countries

@@ -128,6 +128,18 @@ describe('withCustomRatings', () => {
     }
   });
 
+  test('a URL that does not parse is no rating, not an error', async () => {
+    const fetch = mockFetch(() => {
+      throw new TypeError('Invalid URL');
+    });
+    try {
+      const bad = [{ name: 'Bad', url: 'https://[' }];
+      assert.equal(await withCustomRatings(bad, movie, true), movie);
+    } finally {
+      fetch.restore();
+    }
+  });
+
   test('skips a source whose placeholder has no value', async () => {
     const fetch = mockFetch(() => Response.json({ value: 1 }));
     try {
@@ -192,6 +204,18 @@ describe('readEnrichment ratings', () => {
       { source: 'tomatoes', value: 91, scale: 100 },
       { source: 'filmweb', value: 8.8, scale: 10, name: 'Filmweb' },
       { source: 'metacritic', value: 82, scale: 100 },
+    ]);
+  });
+
+  test('keeps CriticRating in a list that a custom source starts', () => {
+    const { ratings } = readEnrichment({
+      ...movie,
+      criticRating: 92,
+      ratings: [{ source: 'filmweb', value: 8, scale: 10, name: 'Filmweb' }],
+    } as MetaPreview);
+    assert.deepEqual(ratings, [
+      { source: 'filmweb', value: 8, scale: 10, name: 'Filmweb' },
+      { source: 'tomatoes', value: 92, scale: 100 },
     ]);
   });
 

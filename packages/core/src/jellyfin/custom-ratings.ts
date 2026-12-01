@@ -62,7 +62,7 @@ async function fetchRating(url: string): Promise<Rating> {
     logger.debug(
       // The URL may carry a key.
       {
-        host: new URL(url).host,
+        host: URL.canParse(url) ? new URL(url).host : undefined,
         err: err instanceof Error ? err.message : String(err),
       },
       'custom rating failed'
