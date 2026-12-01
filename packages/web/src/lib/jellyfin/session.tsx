@@ -400,6 +400,8 @@ export function useSessionPhase(base: string, askAll?: () => void) {
         // Opens with the saved user at once; the server's answer replaces it.
         const saved = savedUser(base, stored.userId);
         const left = storage.get<string>(leftKey(base)) === stored.userId;
+        const requiresProfileCheck = () =>
+          isHostedLaunch() || (!__STANDALONE__ && left);
         const mayAsk = asksWho(base);
         storage.remove(pickedKey(base));
         if (saved && !mayAsk && !isLaunchHash(location.hash))
@@ -411,7 +413,7 @@ export function useSessionPhase(base: string, askAll?: () => void) {
           });
         const viewer = await loadStoredViewer(client, stored.userId, {
           ask: mayAsk,
-          launch: () => isHostedLaunch() || (!__STANDALONE__ && left),
+          launch: requiresProfileCheck,
         });
         if (cancelled) return;
         if (readCredentials(base)?.token !== stored.token) {
@@ -441,7 +443,7 @@ export function useSessionPhase(base: string, askAll?: () => void) {
           return;
         }
         const expired = viewer.kind === 'error' && isUnauthorized(viewer.error);
-        if ((isHostedLaunch() || (!__STANDALONE__ && left)) && !expired) {
+        if (requiresProfileCheck() && !expired) {
           if (viewer.kind === 'error' && isTransientAuthError(viewer.error)) {
             setPhase({ kind: 'unreachable' });
           } else {
@@ -461,7 +463,7 @@ export function useSessionPhase(base: string, askAll?: () => void) {
           );
           return;
         }
-        if (isHostedLaunch()) {
+        if (requiresProfileCheck()) {
           // Use the cookie as proof to recover this profile, even if it signs in as the owner.
           preferredUser = stored.userId;
           forgetUser(base, stored.userId);
