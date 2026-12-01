@@ -11,6 +11,7 @@ import {
 } from '@/lib/settings';
 
 const SCALE: Record<SubtitleSize, number> = {
+  tiny: 0.65,
   small: 0.8,
   normal: 1,
   large: 1.25,
@@ -19,6 +20,7 @@ const SCALE: Record<SubtitleSize, number> = {
 
 export const subtitleSizeLabel = (size: SubtitleSize) =>
   ({
+    tiny: t`Tiny`,
     small: t`Small`,
     normal: t`Normal`,
     large: t`Large`,

@@ -5598,6 +5598,10 @@ msgstr ""
 msgid "Timing"
 msgstr ""
 
+#: src/lib/subtitles/style.ts
+msgid "Tiny"
+msgstr ""
+
 #: src/app/history/page.tsx
 #: src/app/settings/browsing.tsx
 msgid "Title"

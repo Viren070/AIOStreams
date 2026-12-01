@@ -161,7 +161,13 @@ export type SegmentType = (typeof SEGMENT_TYPES)[number];
 export const SEGMENT_ACTIONS = ['ask', 'skip', 'none'] as const;
 export type SegmentAction = (typeof SEGMENT_ACTIONS)[number];
 
-export const SUBTITLE_SIZES = ['small', 'normal', 'large', 'huge'] as const;
+export const SUBTITLE_SIZES = [
+  'tiny',
+  'small',
+  'normal',
+  'large',
+  'huge',
+] as const;
 export type SubtitleSize = (typeof SUBTITLE_SIZES)[number];
 /** `default` keeps the player's own font. */
 export const SUBTITLE_FONTS = [
