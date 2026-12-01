@@ -6,18 +6,21 @@ import { settings, NZB_USER_AGENT } from '@/lib/settings';
 
 /** How a stream an engine serves is doing, the same for any engine behind it. */
 export interface StreamStats {
-  /** The engine, such as `torrent`. */
+  /** The engine: `torrent` or `usenet`. */
   kind: string;
   state: 'starting' | 'buffering' | 'streaming' | 'struggling' | 'failed';
   waiting: 'sources' | 'connecting' | 'details' | 'sending' | 'data' | null;
-  /** Why it looks unable to start; the engine keeps trying. */
+  /** Why it looks unable to start or go on, as a code; the engine keeps trying. */
   problem: string | null;
   /** Bytes a second. */
   bitrate: number | null;
   buffered: { bytes: number; seconds: number | null };
   /** Bytes a second. */
   rate: { down: number; up: number };
-  /** Peers for a torrent. */
+  /**
+   * Peers for a torrent. For usenet, connections: allowed, signed in, and
+   * working.
+   */
   sources: { known: number; connected: number; sending: number };
   detail: Record<string, unknown>;
 }
@@ -122,13 +125,18 @@ export interface Probed {
 /** What the loading screen says a stream waits for. */
 export function waitingText(stats: StreamStats | null): string | undefined {
   if (!stats || stats.state !== 'starting') return undefined;
+  const usenet = stats.kind === 'usenet';
   switch (stats.waiting) {
     case 'sources':
       return t`Finding peers…`;
     case 'connecting':
-      return t`Connecting to peers…`;
+      return usenet
+        ? t`Connecting to the usenet servers…`
+        : t`Connecting to peers…`;
     case 'details':
-      return t`Getting the torrent's details…`;
+      return usenet
+        ? t`Reading the release…`
+        : t`Getting the torrent's details…`;
     case 'sending':
       return t`Waiting for peers to send…`;
     case 'data':
@@ -138,6 +146,7 @@ export function waitingText(stats: StreamStats | null): string | undefined {
   }
 }
 
+const count = (value: unknown) => (typeof value === 'number' ? value : 0);
 const percent = (share: unknown) =>
   typeof share === 'number' ? `${(share * 100).toFixed(1)}%` : '—';
 
@@ -156,32 +165,131 @@ function stateText(stats: StreamStats): string {
   }
 }
 
+function problemText(problem: string): string {
+  switch (problem) {
+    case 'noPeers':
+      return t`No peers found`;
+    case 'noMetadata':
+      return t`No peer sent the torrent's details`;
+    case 'unavailable':
+      return t`No peer has the part being played`;
+    case 'noFile':
+      return t`The torrent has no such file`;
+    case 'corrupt':
+      return t`Bytes already played were wrong`;
+    case 'closed':
+      return t`The stream was closed`;
+    case 'refused':
+      return t`The usenet servers refused the sign-in`;
+    case 'unreachable':
+      return t`No usenet server could be reached`;
+    case 'damaged':
+      return t`Articles the file can't play without are missing`;
+    default:
+      return problem;
+  }
+}
+
 /** The player's stats page for a stream an engine serves. */
 export function streamRows(stats: StreamStats): StatsRow[] {
-  const { detail, sources } = stats;
-  const { connected, sending, known } = sources;
   const bytes = formatBytes(stats.buffered.bytes);
   const seconds = Math.round(stats.buffered.seconds ?? 0);
-  const aheadText =
-    stats.buffered.seconds === null ? bytes : t`${seconds} s (${bytes})`;
-  const pieceSize =
-    typeof detail.pieceSize === 'number' ? detail.pieceSize : null;
-  const seeds = typeof detail.seeds === 'number' ? String(detail.seeds) : '—';
-  const hashFailures =
-    typeof detail.hashFailures === 'number' ? String(detail.hashFailures) : '0';
+  const rows: StatsRow[] = [{ label: t`State`, value: stateText(stats) }];
+  if (stats.problem)
+    rows.push({ label: t`Problem`, value: problemText(stats.problem) });
+  rows.push(
+    ...(stats.kind === 'usenet' ? usenetRows(stats) : torrentRows(stats)),
+    {
+      label: t`Ahead`,
+      value:
+        stats.buffered.seconds === null ? bytes : t`${seconds} s (${bytes})`,
+    }
+  );
+  if (stats.bitrate)
+    rows.push({ label: t`Bitrate`, value: formatSpeed(stats.bitrate) });
+  return rows.concat(
+    stats.kind === 'usenet' ? usenetDetail(stats) : torrentDetail(stats)
+  );
+}
+
+function torrentRows({ sources, rate, detail }: StreamStats): StatsRow[] {
+  const { connected, sending, known } = sources;
+  const down = formatSpeed(rate.down);
+  const downloaded = formatBytes(count(detail.downloaded));
+  const up = formatSpeed(rate.up);
+  const uploaded = formatBytes(count(detail.uploaded));
   return [
-    { label: t`State`, value: stateText(stats) },
     {
       label: t`Peers`,
       value: t`${connected} connected, ${sending} sending, ${known} known`,
     },
-    { label: t`Seeds`, value: seeds },
-    { label: t`Download`, value: formatSpeed(stats.rate.down) },
-    { label: t`Upload`, value: formatSpeed(stats.rate.up) },
-    { label: t`Ahead`, value: aheadText },
+    {
+      label: t`Seeds`,
+      value: typeof detail.seeds === 'number' ? String(detail.seeds) : '—',
+    },
+    { label: t`Download`, value: t`${down} (${downloaded} in all)` },
+    { label: t`Upload`, value: t`${up} (${uploaded} in all)` },
+  ];
+}
+
+function torrentDetail({ detail }: StreamStats): StatsRow[] {
+  const pieceSize =
+    typeof detail.pieceSize === 'number' ? detail.pieceSize : null;
+  return [
     { label: t`Piece size`, value: formatBytes(pieceSize) },
     { label: t`Held`, value: percent(detail.held) },
     { label: t`Wasted`, value: percent(detail.wasted) },
-    { label: t`Hash failures`, value: hashFailures },
+    { label: t`Hash failures`, value: String(count(detail.hashFailures)) },
   ];
+}
+
+function usenetRows({ sources, rate, detail }: StreamStats): StatsRow[] {
+  const { connected, sending, known } = sources;
+  const down = formatSpeed(rate.down);
+  const received = formatBytes(count(detail.received));
+  return [
+    {
+      label: t`Connections`,
+      value: t`${sending} working, ${connected} open, ${known} allowed`,
+    },
+    { label: t`Download`, value: t`${down} (${received} in all)` },
+  ];
+}
+
+interface UsenetProvider {
+  id: string;
+  ready: number;
+  allowed: number;
+  articles: number;
+  missing: number;
+  firstByteMs: number | null;
+}
+
+function usenetDetail({ detail }: StreamStats): StatsRow[] {
+  const rows: StatsRow[] = [];
+  if (typeof detail.inFlight === 'number') {
+    const inFlight = detail.inFlight;
+    const most = count(detail.window);
+    rows.push({
+      label: t`Read-ahead`,
+      value: t`${inFlight} of ${most} articles on the way`,
+    });
+  }
+  rows.push(
+    { label: t`Articles`, value: String(count(detail.articles)) },
+    { label: t`From the cache`, value: percent(detail.cacheHits) },
+    { label: t`Missing data`, value: formatBytes(count(detail.padded)) }
+  );
+  const providers = Array.isArray(detail.providers)
+    ? (detail.providers as UsenetProvider[])
+    : [];
+  for (const p of providers) {
+    const { ready, allowed, articles, missing, firstByteMs } = p;
+    const firstByte = firstByteMs === null ? '—' : t`${firstByteMs} ms`;
+    rows.push({
+      label: p.id,
+      value: t`${ready}/${allowed} connected, ${articles} articles, ${missing} missing, first byte ${firstByte}`,
+    });
+  }
+  return rows;
 }

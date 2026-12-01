@@ -66,6 +66,14 @@ msgstr ""
 msgid "{count, plural, one {Trailer} other {Trailers}}"
 msgstr ""
 
+#: src/lib/streams/index.ts
+msgid "{down} ({downloaded} in all)"
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "{down} ({received} in all)"
+msgstr ""
+
 #: src/app/downloads/page.tsx
 msgid "{downloaded} downloaded"
 msgstr ""
@@ -82,6 +90,10 @@ msgstr ""
 
 #: src/app/history/page.tsx
 msgid "{favorites, plural, one {# favourite} other {# favourites}}"
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "{firstByteMs} ms"
 msgstr ""
 
 #: src/app/settings/downloads.tsx
@@ -124,6 +136,10 @@ msgstr ""
 #. Hours and minutes, as in 1h 15m
 #: src/lib/format.ts
 msgid "{hours}h {rest}m"
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "{inFlight} of {most} articles on the way"
 msgstr ""
 
 #: src/app/history/page.tsx
@@ -206,6 +222,10 @@ msgstr ""
 msgid "{r}×"
 msgstr ""
 
+#: src/lib/streams/index.ts
+msgid "{ready}/{allowed} connected, {articles} articles, {missing} missing, first byte {firstByte}"
+msgstr ""
+
 #: src/lib/party/party.ts
 msgid "{relay} didn't answer."
 msgstr ""
@@ -236,6 +256,10 @@ msgstr ""
 
 #: src/app/history/page.tsx
 msgid "{selected, plural, one {# selected} other {# selected}}"
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "{sending} working, {connected} open, {known} allowed"
 msgstr ""
 
 #: src/features/player/keys.ts
@@ -270,6 +294,10 @@ msgstr ""
 
 #: src/features/player/options.tsx
 msgid "{unread, plural, one {Watch party, # new message} other {Watch party, # new messages}}"
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "{up} ({uploaded} in all)"
 msgstr ""
 
 #. Each {name} is written in the player link as it is here.
@@ -677,6 +705,14 @@ msgstr ""
 msgid "Are you sure you want to continue?"
 msgstr ""
 
+#: src/lib/streams/index.ts
+msgid "Articles"
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "Articles the file can't play without are missing"
+msgstr ""
+
 #: src/app/settings/cache.tsx
 msgid "Artwork"
 msgstr ""
@@ -797,6 +833,10 @@ msgstr ""
 msgid "Bigger subtitles"
 msgstr ""
 
+#: src/lib/streams/index.ts
+msgid "Bitrate"
+msgstr ""
+
 #: src/lib/i18n.ts
 msgid "Black"
 msgstr ""
@@ -884,6 +924,10 @@ msgstr ""
 
 #: src/app/settings/theme.tsx
 msgid "Buttons, progress bars and highlights."
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "Bytes already played were wrong"
 msgstr ""
 
 #: src/app/settings/page.tsx
@@ -1151,8 +1195,16 @@ msgstr ""
 msgid "Connecting to peers…"
 msgstr ""
 
+#: src/lib/streams/index.ts
+msgid "Connecting to the usenet servers…"
+msgstr ""
+
 #: src/features/party/in-party.tsx
 msgid "Connection lost"
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "Connections"
 msgstr ""
 
 #: src/app.tsx
@@ -1963,6 +2015,10 @@ msgstr ""
 msgid "Frame timings"
 msgstr ""
 
+#: src/lib/streams/index.ts
+msgid "From the cache"
+msgstr ""
+
 #: src/app/live-tv/_components/channel-details.tsx
 #: src/features/player/live.tsx
 #: src/features/versions/version-list.tsx
@@ -2647,6 +2703,10 @@ msgstr ""
 msgid "Missing"
 msgstr ""
 
+#: src/lib/streams/index.ts
+msgid "Missing data"
+msgstr ""
+
 #: src/app/settings/subtitles.tsx
 msgid "Monospace"
 msgstr ""
@@ -2902,6 +2962,18 @@ msgstr ""
 msgid "No party has that code on {relay}."
 msgstr ""
 
+#: src/lib/streams/index.ts
+msgid "No peer has the part being played"
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "No peer sent the torrent's details"
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "No peers found"
+msgstr ""
+
 #: src/features/player/use-play.ts
 msgid "No playable version was found"
 msgstr ""
@@ -2920,6 +2992,10 @@ msgstr ""
 
 #: src/lib/subtitles/files.ts
 msgid "No subtitles were found in that file"
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "No usenet server could be reached"
 msgstr ""
 
 #: src/lib/party/follow.ts
@@ -3852,6 +3928,10 @@ msgstr ""
 msgid "Previous trailer"
 msgstr ""
 
+#: src/lib/streams/index.ts
+msgid "Problem"
+msgstr ""
+
 #: src/components/media/people.tsx
 msgid "Producer"
 msgstr ""
@@ -3943,6 +4023,14 @@ msgstr ""
 #: src/app/settings/_components/reaction-setting.tsx
 #: src/features/party/in-party.tsx
 msgid "Reactions"
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "Read-ahead"
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "Reading the release…"
 msgstr ""
 
 #: src/app/settings/player.tsx
@@ -5372,8 +5460,16 @@ msgstr ""
 msgid "the stream stopped loading"
 msgstr ""
 
+#: src/lib/streams/index.ts
+msgid "The stream was closed"
+msgstr ""
+
 #: src/app/settings/apps.tsx
 msgid "The title, the episode and the time left."
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "The torrent has no such file"
 msgstr ""
 
 #: src/lib/hosts/tizen/player.ts
@@ -5386,6 +5482,10 @@ msgstr ""
 
 #: src/lib/hosts/tizen/player.ts
 msgid "the TV's player failed ({code})"
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "The usenet servers refused the sign-in"
 msgstr ""
 
 #: src/lib/playback/player-choice.ts
