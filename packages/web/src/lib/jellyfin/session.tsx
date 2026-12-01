@@ -414,7 +414,7 @@ export function useSessionPhase(base: string, askAll?: () => void) {
         if (cancelled) return;
         if (readCredentials(base)?.token !== stored.token) {
           // Another tab changed profiles while the server was confirming this one.
-          if (isHostedLaunch()) retry();
+          retry();
           return;
         }
         if (viewer.kind === 'confirmed') {
