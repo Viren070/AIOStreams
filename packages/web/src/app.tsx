@@ -382,7 +382,6 @@ function Session({
         <SessionProvider
           client={phase.client}
           user={phase.user}
-          launchVerified={phase.launchVerified}
           verifyLaunch={verifyLaunch}
           switchUser={switchUser}
           signOut={signOut}

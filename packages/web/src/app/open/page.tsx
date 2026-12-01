@@ -15,7 +15,7 @@ import { usePageShown } from '@/lib/page-shown';
 import { itemPath, navigate, to } from '@/lib/paths';
 
 export function OpenPage() {
-  const { client, launchVerified, verifyLaunch, signOut } = useSession();
+  const { client, verifyLaunch, signOut } = useSession();
   const picker = useVersionPicker();
   const shown = usePageShown();
   // The router parses JSON-like search values. Read the original fragment so
@@ -30,10 +30,7 @@ export function OpenPage() {
       return;
     }
     setError('');
-    if (!launchVerified) {
-      verifyLaunch();
-      return;
-    }
+    if (!verifyLaunch()) return;
     const controller = new AbortController();
     const { start, ...body } = intent;
     const { signal } = controller;
@@ -43,7 +40,7 @@ export function OpenPage() {
         signal,
       })
       .then((item) => {
-        if (signal.aborted || location.hash !== hash) return;
+        if (signal.aborted || location.hash !== hash || !verifyLaunch()) return;
         const unavailable =
           item.Type === 'Episode' ? unavailableLabel(item) : null;
         if (unavailable !== null) {
@@ -57,7 +54,7 @@ export function OpenPage() {
         });
       })
       .catch((cause: unknown) => {
-        if (signal.aborted || location.hash !== hash) return;
+        if (signal.aborted || location.hash !== hash || !verifyLaunch()) return;
         if (cause instanceof JellyfinError && cause.status === 401) {
           signOut('expired');
           return;
@@ -69,7 +66,7 @@ export function OpenPage() {
         );
       });
     return () => controller.abort();
-  }, [client, hash, launchVerified, picker, shown, signOut, verifyLaunch]);
+  }, [client, hash, picker, shown, signOut, verifyLaunch]);
 
   return (
     <PageMessage>
