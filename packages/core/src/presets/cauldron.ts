@@ -120,6 +120,10 @@ export class CauldronPreset extends Preset {
             id: 'github',
             url: 'https://github.com/wizaarddlabs/cauldron',
           },
+          {
+            id: 'ko-fi',
+            url: 'https://ko-fi.com/wizaardd',
+          },
         ],
       }
     );
@@ -137,7 +141,7 @@ export class CauldronPreset extends Preset {
         appConfig.http.defaultUserAgent,
       SUPPORTED_SERVICES: this.supportedServices,
       DESCRIPTION:
-        'Self-hosted torrent search that checks your debrid caches and resolves through them',
+        'Aggregates torrents from many sources, ranks them, and streams them through your debrid service or P2P',
       OPTIONS: options,
       SUPPORTED_STREAM_TYPES: [
         constants.P2P_STREAM_TYPE,
