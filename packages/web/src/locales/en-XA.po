@@ -4918,7 +4918,7 @@ msgid "Style"
 msgstr ""
 
 #: src/app/settings/subtitles.tsx
-msgid "Styled subtitles, common in anime, keep their own fonts and colours unless this is on. Blu-ray and DVD subtitles always keep their look and size. Only in the desktop app."
+msgid "Styled subtitles, common in anime, keep their own fonts and colours unless this is on. Blu-ray and DVD subtitles always keep their look and never grow past their own size. Only in the desktop app."
 msgstr ""
 
 #: src/app/settings/downloads.tsx

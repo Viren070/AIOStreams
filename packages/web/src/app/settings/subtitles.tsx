@@ -261,7 +261,7 @@ export function SubtitlesSection() {
         <Switch
           side="right"
           label={t`Apply to styled subtitles too`}
-          help={t`Styled subtitles, common in anime, keep their own fonts and colours unless this is on. Blu-ray and DVD subtitles always keep their look and size. Only in the desktop app.`}
+          help={t`Styled subtitles, common in anime, keep their own fonts and colours unless this is on. Blu-ray and DVD subtitles always keep their look and never grow past their own size. Only in the desktop app.`}
           value={overrideStyled}
           onValueChange={setOverrideStyled}
         />

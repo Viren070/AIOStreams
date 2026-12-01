@@ -79,11 +79,8 @@ impl SubtitleScale {
 
     fn value(&self) -> Option<String> {
         let scale = self.scale?;
-        Some(if self.picture {
-            "1".into()
-        } else {
-            scale.to_string()
-        })
+        // Pictures only shrink: grown ones blur and can run off the screen.
+        Some(if self.picture { scale.min(1.0) } else { scale }.to_string())
     }
 }
 
@@ -851,7 +848,7 @@ fn reader_error(prefix: &str, level: &str, text: &str) -> Option<String> {
     }
 }
 
-/// Keeps a picture subtitle at its own size as the shown subtitle or the file's tracks change.
+/// Keeps a picture subtitle from growing as the shown subtitle or the file's tracks change.
 fn follow_subtitle(mpv: &Mpv, subtitles: &Mutex<SubtitleScale>, name: &str, value: &Value) {
     let Ok(mut s) = subtitles.lock() else { return };
     match name {

@@ -28,9 +28,16 @@ export interface SubtitleLayer {
   setDelay(ms: number): void;
   /** Percent of the height from the bottom where lines the file leaves unplaced sit. */
   setHeight(percent: number): void;
+  setScale(scale: number): void;
   /** After a move the surface doesn't watch. */
   place(): void;
   destroy(): void;
+}
+
+export interface LayerStart {
+  delayMs: number;
+  height: number;
+  scale: number;
 }
 
 export function pictureBox(video: HTMLVideoElement, w: number, h: number): Box {
