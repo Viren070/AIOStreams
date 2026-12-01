@@ -341,10 +341,12 @@ export function useSessionPhase(base: string, askAll?: () => void) {
         setPhase({ kind: 'signed-out' });
         return;
       }
-      const stay =
-        target && target.user.Id === viewerId ? signedIn.User : undefined;
       const left =
         preferredUser && storage.get<string>(leftKey(base)) === preferredUser;
+      const stay =
+        !left && target && target.user.Id === viewerId
+          ? signedIn.User
+          : undefined;
       const ask = left || (settings.account.askWho.read() && users.length > 1);
       if (stay && !(launch && ask)) {
         adopt(proof, signedIn, viewerId, pickerVerified && !ask);
