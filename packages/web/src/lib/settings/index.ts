@@ -546,13 +546,13 @@ export const settings = {
     ),
     artBackground: synced<ArtPage[]>(
       'artBackground',
-      (raw = 'item') =>
+      (raw = '1') =>
         raw === '1'
           ? [...ART_PAGES]
           : ART_PAGES.filter((page) => raw.split(',').includes(page)),
       (value) => {
         const pages = ART_PAGES.filter((page) => value.includes(page));
-        if (pages.join() === 'item') return undefined;
+        if (pages.length === ART_PAGES.length) return undefined;
         return pages.length ? pages.join(',') : 'none';
       }
     ),
