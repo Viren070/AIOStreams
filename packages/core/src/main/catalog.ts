@@ -285,7 +285,9 @@ export async function applyCatalogModifications(
     const persistShuffleFor = modification.persistShuffleFor ?? 0;
     // Older instances expect an array at the unversioned cache key.
     const cacheKey = `v2:${shuffleCacheKey}`;
-    const cachedShuffle = await shuffleCache.get(cacheKey);
+    const cachedShuffle = persistShuffleFor
+      ? await shuffleCache.get(cacheKey)
+      : undefined;
     if (cachedShuffle?.persistShuffleFor === persistShuffleFor) {
       catalog = cachedShuffle.items;
     } else {
@@ -294,9 +296,10 @@ export async function applyCatalogModifications(
         await shuffleCache.set(
           cacheKey,
           { persistShuffleFor, items: catalog },
-          persistShuffleFor * 3600
+          persistShuffleFor * 3600,
+          true
         );
-      } else if (cachedShuffle) {
+      } else {
         await shuffleCache.delete(cacheKey);
       }
     }
