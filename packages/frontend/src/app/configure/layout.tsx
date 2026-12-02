@@ -33,6 +33,7 @@ import { DraftRestoreBanner } from '@/components/shared/draft-restore-banner';
 import {
   DonateButton,
   NavIconButton,
+  SearchButton,
   ShellHeader,
 } from '@/components/shell/header';
 import { NavList } from '@/components/shell/nav-list';
@@ -353,6 +354,9 @@ export function ConfigureLayout() {
             <>
               <PageActions page={page} />
               <SignInButton compact={!wide} />
+              {phone && (
+                <SearchButton label="Search settings" onClick={openSearch} />
+              )}
               {!wide && donate}
               {!phone && <SaveButton />}
             </>
