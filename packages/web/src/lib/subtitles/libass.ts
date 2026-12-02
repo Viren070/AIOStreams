@@ -74,6 +74,11 @@ export function assLayer(
         ...('url' in source
           ? { subUrl: source.url }
           : { subContent: source.header }),
+        // Load JASSUB's fallback before the first draw. Its lazy font lookup
+        // can complete after the only frame drawn while the video is paused.
+        fonts: [
+          new URL('@aiostreams/jassub/dist/default.woff2', import.meta.url).href,
+        ],
         queryFonts: false,
       });
       created.timeOffset = -delayMs / 1000;
