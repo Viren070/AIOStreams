@@ -58,7 +58,7 @@ import {
   type PageId,
 } from '@/lib/configure-pages';
 import { configProfilesQuery } from '@/lib/queries';
-import { PageActions, PageBody } from './pages';
+import { PageBody } from './pages';
 import { PageToc, useToc } from './page-toc';
 
 const ICONS: Record<PageId, IconType> = {
@@ -352,7 +352,6 @@ export function ConfigureLayout() {
           description={info.description}
           actions={
             <>
-              <PageActions page={page} />
               <SignInButton compact={!wide} />
               {phone && (
                 <SearchButton label="Search settings" onClick={openSearch} />
