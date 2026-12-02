@@ -131,12 +131,15 @@ const DOVI_WITH: Record<string, string> = {
   SDR: 'DOVIWithSDR',
 };
 
-function videoRangeTypeOf(tags: string[]): string {
+function videoRangeTypeOf(tags: string[], dvProfile?: number): string {
   const found = tags
     .map((t) => VIDEO_RANGE_TYPE[t as VisualTag])
     .filter((v): v is string => !!v);
   const base = BASE_RANGE_PRIORITY.find((r) => found.includes(r));
   if (!found.includes('DOVI')) return base ?? 'SDR';
+  if (dvProfile === 7) {
+    return base === 'HDR10Plus' ? 'DOVIWithELHDR10Plus' : 'DOVIWithEL';
+  }
   return base ? DOVI_WITH[base] : 'DOVI';
 }
 
@@ -462,7 +465,7 @@ function videoStream(
   const encode = pf?.encode as Encode | undefined;
   const codec = encode ? ENCODE_CODEC[encode] : undefined;
   const tags = pf?.visualTags ?? [];
-  const rangeType = videoRangeTypeOf(tags);
+  const rangeType = videoRangeTypeOf(tags, pf?.dvProfile);
   const tenBit = rangeType !== 'SDR' || tags.includes('10bit');
   return {
     Type: 'Video',
@@ -477,6 +480,8 @@ function videoStream(
     VideoRange:
       rangeType === 'SDR' || rangeType === 'DOVIWithSDR' ? 'SDR' : 'HDR',
     VideoRangeType: rangeType,
+    DvProfile: pf?.dvProfile,
+    DvBlSignalCompatibilityId: pf?.dvCompatibilityId,
     BitDepth: tenBit ? 10 : 8,
     BitRate: bitrate,
     DisplayTitle:
@@ -484,7 +489,9 @@ function videoStream(
         resolution !== 'Unknown' ? resolution : undefined,
         encode !== 'Unknown' ? encode : undefined,
         rangeType !== 'SDR'
-          ? rangeType.replace('DOVIWith', 'DOVI ')
+          ? rangeType
+              .replace('DOVIWith', 'DOVI ')
+              .replace('ELHDR10Plus', 'EL HDR10Plus')
           : undefined,
       ]
         .filter(Boolean)

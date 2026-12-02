@@ -40,6 +40,7 @@ export const FIELD_REGISTRY: Readonly<Record<string, readonly string[]>> = {
     'wedontknowwhatakilometeris',
     'uWedontknowwhatakilometeris',
     'visualTags',
+    'dvProfile',
     'audioTags',
     'audioTracks',
     'subtitleTracks',

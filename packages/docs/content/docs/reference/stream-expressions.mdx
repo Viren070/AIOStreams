@@ -426,6 +426,16 @@ visualTag(streams, 'DV', 'HDR')
 
 ---
 
+#### `dvProfile()`
+
+Filter by Dolby Vision profile. A whole number matches every stream with that profile; `'8.1'` also needs the base layer's compatibility id (`1` HDR10, `2` SDR, `4` HLG). Only media info knows the profile, so streams without it never match.
+
+```
+dvProfile(streams, 7, '8.4')
+```
+
+---
+
 #### `audioTag()`
 
 Filter by audio format tag (e.g. `'Atmos'`, `'DTS'`, `'DTS-HD MA'`, `'AC3'`, `'EAC3'`).

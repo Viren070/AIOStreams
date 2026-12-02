@@ -35,6 +35,7 @@ interface FfprobeStream {
     side_data_type?: string;
     dv_profile?: number;
     dv_level?: number;
+    dv_bl_signal_compatibility_id?: number;
   }[];
   tags?: Record<string, string | undefined>;
   disposition?: Record<string, number | undefined>;
@@ -195,6 +196,7 @@ function toTrack(
             : undefined,
         dvProfile: number(dovi?.dv_profile),
         dvLevel: number(dovi?.dv_level),
+        dvCompatibilityId: number(dovi?.dv_bl_signal_compatibility_id),
         hdr10Plus: frames?.hdr10Plus.has(stream.index) || undefined,
       };
       return track;
