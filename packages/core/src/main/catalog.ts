@@ -282,17 +282,22 @@ export async function applyCatalogModifications(
   );
 
   if (applyShuffle) {
-    const cachedShuffle = await shuffleCache.get(shuffleCacheKey);
-    if (cachedShuffle) {
-      catalog = cachedShuffle;
+    const persistShuffleFor = modification.persistShuffleFor ?? 0;
+    // Older instances expect an array at the unversioned cache key.
+    const cacheKey = `v2:${shuffleCacheKey}`;
+    const cachedShuffle = await shuffleCache.get(cacheKey);
+    if (cachedShuffle?.persistShuffleFor === persistShuffleFor) {
+      catalog = cachedShuffle.items;
     } else {
       catalog = shuffled(catalog);
-      if (modification.persistShuffleFor) {
+      if (persistShuffleFor) {
         await shuffleCache.set(
-          shuffleCacheKey,
-          catalog,
-          modification.persistShuffleFor * 3600
+          cacheKey,
+          { persistShuffleFor, items: catalog },
+          persistShuffleFor * 3600
         );
+      } else if (cachedShuffle) {
+        await shuffleCache.delete(cacheKey);
       }
     }
   } else if (applyReverse) {
