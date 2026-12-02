@@ -187,7 +187,7 @@ export function StreamServices() {
     userData.services
       ?.filter((service) => {
         const svcMeta = status.settings.services[service.id];
-        if (!svcMeta) return false;
+        if (!svcMeta || svcMeta.disabled) return false;
         return (
           service.enabled &&
           svcMeta.credentials.some(
@@ -309,8 +309,7 @@ export function StreamServices() {
           ) : (
             filteredServices.map((service) => {
               const svcMeta = status.settings.services[service.id] as
-                | StatusResponse['settings']['services'][ServiceId]
-                | undefined;
+                StatusResponse['settings']['services'][ServiceId] | undefined;
               if (!svcMeta) return null;
               return (
                 <PlainServiceItem
@@ -409,7 +408,9 @@ function ServiceItemRow({
   dragHandleProps,
 }: ServiceItemProps) {
   const credentialsForced = meta.credentials.every((cred) => cred.forced);
-  const disableEdit = credentialsForced && meta.capabilities.length < 2;
+  const unavailable = !!meta.disabled;
+  const disableEdit =
+    unavailable || (credentialsForced && meta.capabilities.length < 2);
 
   return (
     <div className="px-3 py-2.5 bg-[var(--background)] rounded-[--radius-md] border flex gap-3 items-center relative">
@@ -448,15 +449,20 @@ function ServiceItemRow({
             );
           })}
         </div>
-        <span className="text-xs text-[--muted] font-normal line-clamp-1">
-          <MarkdownLite>{meta?.signUpText}</MarkdownLite>
+        <span
+          className={cn(
+            'text-xs text-[--muted] font-normal',
+            unavailable ? 'line-clamp-2' : 'line-clamp-1'
+          )}
+        >
+          <MarkdownLite>{meta.disabled ?? meta.signUpText}</MarkdownLite>
         </span>
       </div>
       <div className="flex items-center gap-2 shrink-0">
         <Switch
-          value={!!service.enabled}
+          value={!unavailable && !!service.enabled}
           onValueChange={onToggleEnabled}
-          disabled={credentialsForced}
+          disabled={credentialsForced || unavailable}
         />
         <IconButton
           intent="gray-outline"

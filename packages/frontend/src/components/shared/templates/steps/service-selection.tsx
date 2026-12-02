@@ -30,12 +30,13 @@ export function TemplateServiceSelectionStep({
         : [...prev, serviceId]
     );
 
-  const available = processedTemplate.services.filter(
-    (serviceId) =>
-      !!status?.settings?.services?.[
+  const available = processedTemplate.services.filter((serviceId) => {
+    const meta =
+      status?.settings?.services?.[
         serviceId as keyof typeof status.settings.services
-      ]
-  );
+      ];
+    return !!meta && !meta.disabled;
+  });
 
   const groups = SERVICE_GROUPS.map((group) => ({
     ...group,

@@ -74,41 +74,41 @@ function getServiceCredentialForced(
 }
 
 export function getEnvironmentServiceDetails(): typeof constants.SERVICE_DETAILS {
+  const disabled = FeatureControl.disabledServices;
   return Object.fromEntries(
-    Object.entries(constants.SERVICE_DETAILS)
-      .filter(([id, _]) => !FeatureControl.disabledServices.has(id))
-      .map(([id, service]) => [
-        id as constants.ServiceId,
-        {
-          id: service.id,
-          name: service.name,
-          shortName: service.shortName,
-          capabilities: supportedCapabilities(service.id),
-          knownNames: service.knownNames,
-          signUpText: service.signUpText,
-          credentials: service.credentials.map((cred) => ({
-            id: cred.id,
-            name: cred.name,
-            description: cred.description,
-            type: cred.type,
-            intent: cred.intent,
-            required: cred.required,
-            default: getServiceCredentialDefault(service.id, cred.id)
-              ? encryptString(getServiceCredentialDefault(service.id, cred.id)!)
-                  .data
-              : null,
-            forced: getServiceCredentialForced(service.id, cred.id)
-              ? encryptString(getServiceCredentialForced(service.id, cred.id)!)
-                  .data
-              : null,
-            constraints: cred.required
-              ? {
-                  min: 1,
-                }
-              : undefined,
-          })),
-        },
-      ])
+    Object.entries(constants.SERVICE_DETAILS).map(([id, service]) => [
+      id as constants.ServiceId,
+      {
+        id: service.id,
+        name: service.name,
+        shortName: service.shortName,
+        capabilities: supportedCapabilities(service.id),
+        knownNames: service.knownNames,
+        signUpText: service.signUpText,
+        disabled: disabled.get(id),
+        credentials: service.credentials.map((cred) => ({
+          id: cred.id,
+          name: cred.name,
+          description: cred.description,
+          type: cred.type,
+          intent: cred.intent,
+          required: cred.required,
+          default: getServiceCredentialDefault(service.id, cred.id)
+            ? encryptString(getServiceCredentialDefault(service.id, cred.id)!)
+                .data
+            : null,
+          forced: getServiceCredentialForced(service.id, cred.id)
+            ? encryptString(getServiceCredentialForced(service.id, cred.id)!)
+                .data
+            : null,
+          constraints: cred.required
+            ? {
+                min: 1,
+              }
+            : undefined,
+        })),
+      },
+    ])
   ) as typeof constants.SERVICE_DETAILS;
 }
 
@@ -420,8 +420,12 @@ export async function validateConfig(
   }
 
   if (config.services) {
+    const disabled = FeatureControl.disabledServices;
     config.services = config.services.map((service: Service) =>
-      validateService(service, options?.decryptValues)
+      validateService(
+        disabled.has(service.id) ? { ...service, enabled: false } : service,
+        options?.decryptValues
+      )
     );
   }
 
@@ -499,14 +503,6 @@ export async function validateConfig(
         { err: error instanceof Error ? error.message : String(error) },
         'invalid tvdb api key'
       );
-    }
-  }
-
-  if (FeatureControl.disabledServices.size > 0) {
-    for (const service of config.services ?? []) {
-      if (FeatureControl.disabledServices.has(service.id)) {
-        service.enabled = false;
-      }
     }
   }
 
@@ -1165,7 +1161,10 @@ function validateService(
     throw new Error(`Service ${service.id} not found`);
   }
 
-  if (serviceMeta.credentials.every((cred) => cred.forced)) {
+  if (
+    !serviceMeta.disabled &&
+    serviceMeta.credentials.every((cred) => cred.forced)
+  ) {
     service.enabled = true;
   }
 

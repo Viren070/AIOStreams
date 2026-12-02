@@ -42,7 +42,7 @@ export class FeatureControl {
     ) {
       disabled.set(
         QBITTORRENT_SERVICE,
-        "Not offered until the instance's owner allows qBittorrent's download folders"
+        "Needs an AIOStreams instance you host yourself, set up to read qBittorrent's download folders. [Set it up](https://aiostreams.org/guides/qbittorrent)"
       );
     }
     return disabled;

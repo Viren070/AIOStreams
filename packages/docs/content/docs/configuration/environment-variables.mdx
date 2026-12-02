@@ -451,9 +451,9 @@ neither the environment variable nor a stored value is present.
 
 #### qBittorrent
 
-| Environment Variable        | UI Setting                  | Type | Default | Description                                                                                                                                                                                                                                                           |
-| --------------------------- | --------------------------- | ---- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `QBITTORRENT_ALLOWED_ROOTS` | qBittorrent › Allowed Roots | list | —       | Folders on this instance where qBittorrent's downloads can be read, such as `/downloads`, which offers the **qBittorrent** service. Streams only read files inside them, so set only the folders qBittorrent downloads to. The service is hidden while this is empty. |
+| Environment Variable        | UI Setting                  | Type | Default | Description                                                                                                                                                                                                                                                                                        |
+| --------------------------- | --------------------------- | ---- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `QBITTORRENT_ALLOWED_ROOTS` | qBittorrent › Allowed Roots | list | —       | Folders on this instance where qBittorrent's downloads can be read, such as `/downloads`, which offers the **qBittorrent** service. Streams only read files inside them, so set only the folders qBittorrent downloads to. Until this is set, the configure page lists the service as unavailable. |
 
 ### Presets
 
@@ -1324,13 +1324,13 @@ neither the environment variable nor a stored value is present.
 
 #### Disabled
 
-| Environment Variable    | UI Setting                | Type | Default | Description                                                                                                                                |
-| ----------------------- | ------------------------- | ---- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `DISABLED_ADDONS`       | Disabled › Addons         | map  | —       | Map of disabled addon IDs to a reason. Env-supplied form: comma-separated "addon:reason" entries.                                          |
-| `REMOVED_ADDONS`        | Disabled › Removed Addons | map  | —       | Map of removed addon IDs (hidden from marketplace; errors on save) to a reason. Env-supplied form: comma-separated "addon:reason" entries. |
-| `DISABLED_SERVICES`     | Disabled › Services       | map  | —       | Map of disabled service IDs to a reason. Env-supplied form: comma-separated "service:reason" entries.                                      |
-| `DISABLED_HOSTS`        | Disabled › Hosts          | map  | —       | Map of disabled hostnames to a reason. Env-supplied form: comma-separated "host:reason" entries.                                           |
-| `DISABLED_STREAM_TYPES` | Disabled › Stream Types   | list | —       | Stream types that should never be returned to clients (e.g. p2p, http, live).                                                              |
+| Environment Variable    | UI Setting                | Type | Default | Description                                                                                                                                              |
+| ----------------------- | ------------------------- | ---- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DISABLED_ADDONS`       | Disabled › Addons         | map  | —       | Map of disabled addon IDs to a reason. Env-supplied form: comma-separated "addon:reason" entries.                                                        |
+| `REMOVED_ADDONS`        | Disabled › Removed Addons | map  | —       | Map of removed addon IDs (hidden from marketplace; errors on save) to a reason. Env-supplied form: comma-separated "addon:reason" entries.               |
+| `DISABLED_SERVICES`     | Disabled › Services       | map  | —       | Map of disabled service IDs to a reason, which the configure page shows beside the service. Env-supplied form: comma-separated "service:reason" entries. |
+| `DISABLED_HOSTS`        | Disabled › Hosts          | map  | —       | Map of disabled hostnames to a reason. Env-supplied form: comma-separated "host:reason" entries.                                                         |
+| `DISABLED_STREAM_TYPES` | Disabled › Stream Types   | list | —       | Stream types that should never be returned to clients (e.g. p2p, http, live).                                                                            |
 
 #### Self Scraping
 

@@ -488,6 +488,8 @@ const SERVICE_DETAILS: Record<
     capabilities: ServiceCapability[];
     knownNames: string[];
     signUpText: string;
+    /** Why the instance doesn't offer it. */
+    disabled?: string;
     credentials: Option[];
   }
 > = {

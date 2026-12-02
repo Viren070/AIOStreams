@@ -11,7 +11,7 @@ The **qBittorrent** service plays a torrent through the qBittorrent you already 
 - qBittorrent's download folder readable by AIOStreams: the same machine, or the folder mounted into the AIOStreams container. Read-only is enough.
 - The engine program, which serves the files. The Docker image includes it; see [Torrents](/docs/guides/torrents#turning-it-on) when running from source. The torrent engine itself can stay off.
 
-The service stays hidden until the instance's owner lists the folders qBittorrent downloads to, under **Settings → Torrents → qBittorrent service** in the dashboard, or as `QBITTORRENT_ALLOWED_ROOTS`, comma-separated. AIOStreams only reads files inside them, wherever a link points.
+Until the folders qBittorrent downloads to are listed, the configure page shows the service as unavailable. List them under **Settings → Torrents → qBittorrent service** in the dashboard, or as `QBITTORRENT_ALLOWED_ROOTS`, comma-separated. AIOStreams only reads files inside them, wherever a link points.
 
 ```yaml
 services:

@@ -46,7 +46,7 @@ export const servicesSchema = {
       default: [] as string[],
       label: 'qBittorrent download folders',
       description:
-        "Folders on this instance where qBittorrent's downloads can be read, such as `/downloads`, which offers the **qBittorrent** service. Streams only read files inside them, so set only the folders qBittorrent downloads to. The service is hidden while this is empty.",
+        "Folders on this instance where qBittorrent's downloads can be read, such as `/downloads`, which offers the **qBittorrent** service. Streams only read files inside them, so set only the folders qBittorrent downloads to. Until this is set, the configure page lists the service as unavailable.",
       env: 'QBITTORRENT_ALLOWED_ROOTS',
       requiresRestart: false,
       secret: false,
