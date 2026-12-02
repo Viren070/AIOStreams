@@ -28,6 +28,7 @@ import {
   isLeafEntry,
   knownCatalogKinds,
   latestSpellings,
+  librarySortFor,
   listResult,
   listChannels,
   searchChannels,
@@ -38,6 +39,8 @@ import {
   seriesIdOf,
   seriesKeyOf,
   seriesKeyOfMatch,
+  sortLibrary,
+  sortsAsAsked,
   showsAiringBetween,
   supportsExtra,
   type ContentKind,
@@ -288,7 +291,7 @@ function applyUserFilters(req: Request, items: JellyfinItem[]): JellyfinItem[] {
   return out;
 }
 
-/* Catalog order is the only order that means anything; Random is the one sort honoured. */
+/* Catalog order is the only order that means anything; Random is the one sort honoured, unless the catalog sorts as asked. */
 function applySort(req: Request, items: JellyfinItem[]): JellyfinItem[] {
   const sortBy = qlist(req, 'SortBy').map((s) => s.toLowerCase());
   if (sortBy[0] !== 'random') return items;
@@ -795,6 +798,30 @@ async function handleItems(
         items.length,
         startIndex
       );
+      return;
+    }
+    const sort =
+      !searchTerm && sortsAsAsked(ctx.userData, catalog)
+        ? librarySortFor(qlist(req, 'SortBy'), sortDescending(req))
+        : undefined;
+    if (sort) {
+      // A page of a sorted library can come from anywhere in the catalog, so
+      // the whole of it is read, up to the cap, before the page is cut.
+      const whole = await getCatalogPage(engine, catalog, {
+        startIndex: 0,
+        limit: Number.MAX_SAFE_INTEGER,
+        genre: genreFromId,
+        exactTotal: true,
+        select: pageFilter(req, ctx, types, { parentId, catalog }),
+        signal: untilClosed(res),
+      });
+      const sorted = sortLibrary(whole.items, sort);
+      const items = await itemsFromPreviews(
+        ctx,
+        sorted.slice(startIndex, startIndex + limit),
+        { parentId, catalog }
+      );
+      send(req, res, items, sorted.length, startIndex);
       return;
     }
     const page = await getCatalogPage(engine, catalog, {
