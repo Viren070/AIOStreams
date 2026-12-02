@@ -1212,7 +1212,7 @@ const ManifestExtraSchema = z.object({
   options: z.array(z.string().or(z.null())).or(z.null()).optional(),
   optionsLimit: z.number().min(1).optional(),
 });
-const ManifestCatalogSchema = z.object({
+const ManifestCatalogSchema = z.looseObject({
   type: z.string(),
   id: z.string().min(1),
   name: z.string().min(1),
