@@ -292,6 +292,9 @@ export async function applyCatalogModifications(
       catalog = cachedShuffle.items;
     } else {
       catalog = shuffled(catalog);
+      if (cachedShuffle || !persistShuffleFor) {
+        await shuffleCache.delete(cacheKey);
+      }
       if (persistShuffleFor) {
         await shuffleCache.set(
           cacheKey,
@@ -299,8 +302,6 @@ export async function applyCatalogModifications(
           persistShuffleFor * 3600,
           true
         );
-      } else {
-        await shuffleCache.delete(cacheKey);
       }
     }
   } else if (applyReverse) {

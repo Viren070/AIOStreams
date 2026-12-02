@@ -33,7 +33,14 @@ describe('catalog shuffle persistence', () => {
   const runId = randomUUID();
 
   before(async () => {
-    mock.method(SettingsRepository, 'getAll', async () => []);
+    mock.method(SettingsRepository, 'getAll', async () => [
+      {
+        key: 'resources.cache.maxValueBytes',
+        value: '256',
+        updated_at: new Date(0),
+        updated_by: null,
+      },
+    ]);
     mock.method(SettingsRepository, 'getVersion', async () => 0);
     await settingsStore.initialise();
     mock.restoreAll();
@@ -58,6 +65,23 @@ describe('catalog shuffle persistence', () => {
     assert.equal(refreshed[0].id, 'refreshed');
     assert.equal((await applyShuffle(key, 'restored', 24))[0].id, 'restored');
   });
+
+  it(
+    'discards a cached shuffle when Redis rejects its replacement',
+    { skip: !process.env.REDIS_URI },
+    async () => {
+      const key = `${runId}:oversized-replacement`;
+      await applyShuffle(key, 'original', 24);
+      assert.equal((await applyShuffle(key, 'ignored', 24))[0].id, 'original');
+
+      const oversized = 'oversized:' + 'x'.repeat(1024);
+      assert.equal((await applyShuffle(key, oversized, 1))[0].id, oversized);
+      const afterReplacement = await shuffleCache.get(`v2:${key}`);
+
+      assert.equal((await applyShuffle(key, 'restored', 24))[0].id, 'restored');
+      assert.equal(afterReplacement, undefined);
+    }
+  );
 
   it('shuffles fresh without caching when persistence is disabled', async () => {
     const key = `${runId}:persistence-disabled`;
