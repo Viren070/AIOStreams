@@ -815,14 +815,19 @@ async function handleItems(
         select: pageFilter(req, ctx, types, { parentId, catalog }),
         signal: untilClosed(res),
       });
-      const sorted = sortLibrary(whole.items, sort);
-      const items = await itemsFromPreviews(
-        ctx,
-        sorted.slice(startIndex, startIndex + limit),
-        { parentId, catalog }
-      );
-      send(req, res, items, sorted.length, startIndex);
-      return;
+      // A walk that stopped short of the catalog's end or the cap has only a
+      // prefix, and sorting that would hide every title past it, so such a
+      // catalog keeps its own order below.
+      if (!whole.hasMore) {
+        const sorted = sortLibrary(whole.items, sort);
+        const items = await itemsFromPreviews(
+          ctx,
+          sorted.slice(startIndex, startIndex + limit),
+          { parentId, catalog }
+        );
+        send(req, res, items, sorted.length, startIndex);
+        return;
+      }
     }
     const page = await getCatalogPage(engine, catalog, {
       startIndex,
