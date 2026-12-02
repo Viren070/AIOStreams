@@ -1,12 +1,11 @@
 import React from 'react';
 import type { IconType } from 'react-icons';
-import { BiSearch } from 'react-icons/bi';
-import { LuChevronLeft, LuHeart, LuMenu } from 'react-icons/lu';
+import { BiChevronLeft, BiHeart, BiMenu, BiSearch } from 'react-icons/bi';
 import { cn } from '@aiostreams/ui/core/styling';
 
 export function DonateButton({
   onClick,
-  icon: Icon = LuHeart,
+  icon: Icon = BiHeart,
   className,
 }: {
   onClick: () => void;
@@ -56,7 +55,7 @@ export function NavIconButton({
   label: string;
   onClick: () => void;
 }) {
-  const Icon = icon === 'menu' ? LuMenu : LuChevronLeft;
+  const Icon = icon === 'menu' ? BiMenu : BiChevronLeft;
   return (
     <button
       type="button"

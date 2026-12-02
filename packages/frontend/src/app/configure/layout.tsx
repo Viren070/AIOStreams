@@ -2,28 +2,27 @@ import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import type { IconType } from 'react-icons';
-import {
-  LuBlocks,
-  LuChartBar,
-  LuCloud,
-  LuFilter,
-  LuHeart,
-  LuHouse,
-  LuLayoutGrid,
-  LuLibrary,
-  LuListOrdered,
-  LuLogIn,
-  LuLogOut,
-  LuPenLine,
-  LuPlay,
-  LuSave,
-  LuSettings2,
-  LuSlidersHorizontal,
-  LuTv,
-  LuUsers,
-} from 'react-icons/lu';
 import { SiStremio } from 'react-icons/si';
-import { BiCog, BiHeart, BiLogInCircle, BiLogOutCircle } from 'react-icons/bi';
+import {
+  BiBarChartAlt2,
+  BiCloud,
+  BiCog,
+  BiCollection,
+  BiExtension,
+  BiFilterAlt,
+  BiGridAlt,
+  BiGroup,
+  BiHeart,
+  BiHome,
+  BiListOl,
+  BiLogInCircle,
+  BiLogOutCircle,
+  BiPen,
+  BiPlayCircle,
+  BiSave,
+  BiSlider,
+  BiTv,
+} from 'react-icons/bi';
 import { cn } from '@aiostreams/ui/core/styling';
 import { Button } from '@aiostreams/ui/button';
 import { useDisclosure } from '@aiostreams/ui/hooks/disclosure';
@@ -62,21 +61,21 @@ import { PageActions, PageBody } from './pages';
 import { PageToc, useToc } from './page-toc';
 
 const ICONS: Record<PageId, IconType> = {
-  home: LuHouse,
-  services: LuCloud,
-  addons: LuBlocks,
-  catalogs: LuLibrary,
-  filters: LuFilter,
-  results: LuListOrdered,
-  formatter: LuPenLine,
-  playback: LuPlay,
-  profiles: LuUsers,
+  home: BiHome,
+  services: BiCloud,
+  addons: BiExtension,
+  catalogs: BiCollection,
+  filters: BiFilterAlt,
+  results: BiListOl,
+  formatter: BiPen,
+  playback: BiPlayCircle,
+  profiles: BiGroup,
   stremio: SiStremio,
-  app: LuTv,
-  'other-apps': LuLayoutGrid,
-  configuration: LuSettings2,
-  advanced: LuSlidersHorizontal,
-  stats: LuChartBar,
+  app: BiTv,
+  'other-apps': BiGridAlt,
+  configuration: BiCog,
+  advanced: BiSlider,
+  stats: BiBarChartAlt2,
 };
 
 function useConfigureQuickActions(onDonate: () => void) {
@@ -206,18 +205,18 @@ function Footer({
       items={[
         {
           label: 'Dashboard',
-          icon: LuLayoutGrid,
+          icon: BiGridAlt,
           onClick: (e) =>
             e.ctrlKey || e.metaKey
               ? window.open('/dashboard', '_blank')
               : navigate({ to: '/dashboard' }),
         },
         ...(donate
-          ? [{ label: 'Donate', icon: LuHeart, onClick: onDonate }]
+          ? [{ label: 'Donate', icon: BiHeart, onClick: onDonate }]
           : []),
         {
           label: isSignedIn ? 'Sign out' : 'Sign in',
-          icon: isSignedIn ? LuLogOut : LuLogIn,
+          icon: isSignedIn ? BiLogOutCircle : BiLogInCircle,
           onClick: toggleSession,
         },
       ]}
@@ -235,7 +234,7 @@ function SaveButton({ className }: { className?: string }) {
       rounded
       className={className}
       loading={loading}
-      leftIcon={<LuSave className="h-4 w-4" />}
+      leftIcon={<BiSave className="h-4 w-4" />}
       onClick={() => (uuid ? handleSave() : setPage('configuration'))}
     >
       {uuid ? (unsaved ? 'Save changes' : 'Saved') : 'Create'}
@@ -253,13 +252,13 @@ function SignInButton({ compact }: { compact: boolean }) {
       onClick={() => openSignIn()}
       className="rounded-full p-2 text-[--muted] hover:text-white"
     >
-      <LuLogIn className="h-5 w-5" />
+      <BiLogInCircle className="h-5 w-5" />
     </button>
   ) : (
     <Button
       intent="gray-outline"
       rounded
-      leftIcon={<LuLogIn className="h-4 w-4" />}
+      leftIcon={<BiLogInCircle className="h-4 w-4" />}
       onClick={() => openSignIn()}
     >
       Sign in

@@ -1,7 +1,7 @@
 import React from 'react';
 import type { IconType } from 'react-icons';
 import { AnimatePresence, motion } from 'motion/react';
-import { LuChevronDown, LuChevronRight } from 'react-icons/lu';
+import { BiChevronDown, BiChevronRight } from 'react-icons/bi';
 import { cn } from '@aiostreams/ui/core/styling';
 import { Popover } from '@aiostreams/ui/popover';
 import { fades, rowIcon, sidebarRow, useRail } from './sidebar';
@@ -258,7 +258,7 @@ function Item({
         />
       )}
       {children && (
-        <LuChevronDown
+        <BiChevronDown
           className={cn(
             'h-3.5 w-3.5 shrink-0 text-[--muted] transition-[transform,opacity] duration-150',
             !open && '-rotate-90',
@@ -267,7 +267,7 @@ function Item({
         />
       )}
       {!sidebar && (
-        <LuChevronRight className="h-4 w-4 shrink-0 text-[--muted]" />
+        <BiChevronRight className="h-4 w-4 shrink-0 text-[--muted]" />
       )}
     </>
   );
