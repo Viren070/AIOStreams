@@ -447,13 +447,18 @@ async function importNzb(
     } catch (err) {
       if (jobSignal.aborted) throw toDebridError(err);
       const friendly = friendlyUsenetError(err);
-      await UsenetLibraryRepository.markFailed(
-        nzbHash,
-        friendly.reason,
-        name,
-        friendly.code
-      ).catch(() => {});
       recordOnce('failed', { errorCode: friendly.code });
+      // Only a malformed NZB is a verdict; the engine stopping or timing out isn't.
+      if (err instanceof EngineError && err.status === 400) {
+        await UsenetLibraryRepository.markFailed(
+          nzbHash,
+          friendly.reason,
+          name,
+          friendly.code
+        ).catch(() => {});
+      } else {
+        await leaveForRetry(friendly.reason, friendly.code);
+      }
       throw toDebridError(err);
     }
     noteCheck(nzbHash, release.damage);
