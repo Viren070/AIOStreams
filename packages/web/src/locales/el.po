@@ -31,6 +31,10 @@ msgstr "{badgeCount, plural, one {# δική σου ετικέτα} other {# δ�
 msgid "{cleared, plural, one {Removed # title from the history} other {Removed # titles from the history}}"
 msgstr "{cleared, plural, one {Αφαιρέθηκε # τίτλος από το ιστορικό} other {Αφαιρέθηκαν # τίτλοι από το ιστορικό}}"
 
+#: src/lib/streams/index.ts
+msgid "{connected} connected, {sending} sending, {known} known"
+msgstr ""
+
 #: src/app/settings/_components/version-settings.tsx
 msgid "{count, plural, one {# badge} other {# badges}}"
 msgstr "{count, plural, one {# ετικέτα} other {# ετικέτες}}"
@@ -67,6 +71,15 @@ msgstr "{count, plural, one {Η λήψη προστέθηκε} other {Προστ
 msgid "{count, plural, one {Trailer} other {Trailers}}"
 msgstr "{count, plural, one {Τρέιλερ} other {Τρέιλερ}}"
 
+#: src/lib/streams/index.ts
+#, fuzzy
+msgid "{down} ({downloaded} in all)"
+msgstr "Έχουν ληφθεί {downloaded}"
+
+#: src/lib/streams/index.ts
+msgid "{down} ({received} in all)"
+msgstr ""
+
 #: src/app/downloads/page.tsx
 msgid "{downloaded} downloaded"
 msgstr "Έχουν ληφθεί {downloaded}"
@@ -83,6 +96,10 @@ msgstr "{episodeCount, plural, one {# επεισόδιο} other {# επεισό�
 #: src/app/history/page.tsx
 msgid "{favorites, plural, one {# favourite} other {# favourites}}"
 msgstr "{favorites, plural, one {# αγαπημένο} other {# αγαπημένα}}"
+
+#: src/lib/streams/index.ts
+msgid "{firstByteMs} ms"
+msgstr ""
 
 #: src/app/settings/downloads.tsx
 msgid "{folder}. New downloads go here; ones already saved stay where they are."
@@ -125,6 +142,10 @@ msgstr "{hours} ώ."
 #: src/lib/format.ts
 msgid "{hours}h {rest}m"
 msgstr "{hours} ώ. {rest} λ."
+
+#: src/lib/streams/index.ts
+msgid "{inFlight} of {most} articles on the way"
+msgstr ""
 
 #: src/app/history/page.tsx
 msgid "{inProgress, plural, one {# in progress} other {# in progress}}"
@@ -180,6 +201,10 @@ msgstr "Συμμετέχει στην ομαδική προβολή: {name}"
 msgid "{name} left the party"
 msgstr "Αποχώρησε από την ομαδική προβολή: {name}"
 
+#: src/app/settings/streaming.tsx
+msgid "{network} (not connected)"
+msgstr ""
+
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "{off} off"
 msgstr "{off} ανενεργές"
@@ -200,6 +225,10 @@ msgstr "{packs} και {own}"
 msgid "{r}×"
 msgstr "{r}×"
 
+#: src/lib/streams/index.ts
+msgid "{ready}/{allowed} connected, {articles} articles, {missing} missing, first byte {firstByte}"
+msgstr ""
+
 #: src/lib/party/party.ts
 msgid "{relay} didn't answer."
 msgstr "Δεν υπήρξε απόκριση από τον διακομιστή αναμετάδοσης {relay}."
@@ -216,6 +245,11 @@ msgstr "{rest, plural, one {# ακόμη} other {# ακόμη}}"
 msgid "{s}%"
 msgstr "{s}%"
 
+#: src/lib/streams/index.ts
+#, fuzzy
+msgid "{seconds} s ({bytes})"
+msgstr "{seconds} δευτ. πίσω"
+
 #: src/features/party/in-party.tsx
 msgid "{seconds}s ahead"
 msgstr "{seconds} δευτ. μπροστά"
@@ -227,6 +261,10 @@ msgstr "{seconds} δευτ. πίσω"
 #: src/app/history/page.tsx
 msgid "{selected, plural, one {# selected} other {# selected}}"
 msgstr "{selected, plural, one {# επιλεγμένο} other {# επιλεγμένα}}"
+
+#: src/lib/streams/index.ts
+msgid "{sending} working, {connected} open, {known} allowed"
+msgstr ""
 
 #: src/features/player/keys.ts
 msgid "{shown}×"
@@ -260,10 +298,18 @@ msgstr "{unairedCount, plural, one {# δεν έχει προβληθεί ακό�
 msgid "{unread, plural, one {Watch party, # new message} other {Watch party, # new messages}}"
 msgstr "{unread, plural, one {Ομαδική προβολή, # νέο μήνυμα} other {Ομαδική προβολή, # νέα μηνύματα}}"
 
+#: src/lib/streams/index.ts
+msgid "{up} ({uploaded} in all)"
+msgstr ""
+
 #. Each {name} is written in the player link as it is here.
 #: src/app/settings/player.tsx
 msgid "{url} is the stream address, {encodedUrl} the same address URL-encoded, {scheme} its scheme, {filename} the file's name, {subtitles} each external subtitle (its parameter repeats per file), {title} the title with the episode, {position} the second to start at ({positionMs} in milliseconds), and {returnUrl} a link back here for a player that reports where it stopped. Values other than {url} are URL-encoded. After intent://, {url} goes without its scheme."
 msgstr "Το {url} είναι η διεύθυνση της ροής, το {encodedUrl} η ίδια διεύθυνση με κωδικοποίηση URL, το {scheme} το σχήμα της, το {filename} το όνομα του αρχείου, το {subtitles} κάθε εξωτερικός υπότιτλος (η παράμετρός του επαναλαμβάνεται για κάθε αρχείο), το {title} ο τίτλος μαζί με το επεισόδιο, το {position} το δευτερόλεπτο έναρξης ({positionMs} σε χιλιοστά του δευτερολέπτου) και το {returnUrl} ένας σύνδεσμος επιστροφής εδώ για προγράμματα αναπαραγωγής που αναφέρουν πού σταμάτησαν. Όλες οι τιμές εκτός από το {url} έχουν κωδικοποίηση URL. Μετά το intent://, το {url} χρησιμοποιείται χωρίς το σχήμα του."
+
+#: src/app/settings/streaming.tsx
+msgid "{used} of what was played, kept so it plays again without downloading. Clearing waits until nothing is playing."
+msgstr ""
 
 #: src/app/settings/cache.tsx
 msgid "{used} used. Past this, what was used longest ago goes first."
@@ -381,6 +427,10 @@ msgstr "Το κομμάτι ήχου που η έκδοση ορίζει ως π
 msgid "A version plays the first of these it has, otherwise its own default. Original language is the one the title was made in."
 msgstr "Κάθε έκδοση αναπαράγει την πρώτη από αυτές τις γλώσσες που διαθέτει, διαφορετικά τη δική της προεπιλογή. Πρωτότυπη γλώσσα είναι εκείνη στην οποία δημιουργήθηκε ο τίτλος."
 
+#: src/app/settings/starting.tsx
+msgid "A version that stops partway or stalls is opened again once. When that fails too, or a version doesn't load at all, the next one in the list plays from the same point."
+msgstr ""
+
 #: src/app/settings/cache.tsx
 msgid "A week"
 msgstr "Μία εβδομάδα"
@@ -392,6 +442,10 @@ msgstr "Σχετικά"
 #: src/app/settings/theme.tsx
 msgid "Accent"
 msgstr "Χρώμα έμφασης"
+
+#: src/app/settings/streaming.tsx
+msgid "Accept incoming connections"
+msgstr ""
 
 #: src/app/settings/page.tsx src/components/shell/layout.tsx
 #: src/components/shell/nav/mobile-nav.tsx
@@ -413,6 +467,7 @@ msgid "Activity"
 msgstr "Δραστηριότητα"
 
 #: src/app/settings/_components/version-settings.tsx
+#: src/app/settings/streaming.tsx
 msgid "Add"
 msgstr "Προσθήκη"
 
@@ -490,6 +545,14 @@ msgstr "Διεύθυνση"
 #: src/app/settings/playback.tsx
 msgid "Ads"
 msgstr "Διαφημίσεις"
+
+#: src/app/settings/_components/advanced.tsx
+msgid "Advanced"
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "Ahead"
+msgstr ""
 
 #: src/lib/i18n.ts
 msgid "AIOStreams is a solo project built and maintained by me in my free time. If you find it useful, please consider supporting my work. Your donation helps me keep the project alive and improve it for everyone!"
@@ -630,6 +693,14 @@ msgstr "Συνεχίζεις να παρακολουθείς;"
 msgid "Are you sure you want to continue?"
 msgstr "Θέλεις σίγουρα να συνεχίσεις;"
 
+#: src/lib/streams/index.ts
+msgid "Articles"
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "Articles the file can't play without are missing"
+msgstr ""
+
 #: src/app/settings/cache.tsx
 msgid "Artwork"
 msgstr "Εικόνες"
@@ -688,12 +759,12 @@ msgstr "Αυτόματα"
 msgid "Automatic lists episodes on narrow screens and puts them in a row on wide ones."
 msgstr "Η αυτόματη επιλογή εμφανίζει τα επεισόδια σε λίστα στις στενές οθόνες και σε σειρά στις πλατιές."
 
-#: src/app/player/page.tsx src/app/servers/page.tsx
+#: src/app/link/page.tsx src/app/player/page.tsx src/app/servers/page.tsx
 #: src/app/settings/_components/licenses.tsx src/app/sign-in/page.tsx
 #: src/app/trailer/page.tsx src/components/back-button.tsx
 #: src/components/shell/history-buttons.tsx src/features/party/not-in-party.tsx
-#: src/features/player/controls.tsx src/features/player/next-episode.tsx
-#: src/lib/input/actions.ts
+#: src/features/player/controls.tsx src/features/player/failure.tsx
+#: src/features/player/next-episode.tsx src/lib/input/actions.ts
 msgid "Back"
 msgstr "Πίσω"
 
@@ -737,6 +808,10 @@ msgstr "Οι αρνητικές τιμές αναπαράγουν τον ήχο 
 #: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Bigger subtitles"
 msgstr "Μεγαλύτεροι υπότιτλοι"
+
+#: src/lib/streams/index.ts
+msgid "Bitrate"
+msgstr ""
 
 #: src/lib/i18n.ts
 msgid "Black"
@@ -810,6 +885,10 @@ msgstr "Αναζήτηση προγράμματος περιήγησης"
 msgid "Browsing"
 msgstr "Περιήγηση"
 
+#: src/lib/streams/index.ts
+msgid "Buffering"
+msgstr ""
+
 #: src/lib/playback/player-choice.ts
 msgid "Built-in mpv"
 msgstr "Ενσωματωμένο mpv"
@@ -821,6 +900,10 @@ msgstr "Ενσωματωμένο πρόγραμμα αναπαραγωγής"
 #: src/app/settings/theme.tsx
 msgid "Buttons, progress bars and highlights."
 msgstr "Κουμπιά, γραμμές προόδου και επισημάνσεις."
+
+#: src/lib/streams/index.ts
+msgid "Bytes already played were wrong"
+msgstr ""
 
 #: src/app/settings/page.tsx src/lib/hosts/shell/player.ts
 msgid "Cache"
@@ -849,8 +932,8 @@ msgid "Can’t reach the server"
 msgstr "Αδυναμία επικοινωνίας με τον διακομιστή"
 
 #: src/app/downloads/page.tsx src/app/settings/_components/version-settings.tsx
-#: src/components/send-report.tsx src/features/playlists/playlists.tsx
-#: src/lib/i18n.ts
+#: src/app/settings/streaming.tsx src/components/send-report.tsx
+#: src/features/playlists/playlists.tsx src/lib/i18n.ts
 msgid "Cancel"
 msgstr "Ακύρωση"
 
@@ -945,6 +1028,16 @@ msgstr "Γίνεται έλεγχος…"
 msgid "Choose"
 msgstr "Επιλογή"
 
+#: src/app/link/page.tsx
+#, fuzzy
+msgid "Choose a file"
+msgstr "Επίλεξε διακομιστή"
+
+#: src/app/settings/streaming.tsx
+#, fuzzy
+msgid "Choose a network"
+msgstr "Επίλεξε διακομιστή"
+
 #: src/app/servers/page.tsx
 msgid "Choose a server"
 msgstr "Επίλεξε διακομιστή"
@@ -953,7 +1046,7 @@ msgstr "Επίλεξε διακομιστή"
 msgid "Choose a version"
 msgstr "Επίλεξε έκδοση"
 
-#: src/app/settings/cache.tsx
+#: src/app/settings/cache.tsx src/app/settings/streaming.tsx
 msgid "Clear"
 msgstr "Εκκαθάριση"
 
@@ -1052,8 +1145,23 @@ msgstr "Σύνδεση"
 msgid "Connected to Discord."
 msgstr "Έγινε σύνδεση με το Discord."
 
+#: src/lib/streams/index.ts
+#, fuzzy
+msgid "Connecting to peers…"
+msgstr "Γίνεται επανασύνδεση στην ομαδική προβολή…"
+
+#: src/lib/streams/index.ts
+#, fuzzy
+msgid "Connecting to the usenet servers…"
+msgstr "Γίνεται επανασύνδεση στην ομαδική προβολή…"
+
 #: src/features/party/in-party.tsx
 msgid "Connection lost"
+msgstr "Η σύνδεση χάθηκε"
+
+#: src/lib/streams/index.ts
+#, fuzzy
+msgid "Connections"
 msgstr "Η σύνδεση χάθηκε"
 
 #: src/app.tsx src/app/sign-in/page.tsx
@@ -1459,6 +1567,10 @@ msgstr "Δεν ταιριάζει με τους ενσωματωμένους υ�
 msgid "Dolby Vision"
 msgstr "Dolby Vision"
 
+#: src/app/settings/starting.tsx
+msgid "Don't wait"
+msgstr ""
+
 #: src/app/settings/page.tsx
 msgid "Donate"
 msgstr "Δωρεά"
@@ -1486,7 +1598,7 @@ msgstr "Κάτω"
 #: src/app/item/_components/actions.tsx src/app/settings/about.tsx
 #: src/components/media/item-menu.tsx
 #: src/features/downloads/download-button.tsx
-#: src/features/versions/version-list.tsx
+#: src/features/versions/version-list.tsx src/lib/streams/index.ts
 msgid "Download"
 msgstr "Λήψη"
 
@@ -1513,6 +1625,11 @@ msgstr "Έχει ληφθεί"
 #: src/app/downloads/page.tsx src/features/downloads/download-button.tsx
 msgid "Downloading"
 msgstr "Γίνεται λήψη"
+
+#: src/lib/streams/index.ts
+#, fuzzy
+msgid "Downloading the start…"
+msgstr "Γίνεται συμμετοχή στην ομαδική προβολή…"
 
 #: src/lib/hosts/shell/index.ts
 msgid "Downloading version {version}…"
@@ -1683,7 +1800,7 @@ msgstr "Εξαγωγή"
 msgid "Fade"
 msgstr "Διαβαθμισμένη σκίαση"
 
-#: src/app/downloads/page.tsx
+#: src/app/downloads/page.tsx src/lib/streams/index.ts
 msgid "Failed"
 msgstr "Απέτυχε"
 
@@ -1713,6 +1830,10 @@ msgstr "Προβεβλημένα στην αρχική"
 msgid "Fields"
 msgstr "Πεδία"
 
+#: src/app/settings/streaming.tsx
+msgid "File"
+msgstr ""
+
 #: src/lib/format.ts
 msgid "Filler"
 msgstr "Επεισόδιο εκτός κύριας πλοκής"
@@ -1740,6 +1861,11 @@ msgstr "Αναζήτηση έκδοσης για λήψη"
 #: src/app/downloads/page.tsx src/app/player/page.tsx
 #: src/features/versions/version-picker.tsx
 msgid "Finding a version…"
+msgstr "Αναζήτηση έκδοσης…"
+
+#: src/lib/streams/index.ts
+#, fuzzy
+msgid "Finding peers…"
 msgstr "Αναζήτηση έκδοσης…"
 
 #: src/features/versions/version-list.tsx
@@ -1814,6 +1940,11 @@ msgstr "Μπροστά"
 msgid "Frame timings"
 msgstr "Χρονισμός καρέ"
 
+#: src/lib/streams/index.ts
+#, fuzzy
+msgid "From the cache"
+msgstr "Από την αρχή"
+
 #: src/app/live-tv/_components/channel-details.tsx src/features/player/live.tsx
 #: src/features/versions/version-list.tsx
 msgid "From the start"
@@ -1839,6 +1970,10 @@ msgstr "Γενικά"
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "Gestures"
 msgstr "Χειρονομίες"
+
+#: src/lib/streams/index.ts
+msgid "Getting the torrent's details…"
+msgstr ""
 
 #: src/components/send-report.tsx
 msgid "Give this code to whoever looks into it."
@@ -1908,6 +2043,10 @@ msgstr "Με PIN"
 msgid "Has the graphics card sharpen video as it enlarges it to fill the screen. Some cards also turn SDR video into HDR on a screen in HDR mode, and some need these turned on in their own app first. HDR videos stay as they are, and Anime upscaling takes over for anime where it's on. Uses more power, and turns itself off for a video this device can't keep up with."
 msgstr "Η κάρτα γραφικών βελτιώνει την ευκρίνεια του βίντεο καθώς το μεγεθύνει ώστε να γεμίσει την οθόνη. Ορισμένες κάρτες μετατρέπουν και βίντεο SDR σε HDR όταν η οθόνη είναι σε λειτουργία HDR. Σε κάποιες πρέπει πρώτα να ενεργοποιήσεις αυτές τις δυνατότητες από την εφαρμογή της κάρτας. Τα βίντεο HDR παραμένουν όπως είναι. Για τα anime, αν έχεις ενεργοποιήσει την «Αναβάθμιση εικόνας anime», εκείνη έχει προτεραιότητα. Καταναλώνει περισσότερη ενέργεια και απενεργοποιείται αυτόματα αν η συσκευή δεν προλαβαίνει να επεξεργαστεί το βίντεο."
 
+#: src/lib/streams/index.ts
+msgid "Hash failures"
+msgstr ""
+
 #: src/app/settings/player.tsx
 msgid "HDR output"
 msgstr "Έξοδος HDR"
@@ -1927,6 +2066,10 @@ msgstr "Ύψος"
 #: src/app/settings/subtitles.tsx
 msgid "Height: {position}%"
 msgstr "Ύψος: {position}%"
+
+#: src/lib/streams/index.ts
+msgid "Held"
+msgstr ""
 
 #: src/app/settings/player.tsx
 msgid "Held speed"
@@ -2007,6 +2150,10 @@ msgstr "Η ταχύτητα αναπαραγωγής όσο πατάς παρα�
 msgid "How large cards are in a grid."
 msgstr "Το μέγεθος των καρτών σε ένα πλέγμα."
 
+#: src/app/settings/starting.tsx
+msgid "How long a later version that is ready waits for an earlier one still starting."
+msgstr ""
+
 #: src/app/settings/browsing.tsx
 msgid "How long the hero stays on a featured title while it rotates."
 msgstr "Πόσο παραμένει το κεντρικό πλαίσιο σε κάθε προβεβλημένο τίτλο κατά την εναλλαγή."
@@ -2014,6 +2161,10 @@ msgstr "Πόσο παραμένει το κεντρικό πλαίσιο σε κ
 #: src/app/settings/player.tsx
 msgid "How much of the video the player holds in memory: ahead, to ride out a slow connection, and behind, to seek back at once. Automatic sizes it from this device's memory."
 msgstr "Πόσο βίντεο κρατά το πρόγραμμα αναπαραγωγής στη μνήμη: μπροστά, για να καλύπτει μια αργή σύνδεση, και πίσω, για άμεση επιστροφή. Η αυτόματη επιλογή ορίζει το μέγεθος με βάση τη μνήμη της συσκευής."
+
+#: src/app/settings/streaming.tsx
+msgid "How much of what was played stays saved, so going back or watching again needs no download. The oldest goes first."
+msgstr ""
 
 #: src/app/settings/player.tsx
 msgid "How much the volume keys and the scroll wheel change the volume."
@@ -2041,6 +2192,11 @@ msgstr "Εικόνα"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Import"
+msgstr "Εισαγωγή"
+
+#: src/app/settings/streaming.tsx
+#, fuzzy
+msgid "Import a file"
 msgstr "Εισαγωγή"
 
 #: src/lib/discord.ts
@@ -2163,6 +2319,10 @@ msgstr "Διατήρηση"
 msgid "Keep in step by changing speed"
 msgstr "Συγχρονισμός με αλλαγή ταχύτητας"
 
+#: src/app/settings/streaming.tsx
+msgid "Keep on disk"
+msgstr ""
+
 #: src/features/party/in-party.tsx
 msgid "Keeping in step"
 msgstr "Γίνεται συγχρονισμός"
@@ -2266,6 +2426,10 @@ msgstr "Μικρότερη ενίσχυση διαλόγων"
 msgid "Let new people join"
 msgstr "Να επιτρέπονται νέες συμμετοχές"
 
+#: src/app/settings/streaming.tsx
+msgid "Lets peers connect to this device too, and asks the router to forward a port to it. The system may ask whether to allow it."
+msgstr ""
+
 #: src/app/settings/player.tsx
 msgid "Lets the TV's decoder keep picture and sound in step itself, which plays 4K and HDR more smoothly on some TVs. Only for videos ExoPlayer plays. Turn it off if video stutters or stays black."
 msgstr "Επιτρέπει στον αποκωδικοποιητή της τηλεόρασης να συγχρονίζει την εικόνα και τον ήχο, για πιο ομαλή αναπαραγωγή 4K και HDR σε ορισμένες τηλεοράσεις. Μόνο για βίντεο που αναπαράγει το ExoPlayer. Απενεργοποίησέ το αν η εικόνα κολλάει ή παραμένει μαύρη."
@@ -2298,6 +2462,14 @@ msgstr "Εμφάνιση μόνο των γλωσσών μου"
 msgid "Listening…"
 msgstr "Σε ακούω…"
 
+#: src/app/settings/streaming.tsx
+msgid "Lists versions that play straight from a torrent's peers."
+msgstr ""
+
+#: src/app/settings/streaming.tsx
+msgid "Lists versions this device downloads from usenet itself, from the servers your setup names. Its connections count toward each server's limit."
+msgstr ""
+
 #: src/features/player/live.tsx
 msgid "Live"
 msgstr "Ζωντανά"
@@ -2313,6 +2485,7 @@ msgid "Loading"
 msgstr "Φόρτωση"
 
 #: src/app/settings/_components/version-settings.tsx
+#: src/app/settings/streaming.tsx
 msgid "Loading…"
 msgstr "Γίνεται φόρτωση…"
 
@@ -2437,6 +2610,11 @@ msgstr "Ελαχιστοποίηση"
 msgid "Missing"
 msgstr "Λείπει"
 
+#: src/lib/streams/index.ts
+#, fuzzy
+msgid "Missing data"
+msgstr "Λείπει"
+
 #: src/app/settings/subtitles.tsx
 msgid "Monospace"
 msgstr "Σταθερού πλάτους"
@@ -2496,7 +2674,8 @@ msgid "Movies"
 msgstr "Ταινίες"
 
 #: src/app/search/page.tsx
-msgid "Movies, shows and people"
+#, fuzzy
+msgid "Movies, shows, people or a link"
 msgstr "Ταινίες, σειρές και πρόσωπα"
 
 #: src/lib/input/actions.ts
@@ -2544,6 +2723,11 @@ msgstr "Απαιτείται για να αλλάξεις σε αυτό το π�
 #: src/app/downloads/page.tsx
 msgid "Needs attention"
 msgstr "Χρειάζεται προσοχή"
+
+#: src/app/settings/streaming.tsx
+#, fuzzy
+msgid "Network"
+msgstr "Εικόνες"
 
 #: src/app/settings/playback.tsx
 msgid "Never"
@@ -2648,7 +2832,7 @@ msgstr "Δεν υπάρχουν επεισόδια για λήψη εκεί"
 msgid "No favourite channels yet."
 msgstr "Δεν υπάρχουν ακόμη αγαπημένα κανάλια."
 
-#: src/app/settings/cache.tsx
+#: src/app/settings/cache.tsx src/app/settings/streaming.tsx
 msgid "No limit"
 msgstr "Χωρίς όριο"
 
@@ -2672,6 +2856,20 @@ msgstr "Δεν είναι έτοιμη καμία άλλη συσκευή. Άν�
 msgid "No party has that code on {relay}."
 msgstr "Δεν υπάρχει ομαδική προβολή με αυτόν τον κωδικό στον διακομιστή αναμετάδοσης {relay}."
 
+#: src/lib/streams/index.ts
+#, fuzzy
+msgid "No peer has the part being played"
+msgstr "Δεν υπάρχει ομαδική προβολή με αυτόν τον κωδικό στον διακομιστή αναμετάδοσης {relay}."
+
+#: src/lib/streams/index.ts
+msgid "No peer sent the torrent's details"
+msgstr ""
+
+#: src/lib/streams/index.ts
+#, fuzzy
+msgid "No peers found"
+msgstr "Δεν βρέθηκε έκδοση που να μπορεί να αναπαραχθεί"
+
 #: src/features/player/use-play.ts
 msgid "No playable version was found"
 msgstr "Δεν βρέθηκε έκδοση που να μπορεί να αναπαραχθεί"
@@ -2691,6 +2889,11 @@ msgstr "Δεν βρέθηκαν ρυθμίσεις."
 #: src/lib/subtitles/files.ts
 msgid "No subtitles were found in that file"
 msgstr "Δεν βρέθηκαν υπότιτλοι σε αυτό το αρχείο"
+
+#: src/lib/streams/index.ts
+#, fuzzy
+msgid "No usenet server could be reached"
+msgstr "Δεν ήταν δυνατή η επικοινωνία με την άλλη συσκευή"
 
 #: src/lib/party/follow.ts
 msgid "No version of {title} plays here."
@@ -2715,6 +2918,10 @@ msgstr "Κανένα"
 #: src/app/item/_components/no-details.tsx
 msgid "None of your addons has details for {id}. Add a metadata addon to your configuration, then refresh."
 msgstr "Κανένα από τα πρόσθετά σου δεν διαθέτει λεπτομέρειες για το {id}. Πρόσθεσε ένα πρόσθετο μεταδεδομένων στη διαμόρφωσή σου και κάνε ανανέωση."
+
+#: src/app/settings/streaming.tsx
+msgid "None yet, so traffic waits until one is added."
+msgstr ""
 
 #: src/app/settings/subtitles.tsx src/features/player/keys.ts
 #: src/lib/subtitles/style.ts
@@ -2749,7 +2956,7 @@ msgstr "Όχι τώρα"
 msgid "Not sent. Try again"
 msgstr "Δεν στάλθηκε. Δοκίμασε ξανά"
 
-#: src/app/settings/browsing.tsx
+#: src/app/settings/browsing.tsx src/app/settings/streaming.tsx
 msgid "Nothing"
 msgstr "Τίποτα"
 
@@ -2836,13 +3043,22 @@ msgstr "Τώρα: {shown}"
 msgid "Nowhere"
 msgstr "Πουθενά"
 
+#: src/lib/playback/links.ts
+#, fuzzy
+msgid "NZB links can't play in the app yet."
+msgstr "Αυτό το τρέιλερ δεν μπορεί να αναπαραχθεί στην εφαρμογή."
+
+#: src/app/settings/streaming.tsx
+msgid "NZB user agent"
+msgstr ""
+
 #: src/app/settings/theme.tsx
 msgid "Ocean"
 msgstr "Ωκεανός"
 
-#: src/app/settings/audio.tsx src/app/settings/subtitles.tsx
-#: src/features/player/options.tsx src/features/remote/remote-sheet.tsx
-#: src/lib/playback/sound.ts
+#: src/app/settings/audio.tsx src/app/settings/streaming.tsx
+#: src/app/settings/subtitles.tsx src/features/player/options.tsx
+#: src/features/remote/remote-sheet.tsx src/lib/playback/sound.ts
 msgid "Off"
 msgstr "Ανενεργό"
 
@@ -2910,6 +3126,14 @@ msgstr "Μόλις επιλεγεί ένα στοιχείο ελέγχου, τα
 msgid "Once you rest on a title for a moment. In the hero, only one you went to."
 msgstr "Όταν μείνεις για λίγο σε έναν τίτλο. Στο κεντρικό πλαίσιο ισχύει μόνο για τίτλο στον οποίο μετακινήθηκες εσύ."
 
+#: src/app/settings/starting.tsx
+msgid "One at a time"
+msgstr ""
+
+#: src/app/settings/streaming.tsx
+msgid "One network only"
+msgstr ""
+
 #: src/lib/subtitles/files.ts
 msgid "Only {names} files can be added"
 msgstr "Μπορούν να προστεθούν μόνο αρχεία {names}"
@@ -2976,6 +3200,11 @@ msgstr "Άνοιγμα κύριου μενού"
 #: src/features/playlists/playlists.tsx
 msgid "Open playlist"
 msgstr "Άνοιγμα λίστας αναπαραγωγής"
+
+#: src/app/link/page.tsx
+#, fuzzy
+msgid "Open settings"
+msgstr "Ρυθμίσεις εφαρμογής"
 
 #: src/app/downloads/page.tsx
 msgid "Open the app's downloads"
@@ -3142,6 +3371,10 @@ msgstr "Επικόλλησε ετικέτες σε μορφή JSON για να �
 msgid "Paste quick filters as JSON, or the address of a file with them, to add them to these."
 msgstr "Επικόλλησε γρήγορα φίλτρα σε μορφή JSON ή τη διεύθυνση ενός αρχείου που τα περιέχει, για να τα προσθέσεις σε αυτά."
 
+#: src/app/settings/streaming.tsx
+msgid "Paste the .conf file your VPN service gives out, or import it. It stays on this device."
+msgstr ""
+
 #: src/app/settings/_components/version-settings.tsx
 msgid "Pattern"
 msgstr "Μοτίβο"
@@ -3177,6 +3410,10 @@ msgstr "Σε παύση: {name}, στο {at}"
 #: src/app/settings/playback.tsx
 msgid "Pauses and asks before the next episode once this many have played in a row without a key, click or button press."
 msgstr "Κάνει παύση και ζητά επιβεβαίωση πριν από το επόμενο επεισόδιο, όταν έχουν αναπαραχθεί τόσα επεισόδια διαδοχικά χωρίς πάτημα πλήκτρου, κλικ ή κουμπιού."
+
+#: src/lib/streams/index.ts
+msgid "Peers"
+msgstr ""
 
 #: src/app/search/page.tsx
 msgid "People"
@@ -3230,6 +3467,11 @@ msgstr "Εικόνα: {current}"
 #: src/features/player/controls.tsx
 msgid "Picture: {label}"
 msgstr "Εικόνα: {label}"
+
+#: src/lib/streams/index.ts
+#, fuzzy
+msgid "Piece size"
+msgstr "Μέγεθος προσωρινής μνήμης"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Pills above the version list that each apply a search you save, such as one for 4K versions."
@@ -3290,6 +3532,11 @@ msgstr "Αναπαραγωγή στο παρασκήνιο"
 msgid "Play it automatically"
 msgstr "Αυτόματη αναπαραγωγή"
 
+#: src/app/search/page.tsx
+#, fuzzy
+msgid "Play link"
+msgstr "Σύνδεσμος προγράμματος αναπαραγωγής"
+
 #: src/app/settings/playback.tsx
 msgid "Play lists the versions to choose from, but resuming goes back to the version you were watching. Hold Play to do the other: start the first version, or list them when resuming."
 msgstr "Η «Αναπαραγωγή» εμφανίζει τις εκδόσεις για να επιλέξεις, ενώ η συνέχιση επιστρέφει στην έκδοση που παρακολουθούσες. Πάτησε παρατεταμένα την «Αναπαραγωγή» για το αντίστροφο: έναρξη της πρώτης έκδοσης ή εμφάνιση της λίστας κατά τη συνέχιση."
@@ -3343,6 +3590,21 @@ msgstr "Αναπαραγωγή ήχου αργότερα"
 msgid "Play the version's default track first"
 msgstr "Προτεραιότητα στο προεπιλεγμένο κομμάτι ήχου της έκδοσης"
 
+#: src/app/settings/streaming.tsx
+#, fuzzy
+msgid "Play torrent versions"
+msgstr "Αναπαραγωγή της πρώτης έκδοσης"
+
+#: src/app/settings/streaming.tsx
+#, fuzzy
+msgid "Play torrent versions?"
+msgstr "Αναπαραγωγή της πρώτης έκδοσης"
+
+#: src/app/settings/streaming.tsx
+#, fuzzy
+msgid "Play usenet versions"
+msgstr "Αναπαραγωγή εκδόσεων σε"
+
 #: src/app/settings/player.tsx
 msgid "Play versions in"
 msgstr "Αναπαραγωγή εκδόσεων σε"
@@ -3372,7 +3634,7 @@ msgstr "Στοιχεία ελέγχου αναπαραγωγής"
 msgid "Playback failed"
 msgstr "Η αναπαραγωγή απέτυχε"
 
-#: src/app/player/page.tsx
+#: src/app/link/page.tsx src/app/player/page.tsx
 msgid "Playback failed: {failure}"
 msgstr "Η αναπαραγωγή απέτυχε: {failure}"
 
@@ -3399,6 +3661,10 @@ msgstr "Παράθυρο αναπαραγωγής"
 #: src/features/playlists/playlists.tsx src/features/versions/version-list.tsx
 msgid "Playing"
 msgstr "Γίνεται αναπαραγωγή"
+
+#: src/app/settings/streaming.tsx
+msgid "Playing a torrent version joins the torrent. Everyone else in it, including anyone watching it, can see this device's address, and the device uploads to them while it plays. Whether that's allowed depends on where you live. A VPN, under Advanced, keeps your address out of it."
+msgstr ""
 
 #: src/app/player/page.tsx
 msgid "Playing in {launchedName}"
@@ -3525,6 +3791,10 @@ msgstr "Προηγούμενο κομμάτι"
 msgid "Previous trailer"
 msgstr "Προηγούμενο τρέιλερ"
 
+#: src/lib/streams/index.ts
+msgid "Problem"
+msgstr ""
+
 #: src/components/media/people.tsx
 msgid "Producer"
 msgstr "Παραγωγός"
@@ -3612,6 +3882,14 @@ msgstr "Αντίδραση με {emoji}"
 msgid "Reactions"
 msgstr "Αντιδράσεις"
 
+#: src/lib/streams/index.ts
+msgid "Read-ahead"
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "Reading the release…"
+msgstr ""
+
 #: src/app/settings/player.tsx
 msgid "Reads and decodes the file itself and draws it on the graphics card, so it also plays formats this browser can't, such as HEVC, Dolby Vision, AC-3, E-AC-3, TrueHD and DTS. A version it can't play goes to this browser's own player."
 msgstr "Διαβάζει και αποκωδικοποιεί το αρχείο και εμφανίζει το βίντεο μέσω της κάρτας γραφικών. Έτσι υποστηρίζει και μορφές που δεν παίζει το πρόγραμμα περιήγησης, όπως HEVC, Dolby Vision, AC-3, E-AC-3, TrueHD και DTS. Αν δεν μπορεί να παίξει μια έκδοση, τη μεταβιβάζει στο πρόγραμμα αναπαραγωγής του προγράμματος περιήγησης."
@@ -3692,6 +3970,7 @@ msgstr "Η υπενθύμιση ορίστηκε"
 #: src/app/search/page.tsx src/app/servers/page.tsx
 #: src/app/settings/_components/common.tsx
 #: src/app/settings/_components/version-settings.tsx
+#: src/app/settings/streaming.tsx
 msgid "Remove"
 msgstr "Αφαίρεση"
 
@@ -3748,6 +4027,10 @@ msgstr "Μετονομασία"
 #: src/features/playlists/playlists.tsx
 msgid "Repeat"
 msgstr "Επανάληψη"
+
+#: src/app/settings/streaming.tsx
+msgid "Replace"
+msgstr ""
 
 #: src/app/settings/apps.tsx
 msgid "Report a problem"
@@ -3864,6 +4147,10 @@ msgstr "Σειρά καρτών"
 msgid "Rows, catalogs and the calendar."
 msgstr "Σειρές καρτών, κατάλογοι και ημερολόγιο."
 
+#: src/lib/streams/index.ts
+msgid "Running short of data"
+msgstr ""
+
 #: src/features/player/options.tsx
 msgid "Runs at a different speed to the video"
 msgstr "Έχει διαφορετική ταχύτητα από το βίντεο"
@@ -3882,7 +4169,8 @@ msgid "Sans serif"
 msgstr "Χωρίς πατούρες"
 
 #: src/app/settings/_components/version-settings.tsx
-#: src/app/settings/player.tsx src/features/playlists/playlists.tsx
+#: src/app/settings/player.tsx src/app/settings/streaming.tsx
+#: src/features/playlists/playlists.tsx
 msgid "Save"
 msgstr "Αποθήκευση"
 
@@ -3926,6 +4214,11 @@ msgstr "Αποθήκευση περιεχομένου περιήγησης"
 msgid "Saved"
 msgstr "Αποθηκεύτηκε"
 
+#: src/app/settings/streaming.tsx
+#, fuzzy
+msgid "Saved on this device"
+msgstr "Αποθηκεύεται σε αυτή τη συσκευή."
+
 #: src/app/downloads/page.tsx
 msgid "Saved to {folder}"
 msgstr "Αποθηκεύτηκε στο {folder}"
@@ -3945,6 +4238,10 @@ msgstr "Αποθηκεύεται στον λογαριασμό σου, ώστε 
 #: src/lib/playback/external-return.ts
 msgid "Saved your place at {at}"
 msgstr "Το σημείο διακοπής αποθηκεύτηκε στο {at}"
+
+#: src/app/settings/streaming.tsx
+msgid "Saved. Traffic leaves through the tunnel it describes."
+msgstr ""
 
 #: src/features/player/subtitle-sync.tsx
 msgid "Saw"
@@ -4005,6 +4302,10 @@ msgstr "Σεζόν {season}"
 msgid "See the download"
 msgstr "Προβολή λήψης"
 
+#: src/lib/streams/index.ts
+msgid "Seeds"
+msgstr ""
+
 #: src/features/player/seek-bar.tsx
 msgid "Seek"
 msgstr "Μετακίνηση"
@@ -4060,6 +4361,14 @@ msgstr "Θα σταλεί μόλις αποκατασταθεί η σύνδεσ�
 #: src/app/settings/apps.tsx
 msgid "Sends this device's details and the app's recent log to the server, with a code to give whoever looks into it."
 msgstr "Στέλνει στον διακομιστή τα στοιχεία αυτής της συσκευής και το πρόσφατο αρχείο καταγραφής της εφαρμογής, με έναν κωδικό για το άτομο που θα διερευνήσει το πρόβλημα."
+
+#: src/app/settings/streaming.tsx
+msgid "Sends this device's torrent and usenet traffic through a VPN. While the VPN isn't up, that traffic stops rather than leaving another way. Versions that play from a link go straight to the player and don't use it."
+msgstr ""
+
+#: src/app/settings/streaming.tsx
+msgid "Sent when this device downloads a release's NZB. Some indexers only answer download programs they know."
+msgstr ""
 
 #: src/app/settings/subtitles.tsx
 msgid "Serif"
@@ -4441,6 +4750,21 @@ msgstr "Έναρξη ομαδικής προβολής"
 msgid "Start on"
 msgstr "Αρχική σελίδα κατά την εκκίνηση"
 
+#: src/app/settings/starting.tsx
+#, fuzzy
+msgid "Start the next after"
+msgstr "Κοινοποίηση πρόσκλησης"
+
+#: src/lib/streams/index.ts
+#, fuzzy
+msgid "Starting"
+msgstr "Γίνεται εκκίνηση…"
+
+#: src/app/settings/starting.tsx
+#, fuzzy
+msgid "Starting playback"
+msgstr "Έναρξη ομαδικής προβολής"
+
 #: src/features/remote/remote-sheet.tsx
 msgid "Starting…"
 msgstr "Γίνεται εκκίνηση…"
@@ -4448,6 +4772,11 @@ msgstr "Γίνεται εκκίνηση…"
 #: src/app/settings/subtitles.tsx
 msgid "Starts without subtitles."
 msgstr "Ξεκινά χωρίς υπότιτλους."
+
+#: src/lib/streams/index.ts
+#, fuzzy
+msgid "State"
+msgstr "Κατάσταση"
 
 #: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Statistics"
@@ -4474,9 +4803,23 @@ msgstr "Διακοπή ακρόασης"
 msgid "Stops playing"
 msgstr "Διακόπτει την αναπαραγωγή"
 
+#: src/app/settings/about.tsx src/lib/playback/use-player.ts
+#, fuzzy
+msgid "Stream engine"
+msgstr "Ο σύνδεσμος ροής αντιγράφηκε"
+
 #: src/app/player/page.tsx src/features/versions/version-list.tsx
 msgid "Stream link copied"
 msgstr "Ο σύνδεσμος ροής αντιγράφηκε"
+
+#: src/lib/streams/index.ts
+msgid "Streaming"
+msgstr ""
+
+#: src/app/settings/streaming.tsx
+#, fuzzy
+msgid "Streaming on this device"
+msgstr "Αποθηκεύεται σε αυτή τη συσκευή."
 
 #: src/features/player/options.tsx
 msgid "Stretch"
@@ -4491,7 +4834,8 @@ msgid "Style"
 msgstr "Στυλ"
 
 #: src/app/settings/subtitles.tsx
-msgid "Styled subtitles, common in anime, keep their own fonts and colours unless this is on. Blu-ray and DVD subtitles always keep their look and size. Only in the desktop app."
+#, fuzzy
+msgid "Styled subtitles, common in anime, keep their own fonts and colours unless this is on. Blu-ray and DVD subtitles always keep their look and never grow past their own size. Only in the desktop app."
 msgstr "Οι υπότιτλοι με μορφοποίηση, συνηθισμένοι στα anime, διατηρούν τις γραμματοσειρές και τα χρώματά τους εκτός αν ενεργοποιηθεί αυτή η επιλογή. Οι υπότιτλοι Blu-ray και DVD διατηρούν πάντα την εμφάνιση και το μέγεθός τους. Μόνο στην εφαρμογή υπολογιστή."
 
 #: src/app/settings/downloads.tsx
@@ -4933,13 +5277,28 @@ msgid "the stream ended early"
 msgstr "η ροή τερματίστηκε πρόωρα"
 
 #. Follows "Playback failed:"
+#: src/lib/playback/failover.ts
+#, fuzzy
+msgid "the stream stalled"
+msgstr "η ζωντανή μετάδοση διακόπηκε"
+
+#. Follows "Playback failed:"
 #: src/lib/playback/video.ts
 msgid "the stream stopped loading"
+msgstr "η φόρτωση της ροής σταμάτησε"
+
+#: src/lib/streams/index.ts
+#, fuzzy
+msgid "The stream was closed"
 msgstr "η φόρτωση της ροής σταμάτησε"
 
 #: src/app/settings/apps.tsx
 msgid "The title, the episode and the time left."
 msgstr "Ο τίτλος, το επεισόδιο και ο χρόνος που απομένει."
+
+#: src/lib/streams/index.ts
+msgid "The torrent has no such file"
+msgstr ""
 
 #: src/lib/hosts/tizen/player.ts
 msgid "the TV cannot play this format"
@@ -4952,6 +5311,10 @@ msgstr "η τηλεόραση δεν μπόρεσε να φορτώσει τη �
 #: src/lib/hosts/tizen/player.ts
 msgid "the TV's player failed ({code})"
 msgstr "το πρόγραμμα αναπαραγωγής της τηλεόρασης απέτυχε ({code})"
+
+#: src/lib/streams/index.ts
+msgid "The usenet servers refused the sign-in"
+msgstr ""
 
 #: src/lib/playback/player-choice.ts
 msgid "the video app Android picks"
@@ -5034,6 +5397,16 @@ msgstr "Αυτός ο κωδικός έχει λήξει."
 msgid "This copy does not update itself."
 msgstr "Αυτό το αντίγραφο δεν ενημερώνεται αυτόματα."
 
+#: src/lib/playback/links.ts
+#, fuzzy
+msgid "This device can't play torrents."
+msgstr "Αυτό το τρέιλερ δεν μπορεί να αναπαραχθεί στην εφαρμογή."
+
+#: src/lib/playback/links.ts
+#, fuzzy
+msgid "This device can't play YouTube links."
+msgstr "Αυτό το τρέιλερ δεν μπορεί να αναπαραχθεί στην εφαρμογή."
+
 #: src/lib/party/follow.ts
 msgid "This device couldn't read what the party is playing."
 msgstr "Αυτή η συσκευή δεν μπόρεσε να διαβάσει τι αναπαράγεται στην ομαδική προβολή."
@@ -5054,9 +5427,19 @@ msgstr "Αυτά κατέγραψε η συσκευή για το συμβάν. 
 msgid "This isn't a .wgsl pass file."
 msgstr "Αυτό δεν είναι αρχείο σταδίου .wgsl."
 
+#: src/lib/playback/links.ts
+#, fuzzy
+msgid "This isn't a link the app can play."
+msgstr "Αυτό το τρέιλερ δεν μπορεί να αναπαραχθεί στην εφαρμογή."
+
 #: src/lib/jellyfin/queries.ts
 msgid "This item was not found"
 msgstr "Αυτό το στοιχείο δεν βρέθηκε"
+
+#: src/app/link/page.tsx
+#, fuzzy
+msgid "This link didn't start: {error}"
+msgstr "Αυτό το τρέιλερ δεν αναπαράχθηκε: {failure}"
 
 #: src/app/sign-in/page.tsx
 msgid "This profile has a PIN."
@@ -5111,10 +5494,15 @@ msgid "This trailer is gone."
 msgstr "Αυτό το τρέιλερ δεν είναι πλέον διαθέσιμο."
 
 #: src/app/player/page.tsx
+#, fuzzy
+msgid "This version didn't start."
+msgstr "Αυτό το βίντεο δεν φορτώθηκε."
+
+#: src/app/player/page.tsx
 msgid "This version is no longer available."
 msgstr "Αυτή η έκδοση δεν είναι πλέον διαθέσιμη."
 
-#: src/app/player/page.tsx
+#: src/app/link/page.tsx src/app/player/page.tsx
 msgid "This video didn't load."
 msgstr "Αυτό το βίντεο δεν φορτώθηκε."
 
@@ -5141,6 +5529,10 @@ msgstr "Χρόνος ανά τίτλο"
 #: src/features/player/options.tsx
 msgid "Timing"
 msgstr "Χρονισμός"
+
+#: src/lib/subtitles/style.ts
+msgid "Tiny"
+msgstr ""
 
 #: src/app/history/page.tsx src/app/settings/browsing.tsx
 msgid "Title"
@@ -5183,6 +5575,10 @@ msgstr "Επάνω γραμμή"
 msgid "Top tabs"
 msgstr "Επάνω καρτέλες"
 
+#: src/lib/playback/links.ts
+msgid "Torrent"
+msgstr ""
+
 #: src/lib/playback/controller.ts
 msgid "Track {n}"
 msgstr "Κομμάτι {n}"
@@ -5190,6 +5586,10 @@ msgstr "Κομμάτι {n}"
 #: src/lib/hosts/shell/player.ts
 msgid "Tracks"
 msgstr "Κομμάτια"
+
+#: src/app/settings/streaming.tsx
+msgid "Traffic only leaves through this network adapter, such as a VPN app's. While it isn't connected, nothing leaves."
+msgstr ""
 
 #: src/app/item/_components/actions.tsx src/features/trailers/preview.tsx
 #: src/lib/playback/trailers.ts
@@ -5210,14 +5610,19 @@ msgstr "Αντιμετώπιση προβλημάτων"
 
 #: src/app/downloads/page.tsx src/app/sign-in/page.tsx
 #: src/components/media/random-pick.tsx src/features/party/not-in-party.tsx
-#: src/features/versions/version-list.tsx src/lib/playback/transcoding.ts
-#: src/lib/playback/use-player.ts
+#: src/features/versions/version-list.tsx src/lib/playback/failover.ts
+#: src/lib/playback/transcoding.ts src/lib/playback/use-player.ts
 msgid "Try again"
 msgstr "Δοκίμασε ξανά"
 
 #: src/lib/party/party.ts
 msgid "Try starting the party again."
 msgstr "Δοκίμασε να ξεκινήσεις ξανά την ομαδική προβολή."
+
+#: src/app/settings/starting.tsx
+#, fuzzy
+msgid "Try the next version when one doesn't start"
+msgstr "Αναπαραγωγή της πρώτης έκδοσης αν δεν ταιριάζει καμία"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Try them"
@@ -5230,6 +5635,15 @@ msgstr "Αναπαραγωγή μέσω διοχέτευσης (tunneling)"
 #: src/components/shell/usage-stats.tsx
 msgid "Turn off"
 msgstr "Απενεργοποίηση"
+
+#: src/app/settings/streaming.tsx
+#, fuzzy
+msgid "Turn on"
+msgstr "Απενεργοποίηση"
+
+#: src/lib/playback/links.ts
+msgid "Turn on Play torrent versions in settings to play torrents."
+msgstr ""
 
 #: src/app/settings/audio.tsx
 msgid "Turn other surround sound into Dolby Digital"
@@ -5335,6 +5749,15 @@ msgstr "Ενημερώσεις και αντιμετώπιση προβλημά�
 msgid "Updates, Discord and troubleshooting"
 msgstr "Ενημερώσεις, Discord και αντιμετώπιση προβλημάτων"
 
+#: src/lib/streams/index.ts
+msgid "Upload"
+msgstr ""
+
+#: src/app/settings/streaming.tsx
+#, fuzzy
+msgid "Upload while playing"
+msgstr "Τώρα παίζει"
+
 #: src/app/settings/about.tsx src/components/shell/usage-stats.tsx
 msgid "Usage statistics"
 msgstr "Στατιστικά χρήσης"
@@ -5428,6 +5851,11 @@ msgstr "Οι εκδόσεις αναπαράγονται στην εφαρμογ
 msgid "Versions play in this browser. Choose another player to open them in it instead."
 msgstr "Οι εκδόσεις αναπαράγονται σε αυτό το πρόγραμμα περιήγησης. Επίλεξε άλλο πρόγραμμα αναπαραγωγής για να ανοίγουν σε εκείνο."
 
+#: src/app/settings/starting.tsx
+#, fuzzy
+msgid "Versions starting at once"
+msgstr "Ταυτόχρονες αναζητήσεις εκδόσεων"
+
 #: src/app/settings/page.tsx
 msgid "Versions, next episode and skipping"
 msgstr "Εκδόσεις, επόμενο επεισόδιο και παραλείψεις"
@@ -5484,6 +5912,15 @@ msgstr "Αύξηση έντασης"
 msgid "Volume up key"
 msgstr "Πλήκτρο αύξησης έντασης"
 
+#: src/app/settings/streaming.tsx
+#, fuzzy
+msgid "VPN"
+msgstr "PIN"
+
+#: src/app/settings/starting.tsx
+msgid "Wait for the one chosen"
+msgstr ""
+
 #: src/app/downloads/page.tsx
 msgid "Waiting"
 msgstr "Σε αναμονή"
@@ -5499,6 +5936,16 @@ msgstr "Αναμονή για: {names}"
 #: src/app/sign-in/page.tsx
 msgid "Waiting for approval…"
 msgstr "Αναμονή έγκρισης…"
+
+#: src/lib/streams/index.ts
+#, fuzzy
+msgid "Waiting for peers to send…"
+msgstr "Αναμονή έγκρισης…"
+
+#: src/lib/streams/index.ts
+#, fuzzy
+msgid "Wasted"
+msgstr "Πιο γρήγορα"
 
 #: src/app/live-tv/_components/channel-details.tsx
 #: src/features/live-tv/live-reminders.tsx
@@ -5565,6 +6012,10 @@ msgstr "Web εφαρμογή"
 msgid "What happened"
 msgstr "Τι συνέβη"
 
+#: src/app/settings/streaming.tsx
+msgid "What other peers may download from this device each second, while a torrent is open."
+msgstr ""
+
 #: src/features/party/in-party.tsx
 msgid "What others send shows over the video for a few seconds. It always stays in the chat."
 msgstr "Όσα στέλνουν οι άλλοι εμφανίζονται πάνω στο βίντεο για λίγα δευτερόλεπτα. Παραμένουν πάντα στη συνομιλία."
@@ -5628,6 +6079,10 @@ msgstr "Όταν μια έκδοση διαθέτει περισσότερους
 #: src/app/settings/subtitles.tsx
 msgid "When a version has more than one subtitle in your language, the first of these it has shows. Commentary comes last."
 msgstr "Όταν μια έκδοση διαθέτει περισσότερους από έναν υπότιτλους στη γλώσσα σου, εμφανίζεται ο πρώτος διαθέσιμος από αυτή τη λίστα. Ο σχολιασμός έρχεται τελευταίος."
+
+#: src/app/settings/starting.tsx
+msgid "When a version is slow to start, the next one starts beside it, and the first to be ready plays. A version from an addon's link counts as ready once the addon has found the file, which can add it to your debrid service."
+msgstr ""
 
 #: src/app/settings/subtitles.tsx
 msgid "When the audio is not in my language"
@@ -5721,6 +6176,10 @@ msgstr "Πλάτος"
 msgid "Win"
 msgstr "Win"
 
+#: src/app/settings/streaming.tsx
+msgid "WireGuard file"
+msgstr ""
+
 #: src/features/party/not-in-party.tsx
 msgid "With {names}"
 msgstr "Με {names}"
@@ -5803,3 +6262,7 @@ msgstr "Η βαθμολογία σου"
 #: src/app/settings/cache.tsx
 msgid "Your watch history and totals."
 msgstr "Το ιστορικό παρακολούθησης και τα συνολικά στατιστικά σου."
+
+#: src/lib/playback/links.ts
+msgid "YouTube video"
+msgstr ""

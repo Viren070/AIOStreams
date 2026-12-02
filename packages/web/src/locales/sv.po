@@ -31,6 +31,10 @@ msgstr "{badgeCount, plural, one {# eget märke} other {# egna märken}}"
 msgid "{cleared, plural, one {Removed # title from the history} other {Removed # titles from the history}}"
 msgstr "{cleared, plural, one {Tog bort # titel från historiken} other {Tog bort # titlar från historiken}}"
 
+#: src/lib/streams/index.ts
+msgid "{connected} connected, {sending} sending, {known} known"
+msgstr ""
+
 #: src/app/settings/_components/version-settings.tsx
 msgid "{count, plural, one {# badge} other {# badges}}"
 msgstr "{count, plural, one {# märke} other {# märken}}"
@@ -67,6 +71,15 @@ msgstr "{count, plural, one {Nedladdning tillagd} other {# nedladdningar tillagd
 msgid "{count, plural, one {Trailer} other {Trailers}}"
 msgstr "{count, plural, one {Trailer} other {Trailrar}}"
 
+#: src/lib/streams/index.ts
+#, fuzzy
+msgid "{down} ({downloaded} in all)"
+msgstr "{downloaded} nedladdade"
+
+#: src/lib/streams/index.ts
+msgid "{down} ({received} in all)"
+msgstr ""
+
 #: src/app/downloads/page.tsx
 msgid "{downloaded} downloaded"
 msgstr "{downloaded} nedladdade"
@@ -83,6 +96,10 @@ msgstr "{episodeCount, plural, one {# avsnitt} other {# avsnitt}}"
 #: src/app/history/page.tsx
 msgid "{favorites, plural, one {# favourite} other {# favourites}}"
 msgstr "{favorites, plural, one {# favorit} other {# favoriter}}"
+
+#: src/lib/streams/index.ts
+msgid "{firstByteMs} ms"
+msgstr ""
 
 #: src/app/settings/downloads.tsx
 msgid "{folder}. New downloads go here; ones already saved stay where they are."
@@ -125,6 +142,10 @@ msgstr "{hours}h"
 #: src/lib/format.ts
 msgid "{hours}h {rest}m"
 msgstr "{hours}h {rest}m"
+
+#: src/lib/streams/index.ts
+msgid "{inFlight} of {most} articles on the way"
+msgstr ""
 
 #: src/app/history/page.tsx
 msgid "{inProgress, plural, one {# in progress} other {# in progress}}"
@@ -180,6 +201,10 @@ msgstr "{name} gick med i partyt"
 msgid "{name} left the party"
 msgstr "{name} lämnade partyt"
 
+#: src/app/settings/streaming.tsx
+msgid "{network} (not connected)"
+msgstr ""
+
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "{off} off"
 msgstr "{off} av"
@@ -200,6 +225,10 @@ msgstr "{packs} och {own}"
 msgid "{r}×"
 msgstr "{r}×"
 
+#: src/lib/streams/index.ts
+msgid "{ready}/{allowed} connected, {articles} articles, {missing} missing, first byte {firstByte}"
+msgstr ""
+
 #: src/lib/party/party.ts
 msgid "{relay} didn't answer."
 msgstr "{relay} svarade inte."
@@ -216,6 +245,11 @@ msgstr "{rest, plural, one {# till} other {# till}}"
 msgid "{s}%"
 msgstr "{s}%"
 
+#: src/lib/streams/index.ts
+#, fuzzy
+msgid "{seconds} s ({bytes})"
+msgstr "{seconds}s efter"
+
 #: src/features/party/in-party.tsx
 msgid "{seconds}s ahead"
 msgstr "{seconds}s före"
@@ -227,6 +261,10 @@ msgstr "{seconds}s efter"
 #: src/app/history/page.tsx
 msgid "{selected, plural, one {# selected} other {# selected}}"
 msgstr "{selected, plural, one {# markerad} other {# markerade}}"
+
+#: src/lib/streams/index.ts
+msgid "{sending} working, {connected} open, {known} allowed"
+msgstr ""
 
 #: src/features/player/keys.ts
 msgid "{shown}×"
@@ -260,10 +298,18 @@ msgstr "{unairedCount, plural, one {# osänt avsnitt} other {# osända avsnitt}}
 msgid "{unread, plural, one {Watch party, # new message} other {Watch party, # new messages}}"
 msgstr "{unread, plural, one {Visningsparty, # nytt meddelande} other {Visningsparty, # nya meddelanden}}"
 
+#: src/lib/streams/index.ts
+msgid "{up} ({uploaded} in all)"
+msgstr ""
+
 #. Each {name} is written in the player link as it is here.
 #: src/app/settings/player.tsx
 msgid "{url} is the stream address, {encodedUrl} the same address URL-encoded, {scheme} its scheme, {filename} the file's name, {subtitles} each external subtitle (its parameter repeats per file), {title} the title with the episode, {position} the second to start at ({positionMs} in milliseconds), and {returnUrl} a link back here for a player that reports where it stopped. Values other than {url} are URL-encoded. After intent://, {url} goes without its scheme."
 msgstr "{url} är strömmens adress, {encodedUrl} är samma adress i URL-kodat format, {scheme} är adressens schema och {filename} är filnamnet. {subtitles} motsvarar varje extern undertextfil (parametern upprepas för varje fil). {title} är titeln inklusive avsnitt, {position} är startpositionen i sekunder ({positionMs} i millisekunder) och {returnUrl} är en länk tillbaka hit för spelare som rapporterar var uppspelningen avslutades. Alla värden utom {url} är URL-kodade. Efter intent:// anges {url} utan sitt schema."
+
+#: src/app/settings/streaming.tsx
+msgid "{used} of what was played, kept so it plays again without downloading. Clearing waits until nothing is playing."
+msgstr ""
 
 #: src/app/settings/cache.tsx
 msgid "{used} used. Past this, what was used longest ago goes first."
@@ -381,6 +427,10 @@ msgstr "Det spår som versionen har markerat som standard spelas upp även om de
 msgid "A version plays the first of these it has, otherwise its own default. Original language is the one the title was made in."
 msgstr "Versionen spelar upp det första tillgängliga spåret i listan. Om inget finns används versionens standardspår. Originalspråket är det språk som filmen eller serien ursprungligen skapades på."
 
+#: src/app/settings/starting.tsx
+msgid "A version that stops partway or stalls is opened again once. When that fails too, or a version doesn't load at all, the next one in the list plays from the same point."
+msgstr ""
+
 #: src/app/settings/cache.tsx
 msgid "A week"
 msgstr "En vecka"
@@ -392,6 +442,10 @@ msgstr "Om"
 #: src/app/settings/theme.tsx
 msgid "Accent"
 msgstr "Accentfärg"
+
+#: src/app/settings/streaming.tsx
+msgid "Accept incoming connections"
+msgstr ""
 
 #: src/app/settings/page.tsx src/components/shell/layout.tsx
 #: src/components/shell/nav/mobile-nav.tsx
@@ -413,6 +467,7 @@ msgid "Activity"
 msgstr "Aktivitet"
 
 #: src/app/settings/_components/version-settings.tsx
+#: src/app/settings/streaming.tsx
 msgid "Add"
 msgstr "Lägg till"
 
@@ -491,6 +546,14 @@ msgstr "Adress"
 #: src/app/settings/playback.tsx
 msgid "Ads"
 msgstr "Annonser"
+
+#: src/app/settings/_components/advanced.tsx
+msgid "Advanced"
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "Ahead"
+msgstr ""
 
 #: src/lib/i18n.ts
 msgid "AIOStreams is a solo project built and maintained by me in my free time. If you find it useful, please consider supporting my work. Your donation helps me keep the project alive and improve it for everyone!"
@@ -631,6 +694,14 @@ msgstr "Tittar du fortfarande?"
 msgid "Are you sure you want to continue?"
 msgstr "Är du säker på att du vill fortsätta?"
 
+#: src/lib/streams/index.ts
+msgid "Articles"
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "Articles the file can't play without are missing"
+msgstr ""
+
 #: src/app/settings/cache.tsx
 msgid "Artwork"
 msgstr "Bildmaterial"
@@ -689,12 +760,12 @@ msgstr "Automatisk"
 msgid "Automatic lists episodes on narrow screens and puts them in a row on wide ones."
 msgstr "I automatiskt läge visas avsnitten som en lista på smala skärmar och på en rad på breda skärmar."
 
-#: src/app/player/page.tsx src/app/servers/page.tsx
+#: src/app/link/page.tsx src/app/player/page.tsx src/app/servers/page.tsx
 #: src/app/settings/_components/licenses.tsx src/app/sign-in/page.tsx
 #: src/app/trailer/page.tsx src/components/back-button.tsx
 #: src/components/shell/history-buttons.tsx src/features/party/not-in-party.tsx
-#: src/features/player/controls.tsx src/features/player/next-episode.tsx
-#: src/lib/input/actions.ts
+#: src/features/player/controls.tsx src/features/player/failure.tsx
+#: src/features/player/next-episode.tsx src/lib/input/actions.ts
 msgid "Back"
 msgstr "Tillbaka"
 
@@ -738,6 +809,10 @@ msgstr "Negativa värden gör att ljudet spelas upp tidigare, till exempel för 
 #: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Bigger subtitles"
 msgstr "Större undertexter"
+
+#: src/lib/streams/index.ts
+msgid "Bitrate"
+msgstr ""
 
 #: src/lib/i18n.ts
 msgid "Black"
@@ -811,6 +886,10 @@ msgstr "Webbläsarsökning"
 msgid "Browsing"
 msgstr "Bläddrar"
 
+#: src/lib/streams/index.ts
+msgid "Buffering"
+msgstr ""
+
 #: src/lib/playback/player-choice.ts
 msgid "Built-in mpv"
 msgstr "Inbyggd mpv"
@@ -822,6 +901,10 @@ msgstr "Inbyggd spelare"
 #: src/app/settings/theme.tsx
 msgid "Buttons, progress bars and highlights."
 msgstr "Knappar, förloppsfält och markeringar."
+
+#: src/lib/streams/index.ts
+msgid "Bytes already played were wrong"
+msgstr ""
 
 #: src/app/settings/page.tsx src/lib/hosts/shell/player.ts
 msgid "Cache"
@@ -850,8 +933,8 @@ msgid "Can’t reach the server"
 msgstr "Kan inte ansluta till servern"
 
 #: src/app/downloads/page.tsx src/app/settings/_components/version-settings.tsx
-#: src/components/send-report.tsx src/features/playlists/playlists.tsx
-#: src/lib/i18n.ts
+#: src/app/settings/streaming.tsx src/components/send-report.tsx
+#: src/features/playlists/playlists.tsx src/lib/i18n.ts
 msgid "Cancel"
 msgstr "Avbryt"
 
@@ -946,6 +1029,16 @@ msgstr "Kontrollerar…"
 msgid "Choose"
 msgstr "Välj"
 
+#: src/app/link/page.tsx
+#, fuzzy
+msgid "Choose a file"
+msgstr "Välj en server"
+
+#: src/app/settings/streaming.tsx
+#, fuzzy
+msgid "Choose a network"
+msgstr "Välj en server"
+
 #: src/app/servers/page.tsx
 msgid "Choose a server"
 msgstr "Välj en server"
@@ -954,7 +1047,7 @@ msgstr "Välj en server"
 msgid "Choose a version"
 msgstr "Välj en version"
 
-#: src/app/settings/cache.tsx
+#: src/app/settings/cache.tsx src/app/settings/streaming.tsx
 msgid "Clear"
 msgstr "Rensa"
 
@@ -1055,8 +1148,22 @@ msgstr "Anslut"
 msgid "Connected to Discord."
 msgstr "Ansluten till Discord."
 
+#: src/lib/streams/index.ts
+#, fuzzy
+msgid "Connecting to peers…"
+msgstr "Anslutningen bröts"
+
+#: src/lib/streams/index.ts
+msgid "Connecting to the usenet servers…"
+msgstr ""
+
 #: src/features/party/in-party.tsx
 msgid "Connection lost"
+msgstr "Anslutningen bröts"
+
+#: src/lib/streams/index.ts
+#, fuzzy
+msgid "Connections"
 msgstr "Anslutningen bröts"
 
 #: src/app.tsx src/app/sign-in/page.tsx
@@ -1462,6 +1569,10 @@ msgstr ""
 msgid "Dolby Vision"
 msgstr ""
 
+#: src/app/settings/starting.tsx
+msgid "Don't wait"
+msgstr ""
+
 #: src/app/settings/page.tsx
 msgid "Donate"
 msgstr ""
@@ -1489,7 +1600,7 @@ msgstr ""
 #: src/app/item/_components/actions.tsx src/app/settings/about.tsx
 #: src/components/media/item-menu.tsx
 #: src/features/downloads/download-button.tsx
-#: src/features/versions/version-list.tsx
+#: src/features/versions/version-list.tsx src/lib/streams/index.ts
 msgid "Download"
 msgstr ""
 
@@ -1515,6 +1626,10 @@ msgstr ""
 
 #: src/app/downloads/page.tsx src/features/downloads/download-button.tsx
 msgid "Downloading"
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "Downloading the start…"
 msgstr ""
 
 #: src/lib/hosts/shell/index.ts
@@ -1686,7 +1801,7 @@ msgstr ""
 msgid "Fade"
 msgstr ""
 
-#: src/app/downloads/page.tsx
+#: src/app/downloads/page.tsx src/lib/streams/index.ts
 msgid "Failed"
 msgstr ""
 
@@ -1716,6 +1831,10 @@ msgstr ""
 msgid "Fields"
 msgstr ""
 
+#: src/app/settings/streaming.tsx
+msgid "File"
+msgstr ""
+
 #: src/lib/format.ts
 msgid "Filler"
 msgstr ""
@@ -1743,6 +1862,10 @@ msgstr ""
 #: src/app/downloads/page.tsx src/app/player/page.tsx
 #: src/features/versions/version-picker.tsx
 msgid "Finding a version…"
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "Finding peers…"
 msgstr ""
 
 #: src/features/versions/version-list.tsx
@@ -1817,6 +1940,10 @@ msgstr ""
 msgid "Frame timings"
 msgstr ""
 
+#: src/lib/streams/index.ts
+msgid "From the cache"
+msgstr ""
+
 #: src/app/live-tv/_components/channel-details.tsx src/features/player/live.tsx
 #: src/features/versions/version-list.tsx
 msgid "From the start"
@@ -1841,6 +1968,10 @@ msgstr ""
 
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "Gestures"
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "Getting the torrent's details…"
 msgstr ""
 
 #: src/components/send-report.tsx
@@ -1911,6 +2042,10 @@ msgstr ""
 msgid "Has the graphics card sharpen video as it enlarges it to fill the screen. Some cards also turn SDR video into HDR on a screen in HDR mode, and some need these turned on in their own app first. HDR videos stay as they are, and Anime upscaling takes over for anime where it's on. Uses more power, and turns itself off for a video this device can't keep up with."
 msgstr ""
 
+#: src/lib/streams/index.ts
+msgid "Hash failures"
+msgstr ""
+
 #: src/app/settings/player.tsx
 msgid "HDR output"
 msgstr ""
@@ -1929,6 +2064,10 @@ msgstr ""
 
 #: src/app/settings/subtitles.tsx
 msgid "Height: {position}%"
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "Held"
 msgstr ""
 
 #: src/app/settings/player.tsx
@@ -2010,12 +2149,20 @@ msgstr ""
 msgid "How large cards are in a grid."
 msgstr ""
 
+#: src/app/settings/starting.tsx
+msgid "How long a later version that is ready waits for an earlier one still starting."
+msgstr ""
+
 #: src/app/settings/browsing.tsx
 msgid "How long the hero stays on a featured title while it rotates."
 msgstr ""
 
 #: src/app/settings/player.tsx
 msgid "How much of the video the player holds in memory: ahead, to ride out a slow connection, and behind, to seek back at once. Automatic sizes it from this device's memory."
+msgstr ""
+
+#: src/app/settings/streaming.tsx
+msgid "How much of what was played stays saved, so going back or watching again needs no download. The oldest goes first."
 msgstr ""
 
 #: src/app/settings/player.tsx
@@ -2044,6 +2191,10 @@ msgstr ""
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Import"
+msgstr ""
+
+#: src/app/settings/streaming.tsx
+msgid "Import a file"
 msgstr ""
 
 #: src/lib/discord.ts
@@ -2166,6 +2317,10 @@ msgstr ""
 msgid "Keep in step by changing speed"
 msgstr ""
 
+#: src/app/settings/streaming.tsx
+msgid "Keep on disk"
+msgstr ""
+
 #: src/features/party/in-party.tsx
 msgid "Keeping in step"
 msgstr ""
@@ -2269,6 +2424,10 @@ msgstr ""
 msgid "Let new people join"
 msgstr ""
 
+#: src/app/settings/streaming.tsx
+msgid "Lets peers connect to this device too, and asks the router to forward a port to it. The system may ask whether to allow it."
+msgstr ""
+
 #: src/app/settings/player.tsx
 msgid "Lets the TV's decoder keep picture and sound in step itself, which plays 4K and HDR more smoothly on some TVs. Only for videos ExoPlayer plays. Turn it off if video stutters or stays black."
 msgstr ""
@@ -2301,6 +2460,14 @@ msgstr ""
 msgid "Listening…"
 msgstr ""
 
+#: src/app/settings/streaming.tsx
+msgid "Lists versions that play straight from a torrent's peers."
+msgstr ""
+
+#: src/app/settings/streaming.tsx
+msgid "Lists versions this device downloads from usenet itself, from the servers your setup names. Its connections count toward each server's limit."
+msgstr ""
+
 #: src/features/player/live.tsx
 msgid "Live"
 msgstr ""
@@ -2316,6 +2483,7 @@ msgid "Loading"
 msgstr ""
 
 #: src/app/settings/_components/version-settings.tsx
+#: src/app/settings/streaming.tsx
 msgid "Loading…"
 msgstr ""
 
@@ -2441,6 +2609,10 @@ msgstr ""
 msgid "Missing"
 msgstr ""
 
+#: src/lib/streams/index.ts
+msgid "Missing data"
+msgstr ""
+
 #: src/app/settings/subtitles.tsx
 msgid "Monospace"
 msgstr ""
@@ -2500,7 +2672,7 @@ msgid "Movies"
 msgstr ""
 
 #: src/app/search/page.tsx
-msgid "Movies, shows and people"
+msgid "Movies, shows, people or a link"
 msgstr ""
 
 #: src/lib/input/actions.ts
@@ -2548,6 +2720,11 @@ msgstr ""
 #: src/app/downloads/page.tsx
 msgid "Needs attention"
 msgstr ""
+
+#: src/app/settings/streaming.tsx
+#, fuzzy
+msgid "Network"
+msgstr "Bildmaterial"
 
 #: src/app/settings/playback.tsx
 msgid "Never"
@@ -2652,7 +2829,7 @@ msgstr ""
 msgid "No favourite channels yet."
 msgstr ""
 
-#: src/app/settings/cache.tsx
+#: src/app/settings/cache.tsx src/app/settings/streaming.tsx
 msgid "No limit"
 msgstr ""
 
@@ -2676,6 +2853,18 @@ msgstr ""
 msgid "No party has that code on {relay}."
 msgstr ""
 
+#: src/lib/streams/index.ts
+msgid "No peer has the part being played"
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "No peer sent the torrent's details"
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "No peers found"
+msgstr ""
+
 #: src/features/player/use-play.ts
 msgid "No playable version was found"
 msgstr ""
@@ -2694,6 +2883,10 @@ msgstr ""
 
 #: src/lib/subtitles/files.ts
 msgid "No subtitles were found in that file"
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "No usenet server could be reached"
 msgstr ""
 
 #: src/lib/party/follow.ts
@@ -2718,6 +2911,10 @@ msgstr ""
 
 #: src/app/item/_components/no-details.tsx
 msgid "None of your addons has details for {id}. Add a metadata addon to your configuration, then refresh."
+msgstr ""
+
+#: src/app/settings/streaming.tsx
+msgid "None yet, so traffic waits until one is added."
 msgstr ""
 
 #: src/app/settings/subtitles.tsx src/features/player/keys.ts
@@ -2753,7 +2950,7 @@ msgstr ""
 msgid "Not sent. Try again"
 msgstr ""
 
-#: src/app/settings/browsing.tsx
+#: src/app/settings/browsing.tsx src/app/settings/streaming.tsx
 msgid "Nothing"
 msgstr ""
 
@@ -2840,13 +3037,21 @@ msgstr ""
 msgid "Nowhere"
 msgstr ""
 
+#: src/lib/playback/links.ts
+msgid "NZB links can't play in the app yet."
+msgstr ""
+
+#: src/app/settings/streaming.tsx
+msgid "NZB user agent"
+msgstr ""
+
 #: src/app/settings/theme.tsx
 msgid "Ocean"
 msgstr ""
 
-#: src/app/settings/audio.tsx src/app/settings/subtitles.tsx
-#: src/features/player/options.tsx src/features/remote/remote-sheet.tsx
-#: src/lib/playback/sound.ts
+#: src/app/settings/audio.tsx src/app/settings/streaming.tsx
+#: src/app/settings/subtitles.tsx src/features/player/options.tsx
+#: src/features/remote/remote-sheet.tsx src/lib/playback/sound.ts
 msgid "Off"
 msgstr ""
 
@@ -2912,6 +3117,14 @@ msgstr ""
 
 #: src/app/settings/browsing.tsx
 msgid "Once you rest on a title for a moment. In the hero, only one you went to."
+msgstr ""
+
+#: src/app/settings/starting.tsx
+msgid "One at a time"
+msgstr ""
+
+#: src/app/settings/streaming.tsx
+msgid "One network only"
 msgstr ""
 
 #: src/lib/subtitles/files.ts
@@ -2980,6 +3193,11 @@ msgstr ""
 #: src/features/playlists/playlists.tsx
 msgid "Open playlist"
 msgstr ""
+
+#: src/app/link/page.tsx
+#, fuzzy
+msgid "Open settings"
+msgstr "Appinställningar"
 
 #: src/app/downloads/page.tsx
 msgid "Open the app's downloads"
@@ -3146,6 +3364,10 @@ msgstr ""
 msgid "Paste quick filters as JSON, or the address of a file with them, to add them to these."
 msgstr ""
 
+#: src/app/settings/streaming.tsx
+msgid "Paste the .conf file your VPN service gives out, or import it. It stays on this device."
+msgstr ""
+
 #: src/app/settings/_components/version-settings.tsx
 msgid "Pattern"
 msgstr ""
@@ -3180,6 +3402,10 @@ msgstr ""
 
 #: src/app/settings/playback.tsx
 msgid "Pauses and asks before the next episode once this many have played in a row without a key, click or button press."
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "Peers"
 msgstr ""
 
 #: src/app/search/page.tsx
@@ -3234,6 +3460,11 @@ msgstr ""
 #: src/features/player/controls.tsx
 msgid "Picture: {label}"
 msgstr ""
+
+#: src/lib/streams/index.ts
+#, fuzzy
+msgid "Piece size"
+msgstr "Cachestorlek"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Pills above the version list that each apply a search you save, such as one for 4K versions."
@@ -3294,6 +3525,11 @@ msgstr ""
 msgid "Play it automatically"
 msgstr ""
 
+#: src/app/search/page.tsx
+#, fuzzy
+msgid "Play link"
+msgstr "Kopiera länk"
+
 #: src/app/settings/playback.tsx
 msgid "Play lists the versions to choose from, but resuming goes back to the version you were watching. Hold Play to do the other: start the first version, or list them when resuming."
 msgstr ""
@@ -3347,6 +3583,20 @@ msgstr ""
 msgid "Play the version's default track first"
 msgstr ""
 
+#: src/app/settings/streaming.tsx
+#, fuzzy
+msgid "Play torrent versions"
+msgstr "Spela upp den första versionen automatiskt"
+
+#: src/app/settings/streaming.tsx
+#, fuzzy
+msgid "Play torrent versions?"
+msgstr "Spela upp den första versionen automatiskt"
+
+#: src/app/settings/streaming.tsx
+msgid "Play usenet versions"
+msgstr ""
+
 #: src/app/settings/player.tsx
 msgid "Play versions in"
 msgstr ""
@@ -3376,7 +3626,7 @@ msgstr ""
 msgid "Playback failed"
 msgstr ""
 
-#: src/app/player/page.tsx
+#: src/app/link/page.tsx src/app/player/page.tsx
 msgid "Playback failed: {failure}"
 msgstr ""
 
@@ -3402,6 +3652,10 @@ msgstr ""
 #: src/features/player/chapters.tsx src/features/player/episodes.tsx
 #: src/features/playlists/playlists.tsx src/features/versions/version-list.tsx
 msgid "Playing"
+msgstr ""
+
+#: src/app/settings/streaming.tsx
+msgid "Playing a torrent version joins the torrent. Everyone else in it, including anyone watching it, can see this device's address, and the device uploads to them while it plays. Whether that's allowed depends on where you live. A VPN, under Advanced, keeps your address out of it."
 msgstr ""
 
 #: src/app/player/page.tsx
@@ -3530,6 +3784,10 @@ msgstr ""
 msgid "Previous trailer"
 msgstr ""
 
+#: src/lib/streams/index.ts
+msgid "Problem"
+msgstr ""
+
 #: src/components/media/people.tsx
 msgid "Producer"
 msgstr ""
@@ -3617,6 +3875,14 @@ msgstr ""
 msgid "Reactions"
 msgstr ""
 
+#: src/lib/streams/index.ts
+msgid "Read-ahead"
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "Reading the release…"
+msgstr ""
+
 #: src/app/settings/player.tsx
 msgid "Reads and decodes the file itself and draws it on the graphics card, so it also plays formats this browser can't, such as HEVC, Dolby Vision, AC-3, E-AC-3, TrueHD and DTS. A version it can't play goes to this browser's own player."
 msgstr ""
@@ -3697,6 +3963,7 @@ msgstr ""
 #: src/app/search/page.tsx src/app/servers/page.tsx
 #: src/app/settings/_components/common.tsx
 #: src/app/settings/_components/version-settings.tsx
+#: src/app/settings/streaming.tsx
 msgid "Remove"
 msgstr ""
 
@@ -3752,6 +4019,10 @@ msgstr ""
 
 #: src/features/playlists/playlists.tsx
 msgid "Repeat"
+msgstr ""
+
+#: src/app/settings/streaming.tsx
+msgid "Replace"
 msgstr ""
 
 #: src/app/settings/apps.tsx
@@ -3869,6 +4140,10 @@ msgstr ""
 msgid "Rows, catalogs and the calendar."
 msgstr ""
 
+#: src/lib/streams/index.ts
+msgid "Running short of data"
+msgstr ""
+
 #: src/features/player/options.tsx
 msgid "Runs at a different speed to the video"
 msgstr ""
@@ -3887,7 +4162,8 @@ msgid "Sans serif"
 msgstr ""
 
 #: src/app/settings/_components/version-settings.tsx
-#: src/app/settings/player.tsx src/features/playlists/playlists.tsx
+#: src/app/settings/player.tsx src/app/settings/streaming.tsx
+#: src/features/playlists/playlists.tsx
 msgid "Save"
 msgstr ""
 
@@ -3931,6 +4207,10 @@ msgstr ""
 msgid "Saved"
 msgstr ""
 
+#: src/app/settings/streaming.tsx
+msgid "Saved on this device"
+msgstr ""
+
 #: src/app/downloads/page.tsx
 msgid "Saved to {folder}"
 msgstr ""
@@ -3949,6 +4229,10 @@ msgstr ""
 
 #: src/lib/playback/external-return.ts
 msgid "Saved your place at {at}"
+msgstr ""
+
+#: src/app/settings/streaming.tsx
+msgid "Saved. Traffic leaves through the tunnel it describes."
 msgstr ""
 
 #: src/features/player/subtitle-sync.tsx
@@ -4011,6 +4295,10 @@ msgstr ""
 msgid "See the download"
 msgstr ""
 
+#: src/lib/streams/index.ts
+msgid "Seeds"
+msgstr ""
+
 #: src/features/player/seek-bar.tsx
 msgid "Seek"
 msgstr ""
@@ -4065,6 +4353,14 @@ msgstr ""
 
 #: src/app/settings/apps.tsx
 msgid "Sends this device's details and the app's recent log to the server, with a code to give whoever looks into it."
+msgstr ""
+
+#: src/app/settings/streaming.tsx
+msgid "Sends this device's torrent and usenet traffic through a VPN. While the VPN isn't up, that traffic stops rather than leaving another way. Versions that play from a link go straight to the player and don't use it."
+msgstr ""
+
+#: src/app/settings/streaming.tsx
+msgid "Sent when this device downloads a release's NZB. Some indexers only answer download programs they know."
 msgstr ""
 
 #: src/app/settings/subtitles.tsx
@@ -4447,12 +4743,29 @@ msgstr ""
 msgid "Start on"
 msgstr ""
 
+#: src/app/settings/starting.tsx
+msgid "Start the next after"
+msgstr ""
+
+#: src/lib/streams/index.ts
+#, fuzzy
+msgid "Starting"
+msgstr "Appinställningar"
+
+#: src/app/settings/starting.tsx
+msgid "Starting playback"
+msgstr ""
+
 #: src/features/remote/remote-sheet.tsx
 msgid "Starting…"
 msgstr ""
 
 #: src/app/settings/subtitles.tsx
 msgid "Starts without subtitles."
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "State"
 msgstr ""
 
 #: src/features/player/options.tsx src/lib/input/actions.ts
@@ -4480,8 +4793,20 @@ msgstr ""
 msgid "Stops playing"
 msgstr ""
 
+#: src/app/settings/about.tsx src/lib/playback/use-player.ts
+msgid "Stream engine"
+msgstr ""
+
 #: src/app/player/page.tsx src/features/versions/version-list.tsx
 msgid "Stream link copied"
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "Streaming"
+msgstr ""
+
+#: src/app/settings/streaming.tsx
+msgid "Streaming on this device"
 msgstr ""
 
 #: src/features/player/options.tsx
@@ -4497,7 +4822,7 @@ msgid "Style"
 msgstr ""
 
 #: src/app/settings/subtitles.tsx
-msgid "Styled subtitles, common in anime, keep their own fonts and colours unless this is on. Blu-ray and DVD subtitles always keep their look and size. Only in the desktop app."
+msgid "Styled subtitles, common in anime, keep their own fonts and colours unless this is on. Blu-ray and DVD subtitles always keep their look and never grow past their own size. Only in the desktop app."
 msgstr ""
 
 #: src/app/settings/downloads.tsx
@@ -4939,12 +5264,25 @@ msgid "the stream ended early"
 msgstr ""
 
 #. Follows "Playback failed:"
+#: src/lib/playback/failover.ts
+msgid "the stream stalled"
+msgstr ""
+
+#. Follows "Playback failed:"
 #: src/lib/playback/video.ts
 msgid "the stream stopped loading"
 msgstr ""
 
+#: src/lib/streams/index.ts
+msgid "The stream was closed"
+msgstr ""
+
 #: src/app/settings/apps.tsx
 msgid "The title, the episode and the time left."
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "The torrent has no such file"
 msgstr ""
 
 #: src/lib/hosts/tizen/player.ts
@@ -4957,6 +5295,10 @@ msgstr ""
 
 #: src/lib/hosts/tizen/player.ts
 msgid "the TV's player failed ({code})"
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "The usenet servers refused the sign-in"
 msgstr ""
 
 #: src/lib/playback/player-choice.ts
@@ -5040,6 +5382,14 @@ msgstr ""
 msgid "This copy does not update itself."
 msgstr ""
 
+#: src/lib/playback/links.ts
+msgid "This device can't play torrents."
+msgstr ""
+
+#: src/lib/playback/links.ts
+msgid "This device can't play YouTube links."
+msgstr ""
+
 #: src/lib/party/follow.ts
 msgid "This device couldn't read what the party is playing."
 msgstr ""
@@ -5060,8 +5410,16 @@ msgstr ""
 msgid "This isn't a .wgsl pass file."
 msgstr ""
 
+#: src/lib/playback/links.ts
+msgid "This isn't a link the app can play."
+msgstr ""
+
 #: src/lib/jellyfin/queries.ts
 msgid "This item was not found"
+msgstr ""
+
+#: src/app/link/page.tsx
+msgid "This link didn't start: {error}"
 msgstr ""
 
 #: src/app/sign-in/page.tsx
@@ -5117,10 +5475,14 @@ msgid "This trailer is gone."
 msgstr ""
 
 #: src/app/player/page.tsx
-msgid "This version is no longer available."
+msgid "This version didn't start."
 msgstr ""
 
 #: src/app/player/page.tsx
+msgid "This version is no longer available."
+msgstr ""
+
+#: src/app/link/page.tsx src/app/player/page.tsx
 msgid "This video didn't load."
 msgstr ""
 
@@ -5146,6 +5508,10 @@ msgstr ""
 
 #: src/features/player/options.tsx
 msgid "Timing"
+msgstr ""
+
+#: src/lib/subtitles/style.ts
+msgid "Tiny"
 msgstr ""
 
 #: src/app/history/page.tsx src/app/settings/browsing.tsx
@@ -5189,12 +5555,20 @@ msgstr ""
 msgid "Top tabs"
 msgstr ""
 
+#: src/lib/playback/links.ts
+msgid "Torrent"
+msgstr ""
+
 #: src/lib/playback/controller.ts
 msgid "Track {n}"
 msgstr ""
 
 #: src/lib/hosts/shell/player.ts
 msgid "Tracks"
+msgstr ""
+
+#: src/app/settings/streaming.tsx
+msgid "Traffic only leaves through this network adapter, such as a VPN app's. While it isn't connected, nothing leaves."
 msgstr ""
 
 #: src/app/item/_components/actions.tsx src/features/trailers/preview.tsx
@@ -5216,13 +5590,17 @@ msgstr ""
 
 #: src/app/downloads/page.tsx src/app/sign-in/page.tsx
 #: src/components/media/random-pick.tsx src/features/party/not-in-party.tsx
-#: src/features/versions/version-list.tsx src/lib/playback/transcoding.ts
-#: src/lib/playback/use-player.ts
+#: src/features/versions/version-list.tsx src/lib/playback/failover.ts
+#: src/lib/playback/transcoding.ts src/lib/playback/use-player.ts
 msgid "Try again"
 msgstr ""
 
 #: src/lib/party/party.ts
 msgid "Try starting the party again."
+msgstr ""
+
+#: src/app/settings/starting.tsx
+msgid "Try the next version when one doesn't start"
 msgstr ""
 
 #: src/app/settings/_components/version-settings.tsx
@@ -5235,6 +5613,14 @@ msgstr ""
 
 #: src/components/shell/usage-stats.tsx
 msgid "Turn off"
+msgstr ""
+
+#: src/app/settings/streaming.tsx
+msgid "Turn on"
+msgstr ""
+
+#: src/lib/playback/links.ts
+msgid "Turn on Play torrent versions in settings to play torrents."
 msgstr ""
 
 #: src/app/settings/audio.tsx
@@ -5341,6 +5727,14 @@ msgstr ""
 msgid "Updates, Discord and troubleshooting"
 msgstr ""
 
+#: src/lib/streams/index.ts
+msgid "Upload"
+msgstr ""
+
+#: src/app/settings/streaming.tsx
+msgid "Upload while playing"
+msgstr ""
+
 #: src/app/settings/about.tsx src/components/shell/usage-stats.tsx
 msgid "Usage statistics"
 msgstr ""
@@ -5434,6 +5828,10 @@ msgstr ""
 msgid "Versions play in this browser. Choose another player to open them in it instead."
 msgstr ""
 
+#: src/app/settings/starting.tsx
+msgid "Versions starting at once"
+msgstr ""
+
 #: src/app/settings/page.tsx
 msgid "Versions, next episode and skipping"
 msgstr ""
@@ -5490,6 +5888,14 @@ msgstr ""
 msgid "Volume up key"
 msgstr ""
 
+#: src/app/settings/streaming.tsx
+msgid "VPN"
+msgstr ""
+
+#: src/app/settings/starting.tsx
+msgid "Wait for the one chosen"
+msgstr ""
+
 #: src/app/downloads/page.tsx
 msgid "Waiting"
 msgstr ""
@@ -5504,6 +5910,14 @@ msgstr ""
 
 #: src/app/sign-in/page.tsx
 msgid "Waiting for approval…"
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "Waiting for peers to send…"
+msgstr ""
+
+#: src/lib/streams/index.ts
+msgid "Wasted"
 msgstr ""
 
 #: src/app/live-tv/_components/channel-details.tsx
@@ -5571,6 +5985,10 @@ msgstr ""
 msgid "What happened"
 msgstr ""
 
+#: src/app/settings/streaming.tsx
+msgid "What other peers may download from this device each second, while a torrent is open."
+msgstr ""
+
 #: src/features/party/in-party.tsx
 msgid "What others send shows over the video for a few seconds. It always stays in the chat."
 msgstr ""
@@ -5633,6 +6051,10 @@ msgstr ""
 
 #: src/app/settings/subtitles.tsx
 msgid "When a version has more than one subtitle in your language, the first of these it has shows. Commentary comes last."
+msgstr ""
+
+#: src/app/settings/starting.tsx
+msgid "When a version is slow to start, the next one starts beside it, and the first to be ready plays. A version from an addon's link counts as ready once the addon has found the file, which can add it to your debrid service."
 msgstr ""
 
 #: src/app/settings/subtitles.tsx
@@ -5727,6 +6149,10 @@ msgstr ""
 msgid "Win"
 msgstr ""
 
+#: src/app/settings/streaming.tsx
+msgid "WireGuard file"
+msgstr ""
+
 #: src/features/party/not-in-party.tsx
 msgid "With {names}"
 msgstr ""
@@ -5808,4 +6234,8 @@ msgstr ""
 
 #: src/app/settings/cache.tsx
 msgid "Your watch history and totals."
+msgstr ""
+
+#: src/lib/playback/links.ts
+msgid "YouTube video"
 msgstr ""
