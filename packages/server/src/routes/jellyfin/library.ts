@@ -804,6 +804,9 @@ async function handleItems(
       !searchTerm && sortsAsAsked(ctx.userData, catalog)
         ? librarySortFor(qlist(req, 'SortBy'), sortDescending(req))
         : undefined;
+    // One signal for both walks below: a close that came during the first
+    // would never reach a listener added for the second.
+    const closed = untilClosed(res);
     if (sort) {
       // A page of a sorted library can come from anywhere in the catalog, so
       // the whole of it is read, up to the cap, before the page is cut.
@@ -813,8 +816,9 @@ async function handleItems(
         genre: genreFromId,
         exactTotal: true,
         select: pageFilter(req, ctx, types, { parentId, catalog }),
-        signal: untilClosed(res),
+        signal: closed,
       });
+      if (closed.aborted) return;
       // A walk that stopped short of the catalog's end or the cap has only a
       // prefix, and sorting that would hide every title past it, so such a
       // catalog keeps its own order below.
@@ -837,7 +841,7 @@ async function handleItems(
       exactTotal: isKodi(ctx) && wantsTotal(req),
       cursorKey: `${ctx.scope()}|${filterShape(req, types)}`,
       select: pageFilter(req, ctx, types, { parentId, catalog }),
-      signal: untilClosed(res),
+      signal: closed,
     });
     const items = await itemsFromPreviews(ctx, page.items, {
       parentId,
