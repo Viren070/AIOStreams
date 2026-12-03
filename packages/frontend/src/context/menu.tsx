@@ -12,11 +12,7 @@ import { useStatus } from './status';
 import { useUserData } from './userData';
 import { isPageId, PAGE_GROUPS, type PageId } from '@/lib/configure-pages';
 import { slide } from '@/lib/slide';
-
-/** Has the sidebar; between this and a phone, the sidebar is a drawer. */
-export const WIDE_LAYOUT = '(min-width: 1024px)';
-/** Reaches pages through a page list of its own. */
-export const PHONE_LAYOUT = '(max-width: 767px)';
+import { PHONE_LAYOUT } from '@/components/shell/breakpoints';
 
 type MenuContextType = {
   page: PageId;

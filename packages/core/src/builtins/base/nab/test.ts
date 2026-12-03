@@ -47,7 +47,7 @@ function summarise(result: NabTestResult): EndpointTestResult {
       ? {
           title: 'No hash in the sample result',
           description:
-            'This indexer may need to download the torrent file for every result, which can affect performance or hit request limits. Consider lowering the results limit if you notice issues.',
+            "This indexer's results may each need their `.torrent` file fetched to find their hash, which can hit its request limits. The addon's `.torrent` Lookups option sets when that happens; consider lowering the results limit if you notice issues.",
         }
       : undefined,
   };

@@ -25,8 +25,8 @@ export function SettingsCard({
   return (
     <section id={id} data-settings-card className="scroll-mt-24 space-y-2">
       {(title || description || action) && (
-        <div className="flex items-end justify-between gap-4 px-1">
-          <div className="min-w-0">
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 px-1">
+          <div className="min-w-0 flex-[1_1_16rem]">
             {title && (
               <h3
                 className={cn(

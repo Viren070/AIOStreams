@@ -51,7 +51,7 @@ export const httpSchema = {
       'host (`*.host`), then `[context]`, then global `*` - and the chosen value ' +
       'overrides the default user agent. Example: ' +
       '`[nzb_grabs]:{sabnzbd},indexer.com:{prowlarr}`. A preset also sends the ' +
-      'request the way that client does, with its TLS and HTTP/2 fingerprint, when the **Impersonation program** is available.',
+      'request the way that client does, with its TLS and HTTP/2 fingerprint, when the `impersonate` program is available.',
     env: ['REQUEST_HEADER_OVERRIDES', 'HOSTNAME_USER_AGENT_OVERRIDES'],
     requiresRestart: false,
     secret: false,
@@ -65,6 +65,7 @@ export const httpSchema = {
     env: 'IMPERSONATION_PATH',
     requiresRestart: true,
     secret: false,
+    ui: { hidden: true },
   },
   addonProxy: {
     schema: urlOrUrlList,

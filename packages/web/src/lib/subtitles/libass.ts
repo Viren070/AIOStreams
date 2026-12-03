@@ -1,6 +1,7 @@
 import type JASSUB from '@aiostreams/jassub';
 import {
   overlayCanvas,
+  type LayerStart,
   type PictureSurface,
   type ShownFrame,
   type SubtitleLayer,
@@ -32,7 +33,7 @@ export const PRUNE_AFTER_MS = 60_000;
 export function assLayer(
   surface: PictureSurface,
   source: AssSource,
-  start: { delayMs: number; height: number },
+  start: LayerStart,
   onFail: (error: unknown) => void
 ): AssLayer {
   const { canvas, place, unwatch } = overlayCanvas(surface);
@@ -111,6 +112,8 @@ export function assLayer(
       height = percent;
       if (jassub) void jassub.renderer.setLinePosition(percent);
     },
+    // JASSUB has no font scale.
+    setScale() {},
     place,
     destroy() {
       if (destroyed) return;

@@ -43,6 +43,7 @@ const VideoTrackSchema = z.object({
   interlaced: z.boolean().optional(),
   dvProfile: count,
   dvLevel: count,
+  dvCompatibilityId: count,
   hdr10Plus: z.boolean().optional(),
   /** HDR formats a source reported without the details above. */
   hdr: z.array(z.string().max(16)).max(8).optional(),

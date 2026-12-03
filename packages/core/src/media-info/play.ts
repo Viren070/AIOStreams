@@ -8,6 +8,11 @@ import {
   type PlaybackTarget,
 } from '../debrid/utils.js';
 import { UsenetLibraryRepository } from '../db/repositories/usenet-library.js';
+import { TorrentLibraryRepository } from '../db/repositories/torrent-library.js';
+import { torrentFiles } from '../torrent/integration/library.js';
+import type { TorrentStreamToken } from '../torrent/integration/tokens.js';
+import type { QbittorrentStreamToken } from '../debrid/qbittorrent/tokens.js';
+import { decodeEngineStreamUrl, type EngineStream } from '../engine/urls.js';
 import type {
   ProbeKind,
   ProbePath,
@@ -30,10 +35,7 @@ import {
   type ContributedSource,
   type ContributionIds,
 } from './contribute.js';
-import {
-  decodeUsenetStreamUrl,
-  type UsenetStreamToken,
-} from '../usenet/integration/tokens.js';
+import type { UsenetStreamToken } from '../usenet/integration/tokens.js';
 import type { ParsedStream } from '../db/schemas.js';
 import {
   mediaInfoIdentity,
@@ -41,7 +43,12 @@ import {
   type MediaInfoIdentity,
 } from './identity.js';
 import { mediaInfoProber } from './probe.js';
-import { engineReader, httpReader } from './readers.js';
+import {
+  httpReader,
+  qbittorrentReader,
+  torrentReader,
+  usenetReader,
+} from './readers.js';
 import { isSharedKey } from './remote.js';
 import type { MediaInfoRecord } from './record.js';
 
@@ -50,6 +57,30 @@ const logger = createLogger('media-info');
 export function probesOn(path: ProbePath): boolean {
   const { probe, probeOn } = appConfig.mediaInfo;
   return probe && probeOn.includes(path);
+}
+
+/**
+ * Fed in as earlier probes end, so a pack neither overflows the queue nor
+ * crowds out plays.
+ */
+export async function probeLibraryFiles<T>(
+  files: T[],
+  queue: (file: T) => Promise<string | undefined>,
+  present: () => Promise<boolean>
+): Promise<void> {
+  const running = new Set<Promise<unknown>>();
+  for (const file of files) {
+    while (running.size >= appConfig.mediaInfo.maxConcurrentProbes) {
+      await Promise.race(running);
+    }
+    if (!(await present())) return;
+    const key = await queue(file);
+    if (!key) continue;
+    const settled: Promise<unknown> = mediaInfoProber
+      .settled(key)
+      .finally(() => running.delete(settled));
+    running.add(settled);
+  }
 }
 
 const md5 = (value: string) => createHash('md5').update(value).digest('hex');
@@ -86,8 +117,47 @@ function usenetKeys(releaseKey?: string, nzbUrl?: string): string[] {
   return keys;
 }
 
+function queueEngineProbe(
+  stream: EngineStream,
+  path: ProbePath
+): Promise<string | undefined> {
+  switch (stream.kind) {
+    case 'usenet':
+      return queueUsenetProbe(stream.token, path);
+    case 'torrent':
+      return queueTorrentProbe(stream.token, path);
+    case 'qbittorrent':
+      return queueQbittorrentProbe(stream.token, path);
+  }
+}
+
+async function queueQbittorrentProbe(
+  decoded: QbittorrentStreamToken,
+  path: ProbePath
+): Promise<string | undefined> {
+  const key = torrentKey(decoded.hash);
+  if (!key) return undefined;
+  return mediaInfoProber.queue({
+    releaseKeys: [key],
+    file: decoded.filename,
+    releaseFiles: 0,
+    path,
+    kind: 'torrent',
+    reader: 'engine',
+    onStored: async (record, file) => {
+      if (decoded.private) return;
+      contribute({
+        source: { kind: 'torrent', infoHash: decoded.hash },
+        file,
+        record,
+      });
+    },
+    open: () => qbittorrentReader(decoded),
+  });
+}
+
 /** Probe a usenet file through our engine; returns the key to wait on. */
-export async function queueEngineProbe(
+export async function queueUsenetProbe(
   decoded: UsenetStreamToken,
   path: ProbePath
 ): Promise<string | undefined> {
@@ -121,7 +191,38 @@ export async function queueEngineProbe(
         season: decoded.season,
         episode: decoded.episode,
       }),
-    open: () => engineReader(decoded),
+    open: () => usenetReader(decoded),
+  });
+}
+
+/** Probe a library torrent's file through our engine; returns the key to wait on. */
+export async function queueTorrentProbe(
+  decoded: TorrentStreamToken,
+  path: ProbePath
+): Promise<string | undefined> {
+  const key = torrentKey(decoded.hash);
+  if (!key) return undefined;
+  const entry = await TorrentLibraryRepository.get(decoded.hash).catch(
+    () => undefined
+  );
+  const files = entry ? torrentFiles(entry.files) : [];
+  return mediaInfoProber.queue({
+    releaseKeys: [key],
+    file:
+      files.find((f) => f.index === decoded.fileIndex)?.path ??
+      decoded.filename,
+    releaseFiles: featureFiles(files).length,
+    title: entry?.name,
+    path,
+    kind: 'torrent',
+    reader: 'engine',
+    onStored: async (record, file) =>
+      contribute({
+        source: { kind: 'torrent', infoHash: decoded.hash },
+        file,
+        record,
+      }),
+    open: () => torrentReader(decoded),
   });
 }
 
@@ -204,7 +305,10 @@ function queueDebridProbe(input: {
     title: fileInfo.title,
     pendingName: input.filename,
     path: input.path,
-    source: key ? { kind: 'torrent', infoHash: fileInfo.hash } : undefined,
+    source:
+      key && fileInfo.hash
+        ? { kind: 'torrent', infoHash: fileInfo.hash }
+        : undefined,
     ids: input.ids,
     waited: input.waited,
   });
@@ -218,24 +322,21 @@ export interface PlaybackPlay {
 }
 
 /**
- * A debrid file is read only where that adds no IP to the account. TorBox
- * torrents are left to StremThru, which probes every link it generates.
+ * A debrid file is read only where that adds no IP to the account.
  */
 export async function onPlay(play: PlaybackPlay): Promise<void> {
   if (!probesOn(play.path)) return;
   try {
-    const token = decodeUsenetStreamUrl(play.resolvedUrl);
-    if (token) {
-      await queueEngineProbe(token, play.path);
+    const engineStream = decodeEngineStreamUrl(play.resolvedUrl);
+    if (engineStream) {
+      await queueEngineProbe(engineStream, play.path);
       return;
     }
     const fileInfo = await decodeFileInfo(play.target.fileInfoRaw);
     const service = decodeStoreAuth(play.target)?.id;
     if (!fileInfo || !service) return;
-    const torbox = service === constants.TORBOX_SERVICE;
-    if (torbox && fileInfo.type === 'torrent') return;
-    if (!play.viaProxy && !(torbox && fileInfo.type === 'usenet')) return;
-    // Here it is a TorBox usenet file, or a debrid file our proxy reads.
+    if (!play.viaProxy && service !== constants.TORBOX_SERVICE) return;
+    // Here it is a TorBox file, or a debrid file our proxy reads.
     const metadata = await metadataStore()
       .get(play.target.metadataId)
       .catch(() => undefined);
@@ -346,8 +447,12 @@ async function queuePrePlay(
         resolvePlaybackTarget(owned, { clientIp }),
         remaining()
       );
-      const token = resolved ? decodeUsenetStreamUrl(resolved) : undefined;
-      return token ? queueEngineProbe(token, 'jellyfin') : undefined;
+      const engineStream = resolved
+        ? decodeEngineStreamUrl(resolved)
+        : undefined;
+      return engineStream
+        ? queueEngineProbe(engineStream, 'jellyfin')
+        : undefined;
     }
     // Our proxy reads from this server, so a link resolved here is the same IP.
     const viaOurProxy =

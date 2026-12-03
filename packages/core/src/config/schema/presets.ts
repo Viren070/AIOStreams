@@ -345,6 +345,13 @@ export const presetsSchema = {
     timeoutEnv: 'DEFAULT_STREMTHRU_TORZ_TIMEOUT',
     userAgentEnv: 'DEFAULT_STREMTHRU_TORZ_USER_AGENT',
   }),
+  cauldron: basicPreset({
+    label: 'Cauldron',
+    default: ['https://cauldron.forthewizards.uk'],
+    envBase: 'CAULDRON_URL',
+    timeoutEnv: 'DEFAULT_CAULDRON_TIMEOUT',
+    userAgentEnv: 'DEFAULT_CAULDRON_USER_AGENT',
+  }),
   streamfusion: basicPreset({
     label: 'StreamFusion',
     default: ['https://stream-fusion.stremiofr.com'],

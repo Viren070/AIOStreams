@@ -42,9 +42,9 @@ Something not working? See [Troubleshooting](/troubleshooting) for fixes to comm
   </Accordion>
 
   <Accordion title="Do I need a debrid or Usenet service?">
-    **In Stremio, no, but it helps.** Without one you get P2P torrents, which need seeders and, in many countries, a VPN. A debrid service streams the same torrents from its own servers over HTTPS, instantly when they're cached.
+    **In Stremio and the desktop and Android apps, no, but it helps.** Without one you get P2P torrents, which need seeders and, in many countries, a VPN. A debrid service streams the same torrents from its own servers over HTTPS, instantly when they're cached.
 
-    **In the AIOStreams app, yes.** The apps only play streams with a link (debrid, Usenet and direct links), not P2P torrents.
+    **In the AIOStreams app in a browser or on a TV, yes.** There it only plays streams with a link (debrid, Usenet and direct links), not P2P torrents.
 
     The [Setup Guide](/configuration/setup#step-2-get-a-debrid-or-usenet-service) compares TorBox, Real-Debrid and Premiumize. For Usenet, see the [Usenet guide](/guides/usenet).
 
@@ -60,7 +60,7 @@ Something not working? See [Troubleshooting](/troubleshooting) for fixes to comm
   <Accordion title="Should I use a public instance or host my own?">
     A [public instance](/getting-started/public-instances) is the quickest start: there's nothing to run, and the configuration, the formatter, the AIOStreams app and the Stremio addon all work there. No public instance is better than another, so pick any from the list.
 
-    [Hosting your own](/getting-started/deployment) adds what a public instance can't offer: the built-in Usenet engine, Sonarr and Radarr, the dashboard, accounts, and full control over limits and addons.
+    [Hosting your own](/getting-started/deployment) adds what a public instance can't offer: the built-in Usenet and torrent engines, Sonarr and Radarr, the dashboard, accounts, and full control over limits and addons.
 
     Export your configuration now and then (**Configuration → Backups → Export**). If your instance goes down, you can import it on another one.
 
@@ -182,7 +182,7 @@ Something not working? See [Troubleshooting](/troubleshooting) for fixes to comm
   </Accordion>
 
   <Accordion title="Why don't P2P streams show in the app?">
-    The apps play streams with a link: debrid, Usenet and direct links. P2P torrents need Stremio's own torrent engine, so they're left out. Add a debrid or Usenet service to watch in the apps.
+    The desktop and Android apps play them with their own engine once **Play torrent versions** is on under **Settings → Player**: see [Torrents and Usenet on the device](/apps#torrents-and-usenet-on-the-device). In a browser and on LG and Samsung TVs, only streams with a link play, so they're left out there. Add a debrid or Usenet service, or run the [torrent engine](/guides/torrents) on your own instance, which turns torrents into streams any device plays.
 
   </Accordion>
 
