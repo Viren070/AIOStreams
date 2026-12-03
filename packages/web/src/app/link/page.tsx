@@ -54,8 +54,21 @@ interface LinkView {
 }
 
 /** Plays a pasted link in the app's player, as any player would, outside any title. */
-export function LinkPage({ text, mini }: { text: string; mini: boolean }) {
-  const link = React.useMemo(() => parseLink(text), [text]);
+export function LinkPage({
+  text,
+  name,
+  startMs,
+  mini,
+}: {
+  text: string;
+  name?: string;
+  startMs?: number;
+  mini: boolean;
+}) {
+  const link = React.useMemo(() => {
+    const parsed = parseLink(text);
+    return parsed && name ? { ...parsed, name } : parsed;
+  }, [text, name]);
   // Kept, as a new one would open the release again.
   const engineSource = React.useMemo(
     (): EngineSource | null =>
@@ -84,10 +97,15 @@ export function LinkPage({ text, mini }: { text: string; mini: boolean }) {
   };
   const problem = linkProblem(link);
   if (link && !problem) {
-    if (link.kind === 'url')
-      return <LinkPlayer name={link.name} url={link.url} view={view} />;
-    if (link.kind === 'file')
-      return <LinkPlayer name={link.name} url={link.path} view={view} />;
+    if (link.kind === 'url' || link.kind === 'file')
+      return (
+        <LinkPlayer
+          name={link.name}
+          url={link.kind === 'url' ? link.url : link.path}
+          startMs={startMs}
+          view={view}
+        />
+      );
     if (link.kind === 'youtube')
       return <YouTubeLink id={link.id} name={link.name} view={view} />;
     if (engineSource)

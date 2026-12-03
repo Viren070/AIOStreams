@@ -1,5 +1,7 @@
 package io.github.viren070.aiostreams.playback
 
+import android.content.ContentResolver
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.Process
@@ -31,6 +33,10 @@ class PlayerChannel(
     private val send: (JsonObject) -> Unit,
     /** A downloaded file, which the page may play. */
     private val isLocal: (String) -> Boolean,
+    /** What another app sent with a video it asked this one to play, which the page may play too. */
+    private val requested: (String) -> VideoRequest? = { null },
+    /** The page is done with a video another app asked for: it closed the player, or played something else. */
+    private val leftRequested: (request: VideoRequest, outcome: VideoOutcome, closed: Boolean) -> Unit = { _, _, _ -> },
     /** Where subtitle files the page adds are written. */
     private val subtitles: File,
     /** Picks the engine for the file about to load. */
@@ -76,6 +82,9 @@ class PlayerChannel(
 
     /** The file playing, which a new engine loads again. */
     private var loaded: LoadRequest? = null
+    /** The ask behind [loaded], kept as a later ask for the same address replaces it in [requested]. */
+    private var asked: VideoRequest? = null
+    private var finished = false
 
     /** A file is open, which swapping the engine would stop. */
     val hasFile get() = loaded != null
@@ -131,8 +140,9 @@ class PlayerChannel(
     /** False for a message that isn't the player's. */
     fun handle(type: String, message: JsonObject): Boolean {
         when (type) {
-            "player-load" -> PlayerProtocol.load(message, isLocal).onSuccess(::load).onFailure(::reject)
+            "player-load" -> PlayerProtocol.load(message, ::onDevice).onSuccess(::load).onFailure(::reject)
             "player-stop" -> {
+                leave(closed = true)
                 loaded = null
                 engine.stop()
                 thumbnailer.execute(::closeThumbnails)
@@ -142,7 +152,7 @@ class PlayerChannel(
             "player-skips" -> engine.setSkips(PlayerProtocol.skips(message))
             "player-subtitle-add" -> {
                 val url = message.text("url").orEmpty()
-                if (PlayerProtocol.isWebUrl(url) || isLocal(url)) {
+                if (PlayerProtocol.isWebUrl(url) || onDevice(url)) {
                     engine.addSubtitle(
                         url,
                         message.text("title"),
@@ -194,7 +204,16 @@ class PlayerChannel(
         return true
     }
 
-    private fun load(request: LoadRequest) {
+    private fun onDevice(url: String) = isLocal(url) || requested(url) != null
+
+    private fun load(page: LoadRequest) {
+        if (!page.append) {
+            val next = requested(page.url)
+            if (next !== asked) leave(closed = false)
+            asked = next
+            finished = false
+        }
+        val request = asked?.takeIf { it.url == page.url }?.let { page.copy(headers = it.headers + page.headers) } ?: page
         beforeLoad()
         AppLog.i(
             TAG,
@@ -234,6 +253,11 @@ class PlayerChannel(
 
     override fun onEvent(name: String) {
         main.post {
+            when (name) {
+                // Reports about the last file come before its end and this start.
+                "start" -> state = state.copy(positionMs = null, durationMs = null)
+                "loaded" -> addRequestedSubtitles()
+            }
             session.onEvent(name)
             send(buildJsonObject {
                 put("type", "player-event")
@@ -248,7 +272,29 @@ class PlayerChannel(
         } else {
             AppLog.w(TAG, "ended reason=$reason error=\"$error\"${cause?.let { " cause=\"$it\"" }.orEmpty()}")
         }
-        main.post { send(PlayerProtocol.ended(reason, error, cause)) }
+        main.post {
+            if (reason == "eof") finished = true
+            send(PlayerProtocol.ended(reason, error, cause))
+        }
+    }
+
+    /** Where the file playing is, while it's the one asked for by [requestId]. */
+    fun outcome(requestId: String): VideoOutcome? = asked?.takeIf { it.id == requestId }?.let { outcomeNow() }
+
+    private fun outcomeNow() = VideoOutcome(state.positionMs?.toLong(), state.durationMs?.toLong(), finished)
+
+    private fun leave(closed: Boolean) {
+        val request = asked ?: return
+        asked = null
+        leftRequested(request, outcomeNow(), closed)
+    }
+
+    /** Each engine that loads the file gets them, so a new one after a fallback does too. */
+    private fun addRequestedSubtitles() {
+        val request = asked ?: return
+        for (subtitle in request.subtitles) {
+            engine.addSubtitle(subtitle.url, subtitle.name, null, select = subtitle.selected)
+        }
     }
 
     override fun onSubtitleLines(track: String, lines: List<SubtitleLine>) {
@@ -321,9 +367,11 @@ class PlayerChannel(
         val url = message.text("url").orEmpty()
         val position = message.number("positionMs")?.toLong()
         val showing = message.number("showingMs")?.toLong() ?: -1
-        if (!PlayerProtocol.isWebUrl(url) && !isLocal(url)) {
+        if (!PlayerProtocol.isWebUrl(url) && !onDevice(url)) {
             return reject(IllegalArgumentException("only http(s) files and downloads have thumbnails"))
         }
+        // The thumbnail reader opens paths and addresses, not a provider's content.
+        if (Uri.parse(url).scheme == ContentResolver.SCHEME_CONTENT) return sendThumbnail(url, -1, null, null)
         val headers = (message["headers"] as? JsonObject).orEmpty()
             .flatMap { (name, value) -> listOf(name, (value as? JsonPrimitive)?.contentOrNull.orEmpty()) }
             .toTypedArray()

@@ -16,6 +16,11 @@ export interface Playback {
 /** A link from search, played outside any title. */
 export interface LinkPlayback {
   link: string;
+  /** Where the link's own name says nothing, as with a file another app opened. */
+  name?: string;
+  startMs?: number;
+  /** Another app's ask, which plays anew even for the same link. */
+  request?: string;
 }
 
 /** `docked` when it plays in a page's preview, which Back from the player returns to. */
@@ -53,7 +58,7 @@ export const titleOf = (
 
 export const playbackKey = (playing: Playback | LinkPlayback): string =>
   'link' in playing
-    ? `link|${playing.link}`
+    ? `link|${playing.link}|${playing.request ?? ''}`
     : `${playing.itemId}|${playing.sourceId}|${playing.playlist ?? ''}`;
 
 const onPlayerPage = () => /^#\/play\/(?!trailer\/)/.test(window.location.hash);
@@ -122,10 +127,16 @@ export function closePlayback(): void {
   set(null);
 }
 
+/** Opens a player's page in place of the one showing, so Back leaves both. */
+export function playInPlace(path: string): void {
+  navigate(path, { replace: onPlayerPage() });
+}
+
 export function expandPlayback(): void {
   if (!current) return;
   if ('link' in current) {
-    navigate(to.link(current.link));
+    const { link, name, request } = current;
+    navigate(to.link(link, { name, request }));
     return;
   }
   const { itemId, sourceId, startMs, playlist } = current;

@@ -443,6 +443,8 @@ export function WebLayout() {
           <LinkPage
             key={playbackKey(playback)}
             text={playback.link}
+            name={playback.name}
+            startMs={playback.startMs}
             mini={playback.mini}
           />
         ) : (

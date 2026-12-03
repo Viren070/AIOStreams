@@ -98,7 +98,7 @@ export function parseLink(text: string): PlayLink | null {
   } catch {
     return null;
   }
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+  if (!['http:', 'https:', 'content:'].includes(url.protocol)) return null;
   const id = youTubeId(value);
   if (id) return { kind: 'youtube', id, name: t`YouTube video` };
   const name = nameOf(url);
