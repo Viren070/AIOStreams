@@ -166,9 +166,11 @@ export class LinkedAccountService {
     onlyIfChanged: boolean
   ): Promise<PushResult | null> {
     assertEnabled();
+    // Stamped before resolving, which throws on unreadable credentials: a link
+    // that always fails there must not stay first in line for capped runs.
+    await LinkedAccountRepository.markChecked(uuid, id);
     const account = await LinkedAccountRepository.resolve(uuid, id);
     if (!account) notFound();
-    await LinkedAccountRepository.markChecked(uuid, id);
 
     // Re-validated on every push: a password change rotates the encrypted
     // password in the URL, and an alias can be reassigned.

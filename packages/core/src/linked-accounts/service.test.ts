@@ -122,4 +122,18 @@ describe('LinkedAccountService.pushIfChanged', () => {
     );
     assert.equal(reinstalls, 1);
   });
+
+  // Last: it leaves the link's credentials unreadable.
+  it('stamps a push as checked even when the credentials cannot be read', async () => {
+    await getDb().exec(
+      sql`UPDATE linked_accounts
+             SET last_checked_at = NULL, credentials = 'unreadable'
+           WHERE id = ${linkId}`
+    );
+    await assert.rejects(LinkedAccountService.pushIfChanged(UUID, linkId));
+    const row = await getDb().one<{ checked: unknown }>(
+      sql`SELECT last_checked_at AS checked FROM linked_accounts WHERE id = ${linkId}`
+    );
+    assert.notEqual(row.checked, null);
+  });
 });
