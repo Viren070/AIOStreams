@@ -115,7 +115,7 @@ export function CommunityPublishedPage() {
           }}
           placeholder="Search name, description, author"
           leftIcon={<BiSearch />}
-          className="w-full sm:w-72"
+          className="w-full page-sm:w-72"
         />
         <SegmentedControl<KindFilter>
           value={kind}

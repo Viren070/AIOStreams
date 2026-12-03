@@ -44,7 +44,7 @@ export class NewznabAddon extends BaseNabAddon<NewznabAddonConfig, NewznabApi> {
             constants.TORBOX_SERVICE,
             constants.NZBDAV_SERVICE,
             constants.ALTMOUNT_SERVICE,
-            constants.STREMIO_NNTP_SERVICE,
+            constants.NNTP_SERVICE,
             constants.STREMTHRU_NEWZ_SERVICE,
             constants.AIOSTREAMS_SERVICE,
           ].includes(s.id)

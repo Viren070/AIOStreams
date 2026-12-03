@@ -59,14 +59,15 @@ Modifiers are chained with `::`:
 
 #### Video
 
-| Variable               | Type     | Description                                 |
-| ---------------------- | -------- | ------------------------------------------- |
-| `{stream.quality}`     | string   | Quality tag (e.g. `Bluray`, `WEB-DL`)       |
-| `{stream.resolution}`  | string   | Video resolution (e.g. `1080p`, `2160p`)    |
-| `{stream.visualTags}`  | string[] | Visual tags (e.g. `HDR`, `DV`, `HDR10+`)    |
-| `{stream.encode}`      | string   | Encoding format (e.g. `HEVC`, `AVC`, `AV1`) |
-| `{stream.network}`     | string   | Source network (e.g. `Netflix`, `Disney+`)  |
-| `{stream.hasChapters}` | boolean  | Whether the file contains chapters          |
+| Variable               | Type     | Description                                                     |
+| ---------------------- | -------- | --------------------------------------------------------------- |
+| `{stream.quality}`     | string   | Quality tag (e.g. `Bluray`, `WEB-DL`)                           |
+| `{stream.resolution}`  | string   | Video resolution (e.g. `1080p`, `2160p`)                        |
+| `{stream.visualTags}`  | string[] | Visual tags (e.g. `HDR`, `DV`, `HDR10+`)                        |
+| `{stream.dvProfile}`   | number   | Dolby Vision profile (e.g. `5`, `7`, `8`), from media info only |
+| `{stream.encode}`      | string   | Encoding format (e.g. `HEVC`, `AVC`, `AV1`)                     |
+| `{stream.network}`     | string   | Source network (e.g. `Netflix`, `Disney+`)                      |
+| `{stream.hasChapters}` | boolean  | Whether the file contains chapters                              |
 
 #### Audio
 

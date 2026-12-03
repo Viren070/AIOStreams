@@ -209,6 +209,10 @@ class MediaInfoProber extends EventEmitter {
     });
   }
 
+  settled(dedupeKey: string): Promise<unknown> {
+    return this.live.get(dedupeKey)?.settled ?? Promise.resolve();
+  }
+
   cancel(id: string): boolean {
     const job = this.jobs.get(id);
     if (!job) return false;

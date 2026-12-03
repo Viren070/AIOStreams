@@ -37,6 +37,18 @@ export function pickUploadedFile(
   return undefined;
 }
 
+/** `.torrent` files beyond this are refused; real ones are well under it. */
+const MAX_TORRENT_FILE = 16 * 1024 * 1024;
+const MAX_TORRENT_FILES = 50;
+
+/** Multipart middleware for `.torrent` uploads, several in one field. */
+export function torrentUpload(field: string): RequestHandler {
+  return multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: MAX_TORRENT_FILE },
+  }).array(field, MAX_TORRENT_FILES);
+}
+
 /** Whether an error is multer's oversize-file error. */
 export function isFileTooLargeError(err: unknown): err is MulterError {
   return err instanceof MulterError && err.code === 'LIMIT_FILE_SIZE';

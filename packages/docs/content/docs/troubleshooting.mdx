@@ -208,7 +208,7 @@ Looking for how something works rather than a fix? See the [FAQ](/faq).
   </Accordion>
 
   <Accordion title="Streams buffer through my domain but not on the local address">
-    Proxied streams (from the built-in proxy or the Usenet engine) pass through your server, so everything between it and your player counts:
+    Proxied streams (from the built-in proxy, the Usenet engine or the torrent engine) pass through your server, so everything between it and your player counts:
 
     - **Cloudflare's proxy and tunnels** aren't made for video and slow down or cut long streams. Serve AIOStreams without them.
     - **Tailscale Funnel** relays everything through Tailscale's servers. A direct Tailscale connection between your devices doesn't.

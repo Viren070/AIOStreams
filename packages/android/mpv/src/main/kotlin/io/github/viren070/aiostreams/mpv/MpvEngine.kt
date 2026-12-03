@@ -86,7 +86,7 @@ class MpvEngine(private val context: Context) : Engine {
     private var watchingDrops: ScheduledFuture<*>? = null
     private var statsPage: String? = null
 
-    // The shown subtitle and the file's picture subtitles, which keep their own size.
+    // The shown subtitle and the file's picture subtitles, which never grow.
     @Volatile
     private var shownSubtitle: String? = null
 
@@ -297,7 +297,7 @@ class MpvEngine(private val context: Context) : Engine {
         put("sub-pos", s.position.toString())
         if (subtitleScale != s.scale) {
             subtitleScale = s.scale
-            set("sub-scale", if (picture) "1" else s.scale.toString())
+            set("sub-scale", subScale(s.scale))
         }
     }
 
@@ -365,14 +365,15 @@ class MpvEngine(private val context: Context) : Engine {
         statsPage = page
     }
 
-    /** Keeps a picture subtitle at its own size. */
     private fun followSubtitle() {
         val now = shownSubtitle in pictures
         if (now == picture) return
         picture = now
         val scale = subtitleScale ?: return
-        set("sub-scale", if (now) "1" else scale.toString())
+        set("sub-scale", subScale(scale))
     }
+
+    private fun subScale(scale: Double) = (if (picture) minOf(scale, 1.0) else scale).toString()
 
     override fun setDolbyVision(on: Boolean) {
         dolbyVision = on

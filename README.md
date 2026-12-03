@@ -61,7 +61,7 @@ flowchart LR
 ```
 
 Everything here works on a [public instance](https://aiostreams.org/getting-started/public-instances).
-Host your own and you also get [a Usenet engine and more](#-on-your-own-instance).
+Host your own and you also get [Usenet and torrent engines and more](#-on-your-own-instance).
 
 ---
 
@@ -101,7 +101,7 @@ Because every source goes through AIOStreams, you set your rules once and they a
   debrid or Usenet library.
 - **Services** entered once and applied to every addon that can use them: Real-Debrid, AllDebrid, TorBox,
   Premiumize, Debrid-Link, put.io, Offcloud, PikPak, EasyDebrid and more for debrid; Easynews, NzbDAV, AltMount,
-  Stremio NNTP and StremThru Newz for Usenet.
+  NNTP and StremThru Newz for Usenet; and your own qBittorrent.
 
 <details>
 <summary><strong>The built-in addons</strong></summary>
@@ -127,7 +127,8 @@ Because every source goes through AIOStreams, you set your rules once and they a
 | **Stremio GDrive** | Your Google Drive |
 | **Library** | What's already in your debrid or Usenet library |
 
-Built-in addons that search torrents need a debrid service. Every built-in addon that searches supports
+Built-in addons that search torrents need a debrid service, or the torrent engine on your own instance. Every
+built-in addon that searches supports
 anime and Kitsu and MAL catalogs.
 
 </details>
@@ -161,7 +162,8 @@ for your computer, phone or TV.
 | LG and Samsung TVs (beta) | [TV apps](https://aiostreams.org/apps/smart-tv), installed from a file | The TV's own player |
 | iPhone, iPad, Apple TV, Kodi… | A browser, or any [Jellyfin app](https://aiostreams.org/apps/jellyfin) such as Infuse or Swiftfin | The app's own player |
 
-The apps play streams with a link, such as debrid and Usenet ones; P2P torrents stay in Stremio.
+The apps play streams with a link, such as debrid and Usenet ones, and the desktop and Android apps also stream
+[torrents and Usenet releases themselves](https://aiostreams.org/apps#torrents-and-usenet-on-the-device).
 
 **It works as it comes.** The player needs no setting up:
 
@@ -219,13 +221,18 @@ ElfHosted instance) adds what a public instance can't offer.
   [Usenet streaming benchmark](https://github.com/Viren070/nzb-streaming-benchmarks), which runs nine
   applications over the same releases, it is first to the first byte and first to finish a seek.
   [Usenet guide](https://aiostreams.org/guides/usenet).
-- **[Sonarr and Radarr](https://aiostreams.org/guides/sonarr-radarr)** can use the engine as their
-  SABnzbd download client: they grab as usual, and Plex, Jellyfin or Emby stream the release from Usenet on
-  demand, a library that takes no disk space. AIOStreams can also be their Newznab and Torznab indexer.
+- **A built-in torrent engine.** It joins a torrent's swarm when you press play and serves the file as an
+  ordinary stream any device can play, through a WireGuard tunnel or SOCKS5 proxy of its own if you like, and
+  can play private torrents, seeding them back. [Torrents guide](https://aiostreams.org/guides/torrents). Both engines are
+  [aiostreams-engine](https://github.com/AIOStreams/engine), which the Docker image includes.
+- **[Sonarr and Radarr](https://aiostreams.org/guides/sonarr-radarr)** can use the engines as their
+  SABnzbd and qBittorrent download clients: they grab as usual, and Plex, Jellyfin or Emby stream the release
+  from Usenet or its swarm on demand, a library that takes no disk space. AIOStreams can also be their Newznab
+  and Torznab indexer.
 - **A [release blocklist](https://aiostreams.org/guides/release-blocklist)** that remembers dead and
   fake releases, drops them before they're tried, and can be shared between instances.
-- **A dashboard** for the instance: live streams and bandwidth, analytics, logs, users, the Usenet library and
-  providers, cache, tasks, crash reports from the apps, and every runtime setting.
+- **A dashboard** for the instance: live streams and bandwidth, analytics, logs, users, the engines' library,
+  providers and swarms, cache, tasks, crash reports from the apps, and every runtime setting.
 - **Accounts** from `AIOSTREAMS_AUTH` or any OpenID Connect provider through [SSO](https://aiostreams.org/guides/sso),
   with per-user permissions, on SQLite or PostgreSQL, with Redis for several replicas.
 - **Proxies**: the built-in proxy, MediaFlow Proxy or StremThru, for services that limit how many IPs can stream.

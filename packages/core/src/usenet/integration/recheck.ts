@@ -4,22 +4,16 @@ import {
   UsenetLibraryRepository,
   type UsenetLibraryEntry,
 } from '../../db/index.js';
-import type { UsenetEngine } from '../index.js';
-import { usenetEngineRegistry, getUsenetEngineConfig } from './engine.js';
-import { fetchNzb, parseNzbCached } from './library.js';
-import {
-  applyCensusVerdictToLibrary,
-  targetsFromLibraryFiles,
-  isCensusShadowLive,
-  type CensusOutcome,
-} from './census-shadow.js';
+import { usenetEngine, type UsenetEngine } from '../engine/index.js';
+import { addToEngine } from './stream-session.js';
+import { checkRelease, isCensusLive, type CensusOutcome } from './standing.js';
 import {
   hasRecentStreamActivity,
   shouldSkipDegraded,
 } from './damage-policy.js';
 import { nextCheckAt, withinRecheckWindow } from './recheck-schedule.js';
-import { verifyEntryContentAndMark } from './verify-content.js';
-import { enqueueArrRepair, processArrRepairs } from './arr-bridge.js';
+import { enqueueArrRepair } from './arr-bridge.js';
+import { processArrRepairs } from '../../arr/index.js';
 
 const logger = createLogger('usenet/recheck');
 
@@ -27,68 +21,60 @@ const logger = createLogger('usenet/recheck');
  * Periodic re-verification of the library. A release that was fine at import
  * can be taken down later, and nothing else notices: resolve trusts the
  * cached row, so the entry stays playable on paper until someone tries to
- * watch it. This walks entries that are due, censuses them against the
- * providers, and applies the same verdicts the import's census shadow does,
- * so a dead release becomes `failed` without anyone having to hit play.
+ * watch it. This walks entries that are due, has the engine check them
+ * against the providers, and applies its verdicts as an import's are, so a
+ * dead release becomes `failed` without anyone having to hit play.
  */
 
 /** Retry delay after an unusable answer rather than a verdict. */
 const INCONCLUSIVE_RETRY_MS = 15 * 60_000;
 
+/** The engine names releases by content hash; older rows can be keyed otherwise. */
+const CONTENT_HASH = /^[0-9a-f]{40}$/;
+
 /**
- * Recheck one entry: re-fetch its NZB, census it, apply the verdict. Returns
- * `inconclusive` without writing anything when the answer cannot be trusted
- * (source content changed, nothing to audit, run cut short).
+ * Recheck one entry: the engine checks its articles and applies the verdict.
+ * Returns `inconclusive` without writing anything when the answer cannot be
+ * trusted (nothing to check, run cut short), and `unanswered` when no
+ * provider answered at all. `hash` is the entry's key afterwards, which adding
+ * it to the engine can change.
  */
 export async function recheckEntry(
   entry: UsenetLibraryEntry,
-  opts: { engine: UsenetEngine; depth: 'sample' | 'full'; signal?: AbortSignal }
-): Promise<CensusOutcome> {
-  if (!entry.nzbUrl) return 'inconclusive';
-  const xml = await fetchNzb(entry.nzbUrl, opts.signal);
-  const nzb = await parseNzbCached(entry.nzbHash, xml);
-  // The URL now serves different content; this row is not what we fetched.
-  if (nzb.hash !== entry.nzbHash) {
-    logger.debug(
-      { nzbHash: entry.nzbHash, contentHash: nzb.hash },
-      'recheck skipped: source nzb no longer matches the entry'
-    );
-    return 'inconclusive';
+  opts: { engine: UsenetEngine; depth: 'sample' | 'full' }
+): Promise<{ answer: CensusOutcome | 'unanswered'; hash: string }> {
+  let hash = entry.nzbHash;
+  const held = CONTENT_HASH.test(hash) && (await opts.engine.get(hash));
+  if (!held) {
+    if (!entry.nzbUrl) return { answer: 'inconclusive', hash };
+    hash = await addToEngine(opts.engine, {
+      hash,
+      nzb: entry.nzbUrl,
+      filename: entry.name ?? entry.nzbHash,
+      releaseKey: entry.releaseKey,
+    });
   }
-  const targets = targetsFromLibraryFiles(nzb, entry.files);
-  if (targets.length === 0) return 'inconclusive';
-
-  const sampleSize = appConfig.usenet.recheck.sampleSegments;
-  const run = opts.engine.census(nzb, {
-    signal: opts.signal,
-    maxSamples: opts.depth === 'sample' ? sampleSize : undefined,
+  const settled = await checkRelease(hash, {
+    samples:
+      opts.depth === 'sample'
+        ? appConfig.usenet.recheck.sampleSegments
+        : undefined,
+    timeoutMs: appConfig.usenet.censusMaxLifetime * 1000,
   });
-  // Shadow width + Low gate priority from the start: a recheck must never
-  // compete with playback or an import.
-  void run.endBlockingPhase(0);
-  let snap = await run.done;
-  let mode: 'sample' | 'full' = opts.depth;
-
-  // A sample that found something re-runs in full before any verdict:
-  // "a few articles gone" vs "the post is gone" decides degraded or failed,
-  // and a slice cannot tell them apart.
-  if (mode === 'sample' && snap.missing > 0 && !snap.complete) {
-    logger.debug(
-      { nzbHash: entry.nzbHash, missing: snap.missing, sampled: snap.sampled },
-      'recheck sample found damage; escalating to a full audit'
-    );
-    snap = await opts.engine.census(nzb, { signal: opts.signal }).done;
-    mode = 'full';
+  if (!settled) return { answer: 'inconclusive', hash };
+  const checked = settled.damage.checked;
+  if (checked?.sampled === 0) return { answer: 'unanswered', hash };
+  // A sample never calls a release clean, but one that found nothing is.
+  if (
+    settled.outcome === 'inconclusive' &&
+    opts.depth === 'sample' &&
+    checked &&
+    checked.sampled > 0 &&
+    checked.missing === 0
+  ) {
+    return { answer: 'clean', hash };
   }
-
-  return applyCensusVerdictToLibrary({
-    nzbHash: entry.nzbHash,
-    name: entry.name,
-    snap,
-    targets,
-    releaseKey: entry.releaseKey,
-    mode,
-  });
+  return { answer: settled.outcome, hash };
 }
 
 export interface RecheckRunResult {
@@ -102,8 +88,8 @@ export interface RecheckRunResult {
 
 /**
  * One pass of the recheck task: take the due entries and verify them, a few
- * at a time. Providers being unreachable defers the whole pass: a verdict
- * reached with nothing to ask would condemn every release we own.
+ * at a time. A check that got no answers ends the pass: a verdict reached
+ * with nothing to ask would condemn every release we own.
  */
 export async function runLibraryRecheck(
   opts: { signal?: AbortSignal } = {}
@@ -121,13 +107,9 @@ export async function runLibraryRecheck(
     };
   }
 
-  const { providers, options } = getUsenetEngineConfig();
-  if (providers.length === 0) {
-    return { ok: true, message: 'no usenet providers configured' };
-  }
-  const engine = usenetEngineRegistry.get(providers, options);
-  if (!engine.providersReachable()) {
-    return { ok: true, message: 'providers unreachable; deferred' };
+  const engine = await usenetEngine();
+  if (!engine) {
+    return { ok: true, message: 'no usenet engine or providers configured' };
   }
 
   const now = Date.now();
@@ -147,17 +129,21 @@ export async function runLibraryRecheck(
     skipped: 0,
   };
   const queue = [...due];
+  const pass = { unreachable: false };
   const workers = Math.max(1, Math.min(settings.concurrency, queue.length));
   await Promise.all(
     Array.from({ length: workers }, async () => {
       while (queue.length > 0) {
-        if (opts.signal?.aborted) return;
+        if (opts.signal?.aborted || pass.unreachable) return;
         const entry = queue.shift();
         if (!entry) return;
-        await checkOne(entry, engine, settings.depth, result, opts.signal);
+        await checkOne(entry, engine, settings.depth, result, pass);
       }
     })
   );
+  if (pass.unreachable) {
+    for (const entry of queue) await reschedule(entry, now, false);
+  }
 
   // Anything the pass condemned (plus repairs still retrying from before).
   const repairs = await processArrRepairs().catch((err) => {
@@ -168,6 +154,7 @@ export async function runLibraryRecheck(
   return {
     ok: true,
     message:
+      (pass.unreachable ? 'providers unreachable; deferred. ' : '') +
       `checked ${result.checked}` +
       ` (failed ${result.failed}, degraded ${result.degraded},` +
       ` clean ${result.clean}, inconclusive ${result.inconclusive},` +
@@ -184,38 +171,34 @@ async function checkOne(
   engine: UsenetEngine,
   depth: 'sample' | 'full',
   result: RecheckRunResult,
-  signal?: AbortSignal
+  pass: { unreachable: boolean }
 ): Promise<void> {
   const now = Date.now();
   // Playback and the import's own audit are better evidence than a STAT
   // sweep, and both are already running: leave those alone.
-  if (
-    hasRecentStreamActivity(entry.nzbHash) ||
-    isCensusShadowLive(entry.nzbHash)
-  ) {
+  if (hasRecentStreamActivity(entry.nzbHash) || isCensusLive(entry.nzbHash)) {
     result.skipped++;
     await reschedule(entry, now, false);
     return;
   }
   try {
-    let outcome = await recheckEntry(entry, { engine, depth, signal });
-    // The articles are all there; whether they still assemble into the right
-    // file is a separate question, and only asked when it is turned on.
-    if (outcome === 'clean' || outcome === 'degraded') {
-      const content = await verifyEntryContentAndMark(entry.nzbHash, {
-        signal,
-      }).catch(() => 'inconclusive' as const);
-      if (content === 'bad') outcome = 'failed';
-    }
+    const { answer, hash } = await recheckEntry(entry, { engine, depth });
+    const current =
+      hash === entry.nzbHash
+        ? entry
+        : ((await UsenetLibraryRepository.get(hash).catch(() => undefined)) ??
+          entry);
+    if (answer === 'unanswered') pass.unreachable = true;
+    const outcome = answer === 'unanswered' ? 'inconclusive' : answer;
     result.checked++;
     result[outcome]++;
     // `failed` clears its own schedule (a dead entry is never rechecked).
     if (outcome !== 'failed') {
-      await reschedule(entry, now, outcome !== 'inconclusive');
+      await reschedule(current, now, outcome !== 'inconclusive');
     }
     if (outcome === 'failed' || outcome === 'degraded') {
       logger.info(
-        { nzbHash: entry.nzbHash, name: entry.name, outcome },
+        { nzbHash: current.nzbHash, name: current.name, outcome },
         'library recheck changed an entry'
       );
     }
@@ -227,7 +210,7 @@ async function checkOne(
         shouldSkipDegraded('degraded', appConfig.usenet.damagePolicy));
     if (replaceable) {
       await enqueueArrRepair(
-        entry,
+        current,
         outcome === 'failed' ? 'failed' : 'degraded'
       );
     }

@@ -28,9 +28,16 @@ export interface SubtitleLayer {
   setDelay(ms: number): void;
   /** Percent of the height from the bottom where lines the file leaves unplaced sit. */
   setHeight(percent: number): void;
+  setScale(scale: number): void;
   /** After a move the surface doesn't watch. */
   place(): void;
   destroy(): void;
+}
+
+export interface LayerStart {
+  delayMs: number;
+  height: number;
+  scale: number;
 }
 
 export function pictureBox(video: HTMLVideoElement, w: number, h: number): Box {
@@ -57,12 +64,47 @@ export function videoSurface(video: HTMLVideoElement): PictureSurface {
     insert: (canvas) => video.after(canvas),
     frames(shown) {
       let callback = 0;
-      const onFrame: VideoFrameRequestCallback = (_, frame) => {
+      let animation = 0;
+      let lastFrameAt = performance.now();
+      let lastTime = -1;
+      let lastWidth = 0;
+      let lastHeight = 0;
+      const emit = (frame: ShownFrame) => {
+        if (
+          frame.mediaTime === lastTime &&
+          frame.width === lastWidth &&
+          frame.height === lastHeight
+        )
+          return;
+        lastTime = frame.mediaTime;
+        lastWidth = frame.width;
+        lastHeight = frame.height;
         shown(frame);
-        callback = video.requestVideoFrameCallback(onFrame);
       };
-      callback = video.requestVideoFrameCallback(onFrame);
-      return () => video.cancelVideoFrameCallback(callback);
+      const onFrame: VideoFrameRequestCallback = (now, frame) => {
+        lastFrameAt = now;
+        callback = video.requestVideoFrameCallback(onFrame);
+        emit(frame);
+      };
+      // Some webOS hardware video surfaces advance without delivering frame callbacks.
+      // Sample the media clock until those callbacks arrive or recover.
+      const checkClock = (now: number) => {
+        animation = requestAnimationFrame(checkClock);
+        if (now - lastFrameAt < 100 || video.readyState < 2 || video.seeking)
+          return;
+        emit({
+          mediaTime: video.currentTime,
+          width: video.videoWidth,
+          height: video.videoHeight,
+        });
+      };
+      if (typeof video.requestVideoFrameCallback === 'function')
+        callback = video.requestVideoFrameCallback(onFrame);
+      animation = requestAnimationFrame(checkClock);
+      return () => {
+        if (callback) video.cancelVideoFrameCallback(callback);
+        cancelAnimationFrame(animation);
+      };
     },
     watch(moved) {
       const resize = new ResizeObserver(moved);

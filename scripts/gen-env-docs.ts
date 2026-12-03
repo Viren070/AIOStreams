@@ -87,6 +87,7 @@ const ACRONYMS: Record<string, string> = {
   nab: 'NAB',
   db: 'DB',
   m3u: 'M3U',
+  qbittorrent: 'qBittorrent',
 };
 
 function humanise(s: string): string {

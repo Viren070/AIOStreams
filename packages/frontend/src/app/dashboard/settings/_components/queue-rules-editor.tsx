@@ -109,7 +109,7 @@ export function QueueRulesEditor() {
               key={draft.id}
               className={cn(
                 'flex flex-col gap-2 rounded-[--radius] border border-[--border] p-3',
-                'sm:flex-row sm:items-center sm:justify-between',
+                'page-sm:flex-row page-sm:items-center page-sm:justify-between',
                 !draft.enabled && 'opacity-60'
               )}
             >
@@ -128,7 +128,7 @@ export function QueueRulesEditor() {
                   )}
                 </div>
               </div>
-              <div className="sm:w-48 shrink-0">
+              <div className="page-sm:w-48 shrink-0">
                 <Select
                   value={draft.action}
                   disabled={!draft.enabled}

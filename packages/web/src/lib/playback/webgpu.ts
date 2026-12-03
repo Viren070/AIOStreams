@@ -16,7 +16,7 @@ import {
   READABLE_SUBTITLE_TYPES,
 } from '@/lib/subtitles/files';
 import type { FileSubtitle } from '@/lib/subtitles/file-subtitle';
-import { subtitleHeight } from '@/lib/subtitles/style';
+import { subtitleHeight, subtitleScale } from '@/lib/subtitles/style';
 import {
   pictureBox,
   type PictureSurface,
@@ -193,6 +193,7 @@ export function webGpuEngine(
     let subtitle: string | null = null;
     let delayMs = 0;
     let height = subtitleHeight();
+    let sizeScale = subtitleScale();
     let layer: SubtitleLayer | null = null;
     let assFailed = false;
     let embedded: EmbeddedSubtitles | null = null;
@@ -370,7 +371,7 @@ export function webGpuEngine(
         id,
         { own: ownTracks, embedded, server: subtitles },
         surface,
-        { delayMs, height },
+        { delayMs, height, scale: sizeScale },
         {
           assFailed,
           onAssFail() {
@@ -665,7 +666,9 @@ export function webGpuEngine(
       },
       setStyle(next) {
         height = next.height;
+        sizeScale = subtitleScale(next.subtitleStyle);
         layer?.setHeight(next.height);
+        layer?.setScale(sizeScale);
         if (next.fit !== fit) layer?.place();
         fit = next.fit;
       },

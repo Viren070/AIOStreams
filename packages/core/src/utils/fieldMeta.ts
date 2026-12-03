@@ -172,7 +172,7 @@ export const FIELD_META: Omit<Record<keyof UserData, FieldMeta>, IgnoredKeys> = 
   syncedPreferredStreamExpressionUrls: { label: 'Synced Preferred Expression URLs', group: 'filters', type: 'list', page: 'filters', filterTab: 'stream-expression' },
   syncedRankedStreamExpressionUrls: { label: 'Synced Ranked Expression URLs', group: 'filters', type: 'list', page: 'filters', filterTab: 'stream-expression' },
 
-  enableSeadex: { label: 'SeaDex', group: 'filters', type: 'scalar', page: 'filters', filterTab: 'miscellaneous', keywords: ['anime', 'releases.moe'] },
+  enableSeadex: { label: 'SeaDex', group: 'filters', type: 'scalar', page: 'filters', filterTab: 'miscellaneous', keywords: ['anime', 'seadex.moe'] },
   remuxDb: { label: 'RemuxDB', group: 'filters', type: 'scalar', page: 'filters', filterTab: 'miscellaneous', keywords: ['probe', 'media info'] },
   excludeSeasonPacks: { label: 'Exclude Season Packs', group: 'filters', type: 'scalar', page: 'filters', filterTab: 'miscellaneous', ignoreForCommandPalette: true },
 

@@ -3,6 +3,10 @@ import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 import { openUsenetFile } from '../usenet/integration/stream-session.js';
 import { makeRequest, rewriteRequestUrl } from '../utils/index.js';
 import type { UsenetStreamToken } from '../usenet/integration/tokens.js';
+import { openTorrentFile } from '../torrent/integration/stream-session.js';
+import type { TorrentStreamToken } from '../torrent/integration/tokens.js';
+import { openQbittorrentFile } from '../debrid/qbittorrent/stream.js';
+import type { QbittorrentStreamToken } from '../debrid/qbittorrent/tokens.js';
 import {
   isOwnHostRedirect,
   MIN_PLAUSIBLE_FILE_SIZE,
@@ -14,8 +18,20 @@ const HTTP_READ_CAP = 96 * 1024 * 1024;
 
 const VIDEO_EXTENSION = /\.(mkv|mp4|m4v|avi|ts|m2ts|mov|webm|wmv|mpg|mpeg)$/i;
 
-export function engineReader(decoded: UsenetStreamToken): Promise<OpenedFile> {
+export function usenetReader(decoded: UsenetStreamToken): Promise<OpenedFile> {
   return openUsenetFile(decoded);
+}
+
+export function torrentReader(
+  decoded: TorrentStreamToken
+): Promise<OpenedFile> {
+  return openTorrentFile(decoded);
+}
+
+export function qbittorrentReader(
+  decoded: QbittorrentStreamToken
+): Promise<OpenedFile> {
+  return openQbittorrentFile(decoded);
 }
 
 export function contentDispositionName(

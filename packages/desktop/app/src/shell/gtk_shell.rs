@@ -19,7 +19,7 @@ use crate::placement::{self, MIN_SIZE, Placement, SETTLE};
 use crate::updates::Updater;
 use crate::{
     App, Edge, Served, UserEvent, allowed_navigation, handle, platform, receive_script, serve,
-    start_downloads, start_external, start_player,
+    start_downloads, start_external, start_player, start_torrents,
 };
 use aiostreams_desktop_core::downloads::{Command as DownloadCommand, Downloads};
 
@@ -313,6 +313,9 @@ pub fn run(app: App) {
     let downloads = Rc::new(start_downloads(&paths, |message| {
         post(UserEvent::Emit(receive_script(&message)))
     }));
+    start_torrents(&paths, |message| {
+        post(UserEvent::Emit(receive_script(&message)))
+    });
     discord::start(|message| post(UserEvent::Emit(receive_script(&message))));
     media::start(|key| post(UserEvent::Emit(receive_script(&Outbound::MediaKey { key }))));
 

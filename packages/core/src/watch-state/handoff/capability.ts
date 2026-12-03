@@ -17,13 +17,15 @@ export const PLAYBACK_EVENTS = [
   'unplayed',
 ] as const;
 
-/* These pairs are sent only to an addon that lists them. */
+/* These are sent only to an addon that lists them. */
+export const DISMISS_EVENTS = ['dismissed'] as const;
 export const WATCHLIST_EVENTS = ['watchlisted', 'unwatchlisted'] as const;
 export const DROP_EVENTS = ['dropped', 'undropped'] as const;
 export const RATING_EVENTS = ['rated', 'unrated'] as const;
 
 export const SENDABLE_EVENTS = [
   ...PLAYBACK_EVENTS,
+  ...DISMISS_EVENTS,
   ...WATCHLIST_EVENTS,
   ...DROP_EVENTS,
   ...RATING_EVENTS,
