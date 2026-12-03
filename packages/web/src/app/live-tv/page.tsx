@@ -500,7 +500,6 @@ export function LiveTvPage({
   // channels on it.
   const byNumber = useChannelByNumber();
   const goToNumber = async (number: string) => {
-    if (switchingGroup) return false;
     const index = await indexOf(
       (c) => c.ChannelNumber === number,
       NUMBER_PAGES
@@ -526,7 +525,11 @@ export function LiveTvPage({
     }
     return true;
   };
-  const numbers = useNumberEntry(goToNumber, (text) => toast(text));
+  const numbers = useNumberEntry(
+    goToNumber,
+    (text) => toast(text),
+    loading || switchingGroup
+  );
   useAction('player.jump', (digit) => {
     if (isTextField(document.activeElement)) return false;
     numbers.type(digit);
