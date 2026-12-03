@@ -17,6 +17,7 @@ import {
   type PlaybackTarget,
 } from '../debrid/utils.js';
 import { isFailoverRetryableError } from './play-chain.js';
+import { torrentForPlay } from '../torrent/metainfo/index.js';
 
 export { parsePlaybackUrl, type PlaybackTarget } from '../debrid/utils.js';
 
@@ -44,40 +45,46 @@ export async function decodeFileInfo(
   }
 }
 
-function buildPlaybackInfo(
+async function buildPlaybackInfo(
   fileInfo: FileInfo,
   metadata: TitleMetadata | undefined,
   filename: string
-): PlaybackInfo {
-  return fileInfo.type === 'torrent'
-    ? {
-        type: 'torrent',
-        metadata,
-        title: fileInfo.title,
-        downloadUrl: fileInfo.downloadUrl,
-        hash: fileInfo.hash,
-        private: fileInfo.private,
-        sources: fileInfo.sources,
-        index: fileInfo.index,
-        filename,
-        fileIndex: fileInfo.fileIndex,
-        serviceItemId: fileInfo.serviceItemId,
-      }
-    : {
-        type: 'usenet',
-        metadata,
-        title: fileInfo.title,
-        hash: fileInfo.hash,
-        nzb: fileInfo.nzb,
-        releaseKey: fileInfo.releaseKey,
-        indexer: fileInfo.indexer,
-        infoUrl: fileInfo.infoUrl,
-        easynewsUrl: fileInfo.easynewsUrl,
-        index: fileInfo.index,
-        filename,
-        fileIndex: fileInfo.fileIndex,
-        serviceItemId: fileInfo.serviceItemId,
-      };
+): Promise<PlaybackInfo> {
+  if (fileInfo.type === 'torrent') {
+    const found = fileInfo.hash ? undefined : await torrentForPlay(fileInfo);
+    return {
+      type: 'torrent',
+      metadata,
+      title: fileInfo.title,
+      downloadUrl: fileInfo.downloadUrl,
+      guid: fileInfo.guid,
+      indexer: fileInfo.indexer,
+      hash: fileInfo.hash ?? found!.hash,
+      private: found?.private ?? fileInfo.private,
+      sources: found
+        ? [...new Set([...found.sources, ...fileInfo.sources])]
+        : fileInfo.sources,
+      index: fileInfo.index,
+      filename,
+      fileIndex: fileInfo.fileIndex,
+      serviceItemId: fileInfo.serviceItemId,
+    };
+  }
+  return {
+    type: 'usenet',
+    metadata,
+    title: fileInfo.title,
+    hash: fileInfo.hash,
+    nzb: fileInfo.nzb,
+    releaseKey: fileInfo.releaseKey,
+    indexer: fileInfo.indexer,
+    infoUrl: fileInfo.infoUrl,
+    easynewsUrl: fileInfo.easynewsUrl,
+    index: fileInfo.index,
+    filename,
+    fileIndex: fileInfo.fileIndex,
+    serviceItemId: fileInfo.serviceItemId,
+  };
 }
 
 export function decodeStoreAuth(
@@ -111,7 +118,11 @@ export async function resolvePlaybackTarget(
   if (!storeAuth) throw badRequest('Failed to decode store auth');
 
   const metadata = await metadataStore().get(target.metadataId);
-  const playbackInfo = buildPlaybackInfo(fileInfo, metadata, target.filename);
+  const playbackInfo = await buildPlaybackInfo(
+    fileInfo,
+    metadata,
+    target.filename
+  );
 
   const service = getDebridService(
     storeAuth.id,

@@ -33,7 +33,7 @@ class ExternalPlayers(private val activity: ComponentActivity, private val onRet
         back = intent.getStringExtra(RETURN)?.takeIf { it.startsWith("aiostreams://return/") }
         intent.removeExtra(RETURN)
         // MX Player says where it stopped only when asked to.
-        intent.putExtra("return_result", true)
+        intent.putExtra(PlayerExtras.RETURN_RESULT, true)
         try {
             launcher.launch(intent)
         } catch (_: ActivityNotFoundException) {
@@ -56,11 +56,11 @@ class ExternalPlayers(private val activity: ComponentActivity, private val onRet
         val back = back ?: return
         this.back = null
         val extras = result.data?.extras ?: return
-        // Most players say `position`, VLC `extra_position`, in ms; MX Player leaves it out
-        // after playing to the end.
-        val position = millis(extras, "position") ?: millis(extras, "extra_position")
+        // MX Player leaves the position out after playing to the end.
+        val position = PlayerExtras.millis(extras, PlayerExtras.POSITION)
+            ?: PlayerExtras.millis(extras, PlayerExtras.VLC_POSITION)
         val mark = when {
-            extras.getString("end_by") == "playback_completion" -> "finished=1"
+            extras.getString(PlayerExtras.END_BY) == PlayerExtras.COMPLETED -> "finished=1"
             position != null && position > 0 -> "position=${position / 1000.0}"
             else -> return
         }
@@ -70,8 +70,5 @@ class ExternalPlayers(private val activity: ComponentActivity, private val onRet
     private companion object {
         const val TAG = "players"
         const val RETURN = "aiostreams.return"
-
-        @Suppress("DEPRECATION")
-        fun millis(extras: Bundle, key: String): Long? = (extras.get(key) as? Number)?.toLong()
     }
 }

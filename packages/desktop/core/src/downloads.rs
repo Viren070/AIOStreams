@@ -24,6 +24,9 @@ const REQUEST_LIMIT: Duration = Duration::from_secs(90);
 const RETRY_SECONDS: &[u64] = &[2, 5, 15, 30, 60];
 const MAX_REDIRECTS: usize = 10;
 const MAX_CONCURRENT: u32 = 4;
+/// How long a torrent may take to find its details and verify its first piece, or a usenet
+/// release to import.
+const HOLD_WAIT: Duration = Duration::from_secs(120);
 const EXTENSIONS: &[&str] = &[
     "mkv", "mp4", "m4v", "avi", "mov", "webm", "ts", "m2ts", "wmv", "flv", "mpg", "mpeg", "ogv",
     "3gp", "srt", "vtt", "ass", "ssa", "sub", "sup", "idx", "ttml", "jpg", "jpeg", "png", "webp",
@@ -521,7 +524,8 @@ fn check(spec: &DownloadJob) -> Result<(), String> {
         return Err("bad id".into());
     }
     for file in &spec.files {
-        if !file.url.starts_with("http://") && !file.url.starts_with("https://") {
+        let http = file.url.starts_with("http://") || file.url.starts_with("https://");
+        if file.torrent.is_none() && file.usenet.is_none() && !http {
             return Err("only http(s) addresses".into());
         }
         for (name, value) in &file.headers {
@@ -606,7 +610,24 @@ fn work(
                     });
                 }
             };
-            match fetch(&agent, &file.url, &file.headers, &path, &stop, report) {
+            let engine = (file.torrent.is_some() || file.usenet.is_some()).then(|| host::Held {
+                torrent: file.torrent.clone(),
+                usenet: file.usenet.clone(),
+                choose: file.choose.clone(),
+            });
+            let fetched = match engine {
+                Some(source) if !path.exists() => {
+                    let key = format!("{}/{}", spec.id, file.path);
+                    let held = crate::engine::hold(&key, source, HOLD_WAIT);
+                    let fetched = held
+                        .map_err(Failure::Error)
+                        .and_then(|url| fetch(&agent, &url, &file.headers, &path, &stop, report));
+                    crate::engine::release(&key);
+                    fetched
+                }
+                _ => fetch(&agent, &file.url, &file.headers, &path, &stop, report),
+            };
+            match fetched {
                 // Art or a subtitle missing never costs the video.
                 Err(Failure::Error(e)) if file.kind != FileKind::Video => {
                     log::warn!("download {}: skipped {}: {e}", spec.id, file.path)

@@ -131,12 +131,15 @@ const DOVI_WITH: Record<string, string> = {
   SDR: 'DOVIWithSDR',
 };
 
-function videoRangeTypeOf(tags: string[]): string {
+function videoRangeTypeOf(tags: string[], dvProfile?: number): string {
   const found = tags
     .map((t) => VIDEO_RANGE_TYPE[t as VisualTag])
     .filter((v): v is string => !!v);
   const base = BASE_RANGE_PRIORITY.find((r) => found.includes(r));
   if (!found.includes('DOVI')) return base ?? 'SDR';
+  if (dvProfile === 7) {
+    return base === 'HDR10Plus' ? 'DOVIWithELHDR10Plus' : 'DOVIWithEL';
+  }
   return base ? DOVI_WITH[base] : 'DOVI';
 }
 
@@ -202,6 +205,8 @@ export function extensionFor(
         ? 'alt'
         : undefined,
     ytId: stream.url ? undefined : stream.ytId,
+    torrent: torrentOf(stream),
+    usenet: usenetOf(stream),
     type: stream.type,
     ...extra,
   };
@@ -252,11 +257,44 @@ export async function applyStoredMediaInfo(
   return true;
 }
 
-export const FULL_SUPPORT: PlaySupport = { headers: true, youtube: true };
+export const FULL_SUPPORT: PlaySupport = {
+  headers: true,
+  youtube: true,
+  torrent: true,
+  usenet: true,
+};
+
+/** Not a private torrent, which can't be started from its hash. */
+function torrentOf(
+  stream: ParsedStream
+): AiostreamsSourceExtension['torrent'] | undefined {
+  const torrent = stream.torrent;
+  if (stream.url || stream.ytId || !torrent?.infoHash || torrent.private)
+    return undefined;
+  return {
+    infoHash: torrent.infoHash.toLowerCase(),
+    fileIdx: torrent.fileIdx,
+    sources: torrent.sources,
+  };
+}
+
+function usenetOf(
+  stream: ParsedStream
+): AiostreamsSourceExtension['usenet'] | undefined {
+  if (stream.url || !stream.nzbUrl || !stream.servers?.length) return undefined;
+  return { nzbUrl: stream.nzbUrl, servers: stream.servers };
+}
 
 /** What playing a stream takes beyond fetching its URL; null when nothing plays it. */
 function needOf(stream: ParsedStream): keyof PlaySupport | undefined | null {
-  if (!stream.url) return stream.ytId ? 'youtube' : null;
+  if (!stream.url)
+    return stream.ytId
+      ? 'youtube'
+      : torrentOf(stream)
+        ? 'torrent'
+        : usenetOf(stream)
+          ? 'usenet'
+          : null;
   if (stream.proxied) return undefined;
   const headers =
     (stream.requestHeaders && Object.keys(stream.requestHeaders).length > 0) ||
@@ -340,7 +378,10 @@ export function sourceRecordFrom(
     msid: mediaSourceId(uuid, identity),
     url: stream.url
       ? withPlayPath(stream.url, 'jellyfin')
-      : `https://www.youtube.com/watch?v=${stream.ytId}`,
+      : stream.ytId
+        ? `https://www.youtube.com/watch?v=${stream.ytId}`
+        : (usenetOf(stream)?.nzbUrl ??
+          `magnet:?xt=urn:btih:${torrentOf(stream)?.infoHash}`),
     requestHeaders: stream.proxied ? undefined : stream.requestHeaders,
     needs: needOf(stream) ?? undefined,
     filename: stream.filename,
@@ -424,7 +465,7 @@ function videoStream(
   const encode = pf?.encode as Encode | undefined;
   const codec = encode ? ENCODE_CODEC[encode] : undefined;
   const tags = pf?.visualTags ?? [];
-  const rangeType = videoRangeTypeOf(tags);
+  const rangeType = videoRangeTypeOf(tags, pf?.dvProfile);
   const tenBit = rangeType !== 'SDR' || tags.includes('10bit');
   return {
     Type: 'Video',
@@ -439,6 +480,8 @@ function videoStream(
     VideoRange:
       rangeType === 'SDR' || rangeType === 'DOVIWithSDR' ? 'SDR' : 'HDR',
     VideoRangeType: rangeType,
+    DvProfile: pf?.dvProfile,
+    DvBlSignalCompatibilityId: pf?.dvCompatibilityId,
     BitDepth: tenBit ? 10 : 8,
     BitRate: bitrate,
     DisplayTitle:
@@ -446,7 +489,9 @@ function videoStream(
         resolution !== 'Unknown' ? resolution : undefined,
         encode !== 'Unknown' ? encode : undefined,
         rangeType !== 'SDR'
-          ? rangeType.replace('DOVIWith', 'DOVI ')
+          ? rangeType
+              .replace('DOVIWith', 'DOVI ')
+              .replace('ELHDR10Plus', 'EL HDR10Plus')
           : undefined,
       ]
         .filter(Boolean)

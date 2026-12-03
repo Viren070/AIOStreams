@@ -1,62 +1,54 @@
 import { Readable } from 'node:stream';
+import type { Socket } from 'node:net';
 import { createHash } from 'node:crypto';
+import type { Dispatcher } from 'undici';
 import { createLogger } from '../../logging/logger.js';
+import { contentDisposition } from '../../utils/disposition.js';
 import { DebridError } from '../../debrid/base.js';
+import { UsenetLibraryRepository } from '../../db/index.js';
+import { handOff, stopHanded } from '../../engine/index.js';
+import { noteLibraryUse } from '../../engine/use.js';
 import {
-  ArticleNotFoundError,
-  NotStreamableError,
-  definitiveLossKind,
-  deserializeArchiveLayout,
-  serializeArchiveLayout,
-  hasPendingFragments,
-  HoleAccumulator,
-  deserializeHoles,
-  serializeHoles,
-  MAX_PAD_RUN_SEGMENTS,
-  MAX_PAD_RUN_BYTES,
-  MAX_PAD_TOTAL_SEGMENTS,
-  MAX_PAD_TOTAL_BYTES,
-  MAX_PAD_FILE_BYTES_RATIO,
-  HoleByteMap,
-  MatroskaVoidPlan,
-  wrapMatroskaHoleFill,
-  type HoleHooks,
-  type HoleInfo,
-  type HoleDecision,
-  type ArchiveStreamLayout,
-  type LazyResolveHooks,
-  type DataFragment,
-  type SeekableStream,
-  type EngineOptions,
-  type ProviderConfig,
+  filePath,
+  onReleaseStanding,
+  usenetEngine,
+  usenetEngineConfig,
   type UsenetEngine,
-} from '../index.js';
-import {
-  UsenetLibraryRepository,
-  type UsenetLibraryEntry,
-} from '../../db/index.js';
+} from '../engine/index.js';
 import { type UsenetStreamToken, decodeUsenetStreamToken } from './tokens.js';
-import { friendlyUsenetError } from './errors.js';
 import {
-  markReleaseDead,
-  markReleaseDeadForCode,
-} from '../../release-blocklist/feedback.js';
+  classifyAvailability,
+  classifyNoStreamable,
+  noEngine,
+  toDebridError,
+} from './errors.js';
+import { noteCheck } from './standing.js';
+import { condemnArrDownload } from './arr-bridge.js';
+import { markReleaseDeadForCode } from '../../release-blocklist/feedback.js';
 import { nzbContentKey } from '../../release-blocklist/keys.js';
-import { appConfig } from '../../utils/index.js';
 import {
   streamRegistry,
   usenetTargetKey,
+  type StreamHandle,
 } from '../../stream-sessions/index.js';
-import { usenetEngineRegistry, getUsenetEngineConfig } from './engine.js';
-import { fetchNzb, parseNzbCached, canonicaliseNzbHash } from './library.js';
+import {
+  fetchNzb,
+  identifyNzb,
+  canonicaliseNzbHash,
+  selectLibraryFile,
+} from './library.js';
+import { extractNzbPassword } from './naming.js';
 import {
   indexerLabelFor,
   recordGrabOutcome,
   grabHttpStatus,
   grabErrorMessage,
 } from './grab-metrics.js';
-import { noteStreamActivity, pruneStreamActivity } from './damage-policy.js';
-import { condemnArrDownload } from './arr-bridge.js';
+import {
+  noteStreamActivity,
+  noteStreamOpen,
+  pruneStreamActivity,
+} from './damage-policy.js';
 
 const logger = createLogger('usenet/stream');
 
@@ -88,428 +80,86 @@ export function usenetStreamEtag(
   size: number
 ): string {
   const digest = createHash('sha1')
-    .update(streamSessionKey(token))
+    .update(
+      `${token.hash}:${token.fileIndex ?? 'auto'}:${token.innerPath ?? ''}`
+    )
     .digest('hex')
     .slice(0, 20);
   return `"u-${digest}-${size.toString(16)}"`;
 }
 
 /**
- * One opened, seekable file handle kept warm across the many HTTP Range
- * requests a single playback generates (players seek/resume constantly). The
- * `FileStream` itself holds no sockets; connections are leased per
- * `fetchSegment` and released, so an idle session only retains the parsed NZB
- * model + the size/segment-range index.
+ * Serve-path guard for a release the engine just found unplayable, so a
+ * player retrying the same URL doesn't import and fail it again at once.
  */
-interface UsenetStreamSession {
-  stream: SeekableStream;
-  size: number;
-  filename: string;
-  hash: string;
-  lastUsedAt: number;
-  lastModified: Date;
-  engine: UsenetEngine;
-  /** Zero-filled target-file byte ranges, shared across the range requests. */
-  holeBytes: HoleByteMap;
-  /** Segment-level Voids placed so far, so re-requests reproduce them. */
-  voidPlan: MatroskaVoidPlan;
-  /** Whether the target is a Matroska container (hole-fill eligible). */
-  matroska: boolean;
-}
-
-/** Identity of a resolved (token → file) stream, independent of byte range. */
-function streamSessionKey(token: UsenetStreamToken): string {
-  return `${token.hash}:${token.fileIndex ?? 'auto'}:${token.innerPath ?? ''}`;
-}
-
-const streamSessions = new Map<string, UsenetStreamSession>();
-/** Single-flight in-flight opens so concurrent first requests open once. */
-const openingSessions = new Map<string, Promise<UsenetStreamSession>>();
-/** Idle TTL for a warm session; comfortably below the 5-min engine idle evict. */
-const STREAM_SESSION_IDLE_MS = 90_000;
-
-/**
- * Serve-path guard for a release that is definitively unstreamable right now.
- */
-const failingStreams = new Map<string, number>();
+const failingReleases = new Map<string, number>();
 const FAILING_STREAM_TTL_MS = 30_000;
 
-/** True while `key` is inside its post-failure cooldown. */
-function isStreamFailing(key: string): boolean {
-  const exp = failingStreams.get(key);
-  if (exp === undefined) return false;
-  if (exp <= Date.now()) {
-    failingStreams.delete(key);
-    return false;
+/** The canonical content hash for a token's hash, once its NZB showed it. */
+const canonicalHashes = new Map<string, string>();
+/** Single-flight adds of a release the engine doesn't know. */
+const adding = new Map<string, Promise<string>>();
+
+onReleaseStanding((hash, damage) => {
+  // A rebuild may still make it whole, and one that did lifts the guard.
+  if (damage.verdict === 'failed' && !damage.repair?.running) {
+    failingReleases.set(hash, Date.now() + FAILING_STREAM_TTL_MS);
+  } else if (damage.verdict === 'clean' || damage.verdict === 'degraded') {
+    failingReleases.delete(hash);
   }
-  return true;
-}
+});
 
-/** Whether an error is a definitive "unservable by every provider" verdict. */
-function isDefinitiveMiss(err: unknown): boolean {
-  return definitiveLossKind(err) !== undefined;
-}
-
-const sessionEvictionTimer = setInterval(() => {
+const pruneTimer = setInterval(() => {
   const now = Date.now();
-  for (const [key, session] of streamSessions) {
-    if (now - session.lastUsedAt > STREAM_SESSION_IDLE_MS) {
-      streamSessions.delete(key);
-    }
-  }
-  for (const [key, exp] of failingStreams) {
-    if (exp <= now) failingStreams.delete(key);
+  for (const [hash, until] of failingReleases) {
+    if (until <= now) failingReleases.delete(hash);
   }
   pruneStreamActivity(now);
 }, 30_000);
-sessionEvictionTimer.unref?.();
+pruneTimer.unref?.();
 
-/**
- * Load the cached archive rebuild recipe for an inner file, if one was captured
- * at inspection. Best-effort: any miss returns undefined so the caller falls
- * back to a full parse-based open.
- */
-async function loadArchiveLayout(
-  hash: string,
-  innerPath: string
-): Promise<ArchiveStreamLayout | undefined> {
-  try {
-    const entry = await UsenetLibraryRepository.get(hash);
-    const file = entry?.files.find((f) => f.path === innerPath);
-    return file?.layout ? deserializeArchiveLayout(file.layout) : undefined;
-  } catch {
-    return undefined;
-  }
+function isFailing(hash: string): boolean {
+  const until = failingReleases.get(hash);
+  if (until === undefined) return false;
+  if (until > Date.now()) return true;
+  failingReleases.delete(hash);
+  return false;
+}
+
+function serviceError(
+  message: string,
+  statusCode: number,
+  code: DebridError['code']
+): DebridError {
+  return new DebridError(message, {
+    statusCode,
+    statusText: message,
+    code,
+    headers: {},
+    body: null,
+    type: 'api_error',
+  });
 }
 
 /**
- * Fetch the article a first open of this file waits on, once the file to play
- * is known: an import warms the entry's largest file, which in a pack is
- * rarely the episode picked, and a library hit never runs an import at all.
+ * Gives the engine a release it has never seen, from the token's NZB, as a
+ * library entry made before the engine existed needs on its first open.
+ * Resolves to the release's content hash.
  */
-export function warmUsenetStreamTarget(target: {
-  nzb: string;
-  hash: string;
-  fileIndex?: number;
-  innerPath?: string;
-  providers: ProviderConfig[];
-  options: Partial<EngineOptions>;
-}): void {
-  void (async () => {
-    const nzb = await parseNzbCached(target.hash, await fetchNzb(target.nzb));
-    let layout: unknown;
-    if (target.innerPath) {
-      const entry = await UsenetLibraryRepository.get(target.hash);
-      layout = entry?.files.find((f) => f.path === target.innerPath)?.layout;
-      // Without a layout the open runs the archive parse, which no single
-      // article shortens.
-      if (layout === undefined) return;
-    }
-    usenetEngineRegistry
-      .get(target.providers, target.options)
-      .warmTarget(nzb, { index: target.fileIndex, layout });
-  })().catch(() => undefined);
-}
-
-/** Debounce for persisting lazy-resolution progress, keyed `${hash}:${path}`. */
-const layoutPatchTimers = new Map<string, NodeJS.Timeout>();
-const LAYOUT_PATCH_DEBOUNCE_MS = 2_000;
-
-/**
- * Hooks wiring a lazy (pending-fragment) layout's runtime resolution back to
- * the library entry: commits are persisted (debounced, latest-wins) so later
- * opens skip re-resolving; a structural invalidation clears the layout and
- * drops the warm session so the next open takes the full-parse path instead
- * of looping on a poisoned recipe.
- */
-function lazyHooksFor(
-  hash: string,
-  innerPath: string,
-  layout: ArchiveStreamLayout,
-  sessionKey: string
-): LazyResolveHooks {
-  const key = `${hash}:${innerPath}`;
-  return {
-    onCommit: (fragments: DataFragment[]) => {
-      const t = layoutPatchTimers.get(key);
-      if (t) clearTimeout(t);
-      const timer = setTimeout(() => {
-        layoutPatchTimers.delete(key);
-        const patched: ArchiveStreamLayout = {
-          ...layout,
-          target: { ...layout.target, fragments },
-        };
-        UsenetLibraryRepository.updateFileLayout(
-          hash,
-          innerPath,
-          serializeArchiveLayout(patched)
-        ).catch((err) =>
-          logger.debug(
-            { hash, innerPath, err: (err as Error)?.message },
-            'lazy layout patch failed (re-resolves on next open)'
-          )
-        );
-      }, LAYOUT_PATCH_DEBOUNCE_MS);
-      timer.unref?.();
-      layoutPatchTimers.set(key, timer);
-    },
-    onInvalid: (err: Error) => {
-      const t = layoutPatchTimers.get(key);
-      if (t) clearTimeout(t);
-      layoutPatchTimers.delete(key);
-      streamSessions.delete(sessionKey);
-      logger.warn(
-        { hash, innerPath, err: err.message },
-        'lazy layout invalidated; clearing persisted layout'
-      );
-      UsenetLibraryRepository.updateFileLayout(hash, innerPath, null).catch(
-        () => {}
-      );
-    },
-  };
-}
-
-/** Debounce for persisting playback-discovered holes, keyed `${hash}:${sel}`. */
-const holePatchTimers = new Map<string, NodeJS.Timeout>();
-const HOLE_PATCH_DEBOUNCE_MS = 2_000;
-
-/**
- * Playback hole policy owner (see `usenet/holes.ts` for the threshold table):
- * the streams ask per definitive all-providers miss and this closure decides
- * pad-vs-fail, accounts the caps, persists the hole map (debounced) and
- * transitions the library entry (`degraded` on the first pad, `failed` when a
- * cap trips).
- *
- * Plain targets account in SEGMENT space and persist runs (replays pre-pad
- * them via `knownHoles`, skipping the failover round-trip). Archive targets
- * account in WINDOW-byte space (windows span volume boundaries, so there is
- * no exact segment mapping); their persisted rows come from the census
- * shadow instead, so archive replays re-discover pads but the entry status
- * stays honest either way.
- *
- * Undecodable spans count toward the caps like any other damage but are never
- * persisted: a 430 means the article is gone, whereas a corrupt copy may well
- * decode on a provider added later.
- */
-function holeHooksFor(
-  hash: string,
-  decoded: UsenetStreamToken,
-  entry: UsenetLibraryEntry | undefined,
-  sessionKey: string
-): { hooks: HoleHooks; holeBytes: HoleByteMap } {
-  // onHole is synchronous in the pad path, so every hole registers here
-  // before its zeros reach the serving transform.
-  const holeBytes = new HoleByteMap();
-  // Seed with every persisted hole (idempotent adds keep replays stable).
-  // `acc` drives the caps and the replay pre-pad set, so it holds damage of
-  // both kinds; `persistable` is the subset written back to the entry.
-  const acc = new HoleAccumulator();
-  const persistable = new HoleAccumulator();
-  for (const f of entry?.files ?? []) {
-    if (f.holes) {
-      const runs = deserializeHoles(f.holes);
-      acc.load(runs);
-      persistable.load(runs);
-    }
-  }
-  const selector = decoded.innerPath
-    ? { path: decoded.innerPath }
-    : { index: decoded.fileIndex };
-  const targetFile = entry?.files.find((f) =>
-    decoded.innerPath
-      ? f.path === decoded.innerPath
-      : f.index === decoded.fileIndex
-  );
-  const targetBytes = targetFile?.size ?? 0;
-
-  // Window-space (archive) session accounting.
-  let windowRunBytes = 0;
-  let windowRunEnd = -1;
-  let paddedBytesTotal = 0;
-  let degradedMarked = entry?.status === 'degraded';
-  let sawUndecodable = false;
-
-  const markDegraded = (): void => {
-    if (degradedMarked) return;
-    degradedMarked = true;
-    UsenetLibraryRepository.setStatus(hash, 'degraded', {
-      guard: { notIn: ['failed'] },
-    }).catch(() => {});
-  };
-
-  const persistHoles = (nzbFileIndex: number): void => {
-    const key = `${hash}:${selector.path ?? selector.index ?? ''}`;
-    const t = holePatchTimers.get(key);
-    if (t) clearTimeout(t);
-    const timer = setTimeout(() => {
-      holePatchTimers.delete(key);
-      UsenetLibraryRepository.updateFileHoles(
-        hash,
-        selector,
-        serializeHoles(persistable.runsForFiles(new Set([nzbFileIndex])))
-      ).catch((err) =>
-        logger.debug(
-          { hash, err: (err as Error)?.message },
-          'hole map patch failed (re-discovered on next play)'
-        )
-      );
-    }, HOLE_PATCH_DEBOUNCE_MS);
-    timer.unref?.();
-    holePatchTimers.set(key, timer);
-  };
-
-  const fail = (info: HoleInfo, why: string): HoleDecision => {
-    logger.warn(
-      { hash, nzbFileIndex: info.nzbFileIndex, why, kind: info.kind },
-      'playback hole exceeds padding caps; failing entry'
-    );
-    const [reason, code] = sawUndecodable
-      ? [
-          'Too many articles unreadable on every provider to play',
-          'undecodable_on_providers',
-        ]
-      : [
-          'Too many articles missing on every provider to play',
-          'missing_on_providers',
-        ];
-    UsenetLibraryRepository.markFailed(
-      hash,
-      reason,
-      decoded.filename,
-      code
-    ).catch(() => {});
-    // Pad caps only trip on damage confirmed against every provider.
-    markReleaseDead(decoded.releaseKey, nzbContentKey(hash));
-    condemnArrDownload(hash, 'failed');
-    // Drop the warm session so a player retry re-opens fresh and sees the
-    // failed entry.
-    streamSessions.delete(sessionKey);
-    return 'fail';
-  };
-
-  const registerHoleBytes = (info: HoleInfo): void => {
-    const off = info.targetOffset ?? info.windowOffset;
-    if (off !== undefined) holeBytes.add(off, info.bytes);
-  };
-
-  const hooks: HoleHooks = {
-    onHole(info: HoleInfo): HoleDecision {
-      paddedBytesTotal += info.bytes;
-      if (info.kind === 'undecodable') sawUndecodable = true;
-      if (
-        targetBytes > 0 &&
-        paddedBytesTotal > MAX_PAD_FILE_BYTES_RATIO * targetBytes
-      ) {
-        return fail(info, 'padded-bytes share of target');
-      }
-      if (info.segmentIndex !== undefined) {
-        // Zeros there would wipe the container's header.
-        if (info.segmentIndex === 0) return fail(info, 'first article');
-        // Plain path: segment space, exact run tracking, persisted map.
-        acc.add(info.nzbFileIndex, info.segmentIndex);
-        const run = acc.runAt(info.nzbFileIndex, info.segmentIndex);
-        if ((run?.count ?? 1) > MAX_PAD_RUN_SEGMENTS) {
-          return fail(info, 'consecutive unservable segments');
-        }
-        if (acc.total > MAX_PAD_TOTAL_SEGMENTS) {
-          return fail(info, 'cumulative unservable segments');
-        }
-        markDegraded();
-        if (info.kind === 'missing') {
-          persistable.add(info.nzbFileIndex, info.segmentIndex);
-          persistHoles(info.nzbFileIndex);
-        }
-        registerHoleBytes(info);
-        return 'pad';
-      }
-      // Archive path: byte-window space.
-      const offset = info.windowOffset ?? 0;
-      windowRunBytes =
-        offset === windowRunEnd ? windowRunBytes + info.bytes : info.bytes;
-      windowRunEnd = offset + info.bytes;
-      if (windowRunBytes > MAX_PAD_RUN_BYTES) {
-        return fail(info, 'consecutive unreadable bytes');
-      }
-      if (paddedBytesTotal > MAX_PAD_TOTAL_BYTES) {
-        return fail(info, 'cumulative unreadable bytes');
-      }
-      markDegraded();
-      registerHoleBytes(info);
-      return 'pad';
-    },
-    knownHoles(nzbFileIndex: number): ReadonlySet<number> | undefined {
-      const set = acc.indicesForFile(nzbFileIndex);
-      return set.size > 0 ? set : undefined;
-    },
-  };
-  return { hooks, holeBytes };
-}
-
-/**
- * A resolved file as byte ranges, for readers other than a player. Shares the
- * player's session, so its reads hit the same segment cache.
- */
-export async function openUsenetFile(decoded: UsenetStreamToken): Promise<{
-  size: number;
-  open(start: number, end: number, signal: AbortSignal): Promise<Readable>;
-}> {
-  const { providers, options } = getUsenetEngineConfig();
-  const { size } = await getStreamSession(decoded, providers, options);
-  return {
-    size,
-    open: async (start, end, signal) =>
-      (
-        await getStreamSession(decoded, providers, options)
-      ).stream.createReadStream({ start, end }, signal),
-  };
-}
-
-/** Open (or reuse) the seekable handle for a resolved token. */
-async function getStreamSession(
-  decoded: UsenetStreamToken,
-  providers: ProviderConfig[],
-  options: Partial<EngineOptions>
-): Promise<UsenetStreamSession> {
-  const key = streamSessionKey(decoded);
-  const existing = streamSessions.get(key);
-  if (existing) {
-    // Resolves the current engine (creating it after a provider edit) and
-    // refreshes its idle clock so it isn't evicted out from under a session
-    // that's serving range requests without re-entering the registry.
-    const engine = usenetEngineRegistry.get(providers, options);
-    if (existing.engine === engine) {
-      existing.lastUsedAt = Date.now();
-      logger.debug(
-        { hash: decoded.hash, filename: existing.filename },
-        'reused warm usenet stream session'
-      );
-      return existing;
-    }
-    // Engine swapped since this session opened (provider edit closed it, or
-    // idle eviction dropped it); the session's stream is bound to the dead
-    // engine's pool. Drop it and open fresh on the current engine.
-    logger.debug(
-      { hash: decoded.hash, filename: existing.filename },
-      'dropping warm session bound to a closed engine'
-    );
-    streamSessions.delete(key);
-  }
-
-  const inflight = openingSessions.get(key);
-  if (inflight) return inflight;
-
-  const open = (async (): Promise<UsenetStreamSession> => {
-    const startedAt = Date.now();
-    // Open without the caller's request signal: a session is shared, so a
-    // disconnect mid-open must not poison it for everyone (segment timeouts
-    // still bound the work). Phase timings (grab/parse/open) are logged so a
-    // cold-start slowdown can be attributed.
+export function addToEngine(
+  engine: UsenetEngine,
+  decoded: Pick<
+    UsenetStreamToken,
+    'hash' | 'nzb' | 'filename' | 'indexer' | 'releaseKey'
+  >
+): Promise<string> {
+  const pending = adding.get(decoded.hash);
+  if (pending) return pending;
+  const add = (async () => {
     let xml: Buffer;
     try {
       xml = await fetchNzb(decoded.nzb);
     } catch (err) {
-      // Failures only: a byte-path grab usually hits the
-      // grab cache, so counting successes would inflate the denominator.
       recordGrabOutcome({
         indexer: indexerLabelFor(decoded.indexer, decoded.nzb),
         outcome: 'failed',
@@ -519,183 +169,199 @@ async function getStreamSession(
       });
       throw err;
     }
-    const grabbedAt = Date.now();
-    // Reuses the model the resolve just parsed (same hash); parsing the same
-    // multi-MB NZB twice per playback is pure waste.
-    const nzb = await parseNzbCached(decoded.hash, xml);
-    const parsedAt = Date.now();
-    // tokens minted before the content-hash rekey carry a search-time
-    // hash. Every library read/write below
-    // must use the canonical hash or it would patch/poison a stray row.
-    const hash = await canonicaliseNzbHash(decoded.hash, nzb, decoded.nzb);
-    // Legacy tokens carry a pre-rekey hash; stickiness is keyed canonically.
-    noteStreamActivity(hash);
-    const engine = usenetEngineRegistry.get(providers, options);
-    // Fetched up-front: seeds the hole hooks (persisted hole map → replay
-    // pre-pad) and provides addedAt for Last-Modified below.
+    const parsed = await identifyNzb(
+      xml,
+      indexerLabelFor(decoded.indexer, decoded.nzb)
+    );
+    // Tokens minted before the content-hash rekey carry a search-time hash.
+    const hash = await canonicaliseNzbHash(
+      decoded.hash,
+      parsed.hash,
+      decoded.nzb
+    );
     const entry = await UsenetLibraryRepository.get(hash).catch(
       () => undefined
     );
-    const { hooks: holeHooks, holeBytes } = holeHooksFor(
-      hash,
-      decoded,
-      entry,
-      key
-    );
-
-    let stream: SeekableStream | undefined;
-    let filename = decoded.filename;
-    try {
-      // Fast path: rebuild an archive inner stream from the layout captured at
-      // inspection, skipping re-fetching/parsing the archive header (and the
-      // encrypted-7z AES+LZMA decode that makes cold opens of large password 7z
-      // packs slow). Any miss/failure falls back to a full parse open.
-      if (decoded.innerPath) {
-        const layout = await loadArchiveLayout(hash, decoded.innerPath);
-        if (layout) {
-          try {
-            const hooks = hasPendingFragments(layout.target)
-              ? lazyHooksFor(hash, decoded.innerPath, layout, key)
-              : undefined;
-            stream = await engine.openArchiveStreamFromLayout(
-              nzb,
-              layout,
-              undefined,
-              hooks,
-              holeHooks
-            );
-            filename = decoded.filename ?? stream.filename;
-          } catch (err) {
-            logger.warn(
-              {
-                hash,
-                innerPath: decoded.innerPath,
-                err: (err as Error)?.message,
-              },
-              'archive layout rebuild failed; falling back to full parse'
-            );
-            stream = undefined;
-          }
-        }
-      }
-      if (!stream) {
-        if (
-          decoded.fileIndex !== undefined ||
-          decoded.innerPath ||
-          decoded.filename
-        ) {
-          stream = await engine.openFileStream(
-            nzb,
-            {
-              fileIndex: decoded.fileIndex,
-              innerPath: decoded.innerPath,
-              filename: decoded.filename,
-            },
-            undefined,
-            holeHooks
-          );
-          filename = decoded.innerPath
-            ? (decoded.filename ?? stream.filename)
-            : (stream.filename ?? decoded.filename);
-        } else {
-          const handle = await engine.selectAndOpen(
-            nzb,
-            { auto: true },
-            undefined,
-            holeHooks
-          );
-          stream = handle.stream;
-          filename = handle.file.filename ?? decoded.filename;
-        }
-      }
-    } catch (err) {
-      if (
-        err instanceof ArticleNotFoundError ||
-        err instanceof NotStreamableError
-      ) {
-        const friendly = friendlyUsenetError(err);
-        UsenetLibraryRepository.markFailed(
-          hash,
-          friendly.reason,
-          decoded.filename,
-          friendly.code
-        ).catch(() => {});
-        condemnArrDownload(hash, 'failed');
-        // The release exists on usenet, but a compressed/solid/unsupported
-        // archive is un-streamable for everyone (global); an all-provider
-        // article miss is backbone-scoped evidence.
-        if (err instanceof ArticleNotFoundError && err.allProviders) {
-          markReleaseDead(decoded.releaseKey, nzbContentKey(hash));
-        } else if (err instanceof NotStreamableError) {
-          markReleaseDeadForCode(
-            err.code,
-            decoded.releaseKey,
-            nzbContentKey(hash)
-          );
-        }
-      } else if (definitiveLossKind(err) === 'undecodable') {
-        UsenetLibraryRepository.markFailed(
-          hash,
-          'Articles unreadable on every provider',
-          decoded.filename,
-          'undecodable_on_providers'
-        ).catch(() => {});
-        condemnArrDownload(hash, 'failed');
-        markReleaseDead(decoded.releaseKey, nzbContentKey(hash));
-      }
-      throw err;
+    const password =
+      entry?.password ?? extractNzbPassword(parsed.meta, decoded.filename);
+    const release = await engine.add(xml, password);
+    noteCheck(hash, release.damage);
+    if (release.unavailable) {
+      throw serviceError(
+        `Providers unavailable: ${release.unavailable}`,
+        503,
+        'SERVICE_UNAVAILABLE'
+      );
     }
-
-    if (!stream) throw new Error('failed to open usenet stream');
-    const addedAt = entry?.addedAt ? new Date(entry.addedAt) : undefined;
-    const lastModified =
-      addedAt && !Number.isNaN(addedAt.getTime())
-        ? addedAt
-        : USENET_LAST_MODIFIED;
-    const session: UsenetStreamSession = {
-      stream,
-      size: stream.size(),
-      filename,
-      hash,
-      lastUsedAt: Date.now(),
-      lastModified,
-      engine,
-      holeBytes,
-      voidPlan: new MatroskaVoidPlan(),
-      matroska: /\.(mkv|mka|webm)$/i.test(filename ?? ''),
-    };
-    streamSessions.set(key, session);
-    const openedAt = Date.now();
-    logger.debug(
-      {
+    if (!release.streamable) {
+      const { reason, code } =
+        classifyAvailability(release) ?? classifyNoStreamable(release);
+      await UsenetLibraryRepository.markFailed(
         hash,
-        filename,
-        size: session.size,
-        grabMs: grabbedAt - startedAt,
-        parseMs: parsedAt - grabbedAt,
-        openMs: openedAt - parsedAt,
-        latency: openedAt - startedAt,
-      },
-      'opened native usenet stream session'
-    );
-    return session;
-  })().finally(() => openingSessions.delete(key));
+        reason,
+        entry?.name ?? decoded.filename,
+        code
+      ).catch(() => {});
+      markReleaseDeadForCode(code, decoded.releaseKey, nzbContentKey(hash));
+      condemnArrDownload(hash, 'failed');
+      throw serviceError(reason, 404, 'NOT_FOUND');
+    }
+    canonicalHashes.set(decoded.hash, hash);
+    return hash;
+  })().finally(() => adding.delete(decoded.hash));
+  adding.set(decoded.hash, add);
+  return add;
+}
 
-  openingSessions.set(key, open);
-  return open;
+/** The engine's selector for the token's file: an inner path or a posted file's index. */
+async function selectorFor(
+  decoded: UsenetStreamToken,
+  hash: string
+): Promise<string> {
+  if (decoded.innerPath) return decoded.innerPath;
+  if (decoded.fileIndex !== undefined) return String(decoded.fileIndex);
+  const entry = await UsenetLibraryRepository.get(hash).catch(() => undefined);
+  const file = entry && selectLibraryFile(entry);
+  if (!file)
+    throw serviceError('no file to play in this release', 404, 'NOT_FOUND');
+  return file.path ?? String(file.index);
+}
+
+/** The engine's answer for the token's file, importing the release when it must. */
+async function request(
+  engine: UsenetEngine,
+  decoded: UsenetStreamToken,
+  range: string | undefined,
+  head: boolean,
+  signal?: AbortSignal
+): Promise<{ res: Dispatcher.ResponseData; hash: string; selector: string }> {
+  let hash = canonicalHashes.get(decoded.hash) ?? decoded.hash;
+  let selector = await selectorFor(decoded, hash);
+  let res = await engine.file(hash, selector, { range, head, signal });
+  // Asked after, as a HEAD answer has no body to say the release isn't added.
+  if (res.statusCode === 404 && !(await engine.get(hash))) {
+    await res.body.dump();
+    hash = await addToEngine(engine, decoded);
+    selector = await selectorFor(decoded, hash);
+    res = await engine.file(hash, selector, { range, head, signal });
+  }
+  return { res, hash, selector };
+}
+
+async function failure(res: Dispatcher.ResponseData): Promise<DebridError> {
+  const data = (await res.body.json().catch(() => ({}))) as { error?: string };
+  const message = data.error ?? `the usenet engine answered ${res.statusCode}`;
+  if (res.statusCode === 404) return serviceError(message, 404, 'NOT_FOUND');
+  if (res.statusCode === 503) {
+    return serviceError(message, 503, 'SERVICE_UNAVAILABLE');
+  }
+  if (res.statusCode === 504) return serviceError(message, 504, 'TIMEOUT');
+  return serviceError(message, 502, 'BAD_GATEWAY');
+}
+
+function rangeHeader(
+  start: number | undefined,
+  end: number | undefined,
+  suffixLength: number | undefined
+): string | undefined {
+  if (suffixLength !== undefined) return `bytes=-${suffixLength}`;
+  if (start === undefined && end === undefined) return undefined;
+  return `bytes=${start ?? 0}-${end !== undefined ? end - 1 : ''}`;
+}
+
+/** Where the response's bytes sit in the file. */
+function placed(res: Dispatcher.ResponseData): {
+  size: number;
+  start: number;
+  end: number;
+} {
+  const part = /^bytes (\d+)-(\d+)\/(\d+)$/.exec(
+    String(res.headers['content-range'])
+  );
+  if (part) {
+    return {
+      start: Number(part[1]),
+      end: Number(part[2]) + 1,
+      size: Number(part[3]),
+    };
+  }
+  const unsatisfied = /^bytes \*\/(\d+)$/.exec(
+    String(res.headers['content-range'])
+  );
+  if (unsatisfied) {
+    const size = Number(unsatisfied[1]);
+    return { size, start: size, end: size };
+  }
+  const length = Number(res.headers['content-length'] ?? 0);
+  return { size: length, start: 0, end: length };
+}
+
+async function lastModifiedOf(hash: string): Promise<Date> {
+  const entry = await UsenetLibraryRepository.get(hash).catch(() => undefined);
+  return entry?.addedAt ? new Date(entry.addedAt) : USENET_LAST_MODIFIED;
+}
+
+/** Warms the file a resolve picked, as a season pack's episode isn't the one an import warms. */
+export function warmUsenetStreamTarget(target: {
+  hash: string;
+  fileIndex?: number;
+  innerPath?: string;
+}): void {
+  void (async () => {
+    const engine = await usenetEngine();
+    const selector =
+      target.innerPath ??
+      (target.fileIndex !== undefined ? String(target.fileIndex) : undefined);
+    if (engine && selector) await engine.warm(target.hash, selector);
+  })().catch(() => undefined);
 }
 
 /**
- * Core entry point for the byte-serving route: decode a stream token, open (or
- * reuse a warm) seekable handle for the selected file, and return a
- * {@link Readable} for the requested half-open byte range `[start, end)`. The
- * server route handles HTTP concerns (Range parsing, headers).
+ * A resolved file as byte ranges, for readers other than a player. Reads go
+ * through the engine's stream of the file, so they share its cache.
+ */
+export async function openUsenetFile(decoded: UsenetStreamToken): Promise<{
+  size: number;
+  open(start: number, end: number, signal: AbortSignal): Promise<Readable>;
+}> {
+  const engine = await usenetEngine();
+  if (!engine) throw noEngine();
+  const { res, hash, selector } = await request(
+    engine,
+    decoded,
+    undefined,
+    true
+  );
+  if (res.statusCode >= 400) throw await failure(res);
+  await res.body.dump();
+  const size = Number(res.headers['content-length'] ?? 0);
+  return {
+    size,
+    open: async (start, end, signal) => {
+      const range = await engine.file(hash, selector, {
+        range: `bytes=${start}-${end - 1}`,
+        background: true,
+        signal,
+      });
+      if (range.statusCode >= 400) throw await failure(range);
+      return range.body;
+    },
+  };
+}
+
+/**
+ * Core entry point for the byte-serving route: decode a stream token, open
+ * the selected file's range from the engine, and return a {@link Readable}
+ * for the requested half-open byte range `[start, end)`. The server route
+ * handles HTTP concerns (Range parsing, headers).
  */
 export interface OpenUsenetStreamOptions {
   start?: number;
   end?: number;
   /** Serve the last N bytes (`bytes=-N`); overrides start/end. */
   suffixLength?: number;
+  /** Only the headers are wanted. */
+  head?: boolean;
   signal?: AbortSignal;
   /** Client address, for stream accounting. */
   clientIp?: string;
@@ -730,30 +396,148 @@ export async function openUsenetStream(
   opts: OpenUsenetStreamOptions = {}
 ): Promise<OpenedUsenetStream> {
   opts.signal?.throwIfAborted();
-  const { providers, options } = getUsenetEngineConfig();
-  if (providers.length === 0) {
-    throw new DebridError('no usenet providers are configured', {
-      statusCode: 503,
-      statusText: 'Service Unavailable',
-      code: 'SERVICE_UNAVAILABLE',
-      headers: {},
-      body: null,
-      type: 'api_error',
-    });
-  }
+  const handle = admit(decoded, opts);
 
-  const sessionKey = streamSessionKey(decoded);
-  if (isStreamFailing(sessionKey)) {
-    throw new DebridError(
+  let opened: { res: Dispatcher.ResponseData; hash: string };
+  try {
+    const engine = await usenetEngine();
+    if (!engine) throw noEngine();
+    const range = rangeHeader(opts.start, opts.end, opts.suffixLength);
+    opened = await request(engine, decoded, range, !!opts.head, opts.signal);
+    if (opened.res.statusCode >= 400 && opened.res.statusCode !== 416) {
+      throw await failure(opened.res);
+    }
+  } catch (err) {
+    handle.close();
+    throw toDebridError(err);
+  }
+  const { res, hash } = opened;
+  const close = noteStreamOpen(hash);
+  noteStreamActivity(hash);
+  noteLibraryUse('usenet', hash);
+  const { size, start, end } = placed(res);
+  const filename = decoded.filename;
+  handle.setInfo({ size, filename, start });
+
+  let stream: Readable = res.body;
+  if (res.statusCode === 416) {
+    await res.body.dump();
+    stream = Readable.from([]);
+  }
+  // Intercept push rather than listening for 'data', which would flip the
+  // stream into flowing mode before the response attaches and lose chunks.
+  const push = stream.push.bind(stream);
+  stream.push = (chunk: unknown, encoding?: BufferEncoding): boolean => {
+    const length = (chunk as { length?: number } | null)?.length;
+    if (typeof length === 'number' && length > 0) handle.addBytes(length);
+    return push(chunk as never, encoding);
+  };
+  handle.attach(stream);
+  stream.once('close', () => {
+    handle.close();
+    close();
+  });
+
+  return {
+    stream,
+    size,
+    start,
+    end,
+    filename,
+    etag: usenetStreamEtag(decoded, size),
+    lastModified: await lastModifiedOf(hash),
+  };
+}
+
+/**
+ * Gives the engine the player's socket to answer this request, so the bytes
+ * skip Node. False when the socket can't go, for the caller to serve it with
+ * {@link openUsenetStream}.
+ */
+export async function handOffUsenetStream(
+  decoded: UsenetStreamToken,
+  player: {
+    socket: Socket;
+    method: string;
+    headers: [string, string][];
+    clientIp?: string;
+    disposition: 'inline' | 'attachment';
+  }
+): Promise<boolean> {
+  const handle = admit(decoded, { clientIp: player.clientIp });
+  let size: number;
+  let hash: string;
+  let selector: string;
+  let engine: UsenetEngine | undefined;
+  try {
+    engine = await usenetEngine();
+    if (!engine) throw noEngine();
+    // Asked first so a release the engine doesn't know is imported, and a
+    // failure still gets this route's answer.
+    const opened = await request(engine, decoded, undefined, true);
+    if (opened.res.statusCode >= 400) throw await failure(opened.res);
+    await opened.res.body.dump();
+    size = Number(opened.res.headers['content-length'] ?? 0);
+    ({ hash, selector } = opened);
+  } catch (err) {
+    handle.close();
+    throw toDebridError(err);
+  }
+  const close = noteStreamOpen(hash);
+  noteLibraryUse('usenet', hash);
+  handle.setInfo({ size, filename: decoded.filename });
+  const lastModified = await lastModifiedOf(hash);
+  let reported = 0;
+  const program = engine.program;
+  const id = handOff(player.socket, player, {
+    program,
+    path: filePath(hash, selector),
+    extra: [
+      ['ETag', usenetStreamEtag(decoded, size)],
+      ['Last-Modified', lastModified.toUTCString()],
+      [
+        'Content-Disposition',
+        contentDisposition(player.disposition, decoded.filename),
+      ],
+    ],
+    progress: (bytes, start) => {
+      handle.addBytes(bytes - reported);
+      reported = bytes;
+      handle.setInfo({ start });
+    },
+    closed: (bytes) => {
+      handle.addBytes(bytes - reported);
+      handle.close();
+      close();
+    },
+  });
+  if (!id) {
+    handle.close();
+    close();
+    return false;
+  }
+  handle.onKill(() => stopHanded(program, id));
+  return true;
+}
+
+/** Refuses a stream the instance won't serve now, else opens its session read. */
+function admit(
+  decoded: UsenetStreamToken,
+  opts: OpenUsenetStreamOptions
+): StreamHandle {
+  if (usenetEngineConfig().providers.length === 0) {
+    throw serviceError(
+      'no usenet providers are configured',
+      503,
+      'SERVICE_UNAVAILABLE'
+    );
+  }
+  const known = canonicalHashes.get(decoded.hash) ?? decoded.hash;
+  if (isFailing(known)) {
+    throw serviceError(
       'this release is currently unstreamable (data missing on every provider)',
-      {
-        statusCode: 503,
-        statusText: 'Service Unavailable',
-        code: 'SERVICE_UNAVAILABLE',
-        headers: {},
-        body: null,
-        type: 'api_error',
-      }
+      503,
+      'SERVICE_UNAVAILABLE'
     );
   }
 
@@ -800,64 +584,5 @@ export async function openUsenetStream(
       type: 'api_error',
     });
   }
-  const handle = admitted.handle;
-
-  noteStreamActivity(decoded.hash);
-  let session: UsenetStreamSession;
-  try {
-    session = await getStreamSession(decoded, providers, options);
-    opts.signal?.throwIfAborted();
-  } catch (err) {
-    handle.close();
-    throw err;
-  }
-  const { size, filename } = session;
-  const suffix = opts.suffixLength;
-  const start =
-    suffix !== undefined
-      ? Math.max(0, size - suffix)
-      : Math.max(0, opts.start ?? 0);
-  const end = suffix !== undefined ? size : Math.min(size, opts.end ?? size);
-  // A suffix range's position is only known now that the size is.
-  handle.setInfo({ size, filename, start });
-
-  let stream = session.stream.createReadStream({ start, end }, opts.signal);
-  if (session.matroska && appConfig.usenet.matroskaHoleFill) {
-    stream = wrapMatroskaHoleFill(stream, {
-      startOffset: start,
-      fileSize: size,
-      holes: session.holeBytes,
-      plan: session.voidPlan,
-      nzbHash: session.hash,
-    });
-  }
-  // Intercept push rather than listening for 'data', which would flip the
-  // stream into flowing mode before the response attaches and lose chunks.
-  const push = stream.push.bind(stream);
-  stream.push = (chunk: unknown, encoding?: BufferEncoding): boolean => {
-    const length = (chunk as { length?: number } | null)?.length;
-    if (typeof length === 'number' && length > 0) handle.addBytes(length);
-    return push(chunk as never, encoding);
-  };
-  handle.attach(stream);
-  stream.once('close', () => {
-    handle.close();
-    noteStreamActivity(session.hash);
-  });
-
-  stream.once('error', (err) => {
-    if (isDefinitiveMiss(err)) {
-      failingStreams.set(sessionKey, Date.now() + FAILING_STREAM_TTL_MS);
-    }
-  });
-
-  return {
-    stream,
-    size,
-    start,
-    end,
-    filename,
-    etag: usenetStreamEtag(decoded, size),
-    lastModified: session.lastModified,
-  };
+  return admitted.handle;
 }

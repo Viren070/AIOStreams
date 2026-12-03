@@ -11,6 +11,7 @@ import {
 } from '@/lib/settings';
 
 const SCALE: Record<SubtitleSize, number> = {
+  tiny: 0.65,
   small: 0.8,
   normal: 1,
   large: 1.25,
@@ -19,6 +20,7 @@ const SCALE: Record<SubtitleSize, number> = {
 
 export const subtitleSizeLabel = (size: SubtitleSize) =>
   ({
+    tiny: t`Tiny`,
     small: t`Small`,
     normal: t`Normal`,
     large: t`Large`,
@@ -76,7 +78,8 @@ const FONT_FAMILIES: Record<Exclude<SubtitleFont, 'default'>, string> = {
 /** mpv's shadow offset, in the same units, from the outline's edge. */
 export const MPV_SHADOW = 3;
 
-export const subtitleScale = (style: SubtitleStyle) => SCALE[style.size];
+export const subtitleScale = (style?: SubtitleStyle) =>
+  style ? SCALE[style.size] : 1;
 
 /** How long subtitles take to slide above the controls, or back. */
 export const SUBTITLE_LIFT_MS = 300;

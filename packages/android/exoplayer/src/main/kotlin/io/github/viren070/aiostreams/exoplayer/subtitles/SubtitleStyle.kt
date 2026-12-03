@@ -61,14 +61,29 @@ internal data class SubtitleStyle(private val look: SubtitleLook = DEFAULT, val 
 
     /**
      * A cue as the subtitle view draws it: WebVTT's automatic line arrives as the last line, which the view's
-     * bottom padding never moves, and pictures in the lower half rise by [lift], no higher than the top.
+     * bottom padding never moves, and pictures shrink with the size and in the lower half rise by [lift], no
+     * higher than the top.
      */
     fun placed(cue: Cue): Cue = when {
         cue.verticalType == Cue.TYPE_UNSET && cue.lineType == Cue.LINE_TYPE_NUMBER && cue.line == -1f ->
             cue.buildUpon().setLine(Cue.DIMEN_UNSET, Cue.TYPE_UNSET).build()
-        cue.bitmap != null && lift > 0 && cue.lineType == Cue.LINE_TYPE_FRACTION && cue.line >= 0.5f ->
-            cue.buildUpon().setLine(maxOf(0f, cue.line - lift), Cue.LINE_TYPE_FRACTION).build()
+        cue.bitmap != null && cue.lineType == Cue.LINE_TYPE_FRACTION -> placedPicture(cue)
         else -> cue
+    }
+
+    private fun placedPicture(cue: Cue): Cue {
+        val raise = if (lift > 0 && cue.line >= 0.5f) lift else 0f
+        val sized = cue.size != Cue.DIMEN_UNSET && cue.bitmapHeight != Cue.DIMEN_UNSET && cue.position != Cue.DIMEN_UNSET
+        val shrink = if (sized) minOf(scale, 1.0).toFloat() else 1f
+        if (raise == 0f && shrink == 1f) return cue
+        // Picture cues anchor at their top left.
+        val cut = (1 - shrink) / 2
+        return cue.buildUpon()
+            .setLine(maxOf(0f, cue.line + cue.bitmapHeight * cut - raise), Cue.LINE_TYPE_FRACTION)
+            .setPosition(cue.position + cue.size * cut)
+            .setSize(cue.size * shrink)
+            .setBitmapHeight(cue.bitmapHeight * shrink)
+            .build()
     }
 
     fun assStyle() = AssStyle(

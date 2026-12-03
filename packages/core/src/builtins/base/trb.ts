@@ -7,7 +7,7 @@ import {
   ParsedId,
 } from '../../utils/index.js';
 import { TrbAPI, TrbCategory, TrbSite, normaliseImdbId } from './trb-api.js';
-import { NZB, UnprocessedTorrent } from '../../debrid/utils.js';
+import { NZB, Torrent } from '../../debrid/utils.js';
 import { validateInfoHash } from '../utils/debrid.js';
 import { createQueryLimit, getTitleLanguagesForUrl } from '../utils/general.js';
 
@@ -37,9 +37,7 @@ export abstract class TrbBaseAddon<
     return [];
   }
 
-  protected async _searchTorrents(
-    parsedId: ParsedId
-  ): Promise<UnprocessedTorrent[]> {
+  protected async _searchTorrents(parsedId: ParsedId): Promise<Torrent[]> {
     const queryLimit = createQueryLimit();
     const metadata = await this.getSearchMetadata();
     if (!metadata.primaryTitle) {
@@ -148,7 +146,7 @@ export abstract class TrbBaseAddon<
       );
 
     const seenTorrents = new Set<string>();
-    const torrents: UnprocessedTorrent[] = [];
+    const torrents: Torrent[] = [];
     for (const result of results) {
       const hash = validateInfoHash(result.hash);
       if (!hash) {

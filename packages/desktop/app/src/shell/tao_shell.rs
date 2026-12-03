@@ -28,7 +28,7 @@ use crate::placement::{self, MIN_SIZE, Placement, SETTLE};
 use crate::updates::Updater;
 use crate::{
     App, Edge, UserEvent, allowed_navigation, handle, platform, receive_script, serve,
-    start_downloads, start_external, start_player,
+    start_downloads, start_external, start_player, start_torrents,
 };
 use aiostreams_desktop_core::downloads::Command as DownloadCommand;
 
@@ -226,6 +226,12 @@ pub fn run(app: App) {
             let _ = proxy.send_event(UserEvent::Emit(receive_script(&message)));
         }
     }));
+    start_torrents(&paths, {
+        let proxy = proxy.clone();
+        move |message: Outbound| {
+            let _ = proxy.send_event(UserEvent::Emit(receive_script(&message)));
+        }
+    });
     let keys = {
         let proxy = proxy.clone();
         move |key| {

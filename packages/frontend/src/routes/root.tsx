@@ -5,7 +5,7 @@ import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { LuffyError } from '@aiostreams/ui/shared/luffy-error';
 import { LoadingOverlay } from '@aiostreams/ui/loading-spinner';
 import type { QueryClient } from '@tanstack/react-query';
-import { PHONE_LAYOUT } from '@/context/menu';
+import { PHONE_LAYOUT } from '@/components/shell/breakpoints';
 import { lazy, Suspense } from 'react';
 
 const DevTools = import.meta.env.DEV

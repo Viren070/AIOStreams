@@ -10,6 +10,7 @@ import {
   playbackNow,
   playOn,
   stopPlayback,
+  titleOf,
 } from '@/lib/playback/session';
 import { playableSources } from '@/lib/playback/sources';
 import { chosenPlayer } from '@/lib/playback/player-choice';
@@ -112,7 +113,7 @@ const onPlayer = () => /^#\/play\//.test(window.location.hash);
 
 /** The player, on its page or in the mini player, if it plays this version. */
 function playingNow(itemId: string, sourceId: string): boolean {
-  const now = playbackNow();
+  const now = titleOf(playbackNow());
   return now?.itemId === itemId && now.sourceId === sourceId;
 }
 

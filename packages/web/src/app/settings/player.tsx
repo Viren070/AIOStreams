@@ -55,6 +55,8 @@ import { mayConvert, qualityOptions } from '@/lib/playback/quality';
 import { canMinimise } from '@/lib/playback/session';
 import { SettingsCard, SettingsRow } from './_components/settings-card';
 import { GestureSettings } from './_components/gesture-settings';
+import { StreamingCard } from './streaming';
+import { StartingCard } from './starting';
 import { seconds, ShaderFilesRow } from './_components/common';
 
 const builtIn = (player: string) =>
@@ -69,6 +71,8 @@ export function PlayerSection() {
   return (
     <>
       {!host.play && <PlayerCard />}
+      {!host.play && <StartingCard />}
+      {!host.play && <StreamingCard />}
       {android && <LeavingCard />}
       <ControlsCard />
       <VideoCard />

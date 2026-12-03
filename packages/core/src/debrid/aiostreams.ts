@@ -12,10 +12,11 @@ import {
   DebridError,
   DebridFile,
   PlaybackInfo,
+  TorrentDebridService,
   UsenetDebridService,
 } from './base.js';
+import { usenetEngineConfig } from '../usenet/engine/index.js';
 import {
-  getUsenetEngineConfig,
   NativeUsenetCredentialSchema,
   encodeUsenetStreamToken,
   libraryEntryToDownload,
@@ -42,11 +43,14 @@ import {
 } from '../db/index.js';
 import { markReleaseDeadForCode } from '../release-blocklist/feedback.js';
 import { nzbContentKey } from '../release-blocklist/keys.js';
+import { NativeTorrents } from '../torrent/index.js';
+import { engineStreamPath } from '../engine/urls.js';
 
 const logger = createLogger('usenet/service');
 
 /**
- * Native usenet service backed by the built-in NNTP engine.
+ * The built-in engines as a service: usenet from the NNTP engine, and torrents
+ * from the torrent engine when the instance runs it.
  *
  * Unlike WebDAV-based usenet services, native streams are served directly from
  * this AIOStreams instance via an internal byte-serving endpoint under
@@ -57,15 +61,22 @@ const logger = createLogger('usenet/service');
  * of the engine by supplying an `aiostreamsAuth` (`username:password`)
  * credential that exists in `AIOSTREAMS_AUTH`.
  */
-export class NativeUsenetService implements UsenetDebridService {
+export class NativeService
+  implements UsenetDebridService, TorrentDebridService
+{
   readonly serviceName: ServiceId = constants.AIOSTREAMS_SERVICE;
-  readonly capabilities = { torrents: false, usenet: true } as const;
 
   private readonly aiostreamsAuth: string;
+  private readonly torrents: NativeTorrents;
 
   constructor(private readonly config: DebridServiceConfig) {
     const parsed = NativeUsenetCredentialSchema.parse(config.token);
     this.aiostreamsAuth = parsed.aiostreamsAuth;
+    this.torrents = new NativeTorrents(this.owner);
+  }
+
+  get capabilities() {
+    return { torrents: appConfig.torrent.enabled, usenet: true };
   }
 
   /** The authorising username (owner of resolved/added library entries). */
@@ -110,8 +121,7 @@ export class NativeUsenetService implements UsenetDebridService {
     nzbs: { name?: string; hash?: string }[]
   ): Promise<DebridDownload[]> {
     this.assertAuthorised();
-    const { providers } = getUsenetEngineConfig();
-    if (providers.length === 0) {
+    if (usenetEngineConfig().providers.length === 0) {
       logger.warn(
         'no usenet providers configured; treating all nzbs as unavailable'
       );
@@ -199,20 +209,12 @@ export class NativeUsenetService implements UsenetDebridService {
     signal?: AbortSignal
   ): Promise<string | undefined> {
     const startedAt = Date.now();
-    if (playbackInfo.type !== 'usenet') {
-      throw new DebridError('native usenet cannot resolve torrents', {
-        statusCode: 400,
-        statusText: 'Bad Request',
-        code: 'BAD_REQUEST',
-        headers: {},
-        body: null,
-        type: 'api_error',
-      });
-    }
     this.assertAuthorised();
+    if (playbackInfo.type === 'torrent') {
+      return this.torrents.resolve(playbackInfo, filename, signal);
+    }
 
-    const { providers, options } = getUsenetEngineConfig();
-    if (providers.length === 0) {
+    if (usenetEngineConfig().providers.length === 0) {
       throw new DebridError('No usenet providers are configured', {
         statusCode: 503,
         statusText: 'Service Unavailable',
@@ -329,8 +331,6 @@ export class NativeUsenetService implements UsenetDebridService {
     } = await resolveFileList(
       playbackInfo,
       resolved?.contentHash ?? nzbHash,
-      providers,
-      options,
       this.owner,
       existing?.files.length ? toDebridFiles(existing.files) : undefined,
       signal
@@ -382,14 +382,11 @@ export class NativeUsenetService implements UsenetDebridService {
     const token = encodeUsenetStreamToken(streamToken);
 
     warmUsenetStreamTarget({
-      nzb: playbackInfo.nzb,
       hash: contentHash,
       fileIndex: selected.index,
       innerPath: selected.path,
-      providers,
-      options,
     });
-    const url = `${appConfig.bootstrap.baseUrl}/api/v1/usenet/stream/${token}`;
+    const url = appConfig.bootstrap.baseUrl + engineStreamPath(token);
     logger.debug(
       {
         hash: contentHash,
@@ -474,5 +471,49 @@ export class NativeUsenetService implements UsenetDebridService {
    */
   async refreshLibraryCache(): Promise<void> {
     this.assertAuthorised();
+  }
+
+  async checkMagnets(magnets: string[]): Promise<DebridDownload[]> {
+    this.assertAuthorised();
+    return this.torrents.check(magnets);
+  }
+
+  knownStatus(torrent: {
+    hash?: string;
+    seeders?: number;
+    private?: boolean;
+  }): DebridDownload['status'] | undefined {
+    this.assertAuthorised();
+    return this.torrents.knownStatus(torrent);
+  }
+
+  async listMagnets(): Promise<DebridDownload[]> {
+    this.assertAuthorised();
+    return this.torrents.list();
+  }
+
+  async addMagnet(magnet: string): Promise<DebridDownload> {
+    this.assertAuthorised();
+    return this.torrents.add(magnet);
+  }
+
+  async addTorrent(file: Buffer): Promise<DebridDownload> {
+    this.assertAuthorised();
+    return this.torrents.addFile(file);
+  }
+
+  async getMagnet(magnetId: string): Promise<DebridDownload> {
+    this.assertAuthorised();
+    return this.torrents.get(magnetId);
+  }
+
+  /** Links from `resolve` play as they are. */
+  async generateTorrentLink(link: string): Promise<string> {
+    return link;
+  }
+
+  async removeMagnet(magnetId: string): Promise<void> {
+    this.assertAuthorised();
+    await this.torrents.remove(magnetId);
   }
 }

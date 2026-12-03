@@ -375,10 +375,11 @@ const SEEDR_SERVICE = 'seedr';
 const EASYNEWS_SERVICE = 'easynews';
 const NZBDAV_SERVICE = 'nzbdav';
 const ALTMOUNT_SERVICE = 'altmount';
-const STREMIO_NNTP_SERVICE = 'stremio_nntp';
+const NNTP_SERVICE = 'nntp';
 const STREMTHRU_NEWZ_SERVICE = 'stremthru_newz';
 const AIOSTREAMS_SERVICE = 'aiostreams';
 const TORRIN_SERVICE = 'torrin';
+const QBITTORRENT_SERVICE = 'qbittorrent';
 
 const SERVICES = [
   REALDEBRID_SERVICE,
@@ -395,10 +396,11 @@ const SERVICES = [
   EASYNEWS_SERVICE,
   NZBDAV_SERVICE,
   ALTMOUNT_SERVICE,
-  STREMIO_NNTP_SERVICE,
+  NNTP_SERVICE,
   STREMTHRU_NEWZ_SERVICE,
   AIOSTREAMS_SERVICE,
   TORRIN_SERVICE,
+  QBITTORRENT_SERVICE,
 ] as const;
 
 export const BUILTIN_SUPPORTED_SERVICES = [
@@ -413,15 +415,24 @@ export const BUILTIN_SUPPORTED_SERVICES = [
   OFFCLOUD_SERVICE,
   NZBDAV_SERVICE,
   ALTMOUNT_SERVICE,
-  STREMIO_NNTP_SERVICE,
+  NNTP_SERVICE,
   EASYNEWS_SERVICE,
   STREMTHRU_NEWZ_SERVICE,
   AIOSTREAMS_SERVICE,
   TORRIN_SERVICE,
+  QBITTORRENT_SERVICE,
 ] as const;
 
 export type ServiceId = (typeof SERVICES)[number];
 export type BuiltinServiceId = (typeof BUILTIN_SUPPORTED_SERVICES)[number];
+
+export const SERVICE_CAPABILITIES = ['torrents', 'usenet'] as const;
+export type ServiceCapability = (typeof SERVICE_CAPABILITIES)[number];
+
+/** Service ids that saved configs, templates and older instances may still send. */
+export const LEGACY_SERVICE_IDS: Record<string, ServiceId> = {
+  stremio_nntp: NNTP_SERVICE,
+};
 
 export const MEDIAFLOW_SERVICE = 'mediaflow' as const;
 export const STREMTHRU_SERVICE = 'stremthru' as const;
@@ -474,8 +485,11 @@ const SERVICE_DETAILS: Record<
     id: ServiceId;
     name: string;
     shortName: string;
+    capabilities: ServiceCapability[];
     knownNames: string[];
     signUpText: string;
+    /** Why the instance doesn't offer it. */
+    disabled?: string;
     credentials: Option[];
   }
 > = {
@@ -483,6 +497,7 @@ const SERVICE_DETAILS: Record<
     id: REALDEBRID_SERVICE,
     name: 'Real-Debrid',
     shortName: 'RD',
+    capabilities: ['torrents'],
     knownNames: ['RD', 'Real Debrid', 'RealDebrid', 'Real-Debrid'],
     signUpText:
       "Don't have an account? [Sign up here](https://real-debrid.com/?id=9483829)",
@@ -501,6 +516,7 @@ const SERVICE_DETAILS: Record<
     id: ALLDEBRID_SERVICE,
     name: 'AllDebrid',
     shortName: 'AD',
+    capabilities: ['torrents'],
     knownNames: ['AD', 'All Debrid', 'AllDebrid', 'All-Debrid'],
     signUpText:
       "Don't have an account? [Sign up here](https://alldebrid.com/?uid=3n8qa&lang=en)",
@@ -519,6 +535,7 @@ const SERVICE_DETAILS: Record<
     id: PREMIUMIZE_SERVICE,
     name: 'Premiumize',
     shortName: 'PM',
+    capabilities: ['torrents'],
     knownNames: ['PM', 'Premiumize'],
     signUpText:
       "Don't have an account? [Sign up here](https://www.premiumize.me/register)",
@@ -537,6 +554,7 @@ const SERVICE_DETAILS: Record<
     id: DEBRIDLINK_SERVICE,
     name: 'Debrid-Link',
     shortName: 'DL',
+    capabilities: ['torrents'],
     knownNames: ['DL', 'Debrid Link', 'DebridLink', 'Debrid-Link'],
     signUpText:
       "Don't have an account? [Sign up here](https://debrid-link.com/id/EY0JO)",
@@ -555,6 +573,7 @@ const SERVICE_DETAILS: Record<
     id: TORBOX_SERVICE,
     name: 'TorBox',
     shortName: 'TB',
+    capabilities: ['torrents', 'usenet'],
     knownNames: ['TB', 'TorBox', 'Torbox', 'TRB'],
     signUpText:
       "Don't have an account? [Sign up here](https://torbox.app/subscription?referral=9ca21adb-dbcb-4fb0-9195-412a5f3519bc) or use my referral code `9ca21adb-dbcb-4fb0-9195-412a5f3519bc`.",
@@ -569,18 +588,27 @@ const SERVICE_DETAILS: Record<
       },
     ],
   },
-  [STREMIO_NNTP_SERVICE]: {
-    id: STREMIO_NNTP_SERVICE,
-    name: 'Stremio NNTP',
-    shortName: 'SN',
-    knownNames: ['SN', 'Stremio NNTP', 'StremioNntp', 'Stremio-NNTP'],
+  [NNTP_SERVICE]: {
+    id: NNTP_SERVICE,
+    name: 'NNTP',
+    shortName: 'UN',
+    capabilities: ['usenet'],
+    knownNames: [
+      'UN',
+      'NNTP',
+      'SN',
+      'Stremio NNTP',
+      'StremioNntp',
+      'Stremio-NNTP',
+    ],
     signUpText:
-      "Stream usenet directly from your provider via Stremio's NNTP client.",
+      'Stream usenet straight from your provider, played by the client itself.',
     credentials: [
       {
         id: 'note',
         name: '',
-        description: `This is a new Stremio feature that allows Stremio to connect directly to Usenet NNTP servers you provide. It is currently [only supported on Stremio V5 Desktop](https://blog.stremio.com/stremio-new-stream-sources-usenet-rar-zip-ftp-and-more/).`,
+        description:
+          "These streams only play in clients with their own usenet engine, which connect to the servers below themselves: the AIOStreams apps, Stremio on some platforms and versions, and Nuvio's beta. Running your own instance? The AIOStreams service streams from the server instead, on any client. [Which to choose](https://aiostreams.org/guides/usenet#client-or-server).",
         type: 'alert',
         intent: 'warning',
       },
@@ -597,6 +625,7 @@ const SERVICE_DETAILS: Record<
     id: NZBDAV_SERVICE,
     name: 'NzbDAV',
     shortName: 'ND',
+    capabilities: ['usenet'],
     knownNames: ['ND'],
     signUpText: 'Stream usenet directly from your provider via Nzb DAV.',
     credentials: [
@@ -662,14 +691,15 @@ const SERVICE_DETAILS: Record<
     id: AIOSTREAMS_SERVICE,
     name: 'AIOStreams',
     shortName: 'AIO',
+    capabilities: ['torrents', 'usenet'],
     knownNames: ['AIO', 'AIO Usenet', 'NZB', 'Native Usenet'],
     signUpText:
-      'Stream directly from your own NNTP providers via the built-in usenet engine. Providers are configured globally by the administrator.',
+      "Stream through this instance's own usenet engine, and its torrent engine where the administrator runs one.",
     credentials: [
       {
         id: 'note',
         name: 'Configuration Help',
-        description: `NNTP providers for this engine are configured **globally by the administrator** (Settings → Usenet), not here.\n\nTo authorise streaming through the built-in engine, provide an AIOStreams Auth Token below: a \`username:password\` pair defined in the \`AIOSTREAMS_AUTH\` environment variable.`,
+        description: `The usenet engine's NNTP providers and the torrent engine are set up **by the administrator** (Settings → Usenet and Settings → Torrents), not here. Torrents are only offered where the administrator has turned the torrent engine on.\n\nTo authorise streaming through the engines, provide an AIOStreams Auth Token below: a \`username:password\` pair defined in the \`AIOSTREAMS_AUTH\` environment variable.`,
         type: 'alert',
         intent: 'info',
         required: false,
@@ -678,9 +708,74 @@ const SERVICE_DETAILS: Record<
         id: 'aiostreamsAuth',
         name: 'AIOStreams Auth Token',
         description:
-          'A `username:password` pair for your AIOStreams instance, defined in the `AIOSTREAMS_AUTH` environment variable. Required to authorise streaming through the built-in usenet engine.',
+          'A `username:password` pair for your AIOStreams instance, defined in the `AIOSTREAMS_AUTH` environment variable. Required to authorise streaming through the built-in engines.',
         type: 'password',
         required: true,
+      },
+    ],
+  },
+  [QBITTORRENT_SERVICE]: {
+    id: QBITTORRENT_SERVICE,
+    name: 'qBittorrent',
+    shortName: 'QB',
+    capabilities: ['torrents'],
+    knownNames: ['QB', 'qBit', 'qBittorrent'],
+    signUpText:
+      'Stream torrents through your own qBittorrent while it downloads them, where they stay and seed.',
+    credentials: [
+      {
+        id: 'note',
+        name: 'Configuration Help',
+        description:
+          '**Files:** AIOStreams reads what qBittorrent downloads, so it needs the download folder on its own filesystem, under one of the folders the administrator allows. If the folder sits at another path there, set **Path Mappings**.\n\n**Seeding:** torrents are never removed from qBittorrent, so they seed under its own rules.\n\n**Sign-in:** the WebUI needs a username and password. qBittorrent bans an address after a few wrong passwords, so test the connection before saving.',
+        type: 'alert',
+        intent: 'info',
+        required: false,
+      },
+      {
+        id: 'url',
+        name: 'WebUI URL',
+        description: "qBittorrent's WebUI, such as http://qbittorrent:8080",
+        type: 'url',
+        required: true,
+      },
+      {
+        id: 'username',
+        name: 'Username',
+        description: 'The WebUI username.',
+        type: 'string',
+        required: true,
+      },
+      {
+        id: 'password',
+        name: 'Password',
+        description: 'The WebUI password.',
+        type: 'password',
+        required: true,
+      },
+      {
+        id: 'pathMappings',
+        name: 'Path Mappings',
+        description:
+          "Where qBittorrent's paths are on this instance, when they differ, as `qBittorrent's path=this instance's path`, more than one separated by `;`. For example `/downloads=/data/torrents`.",
+        type: 'string',
+        required: false,
+      },
+      {
+        id: 'category',
+        name: 'Category',
+        description:
+          "The category torrents AIOStreams adds go in, for tools or rules that work by category. qBittorrent moves them to the category's save path when it manages them automatically, so that path must be one AIOStreams can read too.",
+        type: 'string',
+        required: false,
+      },
+      {
+        id: 'skipOtherFiles',
+        name: 'Download Only the Played File',
+        description:
+          "In torrents AIOStreams adds with several files, such as a season pack, don't download the files that aren't played. Saves time and disk, but such a torrent never completes, which **private trackers count as a hit and run**.",
+        type: 'boolean',
+        required: false,
       },
     ],
   },
@@ -688,6 +783,7 @@ const SERVICE_DETAILS: Record<
     id: ALTMOUNT_SERVICE,
     name: 'AltMount',
     shortName: 'AM',
+    capabilities: ['usenet'],
     knownNames: ['AM'],
     signUpText: 'Stream usenet directly from your provider via AltMount.',
     credentials: [
@@ -754,6 +850,7 @@ const SERVICE_DETAILS: Record<
     id: OFFCLOUD_SERVICE,
     name: 'Offcloud',
     shortName: 'OC',
+    capabilities: ['torrents'],
     knownNames: ['OC', 'Offcloud'],
     signUpText:
       "Don't have an account? [Sign up here](https://offcloud.com/?=06202a3d)",
@@ -788,6 +885,7 @@ const SERVICE_DETAILS: Record<
     id: PUTIO_SERVICE,
     name: 'put.io',
     shortName: 'P.IO',
+    capabilities: ['torrents'],
     knownNames: ['PO', 'put.io', 'putio'],
     signUpText: "Don't have an account? [Sign up here](https://put.io/)",
     credentials: [
@@ -813,6 +911,7 @@ const SERVICE_DETAILS: Record<
     id: EASYNEWS_SERVICE,
     name: 'Easynews',
     shortName: 'EN',
+    capabilities: ['usenet'],
     knownNames: ['EN', 'Easynews'],
     signUpText:
       "Don't have an account? [Sign up here](https://www.easynews.com/)",
@@ -837,6 +936,7 @@ const SERVICE_DETAILS: Record<
     id: EASYDEBRID_SERVICE,
     name: 'EasyDebrid',
     shortName: 'ED',
+    capabilities: ['torrents'],
     knownNames: ['ED', 'EasyDebrid'],
     signUpText:
       "Don't have an account? [Sign up here](https://paradise-cloud.com/products/easydebrid)",
@@ -855,6 +955,7 @@ const SERVICE_DETAILS: Record<
     id: DEBRIDER_SERVICE,
     name: 'Debrider',
     shortName: 'DR',
+    capabilities: ['torrents'],
     knownNames: ['DBD', 'DR', 'DER', 'DB', 'Debrider'],
     signUpText: "Don't have an account? [Sign up here](https://debrider.app/)",
     credentials: [
@@ -872,6 +973,7 @@ const SERVICE_DETAILS: Record<
     id: PIKPAK_SERVICE,
     name: 'PikPak',
     shortName: 'PKP',
+    capabilities: ['torrents'],
     knownNames: ['PP', 'PikPak', 'PKP'],
     signUpText:
       "Don't have an account? [Sign up here](https://mypikpak.com/drive/activity/invited?invitation-code=72822731)",
@@ -896,6 +998,7 @@ const SERVICE_DETAILS: Record<
     id: SEEDR_SERVICE,
     name: 'Seedr',
     shortName: 'SDR',
+    capabilities: ['torrents'],
     knownNames: ['SR', 'Seedr', 'SDR'],
     signUpText:
       "Don't have an account? [Sign up here](https://www.seedr.cc/?r=6542079)",
@@ -914,6 +1017,7 @@ const SERVICE_DETAILS: Record<
     id: STREMTHRU_NEWZ_SERVICE,
     name: 'StremThru Newz',
     shortName: 'ST',
+    capabilities: ['usenet'],
     knownNames: ['ST', 'StremThru Newz', 'StremThruNewz'],
     signUpText:
       'Stream usenet content via [StremThru](https://github.com/MunifTanjim/stremthru).',
@@ -948,6 +1052,7 @@ const SERVICE_DETAILS: Record<
     id: TORRIN_SERVICE,
     name: 'Torrin',
     shortName: 'TR',
+    capabilities: ['torrents'],
     knownNames: ['TR', 'TI', 'TRN', 'Torrin'],
     signUpText:
       "Don't have an account? [Sign up here](https://torrin.app). Torrin is an open-source debrid service.",
@@ -1510,7 +1615,7 @@ export const SORT_CRITERIA_DETAILS: Record<
     name: 'SeaDex',
     defaultDirection: 'desc',
     description:
-      'Whether the stream is a SeaDex release (curated best anime releases from releases.moe)',
+      'Whether the stream is a SeaDex release (curated best anime releases from seadex.moe)',
     ascendingDescription: 'Streams that are not listed on SeaDex are preferred',
     descendingDescription:
       'Streams that are marked as the Best release on SeaDex are preferred, followed by the Alternative release',
@@ -1802,7 +1907,8 @@ export {
   SEEDR_SERVICE,
   NZBDAV_SERVICE,
   ALTMOUNT_SERVICE,
-  STREMIO_NNTP_SERVICE,
+  QBITTORRENT_SERVICE,
+  NNTP_SERVICE,
   EASYNEWS_SERVICE,
   STREMTHRU_NEWZ_SERVICE,
   AIOSTREAMS_SERVICE,

@@ -55,7 +55,10 @@ function formatterTemplate() {
   });
 }
 
-const ServiceIds = z.enum(constants.SERVICES);
+const ServiceIds = z.preprocess(
+  (id) => (typeof id === 'string' && constants.LEGACY_SERVICE_IDS[id]) || id,
+  z.enum(constants.SERVICES)
+);
 
 const Resolutions = z.enum(constants.RESOLUTIONS);
 
@@ -313,10 +316,19 @@ const BitrateFilterOptions = z.object({
   resolution: z.partialRecord(Resolutions, SizeFilter).optional(),
 });
 
+/** Only false turns a capability off. */
+export const ServiceCapabilityToggles = z.partialRecord(
+  z.enum(constants.SERVICE_CAPABILITIES),
+  z.boolean()
+);
+
+export type ServiceCapabilityToggles = z.infer<typeof ServiceCapabilityToggles>;
+
 const ServiceSchema = z.object({
   id: ServiceIds,
   enabled: z.boolean().optional(),
-  credentials: z.record(z.string().min(1), z.string()),
+  credentials: z.record(z.string().min(1), z.union([z.string(), z.boolean()])),
+  capabilities: ServiceCapabilityToggles.optional(),
 });
 
 export type Service = z.infer<typeof ServiceSchema>;
@@ -1200,7 +1212,7 @@ const ManifestExtraSchema = z.object({
   options: z.array(z.string().or(z.null())).or(z.null()).optional(),
   optionsLimit: z.number().min(1).optional(),
 });
-const ManifestCatalogSchema = z.object({
+const ManifestCatalogSchema = z.looseObject({
   type: z.string(),
   id: z.string().min(1),
   name: z.string().min(1),
@@ -1418,6 +1430,8 @@ export const ParsedFileSchema = z.object({
   audioTracks: z.array(MediaTrackSchema).optional(),
   subtitleTracks: z.array(MediaTrackSchema).optional(),
   videoIndex: z.number().int().nonnegative().optional(),
+  dvProfile: z.number().int().nonnegative().optional(),
+  dvCompatibilityId: z.number().int().nonnegative().optional(),
   subbed: z.boolean().optional(),
   dubbed: z.boolean().optional(),
   title: z.string().optional(),
@@ -1501,7 +1515,7 @@ export const ParsedStreamSchema = z.object({
   folderName: z.string().optional(),
   service: z
     .object({
-      id: z.enum(constants.SERVICES),
+      id: ServiceIds,
       cached: z.boolean(),
     })
     .optional(),
@@ -1819,7 +1833,7 @@ export const AIOStream = StreamSchema.extend({
       folderName: z.string().optional(),
       service: z
         .object({
-          id: z.enum(constants.SERVICES),
+          id: ServiceIds,
           cached: z.boolean(),
         })
         .optional(),
@@ -2036,8 +2050,10 @@ const StatusResponseSchema = z.object({
         id: z.enum(constants.SERVICES),
         name: z.string(),
         shortName: z.string(),
+        capabilities: z.array(z.enum(constants.SERVICE_CAPABILITIES)),
         knownNames: z.array(z.string()),
         signUpText: z.string(),
+        disabled: z.string().optional(),
         credentials: z.array(OptionDefinition),
       })
     ),
