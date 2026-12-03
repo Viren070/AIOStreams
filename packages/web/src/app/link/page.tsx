@@ -86,6 +86,8 @@ export function LinkPage({ text, mini }: { text: string; mini: boolean }) {
   if (link && !problem) {
     if (link.kind === 'url')
       return <LinkPlayer name={link.name} url={link.url} view={view} />;
+    if (link.kind === 'file')
+      return <LinkPlayer name={link.name} url={link.path} view={view} />;
     if (link.kind === 'youtube')
       return <YouTubeLink id={link.id} name={link.name} view={view} />;
     if (engineSource)

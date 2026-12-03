@@ -664,7 +664,7 @@ impl Player {
         showing_ms: Option<f64>,
         local: &dyn Fn(&str) -> bool,
     ) -> Result<(), String> {
-        playback::check_url(url, local)?;
+        playback::check_video(url, local)?;
         self.previews.want(url, headers, position_ms, showing_ms);
         Ok(())
     }

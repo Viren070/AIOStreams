@@ -9,7 +9,8 @@ export type PlayLink =
   | { kind: 'url'; url: string; name: string }
   | { kind: 'youtube'; id: string; name: string }
   | { kind: 'torrent'; torrent: TorrentRef; name: string }
-  | { kind: 'nzb'; url: string; name: string };
+  | { kind: 'nzb'; url: string; name: string }
+  | { kind: 'file'; path: string; name: string };
 
 const HEX_HASH = /^[0-9a-f]{40}$/i;
 const BASE32_HASH = /^[a-z2-7]{32}$/i;
@@ -58,12 +59,27 @@ function nameOf(url: URL): string {
   return file.includes('.') ? file : url.hostname;
 }
 
+/** A file's absolute path, quoted as a file manager copies it, or its `file:` address. */
+function filePath(text: string): string | null {
+  let path = text.replace(/^"(.+)"$/, '$1');
+  if (/^file:/i.test(path)) {
+    try {
+      const url = new URL(path);
+      if (url.host) return null;
+      path = decodeURIComponent(url.pathname).replace(/^\/(?=[a-z]:\/)/i, '');
+    } catch {
+      return null;
+    }
+  }
+  return /^([a-z]:[\\/]|\/)/i.test(path) && /\.\w+$/.test(path) ? path : null;
+}
+
 /** Indexers serve NZBs from a `.nzb` path, `/getnzb`, or a newznab `t=get` call. */
 const isNzb = (url: URL) =>
   /\.nzb$|\/getnzb\b/i.test(url.pathname) ||
   url.searchParams.get('t') === 'get';
 
-/** A stream address, magnet, info hash or NZB address; null for anything else. */
+/** A stream address, magnet, info hash, NZB address or file path; null for anything else. */
 export function parseLink(text: string): PlayLink | null {
   const value = text.trim();
   if (HEX_HASH.test(value))
@@ -73,6 +89,9 @@ export function parseLink(text: string): PlayLink | null {
       name: t`Torrent`,
     };
   if (/^magnet:\?/i.test(value)) return magnetLink(value);
+  const path = filePath(value);
+  if (path)
+    return { kind: 'file', path, name: path.split(/[\\/]/).pop() || path };
   let url: URL;
   try {
     url = new URL(value);
@@ -115,6 +134,10 @@ export function linkProblem(link: PlayLink | null): LinkProblem | null {
           };
     case 'nzb':
       return { reason: t`NZB links can't play in the app yet.` };
+    case 'file':
+      return host.playsFiles
+        ? null
+        : { reason: t`This device can't play files by their path.` };
     default:
       return { reason: t`This isn't a link the app can play.` };
   }

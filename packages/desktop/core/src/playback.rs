@@ -1,8 +1,9 @@
 //! The page's player requests in mpv's terms, and mpv's reports in the page's.
-//! The page names no mpv command or property, so it can't reach local files
-//! or scripts through mpv.
+//! The page names no mpv command or property, so it can't reach scripts, or
+//! local files other than videos, through mpv.
 
 use std::collections::BTreeMap;
+use std::path::Path;
 
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
@@ -289,12 +290,43 @@ fn is_web_url(s: &str) -> bool {
     url::Url::parse(s).is_ok_and(|u| matches!(u.scheme(), "http" | "https"))
 }
 
-/// `local` says whether a path is one of the app's own downloads, the only files the page may open.
+const VIDEO_EXTENSIONS: &[&str] = &[
+    "3gp", "asf", "avi", "divx", "f4v", "flv", "m2ts", "m2v", "m4v", "mk3d", "mkv", "mov", "mp4",
+    "mpeg", "mpg", "mts", "ogm", "ogv", "rmvb", "ts", "vob", "webm", "wmv",
+];
+
+/// On Windows only a drive path counts, as opening a network path sends the user's credentials to its host.
+fn is_video_file(path: &str) -> bool {
+    let on_device = if cfg!(windows) {
+        let b = path.as_bytes();
+        b.len() > 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && matches!(b[2], b'\\' | b'/')
+    } else {
+        path.starts_with('/')
+    };
+    let path = Path::new(path);
+    on_device
+        && path
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| VIDEO_EXTENSIONS.iter().any(|v| e.eq_ignore_ascii_case(v)))
+        && path.is_file()
+}
+
+/// `local` says whether a path is one of the app's own downloads, the only other files the page may open.
 pub fn check_url(url: &str, local: &dyn Fn(&str) -> bool) -> Result<(), String> {
     if is_web_url(url) || local(url) {
         Ok(())
     } else {
         Err("only http(s) urls and downloads play".into())
+    }
+}
+
+/// [`check_url`], with any video file on the device besides.
+pub fn check_video(url: &str, local: &dyn Fn(&str) -> bool) -> Result<(), String> {
+    if is_video_file(url) || check_url(url, local).is_ok() {
+        Ok(())
+    } else {
+        Err("only http(s) urls, downloads and video files play".into())
     }
 }
 
@@ -347,7 +379,7 @@ pub struct Loadfile {
 
 impl Loadfile {
     pub fn new(load: &Load, local: &dyn Fn(&str) -> bool) -> Result<Self, String> {
-        check_url(&load.url, local)?;
+        check_video(&load.url, local)?;
         let mut options = Vec::new();
         if load.start_ms > 0.0 {
             options.push(format!("start={}", seconds(load.start_ms)));
