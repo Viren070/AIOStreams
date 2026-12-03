@@ -228,9 +228,15 @@ html.playing:has([data-ui='player-controls'][data-visible])
 html.playing [data-ui='window-controls'][data-fullscreen] {
   display: none;
 }
-/* So does the player's top bar, unless a dialog covers it. */
+/* So does the player's top bar, unless a modal or drawer covers it. */
 html:has([data-ui='player-window-buttons']):not(
-    :has([role='dialog'][data-state='open'])
+    :has(
+      :is(
+        .UI-Modal__overlay,
+        .UI-Drawer__overlay,
+        .UI-Drawer__content
+      )[data-state='open']
+    )
   )
   [data-ui='window-controls'] {
   display: none;
@@ -238,7 +244,13 @@ html:has([data-ui='player-window-buttons']):not(
 /* The top bar holds them while it shows, where nothing covers it. */
 @media (min-width: 1024px) {
   html[data-window-buttons='bar']:not(.playing):not(
-      :has([role='dialog'][data-state='open'])
+      :has(
+        :is(
+          .UI-Modal__overlay,
+          .UI-Drawer__overlay,
+          .UI-Drawer__content
+        )[data-state='open']
+      )
     )
     [data-ui='window-controls'] {
     display: none;
