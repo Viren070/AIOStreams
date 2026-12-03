@@ -2576,6 +2576,7 @@ msgstr ""
 msgid "Loading"
 msgstr ""
 
+#: src/app/live-tv/page.tsx
 #: src/app/settings/_components/version-settings.tsx
 #: src/app/settings/streaming.tsx
 msgid "Loading…"
