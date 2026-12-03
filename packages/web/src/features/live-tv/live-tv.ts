@@ -171,7 +171,7 @@ export function useChannelGroups(): {
 
 export function useChannelPages(
   group: string,
-  opts: { pageSize?: number; enabled?: boolean } = {}
+  opts: { pageSize?: number; enabled?: boolean; keepPrevious?: boolean } = {}
 ) {
   const { client, user } = useSession();
   const pageSize = opts.pageSize ?? CHANNEL_PAGE;
@@ -217,6 +217,7 @@ export function useChannelPages(
         : undefined;
     },
     enabled: opts.enabled ?? true,
+    placeholderData: opts.keepPrevious ? keepPreviousData : undefined,
     staleTime: 5 * 60_000,
   });
 }

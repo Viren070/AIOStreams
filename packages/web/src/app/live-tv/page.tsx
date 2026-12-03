@@ -73,6 +73,10 @@ import {
 import { Guide, GuidePlaceholder, programmeAt } from './_components/guide';
 
 const WIDE = '(min-width: 1024px)';
+// Both panels share the available width throughout the transition. The inner
+// sidebar keeps its full width so the group names do not wrap as it slides.
+const GROUP_LAYOUT =
+  '[container-type:inline-size] [--group-width:min(22vw,16rem)] supports-[width:1cqw]:[--group-width:min(22cqw,16rem)]';
 const OWN_GROUPS = new Set([FAVOURITES, RECENT, ALL]);
 /** How many more pages a typed number, or a return, loads to find its channel. */
 const NUMBER_PAGES = 20;
@@ -139,9 +143,11 @@ function DayPicker({
 function GroupSidebar({
   groups,
   selected,
+  open,
   onSelect,
 }: {
   groups: ChannelGroup[];
+  open: boolean;
   selected: string;
   onSelect(id: string): void;
 }) {
@@ -151,35 +157,46 @@ function GroupSidebar({
     ? selected
     : groups[0]?.id;
   React.useLayoutEffect(() => {
-    if (shown && start.current) focusOn(start.current);
+    if (open && shown && start.current) focusOn(start.current);
     // Only opening the sidebar takes focus, not refreshing its groups.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [open]);
   return (
-    <aside
-      data-ui="live-groups"
-      aria-label={t`Groups`}
-      data-nav-enter="[aria-current=true]"
-      className="w-[min(22%,16rem)] flex-none space-y-1 overflow-y-auto overscroll-contain rounded-xl bg-[--background] p-2 [scrollbar-width:thin]"
+    <div
+      data-ui="live-groups-panel"
+      data-open={open}
+      inert={!open}
+      aria-hidden={!open || undefined}
+      className={cn(
+        'flex min-h-0 flex-none justify-end overflow-hidden transition-[width,margin-inline-end] duration-300 ease-in-out motion-reduce:transition-none',
+        open ? 'me-[var(--group-gap,1rem)] w-[var(--group-width)]' : 'me-0 w-0'
+      )}
     >
-      {groups.map((g) => (
-        <button
-          key={g.id}
-          type="button"
-          ref={g.id === entry ? start : undefined}
-          data-ui="live-group"
-          data-nav-start={g.id === entry || undefined}
-          aria-current={g.id === selected || undefined}
-          className={cn(
-            'block w-full rounded-lg px-3 py-2.5 text-start text-sm font-semibold [overflow-wrap:anywhere]',
-            g.id === selected ? 'bg-white/20 text-white' : 'hover:bg-white/10'
-          )}
-          onClick={() => onSelect(g.id)}
-        >
-          {g.name}
-        </button>
-      ))}
-    </aside>
+      <aside
+        data-ui="live-groups"
+        aria-label={t`Groups`}
+        data-nav-enter="[aria-current=true]"
+        className="w-[var(--group-width)] flex-none space-y-1 overflow-y-auto overscroll-contain rounded-xl bg-[--background] p-2 [scrollbar-width:thin]"
+      >
+        {groups.map((g) => (
+          <button
+            key={g.id}
+            type="button"
+            ref={g.id === entry ? start : undefined}
+            data-ui="live-group"
+            data-nav-start={(open && g.id === entry) || undefined}
+            aria-current={g.id === selected || undefined}
+            className={cn(
+              'block w-full rounded-lg px-3 py-2.5 text-start text-sm font-semibold [overflow-wrap:anywhere]',
+              g.id === selected ? 'bg-white/20 text-white' : 'hover:bg-white/10'
+            )}
+            onClick={() => onSelect(g.id)}
+          >
+            {g.name}
+          </button>
+        ))}
+      </aside>
+    </div>
   );
 }
 
@@ -206,23 +223,32 @@ export function LiveTvPage({
     groups.some((g) => g.id === group)
   )
     setAddonGroup(group);
-  const pages = useChannelPages(group, { enabled: !!view.data });
+  const wide = useMediaQuery(WIDE);
+  const tvGroups = !!currentHost().tv && wide;
+  const pages = useChannelPages(group, {
+    enabled: !!view.data,
+    keepPrevious: tvGroups,
+  });
+  // While a new group loads, the previous rows remain visible but cannot be
+  // played or navigated. This also keeps the guide mounted during the slide.
+  const switchingGroup = pages.isPlaceholderData;
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = pages;
   const channels = React.useMemo(
     () => pages.data?.pages.flatMap((p) => p.Items ?? []) ?? [],
     [pages.data]
   );
   const total = pages.data?.pages.at(-1)?.TotalRecordCount ?? channels.length;
-  React.useEffect(() => setLineup(channels), [channels]);
+  React.useEffect(() => {
+    if (!switchingGroup) setLineup(channels);
+  }, [channels, switchingGroup]);
   const now = useNow();
   const playback = titleOf(usePlayback());
   const docked = !!playback?.mini;
   const playingId = docked ? playback.itemId : undefined;
-  const wide = useMediaQuery(WIDE);
-  const tvGroups = !!currentHost().tv && wide;
   const [groupsOpen, setGroupsOpen] = React.useState(true);
   const shownPage = usePageShown();
-  const loading = pages.isLoading || view.isLoading;
+  const loading =
+    pages.isLoading || view.isLoading || (switchingGroup && !channels.length);
   const pendingFocus = React.useRef<string | null>(null);
   const picker = useVersionPicker();
 
@@ -297,7 +323,8 @@ export function LiveTvPage({
   const channelsBox = () => find('[data-ui=guide], [data-ui=channel-list]');
   const channelPane = () => find('[data-ui=live-channel-pane]');
   const focusChannels = () => {
-    const grid = channelsBox() ?? (tvGroups ? channelPane() : null);
+    const grid =
+      (!switchingGroup && channelsBox()) || (tvGroups ? channelPane() : null);
     if (grid) focusOn(grid);
   };
   // A group change replaces the page's search and may load a new lineup. Keep
@@ -307,11 +334,24 @@ export function LiveTvPage({
     if (pendingFocus.current === group) {
       pendingFocus.current = null;
       focusChannels();
-    } else if (document.activeElement === channelPane() && channelsBox()) {
+    } else if (
+      !switchingGroup &&
+      document.activeElement === channelPane() &&
+      channelsBox()
+    ) {
       focusChannels();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- focus after a group or its content renders
-  }, [shownPage, tvGroups, groupsOpen, group, loading, guide, channels.length]);
+  }, [
+    shownPage,
+    tvGroups,
+    groupsOpen,
+    group,
+    loading,
+    switchingGroup,
+    guide,
+    channels.length,
+  ]);
 
   // The player covers rather than remounts this page. Its drawer can leave
   // focus on the body when the player closes; put it back on the guide.
@@ -348,7 +388,7 @@ export function LiveTvPage({
   const placed = React.useRef<string | null>(null);
   const seeking = React.useRef(false);
   React.useEffect(() => {
-    if (!pages.data || placed.current === group) return;
+    if (!pages.data || switchingGroup || placed.current === group) return;
     const far = placed.current === null || seeking.current;
     const typed = seeking.current;
     placed.current = group;
@@ -361,7 +401,7 @@ export function LiveTvPage({
       }
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per group
-  }, [pages.data, group]);
+  }, [pages.data, group, switchingGroup]);
 
   const { schedules, onRange, range } = useRowSchedules(channels, {
     ...(guide && { from: dayStart, to: dayStart + DAY_MS }),
@@ -369,12 +409,14 @@ export function LiveTvPage({
   });
   React.useEffect(() => {
     if (
+      !switchingGroup &&
       hasNextPage &&
       !isFetchingNextPage &&
       Math.max(range.last, active) >= channels.length - BATCH
     )
       void fetchNextPage();
   }, [
+    switchingGroup,
     range.last,
     active,
     channels.length,
@@ -453,6 +495,7 @@ export function LiveTvPage({
   // channels on it.
   const byNumber = useChannelByNumber();
   const goToNumber = async (number: string) => {
+    if (switchingGroup) return false;
     const index = await indexOf(
       (c) => c.ChannelNumber === number,
       NUMBER_PAGES
@@ -546,10 +589,11 @@ export function LiveTvPage({
       replace: true,
     });
   };
-  const sidebar = tvGroups && groupsOpen && (
+  const sidebar = tvGroups && (
     <GroupSidebar
       groups={groups}
       selected={group}
+      open={groupsOpen}
       onSelect={(next) => {
         pendingFocus.current = next;
         setGroupsOpen(false);
@@ -562,11 +606,19 @@ export function LiveTvPage({
       <Trans>No channels in this group.</Trans>
     </p>
   );
-  const emptyPane = loading || !channels.length;
+  const emptyPane = loading || switchingGroup || !channels.length;
   // Keep the pane programmatically focusable while loading turns into a grid.
   const paneTabIndex = tvGroups ? (emptyPane ? 0 : -1) : undefined;
   const paneStart = tvGroups && !groupsOpen && emptyPane;
   const contentStart = (!tvGroups || !groupsOpen) && !emptyPane;
+  const groupLoading = switchingGroup && (
+    <div
+      role="status"
+      className="pointer-events-none absolute end-3 top-2 z-10 rounded-full bg-[--background] px-3 py-1 text-sm"
+    >
+      <Trans>Loading…</Trans>
+    </div>
+  );
   const numberShown = numbers.typed && (
     <NumberEntry typed={numbers.typed} className="fixed z-50" />
   );
@@ -664,7 +716,9 @@ export function LiveTvPage({
         {header}
         <div
           className={
-            tvGroups ? 'flex min-h-0 min-w-0 flex-1 gap-4' : 'contents'
+            tvGroups
+              ? cn('flex min-h-0 min-w-0 flex-1', GROUP_LAYOUT)
+              : 'contents'
           }
         >
           {sidebar}
@@ -677,6 +731,7 @@ export function LiveTvPage({
           >
             <div
               data-ui="live-top"
+              inert={switchingGroup}
               className="flex h-[min(34%,20rem)] flex-none gap-6"
             >
               {shown ? (
@@ -706,18 +761,23 @@ export function LiveTvPage({
             </div>
             <div
               data-ui="live-channel-pane"
+              aria-busy={switchingGroup || undefined}
               data-nav-start={paneStart || undefined}
               tabIndex={paneTabIndex}
               className={
-                tvGroups ? 'flex min-h-0 min-w-0 flex-1 flex-col' : 'contents'
+                tvGroups
+                  ? 'relative flex min-h-0 min-w-0 flex-1 flex-col'
+                  : 'contents'
               }
             >
+              {groupLoading}
               {loading ? (
                 <GuidePlaceholder className="min-h-0 flex-1" />
               ) : (
                 empty || (
                   <div
                     data-nav-start={contentStart || undefined}
+                    inert={switchingGroup}
                     className="flex min-h-0 min-w-0 flex-1 flex-col pb-4"
                   >
                     <Guide
@@ -782,16 +842,24 @@ export function LiveTvPage({
       {!wide && docked && (
         <Preview playing onPress={expandPlayback} className="flex-none" />
       )}
-      <div className="flex min-h-0 flex-1 gap-8">
+      <div
+        className={cn(
+          'flex min-h-0 flex-1',
+          tvGroups ? [GROUP_LAYOUT, '[--group-gap:2rem]'] : 'gap-8'
+        )}
+      >
         {sidebar}
         <div
           data-ui="live-channel-pane"
+          aria-busy={switchingGroup || undefined}
           data-nav-start={!tvGroups || paneStart || undefined}
           tabIndex={paneTabIndex}
-          className="flex min-h-0 min-w-0 flex-1 flex-col lg:max-w-md xl:max-w-xl"
+          className="relative flex min-h-0 min-w-0 flex-1 flex-col lg:max-w-md xl:max-w-xl"
         >
+          {groupLoading}
           <div
             className="contents"
+            inert={switchingGroup}
             data-nav-start={(tvGroups && contentStart) || undefined}
           >
             {list}
@@ -800,7 +868,11 @@ export function LiveTvPage({
         {wide && (
           <aside
             data-ui="live-side"
-            className="flex min-h-0 min-w-0 flex-1 flex-col gap-5 pb-6"
+            inert={switchingGroup}
+            className={cn(
+              'flex min-h-0 min-w-0 flex-1 flex-col gap-5 pb-6',
+              tvGroups && 'ms-8'
+            )}
           >
             <Preview
               channel={shown}
