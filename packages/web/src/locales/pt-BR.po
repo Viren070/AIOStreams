@@ -1,14 +1,14 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-11-22 17:51+0000\n"
+"PO-Revision-Date: 2026-12-03 16:37+0000\n"
 "Last-Translator: Prokyro <prokyro@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/aiostreams/web-app/pt_BR/>\n"
 "Language: pt-BR\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"X-Generator: Weblate 2026.12.dev0\n"
+"X-Generator: Weblate 2026.12.1.dev0\n"
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
 
 #: src/features/party/in-party.tsx
@@ -33,7 +33,7 @@ msgstr "{cleared, plural, one {# título removido do histórico} other {# títul
 
 #: src/lib/streams/index.ts
 msgid "{connected} connected, {sending} sending, {known} known"
-msgstr ""
+msgstr "{connected} conectados, {sending} enviando, {known} conhecidos"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{count, plural, one {# badge} other {# badges}}"
@@ -72,13 +72,12 @@ msgid "{count, plural, one {Trailer} other {Trailers}}"
 msgstr "{count, plural, one {Trailer} other {Trailers}}"
 
 #: src/lib/streams/index.ts
-#, fuzzy
 msgid "{down} ({downloaded} in all)"
-msgstr "{downloaded} baixados"
+msgstr "{down} ({downloaded} no total)"
 
 #: src/lib/streams/index.ts
 msgid "{down} ({received} in all)"
-msgstr ""
+msgstr "{down} ({received} no total)"
 
 #: src/app/downloads/page.tsx
 msgid "{downloaded} downloaded"
@@ -99,7 +98,7 @@ msgstr "{favorites, plural, one {# favorito} other {# favoritos}}"
 
 #: src/lib/streams/index.ts
 msgid "{firstByteMs} ms"
-msgstr ""
+msgstr "{firstByteMs} ms"
 
 #: src/app/settings/downloads.tsx
 msgid "{folder}. New downloads go here; ones already saved stay where they are."
@@ -145,7 +144,7 @@ msgstr "{hours}h {rest}min"
 
 #: src/lib/streams/index.ts
 msgid "{inFlight} of {most} articles on the way"
-msgstr ""
+msgstr "{inFlight} de {most} artigos em transferência"
 
 #: src/app/history/page.tsx
 msgid "{inProgress, plural, one {# in progress} other {# in progress}}"
@@ -203,7 +202,7 @@ msgstr "{name} saiu da sessão"
 
 #: src/app/settings/streaming.tsx
 msgid "{network} (not connected)"
-msgstr ""
+msgstr "{network} (desconectada)"
 
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "{off} off"
@@ -227,7 +226,7 @@ msgstr "{r}×"
 
 #: src/lib/streams/index.ts
 msgid "{ready}/{allowed} connected, {articles} articles, {missing} missing, first byte {firstByte}"
-msgstr ""
+msgstr "{ready}/{allowed} conectadas, {articles} artigos, {missing} ausentes, primeiro byte {firstByte}"
 
 #: src/lib/party/party.ts
 msgid "{relay} didn't answer."
@@ -246,9 +245,8 @@ msgid "{s}%"
 msgstr "{s}%"
 
 #: src/lib/streams/index.ts
-#, fuzzy
 msgid "{seconds} s ({bytes})"
-msgstr "{seconds}s atrás"
+msgstr "{seconds} s ({bytes})"
 
 #: src/features/party/in-party.tsx
 msgid "{seconds}s ahead"
@@ -264,7 +262,7 @@ msgstr "{selected, plural, one {# selecionado} other {# selecionados}}"
 
 #: src/lib/streams/index.ts
 msgid "{sending} working, {connected} open, {known} allowed"
-msgstr ""
+msgstr "{sending} em uso, {connected} conectadas, {known} permitidas"
 
 #: src/features/player/keys.ts
 msgid "{shown}×"
@@ -300,7 +298,7 @@ msgstr "{unread, plural, one {Sessão compartilhada, # nova mensagem} other {Ses
 
 #: src/lib/streams/index.ts
 msgid "{up} ({uploaded} in all)"
-msgstr ""
+msgstr "{up} ({uploaded} no total)"
 
 #. Each {name} is written in the player link as it is here.
 #: src/app/settings/player.tsx
@@ -309,7 +307,7 @@ msgstr "{url} é o endereço do stream, {encodedUrl} é o mesmo endereço codifi
 
 #: src/app/settings/streaming.tsx
 msgid "{used} of what was played, kept so it plays again without downloading. Clearing waits until nothing is playing."
-msgstr ""
+msgstr "{used} de conteúdo já reproduzido, salvo para assistir novamente sem baixar. A limpeza só ocorre quando não há reprodução."
 
 #: src/app/settings/cache.tsx
 msgid "{used} used. Past this, what was used longest ago goes first."
@@ -429,7 +427,7 @@ msgstr "Uma versão reproduz a primeira faixa disponível desta lista; caso nenh
 
 #: src/app/settings/starting.tsx
 msgid "A version that stops partway or stalls is opened again once. When that fails too, or a version doesn't load at all, the next one in the list plays from the same point."
-msgstr ""
+msgstr "Se uma versão parar ou travar durante a reprodução, o app tentará reabri-la uma vez. Se falhar novamente ou nem carregar, a próxima versão da lista será reproduzida do mesmo ponto."
 
 #: src/app/settings/cache.tsx
 msgid "A week"
@@ -445,7 +443,7 @@ msgstr "Cor de destaque"
 
 #: src/app/settings/streaming.tsx
 msgid "Accept incoming connections"
-msgstr ""
+msgstr "Aceitar conexões de entrada"
 
 #: src/app/settings/page.tsx src/components/shell/layout.tsx
 #: src/components/shell/nav/mobile-nav.tsx
@@ -548,11 +546,11 @@ msgstr "Anúncios"
 
 #: src/app/settings/_components/advanced.tsx
 msgid "Advanced"
-msgstr ""
+msgstr "Avançado"
 
 #: src/lib/streams/index.ts
 msgid "Ahead"
-msgstr ""
+msgstr "Buffer antecipado"
 
 #: src/lib/i18n.ts
 msgid "AIOStreams is a solo project built and maintained by me in my free time. If you find it useful, please consider supporting my work. Your donation helps me keep the project alive and improve it for everyone!"
@@ -695,11 +693,11 @@ msgstr "Tem certeza de que deseja continuar?"
 
 #: src/lib/streams/index.ts
 msgid "Articles"
-msgstr ""
+msgstr "Artigos"
 
 #: src/lib/streams/index.ts
 msgid "Articles the file can't play without are missing"
-msgstr ""
+msgstr "Faltam artigos essenciais para reproduzir o arquivo"
 
 #: src/app/settings/cache.tsx
 msgid "Artwork"
@@ -811,7 +809,7 @@ msgstr "Legendas maiores"
 
 #: src/lib/streams/index.ts
 msgid "Bitrate"
-msgstr ""
+msgstr "Bitrate"
 
 #: src/lib/i18n.ts
 msgid "Black"
@@ -887,7 +885,7 @@ msgstr "Navegação"
 
 #: src/lib/streams/index.ts
 msgid "Buffering"
-msgstr ""
+msgstr "Buffering"
 
 #: src/lib/playback/player-choice.ts
 msgid "Built-in mpv"
@@ -903,7 +901,7 @@ msgstr "Botões, barras de progresso e destaques."
 
 #: src/lib/streams/index.ts
 msgid "Bytes already played were wrong"
-msgstr ""
+msgstr "Dados já reproduzidos estavam corrompidos"
 
 #: src/app/settings/page.tsx src/lib/hosts/shell/player.ts
 msgid "Cache"
@@ -1029,14 +1027,12 @@ msgid "Choose"
 msgstr "Escolher"
 
 #: src/app/link/page.tsx
-#, fuzzy
 msgid "Choose a file"
-msgstr "Escolher um servidor"
+msgstr "Escolha um arquivo"
 
 #: src/app/settings/streaming.tsx
-#, fuzzy
 msgid "Choose a network"
-msgstr "Escolher um servidor"
+msgstr "Selecione uma rede"
 
 #: src/app/servers/page.tsx
 msgid "Choose a server"
@@ -1146,9 +1142,8 @@ msgid "Connected to Discord."
 msgstr "Conectado ao Discord."
 
 #: src/lib/streams/index.ts
-#, fuzzy
 msgid "Connecting to peers…"
-msgstr "Reconectando à sessão…"
+msgstr "Conectando aos peers…"
 
 #: src/lib/streams/index.ts
 #, fuzzy
