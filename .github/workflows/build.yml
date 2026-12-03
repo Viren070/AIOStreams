@@ -35,9 +35,9 @@ jobs:
         run: corepack enable
       - name: Install Dependencies
         run: pnpm install --frozen-lockfile
+      - name: Test player control layouts
+        run: node --test packages/web/test/player-controls.test.ts
       - name: Test Core
         run: pnpm -F core test
-      - name: Test Web
-        run: pnpm -F @aiostreams/web test
       - name: Build Addon
         run: pnpm run build

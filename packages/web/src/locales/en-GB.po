@@ -1100,10 +1100,6 @@ msgstr "Choose a server"
 msgid "Choose a version"
 msgstr "Choose a version"
 
-#: src/app/settings/_components/player-controls.tsx
-msgid "Choose which player buttons appear and use the arrows to change their order."
-msgstr "Choose which player buttons appear and use the arrows to change their order."
-
 #: src/app/settings/cache.tsx
 #: src/app/settings/streaming.tsx
 msgid "Clear"
@@ -2104,10 +2100,6 @@ msgstr "Go home"
 msgid "Go live"
 msgstr "Go live"
 
-#: src/app/settings/_components/player-controls.tsx
-msgid "Go live is always available when playback is behind."
-msgstr "Go live is always available when playback is behind."
-
 #: src/components/media/item-menu.tsx
 msgid "Go to show"
 msgstr "Go to show"
@@ -2780,12 +2772,10 @@ msgid "More like this"
 msgstr "More like this"
 
 #: src/app/settings/_components/common.tsx
-#: src/app/settings/_components/player-controls.tsx
 msgid "Move {name} down"
 msgstr "Move {name} down"
 
 #: src/app/settings/_components/common.tsx
-#: src/app/settings/_components/player-controls.tsx
 msgid "Move {name} up"
 msgstr "Move {name} up"
 
@@ -4295,17 +4285,9 @@ msgstr "Reset delay"
 msgid "Reset history"
 msgstr "Reset history"
 
-#: src/app/settings/_components/player-controls.tsx
-msgid "Reset Live controls"
-msgstr "Reset Live controls"
-
 #: src/app/settings/theme.tsx
 msgid "Reset theme"
 msgstr "Reset theme"
-
-#: src/app/settings/_components/player-controls.tsx
-msgid "Reset VOD controls"
-msgstr "Reset VOD controls"
 
 #: src/app/settings/player.tsx
 msgid "Restart"
@@ -4322,6 +4304,14 @@ msgstr "Restart to switch"
 #: src/components/shell/window-controls.tsx
 msgid "Restore"
 msgstr "Restore"
+
+#: src/app/settings/_components/player-controls.tsx
+msgid "Restore default Live controls"
+msgstr "Restore default Live controls"
+
+#: src/app/settings/_components/player-controls.tsx
+msgid "Restore default VOD controls"
+msgstr "Restore default VOD controls"
 
 #: src/app/settings/cache.tsx
 msgid "Results of what you searched for."
@@ -4563,6 +4553,10 @@ msgstr "Select"
 #: src/app/history/page.tsx
 msgid "Select all"
 msgstr "Select all"
+
+#: src/app/settings/_components/player-controls.tsx
+msgid "Select and reorder the player buttons on this device."
+msgstr "Select and reorder the player buttons on this device."
 
 #: src/components/send-report.tsx
 #: src/features/party/chat.tsx
@@ -6253,6 +6247,7 @@ msgid "Watch parties"
 msgstr "Watch parties"
 
 #: src/app/item/_components/actions.tsx
+#: src/app/settings/_components/player-controls.tsx
 #: src/components/shell/layout.tsx
 #: src/features/party/party-sheet.tsx
 #: src/features/player/options.tsx
@@ -6260,7 +6255,6 @@ msgid "Watch party"
 msgstr "Watch party"
 
 #: src/app/item/_components/actions.tsx
-#: src/app/settings/_components/player-controls.tsx
 #: src/components/shell/layout.tsx
 #: src/features/party/in-party.tsx
 #: src/features/party/party-sheet.tsx
@@ -6512,6 +6506,10 @@ msgstr "Yesterday"
 #: src/components/shell/nav/tv-rail.tsx
 msgid "You"
 msgstr "You"
+
+#: src/app/settings/_components/player-controls.tsx
+msgid "You can always use Go live when playback is behind."
+msgstr "You can always use Go live when playback is behind."
 
 #: src/components/shell/usage-stats.tsx
 msgid "You can change this later in Settings, under About."

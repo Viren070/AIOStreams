@@ -459,3 +459,55 @@ test('engine-specific features are only listed on a device with support', () => 
   }
   assert.equal(controlAvailableOnDevice('audio', samsung), true);
 });
+
+test('every supported button can independently cross the divider in either direction', () => {
+  for (const mode of ['vod', 'live'] as const) {
+    for (const device of [
+      tv,
+      { ...tv, tv: false, touch: true, pointer: true },
+    ]) {
+      let value = parsePlayerControls('', mode);
+      const visible = () =>
+        value.bottom.filter(
+          (id) => id === BAR_DIVIDER || controlAvailableOnDevice(id, device)
+        );
+      for (const by of [-1, 1] as const) {
+        while (true) {
+          const order = visible();
+          const id = order[order.indexOf(BAR_DIVIDER) - by];
+          if (!id || id === BAR_DIVIDER) break;
+          const before = bottomGroups(value);
+          value = moveControl(value, 'bottom', id, by, order);
+          const after = bottomGroups(value);
+          assert.deepEqual(
+            after.start.filter((item) => item !== id),
+            before.start.filter((item) => item !== id)
+          );
+          assert.deepEqual(
+            after.end.filter((item) => item !== id),
+            before.end.filter((item) => item !== id)
+          );
+          assert.equal(
+            (by === -1 ? after.start : after.end).includes(id),
+            true
+          );
+          assert.deepEqual(
+            parsePlayerControls(formatPlayerControls(value, mode), mode),
+            value
+          );
+        }
+      }
+      assert.equal(visible()[0], BAR_DIVIDER);
+    }
+    const allStart = parsePlayerControls(
+      JSON.stringify({ bottom: [...bottomControls(mode), BAR_DIVIDER] }),
+      mode
+    );
+    assert.deepEqual(bottomGroups(allStart).end, []);
+    const items = bottomControls(mode).map((id) => ({ id }));
+    assert.deepEqual(arrangeBottomControls(items, allStart), {
+      start: items,
+      end: [],
+    });
+  }
+});

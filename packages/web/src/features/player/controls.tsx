@@ -607,19 +607,19 @@ export function PlayerControls({
       <div
         data-ui="player-control-row"
         data-custom-order
-        className="flex items-center gap-1"
+        className="flex items-end gap-1"
       >
         <div
           data-ui="player-control-group"
           data-side="start"
-          className="flex min-w-0 flex-wrap items-center gap-1"
+          className="flex min-w-min flex-wrap items-center gap-1"
         >
           {renderEntries(start)}
         </div>
         <div
           data-ui="player-control-group"
           data-side="end"
-          className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-1"
+          className="ms-auto flex min-w-min flex-wrap items-center justify-end gap-1"
         >
           {renderEntries(end)}
         </div>
@@ -1051,23 +1051,31 @@ function useExtraControlRows(
     const row = bottom.current?.querySelector<HTMLElement>(
       '[data-ui=player-control-row]'
     );
-    if (!enabled || !parent || !row) return;
+    const view = row?.ownerDocument.defaultView;
+    if (!enabled || !parent || !row || !view) return;
     const name = '--player-extra-controls-height';
     const measure = () => {
-      const height = row.getBoundingClientRect().height;
+      const height = row.offsetHeight;
       const single = Math.max(
         0,
         ...Array.from(
-          row.querySelectorAll(':scope > [data-ui="player-control-group"] > *')
-        ).map((child) => child.getBoundingClientRect().height)
+          row.querySelectorAll<HTMLElement>(
+            ':scope > [data-ui="player-control-group"] > *'
+          )
+        ).map((child) => child.offsetHeight)
       );
       parent.style.setProperty(name, `${Math.max(0, height - single)}px`);
     };
     measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(row);
+    const observer =
+      typeof view.ResizeObserver === 'function'
+        ? new view.ResizeObserver(measure)
+        : null;
+    observer?.observe(row);
+    view.addEventListener('resize', measure);
     return () => {
-      observer.disconnect();
+      observer?.disconnect();
+      view.removeEventListener('resize', measure);
       parent.style.removeProperty(name);
     };
   }, [root, bottom, enabled]);

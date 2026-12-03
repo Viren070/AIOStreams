@@ -36,6 +36,7 @@ import { cn } from '@aiostreams/ui/core/styling';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { currentHost } from '@/lib/hosts';
 import { appBridge } from '@/lib/hosts/shell/bridge';
+import { canUseDocumentPip } from '@/lib/playback/document-pip';
 import { canFullscreen } from '@/lib/playback/fullscreen';
 import { canMinimise } from '@/lib/playback/session';
 import { canPlayWithWebGpu } from '@/lib/playback/player-choice';
@@ -58,6 +59,7 @@ import {
   type PlayerMode,
 } from '@/lib/player-controls';
 import { SettingsSearch } from './settings-card';
+import { moveLabel } from './common';
 
 const icons: Record<PlayerControl, IconType> = {
   play: LuPlay,
@@ -120,7 +122,7 @@ function controlName(id: PlayerControl, mode: PlayerMode): string {
     case 'fit':
       return t`Picture fit`;
     case 'party':
-      return t`Watch together`;
+      return t`Watch party`;
     case 'statistics':
       return t`Statistics`;
     case 'picture-in-picture':
@@ -152,7 +154,7 @@ export function PlayerControlSettings({ mode }: { mode: PlayerMode }) {
     miniPlayer: canMinimise(),
     pictureInPicture: host.player
       ? !!shell?.pip
-      : !!document.pictureInPictureEnabled,
+      : !!document.pictureInPictureEnabled || canUseDocumentPip(),
     fullscreen: !!shell || host.name === 'jellyfin-desktop' || canFullscreen(),
     // AVPlay has no speed control. Fit is available on page engines and the
     // AIOStreams native players, not standalone Jellyfin Desktop/AVPlay.
@@ -196,7 +198,6 @@ export function PlayerControlSettings({ mode }: { mode: PlayerMode }) {
         document.activeElement === button)
     ) {
       focusOn(button);
-      button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
   }, [stored]);
   const save = (next: typeof value) =>
@@ -260,7 +261,7 @@ export function PlayerControlSettings({ mode }: { mode: PlayerMode }) {
               intent="gray-subtle"
               className={cn('size-9 rounded-full', index === 0 && 'opacity-40')}
               icon={<LuArrowUp />}
-              aria-label={t`Move ${name} up`}
+              aria-label={moveLabel(name, -1)}
               aria-disabled={index === 0 || undefined}
               onClick={(e) => move(region, id, -1, e)}
             />
@@ -272,7 +273,7 @@ export function PlayerControlSettings({ mode }: { mode: PlayerMode }) {
                 index === last && 'opacity-40'
               )}
               icon={<LuArrowDown />}
-              aria-label={t`Move ${name} down`}
+              aria-label={moveLabel(name, 1)}
               aria-disabled={index === last || undefined}
               onClick={(e) => move(region, id, 1, e)}
             />
@@ -286,7 +287,14 @@ export function PlayerControlSettings({ mode }: { mode: PlayerMode }) {
       .filter((id) => supported(id) && controlShown(value, id))
       .map((id) => {
         const Icon = icons[id];
-        return <Icon key={id} aria-hidden className="flex-none text-lg" />;
+        return (
+          <Icon
+            key={id}
+            role="img"
+            aria-label={controlName(id, mode)}
+            className="flex-none text-lg"
+          />
+        );
       });
   return (
     <div data-ui="player-control-settings" data-name={mode}>
@@ -301,10 +309,7 @@ export function PlayerControlSettings({ mode }: { mode: PlayerMode }) {
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold">{title}</span>
           <span className="block text-sm text-[--muted]">
-            <Trans>
-              Choose which player buttons appear and use the arrows to change
-              their order.
-            </Trans>
+            <Trans>Select and reorder the player buttons on this device.</Trans>
           </span>
         </span>
         {expanded ? (
@@ -369,7 +374,7 @@ export function PlayerControlSettings({ mode }: { mode: PlayerMode }) {
             <ol className="space-y-1">{entry('from-start')}</ol>
             <p className="text-sm text-[--muted]">
               <Trans>
-                Go live is always available when playback is behind.
+                You can always use Go live when playback is behind.
               </Trans>
             </p>
           </>
@@ -451,7 +456,9 @@ export function PlayerControlSettings({ mode }: { mode: PlayerMode }) {
           className="w-full rounded-full sm:w-auto"
           onClick={() => setStored('')}
         >
-          {mode === 'live' ? t`Reset Live controls` : t`Reset VOD controls`}
+          {mode === 'live'
+            ? t`Restore default Live controls`
+            : t`Restore default VOD controls`}
         </Button>
       </div>
     </div>

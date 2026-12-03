@@ -58,7 +58,7 @@ import { GestureSettings } from './_components/gesture-settings';
 import { PlayerControlSettings } from './_components/player-controls';
 import { StreamingCard } from './streaming';
 import { StartingCard } from './starting';
-import { seconds, ShaderFilesRow } from './_components/common';
+import { DeviceOnly, seconds, ShaderFilesRow } from './_components/common';
 
 const builtIn = (player: string) =>
   !LAUNCHED_PLAYERS.some((p) => p.id === player) &&
@@ -410,8 +410,12 @@ function ControlsCard() {
         value={thumbnails}
         onValueChange={setThumbnails}
       />
-      <PlayerControlSettings mode="vod" />
-      <PlayerControlSettings mode="live" />
+      <DeviceOnly>
+        <PlayerControlSettings mode="vod" />
+      </DeviceOnly>
+      <DeviceOnly>
+        <PlayerControlSettings mode="live" />
+      </DeviceOnly>
     </SettingsCard>
   );
 }

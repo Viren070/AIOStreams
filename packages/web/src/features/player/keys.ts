@@ -174,10 +174,17 @@ export function usePlayerKeys(keys: PlayerKeys): void {
       const firstUsable = (selector: string) =>
         Array.from(
           root?.querySelectorAll<HTMLButtonElement>(selector) ?? []
-        ).find((el) => !el.disabled && el.getClientRects().length > 0);
+        ).find(
+          (el) =>
+            !el.disabled &&
+            el.offsetWidth > 0 &&
+            el.offsetHeight > 0 &&
+            el.ownerDocument.defaultView?.getComputedStyle(el).visibility !==
+              'hidden'
+        );
       const target =
         firstUsable('[data-ui=skip-segment][data-visible] button') ??
-        firstUsable('[data-name=play]') ??
+        firstUsable('button[data-name=play]') ??
         firstUsable('[data-ui=player-bottom-bar] [data-ui=player-button]') ??
         firstUsable('[data-ui=player-button][data-name=exit]');
       if (target) focusOn(target);
