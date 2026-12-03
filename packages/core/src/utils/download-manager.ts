@@ -156,11 +156,14 @@ class DownloadManager {
    * Grab a raw NZB by URL through the disk-backed cache, so services fetching
    * a proxied NZB again don't cost another indexer grab.
    */
-  async cachedNzb(url: string): Promise<Buffer> {
+  async cachedNzb(
+    url: string,
+    opts: Omit<GrabOptions, 'userAgent'> = {}
+  ): Promise<Buffer> {
     const cache = this.nzbCache();
     const hit = await cache.getAsync(url);
     if (!hit) {
-      const buf = await this.grabNzb(url);
+      const buf = await this.grabNzb(url, opts);
       cache.set(url, buf);
       return buf;
     }

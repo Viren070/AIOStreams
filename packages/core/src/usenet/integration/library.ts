@@ -176,7 +176,10 @@ export async function fetchNzb(
     });
   }
   try {
-    return await downloadManager.grabNzb(behindOwnProxy(url), { signal });
+    const target = behindOwnProxy(url);
+    return appConfig.usenet.cacheNzbGrabs
+      ? await downloadManager.cachedNzb(target, { signal })
+      : await downloadManager.grabNzb(target, { signal });
   } catch (err) {
     if (err instanceof NotAnNzbError) {
       throw new DebridError(err.message, {

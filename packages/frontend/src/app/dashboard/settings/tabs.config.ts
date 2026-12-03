@@ -278,6 +278,7 @@ export const TAB_MANIFEST: Record<string, Omit<TabDef, 'section'>> = {
         title: 'Import & API',
         keys: [
           'usenet.maxNzbSize',
+          'usenet.cacheNzbGrabs',
           'usenet.discs',
           'usenet.maxConcurrentInspects',
           'usenet.sabnzbdApiEnabled',
