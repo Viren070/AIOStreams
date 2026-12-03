@@ -564,6 +564,7 @@ pub fn handle(
             };
             if let Some(Err(e)) = done {
                 fail(format!("player-load: {e}"));
+                emit(playback::ended("error", Some(e), None, to_external));
             }
         }
         Inbound::PlayerStop { external: true } => external.stop(),
