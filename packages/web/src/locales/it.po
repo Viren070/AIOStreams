@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-03 17:47+0000\n"
+"PO-Revision-Date: 2026-12-03 18:32+0000\n"
 "Last-Translator: Nicola Bortoletto <translate@nicolabortoletto.com>\n"
 "Language-Team: Italian <https://hosted.weblate.org/projects/aiostreams/web-app/it/>\n"
 "Language: it\n"
@@ -5370,9 +5370,8 @@ msgid "This copy does not update itself."
 msgstr "Questa versione non si aggiorna automaticamente."
 
 #: src/lib/playback/links.ts
-#, fuzzy
 msgid "This device can't play files by their path."
-msgstr "Questo dispositivo non supporta la riproduzione di torrent."
+msgstr "Questo dispositivo non può riprodurre i file tramite il loro percorso."
 
 #: src/lib/playback/links.ts
 msgid "This device can't play torrents."
