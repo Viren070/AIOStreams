@@ -192,7 +192,7 @@ export function usePlayer(
     paused: opts.startPaused,
     item: opts.item,
     source,
-    prefs: opts.prefs ?? {},
+    prefs: opts.prefs,
     subtitles: servers,
     subtitleDelayMs: live.current.subtitleDelayMs,
     volume: engine.ownVolume
@@ -260,7 +260,7 @@ export function usePlayer(
       tracks,
       latestServers.current,
       { audio, subtitle: shown },
-      latest.current.prefs ?? {},
+      latest.current.prefs,
       latest.current.source,
       !!engine.picksTracks
     );
