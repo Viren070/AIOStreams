@@ -37,6 +37,7 @@ function setup(overrides: Partial<ParentPushDeps> = {}) {
           }))
         )
         .slice(0, limit),
+    stillTarget: async () => true,
     pushIfChanged: async (uuid, id) => {
       pushed.push(`${uuid}/${id}`);
       return { outcomes: [] };
@@ -132,6 +133,22 @@ describe('ParentChangePusher', () => {
     pusher.saved('p');
     await elapse(pusher, DELAY);
     assert.deepEqual(pushed, ['a/a1', 'b/b1', 'b/b2']);
+  });
+
+  it('skips a link that stopped following the parent after the list was read', async () => {
+    const dropped = new Set<string>();
+    const { pusher, pushed } = setup({
+      stillTarget: async (parent, uuid, id) =>
+        parent === 'p' && !dropped.has(`${uuid}/${id}`),
+      sleep: async (ms) => {
+        pushed.push(`sleep ${ms}`);
+        // Opted out while the run paused after the first push.
+        dropped.add('b/b1');
+      },
+    });
+    pusher.saved('p');
+    await elapse(pusher, DELAY);
+    assert.deepEqual(pushed, ['a/a1', 'sleep 6000', 'b/b2', 'sleep 2000']);
   });
 
   it('ignores saves while linked accounts are disabled', async () => {

@@ -145,6 +145,27 @@ export class LinkedAccountRepository {
     }));
   }
 
+  /**
+   * Whether the link is still one `listForParentChange(parentUuid)` would
+   * list: a run pushes long after it lists, and either can change meanwhile.
+   */
+  static async isParentChangeTarget(
+    parentUuid: string,
+    uuid: string,
+    id: string
+  ): Promise<boolean> {
+    const count = await getDb().count(
+      sql`SELECT COUNT(*) FROM linked_accounts l
+            JOIN config_parents c ON c.child_uuid = l.uuid
+           WHERE c.parent_uuid = ${parentUuid}
+             AND l.uuid = ${uuid}
+             AND l.id = ${id}
+             AND l.push_on_parent_change = 1
+             AND l.uuid <> ${parentUuid}`
+    );
+    return count > 0;
+  }
+
   /** Stamps a push attempt, whatever its outcome. */
   static async markChecked(uuid: string, id: string): Promise<void> {
     await getDb().exec(

@@ -21,6 +21,8 @@ export interface ParentPushDeps {
     parentUuid: string,
     limit: number
   ): Promise<Array<{ uuid: string; id: string; urls: number }>>;
+  /** Whether the link still opts in and still inherits from the parent. */
+  stillTarget(parentUuid: string, uuid: string, id: string): Promise<boolean>;
   pushIfChanged(uuid: string, id: string): Promise<PushResult | null>;
 }
 
@@ -42,6 +44,8 @@ const defaultDeps: ParentPushDeps = {
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   targets: (uuid, limit) =>
     LinkedAccountRepository.listForParentChange(uuid, limit),
+  stillTarget: (parentUuid, uuid, id) =>
+    LinkedAccountRepository.isParentChangeTarget(parentUuid, uuid, id),
   pushIfChanged: (uuid, id) => LinkedAccountService.pushIfChanged(uuid, id),
 };
 
@@ -123,6 +127,15 @@ export class ParentChangePusher {
     for (const { uuid, id, urls } of targets) {
       if (!this.deps.enabled()) return;
       try {
+        // The list was read before the pauses between pushes; the user may
+        // have opted out, or the configuration stopped inheriting, since.
+        if (!(await this.deps.stillTarget(parentUuid, uuid, id))) {
+          logger.info(
+            { parent: parentUuid, uuid },
+            'skipped a linked account that no longer follows this parent'
+          );
+          continue;
+        }
         const result = await this.deps.pushIfChanged(uuid, id);
         logger.info(
           { parent: parentUuid, uuid, pushed: result !== null },

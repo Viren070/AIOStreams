@@ -105,6 +105,29 @@ describe('LinkedAccountRepository', () => {
     assert.equal(found.urls, 2);
   });
 
+  it('tells whether a link still follows a parent', async () => {
+    await addUser('p');
+    await addUser('a', 'p');
+    const id = await addLink('a', true);
+    assert.equal(
+      await LinkedAccountRepository.isParentChangeTarget('p', 'a', id),
+      true
+    );
+
+    await LinkedAccountRepository.update('a', id, { pushOnParentChange: false });
+    assert.equal(
+      await LinkedAccountRepository.isParentChangeTarget('p', 'a', id),
+      false
+    );
+
+    await LinkedAccountRepository.update('a', id, { pushOnParentChange: true });
+    await getDb().tx((tx) => ConfigParentRepository.set(tx, 'a', undefined));
+    assert.equal(
+      await LinkedAccountRepository.isParentChangeTarget('p', 'a', id),
+      false
+    );
+  });
+
   it('reports the flag, off for a new link', async () => {
     await addUser('d');
     const id = await addLink('d', false);
