@@ -3516,6 +3516,11 @@ msgstr "Αναπαραγωγή ούτως ή άλλως"
 msgid "Play by themselves"
 msgstr "Αυτόματη αναπαραγωγή"
 
+#: src/app/search/page.tsx
+#, fuzzy
+msgid "Play file"
+msgstr "Η αναπαραγωγή απέτυχε"
+
 #: src/app/item/_components/header.tsx
 msgid "Play from the start"
 msgstr "Αναπαραγωγή από την αρχή"
@@ -5396,6 +5401,11 @@ msgstr "Αυτός ο κωδικός έχει λήξει."
 #: src/lib/hosts/shell/index.ts
 msgid "This copy does not update itself."
 msgstr "Αυτό το αντίγραφο δεν ενημερώνεται αυτόματα."
+
+#: src/lib/playback/links.ts
+#, fuzzy
+msgid "This device can't play files by their path."
+msgstr "Αυτό το τρέιλερ δεν μπορεί να αναπαραχθεί στην εφαρμογή."
 
 #: src/lib/playback/links.ts
 #, fuzzy

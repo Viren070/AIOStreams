@@ -3516,6 +3516,11 @@ msgstr "Odtwórz mimo to"
 msgid "Play by themselves"
 msgstr "Automatyczne odtwarzanie"
 
+#: src/app/search/page.tsx
+#, fuzzy
+msgid "Play file"
+msgstr "Błąd odtwarzania"
+
 #: src/app/item/_components/header.tsx
 msgid "Play from the start"
 msgstr "Odtwórz od początku"
@@ -5396,6 +5401,11 @@ msgstr "Ten kod wygasł."
 #: src/lib/hosts/shell/index.ts
 msgid "This copy does not update itself."
 msgstr "Ta kopia nie aktualizuje się automatycznie."
+
+#: src/lib/playback/links.ts
+#, fuzzy
+msgid "This device can't play files by their path."
+msgstr "Tego zwiastuna nie można odtworzyć w aplikacji."
 
 #: src/lib/playback/links.ts
 #, fuzzy

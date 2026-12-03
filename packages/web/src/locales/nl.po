@@ -3499,6 +3499,10 @@ msgstr ""
 msgid "Play by themselves"
 msgstr ""
 
+#: src/app/search/page.tsx
+msgid "Play file"
+msgstr ""
+
 #: src/app/item/_components/header.tsx
 msgid "Play from the start"
 msgstr ""
@@ -5364,6 +5368,10 @@ msgstr ""
 
 #: src/lib/hosts/shell/index.ts
 msgid "This copy does not update itself."
+msgstr ""
+
+#: src/lib/playback/links.ts
+msgid "This device can't play files by their path."
 msgstr ""
 
 #: src/lib/playback/links.ts

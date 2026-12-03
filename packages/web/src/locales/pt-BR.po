@@ -3511,6 +3511,11 @@ msgstr "Reproduzir mesmo assim"
 msgid "Play by themselves"
 msgstr "Onde reproduzir automaticamente"
 
+#: src/app/search/page.tsx
+#, fuzzy
+msgid "Play file"
+msgstr "Falha na reprodução"
+
 #: src/app/item/_components/header.tsx
 msgid "Play from the start"
 msgstr "Reproduzir do início"
@@ -5391,6 +5396,11 @@ msgstr "Este código expirou."
 #: src/lib/hosts/shell/index.ts
 msgid "This copy does not update itself."
 msgstr "Esta cópia não se atualiza automaticamente."
+
+#: src/lib/playback/links.ts
+#, fuzzy
+msgid "This device can't play files by their path."
+msgstr "Este trailer não pode ser reproduzido no aplicativo."
 
 #: src/lib/playback/links.ts
 #, fuzzy

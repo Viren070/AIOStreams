@@ -3516,6 +3516,11 @@ msgstr "Tetap mainkan"
 msgid "Play by themselves"
 msgstr "Main sendiri"
 
+#: src/app/search/page.tsx
+#, fuzzy
+msgid "Play file"
+msgstr "Main semula gagal"
+
 #: src/app/item/_components/header.tsx
 msgid "Play from the start"
 msgstr "Main dari permulaan"
@@ -5396,6 +5401,11 @@ msgstr "Kod ini telah tamat tempoh."
 #: src/lib/hosts/shell/index.ts
 msgid "This copy does not update itself."
 msgstr "Salinan ini tidak mengemas kini secara automatik."
+
+#: src/lib/playback/links.ts
+#, fuzzy
+msgid "This device can't play files by their path."
+msgstr "Treler ini tidak dapat dimainkan dalam aplikasi."
 
 #: src/lib/playback/links.ts
 #, fuzzy

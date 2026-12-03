@@ -3530,6 +3530,11 @@ msgstr "Redă oricum"
 msgid "Play by themselves"
 msgstr "Se redă singure"
 
+#: src/app/search/page.tsx
+#, fuzzy
+msgid "Play file"
+msgstr "Redarea a eșuat"
+
 #: src/app/item/_components/header.tsx
 msgid "Play from the start"
 msgstr "Redă de la început"
@@ -5418,6 +5423,11 @@ msgstr "Acest cod a expirat."
 #: src/lib/hosts/shell/index.ts
 msgid "This copy does not update itself."
 msgstr "Această copie nu se actualizează singură."
+
+#: src/lib/playback/links.ts
+#, fuzzy
+msgid "This device can't play files by their path."
+msgstr "Acest trailer nu poate fi redat în aplicație."
 
 #: src/lib/playback/links.ts
 #, fuzzy

@@ -3516,6 +3516,11 @@ msgstr "Play anyway"
 msgid "Play by themselves"
 msgstr "Play by themselves"
 
+#: src/app/search/page.tsx
+#, fuzzy
+msgid "Play file"
+msgstr "Playback failed"
+
 #: src/app/item/_components/header.tsx
 msgid "Play from the start"
 msgstr "Play from the start"
@@ -5396,6 +5401,11 @@ msgstr "This code has expired."
 #: src/lib/hosts/shell/index.ts
 msgid "This copy does not update itself."
 msgstr "This copy does not update itself."
+
+#: src/lib/playback/links.ts
+#, fuzzy
+msgid "This device can't play files by their path."
+msgstr "This trailer can't play in the app."
 
 #: src/lib/playback/links.ts
 #, fuzzy

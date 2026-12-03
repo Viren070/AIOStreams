@@ -3559,6 +3559,11 @@ msgstr "Şimdi oynat"
 msgid "Play by themselves"
 msgstr "İlk sürümü oynat"
 
+#: src/app/search/page.tsx
+#, fuzzy
+msgid "Play file"
+msgstr "Oynatılamadı: {failure}"
+
 #: src/app/item/_components/header.tsx
 msgid "Play from the start"
 msgstr "Baştan oynat"
@@ -5463,6 +5468,11 @@ msgstr "Bu kodun süresi doldu."
 #: src/lib/hosts/shell/index.ts
 msgid "This copy does not update itself."
 msgstr "Bu kopya kendini güncellemez."
+
+#: src/lib/playback/links.ts
+#, fuzzy
+msgid "This device can't play files by their path."
+msgstr "Bu fragman uygulamada oynatılamıyor."
 
 #: src/lib/playback/links.ts
 #, fuzzy

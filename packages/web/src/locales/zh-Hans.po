@@ -3560,6 +3560,11 @@ msgstr "立即播放"
 msgid "Play by themselves"
 msgstr "播放第一个版本"
 
+#: src/app/search/page.tsx
+#, fuzzy
+msgid "Play file"
+msgstr "播放失败：{failure}"
+
 #: src/app/item/_components/header.tsx
 msgid "Play from the start"
 msgstr "从头播放"
@@ -5470,6 +5475,11 @@ msgstr "此代码已过期。"
 #: src/lib/hosts/shell/index.ts
 msgid "This copy does not update itself."
 msgstr "此副本不会自动更新。"
+
+#: src/lib/playback/links.ts
+#, fuzzy
+msgid "This device can't play files by their path."
+msgstr "此预告片无法在应用中播放。"
 
 #: src/lib/playback/links.ts
 #, fuzzy

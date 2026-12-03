@@ -3516,6 +3516,11 @@ msgstr "הפעלה בכל זאת"
 msgid "Play by themselves"
 msgstr "הפעלה אוטומטית"
 
+#: src/app/search/page.tsx
+#, fuzzy
+msgid "Play file"
+msgstr "הניגון נכשל"
+
 #: src/app/item/_components/header.tsx
 msgid "Play from the start"
 msgstr "הפעלה מההתחלה"
@@ -5396,6 +5401,11 @@ msgstr "תוקף הקוד פג."
 #: src/lib/hosts/shell/index.ts
 msgid "This copy does not update itself."
 msgstr "העותק הזה אינו מתעדכן אוטומטית."
+
+#: src/lib/playback/links.ts
+#, fuzzy
+msgid "This device can't play files by their path."
+msgstr "לא ניתן לנגן את הקדימון הזה באפליקציה."
 
 #: src/lib/playback/links.ts
 #, fuzzy

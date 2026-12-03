@@ -3517,6 +3517,11 @@ msgstr "Spill av likevel"
 msgid "Play by themselves"
 msgstr "Spiller av seg selv"
 
+#: src/app/search/page.tsx
+#, fuzzy
+msgid "Play file"
+msgstr "Avspillingen mislyktes"
+
 #: src/app/item/_components/header.tsx
 msgid "Play from the start"
 msgstr "Spill av fra starten"
@@ -5397,6 +5402,11 @@ msgstr "Denne koden har utløpt."
 #: src/lib/hosts/shell/index.ts
 msgid "This copy does not update itself."
 msgstr "Denne kopien oppdaterer seg ikke selv."
+
+#: src/lib/playback/links.ts
+#, fuzzy
+msgid "This device can't play files by their path."
+msgstr "Denne traileren kan ikke spilles i appen."
 
 #: src/lib/playback/links.ts
 #, fuzzy

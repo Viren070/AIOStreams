@@ -3563,6 +3563,11 @@ msgstr "Lire maintenant"
 msgid "Play by themselves"
 msgstr "Lire la première version"
 
+#: src/app/search/page.tsx
+#, fuzzy
+msgid "Play file"
+msgstr "Échec de la lecture : {failure}"
+
 #: src/app/item/_components/header.tsx
 msgid "Play from the start"
 msgstr "Lire depuis le début"
@@ -5467,6 +5472,11 @@ msgstr "Ce code a expiré."
 #: src/lib/hosts/shell/index.ts
 msgid "This copy does not update itself."
 msgstr "Cette version ne se met pas à jour automatiquement."
+
+#: src/lib/playback/links.ts
+#, fuzzy
+msgid "This device can't play files by their path."
+msgstr "Cette bande-annonce ne peut pas être lue dans l'application."
 
 #: src/lib/playback/links.ts
 #, fuzzy

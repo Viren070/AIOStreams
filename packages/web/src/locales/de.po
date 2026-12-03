@@ -3520,6 +3520,11 @@ msgstr "Trotzdem abspielen"
 msgid "Play by themselves"
 msgstr "Spielen von selbst ab"
 
+#: src/app/search/page.tsx
+#, fuzzy
+msgid "Play file"
+msgstr "Wiedergabe fehlgeschlagen"
+
 #: src/app/item/_components/header.tsx
 msgid "Play from the start"
 msgstr "Von Anfang an abspielen"
@@ -5403,6 +5408,11 @@ msgstr "Dieser Code ist abgelaufen."
 #: src/lib/hosts/shell/index.ts
 msgid "This copy does not update itself."
 msgstr "Diese Version aktualisiert sich nicht selbst."
+
+#: src/lib/playback/links.ts
+#, fuzzy
+msgid "This device can't play files by their path."
+msgstr "Dieser Trailer kann in der App nicht abgespielt werden."
 
 #: src/lib/playback/links.ts
 #, fuzzy

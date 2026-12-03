@@ -3531,6 +3531,11 @@ msgstr "Reproducir de todos modos"
 msgid "Play by themselves"
 msgstr "Reproducir autmáticamente"
 
+#: src/app/search/page.tsx
+#, fuzzy
+msgid "Play file"
+msgstr "Error en la reproducción"
+
 #: src/app/item/_components/header.tsx
 msgid "Play from the start"
 msgstr "Reproducir desde el comienzo"
@@ -5420,6 +5425,11 @@ msgstr "Este código se caducó."
 #: src/lib/hosts/shell/index.ts
 msgid "This copy does not update itself."
 msgstr "Esta copia no se actualiza por sí sola."
+
+#: src/lib/playback/links.ts
+#, fuzzy
+msgid "This device can't play files by their path."
+msgstr "Este tráiler no se puede reproducir en la aplicación."
 
 #: src/lib/playback/links.ts
 #, fuzzy
