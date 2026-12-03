@@ -377,11 +377,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Ubuntu 24.04's Flatpak predates --device=input.
         include:
           - arch: x64
-            runner: ubuntu-24.04
+            runner: ubuntu-26.04
           - arch: arm64
-            runner: ubuntu-24.04-arm
+            runner: ubuntu-26.04-arm
     env:
       GH_TOKEN: ${{ github.token }}
       VERSION: ${{ inputs.version }}
@@ -403,16 +404,9 @@ jobs:
 
       - name: Install Flatpak
         run: |
-          # Ubuntu 24.04's Flatpak predates --device=input, and apt quietly takes it
-          # when Launchpad fails to serve the PPA.
-          sudo add-apt-repository -y -n ppa:flatpak/stable
-          for attempt in 1 2 3 4 5; do
-            sudo apt-get update || true
-            # Recommends would add ffmpeg and a media stack the build never uses.
-            sudo apt-get satisfy -y --no-install-recommends 'flatpak (>= 1.16)' flatpak-builder elfutils python3-aiohttp python3-tomlkit && break
-            [ "$attempt" -lt 5 ] || exit 1
-            sleep 60
-          done
+          sudo apt-get update
+          # Recommends would add ffmpeg and a media stack the build never uses.
+          sudo apt-get install -y --no-install-recommends flatpak flatpak-builder elfutils python3-aiohttp python3-tomlkit
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 
       # Built modules are only reusable on the same SDK builds, so they are part of the cache key.
