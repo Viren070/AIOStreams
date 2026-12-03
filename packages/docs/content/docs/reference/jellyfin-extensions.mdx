@@ -196,8 +196,11 @@ poster stays the still that everything else shows.
 A title whose addon sends [`ratings`](/reference/addon-protocol/metadata#ratings) carries them as
 `"aiostreams": { "ratings": [{ "source": "imdb", "value": 8.1, "scale": 10 }, …] }`, each on its
 source's scale: `ratings` first, then `app_extras.ratings`, then the user's custom rating sources,
-each source once. IMDb leads when the list would otherwise lack it. A custom source adds its
-`name` and, when set, `icon`; its `source` is a slug of the name. The app shows a badge for each,
+each source once. When that list is not empty and lacks IMDb, the title's IMDb rating, if it has
+one, leads it; its `CriticRating` joins it the same way as `tomatoes`. An empty list stays empty. A
+custom source adds its `name` and, when set, `icon`; its `source` is a slug of the name. A name
+whose slug is a built-in source, such as `Letterboxd`, is that source: it shows with the built-in
+label and look, without its own `name` and `icon`. The app shows a badge for each,
 in place of the `CommunityRating` star. That star, and the Rotten Tomatoes `CriticRating`, are still filled from the
 list for other clients.
 

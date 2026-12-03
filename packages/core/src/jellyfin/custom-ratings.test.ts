@@ -140,6 +140,23 @@ describe('withCustomRatings', () => {
     }
   });
 
+  test('a name repeated by a merged config asks once, the later entry wins', async () => {
+    const fetch = mockFetch(() => Response.json({ value: 6 }));
+    try {
+      const parent = source('parent');
+      const child = { ...source('child'), name: 'filmweb' };
+      const rated = await withCustomRatings([parent, child], movie, true);
+      assert.deepEqual(
+        readEnrichment(rated).ratings.map((s) => s.name),
+        ['filmweb']
+      );
+      assert.equal(fetch.calls.length, 1);
+      assert.match(fetch.calls[0]!, /\/child\//);
+    } finally {
+      fetch.restore();
+    }
+  });
+
   test('skips a source whose placeholder has no value', async () => {
     const fetch = mockFetch(() => Response.json({ value: 1 }));
     try {

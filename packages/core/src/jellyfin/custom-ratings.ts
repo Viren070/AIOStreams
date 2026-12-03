@@ -142,8 +142,10 @@ export async function withCustomRatings<T extends MetaPreview | Meta>(
     parseYear(loose.released);
   values.set('year', year ? String(year) : undefined);
 
+  // A merged parent config can repeat a name; the later (child) entry wins.
+  const unique = new Map(sources.map((s) => [ratingSlug(s.name), s]));
   const scores = await Promise.all(
-    sources.map(async (source): Promise<Score | undefined> => {
+    [...unique.values()].map(async (source): Promise<Score | undefined> => {
       const url = fillTemplate(source.url, values);
       if (!url) return undefined;
       const { value, scale = 10 } = await lookup(url, wait);
