@@ -124,7 +124,7 @@ export function AccountMenu({
               const Icon = item.iconType;
               return (
                 <DropdownMenuItem
-                  key={item.name}
+                  key={item.id ?? item.name}
                   data-ui={group === places ? 'account-menu-page' : undefined}
                   data-name={item.id}
                   data-shown={(group === places && inBar?.(item)) || undefined}

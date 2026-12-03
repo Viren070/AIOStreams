@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   NAVIGATION_ITEMS,
   arrangeNavigation,
+  fittingNavigationCount,
   formatNavigation,
   moveNavigation,
   parseNavigation,
@@ -107,4 +108,19 @@ test('Home can be reordered without losing access through the navigation', () =>
     value = moveNavigation(value, i, 1);
   assert.equal(ids(arrangeNavigation(items, value)).at(-1), 'home');
   assert.ok(!value.hidden.includes('home'));
+});
+
+test('long, reordered top tabs overflow to the account menu before clipping', () => {
+  const widths = [180, 160, 145, 130, 100];
+  assert.equal(fittingNavigationCount(widths, 420, 4), 2);
+  assert.equal(fittingNavigationCount(widths, 493, 4), 3);
+  assert.equal(fittingNavigationCount(widths, 731, 4), 5);
+  assert.equal(fittingNavigationCount(widths, 100, 4), 0);
+});
+
+test('top tabs use gaps only between visible entries, including CSS-hidden tabs', () => {
+  assert.equal(fittingNavigationCount([100, 0, 100], 204, 4), 3);
+  assert.equal(fittingNavigationCount([100, 0, 100], 203, 4), 2);
+  assert.equal(fittingNavigationCount([100], 100, 4), 1);
+  assert.equal(fittingNavigationCount([], 0, 4), 0);
 });

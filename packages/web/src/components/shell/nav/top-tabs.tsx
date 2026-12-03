@@ -16,7 +16,7 @@ import { useLatest } from '@/hooks/use-latest';
 import { ENTER_CURRENT, NavEntry, select } from './common';
 import { AVATAR_BUTTON, YouIcon } from './account';
 import { TopAccountMenu } from './top-account-menu';
-import { primaryNavigation } from '@/lib/navigation-items';
+import { fittingNavigationCount } from '@/lib/navigation-items';
 
 /**
  * How much of the page the top bar covers: pages start below it and their
@@ -46,7 +46,7 @@ interface BarParts {
 }
 
 /**
- * How many of `ids` fit after the tabs while they stay centred. A hidden one
+ * How many of `ids` fit while the tabs stay centred. A hidden one
  * is sized from a shown tab and its name, never by showing it: a moment's
  * overflow zooms a TV's page out. `widths` keeps sizes it has seen, so a
  * short estimate can't flicker.
@@ -61,10 +61,12 @@ function roomFor(
     (el) => el.getClientRects().length
   );
   const sampleLabel = sample?.lastElementChild;
-  if (!row || !sample || !(sampleLabel instanceof HTMLElement)) return 0;
+  if (!row || !sample || !(sampleLabel instanceof HTMLElement))
+    return Math.min(4, ids.length);
   const gap = px(getComputedStyle(tabs).columnGap);
   const named = sampleLabel.offsetWidth > 0;
   let base = tabs.offsetWidth;
+  let visible = 0;
   const sizes = ids.map((id) => {
     const el = tabs.querySelector<HTMLElement>(`[data-name="${id}"]`);
     const label = el?.lastElementChild?.textContent ?? '';
@@ -73,7 +75,8 @@ function roomFor(
     if (el?.hasAttribute('data-shown') && !el.getClientRects().length) return 0;
     if (el?.getClientRects().length) {
       widths.set(key, el.offsetWidth);
-      base -= el.offsetWidth + gap;
+      base -= el.offsetWidth;
+      visible++;
     }
     return (
       widths.get(key) ??
@@ -82,6 +85,7 @@ function roomFor(
         (named ? textWidth(label, getComputedStyle(sampleLabel).font) : 0)
     );
   });
+  base -= Math.max(0, visible - 1) * gap;
   const style = getComputedStyle(row);
   const free =
     row.clientWidth -
@@ -89,12 +93,10 @@ function roomFor(
     px(style.paddingRight) -
     2 * (Math.max(start.offsetWidth, end.offsetWidth) + px(style.columnGap)) -
     base;
-  let fit = 0;
-  for (let used = 0; fit < sizes.length; fit++) {
-    used += gap + sizes[fit];
-    if (used > free) break;
-  }
-  return fit;
+  // Keep a measuring tab even on an unusually narrow TV viewport, so a
+  // later resize can bring other tabs back. The account menu holds overflow.
+  const firstVisible = sizes.findIndex((width) => width > 0) + 1;
+  return Math.max(firstVisible, fittingNavigationCount(sizes, free, gap));
 }
 
 /** The navigation along the top, over the page. */
@@ -145,13 +147,10 @@ export function TopTabs({
     );
   };
   const nav = React.useRef<HTMLElement>(null);
-  // After its own pages, the bar takes the others in order while they fit.
-  const primary = primaryNavigation(items);
-  const onBar = (item: SidebarItem) => primary.has(item.id);
-  const roomy = items.flatMap((item) =>
-    item.id && !onBar(item) ? [item.id] : []
-  );
-  const [fitting, setFitting] = React.useState(0);
+  // Give all tabs the same priority in saved order. The first four may no
+  // longer be short labels, so measure them too rather than forcing them in.
+  const ordered = items.flatMap((item) => (item.id ? [item.id] : []));
+  const [fitting, setFitting] = React.useState(4);
   const widths = React.useRef(new Map<string, number>());
   const start = React.useRef<HTMLDivElement>(null);
   const parts = React.useCallback((): BarParts | null => {
@@ -167,7 +166,7 @@ export function TopTabs({
   }, []);
   const fit = useLatest(() => {
     const bar = parts();
-    if (bar) setFitting(roomFor(bar, roomy, widths.current));
+    if (bar) setFitting(roomFor(bar, ordered, widths.current));
   });
   const labels = items.map((item) => item.id + ':' + item.name).join('\n');
   React.useLayoutEffect(() => {
@@ -180,7 +179,7 @@ export function TopTabs({
     return () => observer.disconnect();
   }, [fit, parts, names, labels, style]);
   const inBar = (item: SidebarItem) =>
-    onBar(item) || (!!item.id && roomy.slice(0, fitting).includes(item.id));
+    !!item.id && ordered.slice(0, fitting).includes(item.id);
   const tab = (item: SidebarItem) => {
     const Icon = item.iconType;
     return entry(item, Icon && <Icon />, select(item), {

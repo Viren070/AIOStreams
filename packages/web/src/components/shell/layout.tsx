@@ -263,6 +263,10 @@ export function WebLayout() {
     ...(downloads ? [downloads] : []),
   ];
   const items = arrangeNavigation(availableItems, navigation);
+  // A start page, shortcut or link can still open a hidden navigation page.
+  const hiddenCurrent = availableItems.some(
+    (item) => item.isCurrent && !items.includes(item)
+  );
 
   const settingsItem: SidebarItem = {
     id: 'settings',
@@ -300,6 +304,7 @@ export function WebLayout() {
       {!playing && <PagesWork pathname={pathname} playing={!!playback} />}
       <div
         data-ui="shell"
+        data-nav-back-fallback={hiddenCurrent || undefined}
         inert={playing || trailerCovers}
         className={cn(
           playing

@@ -67,12 +67,33 @@ export function arrangeNavigation<T extends { id?: string }>(
     );
 }
 
-/** The first four available pages have priority on compact bars. The rest
- * remain accessible from the account menu (or fit along the top bar). */
+/** The first four available pages have priority on the bottom bar. The rest
+ * remain accessible from the account menu. */
 export function primaryNavigation<T extends { id?: string }>(
   items: T[]
 ): ReadonlySet<string | undefined> {
   return new Set(items.slice(0, 4).map((item) => item.id));
+}
+
+/** Number of ordered tabs that fit, including gaps only between visible tabs.
+ * A zero width denotes a tab deliberately hidden by custom CSS. */
+export function fittingNavigationCount(
+  widths: readonly number[],
+  available: number,
+  gap: number
+): number {
+  let used = 0;
+  let visible = 0;
+  let count = 0;
+  for (const width of widths) {
+    if (width > 0) {
+      used += width + (visible ? gap : 0);
+      if (used > available) break;
+      visible++;
+    }
+    count++;
+  }
+  return count;
 }
 
 export function moveNavigation(
