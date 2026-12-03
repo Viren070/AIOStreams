@@ -107,9 +107,10 @@ export async function httpReader(
       `no ranged reads from ${new URL(url).host} (${head.status})`
     );
   }
-  const first = rewriteRequestUrl(new URL(url));
-  first.hash = '';
-  if (head.url !== first.href && isOwnHostRedirect(url, head.url)) {
+  const requested = rewriteRequestUrl(new URL(url)).href;
+  const errorVideo = (response: Response) =>
+    response.redirected && isOwnHostRedirect(requested, response.url);
+  if (errorVideo(head)) {
     throw new Error('redirected to an error video');
   }
   if (size < MIN_PLAUSIBLE_FILE_SIZE) {
@@ -119,17 +120,21 @@ export async function httpReader(
     contentDispositionName(head.headers.get('content-disposition')) ??
     pathName(head.url) ??
     pathName(url);
-  const target = head.url || url;
   let bytesRead = 0;
   return {
     size,
     name,
     open: async (start, end, rangeSignal) => {
       const response = await read(
-        target,
+        // Re-follows redirects, so makeRequest's per-hop auth rules apply.
+        url,
         `bytes=${start}-${end - 1}`,
         AbortSignal.any([signal, rangeSignal])
       );
+      if (errorVideo(response)) {
+        await response.body?.cancel().catch(() => undefined);
+        throw new Error('redirected to an error video');
+      }
       if (response.status !== 206 || !response.body) {
         await response.body?.cancel().catch(() => undefined);
         throw new Error(`range read failed (${response.status})`);
