@@ -33,15 +33,28 @@ import {
 } from 'react-icons/lu';
 import { Button, IconButton } from '@aiostreams/ui/button';
 import { cn } from '@aiostreams/ui/core/styling';
+import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
+import { currentHost } from '@/lib/hosts';
+import { appBridge } from '@/lib/hosts/shell/bridge';
+import { canFullscreen } from '@/lib/playback/fullscreen';
+import { canMinimise } from '@/lib/playback/session';
+import { canPlayWithWebGpu } from '@/lib/playback/player-choice';
+import { pageRtl } from '@/lib/direction';
 import { focusOn } from '@/lib/input';
 import { settings, useSetting } from '@/lib/settings';
 import {
+  BAR_DIVIDER,
+  bottomGroups,
+  controlAvailableOnDevice,
   controlShown,
   formatPlayerControls,
+  isTransport,
+  middleControlOrder,
   moveControl,
   parsePlayerControls,
   showControl,
   type PlayerControl,
+  type PlayerControlDevice,
   type PlayerMode,
 } from '@/lib/player-controls';
 import { SettingsSearch } from './settings-card';
@@ -125,6 +138,36 @@ function controlName(id: PlayerControl, mode: PlayerMode): string {
 
 /** An independent device preference for each full-player mode. */
 export function PlayerControlSettings({ mode }: { mode: PlayerMode }) {
+  const host = currentHost();
+  const shell = appBridge();
+  const tv = !!host.tv;
+  const coarse = useMediaQuery('(pointer: coarse)');
+  const anyCoarse = useMediaQuery('(any-pointer: coarse)');
+  const anyFine = useMediaQuery('(any-pointer: fine)');
+  const wide = useMediaQuery('(min-width: 1024px)');
+  const device: PlayerControlDevice = {
+    tv,
+    touch: coarse || anyCoarse,
+    pointer: !coarse || anyFine,
+    miniPlayer: canMinimise(),
+    pictureInPicture: host.player
+      ? !!shell?.pip
+      : !!document.pictureInPictureEnabled,
+    fullscreen: !!shell || host.name === 'jellyfin-desktop' || canFullscreen(),
+    // AVPlay has no speed control. Fit is available on page engines and the
+    // AIOStreams native players, not standalone Jellyfin Desktop/AVPlay.
+    speed: !host.player || host.name !== 'tizen',
+    fit: !host.player || !!shell,
+    statistics:
+      !!host.playerFeatures?.includes('stats') ||
+      !!host.streams ||
+      (!host.player && canPlayWithWebGpu()),
+  };
+  const supported = (id: PlayerControl) => controlAvailableOnDevice(id, device);
+  const rtl = pageRtl();
+  const startLabel = rtl ? t`Right side` : t`Left side`;
+  const endLabel = rtl ? t`Left side` : t`Right side`;
+  const transportInMiddle = !tv && (coarse || !wide);
   const [stored, setStored] = useSetting(
     mode === 'live' ? settings.controls.liveLayout : settings.controls.vodLayout
   );
@@ -132,6 +175,11 @@ export function PlayerControlSettings({ mode }: { mode: PlayerMode }) {
     () => parsePlayerControls(stored, mode),
     [stored, mode]
   );
+  const top = value.top.filter(supported);
+  const bottom = value.bottom.filter(
+    (id) => id === BAR_DIVIDER || supported(id)
+  );
+  const groups = bottomGroups(value);
   const [open, setOpen] = React.useState(false);
   const searching = React.useContext(SettingsSearch).length > 0;
   const expanded = open || searching;
@@ -155,11 +203,17 @@ export function PlayerControlSettings({ mode }: { mode: PlayerMode }) {
     setStored(formatPlayerControls(next, mode));
   const move = (
     region: 'top' | 'bottom',
-    index: number,
+    id: PlayerControl,
     by: -1 | 1,
     e: React.MouseEvent<HTMLButtonElement>
   ) => {
-    const next = moveControl(value, region, index, by);
+    const next = moveControl(
+      value,
+      region,
+      id,
+      by,
+      region === 'top' ? top : bottom
+    );
     if (next === value) return;
     if (document.activeElement === e.currentTarget)
       moving.current = e.currentTarget;
@@ -169,7 +223,7 @@ export function PlayerControlSettings({ mode }: { mode: PlayerMode }) {
     const Icon = icons[id];
     const name = controlName(id, mode);
     const shown = controlShown(value, id);
-    const last = region ? value[region].length - 1 : 0;
+    const last = region ? (region === 'top' ? top : bottom).length - 1 : 0;
     return (
       <li
         key={id}
@@ -208,7 +262,7 @@ export function PlayerControlSettings({ mode }: { mode: PlayerMode }) {
               icon={<LuArrowUp />}
               aria-label={t`Move ${name} up`}
               aria-disabled={index === 0 || undefined}
-              onClick={(e) => move(region, index, -1, e)}
+              onClick={(e) => move(region, id, -1, e)}
             />
             <IconButton
               size="sm"
@@ -220,7 +274,7 @@ export function PlayerControlSettings({ mode }: { mode: PlayerMode }) {
               icon={<LuArrowDown />}
               aria-label={t`Move ${name} down`}
               aria-disabled={index === last || undefined}
-              onClick={(e) => move(region, index, 1, e)}
+              onClick={(e) => move(region, id, 1, e)}
             />
           </>
         )}
@@ -229,7 +283,7 @@ export function PlayerControlSettings({ mode }: { mode: PlayerMode }) {
   };
   const preview = (ids: readonly PlayerControl[]) =>
     ids
-      .filter((id) => controlShown(value, id))
+      .filter((id) => supported(id) && controlShown(value, id))
       .map((id) => {
         const Icon = icons[id];
         return <Icon key={id} aria-hidden className="flex-none text-lg" />;
@@ -262,21 +316,50 @@ export function PlayerControlSettings({ mode }: { mode: PlayerMode }) {
       <div id={panel} hidden={!expanded} className="mt-3 space-y-3">
         <p className="text-sm text-[--muted]">
           <Trans>
-            Back and Play / Pause are always available. Buttons appear only when
-            supported by the device and what is playing.
+            Back and Play / Pause are always available. Only controls supported
+            on this device are listed. Some depend on what is playing.
           </Trans>
         </p>
-        <p className="text-sm font-semibold">
-          <Trans>Top bar</Trans>
-        </p>
-        <ol className="space-y-1">
-          {value.top.map((id, i) => entry(id, 'top', i))}
-        </ol>
+        {top.length > 0 && (
+          <>
+            <p className="text-sm font-semibold">
+              <Trans>Top bar</Trans>
+            </p>
+            <ol className="space-y-1">
+              {top.map((id, i) => entry(id, 'top', i))}
+            </ol>
+          </>
+        )}
         <p className="text-sm font-semibold">
           <Trans>Playback controls</Trans>
         </p>
+        <p className="text-sm text-[--muted]">
+          <Trans>
+            Move a button above or below the divider to change its side. Other
+            buttons stay on their own side.
+          </Trans>
+        </p>
         <ol className="space-y-1">
-          {value.bottom.map((id, i) => entry(id, 'bottom', i))}
+          {bottom.map((id, i) =>
+            id === BAR_DIVIDER ? (
+              <li
+                key={BAR_DIVIDER}
+                data-ui="player-control-divider"
+                className="flex items-center gap-2 rounded-lg border border-dashed border-[--border] px-3 py-2 text-sm font-semibold"
+              >
+                <LuArrowUp aria-hidden className="flex-none" />
+                <span>{startLabel}</span>
+                <span
+                  aria-hidden
+                  className="flex-1 border-t border-[--border]"
+                />
+                <span>{endLabel}</span>
+                <LuArrowDown aria-hidden className="flex-none" />
+              </li>
+            ) : (
+              entry(id, 'bottom', i)
+            )
+          )}
         </ol>
         {mode === 'live' && (
           <>
@@ -303,14 +386,58 @@ export function PlayerControlSettings({ mode }: { mode: PlayerMode }) {
             <span className="min-w-0 flex-1 text-sm text-gray-400">
               <Trans>Title</Trans>
             </span>
-            {preview(value.top)}
+            {preview(top)}
           </div>
+          {transportInMiddle && (
+            <div className="flex flex-wrap items-center justify-center gap-3 py-2">
+              {preview(middleControlOrder(value, mode))}
+            </div>
+          )}
           <div className="h-1 overflow-hidden rounded-full bg-white/25">
             <div className="h-full w-1/3 rounded-full bg-white" />
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            {preview(value.bottom)}
+          <div className="flex items-start gap-4">
+            <div
+              data-ui="player-control-preview-group"
+              data-side="start"
+              className="min-w-0 flex-1"
+            >
+              <p className="mb-2 text-xs text-gray-400">{startLabel}</p>
+              <div className="flex flex-wrap items-center gap-3">
+                {preview(
+                  groups.start.filter(
+                    (id) => !transportInMiddle || !isTransport(id)
+                  )
+                )}
+              </div>
+            </div>
+            <div
+              aria-hidden
+              className="self-stretch border-s border-dashed border-white/25"
+            />
+            <div
+              data-ui="player-control-preview-group"
+              data-side="end"
+              className="min-w-0 flex-1 text-end"
+            >
+              <p className="mb-2 text-xs text-gray-400">{endLabel}</p>
+              <div className="flex flex-wrap items-center justify-end gap-3">
+                {preview(
+                  groups.end.filter(
+                    (id) => !transportInMiddle || !isTransport(id)
+                  )
+                )}
+              </div>
+            </div>
           </div>
+          {!tv && (
+            <p className="text-xs text-gray-400">
+              <Trans>
+                On touchscreens and narrow screens, playback buttons keep their
+                centre placement.
+              </Trans>
+            </p>
+          )}
           <p className="text-xs text-gray-400">
             <Trans>
               Actual controls and positions depend on the screen and available

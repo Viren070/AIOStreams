@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  arrangeControls,
+  arrangeBottomControls,
+  BAR_DIVIDER,
+  bottomGroups,
+  controlAvailableOnDevice,
+  defaultBottomOrder,
   bottomControls,
   controlShown,
   formatPlayerControls,
@@ -13,13 +17,14 @@ import {
   TOP_CONTROLS,
   type PlayerControl,
   type PlayerMode,
+  type PlayerControlDevice,
 } from '../src/lib/player-controls.ts';
 
 test('default preferences reproduce the existing player order for each mode', () => {
   for (const mode of ['vod', 'live'] as const) {
     const value = parsePlayerControls('', mode);
     assert.deepEqual(value.top, [...TOP_CONTROLS]);
-    assert.deepEqual(value.bottom, [...bottomControls(mode)]);
+    assert.deepEqual(value.bottom, defaultBottomOrder(mode));
     assert.deepEqual(value.hidden, []);
     assert.equal(formatPlayerControls(value, mode), '');
   }
@@ -93,8 +98,8 @@ test('unknown, duplicate, cross-region and cross-mode IDs are normalised', () =>
     'vod'
   );
   assert.deepEqual(value.top, ['lock', 'mini-player']);
-  assert.equal(value.bottom[0], 'audio');
-  assert.equal(value.bottom.length, bottomControls('vod').length);
+  assert.equal(bottomGroups(value).end[0], 'audio');
+  assert.equal(value.bottom.length, bottomControls('vod').length + 1);
   assert.deepEqual(value.hidden, ['speed']);
 });
 
@@ -103,7 +108,8 @@ test('new and missing controls are appended, visible and round-trip safely', () 
     '{"top":["lock"],"bottom":["audio","play"],"hidden":["party"]}',
     'live'
   );
-  assert.deepEqual(value.bottom.slice(0, 2), ['audio', 'play']);
+  assert.equal(bottomGroups(value).start[0], 'play');
+  assert.equal(bottomGroups(value).end[0], 'audio');
   assert.equal(controlShown(value, 'quality'), true);
   assert.equal(controlShown(value, 'party'), false);
   assert.equal(controlShown(value, 'from-start'), true);
@@ -127,14 +133,14 @@ test('Play cannot be hidden, including through malformed persisted values', () =
 test('moves stop at either end and retain hidden selections', () => {
   const defaultValue = parsePlayerControls('', 'vod');
   const value = showControl(defaultValue, 'back', false);
-  assert.equal(moveControl(value, 'bottom', 0, -1), value);
-  assert.equal(moveControl(value, 'bottom', value.bottom.length - 1, 1), value);
-  assert.equal(moveControl(value, 'bottom', -1, 1), value);
-  const next = moveControl(value, 'bottom', 1, -1);
+  assert.equal(moveControl(value, 'bottom', 'play', -1), value);
+  assert.equal(moveControl(value, 'bottom', 'fullscreen', 1), value);
+  assert.equal(moveControl(value, 'bottom', 'lock', 1), value);
+  const next = moveControl(value, 'bottom', 'back', -1);
   assert.deepEqual(next.bottom.slice(0, 2), ['back', 'play']);
   assert.deepEqual(next.hidden, ['back']);
   assert.equal(defaultValue.bottom[0], 'play');
-  assert.deepEqual(moveControl(value, 'top', 1, -1).top, [
+  assert.deepEqual(moveControl(value, 'top', 'lock', -1).top, [
     'lock',
     'mini-player',
   ]);
@@ -142,14 +148,17 @@ test('moves stop at either end and retain hidden selections', () => {
 
 test('reordering is across transport, volume and option buttons', () => {
   const value = parsePlayerControls(
-    '{"bottom":["audio","mute","play","versions"],"hidden":["versions"]}',
+    '{"bottom":["audio","mute","play","versions","divider"],"hidden":["versions"]}',
     'vod'
   );
   const items = ['play', 'versions', 'mute', 'audio', 'next'].map((id) => ({
     id: id as PlayerControl,
   }));
   assert.deepEqual(
-    arrangeControls(items, value.bottom, value).map(({ id }) => id),
+    [
+      ...arrangeBottomControls(items, value).start,
+      ...arrangeBottomControls(items, value).end,
+    ].map(({ id }) => id),
     ['audio', 'mute', 'play', 'next']
   );
   assert.equal(items[0].id, 'play');
@@ -157,17 +166,17 @@ test('reordering is across transport, volume and option buttons', () => {
 
 test('controls not currently available are not injected and their preference is retained', () => {
   const value = parsePlayerControls(
-    '{"bottom":["chapters","audio","play"],"hidden":["speed"]}',
+    '{"bottom":["chapters","audio","play","divider"],"hidden":["speed"]}',
     'vod'
   );
   const items = [{ id: 'play' as const }, { id: 'audio' as const }];
   assert.deepEqual(
-    arrangeControls(items, value.bottom, value).map((x) => x.id),
+    arrangeBottomControls(items, value).start.map((x) => x.id),
     ['audio', 'play']
   );
   assert.equal(value.bottom[0], 'chapters');
   assert.deepEqual(
-    arrangeControls([...items, { id: 'chapters' }], value.bottom, value).map(
+    arrangeBottomControls([...items, { id: 'chapters' }], value).start.map(
       (x) => x.id
     ),
     ['chapters', 'audio', 'play']
@@ -175,29 +184,30 @@ test('controls not currently available are not injected and their preference is 
 });
 
 test('unexpected but available controls survive a mode-specific layout', () => {
-  const value = parsePlayerControls('{"bottom":["audio","play"]}', 'live');
+  const value = parsePlayerControls(
+    '{"bottom":["audio","play","divider"]}',
+    'live'
+  );
   assert.deepEqual(
-    arrangeControls(
+    arrangeBottomControls(
       [{ id: 'chapters' }, { id: 'play' }, { id: 'audio' }],
-      value.bottom,
       value
-    ).map((x) => x.id),
-    ['audio', 'play', 'chapters']
+    ).end.map((x) => x.id),
+    ['chapters']
   );
 });
 
 test('native centre transport order is maintained until its relative order changes', () => {
   for (const mode of ['vod', 'live'] as PlayerMode[]) {
     const value = parsePlayerControls('', mode);
-    assert.deepEqual(middleControlOrder(value, mode), [
-      'previous',
-      'back',
-      'play',
-      'forward',
-      'next',
-    ]);
+    assert.deepEqual(
+      middleControlOrder(value, mode),
+      mode === 'vod'
+        ? ['previous', 'back', 'play', 'forward', 'next']
+        : ['previous', 'play', 'next']
+    );
     const optionsOnly = parsePlayerControls(
-      '{"bottom":["audio","play"]}',
+      '{"bottom":["audio","play","divider"]}',
       mode
     );
     assert.deepEqual(
@@ -217,14 +227,235 @@ test('hiding every optional control leaves Play and protected actions unaffected
       ...defaults.top,
       ...defaults.bottom,
       'from-start' as const,
-    ].reduce((prefs, id) => showControl(prefs, id, false), defaults);
+    ].reduce(
+      (prefs, id) =>
+        id === BAR_DIVIDER ? prefs : showControl(prefs, id, false),
+      defaults
+    );
     const normal = parsePlayerControls(formatPlayerControls(value, mode), mode);
     assert.deepEqual(
-      normal.bottom.filter((id) => controlShown(normal, id)),
+      normal.bottom.filter(
+        (id) => id !== BAR_DIVIDER && controlShown(normal, id)
+      ),
       ['play']
     );
     assert.equal(normal.top.filter((id) => controlShown(normal, id)).length, 0);
     assert.ok(sameOrder(normal.bottom, defaults.bottom));
     assert.deepEqual(parsePlayerControls('', mode), defaults);
   }
+});
+
+test('native sides are restored on migration without discarding visibility or relative ordering', () => {
+  const value = parsePlayerControls(
+    '{"bottom":["subtitles","next","play","audio"],"hidden":["speed"]}',
+    'vod'
+  );
+  const { start, end } = bottomGroups(value);
+  assert.deepEqual(start.slice(0, 2), ['next', 'play']);
+  assert.deepEqual(end.slice(0, 2), ['subtitles', 'audio']);
+  assert.deepEqual(value.hidden, ['speed']);
+  assert.deepEqual(
+    parsePlayerControls(formatPlayerControls(value, 'vod'), 'vod'),
+    value
+  );
+});
+
+const tv: PlayerControlDevice = {
+  tv: true,
+  touch: true,
+  pointer: true,
+  miniPlayer: true,
+  pictureInPicture: true,
+  fullscreen: true,
+  speed: true,
+  fit: true,
+  statistics: true,
+};
+
+test('TV settings exclude all controls that the TV player never renders', () => {
+  for (const id of [
+    'lock',
+    'mini-player',
+    'fullscreen',
+    'picture-in-picture',
+    'mute',
+    'back',
+    'forward',
+  ] as const) {
+    assert.equal(controlAvailableOnDevice(id, tv), false, id);
+  }
+  for (const id of [
+    'play',
+    'previous',
+    'next',
+    'versions',
+    'audio',
+    'subtitles',
+    'speed',
+    'quality',
+    'fit',
+    'party',
+    'statistics',
+    'channels',
+    'episodes',
+    'chapters',
+    'playlist',
+    'from-start',
+  ] as const) {
+    assert.equal(controlAvailableOnDevice(id, tv), true, id);
+  }
+});
+
+test('phone and desktop options reflect touch, browser and shell capabilities', () => {
+  const phone = {
+    ...tv,
+    tv: false,
+    pointer: false,
+    pictureInPicture: false,
+    fullscreen: false,
+  };
+  const desktop = {
+    ...phone,
+    touch: false,
+    pointer: true,
+    fullscreen: true,
+    pictureInPicture: true,
+  };
+  for (const id of ['lock', 'mini-player'] as const)
+    assert.equal(controlAvailableOnDevice(id, phone), true);
+  for (const id of [
+    'mute',
+    'back',
+    'forward',
+    'fullscreen',
+    'picture-in-picture',
+  ] as const)
+    assert.equal(controlAvailableOnDevice(id, phone), false);
+  assert.equal(controlAvailableOnDevice('lock', desktop), false);
+  for (const id of [
+    'mute',
+    'back',
+    'forward',
+    'fullscreen',
+    'picture-in-picture',
+    'mini-player',
+  ] as const)
+    assert.equal(controlAvailableOnDevice(id, desktop), true);
+  assert.equal(
+    controlAvailableOnDevice('mini-player', { ...desktop, miniPlayer: false }),
+    false
+  );
+});
+
+test('crossing the divider preserves every other button on its original side', () => {
+  for (const mode of ['vod', 'live'] as const) {
+    const value = parsePlayerControls('', mode);
+    const original = bottomGroups(value);
+    const visible = value.bottom.filter(
+      (id) => id === BAR_DIVIDER || controlAvailableOnDevice(id, tv)
+    );
+    const firstRight = original.end[0];
+    const moved = moveControl(value, 'bottom', firstRight, -1, visible);
+    assert.deepEqual(bottomGroups(moved).start, [
+      ...original.start,
+      firstRight,
+    ]);
+    assert.deepEqual(bottomGroups(moved).end, original.end.slice(1));
+    const movedVisible = moved.bottom.filter(
+      (id) => id === BAR_DIVIDER || controlAvailableOnDevice(id, tv)
+    );
+    const back = moveControl(moved, 'bottom', firstRight, 1, movedVisible);
+    assert.deepEqual(back, value);
+    const lastLeft = visible[visible.indexOf(BAR_DIVIDER) - 1];
+    if (lastLeft === BAR_DIVIDER) throw Error('expected button');
+    const other = moveControl(value, 'bottom', lastLeft, 1, visible);
+    assert.deepEqual(
+      bottomGroups(other).start,
+      original.start.filter((id) => id !== lastLeft)
+    );
+    assert.deepEqual(bottomGroups(other).end, [lastLeft, ...original.end]);
+    const both = parsePlayerControls(formatPlayerControls(other, mode), mode);
+    assert.deepEqual(both, other);
+  }
+});
+
+test('reordering within one side skips unavailable controls and never moves the divider', () => {
+  const value = parsePlayerControls('', 'vod');
+  const visible = value.bottom.filter(
+    (id) => id === BAR_DIVIDER || controlAvailableOnDevice(id, tv)
+  );
+  const moved = moveControl(value, 'bottom', 'previous', -1, visible);
+  assert.deepEqual(bottomGroups(moved).start, [
+    'previous',
+    'back',
+    'forward',
+    'play',
+    'next',
+    'mute',
+  ]);
+  assert.deepEqual(bottomGroups(moved).end, bottomGroups(value).end);
+});
+
+test('hidden and absent controls do not affect runtime placement, including an empty side', () => {
+  const value = parsePlayerControls('', 'vod');
+  const items = ['play', 'audio', 'subtitles', 'versions'].map((id) => ({
+    id: id as PlayerControl,
+  }));
+  const shifted = {
+    ...value,
+    bottom: [
+      ...bottomGroups(value).start,
+      'subtitles' as const,
+      BAR_DIVIDER,
+      ...bottomGroups(value).end.filter((id) => id !== 'subtitles'),
+    ],
+  };
+  const rendered = arrangeBottomControls(
+    items,
+    showControl(shifted, 'versions', false)
+  );
+  assert.deepEqual(
+    rendered.start.map(({ id }) => id),
+    ['play', 'subtitles']
+  );
+  assert.deepEqual(
+    rendered.end.map(({ id }) => id),
+    ['audio']
+  );
+  const allRight = {
+    ...value,
+    bottom: [BAR_DIVIDER, ...bottomControls('vod')],
+  };
+  const restored = parsePlayerControls(
+    formatPlayerControls(allRight, 'vod'),
+    'vod'
+  );
+  assert.deepEqual(bottomGroups(restored).start, []);
+  assert.deepEqual(arrangeBottomControls(items, restored).start, []);
+  assert.deepEqual(
+    arrangeBottomControls(items, restored).end.map(({ id }) => id),
+    ['play', 'versions', 'audio', 'subtitles']
+  );
+});
+
+test('malformed explicit separators are deduplicated and new controls use native sides', () => {
+  const value = parsePlayerControls(
+    '{"bottom":["subtitles","divider","play","divider","channels","unknown"],"hidden":["divider","play"]}',
+    'vod'
+  );
+  assert.equal(value.bottom.filter((id) => id === BAR_DIVIDER).length, 1);
+  assert.equal(bottomGroups(value).start[0], 'subtitles');
+  assert.ok(bottomGroups(value).start.includes('mute'));
+  assert.equal(bottomGroups(value).end[0], 'play');
+  assert.ok(bottomGroups(value).end.includes('audio'));
+  assert.deepEqual(value.hidden, []);
+});
+
+test('engine-specific features are only listed on a device with support', () => {
+  const samsung = { ...tv, speed: false, fit: false, statistics: false };
+  for (const id of ['speed', 'fit', 'statistics'] as const) {
+    assert.equal(controlAvailableOnDevice(id, samsung), false);
+    assert.equal(controlAvailableOnDevice(id, tv), true);
+  }
+  assert.equal(controlAvailableOnDevice('audio', samsung), true);
 });

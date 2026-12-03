@@ -798,7 +798,7 @@ msgid "Back"
 msgstr ""
 
 #: src/app/settings/_components/player-controls.tsx
-msgid "Back and Play / Pause are always available. Buttons appear only when supported by the device and what is playing."
+msgid "Back and Play / Pause are always available. Only controls supported on this device are listed. Some depend on what is playing."
 msgstr ""
 
 #: src/lib/input/keys.ts
@@ -2533,6 +2533,10 @@ msgstr ""
 msgid "Left empty, posters stand alone. A poster without artwork still shows its title."
 msgstr ""
 
+#: src/app/settings/_components/player-controls.tsx
+msgid "Left side"
+msgstr ""
+
 #: src/features/player/options.tsx
 msgid "Less dialogue boost"
 msgstr ""
@@ -2782,6 +2786,10 @@ msgstr ""
 #: src/app/settings/_components/common.tsx
 #: src/app/settings/_components/player-controls.tsx
 msgid "Move {name} up"
+msgstr ""
+
+#: src/app/settings/_components/player-controls.tsx
+msgid "Move a button above or below the divider to change its side. Other buttons stay on their own side."
 msgstr ""
 
 #: src/app/settings/_components/version-settings.tsx
@@ -3261,6 +3269,10 @@ msgstr ""
 
 #: src/features/party/not-in-party.tsx
 msgid "On this server"
+msgstr ""
+
+#: src/app/settings/_components/player-controls.tsx
+msgid "On touchscreens and narrow screens, playback buttons keep their centre placement."
 msgstr ""
 
 #: src/app/settings/interface.tsx
@@ -4349,6 +4361,10 @@ msgstr ""
 
 #: src/lib/input/actions.ts
 msgid "Right"
+msgstr ""
+
+#: src/app/settings/_components/player-controls.tsx
+msgid "Right side"
 msgstr ""
 
 #: src/app/settings/browsing.tsx

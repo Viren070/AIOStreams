@@ -23,7 +23,8 @@ import type { PlayerController } from '@/lib/playback/controller';
 import { settings, useSetting } from '@/lib/settings';
 import {
   arrangeControls,
-  bottomControls,
+  arrangeBottomControls,
+  defaultBottomOrder,
   controlShown,
   middleControlOrder,
   parsePlayerControls,
@@ -151,7 +152,7 @@ export function PlayerControls({
     () => parsePlayerControls(storedLayout, mode),
     [storedLayout, mode]
   );
-  const defaultBarOrder = sameOrder(layout.bottom, bottomControls(mode));
+  const defaultBarOrder = sameOrder(layout.bottom, defaultBottomOrder(mode));
   const latest = useLatest(player);
   const tv = !!currentHost().tv;
   const root = React.useRef<HTMLDivElement>(null);
@@ -601,13 +602,27 @@ export function PlayerControls({
       { id: 'mute', element: volume },
       ...options,
     ];
+    const { start, end } = arrangeBottomControls(available, layout);
     return (
       <div
         data-ui="player-control-row"
         data-custom-order
-        className="flex flex-wrap items-center gap-1"
+        className="flex items-center gap-1"
       >
-        {renderEntries(arrangeControls(available, layout.bottom, layout))}
+        <div
+          data-ui="player-control-group"
+          data-side="start"
+          className="flex min-w-0 flex-wrap items-center gap-1"
+        >
+          {renderEntries(start)}
+        </div>
+        <div
+          data-ui="player-control-group"
+          data-side="end"
+          className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-1"
+        >
+          {renderEntries(end)}
+        </div>
       </div>
     );
   };
@@ -1042,9 +1057,9 @@ function useExtraControlRows(
       const height = row.getBoundingClientRect().height;
       const single = Math.max(
         0,
-        ...Array.from(row.children).map(
-          (child) => child.getBoundingClientRect().height
-        )
+        ...Array.from(
+          row.querySelectorAll(':scope > [data-ui="player-control-group"] > *')
+        ).map((child) => child.getBoundingClientRect().height)
       );
       parent.style.setProperty(name, `${Math.max(0, height - single)}px`);
     };
