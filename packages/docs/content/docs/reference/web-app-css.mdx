@@ -204,6 +204,30 @@ Without names, the bar's icons are a little bigger. For the smaller ones, spaced
 }
 ```
 
+### Pages in the top bar
+
+With the navigation along the top, the bar shows Home, Discover, Search and Favourites, then as many of
+the other pages as fit, in order. The menu under your picture lists the rest, and with every page in
+the bar, your picture switches profile straight away. Every page is in both, with `data-shown` on the
+ones the bar shows.
+
+On a wide window, every page fits. To keep some in the menu however wide the window, such as Playlists
+and Downloads:
+
+```css
+[data-ui='top-tabs'] [data-ui='nav-item'][data-name='playlists'],
+[data-ui='top-tabs'] [data-ui='nav-item'][data-name='downloads'] {
+  display: none;
+}
+[data-ui='top-menu-page'][data-name='playlists'],
+[data-ui='top-menu-page'][data-name='downloads'] {
+  display: flex;
+}
+```
+
+The pages are named as in the bottom bar. Each bar has its own menu, so this leaves the bottom bar as it
+is.
+
 ### No parallax
 
 A title's backdrop and the rotating hero scroll away at half the page's speed. To keep them with the
@@ -508,10 +532,11 @@ States are attributes set only while true, such as `data-watched`. Match them wi
 | `mobile-nav`, `mobile-nav-item`                                              | The bar at the bottom on a phone, and on a touch screen set to it; `data-names` is `shown` or `hidden`. Every page is an item, with `data-name` as in the sidebar, `data-shown` on those the bar shows and `aria-current` on the page you're on                                                                                                                |
 | `touch-rail`, `rail-item`                                                    | The rail down the side on a touch screen, and its items; `data-shape="floating"` when it floats over the page                                                                                                                                                                                                                                                  |
 | `tv-rail`                                                                    | A TV's navigation down the side; `data-shape="floating"` when it floats over the page                                                                                                                                                                                                                                                                          |
-| `top-tabs`, `top-history`                                                    | The navigation along the top, on a TV or a wide window set to it; `data-style` is `pill`, `bar` or `fade`. `top-history` holds its back and forward buttons, where no browser has them                                                                                                                                                                         |
-| `top-tabs-end`, `top-tabs-actions`, `top-tabs-divider`, `top-window-buttons` | Its group at the end (the end pill in the `pill` style); the buttons in it; and, in the desktop app, the line and the window buttons after them                                                                                                                                                                                                                |
+| `top-tabs`, `top-tabs-pages`, `top-history`                                  | The navigation along the top, on a TV or a wide window set to it; `data-style` is `pill`, `bar` or `fade`. `top-tabs-pages` holds its tabs: every page is a `nav-item` in it, with `data-shown` on those the bar shows. `top-history` holds its back and forward buttons, where no browser has them                                                            |
+| `top-tabs-end`, `top-tabs-actions`, `top-tabs-divider`, `top-window-buttons` | Its group at the end (the end pill in the `pill` style); Settings and your picture in it, which opens `top-menu` while the bar leaves a page out; and, in the desktop app, the line and the window buttons after them                                                                                                                                          |
+| `top-menu`, `top-menu-page`, `top-menu-profile`                              | The menu your picture opens from the top bar: grown out of the end pill in the `pill` style, else let down under the bar. Every page is a `top-menu-page` in it, with `data-shown` on those the bar shows. `top-menu-profile` switches profile, or opens your account when there is only one                                                                   |
 | `corner-menu`                                                                | The navigation shrunk to a button in the top corner; `data-open` while it's open                                                                                                                                                                                                                                                                               |
-| `nav-item`                                                                   | An item in `tv-rail`, `top-tabs` and `corner-menu`; `data-name` as in the sidebar, and `aria-current` on the page you're on                                                                                                                                                                                                                                    |
+| `nav-item`                                                                   | An item in `tv-rail`, `top-tabs`, `top-menu` and `corner-menu`; `data-name` as in the sidebar, and `aria-current` on the page you're on                                                                                                                                                                                                                        |
 | `download-ring`                                                              | The ring around your picture while downloads run                                                                                                                                                                                                                                                                                                               |
 | `account-menu`                                                               | The menu under your picture; its items have `data-name`: `settings`, `switch-user`, `configure`, `change-server`, `sign-out`. From the bottom bar it also lists every page as `account-menu-page`, `data-shown` on those the bar shows                                                                                                                         |
 | `connection-note`, `connection-note-downloads`, `connection-note-dismiss`    | The note while the server can't be reached, its **Downloads** button and its close button; `data-state="small"` once it's shrunk to an icon                                                                                                                                                                                                                    |

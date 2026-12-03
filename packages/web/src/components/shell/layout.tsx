@@ -394,11 +394,8 @@ export function WebLayout() {
                     style={topBar}
                     names={tabNames === 'shown'}
                     tv={nav === 'tv-top'}
-                    // A row of named tabs fills up; these sit with the icons at its end.
-                    items={items.filter(
-                      (i) => i !== together && i !== playlists
-                    )}
-                    footerItems={[playlists, together, settingsItem]}
+                    items={items}
+                    settings={settingsItem}
                     you={you}
                   />
                 )}
