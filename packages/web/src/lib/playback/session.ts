@@ -13,8 +13,18 @@ export interface Playback {
   playlist?: string;
 }
 
+/** A link from search, played outside any title. */
+export interface LinkPlayback {
+  link: string;
+}
+
 /** `docked` when it plays in a page's preview, which Back from the player returns to. */
-let current: (Playback & { mini: boolean; docked?: boolean }) | null = null;
+export type Playing = (Playback | LinkPlayback) & {
+  mini: boolean;
+  docked?: boolean;
+};
+
+let current: Playing | null = null;
 /** A channel zapped to in the player keeps the preview Back returns to. */
 let zapping = false;
 /** What leaving the player's page does, when the player itself chose. */
@@ -36,6 +46,16 @@ export const usePlayback = () =>
 
 export const playbackNow = () => current;
 
+export const titleOf = (
+  playing: Playing | null
+): Extract<Playing, Playback> | null =>
+  playing && 'itemId' in playing ? playing : null;
+
+export const playbackKey = (playing: Playback | LinkPlayback): string =>
+  'link' in playing
+    ? `link|${playing.link}`
+    : `${playing.itemId}|${playing.sourceId}|${playing.playlist ?? ''}`;
+
 const onPlayerPage = () => /^#\/play\/(?!trailer\/)/.test(window.location.hash);
 
 /** Apps that can draw their video small over the page, and the page's own video. */
@@ -50,13 +70,9 @@ export const canMinimise = (): boolean => !currentHost().tv && framed();
 export const canPreview = (): boolean =>
   framed() && chosenPlayer().kind === 'app';
 
-/** The player's page opened: the same title grows back, any other starts afresh. */
-export function openPlayback(next: Playback): void {
-  if (
-    current?.itemId === next.itemId &&
-    current.sourceId === next.sourceId &&
-    current.playlist === next.playlist
-  ) {
+/** The player's page opened: what already plays grows back, anything else starts afresh. */
+export function openPlayback(next: Playback | LinkPlayback): void {
+  if (current && playbackKey(current) === playbackKey(next)) {
     if (current.mini) set({ ...current, mini: false });
     return;
   }
@@ -108,6 +124,10 @@ export function closePlayback(): void {
 
 export function expandPlayback(): void {
   if (!current) return;
+  if ('link' in current) {
+    navigate(to.link(current.link));
+    return;
+  }
   const { itemId, sourceId, startMs, playlist } = current;
   navigate(to.play(itemId, sourceId, startMs, playlist));
 }
@@ -120,7 +140,7 @@ export function listVersionsFromPlayer(path: string): void {
 
 /** Plays in the page's preview; the title already there opens full screen. */
 export function playDocked(next: Playback): void {
-  if (current?.docked && current.itemId === next.itemId)
+  if (current?.docked && titleOf(current)?.itemId === next.itemId)
     return expandPlayback();
   set({ ...next, mini: true, docked: true });
 }

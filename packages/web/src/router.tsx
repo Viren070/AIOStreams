@@ -27,7 +27,6 @@ import { DownloadsPage } from './app/downloads/page';
 import { openPlayback } from './lib/playback/session';
 import { endNowPlaying } from './lib/playback/now-playing';
 import { TrailerPage } from './app/trailer/page';
-import { LinkPage } from './app/link/page';
 import { Button } from '@aiostreams/ui/button';
 import { LuffyError } from '@aiostreams/ui/shared/luffy-error';
 import { SettingsPage } from './app/settings/page';
@@ -237,10 +236,10 @@ const linkRoute = createRoute({
   component: LinkRouteView,
 });
 
-function LinkRouteView(): React.ReactElement {
+function LinkRouteView(): null {
   const { url } = linkRoute.useSearch();
-  React.useEffect(() => endNowPlaying, []);
-  return <LinkPage key={url} text={url} />;
+  React.useLayoutEffect(() => openPlayback({ link: url }), [url]);
+  return null;
 }
 
 /** The layout draws the player, which plays on in the mini player after its page closes. */
