@@ -12,6 +12,7 @@ import {
 } from '@/lib/jellyfin/user-config';
 import type { BaseItemDto, SourceInfo } from '@/lib/jellyfin/types';
 import { currentHost } from '@/lib/hosts';
+import { leaveAppPip, useAppPip } from '@/lib/hosts/shell/pip';
 import { useAction } from '@/lib/input';
 import { settings, useSetting } from '@/lib/settings';
 import { goBack, navigate, to } from '@/lib/paths';
@@ -33,11 +34,13 @@ import { PlayerControls } from '@/features/player/controls';
 import { Cover } from '@/features/player/cover';
 import { PlayerFailure } from '@/features/player/failure';
 import {
+  AppPipPage,
   cueCss,
   OBJECT_FIT,
   PageSubtitle,
   pageEngines,
   PlayerStats,
+  useFullWindowFor,
   useKeepAwake,
   usePlayerPage,
 } from '@/app/player/page';
@@ -56,6 +59,7 @@ export function LinkPage({ text }: { text: string }) {
   usePlayerFullscreen(!host.player || !!host.fullscreen);
   // The one player can't play both.
   React.useEffect(closePlayback, []);
+  React.useEffect(() => leaveAppPip, []);
   const back = () => goBack(to.search());
   const problem = linkProblem(link);
   if (link && !problem) {
@@ -339,6 +343,9 @@ function PlayedLink({
   useKeepAwake(player, !hostPlayer);
   const { started, error, pictureInPicture } = player.state;
   const failure = error ?? '';
+  const pip = useAppPip();
+  useFullWindowFor(!!error);
+  if (pip) return <AppPipPage player={player} live={false} onClose={onBack} />;
   return (
     <>
       <Cover item={item} hidden={started} />

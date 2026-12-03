@@ -408,7 +408,7 @@ export function PlayerPage({
 }
 
 /** The window shrunk to the video takes its size back for what it can't show. */
-function useFullWindowFor(needed: boolean) {
+export function useFullWindowFor(needed: boolean) {
   React.useEffect(() => {
     if (needed) leaveAppPip();
   }, [needed]);
@@ -1122,19 +1122,12 @@ function Player({
 
   if (pip)
     return (
-      <div data-page="player" className="fixed inset-0">
-        {/* Android draws its own controls over the small window. */}
-        {currentHost().name === 'desktop' && (
-          <PictureInPicture
-            player={controls}
-            skipping={skipping}
-            live={!!source.IsInfiniteStream}
-            onClose={stop}
-            onLeave={leaveAppPip}
-            onDrag={() => appBridge()?.send({ type: 'window-drag' })}
-          />
-        )}
-      </div>
+      <AppPipPage
+        player={controls}
+        skipping={skipping}
+        live={!!source.IsInfiniteStream}
+        onClose={stop}
+      />
     );
   // The same element either way, as a new video would start the file again.
   return (
@@ -1275,6 +1268,26 @@ function Player({
             </>
           )}
         </>
+      )}
+    </div>
+  );
+}
+
+export function AppPipPage(
+  props: Omit<
+    React.ComponentProps<typeof PictureInPicture>,
+    'onLeave' | 'onDrag'
+  >
+) {
+  return (
+    <div data-page="player" className="fixed inset-0">
+      {/* Android draws its own controls over the small window. */}
+      {currentHost().name === 'desktop' && (
+        <PictureInPicture
+          {...props}
+          onLeave={leaveAppPip}
+          onDrag={() => appBridge()?.send({ type: 'window-drag' })}
+        />
       )}
     </div>
   );
