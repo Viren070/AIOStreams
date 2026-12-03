@@ -13,9 +13,10 @@ import { GlassSurface } from '@/components/shell/glass-surface';
 import { useScrollAway } from '@/components/shell/page-scroll';
 import { HistoryButtons } from '@/components/shell/history-buttons';
 import { useLatest } from '@/hooks/use-latest';
-import { ENTER_CURRENT, NavEntry, onBar, select } from './common';
+import { ENTER_CURRENT, NavEntry, select } from './common';
 import { AVATAR_BUTTON, YouIcon } from './account';
 import { TopAccountMenu } from './top-account-menu';
+import { primaryNavigation } from '@/lib/navigation-items';
 
 /**
  * How much of the page the top bar covers: pages start below it and their
@@ -145,6 +146,8 @@ export function TopTabs({
   };
   const nav = React.useRef<HTMLElement>(null);
   // After its own pages, the bar takes the others in order while they fit.
+  const primary = primaryNavigation(items);
+  const onBar = (item: SidebarItem) => primary.has(item.id);
   const roomy = items.flatMap((item) =>
     item.id && !onBar(item) ? [item.id] : []
   );
@@ -166,7 +169,7 @@ export function TopTabs({
     const bar = parts();
     if (bar) setFitting(roomFor(bar, roomy, widths.current));
   });
-  const labels = items.map((item) => item.name).join('\n');
+  const labels = items.map((item) => item.id + ':' + item.name).join('\n');
   React.useLayoutEffect(() => {
     fit.current();
     const bar = parts();
