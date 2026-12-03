@@ -470,6 +470,10 @@ msgstr ""
 msgid "Activity"
 msgstr ""
 
+#: src/app/settings/_components/player-controls.tsx
+msgid "Actual controls and positions depend on the screen and available features."
+msgstr ""
+
 #: src/app/settings/_components/version-settings.tsx
 #: src/app/settings/streaming.tsx
 msgid "Add"
@@ -739,6 +743,7 @@ msgstr ""
 msgid "At 0% there is no background."
 msgstr ""
 
+#: src/app/settings/_components/player-controls.tsx
 #: src/app/settings/page.tsx
 #: src/features/player/options.tsx
 #: src/features/remote/remote-sheet.tsx
@@ -790,6 +795,10 @@ msgstr ""
 #: src/features/player/next-episode.tsx
 #: src/lib/input/actions.ts
 msgid "Back"
+msgstr ""
+
+#: src/app/settings/_components/player-controls.tsx
+msgid "Back and Play / Pause are always available. Buttons appear only when supported by the device and what is playing."
 msgstr ""
 
 #: src/lib/input/keys.ts
@@ -1034,6 +1043,7 @@ msgstr ""
 #: src/app/favourites/page.tsx
 #: src/app/live-tv/page.tsx
 #: src/app/search/page.tsx
+#: src/app/settings/_components/player-controls.tsx
 #: src/app/settings/audio.tsx
 #: src/features/live-tv/channel-list.tsx
 #: src/features/player/live.tsx
@@ -1050,6 +1060,7 @@ msgstr ""
 msgid "Chapter {number}"
 msgstr ""
 
+#: src/app/settings/_components/player-controls.tsx
 #: src/features/player/chapters.tsx
 #: src/features/player/options.tsx
 msgid "Chapters"
@@ -1086,6 +1097,10 @@ msgstr ""
 
 #: src/components/media/item-menu.tsx
 msgid "Choose a version"
+msgstr ""
+
+#: src/app/settings/_components/player-controls.tsx
+msgid "Choose which player buttons appear and use the arrows to change their order."
 msgstr ""
 
 #: src/app/settings/cache.tsx
@@ -1218,6 +1233,10 @@ msgstr ""
 #: src/app/settings/browsing.tsx
 #: src/features/player/next-episode.tsx
 msgid "Continue watching"
+msgstr ""
+
+#: src/app/settings/_components/player-controls.tsx
+msgid "Control order preview"
 msgstr ""
 
 #: src/app/settings/player.tsx
@@ -1807,6 +1826,7 @@ msgstr ""
 
 #: src/app/item/_components/seasons.tsx
 #: src/app/search/page.tsx
+#: src/app/settings/_components/player-controls.tsx
 #: src/app/settings/browsing.tsx
 #: src/features/player/episodes.tsx
 #: src/features/player/options.tsx
@@ -2022,6 +2042,7 @@ msgid "From the cache"
 msgstr ""
 
 #: src/app/live-tv/_components/channel-details.tsx
+#: src/app/settings/_components/player-controls.tsx
 #: src/features/player/live.tsx
 #: src/features/versions/version-list.tsx
 msgid "From the start"
@@ -2036,6 +2057,7 @@ msgid "Full"
 msgstr ""
 
 #: src/app/live-tv/_components/channel-details.tsx
+#: src/app/settings/_components/player-controls.tsx
 #: src/features/player/options.tsx
 #: src/lib/input/actions.ts
 msgid "Full screen"
@@ -2079,6 +2101,10 @@ msgstr ""
 
 #: src/features/player/live.tsx
 msgid "Go live"
+msgstr ""
+
+#: src/app/settings/_components/player-controls.tsx
+msgid "Go live is always available when playback is behind."
 msgstr ""
 
 #: src/components/media/item-menu.tsx
@@ -2563,6 +2589,10 @@ msgstr ""
 msgid "Live"
 msgstr ""
 
+#: src/app/settings/_components/player-controls.tsx
+msgid "Live player controls"
+msgstr ""
+
 #: src/app/home/page.tsx
 #: src/app/live-tv/page.tsx
 #: src/app/settings/browsing.tsx
@@ -2581,6 +2611,7 @@ msgstr ""
 msgid "Loading…"
 msgstr ""
 
+#: src/app/settings/_components/player-controls.tsx
 #: src/features/player/controls.tsx
 msgid "Lock screen"
 msgstr ""
@@ -2693,6 +2724,7 @@ msgstr ""
 msgid "Midnight"
 msgstr ""
 
+#: src/app/settings/_components/player-controls.tsx
 #: src/features/player/controls.tsx
 msgid "Mini player"
 msgstr ""
@@ -2743,10 +2775,12 @@ msgid "More like this"
 msgstr ""
 
 #: src/app/settings/_components/common.tsx
+#: src/app/settings/_components/player-controls.tsx
 msgid "Move {name} down"
 msgstr ""
 
 #: src/app/settings/_components/common.tsx
+#: src/app/settings/_components/player-controls.tsx
 msgid "Move {name} up"
 msgstr ""
 
@@ -2852,6 +2886,7 @@ msgid "Next audio track"
 msgstr ""
 
 #: src/app/player/page.tsx
+#: src/app/settings/_components/player-controls.tsx
 #: src/features/player/controls.tsx
 #: src/lib/input/actions.ts
 msgid "Next channel"
@@ -2861,6 +2896,7 @@ msgstr ""
 msgid "Next chapter"
 msgstr ""
 
+#: src/app/settings/_components/player-controls.tsx
 #: src/app/settings/playback.tsx
 #: src/features/player/controls.tsx
 #: src/features/player/next-episode.tsx
@@ -3573,6 +3609,11 @@ msgstr ""
 msgid "Pick the version to download."
 msgstr ""
 
+#: src/app/settings/_components/player-controls.tsx
+msgid "Picture fit"
+msgstr ""
+
+#: src/app/settings/_components/player-controls.tsx
 #: src/app/settings/player.tsx
 #: src/features/player/options.tsx
 #: src/lib/input/actions.ts
@@ -3633,6 +3674,10 @@ msgstr ""
 
 #: src/app/item/_components/header.tsx
 msgid "Play {code}"
+msgstr ""
+
+#: src/app/settings/_components/player-controls.tsx
+msgid "Play / Pause"
 msgstr ""
 
 #: src/features/versions/unaired-question.tsx
@@ -3757,6 +3802,7 @@ msgid "Playback"
 msgstr ""
 
 #: src/app/item/_components/trailer.tsx
+#: src/app/settings/_components/player-controls.tsx
 msgid "Playback controls"
 msgstr ""
 
@@ -3823,6 +3869,7 @@ msgid "Playing on and the next and previous buttons pass over episodes marked as
 msgstr ""
 
 #: src/app/item/_components/actions.tsx
+#: src/app/settings/_components/player-controls.tsx
 #: src/features/player/options.tsx
 #: src/features/playlists/playlists.tsx
 msgid "Playlist"
@@ -3906,6 +3953,7 @@ msgid "Previous"
 msgstr ""
 
 #: src/app/player/page.tsx
+#: src/app/settings/_components/player-controls.tsx
 #: src/features/player/controls.tsx
 #: src/features/player/live.tsx
 #: src/lib/input/actions.ts
@@ -3916,6 +3964,7 @@ msgstr ""
 msgid "Previous chapter"
 msgstr ""
 
+#: src/app/settings/_components/player-controls.tsx
 #: src/features/player/controls.tsx
 #: src/lib/input/actions.ts
 msgid "Previous episode"
@@ -3946,6 +3995,10 @@ msgstr ""
 msgid "Profile"
 msgstr ""
 
+#: src/app/settings/_components/player-controls.tsx
+msgid "Programme actions"
+msgstr ""
+
 #: src/app/settings/_components/shortcut-settings.tsx
 msgid "Puts every key back the way it came."
 msgstr ""
@@ -3954,6 +4007,7 @@ msgstr ""
 msgid "QR code"
 msgstr ""
 
+#: src/app/settings/_components/player-controls.tsx
 #: src/app/settings/player.tsx
 #: src/features/player/options.tsx
 msgid "Quality"
@@ -4228,8 +4282,16 @@ msgstr ""
 msgid "Reset history"
 msgstr ""
 
+#: src/app/settings/_components/player-controls.tsx
+msgid "Reset Live controls"
+msgstr ""
+
 #: src/app/settings/theme.tsx
 msgid "Reset theme"
+msgstr ""
+
+#: src/app/settings/_components/player-controls.tsx
+msgid "Reset VOD controls"
 msgstr ""
 
 #: src/app/settings/player.tsx
@@ -4766,6 +4828,10 @@ msgstr ""
 msgid "Skip back"
 msgstr ""
 
+#: src/app/settings/_components/player-controls.tsx
+msgid "Skip backwards"
+msgstr ""
+
 #: src/app/settings/playback.tsx
 msgid "Skip by the file's chapters"
 msgstr ""
@@ -4780,6 +4846,10 @@ msgstr ""
 
 #: src/lib/input/actions.ts
 msgid "Skip forward"
+msgstr ""
+
+#: src/app/settings/_components/player-controls.tsx
+msgid "Skip forwards"
 msgstr ""
 
 #: src/features/player/segments.ts
@@ -4903,6 +4973,7 @@ msgstr ""
 msgid "Specials"
 msgstr ""
 
+#: src/app/settings/_components/player-controls.tsx
 #: src/features/player/options.tsx
 msgid "Speed"
 msgstr ""
@@ -4951,6 +5022,7 @@ msgstr ""
 msgid "State"
 msgstr ""
 
+#: src/app/settings/_components/player-controls.tsx
 #: src/features/player/options.tsx
 #: src/lib/input/actions.ts
 msgid "Statistics"
@@ -5034,6 +5106,7 @@ msgstr ""
 msgid "Subtitle types"
 msgstr ""
 
+#: src/app/settings/_components/player-controls.tsx
 #: src/app/settings/page.tsx
 #: src/app/settings/subtitles.tsx
 #: src/features/player/options.tsx
@@ -5713,6 +5786,7 @@ msgid "Tiny"
 msgstr ""
 
 #: src/app/history/page.tsx
+#: src/app/settings/_components/player-controls.tsx
 #: src/app/settings/browsing.tsx
 msgid "Title"
 msgstr ""
@@ -5749,6 +5823,7 @@ msgstr ""
 msgid "Too many tries. Wait a moment, then try again."
 msgstr ""
 
+#: src/app/settings/_components/player-controls.tsx
 #: src/app/settings/interface.tsx
 msgid "Top bar"
 msgstr ""
@@ -6014,6 +6089,7 @@ msgstr ""
 msgid "Version searches at once"
 msgstr ""
 
+#: src/app/settings/_components/player-controls.tsx
 #: src/app/settings/playback.tsx
 #: src/features/player/options.tsx
 #: src/features/versions/version-picker.tsx
@@ -6069,6 +6145,10 @@ msgstr ""
 msgid "Visit"
 msgstr ""
 
+#: src/app/settings/_components/player-controls.tsx
+msgid "VOD player controls"
+msgstr ""
+
 #: src/lib/hosts/shell/android.ts
 msgid "Voice search failed"
 msgstr ""
@@ -6080,6 +6160,10 @@ msgstr ""
 #: src/features/player/gestures.ts
 #: src/features/player/keys.ts
 msgid "Volume {percent}%"
+msgstr ""
+
+#: src/app/settings/_components/player-controls.tsx
+msgid "Volume / Mute"
 msgstr ""
 
 #: src/lib/input/actions.ts
@@ -6159,6 +6243,7 @@ msgid "Watch party"
 msgstr ""
 
 #: src/app/item/_components/actions.tsx
+#: src/app/settings/_components/player-controls.tsx
 #: src/components/shell/layout.tsx
 #: src/features/party/in-party.tsx
 #: src/features/party/party-sheet.tsx

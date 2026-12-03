@@ -21,6 +21,15 @@ import { currentHost } from '@/lib/hosts';
 import { appBridge } from '@/lib/hosts/shell/bridge';
 import type { PlayerController } from '@/lib/playback/controller';
 import { settings, useSetting } from '@/lib/settings';
+import {
+  arrangeControls,
+  bottomControls,
+  controlShown,
+  middleControlOrder,
+  parsePlayerControls,
+  sameOrder,
+  type TopControl,
+} from '@/lib/player-controls';
 import { delayNotice, syncNotice } from '@/lib/subtitles/delay';
 import { useLatest } from '@/hooks/use-latest';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
@@ -59,7 +68,12 @@ import {
 import { usePlayerKeys } from './keys';
 import { ScreenLock } from './lock';
 import { PauseScreen } from './pause-screen';
-import { fitLabel, OptionButtons, type Quality } from './options';
+import {
+  fitLabel,
+  OptionButtons,
+  type PlayerControlEntry,
+  type Quality,
+} from './options';
 import { ScrubStrip } from './scrub-strip';
 import { SeekBar } from './seek-bar';
 import { skipLabel, type Segment, type SegmentSkip } from './segments';
@@ -129,6 +143,15 @@ export function PlayerControls({
   showAtOpen?: boolean;
 }) {
   const { state } = player;
+  const mode = live ? 'live' : 'vod';
+  const [storedLayout] = useSetting(
+    live ? settings.controls.liveLayout : settings.controls.vodLayout
+  );
+  const layout = React.useMemo(
+    () => parsePlayerControls(storedLayout, mode),
+    [storedLayout, mode]
+  );
+  const defaultBarOrder = sameOrder(layout.bottom, bottomControls(mode));
   const latest = useLatest(player);
   const tv = !!currentHost().tv;
   const root = React.useRef<HTMLDivElement>(null);
@@ -164,6 +187,7 @@ export function PlayerControls({
   const scrubbing = React.useRef(scrub);
   // Until the first frame only Back works; a player in its own window is watched there.
   const ready = state.started || !!player.external;
+  useExtraControlRows(root, bottomBar, ready && !defaultBarOrder);
   const busy =
     menus > 0 ||
     picking !== null ||
@@ -458,17 +482,135 @@ export function PlayerControls({
         {b.icon}
       </MiddleButton>
     );
-  const barButton = (b: Transport | false) =>
+  const barButton = (b: Transport | false, className?: string) =>
     b && (
       <ControlButton
         name={b.name}
         label={b.label}
         disabled={!b.onClick}
         onClick={b.onClick}
+        className={className}
       >
         {b.icon}
       </ControlButton>
     );
+  const renderEntries = <T extends { id: string; element: React.ReactNode }>(
+    entries: T[]
+  ) =>
+    entries.map(({ id, element }) => (
+      <React.Fragment key={id}>{element}</React.Fragment>
+    ));
+  const topEntries: { id: TopControl; element: React.ReactNode }[] = [
+    {
+      id: 'mini-player',
+      element: onMinimise && (
+        <ControlButton
+          name="mini-player"
+          label={t`Mini player`}
+          onClick={onMinimise}
+        >
+          <LuChevronDown />
+        </ControlButton>
+      ),
+    },
+    {
+      id: 'lock',
+      element: touch && !tv && (
+        <ControlButton
+          name="lock"
+          label={t`Lock screen`}
+          onClick={() => {
+            setLocked(true);
+            hide();
+          }}
+        >
+          <LuLock />
+        </ControlButton>
+      ),
+    },
+  ];
+  const middleEntries: PlayerControlEntry[] = [
+    { id: 'previous', element: middleButton(buttons.previous) },
+    { id: 'back', element: middleButton(buttons.back) },
+    {
+      id: 'play',
+      element:
+        state.waiting && !state.error ? (
+          <LoadingSpinner containerClass="size-16 flex-none" iconClass="me-0" />
+        ) : (
+          !tv && (
+            <MiddleButton
+              name="play"
+              label={state.paused ? t`Play` : t`Pause`}
+              big
+              onClick={togglePlay}
+              className={middleShown}
+            >
+              {state.paused ? <LuPlay /> : <LuPause />}
+            </MiddleButton>
+          )
+        ),
+    },
+    { id: 'forward', element: middleButton(buttons.forward) },
+    { id: 'next', element: middleButton(buttons.next) },
+  ];
+  const barTransport = (individual: boolean): PlayerControlEntry[] => {
+    const className = individual ? cn('hidden', inBar) : undefined;
+    const entries: PlayerControlEntry[] = [
+      {
+        id: 'play',
+        element: (
+          <ControlButton
+            name="play"
+            label={state.paused ? t`Play` : t`Pause`}
+            onClick={() => endScrub(true) || togglePlay()}
+            className={className}
+          >
+            {state.paused ? <LuPlay /> : <LuPause />}
+          </ControlButton>
+        ),
+      },
+      { id: 'back', element: barButton(buttons.back, className) },
+      { id: 'forward', element: barButton(buttons.forward, className) },
+      { id: 'previous', element: barButton(buttons.previous, className) },
+      { id: 'next', element: barButton(buttons.next, className) },
+    ];
+    return entries.filter(({ id }) => controlShown(layout, id));
+  };
+  const volume = !touch && !tv && controlShown(layout, 'mute') && (
+    <Volume player={player} />
+  );
+  const renderBar = (options: PlayerControlEntry[]) => {
+    // The native groups and spacing are unchanged unless the user reorders
+    // the bottom bar. Hiding an item alone leaves the other groups in place.
+    if (defaultBarOrder) {
+      return (
+        <div data-ui="player-control-row" className="flex items-center gap-1">
+          <div className={cn('hidden items-center gap-1', inBar)}>
+            {renderEntries(barTransport(false))}
+          </div>
+          {volume}
+          <div className="ms-auto flex items-center sm:gap-1">
+            {renderEntries(options)}
+          </div>
+        </div>
+      );
+    }
+    const available: PlayerControlEntry[] = [
+      ...barTransport(true),
+      { id: 'mute', element: volume },
+      ...options,
+    ];
+    return (
+      <div
+        data-ui="player-control-row"
+        data-custom-order
+        className="flex flex-wrap items-center gap-1"
+      >
+        {renderEntries(arrangeControls(available, layout.bottom, layout))}
+      </div>
+    );
+  };
   const shownAt = scrub?.toMs ?? seekingTo;
   // A remote's scrub shows its pictures in a row rather than over the bar.
   const strip = scrub?.resume !== undefined && player.thumbnails;
@@ -538,27 +680,7 @@ export function PlayerControls({
           className="ms-auto flex items-center gap-3"
         >
           {clock && <PlayerClock />}
-          {onMinimise && (
-            <ControlButton
-              name="mini-player"
-              label={t`Mini player`}
-              onClick={onMinimise}
-            >
-              <LuChevronDown />
-            </ControlButton>
-          )}
-          {touch && !tv && (
-            <ControlButton
-              name="lock"
-              label={t`Lock screen`}
-              onClick={() => {
-                setLocked(true);
-                hide();
-              }}
-            >
-              <LuLock />
-            </ControlButton>
-          )}
+          {renderEntries(arrangeControls(topEntries, layout.top, layout))}
           {pageDrawsWindowButtons() && !state.fullscreen && (
             <div
               data-ui="player-window-buttons"
@@ -574,25 +696,13 @@ export function PlayerControls({
         data-ui="player-middle"
         className="pointer-events-none absolute inset-0 flex items-center justify-center gap-3 sm:gap-6"
       >
-        {middleButton(buttons.previous)}
-        {middleButton(buttons.back)}
-        {state.waiting && !state.error ? (
-          <LoadingSpinner containerClass="size-16 flex-none" iconClass="me-0" />
-        ) : (
-          !tv && (
-            <MiddleButton
-              name="play"
-              label={state.paused ? t`Play` : t`Pause`}
-              big
-              onClick={togglePlay}
-              className={middleShown}
-            >
-              {state.paused ? <LuPlay /> : <LuPause />}
-            </MiddleButton>
+        {renderEntries(
+          arrangeControls(
+            middleEntries,
+            middleControlOrder(layout, mode),
+            layout
           )
         )}
-        {middleButton(buttons.forward)}
-        {middleButton(buttons.next)}
       </div>
 
       {!touch && <div className="contents max-lg:hidden">{flash}</div>}
@@ -687,6 +797,7 @@ export function PlayerControls({
             channel={channel}
             behindMs={behind.behindMs}
             onGoLive={behind.goLive}
+            showFromStart={controlShown(layout, 'from-start')}
           />
         ) : (
           <>
@@ -720,41 +831,27 @@ export function PlayerControls({
             />
           </>
         )}
-        <div className="flex items-center gap-1">
-          <div className={cn('hidden items-center gap-1', inBar)}>
-            <ControlButton
-              name="play"
-              label={state.paused ? t`Play` : t`Pause`}
-              onClick={() => endScrub(true) || togglePlay()}
-            >
-              {state.paused ? <LuPlay /> : <LuPause />}
-            </ControlButton>
-            {barButton(buttons.back)}
-            {barButton(buttons.forward)}
-            {barButton(buttons.previous)}
-            {barButton(buttons.next)}
-          </div>
-          {!touch && !tv && <Volume player={player} />}
-          <OptionButtons
-            player={player}
-            onMenu={onMenu}
-            onVersions={onVersions}
-            onEpisodes={listsEpisodes ? () => setEpisodes(true) : undefined}
-            onChapters={listsChapters ? () => setChapters(true) : undefined}
-            onChannels={
-              channel && channel.lineup.length > 1
-                ? () => setChannels(true)
-                : undefined
-            }
-            onPlaylist={playlist ? () => setListing(true) : undefined}
-            onAddFile={() => fileInput.current?.click()}
-            onSyncByEar={() => setByEar(true)}
-            onSyncToLine={pickLine}
-            onParty={onParty}
-            quality={quality}
-            notice={showNotice}
-          />
-        </div>
+        <OptionButtons
+          player={player}
+          onMenu={onMenu}
+          onVersions={onVersions}
+          onEpisodes={listsEpisodes ? () => setEpisodes(true) : undefined}
+          onChapters={listsChapters ? () => setChapters(true) : undefined}
+          onChannels={
+            channel && channel.lineup.length > 1
+              ? () => setChannels(true)
+              : undefined
+          }
+          onPlaylist={playlist ? () => setListing(true) : undefined}
+          onAddFile={() => fileInput.current?.click()}
+          onSyncByEar={() => setByEar(true)}
+          onSyncToLine={pickLine}
+          onParty={onParty}
+          quality={quality}
+          notice={showNotice}
+          preferences={layout}
+          render={renderBar}
+        />
       </div>
 
       {listsEpisodes && (
@@ -909,7 +1006,7 @@ function SkipSegment({
       className={cn(
         'absolute end-[max(1rem,env(safe-area-inset-right))] z-20 transition-[bottom,opacity] duration-300 sm:end-[max(2rem,env(safe-area-inset-right))]',
         visible
-          ? 'bottom-[calc(7rem+env(safe-area-inset-bottom))] sm:bottom-[calc(8rem+env(safe-area-inset-bottom))]'
+          ? 'bottom-[calc(7rem+env(safe-area-inset-bottom)+var(--player-extra-controls-height,0px))] sm:bottom-[calc(8rem+env(safe-area-inset-bottom)+var(--player-extra-controls-height,0px))]'
           : 'bottom-[calc(2rem+env(safe-area-inset-bottom))]',
         !visible && !fresh && 'pointer-events-none opacity-0'
       )}
@@ -924,6 +1021,41 @@ function SkipSegment({
       </PlayerAction>
     </div>
   );
+}
+
+/** If a reordered toolbar wraps, keep transient actions above its extra rows.
+ * The next-episode card is a sibling of the controls, so scope the property
+ * to their parent rather than the document. */
+function useExtraControlRows(
+  root: React.RefObject<HTMLElement | null>,
+  bottom: React.RefObject<HTMLElement | null>,
+  enabled: boolean
+) {
+  React.useLayoutEffect(() => {
+    const parent = root.current?.parentElement;
+    const row = bottom.current?.querySelector<HTMLElement>(
+      '[data-ui=player-control-row]'
+    );
+    if (!enabled || !parent || !row) return;
+    const name = '--player-extra-controls-height';
+    const measure = () => {
+      const height = row.getBoundingClientRect().height;
+      const single = Math.max(
+        0,
+        ...Array.from(row.children).map(
+          (child) => child.getBoundingClientRect().height
+        )
+      );
+      parent.style.setProperty(name, `${Math.max(0, height - single)}px`);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(row);
+    return () => {
+      observer.disconnect();
+      parent.style.removeProperty(name);
+    };
+  }, [root, bottom, enabled]);
 }
 
 /** Hides macOS's window buttons, drawn over the video, with the controls. */

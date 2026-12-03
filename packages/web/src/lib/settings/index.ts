@@ -643,6 +643,8 @@ export const settings = {
       'aiostreams-web-shortcuts',
     ]),
     thumbnails: device<boolean>('aiostreams-web-controls-thumbnails', true),
+    vodLayout: device<string>('aiostreams-web-controls-vod-layout', ''),
+    liveLayout: device<string>('aiostreams-web-controls-live-layout', ''),
     timeLeft: device<boolean>('aiostreams-web-controls-time-left', false),
     clock: device<boolean>('aiostreams-web-controls-clock', true),
   },

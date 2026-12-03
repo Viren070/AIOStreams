@@ -171,11 +171,15 @@ export function usePlayerKeys(keys: PlayerKeys): void {
     /** The skip button while it shows, else play. */
     const focusControls = () => {
       const root = k().root.current;
+      const firstUsable = (selector: string) =>
+        Array.from(
+          root?.querySelectorAll<HTMLButtonElement>(selector) ?? []
+        ).find((el) => !el.disabled && el.getClientRects().length > 0);
       const target =
-        root?.querySelector<HTMLElement>('[data-ui=skip-segment] button') ??
-        [
-          ...(root?.querySelectorAll<HTMLElement>('[data-name=play]') ?? []),
-        ].find((el) => el.getClientRects().length);
+        firstUsable('[data-ui=skip-segment][data-visible] button') ??
+        firstUsable('[data-name=play]') ??
+        firstUsable('[data-ui=player-bottom-bar] [data-ui=player-button]') ??
+        firstUsable('[data-ui=player-button][data-name=exit]');
       if (target) focusOn(target);
     };
 
