@@ -27,9 +27,11 @@ import {
   useReminders,
   useChannelPages,
   useNow,
+  type ChannelGroup,
   type LiveView,
 } from '@/features/live-tv/live-tv';
 import { currentHost } from '@/lib/hosts';
+import { usePageShown } from '@/lib/page-shown';
 import { airTime, dayLabel } from '@/lib/format';
 import { toast } from 'sonner';
 import { lastVersions } from '@/lib/playback/sources';
@@ -44,6 +46,7 @@ import { navigate, to } from '@/lib/paths';
 import {
   focusOn,
   isTextField,
+  move,
   moveTo,
   navSide,
   pickOnFocus,
@@ -132,6 +135,54 @@ function DayPicker({
   );
 }
 
+/** On TV, moving through the groups does not pick one until Select is pressed. */
+function GroupSidebar({
+  groups,
+  selected,
+  onSelect,
+}: {
+  groups: ChannelGroup[];
+  selected: string;
+  onSelect(id: string): void;
+}) {
+  const start = React.useRef<HTMLButtonElement>(null);
+  const shown = usePageShown();
+  const entry = groups.some((g) => g.id === selected)
+    ? selected
+    : groups[0]?.id;
+  React.useLayoutEffect(() => {
+    if (shown && start.current) focusOn(start.current);
+    // Only opening the sidebar takes focus, not refreshing its groups.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <aside
+      data-ui="live-groups"
+      aria-label={t`Groups`}
+      data-nav-enter="[aria-current=true]"
+      className="w-[min(22%,16rem)] flex-none space-y-1 overflow-y-auto overscroll-contain rounded-xl bg-[--background] p-2 [scrollbar-width:thin]"
+    >
+      {groups.map((g) => (
+        <button
+          key={g.id}
+          type="button"
+          ref={g.id === entry ? start : undefined}
+          data-ui="live-group"
+          data-nav-start={g.id === entry || undefined}
+          aria-current={g.id === selected || undefined}
+          className={cn(
+            'block w-full rounded-lg px-3 py-2.5 text-start text-sm font-semibold [overflow-wrap:anywhere]',
+            g.id === selected ? 'bg-white/20 text-white' : 'hover:bg-white/10'
+          )}
+          onClick={() => onSelect(g.id)}
+        >
+          {g.name}
+        </button>
+      ))}
+    </aside>
+  );
+}
+
 export function LiveTvPage({
   group: requested,
   view: requestedView,
@@ -168,13 +219,18 @@ export function LiveTvPage({
   const docked = !!playback?.mini;
   const playingId = docked ? playback.itemId : undefined;
   const wide = useMediaQuery(WIDE);
+  const tvGroups = !!currentHost().tv && wide;
+  const [groupsOpen, setGroupsOpen] = React.useState(true);
+  const shownPage = usePageShown();
+  const loading = pages.isLoading || view.isLoading;
+  const pendingFocus = React.useRef<string | null>(null);
   const picker = useVersionPicker();
 
   // The grid wants a wide screen, and is a TV's only once measured on one.
   const shownView: LiveView =
     requestedView === 'guide' || requestedView === 'list'
       ? requestedView
-      : (lastView() ?? (currentHost().tv ? 'list' : 'guide'));
+      : (lastView() ?? 'guide');
   // Without a guide every row would be empty. A guide catalog marks the view, and
   // programmes from channels' own metas show on the lineup's first page.
   const lineupStart = useChannelPages(ALL, { enabled: !!view.data });
@@ -239,10 +295,54 @@ export function LiveTvPage({
   const find = (selector: string) =>
     root.current?.querySelector<HTMLElement>(selector) ?? null;
   const channelsBox = () => find('[data-ui=guide], [data-ui=channel-list]');
+  const channelPane = () => find('[data-ui=live-channel-pane]');
   const focusChannels = () => {
-    const grid = channelsBox();
+    const grid = channelsBox() ?? (tvGroups ? channelPane() : null);
     if (grid) focusOn(grid);
   };
+  // A group change replaces the page's search and may load a new lineup. Keep
+  // a focusable destination even for an empty or still-loading group.
+  React.useLayoutEffect(() => {
+    if (!shownPage || !tvGroups || groupsOpen) return;
+    if (pendingFocus.current === group) {
+      pendingFocus.current = null;
+      focusChannels();
+    } else if (document.activeElement === channelPane() && channelsBox()) {
+      focusChannels();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- focus after a group or its content renders
+  }, [shownPage, tvGroups, groupsOpen, group, loading, guide, channels.length]);
+
+  // The player covers rather than remounts this page. Its drawer can leave
+  // focus on the body when the player closes; put it back on the guide.
+  const wasShown = React.useRef(shownPage);
+  React.useEffect(() => {
+    const returned = shownPage && !wasShown.current;
+    wasShown.current = shownPage;
+    if (!tvGroups || !returned || groupsOpen) return;
+    const frame = requestAnimationFrame(() => {
+      const focused = document.activeElement;
+      if (!focused || focused === document.body || focused.closest('[inert]'))
+        focusChannels();
+    });
+    return () => cancelAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on a return to the page
+  }, [shownPage, tvGroups, groupsOpen]);
+
+  useAction(
+    'back',
+    () => {
+      const focused = document.activeElement;
+      if (!channelsBox()?.contains(focused) && focused !== channelPane())
+        return false;
+      if (groupsOpen) {
+        const selected = find('[data-ui=live-groups] [data-nav-start]');
+        if (!selected) return false;
+        focusOn(selected);
+      } else setGroupsOpen(true);
+    },
+    tvGroups
+  );
   // Back from the player, the page opens on the channel it was left on, loading
   // on to it; another group looks among what it has, unless a number sent it there.
   const placed = React.useRef<string | null>(null);
@@ -306,6 +406,11 @@ export function LiveTvPage({
       find('[data-name=live-group] [aria-selected=true]') ??
       find('[data-ui=live-group-picker]');
     if (target) focusOn(target);
+    else if (tvGroups) {
+      const view = find('[data-name=live-view] [aria-selected=true]');
+      if (view) focusOn(view);
+      else move('up');
+    }
   };
   // The guide has the programme's details above it, where the list has the groups.
   const leaveGuideUp = () => {
@@ -355,7 +460,10 @@ export function LiveTvPage({
     if (index >= 0) {
       rememberChannel(channels[index]?.Id);
       place(index);
-      focusChannels();
+      if (tvGroups && groupsOpen) {
+        pendingFocus.current = group;
+        setGroupsOpen(false);
+      } else focusChannels();
       return true;
     }
     if (group === ALL) return false;
@@ -364,6 +472,10 @@ export function LiveTvPage({
     rememberChannel(channel.Id);
     seeking.current = true;
     chooseGroup(ALL);
+    if (tvGroups) {
+      pendingFocus.current = ALL;
+      setGroupsOpen(false);
+    }
     return true;
   };
   const numbers = useNumberEntry(goToNumber, (text) => toast(text));
@@ -417,7 +529,6 @@ export function LiveTvPage({
       </PageMessage>
     );
 
-  const loading = pages.isLoading || view.isLoading;
   const days = dayOffsets(today, guideRange).map((offset) => ({
     value: offset,
     label: dayName(
@@ -435,11 +546,27 @@ export function LiveTvPage({
       replace: true,
     });
   };
+  const sidebar = tvGroups && groupsOpen && (
+    <GroupSidebar
+      groups={groups}
+      selected={group}
+      onSelect={(next) => {
+        pendingFocus.current = next;
+        setGroupsOpen(false);
+        chooseGroup(next);
+      }}
+    />
+  );
   const empty = !loading && !channels.length && (
     <p className="p-4 text-[--muted]">
       <Trans>No channels in this group.</Trans>
     </p>
   );
+  const emptyPane = loading || !channels.length;
+  // Keep the pane programmatically focusable while loading turns into a grid.
+  const paneTabIndex = tvGroups ? (emptyPane ? 0 : -1) : undefined;
+  const paneStart = tvGroups && !groupsOpen && emptyPane;
+  const contentStart = (!tvGroups || !groupsOpen) && !emptyPane;
   const numberShown = numbers.typed && (
     <NumberEntry typed={numbers.typed} className="fixed z-50" />
   );
@@ -448,9 +575,9 @@ export function LiveTvPage({
       <PageHeader
         title={<Trans>Live TV</Trans>}
         actions={
-          (picked || guide) && (
+          ((!tvGroups && picked) || guide) && (
             <>
-              {picked && (
+              {!tvGroups && picked && (
                 <Combobox
                   data-ui="live-group-picker"
                   aria-label={t`Group`}
@@ -492,15 +619,17 @@ export function LiveTvPage({
         }
       />
       <div data-ui="live-controls" className="flex flex-col gap-3">
-        <PillTabs
-          name="live-group"
-          options={(picked ? ownGroups : groups).map((g) => ({
-            value: g.id,
-            label: g.name,
-          }))}
-          value={group}
-          onChange={chooseGroup}
-        />
+        {!tvGroups && (
+          <PillTabs
+            name="live-group"
+            options={(picked ? ownGroups : groups).map((g) => ({
+              value: g.id,
+              label: g.name,
+            }))}
+            value={group}
+            onChange={chooseGroup}
+          />
+        )}
         {wide && hasGuide && (
           <PillTabs
             name="live-view"
@@ -534,55 +663,84 @@ export function LiveTvPage({
         {numberShown}
         {header}
         <div
-          data-ui="live-top"
-          className="flex h-[min(34%,20rem)] flex-none gap-6"
+          className={
+            tvGroups ? 'flex min-h-0 min-w-0 flex-1 gap-4' : 'contents'
+          }
         >
-          {shown ? (
-            <ProgrammeDetails
-              className="flex-1"
-              channel={shown}
-              programme={programme}
-              now={now}
-              playing={docked && playingId === shown.Id}
-              onWatch={() => watch(shown)}
-              onFromStart={() => programme && fromStart(programme)}
-              reminded={reminders.has(programme?.Id)}
-              onRemind={() => programme && remind(programme)}
-            />
-          ) : (
-            <div className="flex-1" />
-          )}
-          <Preview
-            channel={shown}
-            programme={programme}
-            playing={docked}
-            onPress={() => (docked ? expandPlayback() : shown && watch(shown))}
-            className="h-full w-auto flex-none"
-          />
-        </div>
-        {loading ? (
-          <GuidePlaceholder className="min-h-0 flex-1" />
-        ) : (
-          empty || (
-            <div data-nav-start className="flex min-h-0 flex-1 flex-col pb-4">
-              <Guide
-                className="min-h-0 flex-1"
-                channels={channels}
-                total={Math.max(total, channels.length)}
-                schedules={schedules}
-                dayStart={dayStart}
-                now={now}
-                placed={focusFrom}
-                playingId={playingId}
-                onFocus={(next) => follow(next.row, next.at)}
-                onPlay={playFromGuide}
-                onRange={onRange}
-                onLeaveUp={leaveGuideUp}
-                reminded={reminded}
+          {sidebar}
+          <div
+            className={
+              tvGroups
+                ? 'flex min-h-0 min-w-0 flex-1 flex-col gap-4'
+                : 'contents'
+            }
+          >
+            <div
+              data-ui="live-top"
+              className="flex h-[min(34%,20rem)] flex-none gap-6"
+            >
+              {shown ? (
+                <ProgrammeDetails
+                  className="flex-1"
+                  channel={shown}
+                  programme={programme}
+                  now={now}
+                  playing={docked && playingId === shown.Id}
+                  onWatch={() => watch(shown)}
+                  onFromStart={() => programme && fromStart(programme)}
+                  reminded={reminders.has(programme?.Id)}
+                  onRemind={() => programme && remind(programme)}
+                />
+              ) : (
+                <div className="flex-1" />
+              )}
+              <Preview
+                channel={shown}
+                programme={programme}
+                playing={docked}
+                onPress={() =>
+                  docked ? expandPlayback() : shown && watch(shown)
+                }
+                className="h-full w-auto flex-none"
               />
             </div>
-          )
-        )}
+            <div
+              data-ui="live-channel-pane"
+              data-nav-start={paneStart || undefined}
+              tabIndex={paneTabIndex}
+              className={
+                tvGroups ? 'flex min-h-0 min-w-0 flex-1 flex-col' : 'contents'
+              }
+            >
+              {loading ? (
+                <GuidePlaceholder className="min-h-0 flex-1" />
+              ) : (
+                empty || (
+                  <div
+                    data-nav-start={contentStart || undefined}
+                    className="flex min-h-0 min-w-0 flex-1 flex-col pb-4"
+                  >
+                    <Guide
+                      className="min-h-0 flex-1"
+                      channels={channels}
+                      total={Math.max(total, channels.length)}
+                      schedules={schedules}
+                      dayStart={dayStart}
+                      now={now}
+                      placed={focusFrom}
+                      playingId={playingId}
+                      onFocus={(next) => follow(next.row, next.at)}
+                      onPlay={playFromGuide}
+                      onRange={onRange}
+                      onLeaveUp={leaveGuideUp}
+                      reminded={reminded}
+                    />
+                  </div>
+                )
+              )}
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -625,11 +783,19 @@ export function LiveTvPage({
         <Preview playing onPress={expandPlayback} className="flex-none" />
       )}
       <div className="flex min-h-0 flex-1 gap-8">
+        {sidebar}
         <div
-          data-nav-start
+          data-ui="live-channel-pane"
+          data-nav-start={!tvGroups || paneStart || undefined}
+          tabIndex={paneTabIndex}
           className="flex min-h-0 min-w-0 flex-1 flex-col lg:max-w-md xl:max-w-xl"
         >
-          {list}
+          <div
+            className="contents"
+            data-nav-start={(tvGroups && contentStart) || undefined}
+          >
+            {list}
+          </div>
         </div>
         {wide && (
           <aside
