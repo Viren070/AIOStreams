@@ -1,5 +1,6 @@
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
+import React from 'react';
 import {
   BiBell,
   BiExpand,
@@ -201,6 +202,39 @@ export function ChannelDetails({
   );
 }
 
+/** On TV the synopsis uses the whole lines that fit beside the anchored actions. */
+function FittedOverview({ text }: { text: string }) {
+  const box = React.useRef<HTMLDivElement>(null);
+  const paragraph = React.useRef<HTMLParagraphElement>(null);
+  React.useLayoutEffect(() => {
+    const area = box.current;
+    const el = paragraph.current;
+    if (!area || !el) return;
+    const fit = () => {
+      const style = getComputedStyle(el);
+      const lineHeight =
+        parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.25;
+      const lines = Math.floor(area.clientHeight / lineHeight);
+      el.style.webkitLineClamp = String(Math.max(1, lines));
+      el.style.visibility = lines ? 'visible' : 'hidden';
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(area);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div
+      ref={box}
+      className="min-h-0 min-w-0 flex-1 self-stretch overflow-hidden"
+    >
+      <p ref={paragraph} className="line-clamp-1 text-sm text-gray-300">
+        {text}
+      </p>
+    </div>
+  );
+}
+
 const sameDay = (a: number, b: number) =>
   new Date(a).toDateString() === new Date(b).toDateString();
 
@@ -215,6 +249,7 @@ export function ProgrammeDetails({
   reminded,
   onRemind,
   className,
+  tvLayout = false,
 }: {
   channel: BaseItemDto;
   programme: BaseItemDto | undefined;
@@ -226,6 +261,7 @@ export function ProgrammeDetails({
   reminded: boolean;
   onRemind(): void;
   className?: string;
+  tvLayout?: boolean;
 }) {
   const airing =
     !programme || (startOf(programme) <= now && now < endOf(programme));
@@ -237,6 +273,40 @@ export function ProgrammeDetails({
       ? dayLabel(programme.StartDate)
       : '';
   const left = programme && airing ? duration(endOf(programme) - now) : '';
+  const reminder = programme && startOf(programme) > now && (
+    <Button
+      data-ui="live-remind"
+      data-active={reminded || undefined}
+      intent={reminded ? 'white' : 'gray-subtle'}
+      className="rounded-full"
+      leftIcon={reminded ? <BiSolidBell /> : <BiBell />}
+      onClick={onRemind}
+    >
+      {reminded ? <Trans>Reminder set</Trans> : <Trans>Remind me</Trans>}
+    </Button>
+  );
+  const watch = airing && (
+    <Button
+      data-ui="live-watch"
+      intent="white"
+      className="rounded-full"
+      leftIcon={playing ? <BiExpand /> : <BiPlay />}
+      onClick={onWatch}
+    >
+      {playing ? <Trans>Full screen</Trans> : <Trans>Watch</Trans>}
+    </Button>
+  );
+  const fromStart = caughtUp(programme) && (
+    <Button
+      data-ui="live-from-start"
+      intent={airing ? 'gray-subtle' : 'white'}
+      className="rounded-full"
+      leftIcon={airing ? <BiReset /> : <BiPlay />}
+      onClick={onFromStart}
+    >
+      {airing ? <Trans>From the start</Trans> : <Trans>Play</Trans>}
+    </Button>
+  );
   return (
     <section
       data-ui="programme-details"
@@ -245,75 +315,74 @@ export function ProgrammeDetails({
     >
       <p
         data-name="channel"
-        className="truncate text-sm font-semibold text-[--muted]"
+        className={cn(
+          'truncate text-sm font-semibold text-[--muted]',
+          tvLayout && 'shrink-0'
+        )}
       >
         {channel.ChannelNumber && (
           <span className="tabular-nums">{channel.ChannelNumber} · </span>
         )}
         {channel.Name}
       </p>
-      <h2 data-name="programme" className="line-clamp-2 text-2xl font-bold">
+      <h2
+        data-name="programme"
+        className={cn(
+          'line-clamp-2 text-2xl font-bold',
+          tvLayout && 'shrink-0'
+        )}
+      >
         {programme?.Name ?? channel.Name}
       </h2>
       {programme && (
-        <p className="text-sm text-gray-300">
+        <p className={cn('text-sm text-gray-300', tvLayout && 'shrink-0')}>
           {[code, day, timeRange(programme), left && t`${left} left`]
             .filter(Boolean)
             .join(' · ')}
         </p>
       )}
       {programme && airing && (
-        <div className="h-1 max-w-md overflow-hidden rounded-full bg-white/10">
+        <div
+          className={cn(
+            'h-1 max-w-md overflow-hidden rounded-full bg-white/10',
+            tvLayout && 'shrink-0'
+          )}
+        >
           <div
             className="h-full bg-white"
             style={{ width: `${airedShare(programme, now) * 100}%` }}
           />
         </div>
       )}
-      {programme?.Overview && (
-        <p className="line-clamp-3 max-w-2xl text-sm text-gray-300">
-          {programme.Overview}
-        </p>
-      )}
-      {programme && startOf(programme) > now && (
-        <div className="mt-1">
-          <Button
-            data-ui="live-remind"
-            data-active={reminded || undefined}
-            intent={reminded ? 'white' : 'gray-subtle'}
-            className="rounded-full"
-            leftIcon={reminded ? <BiSolidBell /> : <BiBell />}
-            onClick={onRemind}
-          >
-            {reminded ? <Trans>Reminder set</Trans> : <Trans>Remind me</Trans>}
-          </Button>
-        </div>
-      )}
-      {(airing || caughtUp(programme)) && (
-        <div className="mt-1 flex flex-wrap gap-2">
-          {airing && (
-            <Button
-              data-ui="live-watch"
-              intent="white"
-              className="rounded-full"
-              leftIcon={playing ? <BiExpand /> : <BiPlay />}
-              onClick={onWatch}
+      {tvLayout ? (
+        <div className="flex min-h-0 flex-1 items-end gap-3">
+          {programme?.Overview && <FittedOverview text={programme.Overview} />}
+          {(reminder || watch || fromStart) && (
+            <div
+              data-ui="live-programme-actions"
+              className="ms-auto flex max-w-full flex-none flex-wrap justify-end gap-2"
             >
-              {playing ? <Trans>Full screen</Trans> : <Trans>Watch</Trans>}
-            </Button>
-          )}
-          {caughtUp(programme) && (
-            <Button
-              data-ui="live-from-start"
-              intent={airing ? 'gray-subtle' : 'white'}
-              className="rounded-full"
-              leftIcon={airing ? <BiReset /> : <BiPlay />}
-              onClick={onFromStart}
-            >
-              {airing ? <Trans>From the start</Trans> : <Trans>Play</Trans>}
-            </Button>
+              {fromStart}
+              {watch}
+              {reminder}
+            </div>
           )}
         </div>
+      ) : (
+        <>
+          {programme?.Overview && (
+            <p className="line-clamp-3 max-w-2xl text-sm text-gray-300">
+              {programme.Overview}
+            </p>
+          )}
+          {reminder && <div className="mt-1">{reminder}</div>}
+          {(watch || fromStart) && (
+            <div className="mt-1 flex flex-wrap gap-2">
+              {watch}
+              {fromStart}
+            </div>
+          )}
+        </>
       )}
     </section>
   );

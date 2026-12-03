@@ -456,7 +456,12 @@ export function LiveTvPage({
   };
   // The guide has the programme's details above it, where the list has the groups.
   const leaveGuideUp = () => {
-    const target = find('[data-ui=live-top] button');
+    const target =
+      (tvGroups &&
+        find(
+          '[data-ui=live-top] [data-ui=live-watch], [data-ui=live-top] [data-ui=live-remind]'
+        )) ||
+      find('[data-ui=live-top] button');
     if (target) focusOn(target);
     else leaveUp();
   };
@@ -670,7 +675,15 @@ export function LiveTvPage({
           )
         }
       />
-      <div data-ui="live-controls" className="flex flex-col gap-3">
+      <div
+        data-ui="live-controls"
+        className={cn(
+          'flex flex-col gap-3',
+          tvGroups && 'items-end',
+          // Keep the 2rem view row so the preview and guide do not move.
+          tvGroups && guide && 'h-8'
+        )}
+      >
         {!tvGroups && (
           <PillTabs
             name="live-group"
@@ -732,11 +745,16 @@ export function LiveTvPage({
             <div
               data-ui="live-top"
               inert={switchingGroup}
-              className="flex h-[min(34%,20rem)] flex-none gap-6"
+              className={cn(
+                'flex h-[min(34%,20rem)] flex-none',
+                tvGroups ? 'gap-2' : 'gap-6'
+              )}
             >
               {shown ? (
                 <ProgrammeDetails
-                  className="flex-1"
+                  // Reclaim the view row (2rem) and the page gap (1rem).
+                  className={cn('flex-1', tvGroups && '-mt-12')}
+                  tvLayout={tvGroups}
                   channel={shown}
                   programme={programme}
                   now={now}
