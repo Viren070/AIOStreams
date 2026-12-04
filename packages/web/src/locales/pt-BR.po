@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-04 16:05+0000\n"
+"PO-Revision-Date: 2026-12-04 16:11+0000\n"
 "Last-Translator: Prokyro <prokyro@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/aiostreams/web-app/pt_BR/>\n"
 "Language: pt-BR\n"
@@ -3112,11 +3112,11 @@ msgstr "O trailer começa após manter o foco no título por alguns instantes. N
 
 #: src/app/settings/starting.tsx
 msgid "One at a time"
-msgstr ""
+msgstr "Uma por vez"
 
 #: src/app/settings/streaming.tsx
 msgid "One network only"
-msgstr ""
+msgstr "Apenas uma rede"
 
 #: src/lib/subtitles/files.ts
 msgid "Only {names} files can be added"
@@ -3186,9 +3186,8 @@ msgid "Open playlist"
 msgstr "Abrir playlist"
 
 #: src/app/link/page.tsx
-#, fuzzy
 msgid "Open settings"
-msgstr "Configurações do aplicativo"
+msgstr "Abrir configurações"
 
 #: src/app/downloads/page.tsx
 msgid "Open the app's downloads"
