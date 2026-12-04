@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { formatter } from '@lingui/format-po';
 import { defineConfig, loadEnv, type RsbuildConfig } from '@rsbuild/core';
 import { pluginReact } from '@rsbuild/plugin-react';
@@ -158,7 +159,15 @@ export default defineConfig(async ({ envMode }) => {
     rspack: {
       module: {
         rules: [
-          { test: /\.po$/, use: '@lingui/loader' },
+          {
+            test: /\.po$/,
+            loader: '@lingui/loader',
+            options: {
+              config: fileURLToPath(
+                new URL('./lingui.build.config.ts', import.meta.url)
+              ),
+            },
+          },
           { test: /\.wgsl$/, type: 'asset/source' },
           // Its worker imports libass's loader from a URL, and its build drops the webpackIgnore comment.
           {
