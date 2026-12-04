@@ -601,7 +601,7 @@ export function EngineLibraryPage() {
               <div
                 className={cn(
                   shownView === 'grid'
-                    ? 'grid gap-3 page-sm:grid-cols-2 page-xl:grid-cols-3 3xl:grid-cols-4 5xl:grid-cols-5'
+                    ? 'grid gap-3 page-sm:grid-cols-2 page-xl:grid-cols-3 page-2xl:grid-cols-4'
                     : 'flex flex-col gap-2'
                 )}
               >

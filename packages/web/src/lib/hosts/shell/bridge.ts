@@ -232,6 +232,8 @@ interface ShellBridge {
   torrents?: boolean;
   /** The app streams usenet releases with its own engine. */
   usenet?: boolean;
+  /** The app's player opens video files on the device by their path. */
+  files?: boolean;
   /** The app sends a controller's buttons as `gamepad` messages. */
   gamepadButtons?: boolean;
   /** The system's 12- or 24-hour clock, where the app can tell. */

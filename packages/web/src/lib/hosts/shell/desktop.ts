@@ -95,6 +95,9 @@ export const desktopHost: Host = {
   get playerFeatures() {
     return shellFeatures();
   },
+  get playsFiles() {
+    return !!appBridge()?.files;
+  },
   resolveYouTube,
   get streams() {
     const bridge = appBridge();

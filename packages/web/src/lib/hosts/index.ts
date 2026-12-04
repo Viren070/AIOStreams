@@ -73,6 +73,8 @@ export interface Host {
   system?(): { name: string; version: string; model: string };
   /** A player drawn beneath the page, in place of the page's own video. */
   player?: EngineFactory;
+  /** The player opens video files on the device by their path. */
+  playsFiles?: boolean;
   playerFeatures?: readonly PlayerFeature[];
   /** The app's own player takes over from the page and plays on through the `next` item ids. */
   play?(

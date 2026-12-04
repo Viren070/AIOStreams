@@ -4,7 +4,6 @@ import React from 'react';
 import { BiArrowBack, BiCog, BiRefresh } from 'react-icons/bi';
 import { Button } from '@aiostreams/ui/button';
 import { formatBytes } from '@aiostreams/ui/core/format';
-import { cn } from '@aiostreams/ui/core/styling';
 import { useSession } from '@/lib/jellyfin/session';
 import {
   usePlaybackPrefs,
@@ -12,11 +11,17 @@ import {
 } from '@/lib/jellyfin/user-config';
 import type { BaseItemDto, SourceInfo } from '@/lib/jellyfin/types';
 import { currentHost } from '@/lib/hosts';
+import { useAppPip } from '@/lib/hosts/shell/pip';
 import { useAction } from '@/lib/input';
 import { settings, useSetting } from '@/lib/settings';
-import { goBack, navigate, to } from '@/lib/paths';
-import { usePlayerFullscreen } from '@/lib/playback/fullscreen';
-import { closePlayback } from '@/lib/playback/session';
+import { navigate, to } from '@/lib/paths';
+import { endNowPlaying } from '@/lib/playback/now-playing';
+import {
+  canMinimise,
+  closePlayback,
+  minimisePlayback,
+  stopPlayback,
+} from '@/lib/playback/session';
 import { useYouTubeStream } from '@/lib/playback/stream';
 import { usePlayer } from '@/lib/playback/use-player';
 import type { EngineFactory } from '@/lib/playback/engine';
@@ -32,56 +37,97 @@ import { useLatest } from '@/hooks/use-latest';
 import { PlayerControls } from '@/features/player/controls';
 import { Cover } from '@/features/player/cover';
 import { PlayerFailure } from '@/features/player/failure';
+import { MiniPlayer } from '@/features/player/mini-player';
 import {
-  cueCss,
-  OBJECT_FIT,
-  PageSubtitle,
   pageEngines,
-  PlayerStats,
+  PlayerSurface,
+  useFullWindowFor,
   useKeepAwake,
-  usePlayerPage,
+  useSessionPage,
 } from '@/app/player/page';
 
+interface LinkView {
+  mini: boolean;
+  back(): void;
+  stop(): void;
+  minimise?: () => void;
+}
+
 /** Plays a pasted link in the app's player, as any player would, outside any title. */
-export function LinkPage({ text }: { text: string }) {
-  const link = React.useMemo(() => parseLink(text), [text]);
+export function LinkPage({
+  text,
+  name,
+  startMs,
+  mini,
+}: {
+  text: string;
+  name?: string;
+  startMs?: number;
+  mini: boolean;
+}) {
+  const link = React.useMemo(() => {
+    const parsed = parseLink(text);
+    return parsed && name ? { ...parsed, name } : parsed;
+  }, [text, name]);
   // Kept, as a new one would open the release again.
   const engineSource = React.useMemo(
     (): EngineSource | null =>
       link?.kind === 'torrent' ? { torrent: link.torrent } : null,
     [link]
   );
-  usePlayerPage();
-  const host = currentHost();
-  usePlayerFullscreen(!host.player || !!host.fullscreen);
-  // The one player can't play both.
-  React.useEffect(closePlayback, []);
-  const back = () => goBack(to.search());
+  useSessionPage(mini);
+  useFullWindowFor(mini);
+  React.useEffect(() => endNowPlaying, []);
+  const small = useLatest(mini);
+  const stop = React.useCallback(() => {
+    if (small.current) closePlayback();
+    else stopPlayback(to.search());
+  }, [small]);
+  const minimise = canMinimise()
+    ? () => minimisePlayback(to.search())
+    : undefined;
+  const view: LinkView = {
+    mini,
+    back: () =>
+      minimise && settings.player.back.read() === 'minimise'
+        ? minimise()
+        : stop(),
+    stop,
+    minimise,
+  };
   const problem = linkProblem(link);
   if (link && !problem) {
-    if (link.kind === 'url')
-      return <LinkPlayer name={link.name} url={link.url} onBack={back} />;
-    if (link.kind === 'youtube')
-      return <YouTubeLink id={link.id} name={link.name} onBack={back} />;
-    if (engineSource)
+    if (link.kind === 'url' || link.kind === 'file')
       return (
-        <EngineLink source={engineSource} name={link.name} onBack={back} />
+        <LinkPlayer
+          name={link.name}
+          url={link.kind === 'url' ? link.url : link.path}
+          startMs={startMs}
+          view={view}
+        />
       );
+    if (link.kind === 'youtube')
+      return <YouTubeLink id={link.id} name={link.name} view={view} />;
+    if (engineSource)
+      return <EngineLink source={engineSource} name={link.name} view={view} />;
   }
+  const reason = problem?.reason ?? '';
   return (
-    <PlayerFailure
-      message={problem?.reason ?? ''}
-      onBack={back}
-      action={
-        problem?.inSettings
-          ? {
-              label: t`Open settings`,
-              icon: <BiCog />,
-              run: () => navigate(to.settings('player'), { replace: true }),
-            }
-          : undefined
-      }
-    />
+    <Unplayed name={link?.name ?? text} error={reason} view={view}>
+      <PlayerFailure
+        message={reason}
+        onBack={stop}
+        action={
+          problem?.inSettings
+            ? {
+                label: t`Open settings`,
+                icon: <BiCog />,
+                run: () => navigate(to.settings('player'), { replace: true }),
+              }
+            : undefined
+        }
+      />
+    </Unplayed>
   );
 }
 
@@ -92,7 +138,38 @@ const linkItem = (name: string): BaseItemDto => ({
   Type: 'Video',
 });
 
+function Unplayed({
+  name,
+  error,
+  view,
+  children,
+}: {
+  name: string;
+  error?: string;
+  view: LinkView;
+  children: React.ReactNode;
+}) {
+  const item = React.useMemo(() => linkItem(name), [name]);
+  return view.mini ? <MiniPlayer item={item} error={error} /> : children;
+}
+
 function Waiting({
+  name,
+  status,
+  view,
+}: {
+  name: string;
+  status?: string;
+  view: LinkView;
+}) {
+  return (
+    <Unplayed name={name} view={view}>
+      <WaitingCover name={name} status={status} onBack={view.stop} />
+    </Unplayed>
+  );
+}
+
+function WaitingCover({
   name,
   status,
   onBack,
@@ -109,19 +186,23 @@ function Waiting({
 function YouTubeLink({
   id,
   name,
-  onBack,
+  view,
 }: {
   id: string;
   name: string;
-  onBack(): void;
+  view: LinkView;
 }) {
   const stream = useYouTubeStream(id);
-  if (stream.isLoading) return <Waiting name={name} onBack={onBack} />;
-  if (!stream.data)
+  if (stream.isLoading) return <Waiting name={name} view={view} />;
+  if (!stream.data) {
+    const failed = t`This video didn't load.`;
     return (
-      <PlayerFailure message={t`This video didn't load.`} onBack={onBack} />
+      <Unplayed name={name} error={failed} view={view}>
+        <PlayerFailure message={failed} onBack={view.stop} />
+      </Unplayed>
     );
-  return <LinkPlayer name={name} url={stream.data} onBack={onBack} />;
+  }
+  return <LinkPlayer name={name} url={stream.data} view={view} />;
 }
 
 const fileName = (path: string) => path.split(/[\\/]/).pop() || path;
@@ -130,11 +211,11 @@ const fileName = (path: string) => path.split(/[\\/]/).pop() || path;
 function EngineLink({
   source,
   name,
-  onBack,
+  view,
 }: {
   source: EngineSource;
   name: string;
-  onBack(): void;
+  view: LinkView;
 }) {
   const [opened, setOpened] = React.useState<{
     url: string;
@@ -190,19 +271,26 @@ function EngineLink({
     };
   }, [source]);
   const shown = picked ? fileName(picked.name) : name;
-  if (error)
+  if (error) {
+    const failed = t`This link didn't start: ${error}`;
     return (
-      <PlayerFailure
-        message={t`This link didn't start: ${error}`}
-        onBack={onBack}
-      />
+      <Unplayed name={shown} error={failed} view={view}>
+        <PlayerFailure message={failed} onBack={view.stop} />
+      </Unplayed>
     );
+  }
   if (asking)
     return (
-      <FileList files={asking.files} onPick={asking.pick} onBack={onBack} />
+      <Unplayed name={shown} view={view}>
+        <FileList
+          files={asking.files}
+          onPick={asking.pick}
+          onBack={view.stop}
+        />
+      </Unplayed>
     );
   if (!opened)
-    return <Waiting name={shown} status={waitingText(stats)} onBack={onBack} />;
+    return <Waiting name={shown} status={waitingText(stats)} view={view} />;
   return (
     <LinkPlayer
       key={reload.n}
@@ -210,7 +298,7 @@ function EngineLink({
       url={opened.url}
       stream={opened.stream}
       startMs={reload.at}
-      onBack={onBack}
+      view={view}
       onReload={onReload}
     />
   );
@@ -285,15 +373,14 @@ interface LinkPlayerProps {
   /** The app's engine serving it, whose stats get a page. */
   stream?: EngineStream;
   startMs?: number;
-  onBack(): void;
+  view: LinkView;
   /** Loads it again from there. */
   onReload?(positionMs: number): void;
 }
 
 function LinkPlayer(props: LinkPlayerProps) {
   const prefs = usePlaybackPrefs();
-  if (prefs.isLoading)
-    return <Waiting name={props.name} onBack={props.onBack} />;
+  if (prefs.isLoading) return <Waiting name={props.name} view={props.view} />;
   return <PlayedLink {...props} prefs={prefs.prefs} />;
 }
 
@@ -303,7 +390,7 @@ function PlayedLink({
   url,
   stream,
   startMs = 0,
-  onBack,
+  view,
   onReload,
   prefs,
 }: LinkPlayerProps & { prefs: PlaybackPrefs }) {
@@ -313,7 +400,6 @@ function PlayedLink({
   const [engines] = React.useState((): EngineFactory[] =>
     hostPlayer ? [hostPlayer] : pageEngines(video)
   );
-  const [fit] = useSetting(settings.video.fit);
   const [subtitleStyle] = useSetting(settings.subtitle.style);
   const item = React.useMemo(() => linkItem(name), [name]);
   // No id, so nothing is kept for a link, such as a subtitle delay.
@@ -324,7 +410,7 @@ function PlayedLink({
     source,
     url,
     startMs,
-    onEnded: onBack,
+    onEnded: view.stop,
     prefs,
     subtitleStyle,
     stream,
@@ -337,66 +423,45 @@ function PlayedLink({
     [stream, onReload, position]
   );
   useKeepAwake(player, !hostPlayer);
-  const { started, error, pictureInPicture } = player.state;
+  const { started, error } = player.state;
+  const pip = useAppPip();
   const failure = error ?? '';
   return (
     <>
-      <Cover item={item} hidden={started} />
-      <div data-page="player" data-name="link" className="fixed inset-0">
-        {!hostPlayer && (
-          <>
-            <style>{cueCss(subtitleStyle)}</style>
-            <div
-              data-ui="video-frame"
-              className={cn(
-                'absolute inset-0 isolate [container-type:size]',
-                pictureInPicture && 'invisible'
-              )}
-            >
-              <video
-                ref={video}
-                data-ui="video"
-                className={cn(
-                  'h-full w-full bg-black transition-opacity duration-700 ease-out',
-                  OBJECT_FIT[fit],
-                  !started && 'opacity-0'
-                )}
-                autoPlay
-                playsInline
-              />
-              <PageSubtitle
-                framed
-                text={player.subtitleText}
-                style={subtitleStyle}
-                lift={player.subtitleLift}
-              />
-            </div>
-          </>
-        )}
-        {hostPlayer && (
-          <PageSubtitle
-            text={player.subtitleText}
-            style={subtitleStyle}
-            lift={player.subtitleLift}
-          />
-        )}
-        {player.stats && <PlayerStats rows={player.stats.rows} />}
-        {error ? (
-          <PlayerFailure
-            message={t`Playback failed: ${failure}`}
-            onBack={onBack}
-            action={
-              player.retry && {
-                label: player.retry.label,
-                icon: <BiRefresh />,
-                run: player.retry.run,
+      {!view.mini && <Cover item={item} hidden={started || pip} />}
+      <PlayerSurface
+        video={hostPlayer ? undefined : video}
+        player={player}
+        controls={player}
+        item={item}
+        source={source}
+        mini={view.mini}
+        needsPage={!!error}
+        onClose={view.stop}
+      >
+        {(controls) =>
+          error ? (
+            <PlayerFailure
+              message={t`Playback failed: ${failure}`}
+              onBack={view.stop}
+              action={
+                player.retry && {
+                  label: player.retry.label,
+                  icon: <BiRefresh />,
+                  run: player.retry.run,
+                }
               }
-            }
-          />
-        ) : (
-          <PlayerControls item={item} player={player} onBack={onBack} />
-        )}
-      </div>
+            />
+          ) : (
+            <PlayerControls
+              item={item}
+              player={controls}
+              onBack={view.back}
+              onMinimise={view.minimise}
+            />
+          )
+        }
+      </PlayerSurface>
     </>
   );
 }

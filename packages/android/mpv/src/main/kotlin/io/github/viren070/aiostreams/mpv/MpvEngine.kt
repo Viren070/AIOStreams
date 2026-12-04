@@ -1,8 +1,10 @@
 package io.github.viren070.aiostreams.mpv
 
 import android.app.UiModeManager
+import android.content.ContentResolver
 import android.content.Context
 import android.content.res.Configuration
+import android.net.Uri
 import android.util.Base64
 import android.util.Log
 import android.view.SurfaceHolder
@@ -252,7 +254,17 @@ class MpvEngine(private val context: Context) : Engine {
         }
         // A queued file replaces whatever was queued before it.
         if (request.append) mpv.command("playlist-clear")
-        mpv.command("loadfile", request.url, if (request.append) "append" else "replace", "-1", options.joinToString(","))
+        mpv.command("loadfile", playable(request.url), if (request.append) "append" else "replace", "-1", options.joinToString(","))
+    }
+
+    /** mpv can't open a provider's content itself, so it gets the file's descriptor, which it closes. */
+    private fun playable(url: String): String {
+        val uri = Uri.parse(url)
+        if (uri.scheme != ContentResolver.SCHEME_CONTENT) return url
+        return runCatching { context.contentResolver.openFileDescriptor(uri, "r")?.detachFd() }
+            .getOrNull()
+            ?.let { "fdclose://$it" }
+            ?: url
     }
 
     override fun stop() = command("stop")
@@ -270,9 +282,9 @@ class MpvEngine(private val context: Context) : Engine {
     // mpv's keyframe seeks aren't bounded, so it seeks exactly.
     override fun seek(positionMs: Double, snapMs: Double) = command("seek", seconds(positionMs), "absolute")
 
-    override fun addSubtitle(url: String, title: String?, language: String?, replace: Int?) {
+    override fun addSubtitle(url: String, title: String?, language: String?, replace: Int?, select: Boolean) {
         replace?.let { command("sub-remove", it.toString()) }
-        command("sub-add", url, "select", title.orEmpty(), language.orEmpty())
+        command("sub-add", playable(url), if (select) "select" else "auto", title.orEmpty(), language.orEmpty())
     }
 
     // Sets only what changed, so the user's mpv.conf profiles keep what they set since.

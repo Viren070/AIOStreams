@@ -1,5 +1,49 @@
 # Changelog
 
+## [0.19.0](https://github.com/Viren070/AIOStreams/compare/android-v0.18.0...android-v0.19.0) (2026-12-04)
+
+
+### Features
+
+* **android:** add an entry for videos other apps open ([99b58e1](https://github.com/Viren070/AIOStreams/commit/99b58e11d526988506ebb4c77bdf3eec9f38732b))
+* **web:** add a player page for links typed into search ([2d72e7b](https://github.com/Viren070/AIOStreams/commit/2d72e7babde71585a88669f66e2a99658f50b2dc))
+* **web:** add a tiny subtitle size ([2d72e7b](https://github.com/Viren070/AIOStreams/commit/2d72e7babde71585a88669f66e2a99658f50b2dc))
+* **web:** add an account menu to the top bar ([2d72e7b](https://github.com/Viren070/AIOStreams/commit/2d72e7babde71585a88669f66e2a99658f50b2dc))
+* **web:** add usenet rows to the stream engine stats page ([2d72e7b](https://github.com/Viren070/AIOStreams/commit/2d72e7babde71585a88669f66e2a99658f50b2dc))
+* **web:** default the artwork background to every page ([2d72e7b](https://github.com/Viren070/AIOStreams/commit/2d72e7babde71585a88669f66e2a99658f50b2dc))
+* **web:** fail over to the next version when one fails or stalls ([2d72e7b](https://github.com/Viren070/AIOStreams/commit/2d72e7babde71585a88669f66e2a99658f50b2dc))
+* **web:** play file paths typed into search ([2d72e7b](https://github.com/Viren070/AIOStreams/commit/2d72e7babde71585a88669f66e2a99658f50b2dc))
+* **web:** play links in the playback session ([2d72e7b](https://github.com/Viren070/AIOStreams/commit/2d72e7babde71585a88669f66e2a99658f50b2dc))
+* **web:** shrink picture subtitles with the sizes below normal ([02b62e0](https://github.com/Viren070/AIOStreams/commit/02b62e0b9c2f69738b44a55d743ef20386f60db9))
+* **web:** start the versions after a slow link beside it ([2d72e7b](https://github.com/Viren070/AIOStreams/commit/2d72e7babde71585a88669f66e2a99658f50b2dc))
+* **web:** stream torrent versions with the apps' engine ([f5abe6a](https://github.com/Viren070/AIOStreams/commit/f5abe6ad9111c8363e559256b5b6b39a2ded2fdd))
+* **web:** stream usenet versions with the apps' engine ([0d99cf0](https://github.com/Viren070/AIOStreams/commit/0d99cf06981936a258e9fb0e27dda42febb137ce))
+
+
+### Bug Fixes
+
+* **android:** copy the fallback font again when its hash changes ([ab6503f](https://github.com/Viren070/AIOStreams/commit/ab6503fb9c1d76f7627436ffbee614dabd04636c))
+* **android:** cut AVI AC-3 and DTS audio into one sample per frame ([29709f5](https://github.com/Viren070/AIOStreams/commit/29709f53e431659835f81183d32cd7b5fafba367))
+* **android:** free a file's cache and decoders when it's stopped after ending ([#1770](https://github.com/Viren070/AIOStreams/issues/1770)) ([b077c92](https://github.com/Viren070/AIOStreams/commit/b077c927f58ac04d2c618eb1a6196ca88e1b4ccb))
+* **ui:** write a duration in weeks only when it is whole weeks ([2d72e7b](https://github.com/Viren070/AIOStreams/commit/2d72e7babde71585a88669f66e2a99658f50b2dc))
+* **usenet:** update the engine to v1.2.1 ([f88e97a](https://github.com/Viren070/AIOStreams/commit/f88e97a0beb6f35b94a326be4d75e5bb767e7291))
+* **web:** fade the overview banner's art with a mask ([2d72e7b](https://github.com/Viren070/AIOStreams/commit/2d72e7babde71585a88669f66e2a99658f50b2dc))
+* **web:** look up Live TV's controls within its own page ([2d72e7b](https://github.com/Viren070/AIOStreams/commit/2d72e7babde71585a88669f66e2a99658f50b2dc))
+* **web:** move Down from the Live TV group picker into the channels ([2d72e7b](https://github.com/Viren070/AIOStreams/commit/2d72e7babde71585a88669f66e2a99658f50b2dc))
+* **web:** move Left from the Live TV group picker to the own groups ([2d72e7b](https://github.com/Viren070/AIOStreams/commit/2d72e7babde71585a88669f66e2a99658f50b2dc))
+* **web:** pass the playback prefs to trailer previews ([2d72e7b](https://github.com/Viren070/AIOStreams/commit/2d72e7babde71585a88669f66e2a99658f50b2dc))
+* **web:** read the video clock when frame callbacks stall ([#2003](https://github.com/Viren070/AIOStreams/issues/2003)) ([2d72e7b](https://github.com/Viren070/AIOStreams/commit/2d72e7babde71585a88669f66e2a99658f50b2dc))
+* **web:** show the app's picture-in-picture view on the link page ([2d72e7b](https://github.com/Viren070/AIOStreams/commit/2d72e7babde71585a88669f66e2a99658f50b2dc))
+* **web:** show the floating window buttons only under modals and drawers ([2d72e7b](https://github.com/Viren070/AIOStreams/commit/2d72e7babde71585a88669f66e2a99658f50b2dc))
+
+
+### Performance Improvements
+
+* **ui:** render Select content only while it is open ([2d72e7b](https://github.com/Viren070/AIOStreams/commit/2d72e7babde71585a88669f66e2a99658f50b2dc))
+* **ui:** replace Radix's switch with a plain button ([2d72e7b](https://github.com/Viren070/AIOStreams/commit/2d72e7babde71585a88669f66e2a99658f50b2dc))
+* **web:** draw only the cards near the screen in long lists ([5a2d3b2](https://github.com/Viren070/AIOStreams/commit/5a2d3b2d1d995804a48b1c4cc70c256f18ee8add))
+* **web:** mount the settings panels once and memoise the tabs ([2d72e7b](https://github.com/Viren070/AIOStreams/commit/2d72e7babde71585a88669f66e2a99658f50b2dc))
+
 ## [0.18.0](https://github.com/Viren070/AIOStreams/compare/android-v0.17.0...android-v0.18.0) (2026-11-21)
 
 

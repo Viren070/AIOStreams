@@ -449,6 +449,8 @@ msgstr ""
 #: src/app/settings/page.tsx
 #: src/components/shell/layout.tsx
 #: src/components/shell/nav/mobile-nav.tsx
+#: src/components/shell/nav/top-account-menu.tsx
+#: src/components/shell/nav/top-tabs.tsx
 msgid "Account"
 msgstr ""
 
@@ -3642,6 +3644,10 @@ msgstr ""
 msgid "Play by themselves"
 msgstr ""
 
+#: src/app/search/page.tsx
+msgid "Play file"
+msgstr ""
+
 #: src/app/item/_components/header.tsx
 msgid "Play from the start"
 msgstr ""
@@ -5571,6 +5577,10 @@ msgid "This copy does not update itself."
 msgstr ""
 
 #: src/lib/playback/links.ts
+msgid "This device can't play files by their path."
+msgstr ""
+
+#: src/lib/playback/links.ts
 msgid "This device can't play torrents."
 msgstr ""
 
@@ -6396,6 +6406,7 @@ msgstr ""
 #: src/components/shell/nav/account.tsx
 #: src/components/shell/nav/corner-menu.tsx
 #: src/components/shell/nav/mobile-nav.tsx
+#: src/components/shell/nav/top-account-menu.tsx
 #: src/components/shell/nav/touch-rail.tsx
 #: src/components/shell/nav/tv-rail.tsx
 msgid "You"

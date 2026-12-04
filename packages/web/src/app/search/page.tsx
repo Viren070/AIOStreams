@@ -375,7 +375,11 @@ function LinkRow({ link, text }: { link: PlayLink; text: string }) {
         <Icon className="flex-none text-2xl text-[--muted]" />
         <span className="min-w-0 flex-1">
           <span className="block truncate">
-            <Trans>Play link</Trans>
+            {link.kind === 'file' ? (
+              <Trans>Play file</Trans>
+            ) : (
+              <Trans>Play link</Trans>
+            )}
           </span>
           <span
             className={cn(

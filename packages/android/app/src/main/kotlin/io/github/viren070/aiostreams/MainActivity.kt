@@ -52,6 +52,8 @@ import io.github.viren070.aiostreams.playback.Change
 import io.github.viren070.aiostreams.playback.PlayerChannel
 import io.github.viren070.aiostreams.playback.PlayerProtocol
 import io.github.viren070.aiostreams.playback.Sound
+import io.github.viren070.aiostreams.playback.VideoOutcome
+import io.github.viren070.aiostreams.playback.VideoRequest
 import `is`.xyz.mpv.AudioEncoder
 import java.io.File
 import java.util.UUID
@@ -103,6 +105,8 @@ class MainActivity : ComponentActivity() {
     /** `aiostreams://` links, held until the page listens. */
     private val links = ArrayDeque<String>()
     private var linksReady = false
+    /** Videos other apps asked this one to play, by address, until the page is done with them. */
+    private val requests = mutableMapOf<String, VideoRequest>()
     private var picked: ValueCallback<Array<Uri>>? = null
     private val pickFiles = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         picked?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(it.resultCode, it.data))
@@ -166,6 +170,8 @@ class MainActivity : ComponentActivity() {
             playback.engine,
             send = { bridge.send(it) },
             isLocal = queue::isLocal,
+            requested = requests::get,
+            leftRequested = ::leftRequested,
             subtitles = File(cacheDir, "subtitles"),
             beforeLoad = { playback.beforeLoad(player) },
             fallBack = { playback.fallBack(player) },
@@ -199,6 +205,7 @@ class MainActivity : ComponentActivity() {
             expectedDrop = frameRates::relinking,
         )
         player.start()
+        OpenedVideos.playing = player::outcome
         player.session.addListener(object : Player.Listener {
             override fun onEvents(player: Player, events: Player.Events) = onPlayerChanged()
         })
@@ -483,7 +490,28 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun receiveLink(intent: Intent?) {
+        if (intent?.action == OpenVideoActivity.ACTION_PLAY) {
+            OpenVideoActivity.requestOf(this, intent)?.let(::play)
+            return
+        }
         intent?.data?.takeIf { it.scheme == "aiostreams" }?.let { receiveLink(it.toString()) }
+    }
+
+    private fun play(request: VideoRequest) {
+        requests[request.url] = request
+        val link = StringBuilder("aiostreams://open?url=").append(Uri.encode(request.url))
+        request.title?.let { link.append("&name=").append(Uri.encode(it)) }
+        if (request.startMs > 0) link.append("&start=").append(request.startMs)
+        link.append("&request=").append(Uri.encode(request.id))
+        receiveLink(link.toString())
+    }
+
+    private fun leftRequested(request: VideoRequest, outcome: VideoOutcome, closed: Boolean) {
+        requests.remove(request.url, request)
+        OpenedVideos.leave(request.id, outcome)
+        // The asking app shows again, unless another app's video takes over or this one plays on in the mini player.
+        val back = closed && requests.isEmpty() && !mini.framed
+        if (back && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) moveTaskToBack(true)
     }
 
     private fun receiveLink(url: String) {

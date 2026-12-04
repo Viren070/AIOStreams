@@ -163,6 +163,18 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
 
     const picked = React.useRef(false);
 
+    // Radix mounts every item of a closed Select into a detached fragment, so
+    // the content only renders while open and the trigger shows the label.
+    const [open, setOpen] = React.useState(false);
+    const handleOpenChange = React.useCallback(
+      (next: boolean) => {
+        setOpen(next);
+        onOpenChange?.(next);
+      },
+      [onOpenChange]
+    );
+    const selected = options?.find((option) => option.value === _value);
+
     const handleOnValueChange = React.useCallback(
       (value: string) => {
         picked.current = true;
@@ -203,7 +215,8 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
             dir={dir}
             value={_value}
             onValueChange={handleOnValueChange}
-            onOpenChange={onOpenChange}
+            open={open}
+            onOpenChange={handleOpenChange}
             defaultValue={defaultValue}
           >
             <SelectPrimitive.Trigger
@@ -227,7 +240,9 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
               aria-label={basicFieldProps.name || uiText.select}
               {...rest}
             >
-              <SelectPrimitive.Value placeholder={placeholder} />
+              <SelectPrimitive.Value placeholder={placeholder}>
+                {selected?.label ?? ''}
+              </SelectPrimitive.Value>
 
               <SelectPrimitive.Icon className={cn(!!rightIcon && 'hidden')}>
                 <svg
@@ -245,104 +260,106 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
               </SelectPrimitive.Icon>
             </SelectPrimitive.Trigger>
 
-            <SelectPrimitive.Portal>
-              <SelectPrimitive.Content
-                className={cn(SelectAnatomy.content(), contentClass)}
-              >
-                <SelectPrimitive.ScrollUpButton
-                  className={cn(
-                    SelectAnatomy.scrollButton(),
-                    scrollButtonClass
-                  )}
+            {open && (
+              <SelectPrimitive.Portal>
+                <SelectPrimitive.Content
+                  className={cn(SelectAnatomy.content(), contentClass)}
                 >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+                  <SelectPrimitive.ScrollUpButton
                     className={cn(
-                      SelectAnatomy.chevronIcon(),
-                      'rotate-180',
-                      chevronIconClass
+                      SelectAnatomy.scrollButton(),
+                      scrollButtonClass
                     )}
                   >
-                    <path d="m6 9 6 6 6-6" />
-                  </svg>
-                </SelectPrimitive.ScrollUpButton>
-
-                <SelectPrimitive.Viewport
-                  className={cn(SelectAnatomy.viewport(), viewportClass)}
-                >
-                  {!!placeholder && !basicFieldProps.required && (
-                    <SelectPrimitive.Item
-                      className={cn(SelectAnatomy.item(), itemClass)}
-                      value="__placeholder__"
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className={cn(
+                        SelectAnatomy.chevronIcon(),
+                        'rotate-180',
+                        chevronIconClass
+                      )}
                     >
-                      <SelectPrimitive.ItemText className="flex-none whitespace-nowrap truncate">
-                        {placeholder}
-                      </SelectPrimitive.ItemText>
-                    </SelectPrimitive.Item>
-                  )}
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </SelectPrimitive.ScrollUpButton>
 
-                  {options?.map((option) => (
-                    <SelectPrimitive.Item
-                      key={option.value}
-                      className={cn(SelectAnatomy.item(), itemClass)}
-                      value={option.value}
-                      disabled={option.disabled}
-                      data-disabled={option.disabled}
-                    >
-                      <SelectPrimitive.ItemText className="flex-none whitespace-nowrap truncate">
-                        {option.label}
-                      </SelectPrimitive.ItemText>
-                      <SelectPrimitive.ItemIndicator asChild>
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          className={cn(
-                            SelectAnatomy.checkIcon(),
-                            checkIconClass
-                          )}
-                        >
-                          <path d="M20 6 9 17l-5-5" />
-                        </svg>
-                      </SelectPrimitive.ItemIndicator>
-                    </SelectPrimitive.Item>
-                  ))}
-                </SelectPrimitive.Viewport>
+                  <SelectPrimitive.Viewport
+                    className={cn(SelectAnatomy.viewport(), viewportClass)}
+                  >
+                    {!!placeholder && !basicFieldProps.required && (
+                      <SelectPrimitive.Item
+                        className={cn(SelectAnatomy.item(), itemClass)}
+                        value="__placeholder__"
+                      >
+                        <SelectPrimitive.ItemText className="flex-none whitespace-nowrap truncate">
+                          {placeholder}
+                        </SelectPrimitive.ItemText>
+                      </SelectPrimitive.Item>
+                    )}
 
-                <SelectPrimitive.ScrollDownButton
-                  className={cn(
-                    SelectAnatomy.scrollButton(),
-                    scrollButtonClass
-                  )}
-                >
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+                    {options?.map((option) => (
+                      <SelectPrimitive.Item
+                        key={option.value}
+                        className={cn(SelectAnatomy.item(), itemClass)}
+                        value={option.value}
+                        disabled={option.disabled}
+                        data-disabled={option.disabled}
+                      >
+                        <SelectPrimitive.ItemText className="flex-none whitespace-nowrap truncate">
+                          {option.label}
+                        </SelectPrimitive.ItemText>
+                        <SelectPrimitive.ItemIndicator asChild>
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            className={cn(
+                              SelectAnatomy.checkIcon(),
+                              checkIconClass
+                            )}
+                          >
+                            <path d="M20 6 9 17l-5-5" />
+                          </svg>
+                        </SelectPrimitive.ItemIndicator>
+                      </SelectPrimitive.Item>
+                    ))}
+                  </SelectPrimitive.Viewport>
+
+                  <SelectPrimitive.ScrollDownButton
                     className={cn(
-                      SelectAnatomy.chevronIcon(),
-                      chevronIconClass
+                      SelectAnatomy.scrollButton(),
+                      scrollButtonClass
                     )}
                   >
-                    <path d="m6 9 6 6 6-6" />
-                  </svg>
-                </SelectPrimitive.ScrollDownButton>
-              </SelectPrimitive.Content>
-            </SelectPrimitive.Portal>
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className={cn(
+                        SelectAnatomy.chevronIcon(),
+                        chevronIconClass
+                      )}
+                    >
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </SelectPrimitive.ScrollDownButton>
+                </SelectPrimitive.Content>
+              </SelectPrimitive.Portal>
+            )}
           </SelectPrimitive.Root>
 
           <select
@@ -358,13 +375,9 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
             onFocusCapture={() => buttonRef.current?.focus()}
           >
             <option value="" />
-            {options?.map((option) => (
-              <option
-                key={option.value}
-                value={option.value}
-                disabled={option.disabled}
-              />
-            ))}
+            {selected && (
+              <option value={selected.value} disabled={selected.disabled} />
+            )}
           </select>
 
           <InputAddon {...rightAddonProps} />
