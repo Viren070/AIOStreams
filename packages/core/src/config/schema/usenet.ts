@@ -497,6 +497,19 @@ export const usenetSchema = {
     requiresRestart: false,
     secret: false,
   },
+  cacheNzbGrabs: {
+    schema: z.boolean(),
+    default: false,
+    label: 'Cache NZB grabs',
+    description:
+      'Reuse the existing NZB grab cache for engine fetches, so resolving the ' +
+      'same NZB again does not fetch it from the indexer. Off by default ' +
+      'because a URL-keyed cache can serve an old NZB if the source replaces ' +
+      'it at the same address.',
+    env: 'USENET_CACHE_NZB_GRABS',
+    requiresRestart: false,
+    secret: false,
+  },
   maxNzbSize: {
     schema: byteSize,
     default: 150 * MB,
