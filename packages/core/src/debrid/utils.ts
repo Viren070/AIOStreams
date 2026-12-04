@@ -24,6 +24,7 @@ import {
   TitleMetadata,
 } from './base.js';
 import {
+  cleanTitle,
   normaliseTitle,
   preprocessTitle,
   titleMatch,
@@ -353,6 +354,34 @@ export const isEpisodeWrong = (
       parsed.episodes.includes(metadata.relativeAbsoluteEpisode))
   );
 };
+/** A cross-season pack can be parsed as just the first episode in its range. */
+export function episodeInPackRange(
+  title: string | undefined,
+  parsed: ParsedResult,
+  metadata: TitleMetadata
+): boolean {
+  if (parsed.date && metadata.airDates?.length) return false;
+  const match = /\bS(\d+)E(\d+)\s*[-–]\s*S(\d+)E(\d+)\b/i.exec(title ?? '');
+  if (!match) return false;
+  const [startSeason, startEpisode, endSeason, endEpisode] = match
+    .slice(1)
+    .map(Number);
+  if (endSeason <= startSeason) return false;
+
+  return [
+    [metadata.season, metadata.episode],
+    [metadata.tvdbSeason, metadata.tvdbEpisode],
+  ].some(
+    ([season, episode]) =>
+      season !== undefined &&
+      episode !== undefined &&
+      season >= startSeason &&
+      season <= endSeason &&
+      (season !== startSeason || episode >= startEpisode) &&
+      (season !== endSeason || episode <= endEpisode)
+  );
+}
+
 /**
  * A country tag identifies which same-name show a release belongs to, even
  * when the bare title matches. Only discriminates when both sides are known.
@@ -458,6 +487,94 @@ export function featureFiles<T extends DebridFile & { streamable?: boolean }>(
 export function selectableFiles<T extends DebridFile>(files: T[]): T[] {
   const kept = files.filter((file) => !isNotVideoFile(file));
   return kept.length > 0 ? kept : files.slice(0, 1);
+}
+
+function matchesRequestedEpisode(
+  parsed: ParsedResult,
+  metadata: TitleMetadata
+) {
+  if (isEpisodeWrong(parsed, metadata)) return false;
+  if (parsed.date && metadata.airDates?.includes(parsed.date)) return true;
+  return (
+    !!metadata.episode &&
+    !!parsed.episodes?.length &&
+    !isSeasonWrong(parsed, metadata)
+  );
+}
+
+/** An unnamed episode can inherit an exact title from its nearest series folder. */
+function matchingSeriesFile(
+  file: DebridFile,
+  parsed: ParsedResult,
+  metadata: TitleMetadata,
+  normalisedTitles: Set<string>
+): ParsedResult | undefined {
+  if (
+    !isVideoFile(file) ||
+    isSampleName(file.name) ||
+    isCreditlessName(file.name)
+  )
+    return;
+
+  const filename = file.name?.split(/[\\/]/).pop();
+  const fileMetadata =
+    filename && filename !== file.name
+      ? parseTorrentTitleCached(filename)
+      : parsed;
+  if (
+    !matchesRequestedEpisode(fileMetadata, metadata) ||
+    isCountryWrong(fileMetadata, metadata)
+  )
+    return;
+
+  const title = fileMetadata.title?.trim() ?? '';
+  const exactFilenameTitle = normalisedTitles.has(normaliseTitle(title));
+  const genericFilename =
+    !title || /^(?:(?:e|ep|episode)[ ._-]*)?\d+$/i.test(title);
+  if (!exactFilenameTitle && !genericFilename) return;
+
+  const folders = (file.path || file.name || '').split(/[\\/]/).filter(Boolean);
+  folders.pop();
+  const seriesFolder = folders
+    .reverse()
+    .find(
+      (folder) =>
+        !/^(?:(?:s|season|series|disc|disk|cd|vol(?:ume)?|part)[ ._-]*)?\d+$/i.test(
+          folder
+        )
+    );
+  const folderMetadata = seriesFolder
+    ? parseTorrentTitleCached(seriesFolder)
+    : undefined;
+  const folderTitle = folderMetadata?.title ?? '';
+  const exactFolderTitle = normalisedTitles.has(normaliseTitle(folderTitle));
+  if (exactFolderTitle && folderMetadata) {
+    const fileWithSeason = {
+      ...fileMetadata,
+      seasons: fileMetadata.seasons?.length
+        ? fileMetadata.seasons
+        : folderMetadata.seasons,
+    };
+    if (
+      !isCountryWrong(folderMetadata, metadata) &&
+      matchesRequestedEpisode(fileWithSeason, metadata)
+    ) {
+      return fileWithSeason;
+    }
+    return;
+  }
+
+  // A filename using just the franchise name is ambiguous inside a more
+  // specific, non-alias folder (for example Pokemon inside Pokemon Horizons).
+  const folderWords = cleanTitle(folderTitle);
+  if (
+    exactFilenameTitle &&
+    !metadata.titles.some((alias) =>
+      folderWords.startsWith(`${cleanTitle(alias)} `)
+    )
+  ) {
+    return fileMetadata;
+  }
 }
 
 export async function selectFileInTorrentOrNZB(
@@ -774,6 +891,7 @@ export async function selectFileInTorrentOrNZB(
 
     fileScores.push({
       file,
+      parsed,
       score: Math.max(score, 0),
       index,
     });
@@ -791,20 +909,49 @@ export async function selectFileInTorrentOrNZB(
   // Sort by score descending
   fileScores.sort((a, b) => b.score - a.score);
 
-  // Select the best matching file
-  const bestMatch = fileScores[0];
-  const parsedFile = parsedFiles.get(bestMatch.file.name ?? '');
-  const parsedTitle = parsedFiles.get(torrentOrNZB.title ?? '');
+  let bestMatch = fileScores[0];
+  if (metadata) {
+    const parsedTitle = parsedFiles.get(torrentOrNZB.title ?? '');
+    const checkEpisode = !options?.skipSeasonEpisodeCheck;
+    const packEpisodeWrong =
+      checkEpisode &&
+      parsedTitle &&
+      isEpisodeWrong(parsedTitle, metadata) &&
+      !episodeInPackRange(torrentOrNZB.title, parsedTitle, metadata);
 
-  if (
-    metadata &&
-    parsedFile &&
-    parsedTitle &&
-    !options?.skipSeasonEpisodeCheck
-  ) {
+    if (!packEpisodeWrong && normTitles?.size && fileScores.length > 1) {
+      // A sequel may reuse the same episode number. Prefer evidence from the
+      // selected file over the shared release title or resolution and size.
+      for (const candidate of fileScores) {
+        const fileMetadata = matchingSeriesFile(
+          candidate.file,
+          candidate.parsed,
+          metadata,
+          normTitles
+        );
+        if (fileMetadata) {
+          bestMatch = { ...candidate, parsed: fileMetadata };
+          break;
+        }
+      }
+    }
+
     if (
-      isEpisodeWrong(parsedFile, metadata) ||
-      isEpisodeWrong(parsedTitle, metadata)
+      !packEpisodeWrong &&
+      (isEpisodeWrong(bestMatch.parsed, metadata) ||
+        isSeasonWrong(bestMatch.parsed, metadata))
+    ) {
+      // Other score components can outweigh a mismatch. Look for a file with
+      // explicit evidence for the requested episode before rejecting the pack.
+      const alternative = fileScores.find(({ parsed }) =>
+        matchesRequestedEpisode(parsed, metadata)
+      );
+      if (alternative) bestMatch = alternative;
+    }
+
+    if (
+      checkEpisode &&
+      (packEpisodeWrong || isEpisodeWrong(bestMatch.parsed, metadata))
     ) {
       logger.debug(
         `Episode ${metadata.episode} or ${metadata.absoluteEpisode} not found in ${torrentOrNZB.title} and ${bestMatch.file.name}, skipping...`
