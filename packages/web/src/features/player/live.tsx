@@ -144,10 +144,12 @@ export function LiveBar({
   channel,
   behindMs,
   onGoLive,
+  showFromStart = true,
 }: {
   channel: LiveChannel;
   behindMs: number;
   onGoLive(): void;
+  showFromStart?: boolean;
 }) {
   const now = useNow();
   const { programme } = channel;
@@ -188,7 +190,7 @@ export function LiveBar({
             {programme.Name}
           </span>
         )}
-        {caughtUp(programme) && (
+        {showFromStart && caughtUp(programme) && (
           <button
             type="button"
             data-ui="live-from-start"
