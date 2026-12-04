@@ -10,7 +10,7 @@ publish.workspace = true
 aiostreams-container = { git = "https://github.com/AIOStreams/media", rev = "bf653d98b829417f3e62163b3a8fca10eeb623ce" }
 aiostreams-thumbs = { git = "https://github.com/AIOStreams/media", rev = "bf653d98b829417f3e62163b3a8fca10eeb623ce" }
 aiostreams-upscale = { git = "https://github.com/AIOStreams/media", rev = "bf653d98b829417f3e62163b3a8fca10eeb623ce" }
-host = { git = "https://github.com/AIOStreams/engine", tag = "v1.2.3" }
+host = { git = "https://github.com/AIOStreams/engine", tag = "v1.2.4" }
 libloading.workspace = true
 log.workspace = true
 serde.workspace = true
