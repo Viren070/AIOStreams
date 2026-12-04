@@ -19,6 +19,7 @@ import { landscapeUrl, posterUrl } from '@/lib/artwork/urls';
 import { useRestoreFocus } from '@/lib/input';
 import { itemPath, navigate } from '@/lib/paths';
 import { useFetchNextUp } from '@/lib/jellyfin/queries';
+import { fetchAllEpisodes } from '@/lib/jellyfin/episode-pages';
 import { useSession } from '@/lib/jellyfin/session';
 import type { BaseItemDto, BaseItemDtoQueryResult } from '@/lib/jellyfin/types';
 import { useVersionPicker } from '@/features/versions/version-picker';
@@ -96,8 +97,9 @@ function useRoll(source: RandomSource) {
     return async (previous?: string): Promise<Draw> => {
       if (!pool && !total) {
         if (source.kind === 'episode') {
-          const { Items = [] } = await client.get<BaseItemDtoQueryResult>(
-            `/Shows/${source.series.Id}/Episodes`,
+          const { Items = [] } = await fetchAllEpisodes(
+            client,
+            source.series.Id!,
             { userId: user.Id }
           );
           pool = Items.filter((e) => pickable(e) && e.ParentIndexNumber !== 0);
