@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-04 13:51+0000\n"
+"PO-Revision-Date: 2026-12-04 13:56+0000\n"
 "Last-Translator: Prokyro <prokyro@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/aiostreams/web-app/pt_BR/>\n"
 "Language: pt-BR\n"
@@ -1564,7 +1564,7 @@ msgstr "Dolby Vision"
 
 #: src/app/settings/starting.tsx
 msgid "Don't wait"
-msgstr ""
+msgstr "Não esperar"
 
 #: src/app/settings/page.tsx
 msgid "Donate"
