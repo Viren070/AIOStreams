@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.1](https://github.com/Viren070/AIOStreams/compare/android-v0.19.0...android-v0.19.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **web:** drop fuzzy entries when loading catalogs ([3bda10b](https://github.com/Viren070/AIOStreams/commit/3bda10b942bc380ca9ad1768b870b6e4e5a2dcea))
+
 ## [0.19.0](https://github.com/Viren070/AIOStreams/compare/android-v0.18.0...android-v0.19.0) (2026-12-04)
 
 
