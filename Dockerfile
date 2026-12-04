@@ -1,6 +1,6 @@
 # `source` builds the engine from its tag instead of taking its release.
 ARG ENGINE_FROM=release
-ARG ENGINE_VERSION=v1.2.2
+ARG ENGINE_VERSION=v1.2.3
 
 FROM node:24.18.1-slim AS base
 
