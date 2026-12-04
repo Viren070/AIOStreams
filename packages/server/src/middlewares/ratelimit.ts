@@ -15,8 +15,17 @@ import {
   Cache,
   REDIS_PREFIX,
 } from '@aiostreams/core';
+import { isRateLimitExemptIp } from './ip.js';
 
 const logger = createLogger('server');
+
+/**
+ * Only checks the proxy-verified request IP (`req.requestIp` / `req.ip`), never
+ * untrusted forwarding headers (`req.userIp`), so callers cannot spoof an
+ * exempt address.
+ */
+const isRateLimitExempt = (req: Request): boolean =>
+  isRateLimitExemptIp(req.requestIp || req.ip);
 
 /**
  * A limiter, plus a way to spend one token outside the middleware.
@@ -64,6 +73,7 @@ const createRateLimiter = (
     store,
     validate: { creationStack: false },
     keyGenerator: keyOf,
+    skip: isRateLimitExempt,
     handler: (
       req: Request,
       res: Response,
@@ -106,6 +116,7 @@ const lazyLimiter = (
   const fn = ((req: Request, res: Response, next: NextFunction) =>
     ensure().middleware(req, res, next)) as Limiter;
   fn.tryConsume = async (req: Request) => {
+    if (isRateLimitExempt(req)) return true;
     const built = ensure();
     if (!built.store) return true;
     try {

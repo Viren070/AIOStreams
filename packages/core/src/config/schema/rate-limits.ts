@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { positiveInt } from './helpers.js';
+import { commaSeparatedList, positiveInt } from './helpers.js';
 import type { RuntimeConfigField, RuntimeConfigSection } from '../types.js';
 
 const store = z.enum(['memory', 'redis']);
@@ -62,6 +62,16 @@ export const rateLimitsSchema = {
     description: 'When true, all rate limiters are disabled.',
     env: 'DISABLE_RATE_LIMITS',
     requiresRestart: true,
+    secret: false,
+  },
+  exemptIps: {
+    schema: commaSeparatedList,
+    default: [] as string[],
+    label: 'Exempt IPs',
+    description:
+      'Comma-separated list of IPs, CIDR ranges, or the named ranges loopback, linklocal and uniquelocal that bypass rate limiting. Checked against the resolved request IP (honouring TRUSTED_IPS), never untrusted forwarding headers. Only set this when any reverse proxy in front of AIOStreams forwards client IPs and is listed in TRUSTED_IPS, otherwise proxied traffic could match.',
+    env: 'RATE_LIMIT_EXEMPT_IPS',
+    requiresRestart: false,
     secret: false,
   },
   static: rateLimit({

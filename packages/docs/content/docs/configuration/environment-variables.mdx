@@ -281,10 +281,11 @@ neither the environment variable nor a stored value is present.
 
 ### Rate Limits
 
-| Environment Variable  | UI Setting | Type    | Default  | Description                                                     |
-| --------------------- | ---------- | ------- | -------- | --------------------------------------------------------------- |
-| `RATE_LIMIT_STORE`    | Store      | enum    | `memory` | Backend used to track rate-limit counters. _(restart required)_ |
-| `DISABLE_RATE_LIMITS` | Disabled   | boolean | `false`  | When true, all rate limiters are disabled. _(restart required)_ |
+| Environment Variable    | UI Setting | Type    | Default  | Description                                                                                                                                                                                                                                                                                                                                                                            |
+| ----------------------- | ---------- | ------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `RATE_LIMIT_STORE`      | Store      | enum    | `memory` | Backend used to track rate-limit counters. _(restart required)_                                                                                                                                                                                                                                                                                                                        |
+| `DISABLE_RATE_LIMITS`   | Disabled   | boolean | `false`  | When true, all rate limiters are disabled. _(restart required)_                                                                                                                                                                                                                                                                                                                        |
+| `RATE_LIMIT_EXEMPT_IPS` | Exempt Ips | list    | —        | Comma-separated list of IPs, CIDR ranges, or the named ranges loopback, linklocal and uniquelocal that bypass rate limiting. Checked against the resolved request IP (honouring TRUSTED_IPS), never untrusted forwarding headers. Only set this when any reverse proxy in front of AIOStreams forwards client IPs and is listed in TRUSTED_IPS, otherwise proxied traffic could match. |
 
 #### Static
 

@@ -12,30 +12,48 @@ function isValidIp(ip: string | undefined): boolean {
   return isIP(ip) !== 0;
 }
 
-let compiledFor: readonly string[] | undefined;
-let compiledTrust: (addr: string, i: number) => boolean = () => false;
+function createIpMatcher(
+  getList: () => readonly string[],
+  label: string
+): (addr: string | undefined) => boolean {
+  let compiledFor: readonly string[] | undefined;
+  let compiled: (addr: string, i: number) => boolean = () => false;
+
+  return (addr: string | undefined): boolean => {
+    if (!addr || !isValidIp(addr)) return false;
+    const list = getList();
+    if (list !== compiledFor) {
+      const valid = list.filter((entry) => {
+        try {
+          proxyaddr.compile([entry]);
+          return true;
+        } catch {
+          logger.warn({ entry }, `ignoring unparseable ${label} entry`);
+          return false;
+        }
+      });
+      compiled = valid.length > 0 ? proxyaddr.compile(valid) : () => false;
+      compiledFor = list;
+    }
+    return compiled(addr, 0);
+  };
+}
 
 /**
  * Whether a socket peer is one of `trustedIps`.
  */
-export function isTrustedIp(addr: string | undefined): boolean {
-  if (!addr) return false;
-  const list = appConfig.api.trustedIps;
-  if (list !== compiledFor) {
-    const valid = list.filter((entry) => {
-      try {
-        proxyaddr.compile([entry]);
-        return true;
-      } catch {
-        logger.warn({ entry }, 'ignoring unparseable trusted IP entry');
-        return false;
-      }
-    });
-    compiledTrust = proxyaddr.compile(valid);
-    compiledFor = list;
-  }
-  return compiledTrust(addr, 0);
-}
+export const isTrustedIp = createIpMatcher(
+  () => appConfig.api.trustedIps,
+  'trusted IP'
+);
+
+/**
+ * Whether a resolved request IP is listed in `rateLimits.exemptIps`.
+ */
+export const isRateLimitExemptIp = createIpMatcher(
+  () => appConfig.rateLimits.exemptIps,
+  'rate-limit exempt IP'
+);
 
 const isPrivateIp = (ip?: string) => {
   if (!ip) {
