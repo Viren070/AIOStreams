@@ -452,6 +452,17 @@ export function encodeItemId(d: JellyfinDescriptor): string {
   }
 }
 
+/** Make the returned ids available to another replica before playback starts. */
+export async function persistContentIds(
+  descriptors: readonly ContentDescriptor[]
+): Promise<void> {
+  const entries = descriptors.flatMap((payload) => {
+    if (tryPack(payload)) return [];
+    return [{ id: encodeItemId(payload), payload }];
+  });
+  if (entries.length) await JellyfinRepository.rememberIds(entries);
+}
+
 export interface DecodeScope {
   catalogs?: Manifest['catalogs'];
 }

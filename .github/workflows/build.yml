@@ -39,3 +39,7 @@ jobs:
         run: pnpm -F core test
       - name: Build Addon
         run: pnpm run build
+      - name: Test hosted web launch
+        run: |
+          pnpm -F server test
+          pnpm exec vitest run packages/web/src
