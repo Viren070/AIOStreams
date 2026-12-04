@@ -171,8 +171,10 @@ one out, name it:
 
 ### Pages in the bottom bar
 
-The bar shows Home, Discover, Search and Favourites and lists the other pages under You. Every page is
-in both, with `data-shown` on the ones the bar shows. To swap Favourites for Live TV:
+The bar shows the first four enabled pages in the order set in **Settings → Interface → Menu items**
+and lists the other enabled pages under You. Each enabled page is in both, with `data-shown` on the
+ones the bar shows. Reorder the pages in Settings, or use CSS for device-specific customisation. For
+example, with the default order, to swap Favourites for Live TV:
 
 ```css
 [data-ui='mobile-nav-item'][data-name='live'] {
@@ -206,10 +208,10 @@ Without names, the bar's icons are a little bigger. For the smaller ones, spaced
 
 ### Pages in the top bar
 
-With the navigation along the top, the bar shows Home, Discover, Search and Favourites, then as many of
-the other pages as fit, in order. The menu under your picture lists the rest, and with every page in
-the bar, your picture switches profile straight away. Every page is in both, with `data-shown` on the
-ones the bar shows.
+With the navigation along the top, the bar shows as many enabled pages as fit, in the order set in
+**Settings → Interface → Menu items**. The menu under your picture lists the rest, and with every enabled
+page in the bar, your picture switches profile straight away. Each enabled page is in both, with
+`data-shown` on the ones the bar shows.
 
 On a wide window, every page fits. To keep some in the menu however wide the window, such as Playlists
 and Downloads:
@@ -532,7 +534,7 @@ States are attributes set only while true, such as `data-watched`. Match them wi
 | `mobile-nav`, `mobile-nav-item`                                              | The bar at the bottom on a phone, and on a touch screen set to it; `data-names` is `shown` or `hidden`. Every page is an item, with `data-name` as in the sidebar, `data-shown` on those the bar shows and `aria-current` on the page you're on                                                                                                                |
 | `touch-rail`, `rail-item`                                                    | The rail down the side on a touch screen, and its items; `data-shape="floating"` when it floats over the page                                                                                                                                                                                                                                                  |
 | `tv-rail`                                                                    | A TV's navigation down the side; `data-shape="floating"` when it floats over the page                                                                                                                                                                                                                                                                          |
-| `top-tabs`, `top-tabs-pages`, `top-history`                                  | The navigation along the top, on a TV or a wide window set to it; `data-style` is `pill`, `bar` or `fade`. `top-tabs-pages` holds its tabs: every page is a `nav-item` in it, with `data-shown` on those the bar shows. `top-history` holds its back and forward buttons, where no browser has them                                                            |
+| `top-tabs`, `top-tabs-pages`, `top-history`                                  | The navigation along the top, on a TV or a wide window set to it; `data-style` is `pill`, `bar` or `fade`. `top-tabs-pages` holds its tabs: every enabled page is a `nav-item` in it, with `data-shown` on those the bar shows. `top-history` holds its back and forward buttons, where no browser has them                                                            |
 | `top-tabs-end`, `top-tabs-actions`, `top-tabs-divider`, `top-window-buttons` | Its group at the end (the end pill in the `pill` style); Settings and your picture in it, which opens `top-menu` while the bar leaves a page out; and, in the desktop app, the line and the window buttons after them                                                                                                                                          |
 | `top-menu`, `top-menu-page`, `top-menu-profile`                              | The menu your picture opens from the top bar: grown out of the end pill in the `pill` style, else let down under the bar. Every page is a `top-menu-page` in it, with `data-shown` on those the bar shows. `top-menu-profile` switches profile, or opens your account when there is only one                                                                   |
 | `corner-menu`                                                                | The navigation shrunk to a button in the top corner; `data-open` while it's open                                                                                                                                                                                                                                                                               |
@@ -709,6 +711,7 @@ States are attributes set only while true, such as `data-watched`. Match them wi
 | `settings-search`, `settings-tabs`, `settings-tab-group`, `settings-tab`, `settings-panel`, `back-button`, `settings-donate`                                                                                            | The settings search box, the tabs, their groups (`data-name` is `watching`, `look` or `app`), each tab and its page (`data-name` such as `playback`, `player`, `subtitles`, `theme` or `about`), the round button back from a page on a narrow screen, where the tabs are a list, and **Donate**|
 | `settings-results`, `settings-no-results`                                                                                                                                                                               | What a settings search found, as a `settings-panel` for each tab with a match, and the line shown when nothing matches                                                                                                                           |
 | `settings-header`, `settings-header-description`, `settings-card`, `settings-card-title`, `settings-card-description`, `settings-card-body`, `settings-card-item`, `theme-preset`, `custom-css-editor`, `language-list` | A tab's page. Each card has a `data-name` from its title, such as `next-episode`, and each line in it is a `settings-card-item`                                                                                                                  |
+| `navigation-items`, `navigation-item-setting`                                                                                                                                                                           | The ordered Menu items list under Interface. Each row has a `data-name` for the navigation page, a visibility checkbox and reorder arrows.                                                                                                       |
 | `auth-card`, `user-picker`, `user-picker-user`, `servers`, `server`, `server-status`, `sign-in-links`, `quick-connect-code`                                                                                             | Signing in, choosing a user and choosing a server; the buttons to the other screens, and the Quick Connect code                                                                                                                                  |
 | `no-catalogs-tip`                                                                                                                                                                                                       | The tip on where to find catalogs, when you have none                                                                                                                                                                                            |
 | `no-details`, `no-details-tip`                                                                                                                                                                                          | What a title's page shows instead when no addon has details for it, and its tip on where to find one                                                                                                                                             |

@@ -1,5 +1,6 @@
 import { drift, glideBy, glideTo, headedTo } from './glide';
 import { pageRtl } from '@/lib/direction';
+import { navigationBackEntry } from './navigation-back';
 
 export type Direction = 'up' | 'down' | 'left' | 'right';
 
@@ -821,12 +822,9 @@ export function navigationBack(): {
   dir: Direction;
 } | null {
   const nav = document.querySelector<HTMLElement>('[data-nav-back]');
-  // Narrow windows hide some navigations, and bars some of their entries.
-  const entry = [
-    ...(nav?.querySelectorAll<HTMLElement>('[aria-current=page]') ?? []),
-  ].find((el) => el.getClientRects().length);
-  if (!nav || !entry || nav.contains(document.activeElement)) return null;
-  return { entry, dir: navSide(nav.dataset.navBack)! };
+  if (!nav || nav.contains(document.activeElement)) return null;
+  const entry = navigationBackEntry(nav, canFocus);
+  return entry ? { entry, dir: navSide(nav.dataset.navBack)! } : null;
 }
 
 /** A side a `data-nav-*` mark names; `start` and `end` follow the page's direction. */
