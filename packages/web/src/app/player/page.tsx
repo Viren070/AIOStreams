@@ -1117,6 +1117,7 @@ function Player({
                   player={shownControls}
                   skipping={skipping}
                   onBack={back}
+                  onStop={stop}
                   onMinimise={minimise}
                   offeringNext={!!next.element}
                   onVersions={switchVersion}

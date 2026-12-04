@@ -13,24 +13,38 @@ const MAX_DIGITS = 4;
  */
 export function useNumberEntry(
   go: ((number: string) => boolean | Promise<boolean>) | undefined,
-  notice: (text: string) => void
+  notice: (text: string) => void,
+  waiting = false
 ) {
-  const [typed, setTyped] = React.useState('');
+  const [entry, setEntry] = React.useState({ typed: '', ready: false });
+  const { typed, ready } = entry;
   // A new `go` each render must not restart the wait.
   const latest = useLatest({ go, notice });
   React.useEffect(() => {
-    if (!typed) return;
-    const timer = setTimeout(() => {
-      setTyped('');
-      const { go, notice } = latest.current;
-      void Promise.resolve(go?.(typed) ?? false).then((found) => {
-        if (!found) notice(t`No channel ${typed}`);
-      });
-    }, NUMBER_WAIT_MS);
+    if (!entry.typed || entry.ready) return;
+    const timer = setTimeout(
+      () =>
+        setEntry((current) =>
+          current === entry ? { ...entry, ready: true } : current
+        ),
+      NUMBER_WAIT_MS
+    );
     return () => clearTimeout(timer);
-  }, [typed, latest]);
+  }, [entry]);
+  // Keep the number pending while the lineup loads, then look it up once.
+  React.useEffect(() => {
+    if (!typed || !ready || waiting) return;
+    setEntry({ typed: '', ready: false });
+    const { go, notice } = latest.current;
+    void Promise.resolve(go?.(typed) ?? false).then((found) => {
+      if (!found) notice(t`No channel ${typed}`);
+    });
+  }, [typed, ready, waiting, latest]);
   const type = (digit: string) =>
-    setTyped((last) => (last + digit).slice(-MAX_DIGITS));
+    setEntry((last) => ({
+      typed: (last.typed + digit).slice(-MAX_DIGITS),
+      ready: false,
+    }));
   return { typed, type };
 }
 
