@@ -1,5 +1,49 @@
 # Changelog
 
+## [0.29.0](https://github.com/Viren070/AIOStreams/compare/desktop-v0.28.0...desktop-v0.29.0) (2026-12-04)
+
+
+### Features
+
+* **android:** add an entry for videos other apps open ([fb0e835](https://github.com/Viren070/AIOStreams/commit/fb0e8355daa08b687027136e14e1dd2e9d93a334))
+* **web:** add a player page for links typed into search ([fb0e835](https://github.com/Viren070/AIOStreams/commit/fb0e8355daa08b687027136e14e1dd2e9d93a334))
+* **web:** add a tiny subtitle size ([fb0e835](https://github.com/Viren070/AIOStreams/commit/fb0e8355daa08b687027136e14e1dd2e9d93a334))
+* **web:** add an account menu to the top bar ([fb0e835](https://github.com/Viren070/AIOStreams/commit/fb0e8355daa08b687027136e14e1dd2e9d93a334))
+* **web:** add usenet rows to the stream engine stats page ([fb0e835](https://github.com/Viren070/AIOStreams/commit/fb0e8355daa08b687027136e14e1dd2e9d93a334))
+* **web:** default the artwork background to every page ([fb0e835](https://github.com/Viren070/AIOStreams/commit/fb0e8355daa08b687027136e14e1dd2e9d93a334))
+* **web:** fail over to the next version when one fails or stalls ([fb0e835](https://github.com/Viren070/AIOStreams/commit/fb0e8355daa08b687027136e14e1dd2e9d93a334))
+* **web:** play file paths typed into search ([1d1de5c](https://github.com/Viren070/AIOStreams/commit/1d1de5c21dd8a8b62cce015f3ff8092390f7578c))
+* **web:** play links in the playback session ([fb0e835](https://github.com/Viren070/AIOStreams/commit/fb0e8355daa08b687027136e14e1dd2e9d93a334))
+* **web:** shrink picture subtitles with the sizes below normal ([02b62e0](https://github.com/Viren070/AIOStreams/commit/02b62e0b9c2f69738b44a55d743ef20386f60db9))
+* **web:** start the versions after a slow link beside it ([fb0e835](https://github.com/Viren070/AIOStreams/commit/fb0e8355daa08b687027136e14e1dd2e9d93a334))
+* **web:** stream torrent versions with the apps' engine ([f5abe6a](https://github.com/Viren070/AIOStreams/commit/f5abe6ad9111c8363e559256b5b6b39a2ded2fdd))
+* **web:** stream usenet versions with the apps' engine ([0d99cf0](https://github.com/Viren070/AIOStreams/commit/0d99cf06981936a258e9fb0e27dda42febb137ce))
+
+
+### Bug Fixes
+
+* **desktop:** add the /lib GBM and DRI driver folders to the AppImage's environment ([0538179](https://github.com/Viren070/AIOStreams/commit/05381796c8b04037d892d8795e7a4a25eee0482c))
+* **desktop:** send player-ended for a load the app refuses ([f9c8a9a](https://github.com/Viren070/AIOStreams/commit/f9c8a9a0b73cb699c82d1da0c003be9b54067ea8))
+* **ui:** write a duration in weeks only when it is whole weeks ([fb0e835](https://github.com/Viren070/AIOStreams/commit/fb0e8355daa08b687027136e14e1dd2e9d93a334))
+* **usenet:** update the engine to v1.2.1 ([f88e97a](https://github.com/Viren070/AIOStreams/commit/f88e97a0beb6f35b94a326be4d75e5bb767e7291))
+* **web:** fade the overview banner's art with a mask ([fb0e835](https://github.com/Viren070/AIOStreams/commit/fb0e8355daa08b687027136e14e1dd2e9d93a334))
+* **web:** look up Live TV's controls within its own page ([fb0e835](https://github.com/Viren070/AIOStreams/commit/fb0e8355daa08b687027136e14e1dd2e9d93a334))
+* **web:** move Down from the Live TV group picker into the channels ([fb0e835](https://github.com/Viren070/AIOStreams/commit/fb0e8355daa08b687027136e14e1dd2e9d93a334))
+* **web:** move Left from the Live TV group picker to the own groups ([fb0e835](https://github.com/Viren070/AIOStreams/commit/fb0e8355daa08b687027136e14e1dd2e9d93a334))
+* **web:** pass the playback prefs to trailer previews ([fb0e835](https://github.com/Viren070/AIOStreams/commit/fb0e8355daa08b687027136e14e1dd2e9d93a334))
+* **web:** read the video clock when frame callbacks stall ([#2003](https://github.com/Viren070/AIOStreams/issues/2003)) ([fb0e835](https://github.com/Viren070/AIOStreams/commit/fb0e8355daa08b687027136e14e1dd2e9d93a334))
+* **web:** show the app's picture-in-picture view on the link page ([fb0e835](https://github.com/Viren070/AIOStreams/commit/fb0e8355daa08b687027136e14e1dd2e9d93a334))
+* **web:** show the floating window buttons only under modals and drawers ([fb0e835](https://github.com/Viren070/AIOStreams/commit/fb0e8355daa08b687027136e14e1dd2e9d93a334))
+
+
+### Performance Improvements
+
+* **desktop:** create mpv's render context on Linux when a file loads ([5453b56](https://github.com/Viren070/AIOStreams/commit/5453b56b68211e954e335e2e2621141b15beba1e))
+* **ui:** render Select content only while it is open ([fb0e835](https://github.com/Viren070/AIOStreams/commit/fb0e8355daa08b687027136e14e1dd2e9d93a334))
+* **ui:** replace Radix's switch with a plain button ([fb0e835](https://github.com/Viren070/AIOStreams/commit/fb0e8355daa08b687027136e14e1dd2e9d93a334))
+* **web:** draw only the cards near the screen in long lists ([7476298](https://github.com/Viren070/AIOStreams/commit/74762985bf2e1c65913527109780f245411d6833))
+* **web:** mount the settings panels once and memoise the tabs ([fb0e835](https://github.com/Viren070/AIOStreams/commit/fb0e8355daa08b687027136e14e1dd2e9d93a334))
+
 ## [0.28.0](https://github.com/Viren070/AIOStreams/compare/desktop-v0.27.0...desktop-v0.28.0) (2026-11-21)
 
 

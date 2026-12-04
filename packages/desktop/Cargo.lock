@@ -48,7 +48,7 @@ dependencies = [
 
 [[package]]
 name = "aiostreams-desktop"
-version = "0.28.0"
+version = "0.29.0"
 dependencies = [
  "aiostreams-desktop-core",
  "base64 0.22.1",
@@ -83,7 +83,7 @@ dependencies = [
 
 [[package]]
 name = "aiostreams-desktop-core"
-version = "0.28.0"
+version = "0.29.0"
 dependencies = [
  "aiostreams-container",
  "aiostreams-thumbs",
