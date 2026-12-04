@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.29.1](https://github.com/Viren070/AIOStreams/compare/desktop-v0.29.0...desktop-v0.29.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **web:** drop fuzzy entries when loading catalogs ([4048156](https://github.com/Viren070/AIOStreams/commit/4048156153246c40e38ddb268b2d9475d6b45a45))
+
 ## [0.29.0](https://github.com/Viren070/AIOStreams/compare/desktop-v0.28.0...desktop-v0.29.0) (2026-12-04)
 
 
