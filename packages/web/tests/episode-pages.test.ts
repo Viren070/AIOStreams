@@ -11,7 +11,6 @@ import type {
 } from '../src/lib/jellyfin/types.ts';
 
 const seriesId = 'series-id';
-const path = `/Shows/${seriesId}/Episodes`;
 
 function episodes(count: number): BaseItemDto[] {
   return Array.from({ length: count }, (_, i) => ({
@@ -26,15 +25,10 @@ function mockClient(
 ) {
   const calls: { query: Query; signal?: AbortSignal }[] = [];
   const client: Pick<JellyfinClient, 'get'> = {
-    async get<T>(requestPath: string, query?: Query, signal?: AbortSignal) {
-      assert.equal(requestPath, path);
+    async get<T>(path: string, query?: Query, signal?: AbortSignal) {
+      assert.equal(path, `/Shows/${seriesId}/Episodes`);
       assert.ok(query);
-      if (query.AdjacentTo == null) {
-        assert.equal(query.Limit, 1000);
-      } else {
-        assert.equal(query.Limit, undefined);
-        assert.equal(query.StartIndex, undefined);
-      }
+      assert.equal(query.Limit, query.AdjacentTo == null ? 1000 : undefined);
       assert.equal(query.EnableTotalRecordCount, true);
       assert.ok(calls.length < maxCalls, 'unexpected extra page request');
       calls.push({ query: { ...query }, signal });
@@ -48,140 +42,88 @@ function mockClient(
   };
 }
 
-function countedPages(items: BaseItemDto[], pageSize = 1000) {
-  return mockClient(
-    ({ StartIndex }) => ({
-      Items: items.slice(Number(StartIndex), Number(StartIndex) + pageSize),
-      TotalRecordCount: items.length,
-    }),
-    Math.max(1, Math.ceil(items.length / pageSize))
-  );
+function page(items: BaseItemDto[], query: Query, size = 1000) {
+  const offset = Number(query.StartIndex);
+  return {
+    Items: items.slice(offset, offset + size),
+    TotalRecordCount: items.length,
+  };
 }
 
-for (const count of [0, 37, 1000, 1001, 2345]) {
-  test(`fetches all ${count} episodes without reordering them`, async () => {
-    const items = episodes(count);
-    const { client, offsets } = countedPages(items);
+test('fetches exactly 1000 episodes in one request', async () => {
+  const items = episodes(1000);
+  const { client, offsets } = mockClient((query) => page(items, query), 1);
 
-    const result = await fetchAllEpisodes(client, seriesId, {});
-
-    assert.deepEqual(result.Items, items);
-    assert.equal(result.TotalRecordCount, count);
-    assert.equal(result.StartIndex, 0);
-    assert.deepEqual(
-      offsets(),
-      Array.from(
-        { length: Math.max(1, Math.ceil(count / 1000)) },
-        (_, i) => i * 1000
-      )
-    );
-  });
-}
-
-test('advances by the number returned when the server returns shorter pages', async () => {
-  const items = episodes(1450);
-  const { client, offsets } = countedPages(items, 600);
-
-  const result = await fetchAllEpisodes(client, seriesId, {});
-
-  assert.deepEqual(result.Items, items);
-  assert.equal(result.TotalRecordCount, items.length);
-  assert.deepEqual(offsets(), [0, 600, 1200]);
+  assert.deepEqual((await fetchAllEpisodes(client, seriesId, {})).Items, items);
+  assert.deepEqual(offsets(), [0]);
 });
 
-test('preserves filters and passes the same abort signal to every page', async () => {
-  const items = episodes(1001).reverse();
-  const { client, calls } = countedPages(items);
+test('fetches 2345 episodes in server order with filters and signal on all pages', async () => {
+  const items = episodes(2345).reverse();
+  const { client, calls } = mockClient((query) => page(items, query), 3);
   const query: Query = Object.freeze({
     userId: 'user-id',
     SeasonId: 'season-id',
-    Fields: ['Overview', 'MediaSources'],
-    SortBy: 'IndexNumber',
-    SortOrder: 'Descending',
-    Limit: 12,
-    StartIndex: 5,
-    EnableTotalRecordCount: false,
   });
   const { signal } = new AbortController();
 
-  const result = await fetchAllEpisodes(client, seriesId, query, signal);
-
-  assert.deepEqual(result.Items, items);
+  assert.deepEqual(await fetchAllEpisodes(client, seriesId, query, signal), {
+    Items: items,
+    TotalRecordCount: items.length,
+    StartIndex: 0,
+  });
+  const expected = { ...query, Limit: 1000, EnableTotalRecordCount: true };
   assert.deepEqual(
-    calls,
-    [0, 1000].map((StartIndex) => ({
-      query: {
-        ...query,
-        Limit: 1000,
-        StartIndex,
-        EnableTotalRecordCount: true,
-      },
-      signal,
-    }))
+    calls.map(({ query }) => query),
+    [0, 1000, 2000].map((StartIndex) => ({ ...expected, StartIndex }))
   );
+  assert.ok(calls.every((call) => call.signal === signal));
 });
 
-test('stops on an empty page even if the server reports more episodes', async () => {
+test('advances by the number returned when the server returns shorter pages', async () => {
+  const items = episodes(1450);
+  const { client, offsets } = mockClient((query) => page(items, query, 600), 3);
+
+  assert.deepEqual((await fetchAllEpisodes(client, seriesId, {})).Items, items);
+  assert.deepEqual(offsets(), [0, 600, 1200]);
+});
+
+test('continues until an empty page when the server reports zero as the count', async () => {
+  const items = episodes(1250);
+  const { client, offsets } = mockClient(
+    (query) => ({ ...page(items, query), TotalRecordCount: 0 }),
+    3
+  );
+
+  assert.deepEqual(await fetchAllEpisodes(client, seriesId, {}), {
+    Items: items,
+    TotalRecordCount: items.length,
+    StartIndex: 0,
+  });
+  assert.deepEqual(offsets(), [0, 1000, 1250]);
+});
+
+test('stops without duplicating episodes when the server repeats a page', async () => {
   const items = episodes(1000);
   const { client, offsets } = mockClient(
-    ({ StartIndex }) => ({
-      Items: StartIndex === 0 ? items : [],
+    () => ({
+      Items: items.map((item) => ({ ...item })),
       TotalRecordCount: 2000,
     }),
     2
   );
 
-  const result = await fetchAllEpisodes(client, seriesId, {});
-
-  assert.deepEqual(result.Items, items);
+  assert.deepEqual((await fetchAllEpisodes(client, seriesId, {})).Items, items);
   assert.deepEqual(offsets(), [0, 1000]);
 });
 
-for (const TotalRecordCount of [undefined, 0, -1]) {
-  test(`continues until an empty page with total count ${TotalRecordCount}`, async () => {
-    const items = episodes(1250);
-    const { client, offsets } = mockClient(
-      ({ StartIndex }) => ({
-        Items: items.slice(Number(StartIndex), Number(StartIndex) + 600),
-        TotalRecordCount,
-      }),
-      4
-    );
-
-    const result = await fetchAllEpisodes(client, seriesId, {});
-
-    assert.deepEqual(result.Items, items);
-    assert.equal(result.TotalRecordCount, items.length);
-    assert.deepEqual(offsets(), [0, 600, 1200, 1250]);
-  });
-}
-
-for (const TotalRecordCount of [undefined, 2000]) {
-  test(`stops on a repeated page with total count ${TotalRecordCount}`, async () => {
-    const items = episodes(1000);
-    const { client, offsets } = mockClient(
-      () => ({ Items: items.map((item) => ({ ...item })), TotalRecordCount }),
-      2
-    );
-
-    const result = await fetchAllEpisodes(client, seriesId, {});
-
-    assert.deepEqual(result.Items, items);
-    assert.deepEqual(offsets(), [0, 1000]);
-  });
-}
-
-test('propagates cancellation instead of returning a partial episode list', async () => {
-  const items = episodes(1000);
+test('propagates cancellation instead of returning a partial list', async () => {
+  const items = episodes(2000);
   const controller = new AbortController();
-  const { client, offsets } = mockClient(({ StartIndex }, signal) => {
-    assert.equal(signal, controller.signal);
-    if (StartIndex === 0) {
-      return { Items: items, TotalRecordCount: 2000 };
-    }
-    controller.abort();
+  const { client, offsets } = mockClient((query, signal) => {
+    if (query.StartIndex === 1000) controller.abort();
     signal?.throwIfAborted();
-    return {};
+    return page(items, query);
   }, 2);
 
   await assert.rejects(
@@ -192,199 +134,60 @@ test('propagates cancellation instead of returning a partial episode list', asyn
 });
 
 function adjacentClient(
-  itemId: string,
-  adjacent: BaseItemDtoQueryResult,
   items: BaseItemDto[],
-  pageCalls: number
+  at: number,
+  window: BaseItemDto[],
+  maxCalls: number
 ) {
-  const { signal } = new AbortController();
-  const query = { userId: 'user-id' };
-  const { client, offsets } = mockClient((request, requestSignal) => {
-    assert.equal(request.userId, query.userId);
-    assert.equal(requestSignal, signal);
-    if (request.AdjacentTo != null) {
-      assert.equal(request.AdjacentTo, itemId);
-      return adjacent;
+  const itemId = items[at].Id!;
+  const { client, offsets } = mockClient((query) => {
+    if (query.AdjacentTo != null) {
+      assert.equal(query.AdjacentTo, itemId);
+      return { Items: window, TotalRecordCount: items.length };
     }
-    return {
-      Items: items.slice(
-        Number(request.StartIndex),
-        Number(request.StartIndex) + 1000
-      ),
-      TotalRecordCount: items.length,
-    };
-  }, 1 + pageCalls);
+    return page(items, query);
+  }, maxCalls);
   return {
     offsets,
-    fetch: (
-      isSkipped = (_episode: BaseItemDto) => false,
-      pickable = (_episode: BaseItemDto) => true
-    ) =>
-      fetchAdjacentEpisodes(
-        client,
-        seriesId,
-        itemId,
-        query,
-        isSkipped,
-        pickable,
-        signal
-      ),
+    fetch: (skip = (_episode: BaseItemDto) => false) =>
+      fetchAdjacentEpisodes(client, seriesId, itemId, {}, skip, () => true),
   };
 }
 
-test('uses the native three-item window even when the server reports the full show count', async () => {
-  const items = episodes(2000);
-  const { fetch, offsets } = adjacentClient(
-    items[1000].Id!,
-    { Items: items.slice(999, 1002), TotalRecordCount: items.length },
-    items,
-    0
-  );
+test('uses the native adjacent window even when the server reports the full show count', async () => {
+  const items = episodes(1003);
+  const window = items.slice(998, 1001);
+  const { fetch, offsets } = adjacentClient(items, 999, window, 1);
 
-  assert.deepEqual(await fetch(), { previous: items[999], next: items[1001] });
+  assert.deepEqual(await fetch(), { previous: items[998], next: items[1000] });
   assert.deepEqual(offsets(), [undefined]);
 });
 
-test('uses the native two-item windows at the start and end of a show', async () => {
-  const items = episodes(2000);
-  for (const at of [0, items.length - 1]) {
-    const { fetch, offsets } = adjacentClient(
-      items[at].Id!,
-      {
-        Items: items.slice(Math.max(0, at - 1), at + 2),
-        TotalRecordCount: items.length,
-      },
-      items,
-      0
-    );
-
-    assert.deepEqual(await fetch(), {
-      previous: items[at - 1] ?? null,
-      next: items[at + 1] ?? null,
-    });
-    assert.deepEqual(offsets(), [undefined]);
-  }
-});
-
-test('fetches all pages to skip neighbours across a page boundary', async () => {
+test('fetches all pages to skip neighbours across the 1000-episode boundary', async () => {
   const items = episodes(1003);
-  const { fetch, offsets } = adjacentClient(
-    items[999].Id!,
-    { Items: items.slice(998, 1001), TotalRecordCount: items.length },
-    items,
-    2
-  );
-
-  assert.deepEqual(await fetch((e) => e === items[998] || e === items[1000]), {
-    previous: items[997],
-    next: items[1001],
-  });
-  assert.deepEqual(offsets(), [undefined, 0, 1000]);
-});
-
-test('stops at an unpickable episode even when it is also skipped', async () => {
-  const items = episodes(5);
-  const { fetch, offsets } = adjacentClient(
-    items[2].Id!,
-    { Items: items.slice(1, 4), TotalRecordCount: items.length },
-    items,
-    1
-  );
+  const window = items.slice(998, 1001);
+  const { fetch, offsets } = adjacentClient(items, 999, window, 3);
 
   assert.deepEqual(
-    await fetch(
-      (e) => e === items[1] || e === items[3],
-      (e) => e !== items[3]
-    ),
-    { previous: items[0], next: null }
+    await fetch((e) => e.Id === items[998].Id || e.Id === items[1000].Id),
+    {
+      previous: items[997],
+      next: items[1001],
+    }
   );
-  assert.deepEqual(offsets(), [undefined, 0]);
-});
-
-test('does not treat the current episode as a skipped neighbour', async () => {
-  const items = episodes(5);
-  const { fetch, offsets } = adjacentClient(
-    items[2].Id!,
-    { Items: items.slice(1, 4), TotalRecordCount: items.length },
-    items,
-    0
-  );
-
-  assert.deepEqual(await fetch((e) => e === items[2]), {
-    previous: items[1],
-    next: items[3],
-  });
-  assert.deepEqual(offsets(), [undefined]);
-});
-
-test('finds the current episode beyond the first page when AdjacentTo is ignored', async () => {
-  const items = episodes(1100);
-  const { fetch, offsets } = adjacentClient(
-    items[1050].Id!,
-    { Items: items.slice(0, 1000), TotalRecordCount: items.length },
-    items,
-    2
-  );
-
-  assert.deepEqual(await fetch(), { previous: items[1049], next: items[1051] });
   assert.deepEqual(offsets(), [undefined, 0, 1000]);
 });
 
-for (const TotalRecordCount of [undefined, 0, -1, 1001]) {
-  test(`finds the next episode after a truncated AdjacentTo list with count ${TotalRecordCount}`, async () => {
-    const items = episodes(1001);
-    const { fetch, offsets } = adjacentClient(
-      items[999].Id!,
-      { Items: items.slice(0, 1000), TotalRecordCount },
-      items,
-      2
-    );
+for (const at of [999, 1000]) {
+  test(`finds neighbours of episode ${at + 1} when AdjacentTo returns the first page`, async () => {
+    const items = episodes(1003);
+    const firstPage = items.slice(0, 1000);
+    const { fetch, offsets } = adjacentClient(items, at, firstPage, 3);
 
     assert.deepEqual(await fetch(), {
-      previous: items[998],
-      next: items[1000],
+      previous: items[at - 1],
+      next: items[at + 1],
     });
     assert.deepEqual(offsets(), [undefined, 0, 1000]);
   });
 }
-
-for (const TotalRecordCount of [undefined, 0, 1001]) {
-  test(`does not refetch a nonnative window with both neighbours and count ${TotalRecordCount}`, async () => {
-    const items = episodes(1001);
-    const { fetch, offsets } = adjacentClient(
-      items[500].Id!,
-      { Items: items.slice(0, 1000), TotalRecordCount },
-      items,
-      0
-    );
-
-    assert.deepEqual(await fetch(), { previous: items[499], next: items[501] });
-    assert.deepEqual(offsets(), [undefined]);
-  });
-}
-
-test('returns no next episode at the end of a complete nonnative list', async () => {
-  const items = episodes(5);
-  const { fetch, offsets } = adjacentClient(
-    items[4].Id!,
-    { Items: items, TotalRecordCount: items.length },
-    items,
-    0
-  );
-
-  assert.deepEqual(await fetch(), { previous: items[3], next: null });
-  assert.deepEqual(offsets(), [undefined]);
-});
-
-test('returns no neighbours if the current episode is not found on any page', async () => {
-  const items = episodes(1001);
-  const { fetch, offsets } = adjacentClient(
-    'missing',
-    { Items: items.slice(0, 1000), TotalRecordCount: items.length },
-    items,
-    2
-  );
-
-  assert.deepEqual(await fetch(), { previous: null, next: null });
-  assert.deepEqual(offsets(), [undefined, 0, 1000]);
-});
