@@ -61,6 +61,8 @@ interface PlayerKeys {
   /** Plays from a remote's scrub, or drops it; false without one. */
   endScrub(commit: boolean): boolean;
   onBack(): void;
+  /** On a TV's live player, Back reveals the channels before leaving. */
+  onLiveBack?: () => void;
   onPrevious?: () => void;
   onNext?: () => void;
   /** Set while the skip button shows. */
@@ -310,6 +312,7 @@ export function usePlayerKeys(keys: PlayerKeys): void {
     stops.push(
       onAction('back', () => {
         if (k().endScrub(false)) return;
+        if (k().onLiveBack) return k().onLiveBack?.();
         const el = keyboardFocus();
         if (el && k().root.current?.contains(el)) {
           el.blur();

@@ -189,7 +189,8 @@ export function Guide({
   const focusSpan = React.useRef({ start: focusStart, end: focusEnd });
   focusSpan.current = { start: focusStart, end: focusEnd };
 
-  // Follows the focus only as it moves: a scroll that loads other rows' programmes leaves it be.
+  // Follows focus as it moves or the viewport resizes (e.g. the groups panel opens).
+  // A scroll that loads other rows' programmes leaves it be.
   React.useLayoutEffect(() => {
     const el = scroller.current;
     if (!el || !el.clientHeight) return;
@@ -205,7 +206,7 @@ export function Guide({
     const shown = el.clientWidth - CHANNEL_COLUMN;
     if (to < el.scrollLeft + EDGE_PX || from > el.scrollLeft + shown - EDGE_PX)
       el.scrollLeft = Math.max(0, from - EDGE_PX);
-  }, [focus.row, focus.at, dayStart]);
+  }, [focus.row, focus.at, dayStart, view.width]);
 
   const go = (row: number, at = focus.at) =>
     setFocus({ row: Math.max(0, Math.min(total - 1, row)), at });

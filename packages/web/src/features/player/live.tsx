@@ -19,7 +19,7 @@ import { party } from '@/lib/party/party';
 import { lastVersions } from '@/lib/playback/sources';
 import { zapTo } from '@/lib/playback/session';
 import type { PlayerController } from '@/lib/playback/controller';
-import { useRestoreFocus } from '@/lib/input';
+import { focusOn, useRestoreFocus } from '@/lib/input';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { ChannelList, useRowSchedules } from '@/features/live-tv/channel-list';
 
@@ -222,15 +222,19 @@ export function ChannelsSheet({
   channel,
   open,
   onClose,
+  onBack,
 }: {
   item: BaseItemDto;
   channel: LiveChannel;
   open: boolean;
   onClose(): void;
+  /** On a TV, Back from the channel drawer leaves the full player. */
+  onBack?: () => void;
 }) {
   const { lineup } = channel;
   const now = useNow();
   const restoreFocus = useRestoreFocus(open);
+  const exiting = React.useRef(false);
   const { schedules, onRange } = useRowSchedules(lineup);
   const playingAt = Math.max(
     0,
@@ -243,7 +247,33 @@ export function ChannelsSheet({
       data-name="channels"
       open={open}
       onOpenChange={(next) => !next && onClose()}
-      onCloseAutoFocus={restoreFocus}
+      onCloseAutoFocus={(e) => {
+        if (exiting.current) e.preventDefault();
+        else restoreFocus(e);
+      }}
+      onOpenAutoFocus={
+        onBack
+          ? (e) => {
+              const list = (e.target as HTMLElement).querySelector<HTMLElement>(
+                '[data-ui=channel-list]'
+              );
+              if (list) {
+                e.preventDefault();
+                focusOn(list);
+              }
+            }
+          : undefined
+      }
+      onEscapeKeyDown={
+        onBack
+          ? (e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              exiting.current = true;
+              onBack();
+            }
+          : undefined
+      }
       title={t`Channels`}
       headerClass="sr-only"
       side="right"
