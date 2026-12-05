@@ -392,6 +392,18 @@ mediaInfoQuality(streams, 'probe', 'indexer')
 
 ---
 
+#### `mediaInfoSource()`
+
+Filter by which source a stream's probed media info came from. Streams whose media info did not come from a probe match `'unknown'`.
+
+**Accepted values:** `'local'` `'stremthru'` `'remuxdb'` `'remote'` `'stremthru-addon'` `'unknown'`
+
+```
+mediaInfoSource(streams, 'local', 'remuxdb')
+```
+
+---
+
 #### `type()`
 
 Filter by stream type.
@@ -410,6 +422,16 @@ Filter by visual tag (e.g. `'HDR'`, `'DV'`, `'HDR10'`, `'HDR10+'`, `'HLG'`).
 
 ```
 visualTag(streams, 'DV', 'HDR')
+```
+
+---
+
+#### `dvProfile()`
+
+Filter by Dolby Vision profile. A whole number matches every stream with that profile; `'8.1'` also needs the base layer's compatibility id (`1` HDR10, `2` SDR, `4` HLG). Only media info knows the profile, so streams without it never match.
+
+```
+dvProfile(streams, 7, '8.4')
 ```
 
 ---
@@ -487,6 +509,8 @@ entry does, so `tags=Atmos` matches an Atmos track.
 | `tags`            | audio    | `TrueHD`, `DD+`, `Atmos`, `DTS:X`, the same names as `audioTag()`                            |
 | `tag`             | audio    | deprecated: the first of `tags`                                                              |
 | `channels`        | audio    | `2.0`, `5.1`, `7.1`                                                                          |
+| `bitrate`         | audio    | bits per second, e.g. `640000`                                                               |
+| `sampleRate`      | audio    | Hz, e.g. `48000`                                                                             |
 | `default`         | both     | flag                                                                                         |
 | `forced`          | subtitle | flag                                                                                         |
 | `hearingImpaired` | both     | flag                                                                                         |
@@ -645,7 +669,7 @@ bitrate(streams, '5Mbps')
 
 Filter by Debrid service.
 
-**Accepted values:** `'realdebrid'` `'debridlink'` `'premiumize'` `'alldebrid'` `'torbox'` `'easydebrid'` `'debrider'` `'putio'` `'pikpak'` `'offcloud'` `'seedr'` `'easynews'` `'nzbdav'` `'altmount'` `'stremio_nntp'` `'stremthru_newz'` `'aiostreams'` `'torrin'`
+**Accepted values:** `'realdebrid'` `'debridlink'` `'premiumize'` `'alldebrid'` `'torbox'` `'easydebrid'` `'debrider'` `'putio'` `'pikpak'` `'offcloud'` `'seedr'` `'easynews'` `'nzbdav'` `'altmount'` `'nntp'` `'stremthru_newz'` `'aiostreams'` `'torrin'` `'qbittorrent'`
 
 ```
 service(streams, 'realdebrid', 'torbox')
@@ -770,7 +794,7 @@ message(streams, 'includes', 'cached')
 
 #### `seadex()`
 
-Filter for [SeaDex](https://releases.moe)-listed streams (best anime releases).
+Filter for [SeaDex](https://seadex.moe)-listed streams (best anime releases).
 
 Streams are matched against SeaDex in two ways: by **info hash** (exact, the stream is one of the listed torrents) or, when the hash doesn't match, by **release group** (heuristic, the stream comes from a group listed on the SeaDex entry).
 

@@ -1,4 +1,4 @@
-﻿import express, { Express } from 'express';
+import express, { Express } from 'express';
 import {
   userApi,
   profilesApi,
@@ -18,6 +18,7 @@ import {
   authApi,
   dashboardApi,
   usenetApi,
+  engineApi,
   jellyfinApi,
   mediaInfoApi,
   communityApi,
@@ -39,6 +40,7 @@ import {
 } from './routes/chilllink/index.js';
 import seanimeExtensionsRouter from './routes/seanime/extensions.js';
 import sabnzbdRouter from './routes/api/sabnzbd.js';
+import qbittorrentRouter from './routes/api/qbittorrent.js';
 import publicBlocklistRouter from './routes/blocklist.js';
 import publicCommunityRouter from './routes/community.js';
 import webdavRouter from './routes/webdav.js';
@@ -54,6 +56,7 @@ import {
   knaben,
   eztv,
   xtream,
+  m3u,
   therarbg,
   thePirateBay,
   tsukihime,
@@ -162,8 +165,10 @@ apiRouter.use('/reports', appReportsRateLimiter, reportsApi);
 apiRouter.use('/auth', authApi);
 apiRouter.use('/dashboard', dashboardApi);
 apiRouter.use('/usenet', usenetApi);
+apiRouter.use('/engine', engineApi);
 apiRouter.use('/jellyfin', jellyfinApi);
 apiRouter.use('/sabnzbd', sabnzbdRouter);
+apiRouter.use('/qbittorrent', qbittorrentRouter);
 apiRouter.use('/newznab', createNabRouter('newznab'));
 apiRouter.use('/torznab', createNabRouter('torznab'));
 apiRouter.use((req, res) => {
@@ -249,6 +254,7 @@ builtinsRouter.use('/seadex', seadex);
 builtinsRouter.use('/easynews', easynews);
 builtinsRouter.use('/library', library);
 builtinsRouter.use('/xtream', xtream);
+builtinsRouter.use('/m3u', m3u);
 app.use('/builtins', builtinsRouter);
 
 app.use('/blocklist', publicBlocklistRouter);

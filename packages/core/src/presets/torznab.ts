@@ -1,7 +1,6 @@
-﻿import { Addon, Option, Stream, UserData } from '../db/index.js';
+import { Addon, Option, Stream, UserData } from '../db/index.js';
 import { Preset, baseOptions } from './preset.js';
 import { appConfig, RESOURCES, ServiceId, constants } from '../utils/index.js';
-import { StremThruPreset } from './stremthru.js';
 import { BuiltinAddonPreset } from './builtin.js';
 
 export class TorznabPreset extends BuiltinAddonPreset {
@@ -62,7 +61,7 @@ export class TorznabPreset extends BuiltinAddonPreset {
         type: 'multi-select',
         required: false,
         showInSimpleMode: false,
-        options: StremThruPreset.supportedServices.map((service) => ({
+        options: this.torrentServices.map((service) => ({
           value: service,
           label: constants.SERVICE_DETAILS[service].name,
         })),
@@ -150,6 +149,7 @@ export class TorznabPreset extends BuiltinAddonPreset {
           forceInUi: false,
         },
       },
+      this.torrentLookupOption,
       {
         id: 'paginate',
         name: 'Paginate Results',
@@ -177,7 +177,7 @@ export class TorznabPreset extends BuiltinAddonPreset {
       URL: [`${appConfig.bootstrap.internalUrl}/builtins/torznab`],
       TIMEOUT: appConfig.presets.defaultTimeout,
       USER_AGENT: appConfig.http.defaultUserAgent,
-      SUPPORTED_SERVICES: StremThruPreset.supportedServices,
+      SUPPORTED_SERVICES: this.torrentServices,
       DESCRIPTION: 'An addon to get debrid results from a Torznab endpoint.',
       OPTIONS: options,
       SUPPORTED_STREAM_TYPES: [
@@ -277,6 +277,7 @@ export class TorznabPreset extends BuiltinAddonPreset {
       forceInitialLimit: options.initialLimit,
       paginate: options.paginate ?? false,
       seasonEpisodeStrategy: options.seasonEpisodeStrategy ?? 'episode',
+      torrentLookup: options.torrentLookup,
     };
 
     const configString = this.base64EncodeJSON(config, 'urlSafe');

@@ -143,7 +143,9 @@
   display: none;
 }
 [data-ui='mobile-nav-item']:not([data-shown], [data-name='account']),
-[data-ui='account-menu-page'][data-shown] {
+[data-ui='top-tabs'] [data-ui='nav-item']:not([data-shown]),
+[data-ui='account-menu-page'][data-shown],
+[data-ui='top-menu-page'][data-shown] {
   display: none;
 }
 
@@ -163,8 +165,14 @@ html.playing .page-background {
 }
 
 /* Over the artwork, a row's hover lifts it rather than painting it over. */
-html[data-art-wash] [data-ui='settings-card-item']:hover {
+html[data-art-wash] [data-ui='settings-card-item']:hover,
+html[data-art-wash] [data-ui='settings-tab']:active {
   background-color: var(--subtle);
+}
+@media (hover: hover) {
+  html[data-art-wash] [data-ui='settings-tab']:hover {
+    background-color: var(--subtle);
+  }
 }
 /* A fading ancestor cuts glass off from what's behind it, so the tab only rises. */
 html[data-art-wash][data-art-glass]:not(.playing) [data-ui='settings-panel'] {
@@ -222,9 +230,15 @@ html.playing:has([data-ui='player-controls'][data-visible])
 html.playing [data-ui='window-controls'][data-fullscreen] {
   display: none;
 }
-/* So does the player's top bar, unless a dialog covers it. */
+/* So does the player's top bar, unless a modal or drawer covers it. */
 html:has([data-ui='player-window-buttons']):not(
-    :has([role='dialog'][data-state='open'])
+    :has(
+      :is(
+        .UI-Modal__overlay,
+        .UI-Drawer__overlay,
+        .UI-Drawer__content
+      )[data-state='open']
+    )
   )
   [data-ui='window-controls'] {
   display: none;
@@ -232,7 +246,13 @@ html:has([data-ui='player-window-buttons']):not(
 /* The top bar holds them while it shows, where nothing covers it. */
 @media (min-width: 1024px) {
   html[data-window-buttons='bar']:not(.playing):not(
-      :has([role='dialog'][data-state='open'])
+      :has(
+        :is(
+          .UI-Modal__overlay,
+          .UI-Drawer__overlay,
+          .UI-Drawer__content
+        )[data-state='open']
+      )
     )
     [data-ui='window-controls'] {
     display: none;
@@ -495,9 +515,11 @@ html[data-art-wash][data-art-glass]:not(.playing) .UI-Input__root {
 }
 /* Over a bright picture, grey labels are lost. */
 :is(.glass-surface:not([data-surface='solid']), [data-ui='top-tabs'])
-  :is([data-ui='nav-item'], [data-ui='mobile-nav-item']):not(
-    [aria-current='page']
-  ) {
+  :is(
+    [data-ui='nav-item'],
+    [data-ui='mobile-nav-item'],
+    [data-ui='top-menu-page']
+  ):not([aria-current='page']) {
   color: rgb(255 255 255 / 0.8);
 }
 

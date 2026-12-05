@@ -1,4 +1,4 @@
-import { ParsedStream, Stream, UserData } from '../db/index.js';
+import { Option, ParsedStream, Stream, UserData } from '../db/index.js';
 import { StreamParser, getRegexForTextAfterEmojis } from '../parser/index.js';
 import FileParser from '../parser/file.js';
 import {
@@ -11,11 +11,13 @@ import {
   constants,
   ParsedMediaInfo,
   normaliseParsedMediaInfo,
+  supportedCapabilities,
   toUrlSafeBase64,
 } from '../utils/index.js';
 import { Preset } from './preset.js';
 import { releaseKeyKind } from '../release-blocklist/keys.js';
 import { stremthruSpecialCases } from './stremthru.js';
+import { encodeQbittorrentCredential } from '../debrid/qbittorrent/index.js';
 
 export class BuiltinStreamParser extends StreamParser {
   protected override getReleaseKey(stream: Stream): string | undefined {
@@ -34,8 +36,7 @@ export class BuiltinStreamParser extends StreamParser {
   ): string[] {
     const languages = super.getLanguages(stream, currentParsedStream);
     const builtinLanguages = (stream as Record<string, unknown>).languages as
-      | string[]
-      | undefined;
+      string[] | undefined;
     if (builtinLanguages) {
       for (const lang of builtinLanguages) {
         if (!languages.includes(lang)) {
@@ -226,6 +227,31 @@ export class BuiltinAddonPreset extends Preset {
     return BuiltinStreamParser;
   }
 
+  protected static get torrentLookupOption(): Option {
+    return {
+      id: 'torrentLookup',
+      name: '.torrent Lookups',
+      description:
+        "When the `.torrent` of a result that came without an info hash is fetched to find it: before showing results, in the background so the next search has it, or only when it's played. Uses the instance's setting when left empty. A private tracker's results are only fetched when played.",
+      type: 'select',
+      required: false,
+      showInSimpleMode: false,
+      default: undefined,
+      options: [
+        { label: 'Before showing results', value: 'search' },
+        { label: 'In the background', value: 'background' },
+        { label: 'When played', value: 'play' },
+      ],
+    };
+  }
+
+  /** The services built-in torrent addons check their results with. */
+  protected static get torrentServices(): ServiceId[] {
+    return constants.BUILTIN_SUPPORTED_SERVICES.filter((id) =>
+      supportedCapabilities(id).includes('torrents')
+    );
+  }
+
   protected static getServiceCredential(
     serviceId: ServiceId,
     userData: UserData,
@@ -245,8 +271,7 @@ export class BuiltinAddonPreset extends Preset {
             aiostreamsAuth: credentials.aiostreamsAuth,
           })
         ),
-      [constants.STREMIO_NNTP_SERVICE]: (credentials: any) =>
-        credentials.servers, // this will be a base64 encoded json string of the nntp server config { username, password, host, port, useSsl, connections }[]
+      [constants.NNTP_SERVICE]: (credentials: any) => credentials.servers, // this will be a base64 encoded json string of the nntp server config { username, password, host, port, useSsl, connections }[]
       [constants.EASYNEWS_SERVICE]: (credentials: any) =>
         toUrlSafeBase64(
           JSON.stringify({
@@ -268,6 +293,7 @@ export class BuiltinAddonPreset extends Preset {
             aiostreamsAuth: credentials.aiostreamsAuth,
           })
         ),
+      [constants.QBITTORRENT_SERVICE]: encodeQbittorrentCredential,
     };
     const altmountSpecialCase: Partial<
       Record<ServiceId, (credentials: any) => any>
@@ -300,6 +326,8 @@ export class BuiltinAddonPreset extends Preset {
       services: services.map((service) => ({
         id: service,
         credential: this.getServiceCredential(service, userData),
+        capabilities: userData.services?.find((s) => s.id === service)
+          ?.capabilities,
       })),
       cacheAndPlay: userData.cacheAndPlay,
       autoRemoveDownloads: userData.autoRemoveDownloads,

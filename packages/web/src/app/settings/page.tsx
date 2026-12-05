@@ -40,6 +40,7 @@ import { shellHost } from '@/lib/hosts/shell';
 import { navigate, to } from '@/lib/paths';
 import { pageOpening } from '@/lib/page-open';
 import { canPlayWithWebGpu } from '@/lib/playback/player-choice';
+import { useLatest } from '@/hooks/use-latest';
 import { BackButton } from '@/components/back-button';
 import { PageBody } from '@/components/shell/page';
 import { useSession } from '@/lib/jellyfin/session';
@@ -258,21 +259,68 @@ const SectionContent = React.memo(function SectionContent({
   return <section.Content />;
 });
 
-/** Memoised, so focus moving along the tabs leaves the open section alone. */
-const SectionPanel = React.memo(function SectionPanel({
-  section,
+/** Memoised, so focus moving along the tabs leaves the panels alone. */
+const SectionPanels = React.memo(function SectionPanels({
+  all,
+  shown,
+}: {
+  all: Section[];
+  shown: string;
+}) {
+  return all.map((s) => (
+    <TabsContent
+      key={s.id}
+      value={s.id}
+      // Kept mounted, as Radix reads a panel's computed style each time it comes or goes.
+      forceMount
+      hidden={s.id !== shown}
+      tabIndex={-1}
+      data-ui="settings-panel"
+      data-name={s.id}
+      className="space-y-6 duration-300 animate-in fade-in-0 slide-in-from-bottom-2"
+    >
+      {s.id === shown && (
+        <>
+          <SettingsPageHeader
+            title={s.label}
+            description={s.description}
+            icon={s.icon}
+          />
+          <s.Content />
+        </>
+      )}
+    </TabsContent>
+  ));
+});
+
+/** Memoised, so focus moving along the tabs renders only the tabs it changes. */
+const SettingsTab = React.memo(function SettingsTab({
+  section: s,
+  start,
+  ownFocus,
+  onFocusTab,
+  onBlurTab,
 }: {
   section: Section;
+  start: boolean;
+  ownFocus: boolean;
+  onFocusTab(id: string): void;
+  onBlurTab(): void;
 }) {
   return (
-    <>
-      <SettingsPageHeader
-        title={section.label}
-        description={section.description}
-        icon={section.icon}
-      />
-      <section.Content />
-    </>
+    <TabsTrigger
+      value={s.id}
+      data-ui="settings-tab"
+      data-name={s.id}
+      data-nav-start={start || undefined}
+      data-focus={ownFocus ? 'own' : undefined}
+      className="group"
+      onFocus={() => onFocusTab(s.id)}
+      onBlur={onBlurTab}
+    >
+      <s.icon className="me-3 text-xl transition-transform duration-200 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
+      {s.label}
+    </TabsTrigger>
   );
 });
 
@@ -499,6 +547,16 @@ function WideSettings({
     onQuery('');
     navigate(to.settings(id, who), { replace: true });
   };
+  const focusTab = useLatest((id: string) => {
+    setFocused(id);
+    // Results stay up while focus passes the tabs to reach them.
+    if (!searching) open(id);
+  });
+  const onFocusTab = React.useCallback(
+    (id: string) => focusTab.current(id),
+    [focusTab]
+  );
+  const onBlurTab = React.useCallback(() => setFocused(null), []);
 
   return (
     <PageBody>
@@ -544,26 +602,14 @@ function WideSettings({
                   {groupLabel(group)}
                 </p>
                 {items.map((s) => (
-                  <TabsTrigger
+                  <SettingsTab
                     key={s.id}
-                    value={s.id}
-                    data-ui="settings-tab"
-                    data-name={s.id}
-                    data-nav-start={
-                      (!searching && s.id === active.id) || undefined
-                    }
-                    data-focus={still && !currentHost().tv ? undefined : 'own'}
-                    className="group"
-                    onFocus={() => {
-                      setFocused(s.id);
-                      // Results stay up while focus passes the tabs to reach them.
-                      if (!searching) open(s.id);
-                    }}
-                    onBlur={() => setFocused(null)}
-                  >
-                    <s.icon className="me-3 text-xl transition-transform duration-200 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
-                    {s.label}
-                  </TabsTrigger>
+                    section={s}
+                    start={!searching && s.id === active.id}
+                    ownFocus={!still || !!currentHost().tv}
+                    onFocusTab={onFocusTab}
+                    onBlurTab={onBlurTab}
+                  />
                 ))}
               </Card>
             ))}
@@ -574,18 +620,7 @@ function WideSettings({
           {searching ? (
             <SearchResults all={all} words={words} />
           ) : (
-            all.map((s) => (
-              <TabsContent
-                key={s.id}
-                value={s.id}
-                tabIndex={-1}
-                data-ui="settings-panel"
-                data-name={s.id}
-                className="space-y-6 duration-300 animate-in fade-in-0 slide-in-from-bottom-2"
-              >
-                {s.id === shown && <SectionPanel section={s} />}
-              </TabsContent>
-            ))
+            <SectionPanels all={all} shown={shown} />
           )}
         </div>
       </Tabs>

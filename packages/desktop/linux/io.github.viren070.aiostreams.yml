@@ -100,13 +100,14 @@ modules:
     buildsystem: meson
     config-opts:
       - --libdir=lib
+      - -Db_ndebug=true
     post-install:
       - install -Dm644 $FLATPAK_BUILDER_BUILDDIR/COPYING -t /app/lib/aiostreams-desktop/licenses/libass
     sources:
       - type: git
         url: https://github.com/AIOStreams/libass.git
-        tag: aiostreams-20261117
-        commit: 77731e1160d4d1327780b384a169df7857ee17e4
+        tag: aiostreams-20261130
+        commit: e4264bee846809fd7e1795dd5e6433aee46d4bc2
 
   - name: libmpv
     buildsystem: meson

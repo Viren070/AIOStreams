@@ -200,16 +200,6 @@ export const builtinsSchema = {
       requiresRestart: false,
       secret: false,
     },
-    useTorrentDownloadUrl: {
-      schema: z.boolean(),
-      default: true,
-      label: 'Use torrent download URLs',
-      description:
-        'Prefer .torrent URLs over magnets for better private-tracker compatibility.',
-      env: 'BUILTIN_DEBRID_USE_TORRENT_DOWNLOAD_URL',
-      requiresRestart: false,
-      secret: false,
-    },
     metadataStore: {
       schema: z.union([debridStore, z.null()]),
       default: null,
@@ -381,47 +371,6 @@ export const builtinsSchema = {
         secret: false,
       },
     },
-  },
-  getTorrent: {
-    timeout: {
-      schema: positiveInt,
-      default: 5000,
-      label: 'Get-torrent timeout (ms)',
-      description: 'Timeout for fetching torrent files.',
-      env: 'BUILTIN_GET_TORRENT_TIMEOUT',
-      requiresRestart: false,
-      secret: false,
-    },
-    concurrency: {
-      schema: positiveInt,
-      default: 5,
-      label: 'Get-torrent concurrency',
-      description: 'Maximum concurrent torrent fetches.',
-      env: 'BUILTIN_GET_TORRENT_CONCURRENCY',
-      requiresRestart: false,
-      secret: false,
-    },
-    lazily: {
-      schema: z.boolean(),
-      default: true,
-      label: 'Lazy torrent fetching',
-      description:
-        'Fetch torrents lazily in the background. First search returns immediately with available results.',
-      env: 'BUILTIN_GET_TORRENT_LAZILY',
-      requiresRestart: false,
-      secret: false,
-    },
-  },
-  torrent: {
-    metadataCacheTtl: {
-      schema: seconds,
-      default: Week,
-      label: 'Torrent metadata cache TTL (s)',
-      description: 'Cache TTL for torrent metadata.',
-      env: 'BUILTIN_TORRENT_METADATA_CACHE_TTL',
-      requiresRestart: false,
-      secret: false,
-    },
     minimumBackgroundRefreshInterval: {
       schema: seconds,
       default: Day,
@@ -433,46 +382,90 @@ export const builtinsSchema = {
       secret: false,
     },
   },
-  grab: {
-    nzbCacheBytes: {
+  torrent: {
+    lookup: {
+      // true and false are what BUILTIN_GET_TORRENT_LAZILY took.
+      schema: z.preprocess(
+        (v) => (typeof v === 'boolean' ? (v ? 'background' : 'search') : v),
+        z.enum(['search', 'background', 'play'])
+      ),
+      default: 'background',
+      label: '.torrent lookups',
+      description:
+        "When the `.torrent` of an indexer result that came without an info hash is fetched to find it. **search** waits for them before answering. **background** answers at once, showing those results as not cached, and fetches them for the next search. **play** fetches one only when it's played. A private tracker's results are only fetched when played, and a link that failed is left alone for a while. Each indexer addon can choose its own.",
+      env: ['BUILTIN_TORRENT_LOOKUP', 'BUILTIN_GET_TORRENT_LAZILY'],
+      requiresRestart: false,
+      secret: false,
+    },
+    lookupTimeout: {
+      schema: positiveInt,
+      default: 5000,
+      label: '.torrent lookup timeout (ms)',
+      description:
+        'How long a search waits for the `.torrent` files it fetches, all together, when lookups are at **search**.',
+      env: ['BUILTIN_TORRENT_LOOKUP_TIMEOUT', 'BUILTIN_GET_TORRENT_TIMEOUT'],
+      requiresRestart: false,
+      secret: false,
+    },
+    fetchConcurrency: {
+      schema: positiveInt,
+      default: 5,
+      label: '.torrent fetches at once',
+      description:
+        'How many `.torrent` files the instance fetches at once, at most two from any one site.',
+      env: [
+        'BUILTIN_TORRENT_FETCH_CONCURRENCY',
+        'BUILTIN_GET_TORRENT_CONCURRENCY',
+      ],
+      requiresRestart: false,
+      secret: false,
+    },
+    metadataCacheTtl: {
+      schema: seconds,
+      default: Week,
+      label: '.torrent metadata cache TTL (s)',
+      description:
+        "How long what was read from a result's `.torrent` (its info hash, files and trackers) is remembered, so its result has a hash on later searches without fetching it again.",
+      env: 'BUILTIN_TORRENT_METADATA_CACHE_TTL',
+      requiresRestart: false,
+      secret: false,
+    },
+    fileCacheBytes: {
       schema: byteSize,
       default: 64 * MB,
-      label: 'NZB grab cache size',
+      label: '.torrent file cache size',
       description:
-        'In-memory cache size for grabbed .nzb files. Accepts plain bytes or `64MB`-style strings.',
-      env: 'BUILTIN_NZB_GRAB_CACHE_BYTES',
+        'Memory for `.torrent` files, kept for adding their torrents to services.',
+      env: [
+        'BUILTIN_TORRENT_FILE_CACHE_BYTES',
+        'BUILTIN_TORRENT_GRAB_CACHE_BYTES',
+      ],
       requiresRestart: false,
       secret: false,
     },
-    nzbDiskCacheBytes: {
-      schema: byteSize,
-      default: 1 * GB,
-      label: 'NZB grab disk cache size',
-      description:
-        'On-disk cache size for grabbed .nzb files (survives restarts). Set to ' +
-        '`0` to disable the disk tier. Accepts plain bytes or `1GB`-style strings.',
-      env: 'BUILTIN_NZB_GRAB_DISK_CACHE_BYTES',
-      requiresRestart: false,
-      secret: false,
-    },
-    torrentCacheBytes: {
-      schema: byteSize,
-      default: 64 * MB,
-      label: 'Torrent grab cache size',
-      description:
-        'In-memory cache size for grabbed .torrent files. Accepts plain bytes or `64MB`-style strings.',
-      env: 'BUILTIN_TORRENT_GRAB_CACHE_BYTES',
-      requiresRestart: false,
-      secret: false,
-    },
-    torrentDiskCacheBytes: {
+    fileDiskCacheBytes: {
       schema: byteSize,
       default: 512 * MB,
-      label: 'Torrent grab disk cache size',
+      label: '.torrent file disk cache size',
       description:
-        'On-disk cache size for grabbed .torrent files (survives restarts). Set ' +
-        'to `0` to disable the disk tier. Accepts plain bytes or `512MB`-style strings.',
-      env: 'BUILTIN_TORRENT_GRAB_DISK_CACHE_BYTES',
+        'Disk for the same, kept across restarts. **0** keeps nothing on disk.',
+      env: [
+        'BUILTIN_TORRENT_FILE_DISK_CACHE_BYTES',
+        'BUILTIN_TORRENT_GRAB_DISK_CACHE_BYTES',
+      ],
+      requiresRestart: false,
+      secret: false,
+    },
+    preferFiles: {
+      schema: z.boolean(),
+      default: true,
+      label: 'Prefer .torrent files',
+      description:
+        "Add a torrent that isn't cached on the service from its `.torrent` rather than a magnet when the indexer says whether it's private. A private torrent, or one known only by its `.torrent`, always goes from the file; one that is cached always goes as a magnet, so a passkey never reaches the service for it.",
+      env: [
+        'BUILTIN_TORRENT_PREFER_FILES',
+        'BUILTIN_DEBRID_USE_TORRENT_DOWNLOAD_URL',
+      ],
       requiresRestart: false,
       secret: false,
     },
@@ -597,6 +590,17 @@ export const builtinsSchema = {
       label: 'Newznab/Torznab search cache TTL (s)',
       env: 'BUILTIN_NAB_SEARCH_CACHE_TTL',
       description: 'Cache TTL for Newznab/Torznab search results.',
+      requiresRestart: false,
+      secret: false,
+    },
+    emptyResultCacheTtl: {
+      schema: seconds,
+      default: 1800,
+      label: 'Newznab/Torznab empty result cache TTL (s)',
+      env: 'BUILTIN_NAB_EMPTY_RESULT_CACHE_TTL',
+      description:
+        'Cache TTL for Newznab/Torznab searches that returned zero results. ' +
+        'Set to 0 to never cache empty results.',
       requiresRestart: false,
       secret: false,
     },
@@ -759,7 +763,7 @@ export const builtinsSchema = {
   seadex: {
     url: {
       schema: urlString,
-      default: 'https://releases.moe',
+      default: 'https://seadex.moe',
       label: 'SeaDex URL',
       env: 'BUILTIN_SEADEX_URL',
       description: 'Base URL for the SeaDex built-in addon.',
@@ -945,6 +949,8 @@ export const builtinsSchema = {
       env: 'BUILTIN_KNABEN_DOWNLOAD_TORRENTS',
       description:
         'When true, attempt to fetch .torrent files for Knaben results without an infohash.',
+      deprecated:
+        "Knaben's results without an info hash follow the `.torrent` lookups setting, which Knaben's addon can override, and a link that fails is left alone for a while.",
       requiresRestart: false,
       secret: false,
     },
@@ -1304,6 +1310,136 @@ export const builtinsSchema = {
       description:
         "Memory for channels' programmes, shared by every account on the same server. A channel's week takes around 100 KB. Guides that leave are read back from Redis, or the database without it.",
       requiresRestart: true,
+      secret: false,
+    },
+  },
+  m3u: {
+    timeout: {
+      schema: positiveInt,
+      default: 20000,
+      label: 'M3U playlist timeout (ms)',
+      env: 'BUILTIN_M3U_TIMEOUT',
+      description: 'How long downloading an M3U playlist may take.',
+      requiresRestart: false,
+      secret: false,
+    },
+    userAgent: {
+      schema: nullableString,
+      default: null,
+      label: 'M3U user agent',
+      env: 'BUILTIN_M3U_USER_AGENT',
+      description:
+        'User-Agent sent when downloading playlists and guides, for providers that only answer known players.',
+      requiresRestart: false,
+      secret: false,
+    },
+    playlistMaxBytes: {
+      schema: byteSize,
+      default: 16 * MB,
+      label: 'M3U playlist size limit',
+      env: 'BUILTIN_M3U_PLAYLIST_MAX_BYTES',
+      description:
+        "The largest playlist downloaded, after decompression. Larger ones are refused. A provider's movies and series count, though only its channels are kept.",
+      requiresRestart: false,
+      secret: false,
+    },
+    lineupTtl: {
+      schema: seconds,
+      default: 6 * Hour,
+      label: 'M3U playlist refresh (s)',
+      env: 'BUILTIN_M3U_LINEUP_TTL',
+      description:
+        'How old a playlist gets before it is downloaded again. The old one keeps answering while the new one loads.',
+      requiresRestart: false,
+      secret: false,
+    },
+    lineupMemory: {
+      schema: byteSize,
+      default: 64 * MB,
+      label: 'M3U playlist memory',
+      env: 'BUILTIN_M3U_LINEUP_MEMORY',
+      description:
+        "Memory for playlists' channels, shared by every user of the same playlist, the least recently used leaving first. 10,000 channels take about 7 MB. Playlists that leave are read back from the database.",
+      requiresRestart: true,
+      secret: false,
+    },
+    guideTimeout: {
+      schema: positiveInt,
+      default: 120000,
+      label: 'M3U guide timeout (ms)',
+      env: 'BUILTIN_M3U_GUIDE_TIMEOUT',
+      description: 'How long downloading and reading one XMLTV guide may take.',
+      requiresRestart: false,
+      secret: false,
+    },
+    guideMaxBytes: {
+      schema: byteSize,
+      default: 128 * MB,
+      label: 'M3U guide size limit',
+      env: 'BUILTIN_M3U_GUIDE_MAX_BYTES',
+      description:
+        'The largest XMLTV guide read, after decompression. Larger ones are refused, and tried again after the guide refresh.',
+      requiresRestart: false,
+      secret: false,
+    },
+    guideMaxProgrammes: {
+      schema: positiveInt,
+      default: 200_000,
+      label: 'M3U guide programme limit',
+      env: 'BUILTIN_M3U_GUIDE_MAX_PROGRAMMES',
+      description:
+        'Programmes one read of an XMLTV guide holds. A guide with more is read per playlist instead, which leaves out the rest. Each takes around 500 bytes of memory while the guide is read.',
+      requiresRestart: false,
+      secret: false,
+    },
+    guideUrls: {
+      schema: positiveInt,
+      default: 10,
+      label: 'M3U guides per playlist',
+      env: 'BUILTIN_M3U_GUIDE_URLS',
+      description:
+        'XMLTV guides read for one playlist, in the order it lists them, up to 128; the rest are left out. Playlists take turns reading theirs, so one listing many slows only itself.',
+      requiresRestart: false,
+      secret: false,
+    },
+    guideConcurrency: {
+      schema: positiveInt,
+      default: 2,
+      label: 'M3U guides read at once',
+      env: 'BUILTIN_M3U_GUIDE_CONCURRENCY',
+      description:
+        'XMLTV guides downloaded and read at once by this instance. The rest wait, playlists taking turns.',
+      requiresRestart: false,
+      secret: false,
+    },
+    guideTtl: {
+      schema: seconds,
+      default: 12 * Hour,
+      label: 'M3U guide refresh (s)',
+      env: 'BUILTIN_M3U_GUIDE_TTL',
+      description:
+        'How old a guide gets before it is downloaded again. The old one keeps answering while the new one loads.',
+      requiresRestart: false,
+      secret: false,
+    },
+    guideMemory: {
+      schema: byteSize,
+      default: 128 * MB,
+      label: 'M3U guide memory',
+      env: 'BUILTIN_M3U_GUIDE_MEMORY',
+      description:
+        "Memory for channels' programmes, shared by every playlist using the same guide. A channel's week takes around 100 KB. Programmes that leave are read back from the database.",
+      requiresRestart: true,
+      secret: false,
+    },
+    pageWait: {
+      schema: positiveInt,
+      default: 4000,
+      label: 'M3U guide page wait (ms)',
+      env: 'BUILTIN_M3U_PAGE_WAIT',
+      description:
+        "How long a guide page waits for guides being read. Programmes that arrive later appear on the next request. Keep it under the addon's timeout.",
+      requiresRestart: false,
       secret: false,
     },
   },

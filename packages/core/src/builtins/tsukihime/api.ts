@@ -4,7 +4,6 @@ import {
   formatZodError,
   makeRequest,
   DistributedLock,
-  HEADER_PRESETS,
 } from '../../utils/index.js';
 import { createLogger } from '../../utils/index.js';
 import { searchWithBackgroundRefresh } from '../utils/general.js';
@@ -17,7 +16,7 @@ const TsukihimeTorrentSchema = z
   .looseObject({
     id: z.number(),
     name: z.string(),
-    btih: z.string().transform((h) => h.toLowerCase()),
+    btih: z.string().toLowerCase().nullable(),
     totalsize: z.number(),
     source_date: z.number(), // unix timestamp
     group: z.object({ name: z.string() }).nullable().optional(),
@@ -48,14 +47,16 @@ const TsukihimeTorrentsResponseSchema = z
   .transform((data) => ({
     total: data.total,
     limit: data.limit,
-    results: data.results,
+    results: data.results.filter(
+      (r): r is typeof r & { hash: string } => r.hash !== null
+    ),
   }));
-
-type TsukihimeTorrent = z.infer<typeof TsukihimeTorrentSchema>;
 
 type TsukihimeTorrentsResponse = z.infer<
   typeof TsukihimeTorrentsResponseSchema
 >;
+
+type TsukihimeTorrent = TsukihimeTorrentsResponse['results'][number];
 
 const TsukihimeAnimeSchema = z.looseObject({ id: z.number() });
 
@@ -70,8 +71,6 @@ const getNzbUrl = (torrent: TsukihimeTorrent) =>
   ).toString();
 
 class TsukihimeAPI {
-  private headers: Record<string, string>;
-
   private readonly searchCache = Cache.getInstance<
     string,
     TsukihimeTorrentsResponse
@@ -80,14 +79,6 @@ class TsukihimeAPI {
   private readonly animeIdCache = Cache.getInstance<string, number | null>(
     'tsukihime:anime-id'
   );
-
-  constructor() {
-    this.headers = {
-      'Content-Type': 'application/json',
-      'User-Agent': HEADER_PRESETS.chrome['User-Agent'],
-      Accept: 'application/json',
-    };
-  }
 
   async getAnimeId(
     idType: 'mal' | 'anidb' | 'anilist',
@@ -108,7 +99,7 @@ class TsukihimeAPI {
         try {
           const response = await makeRequest(url.toString(), {
             method: 'GET',
-            headers: this.headers,
+            preset: 'chrome',
             timeout,
           });
           // only a 404 is a real miss; other failures must not be cached
@@ -186,7 +177,7 @@ class TsukihimeAPI {
         try {
           const response = await makeRequest(url.toString(), {
             method: 'GET',
-            headers: this.headers,
+            preset: 'chrome',
             timeout,
           });
 

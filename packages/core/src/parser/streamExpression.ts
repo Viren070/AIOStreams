@@ -750,6 +750,34 @@ export abstract class StreamExpressionEngine {
       );
     };
 
+    this.parser.functions.dvProfile = function (
+      streams: ParsedStream[],
+      ...profiles: (string | number)[]
+    ) {
+      if (!Array.isArray(streams) || streams.some((stream) => !stream.type)) {
+        throw new Error('Your streams input must be an array of streams');
+      } else if (
+        profiles.length === 0 ||
+        profiles.some((p) => typeof p !== 'string' && typeof p !== 'number')
+      ) {
+        throw new Error(
+          'You must provide one or more Dolby Vision profiles, e.g. 7 or 8.1'
+        );
+      }
+      const wanted = profiles.map((p) => String(p).trim());
+      return streams.filter((stream) => {
+        const profile = stream.parsedFile?.dvProfile;
+        if (profile === undefined) return false;
+        const compatibilityId = stream.parsedFile?.dvCompatibilityId;
+        return wanted.some(
+          (p) =>
+            p === String(profile) ||
+            (compatibilityId !== undefined &&
+              p === `${profile}.${compatibilityId}`)
+        );
+      });
+    };
+
     this.parser.functions.audioTag = function (
       streams: ParsedStream[],
       ...audioTags: string[]
@@ -957,6 +985,11 @@ export abstract class StreamExpressionEngine {
           )
       );
     };
+
+    this.parser.functions.mediaInfoSource = parsedValueFilter(
+      'mediaInfoSource',
+      (stream) => stream.parsedFile?.mediaInfoSource
+    );
 
     this.parser.functions.seeders = function (
       streams: ParsedStream[],

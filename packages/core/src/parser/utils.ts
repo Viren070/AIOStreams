@@ -394,7 +394,7 @@ export function normaliseTitle(title: string) {
 
 export function cleanTitle(title: string, language?: string) {
   return foldToAscii(title, language)
-    .replace(/[♪♫★☆♡♥\-;:]/g, ' ')
+    .replace(/[♪♫★☆♡♥\-;:/\\_|~·–—]/g, ' ')
     .replace(/&/g, 'and')
     .replace(/[^\p{L}\p{N}\s]/gu, '') // Remove remaining special chars
     .replace(/\s+/g, ' ') // Normalise spaces
@@ -503,6 +503,21 @@ export function extractInfoHashFromMagnet(magnet: string): string | undefined {
   if (!match) return undefined;
   if (match.length === 40) return match.toLowerCase();
   return base32ToHex(match);
+}
+
+export function validateInfoHash(
+  infoHash: string | undefined
+): string | undefined {
+  if (!infoHash) return undefined;
+  if (/^[a-f0-9]{40}$/i.test(infoHash)) return infoHash.toLowerCase();
+  if (/^[a-z2-7]{32}$/i.test(infoHash)) return base32ToHex(infoHash);
+  return undefined;
+}
+
+export function extractTrackersFromMagnet(magnet: string): string[] {
+  return new URL(magnet.replace('&amp;', '&')).searchParams
+    .getAll('tr')
+    .filter((tracker) => tracker.trim() !== '');
 }
 
 /** Matches one or more flag emojis (each two regional indicator chars) after an indicator emoji. */

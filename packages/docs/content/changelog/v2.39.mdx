@@ -1,0 +1,556 @@
+---
+title: A new AIOStreams engine and a regrouped configure page
+description: A new engine that streams torrents and usenet in the apps and on your own instance, a regrouped configure page, app settings for everyone, and super resolution.
+date: 2026-12-04
+version: 2.39.0
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+
+{/* Screenshots go in packages/docs/public/changelog/v2.39/ and are linked as ![Alt](/changelog/v2.39/name.png). Only add the link once the file exists: a missing image fails the docs build. */}
+
+v2.39 brings a new **AIOStreams engine**, which streams torrents and usenet releases. It runs inside
+the desktop and Android apps, which now play both with no debrid service, and on your own instance,
+where it adds a torrent engine and replaces the usenet one. The **configure page** is regrouped around what
+you're doing, and the owner of a configuration can now set the app's **settings for everyone** who
+watches with it.
+
+What's in it:
+
+- **[Torrents and usenet in the apps](#torrents-and-usenet-in-the-apps)**: the desktop and Android
+  apps play both themselves, with no debrid service.
+- **[A rewritten usenet engine](#a-rewritten-usenet-engine)** on your instance, with under half the
+  processor time, PAR2 repair, and Blu-ray and DVD releases.
+- **[Torrents on your instance](#torrents-on-your-instance)**: a torrent engine, and your own
+  qBittorrent.
+- **[A regrouped configure page](#a-regrouped-configure-page)**: five groups in the sidebar, a
+  table of contents on each page, and [where everything moved](#where-things-moved).
+- **[Settings for everyone](#settings-for-everyone)** and one profile picker for every server you
+  use.
+- **[Playing in the apps](#playing-in-the-apps)**: the next version takes over when one won't play,
+  and any link plays from Search.
+- **[The desktop app](#the-desktop-app)**: super resolution on Windows, and an AppImage and a .deb
+  for Linux.
+- **[Five more languages](#the-apps-in-your-language)**, two of them written right to left.
+- **[More in the app](#more-in-the-app)**: settings regrouped with a search, collection pages,
+  **Back** to pages as you left them, and more.
+
+Everyone who configures AIOStreams should glance at [Where things moved](#where-things-moved).
+Self-hosters should read [Upgrading](#upgrading): the usenet engine is now a program of its own,
+and some of its settings are gone.
+
+## Torrents and usenet in the apps
+
+The desktop and Android apps now have their own engine for the two kinds of version that have no
+link to play, so they play both without a debrid service:
+
+- **Torrents.** Turn on **Play torrent versions** under **Settings → Player**, and torrent versions
+  play straight from the torrent's peers. Everyone in a torrent can see the address it plays from,
+  so the app asks before turning it on.
+- **Usenet.** Releases from the [NNTP service](#the-nntp-service) download straight from the usenet
+  servers your configuration names. **Play usenet versions** is on by default, and its connections
+  count toward each server's limit.
+
+Under **Streaming on this device**, in the same place:
+
+- **VPN** sends this traffic through a WireGuard file you paste or import, which the app runs
+  itself, or in the desktop app through one network, such as a VPN app's. While it's down, that
+  traffic stops rather than leave another way.
+- **Keep on disk** keeps what was played, so going back or watching again needs no download.
+- **Upload while playing** and **Accept incoming connections** set how much the app shares with a
+  torrent's other peers.
+
+![Settings → Player in the desktop app, with Settings for set to You at the top, the regrouped tabs and search on the left, and the Starting playback and Streaming on this device cards, with Play torrent versions and Play usenet versions on](/changelog/v2.39/settings-player.webp)
+
+[Downloads](/apps/offline) of these versions use the engine too. It is the same engine your instance
+runs, below. In a browser and on LG and Samsung TVs, these versions are left out: a torrent engine
+on your instance turns torrents into ordinary streams, which play there too. See
+[Torrents and Usenet on the device](/apps#torrents-and-usenet-on-the-device).
+
+### The NNTP service
+
+The **Stremio NNTP** service is now **NNTP**, as it no longer plays only in Stremio: the AIOStreams
+desktop and Android apps stream its releases themselves, and so do Stremio on some platforms and
+Nuvio's beta. With your own instance, the **AIOStreams** service usually serves better, as your
+instance does the work and its failover can step in. The [Usenet guide](/guides/usenet#nntp)
+compares the two.
+
+## A rewritten usenet engine
+
+The built-in usenet engine now runs in **[aiostreams-engine](https://github.com/AIOStreams/engine)**,
+a program of its own written in Rust, the same one that runs inside the desktop and Android apps and
+streams torrents on your instance. The Docker image includes it; from source, see
+[Upgrading](#upgrading).
+
+- **Less processor time**: under half as much for each gigabyte it streams.
+- **Quicker starts**: about a third less waiting before a release starts streaming.
+- **Steadier streams**: its slowest moments read about two thirds faster.
+- **Rebuilt from PAR2.** **Rebuild from PAR2** under **Settings → Usenet** (`USENET_PAR2_REBUILD`,
+  off) rebuilds articles your providers have lost from the recovery files posted with the release,
+  so it plays without gaps. Each rebuild downloads at least the release's full size.
+- **Blu-rays and DVDs.** A disc posted as an image or as its folders plays as what the disc plays:
+  the film, or each episode of a TV disc, with its extras in an Extras folder (`USENET_DISCS`).
+- **Quicker checks.** Imports check a sample of each release's articles and check everything only
+  when that finds something missing, and every import checks that each video file is what its name
+  says. See [Upgrading](#upgrading).
+- **A VPN of its own.** WireGuard, a proxy or a network interface for the provider connections, as
+  the torrent engine has (`USENET_WIREGUARD`, `USENET_PROXY`, `USENET_BIND`).
+- **Library retention** removes releases nobody has played for a while (`USENET_LIBRARY_RETENTION`,
+  off), keeping those you protect. Torrents have the same (`TORRENT_LIBRARY_RETENTION`).
+- **An off switch.** **Usenet engine** (`USENET_ENGINE`) closes every provider connection and keeps
+  the providers for later.
+
+## Torrents on your instance
+
+Self-hosters can now run a **torrent engine** on the instance, as the torrent half of the
+**AIOStreams** service that the usenet engine already is. Turn on **Torrent engine** under
+**Settings → Torrents** (`TORRENT_ENGINE`) and add the AIOStreams service to a configuration. Built-in
+torrent addons such as Knaben, Torznab, Prowlarr and EZTV then offer it, and Service Wrap resolves
+torrents with it.
+
+Pressing play joins the torrent's swarm, fetches the part of the file the player reads first, and
+serves it as an ordinary stream, so every device plays it: browsers, TVs and Jellyfin apps included.
+
+- **Cached results.** A torrent the engine has played before shows as cached, and so does one whose
+  trackers report enough seeders (`TORRENT_SEEDER_THRESHOLD`, 3). A torrent that recently failed to
+  start here is left out.
+- **Live seeder counts** replace each torrent result's seeder count with what its trackers report
+  now, for every configuration on the instance (`TORRENT_LIVE_SEEDERS`).
+- **A disk cache** (`TORRENT_CACHE_SIZE`, 20 GB) keeps what was played for seeking back and watching
+  again, and the engine seeds from it.
+- **Private torrents** (`TORRENT_PRIVATE`, off) are downloaded whole from their `.torrent` and
+  seeded until the ratio or time you set. See [Private Trackers](/guides/private-trackers).
+- **A VPN of its own.** A WireGuard file the engine runs itself, a SOCKS5 proxy or a network
+  interface keeps only the engine's traffic on the VPN, not your debrid, addon and indexer requests.
+- **Sonarr and Radarr** can use it as their qBittorrent download client, as they use the usenet
+  engine as SABnzbd. See [Sonarr / Radarr](/guides/sonarr-radarr#torrents).
+
+<Callout type="warn">
+  Everyone in a torrent's swarm can see the address it downloads from, which is
+  your instance's unless you route the engine through a VPN. Only turn it on
+  where you are allowed to download what you play.
+</Callout>
+
+The [Torrents guide](/guides/torrents) has the rest.
+
+### Your own qBittorrent
+
+The new **qBittorrent** service plays a torrent through the qBittorrent you already run. Pressing
+play adds it there, and AIOStreams streams the file as qBittorrent writes it. The torrent stays in
+qBittorrent afterwards and seeds under its rules, which suits private trackers that only allow
+certain clients, and a torrent already complete there shows as cached. It needs qBittorrent's
+download folder readable by AIOStreams, so it's for self-hosters: see the
+[qBittorrent guide](/guides/qbittorrent). It builds on pull requests by
+[@worldInColors](https://github.com/worldInColors).
+
+## A regrouped configure page
+
+The configure page is regrouped around what you're doing, in a sidebar of five groups after
+**Home**:
+
+- **Sources**: **Services**, **Addons** and **Catalogs**, where your streams and catalogs come from.
+- **Streams**: **Filters**, **Results**, **Formatter** and **Playback**: which streams are kept, how
+  they're sorted and capped, how they look, and what happens when you press play.
+- **AIOStreams app**: **Setup**, to get the app and sign in on your devices, and **Profiles**, for
+  everyone who watches.
+- **Install**: **Stremio**, and **Other apps** such as Jellyfin apps, Seanime and Chillio, and the
+  APIs.
+- **Manage**: **Configuration**, for the name, password, backups and the Simple / Advanced switch,
+  **Advanced**, for parent configurations, variants and health checks, and **Stats**.
+
+![The configure page's Services page: the sidebar grouped into Sources, Streams, AIOStreams app, Install and Manage, the services listed with Torrents and Usenet badges, NNTP, AIOStreams and qBittorrent among them, and On this page beside them](/changelog/v2.39/configure-page.webp)
+
+- **A table of contents** on each page jumps to its sections.
+- **Filters as rows.** The Filters page lists each filter as a row that opens its editor, grouped
+  into Quality, Language, Source, Rules and Matching.
+- **Save changes** sits at the top of every page. Pages with unsaved changes are marked, and the
+  header shows which configuration is open.
+- **The sidebar folds** to a rail of icons, which opens over the page as you point at it. On a
+  tablet it opens as a drawer, and on a phone the header has a search button.
+- **The AIOStreams app's pages** take over the media server's window and its Connect, Users,
+  Trackers and Playback tabs.
+
+Every setting is still there, and [Configure Options](/configuration/options) now goes through the
+page in this order.
+
+### Where things moved
+
+| On the old page    | Now                                                                                                                                                                                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **About**          | **Home**, with templates and what's new. The Simple / Advanced switch and the addon's name and logo are on **Configuration**                                                                                                                     |
+| **Services**       | **Services**. Posters are on **Catalogs**, and **Cache and Play** and **Failover** on **Playback**                                                                                                                                               |
+| **Addons**         | **Addons**, with **Catalogs** as a page of its own                                                                                                                                                                                               |
+| **Filters**        | **Filters**, where the Miscellaneous tab is now **Release checks**. **Result Limits** and **Deduplicator** are **Limits** and **Duplicates** on **Results**                                                                                      |
+| **Sorting**        | **Results → Sort order**                                                                                                                                                                                                                         |
+| **Formatter**      | **Formatter**                                                                                                                                                                                                                                    |
+| **Proxy**          | **Playback → Proxy**                                                                                                                                                                                                                             |
+| **Miscellaneous**  | Pre-caching, preloading and auto play on **Playback**, statistic streams and error rows under **Results → Also in the list**, and parent configurations, variants and health checks on **Advanced**                                              |
+| **Save & Install** | Install links and linked accounts on **Stremio**, other apps and the APIs on **Other apps**, the password, backups and saving to your account on **Configuration**, and the media server's window on **AIOStreams app → Setup** and **Profiles** |
+
+### Also on the configure page
+
+- **Use for.** A service that handles torrents and usenet, such as TorBox or AIOStreams, has **Use
+  for** switches in its settings, to keep it to one: TorBox to torrents on a plan without usenet,
+  say, so addons stop sending it NZBs.
+- **Services your instance turned off** are listed with the reason, instead of missing.
+- **Browse addons** is in the **My Addons** card.
+- **A background in Stremio.** **Name and look**, on **Configuration**, sets the addon's background
+  in Stremio, beside its name, logo and description.
+- **New in the marketplace**: an **M3U** addon, for Live TV from an M3U playlist with its XMLTV
+  guides and catch-up, by [@webstreamr](https://github.com/webstreamr), and **Cauldron**, a
+  self-hosted torrent search, by [@wizaarddlabs](https://github.com/wizaarddlabs).
+- **New addon options**: a **Search Mode** for Anime Tosho, a **Season/Episode Search Strategy**
+  for NZBHydra and Bitmagnet, both by [@webstreamr](https://github.com/webstreamr), and a
+  **Preferred Audio Language** for Easynews++, by [@random327](https://github.com/random327).
+- **Check an Xtream login.** The test button beside the Xtream addon's server, username and password
+  checks the login before you save.
+
+## Profiles
+
+The people who watch with your configuration in the apps were its users, under a primary user. They
+are now **profiles**, and the primary user is the **owner**. What the configure page used to call
+profiles, configurations saved to your account, are now **saved configurations**. Only the names
+change, and profiles can do more:
+
+### Settings for everyone
+
+The owner can now change every profile's app settings, and set defaults for everyone. Pick whose
+with **Settings for** at the top of **Settings** in the app, or open a profile's **App settings**
+under **AIOStreams app → Profiles** on the configure page.
+
+- **Everyone** holds the defaults: the languages, the home page, subtitles and the rest. A
+  profile's own choice wins over everyone's.
+- **Device settings**, such as the player and the navigation, stay on each device, but a device
+  that hasn't changed one takes everyone's.
+- **Jellyfin apps** start on everyone's audio and subtitle languages too, for a profile that hasn't
+  set its own.
+- A profile that shares the owner's history shares the owner's settings, so only profiles with a
+  history of their own are listed.
+
+### One picker for every server
+
+Where the app keeps several servers, as the installed apps and
+[web.aiostreams.org](https://web.aiostreams.org) do, the profile picker now lists the profiles of
+every server you're signed in to. One pick switches both: your configuration's profiles sit beside
+a Jellyfin server's users, or another configuration's profiles. It asks when the app opens, on
+**Switch profile** and after time away, and links **Manage servers**, where **Leave off the profile
+picker** keeps a server to its own profiles.
+
+### Install links that follow a profile
+
+A Stremio install could already apply a profile's setup, by picking its
+[variants](/reference/config-expressions) on the **Stremio** page. Now you can pick the profile
+itself: its link names the profile, such as `@sam`, rather than the variants, so when the profile's
+variants change, that install follows without a reinstall. `@` alone is the owner.
+
+## Playing in the apps
+
+### When a version won't play
+
+The apps now move on by themselves. A version that stops partway or stalls is opened again once;
+when that fails too, or a version doesn't load at all, the next one in the list plays from the same
+point. **Starting playback** under **Settings → Player** turns it off, or starts the next version
+beside one that's slow to start, up to three at once, and plays whichever is ready first.
+
+### Play any link
+
+Type or paste a link into **Search** and play it in the app's player, with the mini player and
+picture-in-picture: a video's address, a YouTube video, or, with **Play torrent versions** on, a
+magnet link or a torrent's hash. In the desktop app, a video file's path plays too, as Windows'
+**Copy as path** gives it.
+
+In the Android app, other apps can now open videos in AIOStreams: pick it from **Open with**, or as
+an app's external player, which gets your place back when you stop.
+
+## The desktop app
+
+### Super resolution
+
+On Windows, the desktop app can have the graphics card sharpen video as it enlarges it to fill the
+screen, with NVIDIA's or Intel's own upscaling. On NVIDIA cards that offer it, it also turns SDR
+video into HDR on a screen in HDR mode. Turn on **Super resolution** under **Settings → Player →
+Video**. It shows when the card and its driver have it, and some cards need it turned on in their
+own app first.
+
+{/* CompareSlider: one frame of a 720p or 1080p film in the desktop app on Windows, filling a 4K window, with Super resolution off and on, like the anime upscaling pair in v2.38. Needs an NVIDIA RTX or Intel card with the driver's switch on. */}
+
+- **HDR videos** stay as they are, and [anime upscaling](/apps#anime-upscaling) takes over for
+  anime where it's on.
+- **It uses more power**, and turns itself off for a video the computer can't keep up with.
+
+### On Linux
+
+The desktop app now comes as an **AppImage** and a **.deb** for Linux, beside the Flatpak, for most
+PCs and for Arm:
+
+- **The AppImage** runs on any distribution and updates itself, as the Windows and Mac apps do. Make
+  it executable, then open it.
+- **The .deb** is for Ubuntu 24.04, Linux Mint 22, Debian 13 and later. Install it with
+  `sudo apt install ./` and the file's name.
+- **The Flatpak** is still there. Like the .deb, it updates when you install the newer file.
+
+Each release also carries a PKGBUILD for Arch Linux. Get the downloads from [Download](/download)
+or the [desktop app's page](/apps/desktop#download).
+
+## The apps in your language
+
+The AIOStreams apps now come in five more languages: **Arabic** and **Hebrew**, the first written
+right to left, for which the app lays itself out right to left, **Norwegian Bokmål**, **Romanian**,
+and English with American spelling. That's 17 languages besides British English, under **Settings →
+Interface → Language**.
+
+Russian and Swedish have been started and need help, as do Dutch, Finnish, Slovenian and Catalan.
+Translations are made on [Hosted Weblate](https://hosted.weblate.org/engage/aiostreams/), with no
+coding needed, and the [translating guide](/guides/translating) explains the rest.
+
+## More in the app
+
+Everything here works in every app, in a browser too, unless it says otherwise.
+
+### Settings, regrouped
+
+The app's settings are regrouped into **Watching**, **Look and feel** and **App**, with two new
+tabs:
+
+- **Player** holds the player on this device: which player and engine, its controls, the video,
+  starting playback, streaming on the device, mpv and leaving the app. **Playback** keeps versions,
+  the next episode and skipping.
+- **Browsing** holds Home, posters and grids, trailers and episodes. **Interface** keeps the
+  language and the navigation.
+- **The desktop and Android apps' own settings** for the player and sound moved to **Player** and
+  **Audio**, leaving their own tabs with updates and troubleshooting.
+- **Search** at the top of **Settings** finds a setting in any tab, by its name or its description.
+- **On a phone**, Settings is a list, and each section opens as a page of its own, with a back
+  button.
+
+A setting an older post places under **Playback** or **Interface** may now be under **Player** or
+**Browsing**.
+
+### Collections
+
+![Marvel's collection page in the desktop app: its logo over a red background from its artwork, and In this collection with an All tab, then Marvel Movies and Marvel Shows, above its films' posters](/changelog/v2.39/collection.webp)
+
+A collection's page, such as a streaming service or a film series, now opens on its artwork across
+the top, under its logo or name, with a video playing over it where its addon sends one. A
+collection made of several catalogs shows each in a tab of its own, after an **All** tab of
+everything, or each as a row, as its addon chooses. Addons can also mix a collection's catalogs
+together or shuffle them: see [For addon developers](#for-addon-developers).
+
+### Back where you left off
+
+The app now keeps the pages behind the one you're on, so **Back** returns to a page at once, as you
+left it: scrolled where you were, with nothing loading or animating in again. In the Android app,
+the back swipe shows the page you're going back to under your finger, on every page.
+
+### Smaller things
+
+- **Background from artwork, where you want it.** **Background from artwork** under **Settings →
+  Theme** now picks the pages it shows behind: title pages, Home, search and catalogs, and other
+  pages such as Settings. It's on behind every page unless you turn it off; see
+  [Upgrading](#upgrading).
+- **Pages in the top bar.** With the tabs along the top, the bar shows as many pages as fit, and the
+  menu under your picture holds the rest and switching profile.
+- **Live TV your way.** **Live TV** under **Settings → Browsing** takes the channels off Home and
+  keeps them in the navigation, or hides them, from search and favourites too.
+- **Gestures.** **Gestures** under **Settings → Player → Controls** turns each touch gesture off on
+  its own: double tap to skip, swiping to seek or for volume and brightness, holding to speed up and
+  pinching to fill the screen. With a mouse, it's **Hold to speed up**.
+- **Picture-in-picture from the keyboard.** **P** in the player moves the video into
+  picture-in-picture, and **Settings → Shortcuts** can change it.
+- **Card previews in search and grids.** **Preview the card you rest on**, under **Settings →
+  Browsing**, is now one switch. On Home while the featured title rotates, in search results and in
+  grids, a card opens out to its details with a keyboard or remote, and pops out under a mouse.
+- **Smaller subtitles.** **Size** under **Settings → Subtitles** has a new **Tiny**, and Blu-ray and
+  DVD subtitles now shrink with the sizes below normal too.
+- **Lighter styled subtitles.** libass, which draws styled subtitles in every app, now does much
+  less work, most of all for anime's heavy typesetting. In the Android app, ExoPlayer also blends
+  them on the graphics card; if subtitles look wrong, turn off **Draw subtitles on the graphics
+  card** under **Settings → Player → Video**.
+- **Faster long lists.** Long grids and rows draw only the cards near the screen, and Settings
+  opens faster.
+
+## Formatter and stream expressions
+
+- **Dolby Vision profiles.** `{stream.dvProfile}` and `dvProfile()` read a stream's Dolby Vision
+  profile from its media info, so `dvProfile(streams, 7, '8.4')` finds profile 7 and HLG profile 8
+  releases.
+- **Merged failover links.** `{stream.failovers}` counts the same-release failover links merged
+  into a result, such as `{stream.failovers::>0[" +{stream.failovers}"||""]}`, by
+  [@webstreamr](https://github.com/webstreamr).
+- **Where media info came from.** `{stream.mediaInfoSource}` and `mediaInfoSource()` say which
+  source a stream's probed media info came from: this instance, StremThru, RemuxDB or another
+  instance. By [@webstreamr](https://github.com/webstreamr).
+- **Audio bitrates.** Audio tracks have `{track.bitrate}` and `{track.sampleRate}`, and stream
+  expressions' track queries take `bitrate` and `sampleRate`, by
+  [@webstreamr](https://github.com/webstreamr).
+
+More files are probed for their tracks, too: TorBox torrents as they play, by
+[@webstreamr](https://github.com/webstreamr), and torrents the engine plays.
+
+## The media server
+
+For Jellyfin apps signed in to your configuration:
+
+- **Dolby Vision profiles.** Each version carries its Dolby Vision profile, for apps that choose how
+  to play by it.
+- **Dismissing from Continue Watching** also clears the resume point at trackers that support it,
+  without marking the title unwatched.
+
+## For addon developers
+
+- **Collections** take a few new fields in their [block](/reference/addon-protocol/collections):
+  - **Parts.** Each of a collection's `sources` can have a `name`, and `layout` shows them in the
+    AIOStreams apps as `tabs`, after an **All** tab that `showAll: false` leaves out, or as `rows`.
+  - **Mixing.** `merge` takes titles from each source in turn (`interleaved`) or 20 at a time
+    (`alternating`), instead of one source after the other, and `shuffle` mixes each page. Every
+    Jellyfin app gets the members in that order.
+  - **Art.** A collection's `background` is a hero across the top of its page, and the new
+    `backgroundVideo` meta field, an MP4 or WebM, plays over it. See
+    [Art](/reference/addon-protocol/collections#art).
+- **Dismissals.** A [Watch State](/reference/addon-protocol/watch-state#dismissals) tracker that
+  lists `dismissed` hears when someone removes a video from Continue Watching, and should clear its
+  resume point and nothing else.
+- **Torrents and usenet in apps.** Versions carry `torrent` and `usenet` fields for apps that send
+  `EnableTorrents` or `EnableUsenet`, and `ChooseFile` picks the episode in a pack. See
+  [Jellyfin extensions](/reference/jellyfin-extensions).
+
+## For self-hosters
+
+### The dashboard
+
+The dashboard takes the configure page's layout, with a sidebar of groups that folds to icons and a
+page list on phones. Its **Usenet** page is now **Engine**, for both engines: **Status**, with the
+engine program's processor and memory use and each engine's VPN, a **Library** of what both have
+played, where an entry can be protected from retention or removed, **Activity** and **Providers**.
+
+![The dashboard's Engine status page: the engine program running, Usenet and Torrents both running with a stream each, the torrent with 63 peers, what each keeps on disk, and the SABnzbd and qBittorrent addresses for download clients](/changelog/v2.39/engine.webp)
+
+### Also
+
+- **Proxied NZB grabs from Prowlarr and NZBHydra2.** The Prowlarr and NZBHydra2 addons now have the
+  **AIOStreams Proxy Auth** option the Newznab addon already had: given a `username:password` pair
+  from `AIOSTREAMS_AUTH`, your instance fetches each NZB itself, rather than the service that plays
+  it. By [@webstreamr](https://github.com/webstreamr).
+- **`.torrent` lookups.** For indexer results without a hash, **.torrent lookups** under **Settings →
+  Built-ins** (`BUILTIN_TORRENT_LOOKUP`) fetches their `.torrent` before showing results, in the
+  background (the default, ready by the next search) or only when played, and each Torznab, Jackett,
+  Prowlarr and Knaben addon can choose its own. A private result is only fetched when played, and is
+  added to a debrid service from its `.torrent` file, so the download counts against your account.
+- **Header presets** in **Request header overrides** now send the whole request the way the preset's
+  client does, its TLS and HTTP/2 included, through the `impersonate` program the Docker image
+  includes. A `{vlc}` preset joins them, by [@webstreamr](https://github.com/webstreamr).
+- **Empty searches are cached** for half an hour (`BUILTIN_NAB_EMPTY_RESULT_CACHE_TTL`), so a
+  Newznab or Torznab search that found nothing isn't repeated at once. By
+  [@webstreamr](https://github.com/webstreamr).
+- **A qBittorrent permission.** `AIOSTREAMS_AUTH_PERMISSIONS` takes `qbittorrent`, for the
+  qBittorrent-compatible API.
+
+### New settings
+
+- **Settings → Torrents**: the torrent engine (`TORRENT_*`), and the folders the qBittorrent service
+  may read (`QBITTORRENT_ALLOWED_ROOTS`).
+- **Settings → Usenet**: the engine switch, memory, VPN, discs, PAR2 rebuild, retention and verify
+  sample size (`USENET_ENGINE`, `USENET_MEMORY_LIMIT`, `USENET_WIREGUARD`, `USENET_PROXY`,
+  `USENET_BIND`, `USENET_DISCS`, `USENET_PAR2_REBUILD`, `USENET_LIBRARY_RETENTION`,
+  `USENET_VERIFY_SAMPLES`).
+- **Settings → Built-ins**: `.torrent` lookups and their caches (`BUILTIN_TORRENT_*`), and the M3U
+  addon's limits (`BUILTIN_M3U_*`).
+- **Settings → Presets**: Cauldron's address, timeout and user agent (`CAULDRON_URL`,
+  `DEFAULT_CAULDRON_TIMEOUT`, `DEFAULT_CAULDRON_USER_AGENT`).
+
+The [environment variables](/configuration/environment-variables) reference has every one.
+
+## Upgrading
+
+Nothing in this release changes install URLs or needs a manual migration of your configurations.
+
+**The engine program.** The usenet engine, and the new torrent engine, run in `aiostreams-engine`,
+which the Docker image includes, along with `impersonate` for header presets. Running from source,
+install them as [Helper programs](/getting-started/deployment#helper-programs) says, or usenet
+releases and torrents can't play. The `yencode` native addon and the build tools it needed are no
+longer used.
+
+**Usenet settings.** `USENET_PERFORMANCE_PROFILE`, `USENET_LAZY_RAR_RESOLUTION`,
+`USENET_STRICT_ARCHIVE_MEMBERSHIP`, `USENET_VERIFY_ARTICLE_CRC` and `USENET_VERIFY_CONTENT` no longer
+do anything; every import now checks its video files. **Verify mode** (`USENET_VERIFY_MODE`) now
+defaults to `sample`, which checks a spread of each release's articles and finds a single missing one
+only when playback reaches it. Set it back to `census` to check every article of every release in
+the background.
+
+**Renamed settings.** These have new names; the old ones are still read.
+
+| Old name                                                                    | New name                                                                          |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `BUILTIN_GET_TORRENT_LAZILY`                                                | `BUILTIN_TORRENT_LOOKUP` (`true` is `background`, `false` is `search`)            |
+| `BUILTIN_GET_TORRENT_TIMEOUT`                                               | `BUILTIN_TORRENT_LOOKUP_TIMEOUT`                                                  |
+| `BUILTIN_GET_TORRENT_CONCURRENCY`                                           | `BUILTIN_TORRENT_FETCH_CONCURRENCY`                                               |
+| `BUILTIN_TORRENT_GRAB_CACHE_BYTES`, `BUILTIN_TORRENT_GRAB_DISK_CACHE_BYTES` | `BUILTIN_TORRENT_FILE_CACHE_BYTES`, `BUILTIN_TORRENT_FILE_DISK_CACHE_BYTES`       |
+| `BUILTIN_DEBRID_USE_TORRENT_DOWNLOAD_URL`                                   | `BUILTIN_TORRENT_PREFER_FILES`                                                    |
+| `BUILTIN_NZB_GRAB_CACHE_BYTES`, `BUILTIN_NZB_GRAB_DISK_CACHE_BYTES`         | `PROXY_NZB_CACHE_BYTES`, `PROXY_NZB_DISK_CACHE_BYTES`, under **Settings → Proxy** |
+
+`BUILTIN_KNABEN_DOWNLOAD_TORRENTS` is replaced by `.torrent` lookups, which the Knaben addon can set
+for itself.
+
+**NNTP.** Stremio NNTP is now NNTP, and `stremio_nntp` becomes `nntp` by itself in saved
+configurations, expressions, templates and formatters. Its results are tagged `UN` instead of `SN`.
+
+**Zyclops.** The Newznab addon's **Zyclops Health Proxy** option is gone, and
+`ZYCLOPS_HEALTH_PROXY_ENDPOINT` no longer does anything. Newznab addons that had it on now search
+their indexers directly. Removed by [@funkypenguin](https://github.com/funkypenguin).
+
+**The configure page and the dashboard.** The configure page's pages have new names and places, and
+guides that name the old ones, such as **Save & Install** or **Miscellaneous**, are covered by
+[Where things moved](#where-things-moved). The dashboard's **Usenet** page is now **Engine**.
+
+**New names.** The media server's users are profiles and its primary user is the owner, and
+configurations saved to your account are saved configurations, on the configure page, in the apps
+and in the docs. `JELLYFIN_MAX_PERSONAS` keeps its name; its dashboard label is now **Max
+Profiles**.
+
+**App settings saved before settings for everyone.** Audio and subtitle settings a profile saved in
+an earlier version count as its own, so everyone's don't replace them. To have one follow
+everyone's, set it for that profile to the same value as everyone's once.
+
+**Background from artwork** now shows behind every page unless you turn it off, also where it was
+off before. To turn it off, clear **Background from artwork** under **Settings → Theme**.
+
+## Credits
+
+Thanks to everyone who contributed to this release:
+[@a1d4r](https://github.com/a1d4r), [@carfeii](https://github.com/carfeii),
+[@Cederman](https://github.com/Cederman), [@evanesce345](https://github.com/evanesce345),
+[@funkypenguin](https://github.com/funkypenguin), [@Gaisberg](https://github.com/Gaisberg),
+[@getsec](https://github.com/getsec), [@jakubschenk](https://github.com/jakubschenk),
+[@kaziqta](https://github.com/kaziqta), [@random327](https://github.com/random327),
+[@webstreamr](https://github.com/webstreamr), [@wizaarddlabs](https://github.com/wizaarddlabs) and
+[@worldInColors](https://github.com/worldInColors).
+
+And to the translators, who put the apps into Arabic
+([0-nj](https://hosted.weblate.org/user/0-nj/)), Hebrew
+([danko80](https://hosted.weblate.org/user/danko80/)), Norwegian Bokmål
+([lystad93](https://hosted.weblate.org/user/lystad93/)), Romanian
+([mr-rosh](https://hosted.weblate.org/user/mr-rosh/)) and American English
+([jbar2797](https://hosted.weblate.org/user/jbar2797/)), kept German
+([@hamburgercowgoldfish](https://github.com/hamburgercowgoldfish)), Greek
+([nosvasedis](https://hosted.weblate.org/user/nosvasedis/)), Italian (Nicola Bortoletto), Malay
+([aio-sama](https://hosted.weblate.org/user/aio-sama/)), Polish
+([pandetthe](https://hosted.weblate.org/user/pandetthe/)), Portuguese
+([thisisito](https://hosted.weblate.org/user/thisisito/)) and Portuguese (Brazil)
+([prokyro](https://hosted.weblate.org/user/prokyro/),
+[procopio](https://hosted.weblate.org/user/procopio/)) up to date, and started on Russian
+([murtazali.saniev](https://hosted.weblate.org/user/murtazali.saniev/), Xtreamer777) and Swedish
+([labbe](https://hosted.weblate.org/user/labbe/),
+[johan.helin](https://hosted.weblate.org/user/johan.helin/)).
+
+AIOStreams builds on others' work:
+
+- **[Anylinux-AppImages](https://github.com/pkgforge-dev/Anylinux-AppImages)** by pkgforge-dev packs
+  the desktop app's AppImage, and **[Velopack](https://velopack.io)** keeps it up to date, as it
+  does the Windows and Mac apps.
+- **[mpv](https://mpv.io)** plays the video in the desktop and Android apps, and asks the graphics
+  card for its super resolution.
+
+<Callout type="info">
+  Full commit-level history for this release is in the [GitHub
+  release](https://github.com/Viren070/AIOStreams/releases/tag/v2.39.0).
+</Callout>

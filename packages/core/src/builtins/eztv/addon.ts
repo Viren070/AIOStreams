@@ -12,7 +12,7 @@ import {
 import { config as appConfig } from '../../config/index.js';
 import { createQueryLimit, titleContainsAirDate } from '../utils/general.js';
 import EztvAPI from './api.js';
-import { NZB, UnprocessedTorrent } from '../../debrid/utils.js';
+import { NZB, Torrent } from '../../debrid/utils.js';
 import {
   extractInfoHashFromMagnet,
   extractTrackersFromMagnet,
@@ -45,9 +45,7 @@ export class EztvAddon extends BaseDebridAddon<EztvAddonConfig> {
     return [];
   }
 
-  protected async _searchTorrents(
-    parsedId: ParsedId
-  ): Promise<UnprocessedTorrent[]> {
+  protected async _searchTorrents(parsedId: ParsedId): Promise<Torrent[]> {
     if (parsedId.mediaType !== 'series') {
       logger.debug('EZTV only supports TV series, skipping for non-series');
       return [];
@@ -158,7 +156,7 @@ export class EztvAddon extends BaseDebridAddon<EztvAddonConfig> {
     });
 
     const seenTorrents = new Set<string>();
-    const torrents: UnprocessedTorrent[] = [];
+    const torrents: Torrent[] = [];
 
     for (const t of matchingTorrents) {
       const hash = validateInfoHash(

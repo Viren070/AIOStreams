@@ -1,5 +1,6 @@
 import * as constants from './constants.js';
 import { normaliseLanguage, normaliseLangCode } from './languages.js';
+import type { MediaInfoSource } from '../db/schemas.js';
 
 export interface ParsedMediaTrack {
   /** The track's stream index in the file. */
@@ -12,6 +13,8 @@ export interface ParsedMediaTrack {
   /** Audio format first, then what the profile adds. */
   tags?: string[];
   channels?: string;
+  bitrate?: number;
+  sampleRate?: number;
   default?: boolean;
   forced?: boolean;
   commentary?: boolean;
@@ -24,6 +27,7 @@ export interface ParsedMediaTrack {
 export interface ParsedMediaInfo {
   /** Provenance tier; unset means unconfirmed. */
   mediaInfoQuality?: 'probe' | 'indexer' | 'addon';
+  mediaInfoSource?: MediaInfoSource;
   languages?: string[];
   subtitles?: string[];
   audioTags?: string[];
@@ -32,6 +36,8 @@ export interface ParsedMediaInfo {
   audioTracks?: ParsedMediaTrack[];
   subtitleTracks?: ParsedMediaTrack[];
   videoIndex?: number;
+  dvProfile?: number;
+  dvCompatibilityId?: number;
   /** Duration in seconds */
   duration?: number;
   bitrate?: number;
@@ -55,6 +61,8 @@ type MediaInfoAudioTrack = {
   title?: unknown;
   ch_layout?: unknown;
   ch?: unknown;
+  br?: unknown;
+  sample_rate?: unknown;
   default?: unknown;
   commentary?: unknown;
   dub?: unknown;
@@ -80,6 +88,8 @@ type MediaInfoVideo = {
   h?: unknown;
   w?: unknown;
   bit_depth?: unknown;
+  dv_profile?: unknown;
+  dv_compatibility_id?: unknown;
 };
 
 type MediaInfoFormat = {
@@ -133,10 +143,23 @@ function asMediaInfo(value: unknown): MediaInfo | undefined {
   return value as MediaInfo;
 }
 
-function asStreamIndex(value: unknown): number | undefined {
+function asNonNegativeInt(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0
     ? value
     : undefined;
+}
+
+function dolbyVision(
+  profile: unknown,
+  compatibilityId: unknown
+): Pick<ParsedMediaInfo, 'dvProfile' | 'dvCompatibilityId'> {
+  const dvProfile = asNonNegativeInt(profile);
+  if (!dvProfile) return {};
+  const dvCompatibilityId = asNonNegativeInt(compatibilityId);
+  return {
+    dvProfile,
+    ...(dvCompatibilityId !== undefined ? { dvCompatibilityId } : {}),
+  };
 }
 
 function asTrackText(value: unknown): string | undefined {
@@ -148,7 +171,7 @@ function asTrackText(value: unknown): string | undefined {
 /** An empty track is kept: players number tracks by position, unknown ones included. */
 function normaliseTrack(track: ParsedMediaTrack | undefined): ParsedMediaTrack {
   if (!track) return {};
-  const index = asStreamIndex(track.index);
+  const index = asNonNegativeInt(track.index);
   const tags = track.tags?.length
     ? track.tags
     : track.tag
@@ -162,6 +185,8 @@ function normaliseTrack(track: ParsedMediaTrack | undefined): ParsedMediaTrack {
     ...(track.tag ? { tag: track.tag } : {}),
     ...(tags ? { tags } : {}),
     ...(track.channels ? { channels: track.channels } : {}),
+    ...(track.bitrate ? { bitrate: track.bitrate } : {}),
+    ...(track.sampleRate ? { sampleRate: track.sampleRate } : {}),
     ...(track.default ? { default: true } : {}),
     ...(track.forced ? { forced: true } : {}),
     ...(track.commentary ? { commentary: true } : {}),
@@ -269,6 +294,7 @@ function normaliseVisualTags(
     else if (tag === 'hdr10') tags.add('HDR10');
     else if (tag === 'hlg') tags.add('HLG');
     else if (tag === 'hdr') tags.add('HDR');
+    else if (tag === 'sdr') tags.add('SDR');
   }
   if (typeof video?.bit_depth === 'number' && video.bit_depth >= 10) {
     tags.add('10bit');
@@ -403,7 +429,11 @@ export function normaliseParsedMediaInfo(
 
   const audioTracks = normaliseTrackList(parsedMediaInfo.audioTracks);
   const subtitleTracks = normaliseTrackList(parsedMediaInfo.subtitleTracks);
-  const videoIndex = asStreamIndex(parsedMediaInfo.videoIndex);
+  const videoIndex = asNonNegativeInt(parsedMediaInfo.videoIndex);
+  const dv = dolbyVision(
+    parsedMediaInfo.dvProfile,
+    parsedMediaInfo.dvCompatibilityId
+  );
 
   const hasAnyData =
     parsedMediaInfo.languages !== undefined ||
@@ -415,6 +445,7 @@ export function normaliseParsedMediaInfo(
     parsedMediaInfo.subtitleTracks !== undefined ||
     !!encode ||
     !!resolution ||
+    !!dv.dvProfile ||
     !!parsedMediaInfo?.duration ||
     !!parsedMediaInfo?.bitrate ||
     !!parsedMediaInfo?.hasChapters;
@@ -422,6 +453,9 @@ export function normaliseParsedMediaInfo(
   const result: ParsedMediaInfo = {
     ...(parsedMediaInfo.mediaInfoQuality && hasAnyData
       ? { mediaInfoQuality: parsedMediaInfo.mediaInfoQuality }
+      : {}),
+    ...(parsedMediaInfo.mediaInfoSource && hasAnyData
+      ? { mediaInfoSource: parsedMediaInfo.mediaInfoSource }
       : {}),
     ...(parsedMediaInfo.languages !== undefined ? { languages } : {}),
     ...(parsedMediaInfo.subtitles !== undefined ? { subtitles } : {}),
@@ -431,6 +465,7 @@ export function normaliseParsedMediaInfo(
     ...(parsedMediaInfo.audioTracks !== undefined ? { audioTracks } : {}),
     ...(parsedMediaInfo.subtitleTracks !== undefined ? { subtitleTracks } : {}),
     ...(videoIndex !== undefined ? { videoIndex } : {}),
+    ...dv,
     ...(encode ? { encode } : {}),
     ...(resolution ? { resolution } : {}),
     ...(parsedMediaInfo?.duration
@@ -444,7 +479,8 @@ export function normaliseParsedMediaInfo(
 }
 
 export function parseMediaInfo(
-  mediaInfo: unknown
+  mediaInfo: unknown,
+  mediaInfoSource?: MediaInfoSource
 ): ParsedMediaInfo | undefined {
   const info = asMediaInfo(mediaInfo);
   if (!info) return undefined;
@@ -473,13 +509,16 @@ export function parseMediaInfo(
   ];
 
   const audioTrackList = audioTracks.map((track, i) => ({
-    index: asStreamIndex(track.index),
+    index: asNonNegativeInt(track.index),
     lang: normaliseLanguage(resolveTrackLang(track.lang, track.title)),
     codec: asTrackText(track.codec)?.toLowerCase(),
     title: asTrackText(track.title),
     tag: trackAudioTags[i][0],
     tags: trackAudioTags[i],
     channels: normaliseAudioChannels(track),
+    bitrate: typeof track.br === 'number' ? track.br : undefined,
+    sampleRate:
+      typeof track.sample_rate === 'number' ? track.sample_rate : undefined,
     default: track.default === true,
     commentary: track.commentary === true,
     dub: track.dub === true,
@@ -488,7 +527,7 @@ export function parseMediaInfo(
     visualImpaired: track.visual_impaired === true,
   }));
   const subtitleTrackList = subtitleTracks.map((track) => ({
-    index: asStreamIndex(track.index),
+    index: asNonNegativeInt(track.index),
     lang: normaliseLanguage(resolveTrackLang(track.lang, track.title)),
     codec: asTrackText(track.codec)?.toLowerCase(),
     title: asTrackText(track.title),
@@ -516,6 +555,7 @@ export function parseMediaInfo(
 
   const normalised = normaliseParsedMediaInfo({
     mediaInfoQuality: 'probe',
+    mediaInfoSource,
     languages: Array.isArray(info.audio) ? languages : undefined,
     subtitles: Array.isArray(info.subtitle) ? subtitles : undefined,
     audioTags: Array.isArray(info.audio) ? audioTags : undefined,
@@ -525,7 +565,8 @@ export function parseMediaInfo(
     subtitleTracks: Array.isArray(info.subtitle)
       ? subtitleTrackList
       : undefined,
-    videoIndex: asStreamIndex(info.video?.index),
+    videoIndex: asNonNegativeInt(info.video?.index),
+    ...dolbyVision(info.video?.dv_profile, info.video?.dv_compatibility_id),
     encode,
     resolution,
     duration,
@@ -541,9 +582,13 @@ export function mergeParsedMediaInfo(
   preferred: Partial<ParsedMediaInfo> | undefined
 ): ParsedMediaInfo | undefined {
   if (!base && !preferred) return undefined;
+  const dv = preferred?.dvProfile !== undefined ? preferred : base;
 
   const merged = normaliseParsedMediaInfo({
     mediaInfoQuality: preferred?.mediaInfoQuality ?? base?.mediaInfoQuality,
+    mediaInfoSource: preferred?.mediaInfoQuality
+      ? preferred.mediaInfoSource
+      : base?.mediaInfoSource,
     languages: preferred?.languages ?? base?.languages,
     subtitles: preferred?.subtitles ?? base?.subtitles,
     audioTags: preferred?.audioTags ?? base?.audioTags,
@@ -555,6 +600,8 @@ export function mergeParsedMediaInfo(
     videoIndex: hasTrackLists(preferred)
       ? preferred?.videoIndex
       : base?.videoIndex,
+    dvProfile: dv?.dvProfile,
+    dvCompatibilityId: dv?.dvCompatibilityId,
     encode: preferred?.encode ?? base?.encode,
     resolution: preferred?.resolution ?? base?.resolution,
     duration: preferred?.duration ?? base?.duration,

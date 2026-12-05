@@ -1,12 +1,19 @@
-﻿import { Option, UserData } from '../db/index.js';
+import { Option, UserData } from '../db/index.js';
 import { appConfig, constants } from '../utils/index.js';
-import { StremThruPreset } from './stremthru.js';
 import { TorznabPreset } from './torznab.js';
 
 export class JackettPreset extends TorznabPreset {
   static override get METADATA() {
     const supportedResources = [constants.STREAM_RESOURCE];
     const options: Option[] = [
+      {
+        id: 'aggregateNote',
+        name: '',
+        description:
+          "Uses Jackett's combined `all` indexer: one slow indexer delays every result, and only title search is possible. For better results, add each indexer as a Torznab addon using its URL from Jackett: `http://<jackett>/api/v2.0/indexers/<indexer>/results/torznab/api`. [More info](https://github.com/Jackett/Jackett#aggregate-indexers)",
+        type: 'alert',
+        intent: 'info',
+      },
       {
         id: 'name',
         name: 'Name',
@@ -38,7 +45,7 @@ export class JackettPreset extends TorznabPreset {
         type: 'multi-select',
         required: false,
         showInSimpleMode: false,
-        options: StremThruPreset.supportedServices.map((service) => ({
+        options: this.torrentServices.map((service) => ({
           value: service,
           label: constants.SERVICE_DETAILS[service].name,
         })),
@@ -106,6 +113,7 @@ export class JackettPreset extends TorznabPreset {
           },
         ],
       },
+      this.torrentLookupOption,
       {
         id: 'useMultipleInstances',
         name: 'Use Multiple Instances',
@@ -125,7 +133,7 @@ export class JackettPreset extends TorznabPreset {
       TIMEOUT:
         appConfig.builtins.jackett.timeout ?? appConfig.presets.defaultTimeout,
       USER_AGENT: appConfig.http.defaultUserAgent,
-      SUPPORTED_SERVICES: StremThruPreset.supportedServices,
+      SUPPORTED_SERVICES: this.torrentServices,
       DESCRIPTION: 'An addon to get debrid results from a Jackett instance.',
       OPTIONS: options,
       SUPPORTED_STREAM_TYPES: [constants.DEBRID_STREAM_TYPE],
@@ -160,6 +168,7 @@ export class JackettPreset extends TorznabPreset {
       apiPath: '/api',
       apiKey: jackettApiKey,
       forceQuerySearch: true,
+      torrentLookup: options.torrentLookup,
     };
 
     const configString = this.base64EncodeJSON(config, 'urlSafe');

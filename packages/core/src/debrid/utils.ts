@@ -33,6 +33,7 @@ import { partial_ratio } from 'fuzzball';
 import { ParsedResult } from '@aiostreams/release-parser';
 import { parseTorrentTitleCached } from '../parser/title.js';
 import { unwrapProxyUrl } from '../proxy/token.js';
+import { ServiceCapabilityToggles } from '../db/schemas.js';
 
 const logger = createLogger('debrid');
 
@@ -193,6 +194,7 @@ export const BuiltinDebridServices = z.array(
   z.object({
     id: z.enum(constants.BUILTIN_SUPPORTED_SERVICES),
     credential: z.string(),
+    capabilities: ServiceCapabilityToggles.optional(),
   })
 );
 
@@ -214,20 +216,12 @@ interface BaseFile {
 
 export interface Torrent extends BaseFile {
   type: 'torrent';
-  downloadUrl?: string;
-  sources: string[];
-  hash: string;
-  files?: DebridFile[];
-  // magnet?: string;
-  private?: boolean;
-}
-
-export interface UnprocessedTorrent extends BaseFile {
-  type: 'torrent';
+  /** Unknown until its `.torrent` is fetched, for some indexers' results. */
   hash?: string;
   guid?: string;
   downloadUrl?: string;
   sources: string[];
+  files?: DebridFile[];
   private?: boolean;
   serviceItemId?: string;
 }
@@ -850,6 +844,23 @@ async function saveReport(
   } catch (error) {
     logger.error('Failed to save selection report:', error);
   }
+}
+
+export async function chooseReleaseFile(
+  title: string,
+  files: { name: string; size: number }[],
+  metadata?: TitleMetadata
+): Promise<number | undefined> {
+  const listed = files.map((file, index) => ({ ...file, index }));
+  const parsed = await parseFileNames(selectableFileNames(title, listed));
+  const picked = await selectFileInTorrentOrNZB(
+    { type: 'usenet', nzb: '', hash: '', title, size: 0 },
+    { id: '', status: 'downloaded', files: listed },
+    parsed,
+    metadata
+  );
+  const index = picked?.index;
+  return index !== undefined && index >= 0 ? index : undefined;
 }
 
 export const VIDEO_FILE_EXTENSIONS = [

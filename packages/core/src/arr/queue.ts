@@ -23,7 +23,7 @@ const logger = createLogger('arr/queue');
 /** How the transport tells us which queue items are its own. */
 export interface QueueOwnership {
   /** Whether this download id is one of ours. */
-  isOurs(downloadId: string): boolean;
+  isOurs(downloadId: string): Promise<boolean>;
   /**
    * Whether we no longer have a job for it: retired after import, or
    * removed.
@@ -199,7 +199,7 @@ async function cleanupInstance(
   const downloads = new Map<string, ArrQueueItem[]>();
   for (const item of items) {
     const downloadId = item.downloadId;
-    if (!downloadId || !ownership.isOurs(downloadId)) continue;
+    if (!downloadId || !(await ownership.isOurs(downloadId))) continue;
     result.scanned++;
     const rows = downloads.get(downloadId);
     if (rows) rows.push(item);
@@ -301,7 +301,7 @@ async function cleanupInstance(
 }
 
 /** One pass over every enabled instance's queue. */
-export async function runArrQueueCleanup(ownership: QueueOwnership): Promise<{
+export async function cleanUpArrQueues(ownership: QueueOwnership): Promise<{
   ok: boolean;
   message: string;
   result?: QueueCleanupResult;

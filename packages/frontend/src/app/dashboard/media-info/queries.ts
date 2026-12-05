@@ -126,16 +126,19 @@ export function useProbedFiles(opts: {
   limit: number;
   offset: number;
   search: string;
-  nzb?: string;
+  /** Only this release's files. */
+  release?: { kind: MediaInfoKind; hash: string };
   kind?: MediaInfoKind;
   origin?: string;
 }) {
   const q = opts.search.trim();
+  const { release } = opts;
   const qs = pageQuery({
     limit: opts.limit,
     offset: opts.offset,
     q,
-    nzb: opts.nzb,
+    nzb: release?.kind === 'usenet' ? release.hash : undefined,
+    hash: release?.kind === 'torrent' ? release.hash : undefined,
     kind: opts.kind,
     origin: opts.origin,
   });

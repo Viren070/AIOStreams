@@ -6,12 +6,24 @@ import type {
   VideoTrack,
 } from './record.js';
 
+const DV_BASE_LAYER: Record<number, string> = {
+  1: 'hdr10',
+  2: 'sdr',
+  4: 'hlg',
+  6: 'hdr10',
+};
+
 function hdrTags(track: VideoTrack): string[] {
   if (track.hdr) return track.hdr.map((tag) => tag.toLowerCase());
   const tags = (track.dvProfile ?? 0) > 0 ? ['dv'] : [];
   // profile 5 has no base layer a player without Dolby Vision can show
   if (track.dvProfile === 5) return tags;
+  const base =
+    tags.length && track.dvCompatibilityId !== undefined
+      ? DV_BASE_LAYER[track.dvCompatibilityId]
+      : undefined;
   if (track.hdr10Plus) tags.push('hdr10+');
+  else if (base) tags.push(base);
   else if (track.colorTransfer === 'smpte2084') tags.push('hdr10');
   else if (track.colorTransfer === 'arib-std-b67') tags.push('hlg');
   return tags;
@@ -34,6 +46,8 @@ export function toWireMediaInfo(record: MediaInfoRecord): MediaInfo {
           h: video.height,
           hdr: hdrTags(video),
           bit_depth: video.bitDepth,
+          dv_profile: video.dvProfile,
+          dv_compatibility_id: video.dvCompatibilityId,
         }
       : undefined,
     audio: audio.map((t) => ({
@@ -44,6 +58,8 @@ export function toWireMediaInfo(record: MediaInfoRecord): MediaInfo {
       title: t.title,
       ch_layout: t.channelLayout,
       ch: t.channels,
+      br: t.bitrate,
+      sample_rate: t.sampleRate,
       default: t.default,
       commentary: t.commentary,
       dub: t.dub,

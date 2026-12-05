@@ -1,0 +1,5 @@
+# The libmpv the Linux AppImage and .deb ship, with FFmpeg's libraries: a
+# github.com/AIOStreams/libs release and the SHA-256 of each architecture's libs-linux zip.
+libs=20261130-702388e
+libs_x86_64=96f1de526c647bbeffc5b3dfeac841463b013f27111b22aa03b1c53d929443a4
+libs_aarch64=e7fb5d947feb2d93d897719b1c5596fdecb0065f4cec8f5d54ceee1dff6decec

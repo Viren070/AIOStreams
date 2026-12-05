@@ -10,7 +10,7 @@ import ProwlarrApi, {
 } from './api.js';
 import { ParsedId } from '../../utils/id-parser.js';
 import { SearchMetadata } from '../base/debrid.js';
-import { Torrent, NZB, UnprocessedTorrent } from '../../debrid/index.js';
+import { Torrent, NZB } from '../../debrid/index.js';
 import {
   extractInfoHashFromMagnet,
   extractTrackersFromMagnet,
@@ -232,15 +232,13 @@ export class ProwlarrAddon extends BaseDebridAddon<ProwlarrAddonConfig> {
     return allResults.flat();
   }
 
-  protected async _searchTorrents(
-    parsedId: ParsedId
-  ): Promise<UnprocessedTorrent[]> {
+  protected async _searchTorrents(parsedId: ParsedId): Promise<Torrent[]> {
     const metadata = await this.getSearchMetadata();
     const results = await this.performSearch('torrent', parsedId, metadata);
     if (results.length === 0) return [];
 
     const seenTorrents = new Set<string>();
-    const torrents: UnprocessedTorrent[] = [];
+    const torrents: Torrent[] = [];
 
     for (const result of results) {
       const magnetUrl = result.guid?.includes('magnet:')

@@ -302,10 +302,12 @@ export class MediaInfoRepository {
     };
   }
 
-  /** How many files of each post this instance has probed. */
-  static async countByPost(nzbHashes: string[]): Promise<Map<string, number>> {
+  /** How many files of each release this instance has probed, by release key. */
+  static async countByRelease(
+    releaseKeys: string[]
+  ): Promise<Map<string, number>> {
     const counts = new Map<string, number>();
-    const keys = [...new Set(nzbHashes)].map((h) => `nh1:${h}`);
+    const keys = [...new Set(releaseKeys)];
     for (let i = 0; i < keys.length; i += CHUNK) {
       const rows = await getDb().query<{
         release_key: string;
@@ -316,7 +318,7 @@ export class MediaInfoRepository {
                AND origin = ${LOCAL_ORIGIN}
              GROUP BY release_key`
       );
-      for (const r of rows) counts.set(r.release_key.slice(4), Number(r.n));
+      for (const r of rows) counts.set(r.release_key, Number(r.n));
     }
     return counts;
   }

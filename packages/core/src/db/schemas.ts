@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import * as constants from '../utils/constants.js';
 import { config } from '../config/index.js';
+import { MEDIA_INFO_BACKFILL_SOURCES } from '../config/schema/media-info.js';
 import { WD1_KEY_REGEX } from '../release-blocklist/keys.js';
 
 /**
@@ -54,7 +55,10 @@ function formatterTemplate() {
   });
 }
 
-const ServiceIds = z.enum(constants.SERVICES);
+const ServiceIds = z.preprocess(
+  (id) => (typeof id === 'string' && constants.LEGACY_SERVICE_IDS[id]) || id,
+  z.enum(constants.SERVICES)
+);
 
 const Resolutions = z.enum(constants.RESOLUTIONS);
 
@@ -321,10 +325,19 @@ const BitrateFilterOptions = z.object({
   resolution: z.partialRecord(Resolutions, SizeFilter).optional(),
 });
 
+/** Only false turns a capability off. */
+export const ServiceCapabilityToggles = z.partialRecord(
+  z.enum(constants.SERVICE_CAPABILITIES),
+  z.boolean()
+);
+
+export type ServiceCapabilityToggles = z.infer<typeof ServiceCapabilityToggles>;
+
 const ServiceSchema = z.object({
   id: ServiceIds,
   enabled: z.boolean().optional(),
-  credentials: z.record(z.string().min(1), z.string()),
+  credentials: z.record(z.string().min(1), z.union([z.string(), z.boolean()])),
+  capabilities: ServiceCapabilityToggles.optional(),
 });
 
 export type Service = z.infer<typeof ServiceSchema>;
@@ -1211,7 +1224,7 @@ const ManifestExtraSchema = z.object({
   options: z.array(z.string().or(z.null())).or(z.null()).optional(),
   optionsLimit: z.number().min(1).optional(),
 });
-const ManifestCatalogSchema = z.object({
+const ManifestCatalogSchema = z.looseObject({
   type: z.string(),
   id: z.string().min(1),
   name: z.string().min(1),
@@ -1383,6 +1396,15 @@ export type Stream = z.infer<typeof StreamSchema>;
 /** Best-to-worst provenance tiers for ParsedFile.mediaInfoQuality. */
 export const MEDIA_INFO_QUALITY_TIERS = ['probe', 'indexer', 'addon'] as const;
 
+export const MEDIA_INFO_SOURCES = [
+  'local',
+  ...MEDIA_INFO_BACKFILL_SOURCES,
+  'remote',
+  'stremthru-addon',
+] as const;
+
+export type MediaInfoSource = (typeof MEDIA_INFO_SOURCES)[number];
+
 /** One probed audio or subtitle track; see ParsedMediaTrack in utils/media-info. */
 export const MediaTrackSchema = z.object({
   index: z.number().int().nonnegative().optional(),
@@ -1393,6 +1415,8 @@ export const MediaTrackSchema = z.object({
   tag: z.string().optional(),
   tags: z.array(z.string()).optional(),
   channels: z.string().optional(),
+  bitrate: z.number().optional(),
+  sampleRate: z.number().optional(),
   default: z.boolean().optional(),
   forced: z.boolean().optional(),
   commentary: z.boolean().optional(),
@@ -1412,11 +1436,14 @@ export const ParsedFileSchema = z.object({
   visualTags: z.array(z.string()),
   audioTags: z.array(z.string()),
   mediaInfoQuality: z.enum(MEDIA_INFO_QUALITY_TIERS).optional(),
+  mediaInfoSource: z.enum(MEDIA_INFO_SOURCES).optional(),
   languages: z.array(z.string()),
   subtitles: z.array(z.string()).optional(),
   audioTracks: z.array(MediaTrackSchema).optional(),
   subtitleTracks: z.array(MediaTrackSchema).optional(),
   videoIndex: z.number().int().nonnegative().optional(),
+  dvProfile: z.number().int().nonnegative().optional(),
+  dvCompatibilityId: z.number().int().nonnegative().optional(),
   subbed: z.boolean().optional(),
   dubbed: z.boolean().optional(),
   title: z.string().optional(),
@@ -1500,7 +1527,7 @@ export const ParsedStreamSchema = z.object({
   folderName: z.string().optional(),
   service: z
     .object({
-      id: z.enum(constants.SERVICES),
+      id: ServiceIds,
       cached: z.boolean(),
     })
     .optional(),
@@ -1818,7 +1845,7 @@ export const AIOStream = StreamSchema.extend({
       folderName: z.string().optional(),
       service: z
         .object({
-          id: z.enum(constants.SERVICES),
+          id: ServiceIds,
           cached: z.boolean(),
         })
         .optional(),
@@ -2035,8 +2062,10 @@ const StatusResponseSchema = z.object({
         id: z.enum(constants.SERVICES),
         name: z.string(),
         shortName: z.string(),
+        capabilities: z.array(z.enum(constants.SERVICE_CAPABILITIES)),
         knownNames: z.array(z.string()),
         signUpText: z.string(),
+        disabled: z.string().optional(),
         credentials: z.array(OptionDefinition),
       })
     ),

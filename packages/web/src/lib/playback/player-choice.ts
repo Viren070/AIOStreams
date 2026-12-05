@@ -152,13 +152,22 @@ export function chosenPlayer(): PlayerChoice {
 }
 
 /** What the player chosen here plays besides a plain address. */
-export function playerSupport(): { headers: boolean; youtube: boolean } {
+export function playerSupport(): PlaySupport {
   const host = currentHost();
   const page = !host.play && !!host.player && chosenPlayer().kind !== 'link';
   return {
     headers: page && !!host.playerFeatures?.includes('headers'),
     youtube: page && !!host.resolveYouTube,
+    torrent: page && !!host.streams?.torrent && settings.p2p.enabled.read(),
+    usenet: page && !!host.streams?.usenet && settings.usenet.enabled.read(),
   };
+}
+
+export interface PlaySupport {
+  headers: boolean;
+  youtube: boolean;
+  torrent: boolean;
+  usenet: boolean;
 }
 
 /** Each version is still checked as it opens. */

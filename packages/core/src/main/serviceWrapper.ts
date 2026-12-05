@@ -1,4 +1,4 @@
-﻿import { Addon, ParsedStream, UserData } from '../db/schemas.js';
+import { Addon, ParsedStream, UserData } from '../db/schemas.js';
 import {
   constants,
   createLogger,
@@ -6,6 +6,8 @@ import {
   getSimpleTextHash,
   encryptString,
   BuiltinServiceId,
+  toUrlSafeBase64,
+  usesCapability,
 } from '../utils/index.js';
 import { layerMediaInfo } from '../media-info/apply.js';
 import {
@@ -16,6 +18,7 @@ import {
   fileInfoStore,
   TitleMetadata,
   FileInfo,
+  encodeQbittorrentCredential,
 } from '../debrid/index.js';
 import { processTorrents } from '../builtins/utils/debrid.js';
 import { StreamContext } from '../streams/context.js';
@@ -149,9 +152,8 @@ export async function resolveServiceWrappedStreams(
     return { streams: otherStreams, errors, hasNewStreams: false };
   }
 
-  // Split services into torrent-capable only (exclude usenet-only services)
-  const torrentServices = debridServices.filter(
-    (s) => !['nzbdav', 'altmount'].includes(s.id)
+  const torrentServices = debridServices.filter((s) =>
+    usesCapability(s, 'torrents')
   );
 
   // Reconstruct Torrent[] from wrapped external P2P AND reconfigure streams
@@ -279,6 +281,7 @@ function buildDebridServices(userData: UserData): BuiltinDebridServices {
             typeof credential === 'string'
               ? credential
               : JSON.stringify(credential),
+          capabilities: service.capabilities,
         });
       }
     } catch (error) {
@@ -317,7 +320,7 @@ function buildAndDeduplicateTorrents(streams: ParsedStream[]): Torrent[] {
   const seenHashes = new Set<string>();
   const uniqueTorrents: Torrent[] = [];
   for (const torrent of torrents) {
-    if (!seenHashes.has(torrent.hash)) {
+    if (torrent.hash && !seenHashes.has(torrent.hash)) {
       seenHashes.add(torrent.hash);
       uniqueTorrents.push(torrent);
     }
@@ -394,7 +397,7 @@ async function buildDebridStreams(
       : undefined;
 
     // Find ALL original ParsedStreams this result came from (by infoHash).
-    const originals = p2pByHash.get(result.hash) ?? [];
+    const originals = (result.hash && p2pByHash.get(result.hash)) || [];
     const isPrivate = result.private;
 
     // If no originals found (shouldn't happen), create a minimal fallback
@@ -422,7 +425,7 @@ async function buildDebridStreams(
       let url: string | undefined;
       if (
         result.service &&
-        result.service.id !== 'stremio_nntp' &&
+        result.service.id !== 'nntp' &&
         encryptedStoreAuth &&
         fileInfo
       ) {
@@ -433,6 +436,14 @@ async function buildDebridStreams(
           result.file.name ?? result.title
         );
       }
+      const size =
+        result.file.index === -1 && original?.size !== undefined
+          ? original.size
+          : result.file.size;
+      const folderSize =
+        result.file.index === -1 && original?.folderSize !== undefined
+          ? original.folderSize
+          : result.size;
       const debridStream: ParsedStream = {
         ...(original ?? {
           id: `wrap-${result.hash}-${result.service?.id}`,
@@ -454,8 +465,8 @@ async function buildDebridStreams(
             }
           : undefined,
         library: result.service?.library,
-        size: result.file.size,
-        folderSize: result.size,
+        size,
+        folderSize,
         filename: result.file.name ?? result.title ?? original?.filename,
         folderName: result.file.name ? result.title : original?.folderName,
         videoHash: result.file.videoHash ?? original?.videoHash,
@@ -578,21 +589,29 @@ async function buildDebridStreams(
  */
 export function getServiceCredential(service: {
   id: string;
-  credentials?: Record<string, string>;
+  credentials?: Record<string, string | boolean>;
 }): string | undefined {
   const creds = service.credentials;
   if (!creds) return undefined;
+  const text = (key: string) =>
+    typeof creds[key] === 'string' ? creds[key] : undefined;
 
   // Only need to handle torrent-based services.
   switch (service.id) {
     case constants.SEEDR_SERVICE:
-      return creds.encodedToken;
+      return text('encodedToken');
     case constants.PIKPAK_SERVICE:
       return JSON.stringify({
         email: creds.email,
         password: creds.password,
       });
+    case constants.AIOSTREAMS_SERVICE:
+      return toUrlSafeBase64(
+        JSON.stringify({ aiostreamsAuth: creds.aiostreamsAuth })
+      );
+    case constants.QBITTORRENT_SERVICE:
+      return encodeQbittorrentCredential(creds);
     default:
-      return creds.apiKey;
+      return text('apiKey');
   }
 }

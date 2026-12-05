@@ -227,6 +227,27 @@ function TrailerRouteView(): React.ReactElement {
   );
 }
 
+const linkRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/play/link',
+  validateSearch: (search: Record<string, unknown>) => ({
+    url: search.url == null ? '' : String(search.url),
+    name: search.name == null ? undefined : String(search.name),
+    start: Number(search.start) || 0,
+    request: search.request == null ? undefined : String(search.request),
+  }),
+  component: LinkRouteView,
+});
+
+function LinkRouteView(): null {
+  const { url, name, start, request } = linkRoute.useSearch();
+  React.useLayoutEffect(
+    () => openPlayback({ link: url, name, startMs: start, request }),
+    [url, name, start, request]
+  );
+  return null;
+}
+
 /** The layout draws the player, which plays on in the mini player after its page closes. */
 function PlayRouteView(): null {
   const { itemId } = playRoute.useParams();
@@ -254,6 +275,7 @@ const routeTree = rootRoute.addChildren([
     personRoute,
     playRoute,
     trailerRoute,
+    linkRoute,
   ]),
 ]);
 

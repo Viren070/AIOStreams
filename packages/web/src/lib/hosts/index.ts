@@ -3,6 +3,7 @@ import type { DownloadsHost } from '@/lib/downloads/types';
 import type { PlayerFeature } from '@/lib/playback/controller';
 import type { EngineFactory } from '@/lib/playback/engine';
 import type { BaseItemDto, SourceInfo } from '@/lib/jellyfin/types';
+import type { EngineStreams } from '@/lib/streams';
 import { androidHost } from './jellyfin-android';
 import { jellyfinDesktopHost } from './jellyfin-desktop';
 import { nativeShellHost } from './native-shell';
@@ -72,6 +73,8 @@ export interface Host {
   system?(): { name: string; version: string; model: string };
   /** A player drawn beneath the page, in place of the page's own video. */
   player?: EngineFactory;
+  /** The player opens video files on the device by their path. */
+  playsFiles?: boolean;
   playerFeatures?: readonly PlayerFeature[];
   /** The app's own player takes over from the page and plays on through the `next` item ids. */
   play?(
@@ -111,6 +114,8 @@ export interface Host {
   fetchFile?: FetchPastCors;
   /** A YouTube video's stream, which only plays from the address that asked. */
   resolveYouTube?(id: string): Promise<YouTubeStream | null>;
+  /** Torrents streamed by the app's own engine. */
+  streams?: EngineStreams;
   /** Shows these above the on-screen keyboard's keys, for the field it types into. */
   keyboardCompletions?(names: string[]): void;
   /** What the device's speech recogniser heard, or null for nothing. */

@@ -44,7 +44,7 @@ The [Usenet Tree](https://usenet.rexum.space/tree) shows which providers sit on 
 
 There are three flavours of Usenet playback in AIOStreams:
 
-1. **NNTP streaming** — something downloads articles from your provider and converts them into an HTTP stream on the fly. That something is either **AIOStreams itself** (the [built-in engine](#the-built-in-engine-aiostreams)), an [external self-hosted tool](#nzbdav-altmount-and-stremthru-newz) (NzbDAV, AltMount, StremThru Newz), or — uniquely — the **Stremio client itself** ([Stremio NNTP](#stremio-nntp)). You bring your own provider account(s) and indexers.
+1. **NNTP streaming** — something downloads articles from your provider and converts them into an HTTP stream on the fly. That something is either **AIOStreams itself** (the [built-in engine](#the-built-in-engine-aiostreams)), an [external self-hosted tool](#nzbdav-altmount-and-stremthru-newz) (NzbDAV, AltMount, StremThru Newz), or — uniquely — the **client itself** ([NNTP](#nntp)). You bring your own provider account(s) and indexers.
 2. **Easynews** — a provider with its own web search whose results are direct HTTP URLs served from Easynews' servers. No extra software, no hosting; accessed through the [Easynews Search addon](#easynews).
 3. **TorBox** — AIOStreams hands TorBox an NZB URL; TorBox downloads the whole release to _their_ servers, after which it is "cached" and plays back instantly from them, on any device. See [TorBox](#torbox).
 
@@ -54,7 +54,7 @@ All of the NNTP streamers pull articles straight from your provider — the diff
 | -------------------------------------- | ---------------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | **AIOStreams** (built-in engine)       | Streams over NNTP from your provider                 | Your AIOStreams instance  | Your own instance (self-hosted or a private [ElfHosted](#zero-setup-the-elfhosted-bundle) one), a provider, indexers |
 | **NzbDAV / AltMount / StremThru Newz** | Streams over NNTP from your provider                 | The tool's server         | A self-hosted tool, a provider, indexers                                                                             |
-| **Stremio NNTP**                       | Streams over NNTP from your provider                 | Inside the Stremio client | Stremio Desktop v5 or Android TV, a provider, indexers                                                               |
+| **NNTP**                               | Streams over NNTP from your provider                 | Inside the client         | A client with its own usenet engine, a provider, indexers                                                            |
 | **TorBox**                             | Full download to TorBox first, then instant playback | TorBox's servers          | A TorBox Pro plan, indexers                                                                                          |
 | **Easynews**                           | Direct HTTP from Easynews                            | Easynews' servers         | An Easynews subscription                                                                                             |
 
@@ -71,9 +71,9 @@ All of the NNTP streamers pull articles straight from your provider — the diff
   does include NNTP access, so Easynews can be the _provider_ for any of the
   options above.)
 - **TorBox Pro** also plays on any device, but you bring your own indexers.
-- **Stremio NNTP** needs no hosting either, but still needs a provider and your
-  own indexers, only runs on two Stremio clients, and doesn't work with every
-  provider — see its [drawbacks](#stremio-nntp).
+- **NNTP** needs no hosting either, but still needs a provider and your own
+  indexers, and only plays in clients with their own usenet engine — see its
+  [drawbacks](#nntp).
 
 </Callout>
 
@@ -102,7 +102,7 @@ It is also the fastest of these options: the public [usenet streaming benchmark]
   </Step>
   <Step>
     Log in to the dashboard (with a user that has the `admin` permission) and
-    open **Usenet → Providers** (`/dashboard/usenet/providers`).
+    open **Engine → Providers** (`/dashboard/engine/providers`).
   </Step>
   <Step>
     Add your NNTP provider(s): name, host, port, SSL/TLS, username, password
@@ -136,48 +136,61 @@ It is also the fastest of these options: the public [usenet streaming benchmark]
 Streams are served directly from your instance under your `BASE_URL` — there is no separate WebDAV server to expose, no credentials embedded in URLs, and no proxy configuration needed.
 
 <Callout type="info">
-  The dashboard's **Usenet** page also has a **Library** of imported NZBs and
-  transfer **Stats**, and the dashboard's **Streams** page shows what's playing
+  The dashboard's **Engine** page also has a **Library** of imported NZBs and
+  usenet transfer **Stats**, and the dashboard's **Streams** page shows what's playing
   now. The engine additionally exposes a SABnzbd-compatible API
   (`/api/v1/sabnzbd`), so tools like Sonarr, Radarr and Prowlarr can send NZBs
   to it as if it were a SABnzbd download client.
 </Callout>
 
-### Stremio NNTP
+### NNTP
 
-The one NNTP option that needs no server at all: here, the tool that converts Usenet articles into video **is the Stremio client itself**. AIOStreams sends your provider details and the NZB location with the stream, and Stremio connects to your provider and streams natively.
+The one NNTP option that needs no server at all: here, the tool that converts Usenet articles into video **is the client itself**. AIOStreams sends your provider details and the NZB location with the stream, and the client connects to your provider and streams natively.
 
 <Callout type="warn">
-  Only supported by **Stremio Desktop v5** and **Stremio Android TV**. Other
-  clients cannot play these results.
+  Only clients with their own usenet engine can play these results:
+
+- the AIOStreams [desktop and Android apps](/apps#torrents-and-usenet-on-the-device)
+- Stremio, on some platforms and versions
+- Nuvio, in its beta
+
+Other clients cannot.
+
 </Callout>
 
 **Setup:**
 
 <Steps>
-  <Step>In AIOStreams, go to **Services** and add **Stremio NNTP**.</Step>
+  <Step>In AIOStreams, go to **Services** and add **NNTP**.</Step>
   <Step>
     Fill in your NNTP server details: host, port, username, password, SSL
     toggle and connections (the default of `5` is fine).
   </Step>
   <Step>
-    Usenet addons now show results tagged `SN`. Playing one triggers native
-    Stremio streaming.
+    Usenet addons now show results tagged `UN`. Playing one makes the client
+    stream it itself.
   </Step>
 </Steps>
 
-**Drawbacks:**
+#### Client or Server?
 
-- Limited to the two clients above.
-- Does not work with every provider.
-- Harder to debug — streaming happens entirely inside Stremio.
-- [Failover](#4-make-it-resilient-failover) cannot protect these streams, since playback never touches AIOStreams.
+NNTP streams from the client. The **AIOStreams** service streams from the server instead: your instance's [built-in engine](#the-built-in-engine-aiostreams) does the work and the client plays an ordinary HTTP stream. The AIOStreams apps run the exact same engine as the server, so the choice is about where it runs, not how well it streams.
+
+NNTP needs no instance of your own. What doing the streaming on the device means:
+
+- **The device does the work.** Downloading, decoding and unpacking articles costs CPU and memory. A server is usually more powerful than the client, and a TV in particular is likely to play better streaming from the server.
+- **The device connects to your provider.** From the server, all your provider traffic goes through your instance, and your devices only ever talk to AIOStreams.
+- **The device grabs the NZB**, while AIOStreams searched for it — a mismatch some indexers count against you (see [Search IP vs. Grab IP](#search-ip-vs-grab-ip)). The Newznab addon's [AIOStreams Proxy Auth](#proxying-nzb-grabs-through-aiostreams) fixes that, but it needs `AIOSTREAMS_AUTH`, meaning your own instance, at which point its built-in engine is right there.
+- **AIOStreams' [failover](#4-make-it-resilient-failover) can't step in**, since playback never reaches your instance. The AIOStreams apps fail over on their own instead: when a version doesn't start, or stalls partway and stalls again once reopened, they play the next one from the same point (**Settings → Starting playback**).
+- **Problems are harder to debug**, since the streaming happens inside the client.
+
+So with your own instance, use the AIOStreams service. NNTP is for when you don't have one, on a client that supports it.
 
 ### TorBox
 
 TorBox works differently from the NNTP streamers: AIOStreams passes an NZB URL to TorBox, TorBox downloads the **entire release to their servers**, and once complete it becomes _cached_ — from then on it plays back instantly from TorBox, on any device. Usenet downloads on TorBox are generally fast and reliable compared to torrents.
 
-Usenet on TorBox requires their **Pro** plan, which also includes [an NNTP server](#the-torbox-nntp-server) — so a single subscription can cover both this and any of the NNTP options above.
+Usenet on TorBox requires their **Pro** plan, which also includes [an NNTP server](#the-torbox-nntp-server) — so a single subscription can cover both this and any of the NNTP options above. On another plan, or to keep TorBox to torrents, turn off **Usenet** under **Use for** in TorBox's service settings, and addons stop sending it NZBs.
 
 **Setup:**
 
@@ -217,7 +230,7 @@ Because TorBox must finish downloading before playback, an uncached result norma
 
 #### The TorBox NNTP Server
 
-TorBox Pro also includes access to a TorBox **NNTP server**. That makes it usable as a regular provider with any NNTP-based service — the built-in engine, NzbDAV, AltMount, StremThru Newz or Stremio NNTP. It appears to sit on the **Abavia** backbone, so pairing it with an Omicron provider follows the two-backbone advice from [the primer](#usenet-in-60-seconds).
+TorBox Pro also includes access to a TorBox **NNTP server**. That makes it usable as a regular provider with any NNTP-based service — the built-in engine, NzbDAV, AltMount, StremThru Newz or NNTP. It appears to sit on the **Abavia** backbone, so pairing it with an Omicron provider follows the two-backbone advice from [the primer](#usenet-in-60-seconds).
 
 ### NzbDAV, AltMount and StremThru Newz
 
@@ -388,7 +401,7 @@ Easynews is a Usenet provider with its own web search, and its results are plain
 
 #### Using Easynews Results with Other Services
 
-The Easynews Search addon can also obtain **real NZB files** for its web search results. That means those results can be played through any of the traditional NZB-accepting services too — the built-in engine, NzbDAV, AltMount, StremThru Newz, Stremio NNTP or TorBox — not just the Easynews service.
+The Easynews Search addon can also obtain **real NZB files** for its web search results. That means those results can be played through any of the traditional NZB-accepting services too — the built-in engine, NzbDAV, AltMount, StremThru Newz, NNTP or TorBox — not just the Easynews service.
 
 Since your AIOStreams instance is what generates and serves those NZBs, this requires the addon's **AIOStreams Auth** option (a `username:password` pair from `AIOSTREAMS_AUTH`) — so using Easynews Search with any service other than Easynews means running your own instance (self-hosted or a private [ElfHosted](#zero-setup-the-elfhosted-bundle) one). Using it purely with the Easynews service needs no auth and works on any instance.
 
@@ -457,7 +470,7 @@ Failover can only act where AIOStreams controls playback — where your player's
 - **Built-in addons** (marked with a _Built-in_ ribbon in the addon marketplace), and
 - **service-wrapped addons** (external addons whose results AIOStreams resolves through your debrid service).
 
-Stremio NNTP results are excluded — playback happens entirely inside Stremio. Additionally, the **Include External Addon Targets** option lets failover _fall over to_ results from external addons (e.g. a Comet debrid link) even though a direct click on those can't trigger failover; such targets are health-checked by probing before your player is redirected.
+NNTP results are excluded — playback happens entirely inside the client, though the AIOStreams apps [fail over between versions themselves](#client-or-server). Additionally, the **Include External Addon Targets** option lets failover _fall over to_ results from external addons (e.g. a Comet debrid link) even though a direct click on those can't trigger failover; such targets are health-checked by probing before your player is redirected.
 
 ### Key Settings
 
@@ -504,7 +517,7 @@ Searches always come from your AIOStreams instance. Who performs the NZB grab de
 | ---------------------------------- | ------------------- | ------------------------------------------ |
 | Built-in engine (**AIOStreams**)   | AIOStreams instance | AIOStreams instance — always matches       |
 | NzbDAV / AltMount / StremThru Newz | AIOStreams instance | The tool's server (matches when co-hosted) |
-| Stremio NNTP                       | AIOStreams instance | Your Stremio device (home IP)              |
+| NNTP                               | AIOStreams instance | Your playing device (home IP)              |
 | TorBox                             | AIOStreams instance | TorBox's servers                           |
 
 This table assumes the Newznab addon pointed directly at your indexers. If you go through an indexer manager (NZBHydra2, Prowlarr), the search still originates from AIOStreams but goes to the manager, which then queries the indexer — so the indexer sees the _manager's_ IP for searches.
@@ -515,7 +528,7 @@ The Newznab addon has an **AIOStreams Proxy Auth** option (a `username:password`
 
 **When it helps:**
 
-- **Stremio NNTP** and **TorBox** — the grab would otherwise come from your Stremio device or TorBox's servers. (Some indexers block TorBox's servers outright; proxying means the indexer only ever sees your AIOStreams instance.)
+- **NNTP** and **TorBox** — the grab would otherwise come from your playing device or TorBox's servers. (Some indexers block TorBox's servers outright; proxying means the indexer only ever sees your AIOStreams instance.)
 
 **When it's usually unnecessary:**
 
@@ -524,7 +537,7 @@ The Newznab addon has an **AIOStreams Proxy Auth** option (a `username:password`
 
 ### The NZB Grab Cache
 
-AIOStreams keeps grabbed `.nzb` files in a two-tier cache (in-memory plus on-disk) so the same NZB is never fetched from an indexer twice. It applies both to proxied grabs and to grabs made by the built-in Usenet engine. The sizes are configurable in the dashboard under **Settings → Built-in → Grab** — the defaults (64 MB memory, 1 GB disk) are reasonably sized and rarely need changing.
+AIOStreams keeps the `.nzb` files its proxy serves in memory and on disk, so a service fetching the same NZB again doesn't cost another grab from the indexer. The built-in engine keeps the NZBs it grabs itself. The sizes are under **Settings → Proxy → NZB** in the dashboard, or `PROXY_NZB_CACHE_BYTES` and `PROXY_NZB_DISK_CACHE_BYTES`; the defaults (64 MB memory, 1 GB disk) rarely need changing.
 
 ### Indexer Managers
 
@@ -539,7 +552,7 @@ When running an ElfHosted AIOStreams instance, your search IP and grab IP are al
 
 The dashboard has two settings (**Settings → HTTP**) that shape every outbound request your instance makes. Whether a given configuration complies with your indexer's or provider's terms is between you and them.
 
-- **Request header overrides** — per-key User-Agent/header overrides. A key is a hostname (`host`, `*.host`, `*`) or a `[context]` label for a request purpose (`[nzb_grabs]`, `[torrent_grabs]`, `[newznab]`, `[torznab]`). A value is a literal User-Agent (supports the `{version}` / `{random}` placeholders) or a `{preset}` reference to a built-in header set: `{sabnzbd}`, `{nzbget}`, `{sonarr}`, `{radarr}`, `{prowlarr}`, `{nzbhydra2}`, `{chrome}`. When several keys match, the most specific wins — exact host, then wildcard host, then `[context]`, then global `*`. Example: `[nzb_grabs]:{sabnzbd},indexer.com:{prowlarr}`.
+- **Request header overrides** — per-key User-Agent/header overrides. A key is a hostname (`host`, `*.host`, `*`) or a `[context]` label for a request purpose (`[nzb_grabs]`, `[torrent_grabs]`, `[newznab]`, `[torznab]`). A value is a literal User-Agent (supports the `{version}` / `{random}` placeholders) or a `{preset}` reference to a built-in header set: `{sabnzbd}`, `{nzbget}`, `{sonarr}`, `{radarr}`, `{prowlarr}`, `{nzbhydra2}`, `{vlc}`, `{chrome}`. When several keys match, the most specific wins — exact host, then wildcard host, then `[context]`, then global `*`. Example: `[nzb_grabs]:{sabnzbd},indexer.com:{prowlarr}`. A preset sends the request the way that client does, with its TLS and HTTP/2 fingerprint, and newznab and torznab requests also follow its URL format and connection test.
 - **Addon proxy URL(s)** and **Addon proxy config** — route outbound requests through one or more HTTP proxies (e.g. a gluetun container for VPN routing). The config map uses the same key scheme as above, with `true`/`false` to enable/disable per key, or a 0-based index to pick a specific proxy from the list. Example: `[newznab]:true`.
 
 Both are also settable via environment variables (`REQUEST_HEADER_OVERRIDES`, `ADDON_PROXY`, `ADDON_PROXY_CONFIG`) — see the [environment variable reference](/configuration/environment-variables).
