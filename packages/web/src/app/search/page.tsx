@@ -170,6 +170,7 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
         {voiceFirst && voice.button}
         <TextInput
           autoFocus={!voiceFirst}
+          readOnly={currentHost().name === 'webos' || undefined}
           type="search"
           autoComplete="off"
           enterKeyHint="search"

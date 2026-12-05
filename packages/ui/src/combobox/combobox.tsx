@@ -131,6 +131,8 @@ export type ComboboxProps = Omit<
      * Ref to the input element
      */
     inputRef?: React.Ref<HTMLInputElement>;
+    /** Opt in to explicit native keyboard activation on webOS. */
+    webosFilter?: boolean;
     /**
      * Close the popover when an item is selected
      */
@@ -183,6 +185,7 @@ export const Combobox = React.forwardRef<HTMLButtonElement, ComboboxProps>(
         multiple = false,
         defaultValue,
         inputRef,
+        webosFilter,
         keepOpenOnSelect = true,
         maxItems,
         maxDisplayedItems,
@@ -451,8 +454,12 @@ export const Combobox = React.forwardRef<HTMLButtonElement, ComboboxProps>(
               {...commandProps}
             >
               <CommandInput
-                containerProps={{ 'data-on-filter': onFilter || undefined }}
+                containerProps={{
+                  'data-on-filter': onFilter || undefined,
+                  'data-webos-filter': webosFilter || undefined,
+                }}
                 placeholder={placeholder}
+                readOnly={webosFilter || undefined}
                 onValueChange={onTextChange}
               />
               <CommandList>
