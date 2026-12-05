@@ -125,7 +125,7 @@ function titleOf(item: StremThruCheckedItem): string | undefined {
 
 /** What would make a report worth writing again. */
 function stampOf(wire: WireMediaInfo): string {
-  return `${wire.v ?? ''}|${wire.src ?? ''}|${wire.audio?.length ?? 0}|${wire.subtitle?.length ?? 0}|${wire.format?.dur ?? ''}|${wire.video?.index ?? ''}`;
+  return `${wire.v ?? ''}|${wire.src ?? ''}|${wire.audio?.length ?? 0}|${wire.subtitle?.length ?? 0}|${wire.format?.dur ?? ''}`;
 }
 
 export function queueStremThruMediaInfo(items: StremThruCheckedItem[]): void {
