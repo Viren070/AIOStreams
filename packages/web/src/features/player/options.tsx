@@ -74,6 +74,11 @@ import { useParty } from '@/lib/party/party';
 import { RATES, rateLabel } from './keys';
 import { useLatest } from '@/hooks/use-latest';
 import { qualityOptions } from '@/lib/playback/quality';
+import {
+  controlShown,
+  type BottomControl,
+  type PlayerControlPreferences,
+} from '@/lib/player-controls';
 
 /** Opens in the menu's place from a row under its list. */
 interface MenuPage {
@@ -561,6 +566,13 @@ export interface Quality {
   select(bitrate: number): void;
 }
 
+export interface PlayerControlEntry {
+  id: BottomControl;
+  element: React.ReactNode;
+}
+
+/** Build the available option controls once, retaining the shared menu state.
+ * The player places them beside its transport and volume controls. */
 export function OptionButtons({
   player,
   onMenu,
@@ -575,6 +587,8 @@ export function OptionButtons({
   onParty,
   quality,
   notice,
+  preferences,
+  render,
 }: {
   player: PlayerController;
   onMenu(open: boolean): void;
@@ -589,6 +603,8 @@ export function OptionButtons({
   onSyncToLine(): void;
   quality?: Quality;
   notice(text: string): void;
+  preferences: PlayerControlPreferences;
+  render(options: PlayerControlEntry[]): React.ReactNode;
 }) {
   const { state } = player;
   const { prefs } = usePlaybackPrefs();
@@ -613,41 +629,50 @@ export function OptionButtons({
         open ? name : current === name ? null : current
       ),
   });
-  const reportMenu = useLatest(onMenu);
-  const anyOpen = openMenu !== null;
-  React.useEffect(() => {
-    if (!anyOpen) return;
-    reportMenu.current(true);
-    return () => reportMenu.current(false);
-  }, [anyOpen, reportMenu]);
-  return (
-    <div className="ms-auto flex items-center sm:gap-1">
-      {onPlaylist && (
+  const entries: PlayerControlEntry[] = [
+    {
+      id: 'playlist',
+      element: onPlaylist && (
         <ControlButton name="playlist" label={t`Playlist`} onClick={onPlaylist}>
           <LuListVideo />
         </ControlButton>
-      )}
-      {onChannels && (
+      ),
+    },
+    {
+      id: 'channels',
+      element: onChannels && (
         <ControlButton name="channels" label={t`Channels`} onClick={onChannels}>
           <LuTv />
         </ControlButton>
-      )}
-      {onEpisodes && (
+      ),
+    },
+    {
+      id: 'episodes',
+      element: onEpisodes && (
         <ControlButton name="episodes" label={t`Episodes`} onClick={onEpisodes}>
           <LuGalleryVerticalEnd />
         </ControlButton>
-      )}
-      {onChapters && (
+      ),
+    },
+    {
+      id: 'chapters',
+      element: onChapters && (
         <ControlButton name="chapters" label={t`Chapters`} onClick={onChapters}>
           <LuListOrdered />
         </ControlButton>
-      )}
-      {onVersions && (
+      ),
+    },
+    {
+      id: 'versions',
+      element: onVersions && (
         <ControlButton name="versions" label={t`Versions`} onClick={onVersions}>
           <LuLayers />
         </ControlButton>
-      )}
-      {(player.audioTracks.length > 1 || player.sound) && (
+      ),
+    },
+    {
+      id: 'audio',
+      element: (player.audioTracks.length > 1 || player.sound) && (
         <Menu
           name="audio"
           label={t`Audio`}
@@ -669,8 +694,11 @@ export function OptionButtons({
               : []
           }
         />
-      )}
-      {(player.subtitleTracks.length > 0 || player.subtitleFiles) && (
+      ),
+    },
+    {
+      id: 'subtitles',
+      element: (player.subtitleTracks.length > 0 || player.subtitleFiles) && (
         <Menu
           name="subtitles"
           label={t`Subtitles`}
@@ -734,8 +762,11 @@ export function OptionButtons({
               : []
           }
         />
-      )}
-      {player.setRate && (
+      ),
+    },
+    {
+      id: 'speed',
+      element: player.setRate && (
         <Menu
           name="speed"
           label={t`Speed`}
@@ -748,8 +779,11 @@ export function OptionButtons({
           onSelect={(id) => id && player.setRate?.(Number(id))}
           {...menuState('speed')}
         />
-      )}
-      {quality && (
+      ),
+    },
+    {
+      id: 'quality',
+      element: quality && (
         <Menu
           name="quality"
           label={t`Quality`}
@@ -761,9 +795,12 @@ export function OptionButtons({
           }
           {...menuState('quality')}
         />
-      )}
-      {player.fit && <FitButton notice={notice} />}
-      {onParty && (
+      ),
+    },
+    { id: 'fit', element: player.fit && <FitButton notice={notice} /> },
+    {
+      id: 'party',
+      element: onParty && (
         <ControlButton
           name="party"
           label={
@@ -789,8 +826,11 @@ export function OptionButtons({
             </span>
           )}
         </ControlButton>
-      )}
-      {player.stats && (
+      ),
+    },
+    {
+      id: 'statistics',
+      element: player.stats && (
         <Menu
           name="statistics"
           label={t`Statistics`}
@@ -800,8 +840,11 @@ export function OptionButtons({
           onSelect={player.stats.show}
           {...menuState('statistics')}
         />
-      )}
-      {player.togglePictureInPicture && !tv && (
+      ),
+    },
+    {
+      id: 'picture-in-picture',
+      element: player.togglePictureInPicture && !tv && (
         <ControlButton
           name="picture-in-picture"
           label={t`Picture-in-picture`}
@@ -809,8 +852,11 @@ export function OptionButtons({
         >
           <LuPictureInPicture />
         </ControlButton>
-      )}
-      {player.toggleFullscreen && !tv && (
+      ),
+    },
+    {
+      id: 'fullscreen',
+      element: player.toggleFullscreen && !tv && (
         <ControlButton
           name="fullscreen"
           label={state.fullscreen ? t`Exit full screen` : t`Full screen`}
@@ -818,7 +864,23 @@ export function OptionButtons({
         >
           {state.fullscreen ? <LuMinimize /> : <LuMaximize />}
         </ControlButton>
-      )}
-    </div>
+      ),
+    },
+  ];
+  const available = entries.filter(
+    ({ id, element }) => !!element && controlShown(preferences, id)
   );
+  // A capability or device preference can remove the open menu. Do not
+  // leave the controls stuck in the busy state after its trigger disappears.
+  const anyOpen = available.some(({ id }) => id === openMenu);
+  React.useEffect(() => {
+    if (openMenu && !anyOpen) setOpenMenu(null);
+  }, [openMenu, anyOpen]);
+  const reportMenu = useLatest(onMenu);
+  React.useEffect(() => {
+    if (!anyOpen) return;
+    reportMenu.current(true);
+    return () => reportMenu.current(false);
+  }, [anyOpen, reportMenu]);
+  return render(available);
 }

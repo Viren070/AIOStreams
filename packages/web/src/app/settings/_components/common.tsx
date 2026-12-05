@@ -25,6 +25,9 @@ export const DOCS_URL = 'https://aiostreams.org';
 export const seconds = (count: number) =>
   plural(count, { one: '# second', other: '# seconds' });
 
+export const moveLabel = (name: string, by: -1 | 1) =>
+  by === -1 ? t`Move ${name} up` : t`Move ${name} down`;
+
 export const languageOptions = () =>
   LANGUAGES.map((l) => ({ value: l.code, label: languageName(l) }));
 
@@ -109,14 +112,14 @@ export function LanguageList({
                 <span className="min-w-0 flex-1 truncate text-sm">{name}</span>
                 {button(
                   'up',
-                  t`Move ${name} up`,
+                  moveLabel(name, -1),
                   <LuArrowUp />,
                   () => move(i, i - 1),
                   i === 0
                 )}
                 {button(
                   'down',
-                  t`Move ${name} down`,
+                  moveLabel(name, 1),
                   <LuArrowDown />,
                   () => move(i, i + 1),
                   i === value.length - 1
