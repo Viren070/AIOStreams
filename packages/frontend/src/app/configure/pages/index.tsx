@@ -42,6 +42,7 @@ import {
   useSaveInstall,
 } from '@/components/menu/save-install';
 import { AppPreview } from '@/components/menu/app-preview';
+import { RatingSources } from '@/components/menu/rating-sources';
 import { LinkedAccountsSection } from '@/components/menu/linked-accounts';
 import { ProfileCard } from '@/components/menu/profile-card';
 import { ProfileList } from '@/components/menu/profiles/profile-list';
@@ -259,6 +260,9 @@ function AppPage() {
               <SettingsCard>{jellyfinMarkers}</SettingsCard>
             </Group>
           )}
+          <Group title="Ratings">
+            <RatingSources />
+          </Group>
           <Group title="Jellyfin apps" id="jellyfin">
             <SettingsCard description="What Jellyfin apps get for each title. If you only use the AIOStreams app, leave these as they are.">
               {jellyfinVersions}
