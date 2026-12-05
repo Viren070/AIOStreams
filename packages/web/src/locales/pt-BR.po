@@ -1,14 +1,14 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-04 16:11+0000\n"
+"PO-Revision-Date: 2026-12-05 09:27+0000\n"
 "Last-Translator: Prokyro <prokyro@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/aiostreams/web-app/pt_BR/>\n"
 "Language: pt-BR\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"X-Generator: Weblate 2026.12.1.dev0\n"
+"X-Generator: Weblate 2026.12.2.dev0\n"
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
 
 #: src/features/party/in-party.tsx
@@ -3356,7 +3356,7 @@ msgstr "Cole os filtros rápidos em formato JSON ou o link de um arquivo que os 
 
 #: src/app/settings/streaming.tsx
 msgid "Paste the .conf file your VPN service gives out, or import it. It stays on this device."
-msgstr ""
+msgstr "Cole o conteúdo do arquivo .conf da sua VPN ou importe o arquivo. Ele fica salvo neste dispositivo."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Pattern"
@@ -3396,7 +3396,7 @@ msgstr "Após a reprodução automática dessa quantidade de episódios em sequ�
 
 #: src/lib/streams/index.ts
 msgid "Peers"
-msgstr ""
+msgstr "Peers"
 
 #: src/app/search/page.tsx
 msgid "People"
@@ -3452,9 +3452,8 @@ msgid "Picture: {label}"
 msgstr "Enquadramento: {label}"
 
 #: src/lib/streams/index.ts
-#, fuzzy
 msgid "Piece size"
-msgstr "Tamanho do cache"
+msgstr "Tamanho da peça"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Pills above the version list that each apply a search you save, such as one for 4K versions."
@@ -3500,9 +3499,8 @@ msgid "Play by themselves"
 msgstr "Onde reproduzir automaticamente"
 
 #: src/app/search/page.tsx
-#, fuzzy
 msgid "Play file"
-msgstr "Falha na reprodução"
+msgstr "Reproduzir arquivo"
 
 #: src/app/item/_components/header.tsx
 msgid "Play from the start"
@@ -3521,9 +3519,8 @@ msgid "Play it automatically"
 msgstr "Reproduzir automaticamente"
 
 #: src/app/search/page.tsx
-#, fuzzy
 msgid "Play link"
-msgstr "Link para o reprodutor"
+msgstr "Reproduzir link"
 
 #: src/app/settings/playback.tsx
 msgid "Play lists the versions to choose from, but resuming goes back to the version you were watching. Hold Play to do the other: start the first version, or list them when resuming."
@@ -3579,19 +3576,16 @@ msgid "Play the version's default track first"
 msgstr "Priorizar a faixa de áudio padrão da versão"
 
 #: src/app/settings/streaming.tsx
-#, fuzzy
 msgid "Play torrent versions"
-msgstr "Reproduzir a primeira versão"
+msgstr "Reproduzir versões via torrent"
 
 #: src/app/settings/streaming.tsx
-#, fuzzy
 msgid "Play torrent versions?"
-msgstr "Reproduzir a primeira versão"
+msgstr "Reproduzir versões via torrent?"
 
 #: src/app/settings/streaming.tsx
-#, fuzzy
 msgid "Play usenet versions"
-msgstr "Reproduzir versões usando"
+msgstr "Reproduzir versões via Usenet"
 
 #: src/app/settings/player.tsx
 msgid "Play versions in"
@@ -3652,7 +3646,7 @@ msgstr "Assistindo agora"
 
 #: src/app/settings/streaming.tsx
 msgid "Playing a torrent version joins the torrent. Everyone else in it, including anyone watching it, can see this device's address, and the device uploads to them while it plays. Whether that's allowed depends on where you live. A VPN, under Advanced, keeps your address out of it."
-msgstr ""
+msgstr "Ao reproduzir uma versão via torrent, este dispositivo passa a participar do torrent. Os demais participantes, incluindo quem monitora o torrent, podem ver o IP deste dispositivo, que também envia dados aos peers durante a reprodução. Isso pode ou não ser permitido onde você mora. Uma VPN, na seção Avançado, oculta seu IP no torrent."
 
 #: src/app/player/page.tsx
 msgid "Playing in {launchedName}"
@@ -3781,7 +3775,7 @@ msgstr "Trailer anterior"
 
 #: src/lib/streams/index.ts
 msgid "Problem"
-msgstr ""
+msgstr "Problema"
 
 #: src/components/media/people.tsx
 msgid "Producer"
@@ -3872,11 +3866,11 @@ msgstr "Reações"
 
 #: src/lib/streams/index.ts
 msgid "Read-ahead"
-msgstr ""
+msgstr "Leitura antecipada"
 
 #: src/lib/streams/index.ts
 msgid "Reading the release…"
-msgstr ""
+msgstr "Processando o release…"
 
 #: src/app/settings/player.tsx
 msgid "Reads and decodes the file itself and draws it on the graphics card, so it also plays formats this browser can't, such as HEVC, Dolby Vision, AC-3, E-AC-3, TrueHD and DTS. A version it can't play goes to this browser's own player."
@@ -4018,7 +4012,7 @@ msgstr "Repetir"
 
 #: src/app/settings/streaming.tsx
 msgid "Replace"
-msgstr ""
+msgstr "Substituir"
 
 #: src/app/settings/apps.tsx
 msgid "Report a problem"
@@ -4137,7 +4131,7 @@ msgstr "Fileiras, catálogos e o calendário."
 
 #: src/lib/streams/index.ts
 msgid "Running short of data"
-msgstr ""
+msgstr "Ficando sem dados"
 
 #: src/features/player/options.tsx
 msgid "Runs at a different speed to the video"
@@ -4203,9 +4197,8 @@ msgid "Saved"
 msgstr "Salvo"
 
 #: src/app/settings/streaming.tsx
-#, fuzzy
 msgid "Saved on this device"
-msgstr "Salvo neste dispositivo."
+msgstr "Salvo neste dispositivo"
 
 #: src/app/downloads/page.tsx
 msgid "Saved to {folder}"
@@ -4229,7 +4222,7 @@ msgstr "Sua posição foi salva em {at}"
 
 #: src/app/settings/streaming.tsx
 msgid "Saved. Traffic leaves through the tunnel it describes."
-msgstr ""
+msgstr "Salvo. O tráfego passa pelo túnel definido no arquivo."
 
 #: src/features/player/subtitle-sync.tsx
 msgid "Saw"
@@ -4292,7 +4285,7 @@ msgstr "Ver o download"
 
 #: src/lib/streams/index.ts
 msgid "Seeds"
-msgstr ""
+msgstr "Seeds"
 
 #: src/features/player/seek-bar.tsx
 msgid "Seek"
@@ -4352,11 +4345,11 @@ msgstr "Envia os detalhes deste dispositivo e o registro recente do aplicativo p
 
 #: src/app/settings/streaming.tsx
 msgid "Sends this device's torrent and usenet traffic through a VPN. While the VPN isn't up, that traffic stops rather than leaving another way. Versions that play from a link go straight to the player and don't use it."
-msgstr ""
+msgstr "Direciona o tráfego de torrent e Usenet deste dispositivo pela VPN. Enquanto a VPN estiver inativa, o tráfego fica bloqueado em vez de sair por outra rota. Versões reproduzidas por link vão direto para o player e não usam essa VPN."
 
 #: src/app/settings/streaming.tsx
 msgid "Sent when this device downloads a release's NZB. Some indexers only answer download programs they know."
-msgstr ""
+msgstr "Enviado quando este dispositivo baixa o NZB de um release. Alguns indexadores só respondem a programas de download que reconhecem."
 
 #: src/app/settings/subtitles.tsx
 msgid "Serif"
@@ -4739,19 +4732,16 @@ msgid "Start on"
 msgstr "Abrir em"
 
 #: src/app/settings/starting.tsx
-#, fuzzy
 msgid "Start the next after"
-msgstr "Compartilhar o convite"
+msgstr "Iniciar a próxima após"
 
 #: src/lib/streams/index.ts
-#, fuzzy
 msgid "Starting"
-msgstr "Iniciando…"
+msgstr "Iniciando"
 
 #: src/app/settings/starting.tsx
-#, fuzzy
 msgid "Starting playback"
-msgstr "Iniciar uma sessão"
+msgstr "Início da reprodução"
 
 #: src/features/remote/remote-sheet.tsx
 msgid "Starting…"
@@ -4762,9 +4752,8 @@ msgid "Starts without subtitles."
 msgstr "Começa sem legendas."
 
 #: src/lib/streams/index.ts
-#, fuzzy
 msgid "State"
-msgstr "Status"
+msgstr "Estado"
 
 #: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Statistics"
@@ -4792,9 +4781,8 @@ msgid "Stops playing"
 msgstr "Interrompe a reprodução"
 
 #: src/app/settings/about.tsx src/lib/playback/use-player.ts
-#, fuzzy
 msgid "Stream engine"
-msgstr "Link do stream copiado"
+msgstr "Motor de streaming"
 
 #: src/app/player/page.tsx src/features/versions/version-list.tsx
 msgid "Stream link copied"
@@ -4802,12 +4790,11 @@ msgstr "Link do stream copiado"
 
 #: src/lib/streams/index.ts
 msgid "Streaming"
-msgstr ""
+msgstr "Transmitindo"
 
 #: src/app/settings/streaming.tsx
-#, fuzzy
 msgid "Streaming on this device"
-msgstr "Salvo neste dispositivo."
+msgstr "Streaming neste dispositivo"
 
 #: src/features/player/options.tsx
 msgid "Stretch"
@@ -4822,9 +4809,8 @@ msgid "Style"
 msgstr "Estilo"
 
 #: src/app/settings/subtitles.tsx
-#, fuzzy
 msgid "Styled subtitles, common in anime, keep their own fonts and colours unless this is on. Blu-ray and DVD subtitles always keep their look and never grow past their own size. Only in the desktop app."
-msgstr "Legendas estilizadas, comuns em animes, mantêm suas próprias fontes e cores, a menos que isto esteja ativado. Legendas de Blu-ray e DVD sempre mantêm a aparência e o tamanho. Somente no app para desktop."
+msgstr "Legendas estilizadas, comuns em animes, mantêm as fontes e cores originais, a menos que esta opção esteja ativada. Legendas de Blu-ray e DVD sempre mantêm a aparência original e não podem ser ampliadas além do tamanho original. Apenas no app para desktop."
 
 #: src/app/settings/downloads.tsx
 msgid "Subtitle files go next to the video, named so players find them."
@@ -5266,9 +5252,8 @@ msgstr "o stream terminou antes do esperado"
 
 #. Follows "Playback failed:"
 #: src/lib/playback/failover.ts
-#, fuzzy
 msgid "the stream stalled"
-msgstr "a transmissão ao vivo foi interrompida"
+msgstr "a transmissão travou"
 
 #. Follows "Playback failed:"
 #: src/lib/playback/video.ts
@@ -5276,9 +5261,8 @@ msgid "the stream stopped loading"
 msgstr "o vídeo parou de carregar"
 
 #: src/lib/streams/index.ts
-#, fuzzy
 msgid "The stream was closed"
-msgstr "o vídeo parou de carregar"
+msgstr "A transmissão foi encerrada"
 
 #: src/app/settings/apps.tsx
 msgid "The title, the episode and the time left."
@@ -5286,7 +5270,7 @@ msgstr "O título, o episódio e o tempo restante."
 
 #: src/lib/streams/index.ts
 msgid "The torrent has no such file"
-msgstr ""
+msgstr "O torrent não contém o arquivo solicitado"
 
 #: src/lib/hosts/tizen/player.ts
 msgid "the TV cannot play this format"
@@ -5302,7 +5286,7 @@ msgstr "o Player da TV falhou ({code})"
 
 #: src/lib/streams/index.ts
 msgid "The usenet servers refused the sign-in"
-msgstr ""
+msgstr "Os servidores Usenet recusaram a autenticação"
 
 #: src/lib/playback/player-choice.ts
 msgid "the video app Android picks"
@@ -5386,19 +5370,16 @@ msgid "This copy does not update itself."
 msgstr "Esta cópia não se atualiza automaticamente."
 
 #: src/lib/playback/links.ts
-#, fuzzy
 msgid "This device can't play files by their path."
-msgstr "Este trailer não pode ser reproduzido no aplicativo."
+msgstr "Este dispositivo não permite reproduzir arquivos informando o caminho."
 
 #: src/lib/playback/links.ts
-#, fuzzy
 msgid "This device can't play torrents."
-msgstr "Este trailer não pode ser reproduzido no aplicativo."
+msgstr "Este dispositivo não reproduz torrents."
 
 #: src/lib/playback/links.ts
-#, fuzzy
 msgid "This device can't play YouTube links."
-msgstr "Este trailer não pode ser reproduzido no aplicativo."
+msgstr "Este dispositivo não reproduz links do YouTube."
 
 #: src/lib/party/follow.ts
 msgid "This device couldn't read what the party is playing."
@@ -5421,18 +5402,16 @@ msgid "This isn't a .wgsl pass file."
 msgstr "Este arquivo não é um shader .wgsl compatível."
 
 #: src/lib/playback/links.ts
-#, fuzzy
 msgid "This isn't a link the app can play."
-msgstr "Este trailer não pode ser reproduzido no aplicativo."
+msgstr "O app não consegue reproduzir esse link."
 
 #: src/lib/jellyfin/queries.ts
 msgid "This item was not found"
 msgstr "Este item não foi encontrado"
 
 #: src/app/link/page.tsx
-#, fuzzy
 msgid "This link didn't start: {error}"
-msgstr "Este trailer não foi reproduzido: {failure}"
+msgstr "Não foi possível iniciar a reprodução deste link: {error}"
 
 #: src/app/sign-in/page.tsx
 msgid "This profile has a PIN."
@@ -5487,9 +5466,8 @@ msgid "This trailer is gone."
 msgstr "Este trailer não está mais disponível."
 
 #: src/app/player/page.tsx
-#, fuzzy
 msgid "This version didn't start."
-msgstr "Este vídeo não carregou."
+msgstr "Esta versão não iniciou."
 
 #: src/app/player/page.tsx
 msgid "This version is no longer available."
@@ -5525,7 +5503,7 @@ msgstr "Sincronização"
 
 #: src/lib/subtitles/style.ts
 msgid "Tiny"
-msgstr ""
+msgstr "Muito pequeno"
 
 #: src/app/history/page.tsx src/app/settings/browsing.tsx
 msgid "Title"
