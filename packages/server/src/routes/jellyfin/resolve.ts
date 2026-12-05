@@ -10,6 +10,7 @@ import {
   hasProgrammeVideos,
   isChannel,
   encodeItemId,
+  filtersByDevice,
   FULL_SUPPORT,
   requestLockType,
   isPlayable,
@@ -312,8 +313,10 @@ async function resolveUncached(
   const rest = playable
     .slice(0, appConfig.jellyfin.maxAppVersions)
     .filter((s) => !kept.has(s));
+  // A device profile is applied before the limit, so it needs the rest too.
+  const byDevice = filtersByDevice(ctx.userData.deviceCapabilities);
   // After `top`, so its ids are the same whether or not the rest is listed.
-  const listed = everyVersion ? [...top, ...rest] : top;
+  const listed = everyVersion || byDevice ? [...top, ...rest] : top;
   const identities = sourceIdentities(itemId, listed);
 
   const errors = showErrors(ctx) ? (streamsRes?.errors ?? []) : [];
@@ -410,7 +413,13 @@ async function resolveUncached(
     runtimeMs: target.runtimeMs,
     createdAt: Date.now(),
   };
-  keepEnrichedSubtitles(memo, await resolveByItem(ctx.uuid, scope, itemId));
+  const previous = await resolveByItem(ctx.uuid, scope, itemId);
+  if (byDevice) {
+    // A device may be playing a version it was given from past the limit.
+    const given = new Set(previous?.sources.map((s) => s.msid));
+    memo.sources.push(...moreSources.filter((s) => given.has(s.msid)));
+  }
+  keepEnrichedSubtitles(memo, previous);
   if (moreSources.length) await writeMoreSources(memo.psid, moreSources);
   await writePlaybackMemo(memo, scope, ctx.profile.id || undefined);
   if (!playableSources(sources).length) {

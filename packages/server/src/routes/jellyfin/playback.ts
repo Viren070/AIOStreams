@@ -5,6 +5,7 @@ import {
   config as appConfig,
   createLogger,
   encodeItemId,
+  filtersByDevice,
   lookupFor,
   couldHaveSegments,
   programmeTarget,
@@ -17,6 +18,7 @@ import {
   resolveByPlaySession,
   resolveByClient,
   writeClientSession,
+  writeDeviceSession,
   writePlaybackMemo,
   type ContentDescriptor,
   type DeviceProfile,
@@ -143,6 +145,13 @@ async function locate(
   const memo = await resolveByItem(ctx.uuid, scope, playedId).then(
     (m) => m ?? null
   );
+  // Without an id, a session means the version its device was offered first.
+  if (
+    opts.bySession &&
+    !requestedMsid &&
+    memo?.sources.some((s) => s.msid === session?.msid)
+  )
+    requestedMsid = session?.msid;
   return {
     ctx,
     descriptor: d as ContentDescriptor,
@@ -173,12 +182,13 @@ async function ensureMemo(
 }
 
 /**
- * With `AllVersions`, the versions past the version limit too, running the
- * pipeline again when they are no longer kept.
+ * With `AllVersions` or a device `filtered` list, the versions past the version
+ * limit too, running the pipeline again when they are no longer kept.
  */
 async function versionsFor(
   req: Request,
-  loc: Located
+  loc: Located,
+  filtered: boolean
 ): Promise<{
   memo: PlaybackMemo | null;
   sources: MediaSourceRecord[];
@@ -186,7 +196,8 @@ async function versionsFor(
 }> {
   const all = bodyOf(req).AllVersions === true;
   let memo = await ensureMemo(loc, { ...listingOptions(req, loc), all });
-  if (!memo || !all) return { memo, sources: memo?.sources ?? [], all };
+  if (!memo || !(all || filtered))
+    return { memo, sources: memo?.sources ?? [], all };
   // A version the memo has plays without a new search.
   const named = loc.requestedMsid;
   if (named && memo.sources.some((s) => s.msid === named))
@@ -278,7 +289,13 @@ async function playbackInfo(req: Request, res: Response) {
   }
   const profile = bodyOf(req).DeviceProfile as DeviceProfile | undefined;
   const support = playSupportOf(req);
-  const { memo, sources: versions, all } = await versionsFor(req, loc);
+  const filtered =
+    !!profile && filtersByDevice(loc.ctx.userData.deviceCapabilities);
+  const {
+    memo,
+    sources: versions,
+    all,
+  } = await versionsFor(req, loc, filtered);
   const offered = memo
     ? offeredSources(
         versions,
@@ -287,16 +304,16 @@ async function playbackInfo(req: Request, res: Response) {
         { profile, mode: loc.ctx.userData.deviceCapabilities }
       )
     : [];
-  // A named version past the limit or filtered out by the device profile still
-  // plays and joins the memo, which later routes read. One no longer listed
-  // lends its id to none.
-  const named =
-    memo && loc.requestedMsid
-      ? offeredSources(versions, support, Infinity).find(
-          (s) => s.msid === loc.requestedMsid
-        )
-      : undefined;
-  if (!memo || (!offered.length && !named)) {
+  // A named version plays even past the limit or against the device profile.
+  // One no longer listed lends its id to none.
+  const listable = memo ? offeredSources(versions, support, Infinity) : [];
+  const named = loc.requestedMsid
+    ? listable.find((s) => s.msid === loc.requestedMsid)
+    : undefined;
+  // Notices alone don't count when the device profile removed every version.
+  const excluded =
+    !playableSources(offered).length && playableSources(listable).length > 0;
+  if (!memo || (!named && (!offered.length || excluded))) {
     res.json({
       MediaSources: placeholderSources(req, loc.ctx, loc.itemId, true),
       PlaySessionId: memo?.psid ?? '',
@@ -304,20 +321,34 @@ async function playbackInfo(req: Request, res: Response) {
     });
     return;
   }
-  if (named && !memo.sources.includes(named)) {
-    memo.sources.push(named);
+  // Later routes read the memo, so what is given from past the limit joins it.
+  // Of a whole list only the first does; the rest are named when chosen.
+  const given = named ? [named] : offered.slice(0, all ? 1 : undefined);
+  const joining = given.filter((s) => !memo.sources.includes(s));
+  if (joining.length) {
+    memo.sources.push(...joining);
     await writePlaybackMemo(
       memo,
       loc.ctx.scope(),
       loc.ctx.profile.id || undefined
     );
   }
+  const first = filtered ? (named ?? offered[0]).msid : undefined;
+  const playSessionId = first
+    ? await writeDeviceSession(
+        memo,
+        first,
+        loc.ctx.scope(),
+        loc.ctx.profile.id || undefined
+      )
+    : memo.psid;
   if (req.jf)
     await writeClientSession(
       req.jf.token,
       memo,
       loc.ctx.scope(),
-      loc.ctx.profile.id || undefined
+      loc.ctx.profile.id || undefined,
+      first
     );
   const target = loc.requestedMsid ?? offered[0].msid;
   if (bodyOf(req).SkipSubtitles !== true)
@@ -325,7 +356,8 @@ async function playbackInfo(req: Request, res: Response) {
   await applyProbedMediaInfo(loc.ctx, memo, target, {
     playing: isPlaying(req, loc),
   });
-  const sources = mediaSourcesFrom(req, loc.ctx, memo, {
+  const session = { ...memo, psid: playSessionId };
+  const sources = mediaSourcesFrom(req, loc.ctx, session, {
     firstId: named?.msid ?? loc.itemId,
     tracks: await trackPreferences(loc.ctx),
     offered: named ? [named] : offered,
@@ -334,7 +366,7 @@ async function playbackInfo(req: Request, res: Response) {
     hasSegments: hasSegments(loc.ctx, memo),
     fields: fieldsOf(req),
   });
-  res.json({ MediaSources: sources, PlaySessionId: memo.psid });
+  res.json({ MediaSources: sources, PlaySessionId: playSessionId });
 }
 
 router.get('/Items/:itemId/PlaybackInfo', jfOptional(playbackInfo));

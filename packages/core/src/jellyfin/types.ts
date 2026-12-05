@@ -149,6 +149,8 @@ export interface MemoPointer {
   profile?: string;
   /** Only on the pointers to a play session. */
   scope?: string;
+  /** The version that session's device profile put first. */
+  msid?: string;
 }
 
 export type ImageKind = 'Primary' | 'Backdrop' | 'Logo' | 'Thumb';
