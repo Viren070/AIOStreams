@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-05 09:27+0000\n"
+"PO-Revision-Date: 2026-12-06 13:32+0000\n"
 "Last-Translator: AIO sama <aio-sama@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Malay <https://hosted.weblate.org/projects/aiostreams/web-app/ms/>\n"
 "Language: ms\n"
@@ -5261,9 +5261,8 @@ msgid "the stream stopped loading"
 msgstr "strim berhenti dimuatkan"
 
 #: src/lib/streams/index.ts
-#, fuzzy
 msgid "The stream was closed"
-msgstr "strim berhenti dimuatkan"
+msgstr "Strim telah ditutup"
 
 #: src/app/settings/apps.tsx
 msgid "The title, the episode and the time left."
@@ -5271,7 +5270,7 @@ msgstr "Tajuk, episod dan masa baki."
 
 #: src/lib/streams/index.ts
 msgid "The torrent has no such file"
-msgstr ""
+msgstr "Torrent tersebut tidak mempunyai fail sedemikian"
 
 #: src/lib/hosts/tizen/player.ts
 msgid "the TV cannot play this format"
@@ -5287,7 +5286,7 @@ msgstr "pemain TV gagal ({code})"
 
 #: src/lib/streams/index.ts
 msgid "The usenet servers refused the sign-in"
-msgstr ""
+msgstr "Pelayan Usenet menolak log masuk"
 
 #: src/lib/playback/player-choice.ts
 msgid "the video app Android picks"
@@ -5371,19 +5370,16 @@ msgid "This copy does not update itself."
 msgstr "Salinan ini tidak mengemas kini secara automatik."
 
 #: src/lib/playback/links.ts
-#, fuzzy
 msgid "This device can't play files by their path."
-msgstr "Treler ini tidak dapat dimainkan dalam aplikasi."
+msgstr "Peranti ini tidak dapat memainkan fail berdasarkan laluannya."
 
 #: src/lib/playback/links.ts
-#, fuzzy
 msgid "This device can't play torrents."
-msgstr "Treler ini tidak dapat dimainkan dalam aplikasi."
+msgstr "Peranti ini tidak dapat memainkan torrent."
 
 #: src/lib/playback/links.ts
-#, fuzzy
 msgid "This device can't play YouTube links."
-msgstr "Treler ini tidak dapat dimainkan dalam aplikasi."
+msgstr "Peranti ini tidak dapat memainkan pautan YouTube."
 
 #: src/lib/party/follow.ts
 msgid "This device couldn't read what the party is playing."
@@ -5406,18 +5402,16 @@ msgid "This isn't a .wgsl pass file."
 msgstr "Ini bukan fail laluan .wgsl."
 
 #: src/lib/playback/links.ts
-#, fuzzy
 msgid "This isn't a link the app can play."
-msgstr "Treler ini tidak dapat dimainkan dalam aplikasi."
+msgstr "Ini bukan pautan yang boleh dimainkan oleh aplikasi ini."
 
 #: src/lib/jellyfin/queries.ts
 msgid "This item was not found"
 msgstr "Item ini tidak ditemui"
 
 #: src/app/link/page.tsx
-#, fuzzy
 msgid "This link didn't start: {error}"
-msgstr "Treler ini tidak dapat dimainkan: {failure}"
+msgstr "Pautan ini tidak dapat dimulakan: {error}"
 
 #: src/app/sign-in/page.tsx
 msgid "This profile has a PIN."
@@ -5472,9 +5466,8 @@ msgid "This trailer is gone."
 msgstr "Treler ini telah dipadamkan/tiada."
 
 #: src/app/player/page.tsx
-#, fuzzy
 msgid "This version didn't start."
-msgstr "Video ini tidak dapat dimuatkan."
+msgstr "Versi ini tidak dapat dimulakan."
 
 #: src/app/player/page.tsx
 msgid "This version is no longer available."
@@ -5510,7 +5503,7 @@ msgstr "Peneptan Masa"
 
 #: src/lib/subtitles/style.ts
 msgid "Tiny"
-msgstr ""
+msgstr "Sangat kecil"
 
 #: src/app/history/page.tsx src/app/settings/browsing.tsx
 msgid "Title"
@@ -5555,7 +5548,7 @@ msgstr "Tab atas"
 
 #: src/lib/playback/links.ts
 msgid "Torrent"
-msgstr ""
+msgstr "Torrent"
 
 #: src/lib/playback/controller.ts
 msgid "Track {n}"
@@ -5567,7 +5560,7 @@ msgstr "Trek"
 
 #: src/app/settings/streaming.tsx
 msgid "Traffic only leaves through this network adapter, such as a VPN app's. While it isn't connected, nothing leaves."
-msgstr ""
+msgstr "Trafik hanya keluar melalui penyesuai rangkaian ini, seperti milik aplikasi VPN. Apabila ia tidak bersambung, tiada apa yang keluar."
 
 #: src/app/item/_components/actions.tsx src/features/trailers/preview.tsx
 #: src/lib/playback/trailers.ts
@@ -5598,9 +5591,8 @@ msgid "Try starting the party again."
 msgstr "Cuba mulakan semula sesi."
 
 #: src/app/settings/starting.tsx
-#, fuzzy
 msgid "Try the next version when one doesn't start"
-msgstr "Main versi pertama apabila tiada yang sepadan"
+msgstr "Cuba versi seterusnya apabila satu tidak dapat dimulakan"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Try them"
@@ -5615,13 +5607,12 @@ msgid "Turn off"
 msgstr "Matikan"
 
 #: src/app/settings/streaming.tsx
-#, fuzzy
 msgid "Turn on"
-msgstr "Matikan"
+msgstr "Hidupkan"
 
 #: src/lib/playback/links.ts
 msgid "Turn on Play torrent versions in settings to play torrents."
-msgstr ""
+msgstr "Hidupkan Mainkan versi torrent dalam tetapan untuk memainkan torrent."
 
 #: src/app/settings/audio.tsx
 msgid "Turn other surround sound into Dolby Digital"
@@ -5729,12 +5720,11 @@ msgstr "Kemas kini, Discord dan penyelesaian masalah"
 
 #: src/lib/streams/index.ts
 msgid "Upload"
-msgstr ""
+msgstr "Muat naik"
 
 #: src/app/settings/streaming.tsx
-#, fuzzy
 msgid "Upload while playing"
-msgstr "Sedang dimainkan"
+msgstr "Muat naik semasa memainkan"
 
 #: src/app/settings/about.tsx src/components/shell/usage-stats.tsx
 msgid "Usage statistics"
@@ -5830,9 +5820,8 @@ msgid "Versions play in this browser. Choose another player to open them in it i
 msgstr "Versi dimainkan dalam pelayar ini. Pilih pemain lain untuk membukanya di dalam pemain tersebut."
 
 #: src/app/settings/starting.tsx
-#, fuzzy
 msgid "Versions starting at once"
-msgstr "Carian versi serentak"
+msgstr "Versi yang dimulakan serentak"
 
 #: src/app/settings/page.tsx
 msgid "Versions, next episode and skipping"
@@ -5891,13 +5880,12 @@ msgid "Volume up key"
 msgstr "Kekunci kuatkan kelantangan"
 
 #: src/app/settings/streaming.tsx
-#, fuzzy
 msgid "VPN"
-msgstr "PIN"
+msgstr "VPN"
 
 #: src/app/settings/starting.tsx
 msgid "Wait for the one chosen"
-msgstr ""
+msgstr "Tunggu versi yang dipilih"
 
 #: src/app/downloads/page.tsx
 msgid "Waiting"
@@ -5916,14 +5904,12 @@ msgid "Waiting for approval…"
 msgstr "Menunggu kelulusan…"
 
 #: src/lib/streams/index.ts
-#, fuzzy
 msgid "Waiting for peers to send…"
-msgstr "Menunggu kelulusan…"
+msgstr "Menunggu rakan setara menghantar…"
 
 #: src/lib/streams/index.ts
-#, fuzzy
 msgid "Wasted"
-msgstr "Lebih pantas"
+msgstr "Terbuang"
 
 #: src/app/live-tv/_components/channel-details.tsx
 #: src/features/live-tv/live-reminders.tsx
@@ -5992,7 +5978,7 @@ msgstr "Apa yang berlaku"
 
 #: src/app/settings/streaming.tsx
 msgid "What other peers may download from this device each second, while a torrent is open."
-msgstr ""
+msgstr "Apa yang boleh dimuat turun oleh rakan setara lain daripada peranti ini setiap saat, semasa torrent dibuka."
 
 #: src/features/party/in-party.tsx
 msgid "What others send shows over the video for a few seconds. It always stays in the chat."
@@ -6060,7 +6046,7 @@ msgstr "Apabila sesuatu versi mempunyai lebih daripada satu sarikata dalam bahas
 
 #: src/app/settings/starting.tsx
 msgid "When a version is slow to start, the next one starts beside it, and the first to be ready plays. A version from an addon's link counts as ready once the addon has found the file, which can add it to your debrid service."
-msgstr ""
+msgstr "Apabila satu versi lambat dimulakan, versi seterusnya akan dimulakan bersebelahannya, dan yang pertama bersedia akan dimainkan. Versi daripada pautan tambahan dianggap bersedia sebaik sahaja tambahan tersebut menemui fail, yang boleh menambahkannya ke perkhidmatan debrid anda."
 
 #: src/app/settings/subtitles.tsx
 msgid "When the audio is not in my language"
@@ -6156,7 +6142,7 @@ msgstr "Win"
 
 #: src/app/settings/streaming.tsx
 msgid "WireGuard file"
-msgstr ""
+msgstr "Fail WireGuard"
 
 #: src/features/party/not-in-party.tsx
 msgid "With {names}"
@@ -6244,4 +6230,4 @@ msgstr "Sejarah tontonan dan jumlah anda."
 
 #: src/lib/playback/links.ts
 msgid "YouTube video"
-msgstr ""
+msgstr "Video YouTube"
