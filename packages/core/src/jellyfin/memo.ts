@@ -158,6 +158,28 @@ export function resolveByPlaySession(
 }
 
 /**
+ * A play session for a device whose profile chose the version offered first,
+ * as the memo's own session is shared with devices offered another.
+ */
+export async function writeDeviceSession(
+  memo: PlaybackMemo,
+  msid: string,
+  scope: string,
+  profile?: string
+): Promise<string> {
+  const psid = getSimpleTextHash(`${memo.psid}|${msid}`).slice(0, 32);
+  await pointers
+    .set(
+      `psid:${psid}`,
+      { ...pointerTo(memo, profile), scope, msid },
+      PLAYBACK_MEMO_TTL,
+      true
+    )
+    .catch(() => undefined);
+  return psid;
+}
+
+/**
  * The play session a signed-in client was given for an item, for a player that
  * fetches the stream with neither it nor the app's headers.
  */
@@ -165,12 +187,13 @@ export async function writeClientSession(
   token: string,
   memo: PlaybackMemo,
   scope: string,
-  profile?: string
+  profile?: string,
+  msid?: string
 ): Promise<void> {
   await pointers
     .set(
       clientKey(token, memo.itemId),
-      { ...pointerTo(memo, profile), scope },
+      { ...pointerTo(memo, profile), scope, msid },
       PLAYBACK_MEMO_TTL,
       true
     )
