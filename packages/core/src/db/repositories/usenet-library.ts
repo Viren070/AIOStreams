@@ -311,13 +311,19 @@ export class UsenetLibraryRepository {
     if (!hash) return undefined;
     const direct = await this.get(hash);
     if (direct) return { entry: direct, contentHash: direct.nzbHash };
+    const target = await this.aliasTarget(hash);
+    if (!target) return undefined;
+    const entry = await this.get(target);
+    // A dangling alias (target row deleted) reads as a miss.
+    return entry ? { entry, contentHash: entry.nzbHash } : undefined;
+  }
+
+  /** The content hash an alias names, whether or not its entry exists. */
+  static async aliasTarget(hash: string): Promise<string | undefined> {
     const alias = await getDb().maybeOne<{ nzb_hash: string }>(
       sql`SELECT nzb_hash FROM usenet_library_aliases WHERE alias_hash = ${hash}`
     );
-    if (!alias) return undefined;
-    const entry = await this.get(alias.nzb_hash);
-    // A dangling alias (target row deleted) reads as a miss.
-    return entry ? { entry, contentHash: entry.nzbHash } : undefined;
+    return alias?.nzb_hash;
   }
 
   /**
