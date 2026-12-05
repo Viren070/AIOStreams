@@ -437,6 +437,11 @@ html[data-pointer-focus] :focus-visible [data-focus-frame] {
     --time: 1rem;
   }
 }
+/* Reserve room for the bottom-row tooltips without covering the timeline. */
+[data-tv] {
+  --tv-tooltip-gap: 2.5rem;
+}
+
 [data-tv] [data-ui='player-controls'] {
   --control: 3.25rem;
   --icon: 1.85rem;
