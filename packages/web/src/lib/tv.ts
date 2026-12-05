@@ -40,6 +40,7 @@ function keyboardOnSelect(webos: boolean): void {
     (!webos || !!field.closest('[data-ui=search-input], [data-webos-filter]'));
   let editing: Field | null = null;
   let opening: Field | null = null;
+  let typingKey: string | null = null;
   const hold = (field: Field) => {
     field.readOnly = true;
     waiting.add(field);
@@ -58,6 +59,21 @@ function keyboardOnSelect(webos: boolean): void {
     (e) => {
       const field = asField(e.target);
       if (!managed(field)) return;
+      // A USB key can hide the system keyboard before or after this event.
+      // Unlock before the browser inserts the character in either order.
+      if (
+        webos &&
+        e.isTrusted &&
+        e.code &&
+        e.key.length === 1 &&
+        !e.metaKey &&
+        ((!e.ctrlKey && !e.altKey) || e.getModifierState('AltGraph'))
+      ) {
+        typingKey = e.code;
+        release(field);
+        editing = field;
+        return;
+      }
       // Moving through an open list's options leaves Select to pick one.
       if (
         (e.key === 'ArrowDown' || e.key === 'ArrowUp') &&
@@ -100,9 +116,15 @@ function keyboardOnSelect(webos: boolean): void {
     if (!field) return;
     if (webos && managed(field)) hold(field);
     else release(field);
-    if (editing === field) editing = null;
+    if (editing === field) {
+      editing = null;
+      typingKey = null;
+    }
   });
   if (webos) {
+    document.addEventListener('keyup', (e) => {
+      if (e.code === typingKey) typingKey = null;
+    }, true);
     document.addEventListener(
       'pointerdown',
       (e) => {
@@ -120,6 +142,7 @@ function keyboardOnSelect(webos: boolean): void {
         if ((e as CustomEvent<{ visibility: boolean }>).detail?.visibility !== false)
           return;
         const field = asField(document.activeElement);
+        if (managed(field) && field === editing && typingKey) return;
         if (managed(field)) hold(field);
         editing = null;
       },
