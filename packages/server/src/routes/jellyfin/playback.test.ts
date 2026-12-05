@@ -15,12 +15,18 @@ vi.hoisted(() => {
 import {
   closeDb,
   encodeItemId,
+  getDb,
   initDb,
   initialiseConfig,
+  sessionKeyFor,
+  sql,
+  WatchSessionRepository,
   type DeviceCapabilitiesMode,
   type ParsedStream,
 } from '@aiostreams/core';
 import router from './playback.js';
+import playstate from './playstate.js';
+import { sessionFromRow } from './users.js';
 import { resolvePlayback } from './resolve.js';
 import type { JellyfinRequestContext } from './context.js';
 
@@ -90,6 +96,7 @@ function setUp({ mode, streams, errors = [] }: Setup) {
       watch: { uuid: `uuid-${n}`, profile: '' },
       scope: () => 'scope',
       metas: new Map(),
+      build: { serverId: 'server', userId: 'user', uuid: `uuid-${n}` },
     } as unknown as JellyfinRequestContext;
     contexts.set(`${token}-${n}`, ctx);
     return `${token}-${n}`;
@@ -149,6 +156,7 @@ beforeAll(async () => {
     next();
   });
   app.use(router);
+  app.use(playstate);
   server = app.listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
   origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
@@ -301,5 +309,147 @@ describe('PlaybackInfo with a device profile', () => {
     expect(info.MediaSources.map((s) => s.Path)).toEqual([url('a.mkv')]);
     expect(info.PlaySessionId).toBe(other.PlaySessionId);
     expect(engine.getStreams).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('playback reports with a device profile', () => {
+  const MINUTE = 60_000;
+  const timed = (
+    name: string,
+    container: 'mkv' | 'mp4',
+    minutes: number,
+    type: 'http' | 'live' = 'http'
+  ) => ({
+    ...stream(name, container),
+    type,
+    duration: minutes * MINUTE,
+  });
+
+  async function report(
+    device: string,
+    path: string,
+    body: Record<string, unknown>
+  ) {
+    const res = await fetch(`${origin}${path}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-device': device },
+      body: JSON.stringify({ PositionTicks: 0, ...body }),
+    });
+    expect([res.status, await res.text()]).toEqual([204, '']);
+  }
+
+  /** Watch history belongs to a saved configuration. */
+  async function signUp(device: string) {
+    const { uuid } = contexts.get(device)!;
+    await getDb().exec(
+      sql`INSERT INTO users (uuid, password_hash, config, config_salt)
+          VALUES (${uuid}, '', '', '')`
+    );
+  }
+
+  function sessionRow(device: string) {
+    const ctx = contexts.get(device)!;
+    return WatchSessionRepository.get(ctx.watch, sessionKeyFor(ctx.client));
+  }
+
+  it.each([
+    ['its play session and the item id', true, true],
+    ['its play session alone', true, false],
+    ['the item id alone', false, true],
+    ['neither', false, false],
+  ])(
+    'takes the duration of the version offered first from a report with %s',
+    async (_name, session, byItemId) => {
+      const { itemId, browser } = setUp({
+        mode: 'exclude',
+        streams: [timed('a', 'mkv', 10), timed('c', 'mp4', 20)],
+      });
+      await signUp(browser);
+      const info = await playbackInfo(browser, itemId, {
+        DeviceProfile: MP4_ONLY,
+      });
+      const body = {
+        ItemId: itemId,
+        ...(session && { PlaySessionId: info.PlaySessionId }),
+        ...(byItemId && { MediaSourceId: itemId }),
+      };
+      await report(browser, '/Sessions/Playing', body);
+
+      expect((await sessionRow(browser))?.durationMs).toBe(20 * MINUTE);
+    }
+  );
+
+  it.each([
+    ['live', 'live', 'http', true],
+    ['not live', 'http', 'live', false],
+  ] as const)(
+    'treats reports as %s when the version offered first is',
+    async (_name, offeredType, otherType, live) => {
+      const { itemId, browser } = setUp({
+        mode: 'exclude',
+        streams: [
+          timed('a', 'mkv', 10, otherType),
+          timed('c', 'mp4', 20, offeredType),
+        ],
+      });
+      await signUp(browser);
+      const info = await playbackInfo(browser, itemId, {
+        DeviceProfile: MP4_ONLY,
+      });
+      const body = {
+        ItemId: itemId,
+        MediaSourceId: itemId,
+        PlaySessionId: info.PlaySessionId,
+      };
+      // A progress report opens a missing session only for what isn't live.
+      await report(browser, '/Sessions/Playing/Progress', body);
+      expect(!!(await sessionRow(browser))).toBe(!live);
+
+      await report(browser, '/Sessions/Playing', body);
+      expect((await sessionRow(browser))?.live).toBe(live);
+    }
+  );
+
+  it('lists the tracks of the version offered first', async () => {
+    const speaking = (
+      name: string,
+      container: 'mkv' | 'mp4',
+      language: string
+    ) => {
+      const s = stream(name, container);
+      return {
+        ...s,
+        parsedFile: { ...s.parsedFile!, languages: [language] },
+      };
+    };
+    const { itemId, browser, engine } = setUp({
+      mode: 'exclude',
+      streams: [speaking('a', 'mkv', 'French'), speaking('c', 'mp4', 'German')],
+    });
+    // The session's item is only listed when its meta is found.
+    engine.getMeta = async () => ({
+      data: { id: 'tt1', type: 'movie', name: 'Title' },
+      errors: [],
+    });
+    await signUp(browser);
+    const info = await playbackInfo(browser, itemId, {
+      DeviceProfile: MP4_ONLY,
+    });
+    await report(browser, '/Sessions/Playing', {
+      ItemId: itemId,
+      MediaSourceId: itemId,
+      PlaySessionId: info.PlaySessionId,
+    });
+    const ctx = contexts.get(browser)!;
+    const session = await sessionFromRow(
+      ctx,
+      (await sessionRow(browser))!,
+      ctx.profile,
+      null,
+      { streams: true }
+    );
+
+    expect(JSON.stringify(session)).toContain('German');
+    expect(JSON.stringify(session)).not.toContain('French');
   });
 });

@@ -146,12 +146,7 @@ async function locate(
     (m) => m ?? null
   );
   // Without an id, a session means the version its device was offered first.
-  if (
-    opts.bySession &&
-    !requestedMsid &&
-    memo?.sources.some((s) => s.msid === session?.msid)
-  )
-    requestedMsid = session?.msid;
+  if (opts.bySession) requestedMsid ??= sessionMsid(memo, session);
   return {
     ctx,
     descriptor: d as ContentDescriptor,
@@ -159,6 +154,16 @@ async function locate(
     memo,
     requestedMsid,
   };
+}
+
+/** The version a play session's device was offered first, if the memo has it. */
+function sessionMsid(
+  memo: PlaybackMemo | null,
+  session: MemoPointer | undefined
+): string | undefined {
+  return memo?.sources.some((s) => s.msid === session?.msid)
+    ? session?.msid
+    : undefined;
 }
 
 /* A client retrying a failed play must not rerun the pipeline against an addon that is failing. */
@@ -441,5 +446,5 @@ router.get(
   }
 );
 
-export { locate, ensureMemo, pickSource };
+export { locate, ensureMemo, pickSource, sessionMsid };
 export default router;
