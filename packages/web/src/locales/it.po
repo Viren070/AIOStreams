@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-03 18:32+0000\n"
+"PO-Revision-Date: 2026-12-04 16:04+0000\n"
 "Last-Translator: Nicola Bortoletto <translate@nicolabortoletto.com>\n"
 "Language-Team: Italian <https://hosted.weblate.org/projects/aiostreams/web-app/it/>\n"
 "Language: it\n"
@@ -2571,7 +2571,7 @@ msgstr "Tasto menu"
 
 #: src/app/settings/theme.tsx
 msgid "Menus, lists, fields and cards over the artwork sit on the glass surface instead of its colour. Slower devices can feel the extra drawing."
-msgstr "Menu, elenchi, campi e schede sopra la copertina poggiano su una superficie in vetro anziché sul suo colore. I dispositivi meno potenti potrebbero risentire dell'elaborazione grafica aggiuntiva."
+msgstr "Menu, elenchi, campi e schede sopra la copertina poggiano su una superficie effetto vetro anziché sul proprio colore. I dispositivi meno performanti potrebbero risentire dell'elaborazione grafica aggiuntiva."
 
 #: src/app/settings/browsing.tsx
 msgid "Merge continue watching and next up"

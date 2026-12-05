@@ -238,7 +238,7 @@ ElfHosted instance) adds what a public instance can't offer.
 - **Proxies**: the built-in proxy, MediaFlow Proxy or StremThru, for services that limit how many IPs can stream.
 
 <p align="center">
-  <img src="packages/docs/public/showcase/dashboard.webp" alt="The dashboard, with two streams through the built-in proxy" width="850">
+  <img src="packages/docs/public/showcase/dashboard.webp" alt="The dashboard's overview, with one stream from the usenet engine and one through the built-in proxy" width="850">
 </p>
 
 ---
