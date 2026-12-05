@@ -1,0 +1,177 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+// Load the core entry point first; the debrid services import each other.
+import '../index.js';
+import {
+  parseFileNames,
+  selectFileInTorrentOrNZB,
+  selectableFileNames,
+} from './utils.js';
+import type { DebridFile, TitleMetadata } from './base.js';
+
+const PACK = 'Some Show (2020) [TV] [1-12 of 12] [WEB-DL 720p]';
+
+/** The size that makes `largest` the pack's largest file. */
+function sizeOf(n: number, largest: number): number {
+  return n === largest ? 2_000_000_000 : 1_000_000_000 + n;
+}
+
+/** A pack of episodes `from`..`to`, each named by `name`, its largest file `largest`. */
+function pack(
+  name: (n: number) => string,
+  largest: number,
+  from = 1,
+  to = 12
+): DebridFile[] {
+  const files: DebridFile[] = [];
+  for (let n = from; n <= to; n++) {
+    files.push({ index: n, name: name(n), size: sizeOf(n, largest) });
+  }
+  return files;
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+const show = (
+  episode: number,
+  extra: Partial<TitleMetadata> = {}
+): TitleMetadata => ({
+  titles: ['Some Show'],
+  year: 2020,
+  season: 1,
+  episode,
+  absoluteEpisode: episode,
+  ...extra,
+});
+
+async function select(
+  files: DebridFile[],
+  metadata: TitleMetadata,
+  title = PACK
+) {
+  const parsed = await parseFileNames(selectableFileNames(title, files));
+  const file = await selectFileInTorrentOrNZB(
+    { title, hash: '0'.repeat(40), size: 0, type: 'torrent', sources: [] },
+    { id: -1, status: 'cached', files },
+    parsed,
+    metadata
+  );
+  return file?.name;
+}
+
+describe('selectFileInTorrentOrNZB, a pack numbered only by its file names', () => {
+  it('reads a number followed by a word that is no quality', async () => {
+    const files = pack(
+      (n) => `Some_Show_0${pad(n)}_crunchyroll_web-dl_720p.mp4`,
+      9
+    );
+    assert.equal(
+      await select(files, show(5)),
+      'Some_Show_005_crunchyroll_web-dl_720p.mp4'
+    );
+  });
+
+  it('reads a number at the end of the name', async () => {
+    const files = [
+      ...pack((n) => `Some Show ${pad(n)}.mkv`, 9),
+      { index: 100, name: 'Some Show 05.ass', size: 60_000 },
+    ];
+    assert.equal(await select(files, show(5)), 'Some Show 05.mkv');
+  });
+
+  it('reads the first number of "N of M", not a range up to it', async () => {
+    const iz = pack((n) => `Some.Show.${pad(n)}.iz.12.avi`, 9);
+    assert.equal(await select(iz, show(5)), 'Some.Show.05.iz.12.avi');
+    const of = pack(
+      (n) => `[Grp] Some Show [TV] [${pad(n)} of 12] [1280x720 x264].mkv`,
+      9
+    );
+    assert.equal(
+      await select(of, show(5)),
+      '[Grp] Some Show [TV] [05 of 12] [1280x720 x264].mkv'
+    );
+  });
+
+  it('takes the file of the absolute number in a later season', async () => {
+    const files = pack((n) => `Some Show ${pad(n)}.mkv`, 20, 13, 24);
+    assert.equal(
+      await select(files, show(3, { season: 2, absoluteEpisode: 15 })),
+      'Some Show 15.mkv'
+    );
+  });
+
+  it('keeps out a file of a shape of its own', async () => {
+    const files = [
+      ...pack((n) => `Some_Show_${pad(n)}_RU_HD.mp4`, 9, 2, 12),
+      { index: 1, name: 'Some_Show_01_RU_HD_V2.mp4', size: 3_000_000_000 },
+    ];
+    assert.equal(await select(files, show(5)), 'Some_Show_05_RU_HD.mp4');
+  });
+});
+
+describe('selectFileInTorrentOrNZB, a pack its names do not number', () => {
+  it('keeps the largest file when the episode is not in the pack', async () => {
+    // The title gives no range either, which would refuse episode 20.
+    const files = pack((n) => `Some Show ${pad(n)}.mkv`, 9);
+    assert.equal(
+      await select(files, show(20), 'Some Show (2020) [WEB-DL 720p]'),
+      'Some Show 09.mkv'
+    );
+  });
+
+  it('keeps the largest file when two numbers differ in every name', async () => {
+    const files = pack((n) => `Disc${100 + n}_Some Show ${pad(n)}.mkv`, 9);
+    assert.equal(await select(files, show(5)), 'Disc109_Some Show 09.mkv');
+  });
+
+  it('keeps the largest file when the names are episode titles', async () => {
+    const titles = ['Pilot', 'The Road', 'A Storm', 'Home', 'Ashes'];
+    const files = titles.map((title, i) => ({
+      index: i,
+      name: `${pad(i + 1)}.${title}(Some Show)2020.BDRip.mkv`,
+      size: sizeOf(i, 3),
+    }));
+    assert.equal(
+      await select(files, show(2)),
+      '04.Home(Some Show)2020.BDRip.mkv'
+    );
+  });
+
+  it('keeps the largest file when the number repeats across seasons', async () => {
+    const files = [
+      ...pack((n) => `Some Show ${pad(n)}.mkv`, 0, 1, 6),
+      ...pack((n) => `Some Show ${pad(n)}.mkv`, 4, 1, 6),
+    ].map((file, index) => ({ ...file, index }));
+    assert.equal(await select(files, show(5)), 'Some Show 04.mkv');
+  });
+
+  it('keeps the largest file of a pack of another season', async () => {
+    const files = pack((n) => `Some Show ${pad(n)}.mkv`, 9);
+    assert.equal(
+      await select(
+        files,
+        show(5, { season: 2, absoluteEpisode: 17 }),
+        'Some Show S01 [WEB-DL 720p]'
+      ),
+      'Some Show 09.mkv'
+    );
+  });
+
+  it('keeps the largest file when two files have the absolute and the season number', async () => {
+    const files = pack((n) => `Some Show ${pad(n)}.mkv`, 9, 1, 24);
+    assert.equal(
+      await select(files, show(3, { season: 2, absoluteEpisode: 15 })),
+      'Some Show 09.mkv'
+    );
+  });
+});
+
+describe('selectFileInTorrentOrNZB, a pack the parser numbers', () => {
+  it('still takes the episode the parser reads', async () => {
+    const files = pack((n) => `Some.Show.S01E${pad(n)}.1080p.WEB-DL.mkv`, 9);
+    assert.equal(
+      await select(files, show(5)),
+      'Some.Show.S01E05.1080p.WEB-DL.mkv'
+    );
+  });
+});

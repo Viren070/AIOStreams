@@ -460,6 +460,65 @@ export function selectableFiles<T extends DebridFile>(files: T[]): T[] {
   return kept.length > 0 ? kept : files.slice(0, 1);
 }
 
+/** The numbers that name the episode asked for in a file without a season. */
+function requestedNumbers(metadata: TitleMetadata | undefined): number[] {
+  return [
+    metadata?.episode,
+    metadata?.absoluteEpisode,
+    metadata?.relativeAbsoluteEpisode,
+  ].filter((number): number is number => !!number);
+}
+
+/** Fewer files than this sharing one shape of name are no numbering. */
+const SIBLING_MIN_FILES = 3;
+
+/**
+ * The file of a pack numbered by the one number in which its sibling names
+ * differ: "Show_05_network_720p.mp4", "Show 05.mkv", "Show.05.of.12.avi". The
+ * parser finds no episode in such names, or a range up to the number, so the
+ * size picked the pack's largest file. Only the largest group of names of one
+ * shape (digits aside) counts, and only a number that differs in each of its
+ * files; anything else, or no file or two with the number, answers nothing.
+ */
+function siblingNumberedFile<T extends { file: DebridFile }>(
+  entries: T[],
+  wanted: number[]
+): { entry: T; episode: number } | undefined {
+  const groups = new Map<string, { entry: T; numbers: number[] }[]>();
+  for (const entry of entries) {
+    const name = entry.file.name ?? '';
+    const shape = name.replace(/\d+/g, '#');
+    const numbers = (name.match(/\d+/g) ?? []).map(Number);
+    const group = groups.get(shape);
+    if (group) group.push({ entry, numbers });
+    else groups.set(shape, [{ entry, numbers }]);
+  }
+  const sizes = [...groups.values()].map((group) => group.length);
+  const largestSize = sizes.reduce((max, size) => Math.max(max, size), 0);
+  if (
+    largestSize < SIBLING_MIN_FILES ||
+    sizes.filter((size) => size === largestSize).length > 1
+  ) {
+    return undefined;
+  }
+  const largest = [...groups.values()].find(
+    (group) => group.length === largestSize
+  )!;
+  const varying = largest[0].numbers
+    .map((_, column) => column)
+    .filter(
+      (column) =>
+        new Set(largest.map(({ numbers }) => numbers[column])).size ===
+        largest.length
+    );
+  if (varying.length !== 1) return undefined;
+  const hits = largest.filter(({ numbers }) =>
+    wanted.includes(numbers[varying[0]])
+  );
+  if (hits.length !== 1) return undefined;
+  return { entry: hits[0].entry, episode: hits[0].numbers[varying[0]] };
+}
+
 export async function selectFileInTorrentOrNZB(
   torrentOrNZB: Torrent | NZB,
   debridDownload: DebridDownload,
@@ -513,7 +572,12 @@ export async function selectFileInTorrentOrNZB(
     torrentOrNZB.size || files.reduce((max, f) => Math.max(max, f.size), 0);
 
   // Score each file
-  const fileScores = [];
+  const fileScores: {
+    file: DebridFile;
+    parsed: ParsedResult;
+    score: number;
+    index: number;
+  }[] = [];
   for (let index = 0; index < debridDownload.files.length; index++) {
     const file = debridDownload.files[index];
     let score = 0;
@@ -774,6 +838,7 @@ export async function selectFileInTorrentOrNZB(
 
     fileScores.push({
       file,
+      parsed,
       score: Math.max(score, 0),
       index,
     });
@@ -791,10 +856,39 @@ export async function selectFileInTorrentOrNZB(
   // Sort by score descending
   fileScores.sort((a, b) => b.score - a.score);
 
+  const parsedTitle = parsedFiles.get(torrentOrNZB.title ?? '');
+
+  // No file's name gives the episode: it may be the number its siblings differ by.
+  const wanted = requestedNumbers(metadata);
+  const sibling =
+    wanted.length > 0 &&
+    !fileScores.some(
+      ({ parsed }) =>
+        (parsed.episodes?.length === 1 &&
+          wanted.includes(parsed.episodes[0])) ||
+        (!!parsed.date && !!metadata?.airDates?.includes(parsed.date))
+    )
+      ? siblingNumberedFile(fileScores, wanted)
+      : undefined;
+  if (
+    sibling &&
+    !isSeasonWrong(sibling.entry.parsed, metadata) &&
+    !isSeasonWrong(parsedTitle ?? {}, metadata)
+  ) {
+    const { entry, episode } = sibling;
+    entry.parsed = { ...entry.parsed, episodes: [episode] };
+    fileScores.splice(fileScores.indexOf(entry), 1);
+    fileScores.unshift(entry);
+    const fileReport = report.files.find(({ index }) => index === entry.index);
+    if (fileReport) fileReport.scoreBreakdown.siblingEpisode = episode;
+    logger.debug(
+      `${entry.file.name} of ${torrentOrNZB.title} is episode ${episode} by the number its sibling files differ by`
+    );
+  }
+
   // Select the best matching file
   const bestMatch = fileScores[0];
-  const parsedFile = parsedFiles.get(bestMatch.file.name ?? '');
-  const parsedTitle = parsedFiles.get(torrentOrNZB.title ?? '');
+  const parsedFile = bestMatch.parsed;
 
   if (
     metadata &&
