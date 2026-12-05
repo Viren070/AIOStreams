@@ -882,6 +882,20 @@ export function listPlaceholderSources(
   return [stub(itemId, name), stub(markerId, 'Load versions')];
 }
 
+/**
+ * Stands in for a title's streams before they are resolved. Usenet and debrid
+ * releases are nearly always Matroska, and clients such as Neptune choose their
+ * player from the container before playback starts, so this says `mkv` rather
+ * than the `mp4` of the nothing-to-play notice.
+ */
+export function pendingMediaSource(
+  id: string,
+  name: string,
+  path: string
+): JellyfinMediaSource {
+  return { ...placeholderMediaSource(id, name, path), Container: 'mkv' };
+}
+
 /** Shown when nothing is playable, so clients never see an empty list. */
 export function placeholderMediaSource(
   id: string,
