@@ -14,7 +14,12 @@ import { streamReleaseKey } from '../release-blocklist/stream-keys.js';
 import { probeBeforePlay } from '../media-info/play.js';
 import type { ContributionIds } from '../media-info/contribute.js';
 import { languageToIso6392 } from '../utils/languages.js';
-import { AUDIO_CODEC, ENCODE_CODEC, directPlayable } from './device-profile.js';
+import {
+  AUDIO_CODEC,
+  ENCODE_CODEC,
+  directPlayable,
+  filtersByDevice,
+} from './device-profile.js';
 import { subtitleLanguage } from './enrichment.js';
 import {
   defaultTrackIndexes,
@@ -121,16 +126,20 @@ function videoRangeTypeOf(tags: string[], dvProfile?: number): string {
   return base ? DOVI_WITH[base] : 'DOVI';
 }
 
-export function containerOf(stream: ParsedStream): string {
+function namedContainerOf(stream: ParsedStream): string | undefined {
   const ext =
     stream.parsedFile?.container ||
     stream.parsedFile?.extension ||
     stream.filename?.split('.').pop() ||
     (stream.url ? stream.url.split('?')[0].split('.').pop() : undefined);
   const c = (ext || '').toLowerCase().replace(/^\./, '');
-  if (/^(mkv|mp4|avi|mov|m4v|ts|webm|wmv|flv|m2ts|mpg|mpeg)$/.test(c)) return c;
-  if (stream.type === 'live') return 'ts';
-  return 'mkv';
+  return /^(mkv|mp4|avi|mov|m4v|ts|webm|wmv|flv|m2ts|mpg|mpeg)$/.test(c)
+    ? c
+    : undefined;
+}
+
+export function containerOf(stream: ParsedStream): string {
+  return namedContainerOf(stream) ?? (stream.type === 'live' ? 'ts' : 'mkv');
 }
 
 function fileExtension(pf: ParsedFile | undefined) {
@@ -303,7 +312,7 @@ export function offeredSources(
   let playable = sources.filter(
     (s) => !s.notice && (!s.needs || support[s.needs])
   );
-  if (device?.mode && device.mode !== 'off' && device.profile) {
+  if (filtersByDevice(device?.mode) && device?.profile) {
     const ok: MediaSourceRecord[] = [];
     const not: MediaSourceRecord[] = [];
     for (const s of playable) {
@@ -378,6 +387,7 @@ export function sourceRecordFrom(
     needs: needOf(stream) ?? undefined,
     filename: stream.filename,
     container: containerOf(stream),
+    containerGuessed: namedContainerOf(stream) ? undefined : true,
     size: stream.size,
     bitrate: stream.bitrate,
     durationMs: stream.duration,

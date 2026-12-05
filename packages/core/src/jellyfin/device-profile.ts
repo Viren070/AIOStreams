@@ -1,4 +1,4 @@
-import type { ParsedFile } from '../db/schemas.js';
+import type { DeviceCapabilitiesMode, ParsedFile } from '../db/schemas.js';
 import { constants } from '../utils/index.js';
 import type {
   DeviceProfile,
@@ -47,6 +47,7 @@ const CODEC_ALIASES: Record<string, string> = {
   h265: 'hevc',
   avc: 'h264',
   dca: 'dts',
+  faad: 'aac',
   'ac-3': 'ac3',
   'ec-3': 'eac3',
   ec3: 'eac3',
@@ -71,6 +72,14 @@ const parseList = (
 const allows = (allowed: string[], value: string | undefined): boolean =>
   allowed.length === 0 || value === undefined || allowed.includes(value);
 
+export const filtersByDevice = (
+  mode: DeviceCapabilitiesMode | undefined
+): boolean => !!mode && mode !== 'off';
+
+/* Atmos rides on TrueHD or DD+, so on its own it names neither. */
+const codecOfTag = (tag: string): string | undefined =>
+  tag === 'Atmos' ? undefined : AUDIO_CODEC[tag as AudioTag];
+
 function videoCodecOf(pf: ParsedFile | undefined): string | undefined {
   const encode = pf?.encode as Encode | undefined;
   const codec = encode ? ENCODE_CODEC[encode] : undefined;
@@ -87,9 +96,7 @@ function audioCodecsOf(pf: ParsedFile | undefined): string[] | undefined {
     for (const track of pf.audioTracks) {
       const fromTrack = track.codec
         ? normalizeCodec(track.codec)
-        : (track.tags ?? [])
-            .map((t) => AUDIO_CODEC[t as AudioTag])
-            .find((c): c is string => !!c);
+        : (track.tags ?? []).map(codecOfTag).find((c): c is string => !!c);
       if (!fromTrack) return undefined;
       codecs.push(normalizeCodec(fromTrack));
     }
@@ -97,7 +104,7 @@ function audioCodecsOf(pf: ParsedFile | undefined): string[] | undefined {
   }
 
   const codecs = (pf?.audioTags ?? [])
-    .map((tag) => AUDIO_CODEC[tag as AudioTag])
+    .map(codecOfTag)
     .filter((codec): codec is string => !!codec)
     .map(normalizeCodec);
   return codecs.length ? codecs : undefined;
@@ -109,20 +116,13 @@ function audioCodecsOf(pf: ParsedFile | undefined): string[] | undefined {
  * count as playable so a version is never lost to a parsing gap.
  */
 export function directPlayable(
-  record: Pick<MediaSourceRecord, 'container' | 'parsedFile' | 'bitrate'>,
+  record: Pick<
+    MediaSourceRecord,
+    'container' | 'containerGuessed' | 'parsedFile'
+  >,
   profile: DeviceProfile | undefined
 ): boolean {
   if (!profile) return true;
-
-  const maxBitrate = profile.MaxStreamingBitrate;
-  if (
-    typeof maxBitrate === 'number' &&
-    maxBitrate > 0 &&
-    record.bitrate &&
-    record.bitrate > maxBitrate
-  ) {
-    return false;
-  }
 
   const entries = Array.isArray(profile.DirectPlayProfiles)
     ? profile.DirectPlayProfiles.filter(
@@ -134,9 +134,10 @@ export function directPlayable(
     : undefined;
   if (!entries?.length) return true;
 
-  const container = record.container
-    ? normalizeContainer(record.container)
-    : undefined;
+  const container =
+    record.container && !record.containerGuessed
+      ? normalizeContainer(record.container)
+      : undefined;
   const video = videoCodecOf(record.parsedFile);
   const audio = audioCodecsOf(record.parsedFile);
 

@@ -1,8 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import type { ParsedFile } from '../db/schemas.js';
+import type { ParsedFile, ParsedStream } from '../db/schemas.js';
 import { directPlayable } from './device-profile.js';
-import { offeredSources } from './media.js';
+import { offeredSources, sourceRecordFrom } from './media.js';
 import type { DeviceProfile, MediaSourceRecord } from './types.js';
 
 function makeSource(
@@ -225,18 +225,69 @@ describe('directPlayable', () => {
     assert.equal(directPlayable(tsAvcDdp, aliasProfile), true);
   });
 
-  it('enforces MaxStreamingBitrate when both profile cap and record bitrate are present', () => {
-    const cappedProfile: DeviceProfile = {
+  it('ignores MaxStreamingBitrate, which is not a limit on direct play', () => {
+    const capped: DeviceProfile = {
       MaxStreamingBitrate: 10_000_000,
       DirectPlayProfiles: [{ Type: 'Video' }],
     };
-    const highBitrate = makeSource('high', { bitrate: 25_000_000 });
-    const okBitrate = makeSource('ok', { bitrate: 10_000_000 });
-    const unknownBitrate = makeSource('unknown', { bitrate: undefined });
+    const high = makeSource('high', { bitrate: 25_000_000 });
 
-    assert.equal(directPlayable(highBitrate, cappedProfile), false);
-    assert.equal(directPlayable(okBitrate, cappedProfile), true);
-    assert.equal(directPlayable(unknownBitrate, cappedProfile), true);
+    assert.equal(directPlayable(high, capped), true);
+  });
+
+  it('treats a guessed container as unknown', () => {
+    const record = sourceRecordFrom(
+      'uuid',
+      'identity',
+      {
+        type: 'debrid',
+        url: 'https://example.com/play',
+        addon: { name: 'test' },
+        parsedFile: { encode: 'AVC', audioTags: ['AAC'] },
+      } as unknown as ParsedStream,
+      { name: '', description: '' },
+      'label',
+      []
+    );
+
+    assert.equal(record.container, 'mkv');
+    assert.equal(directPlayable(record, SAFARI_PROFILE), true);
+  });
+
+  it('does not take Atmos alone to mean TrueHD', () => {
+    const tagged = (parsedFile: Partial<ParsedFile>) =>
+      makeSource('atmos', {
+        container: 'mp4',
+        parsedFile: { encode: 'AVC', ...parsedFile },
+      });
+
+    assert.equal(
+      directPlayable(tagged({ audioTags: ['Atmos'] }), SAFARI_PROFILE),
+      true
+    );
+    assert.equal(
+      directPlayable(
+        tagged({ audioTracks: [{ tags: ['Atmos'] }] }),
+        SAFARI_PROFILE
+      ),
+      true
+    );
+    assert.equal(
+      directPlayable(
+        tagged({ audioTags: ['Atmos', 'TrueHD'] }),
+        SAFARI_PROFILE
+      ),
+      false
+    );
+  });
+
+  it('reads a probed faad track as AAC', () => {
+    const faad = makeSource('faad', {
+      container: 'mp4',
+      parsedFile: { encode: 'AVC', audioTracks: [{ codec: 'faad' }] },
+    });
+
+    assert.equal(directPlayable(faad, SAFARI_PROFILE), true);
   });
 });
 

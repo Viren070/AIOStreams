@@ -95,6 +95,8 @@ export interface MediaSourceRecord {
   requestHeaders?: Record<string, string>;
   filename?: string;
   container: string;
+  /** `container` is a fallback for clients, as nothing named one. */
+  containerGuessed?: boolean;
   size?: number;
   bitrate?: number;
   durationMs?: number;
@@ -206,7 +208,6 @@ export interface DirectPlayProfile {
 }
 
 export interface DeviceProfile {
-  MaxStreamingBitrate?: number;
   DirectPlayProfiles?: DirectPlayProfile[];
   SubtitleProfiles?: { Format?: string; Method?: string }[];
   [key: string]: unknown;
