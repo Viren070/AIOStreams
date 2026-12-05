@@ -1,5 +1,5 @@
 {
-  ".": "2.38.1",
+  ".": "2.39.0",
   "packages/desktop": "0.29.1",
   "packages/smart-tv": "0.14.1",
   "packages/android": "0.19.1"
