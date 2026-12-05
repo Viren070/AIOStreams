@@ -720,7 +720,7 @@ export function PlayerControls({
             />
           </>
         )}
-        <div className="flex items-center gap-1">
+        <div className={cn('flex items-center gap-1', tv && !channel && 'mt-8')}>
           <div className={cn('hidden items-center gap-1', inBar)}>
             <ControlButton
               name="play"
