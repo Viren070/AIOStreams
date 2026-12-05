@@ -12,6 +12,14 @@ vi.hoisted(() => {
   process.env.LOG_LEVEL ??= 'error';
 });
 
+/* Which release the pick is made for shows only in what it is handed. */
+const chooseReleaseFile = vi.hoisted(() => vi.fn(async () => 0));
+
+vi.mock('@aiostreams/core', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@aiostreams/core')>()),
+  chooseReleaseFile,
+}));
+
 import {
   closeDb,
   encodeItemId,
@@ -298,6 +306,35 @@ describe('PlaybackInfo with a device profile', () => {
       url('b.mkv')
     );
   });
+
+  it.each([
+    ['its play session', true],
+    ['its token alone', false],
+  ])(
+    'chooses the file for the version offered first from %s',
+    async (_name, session) => {
+      const { itemId, browser } = setUp({ mode: 'exclude', streams: mixed() });
+      const info = await playbackInfo(browser, itemId, {
+        DeviceProfile: MP4_ONLY,
+      });
+      const query = session ? `?PlaySessionId=${info.PlaySessionId}` : '';
+      const res = await fetch(`${origin}/Items/${itemId}/ChooseFile${query}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-device': browser },
+        body: JSON.stringify({
+          MediaSourceId: itemId,
+          Files: [{ Name: 'movie.mkv', Size: 1000 }],
+        }),
+      });
+
+      expect(res.status).toBe(200);
+      expect(chooseReleaseFile).toHaveBeenLastCalledWith(
+        'c.mp4',
+        [{ name: 'movie.mkv', size: 1000 }],
+        undefined
+      );
+    }
+  );
 
   it('leaves the limit and the play session alone when off', async () => {
     const { itemId, browser, tv, engine } = setUp({ streams: mixed() });

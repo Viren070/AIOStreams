@@ -379,7 +379,10 @@ router.post('/Items/:itemId/PlaybackInfo', jfOptional(playbackInfo));
 router.get('/Items/:itemId/MediaSources', jfOptional(playbackInfo));
 
 async function chooseFile(req: Request, res: Response) {
-  const loc = await locate(req, param(req, 'itemId'));
+  let loc = await locate(req, param(req, 'itemId'));
+  // A session picks the device's version; off, it must not change which memo.
+  if (loc && filtersByDevice(loc.ctx.userData.deviceCapabilities))
+    loc = await locate(req, param(req, 'itemId'), { bySession: true });
   const files = bodyOf(req).Files;
   const memo = loc && Array.isArray(files) ? await ensureMemo(loc) : null;
   if (!loc || !memo || !Array.isArray(files)) {
