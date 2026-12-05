@@ -17,7 +17,6 @@ import { serverAddress } from '@/lib/jellyfin/servers';
 import { useServerInfo } from '@/lib/jellyfin/server-info';
 import { useDownloadList } from '@/lib/downloads';
 import { UserAvatar } from '@/components/user-avatar';
-import { onBar } from './common';
 
 /** The signed-in user's picture, in a sidebar item's icon slot. */
 function SidebarAvatar({
@@ -91,12 +90,14 @@ export function YouIcon({ large = false }: { large?: boolean }) {
 export function AccountMenu({
   trigger,
   places = [],
+  inBar,
   items,
   ...position
 }: {
   trigger: React.ReactNode;
   /** Pages listed above the account's actions. */
   places?: SidebarItem[];
+  inBar?: (item: SidebarItem) => boolean;
   items: SidebarItem[];
 } & Pick<DropdownMenuProps, 'side' | 'align' | 'sideOffset'>) {
   const { client, user } = useSession();
@@ -123,10 +124,10 @@ export function AccountMenu({
               const Icon = item.iconType;
               return (
                 <DropdownMenuItem
-                  key={item.name}
+                  key={item.id ?? item.name}
                   data-ui={group === places ? 'account-menu-page' : undefined}
                   data-name={item.id}
-                  data-shown={(group === places && onBar(item)) || undefined}
+                  data-shown={(group === places && inBar?.(item)) || undefined}
                   onClick={item.onClick}
                 >
                   {Icon && <Icon className="text-lg" />}
