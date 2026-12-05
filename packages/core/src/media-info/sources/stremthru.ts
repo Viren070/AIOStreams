@@ -25,7 +25,6 @@ export interface StremThruCheckedItem {
     name: string;
     path?: string;
     size: number;
-    index: number;
     media_info?: unknown;
   }[];
 }
@@ -120,7 +119,7 @@ export function queueStremThruMediaInfo(items: StremThruCheckedItem[]): void {
       const wire = file.media_info as WireMediaInfo;
       queueReport(
         'stremthru',
-        `${releaseKey}/${file.index}`,
+        `${releaseKey}/${file.name}`,
         stampOf(wire),
         () => ({
           releaseKeys: [releaseKey],
