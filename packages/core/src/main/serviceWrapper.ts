@@ -149,7 +149,7 @@ export async function resolveServiceWrappedStreams(
       description:
         'No debrid services are configured to process service-wrapped addon results.',
     });
-    return { streams: otherStreams, errors, hasNewStreams: false };
+    return { streams, errors, hasNewStreams: false };
   }
 
   const torrentServices = debridServices.filter((s) =>
