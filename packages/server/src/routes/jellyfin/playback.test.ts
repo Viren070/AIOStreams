@@ -1,4 +1,12 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import express from 'express';
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
@@ -14,14 +22,20 @@ vi.hoisted(() => {
 
 /* Which release the pick is made for shows only in what it is handed. */
 const chooseReleaseFile = vi.hoisted(() => vi.fn(async () => 0));
+/* Passes through, so that one test can hold a request between read and write. */
+const allSourcesOf = vi.hoisted(() =>
+  vi.fn<typeof import('@aiostreams/core').allSourcesOf>()
+);
 
-vi.mock('@aiostreams/core', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@aiostreams/core')>()),
-  chooseReleaseFile,
-}));
+vi.mock('@aiostreams/core', async (importOriginal) => {
+  const core = await importOriginal<typeof import('@aiostreams/core')>();
+  allSourcesOf.mockImplementation(core.allSourcesOf);
+  return { ...core, chooseReleaseFile, allSourcesOf };
+});
 
 import {
   closeDb,
+  config,
   encodeItemId,
   getDb,
   initDb,
@@ -44,7 +58,13 @@ const MP4_ONLY = {
   ],
 };
 
-function stream(name: string, container: 'mkv' | 'mp4'): ParsedStream {
+const MKV_ONLY = {
+  DirectPlayProfiles: [
+    { Type: 'Video', Container: 'mkv', VideoCodec: 'h264', AudioCodec: 'aac' },
+  ],
+};
+
+function stream(name: string, container: 'avi' | 'mkv' | 'mp4'): ParsedStream {
   return {
     id: name,
     type: 'http',
@@ -152,6 +172,17 @@ async function streamed(
 
 const url = (name: string) => `https://cdn.example/${name}`;
 
+/* `all` locks apart from the first run, whose result a plain one is handed. */
+function rerun(
+  device: string,
+  descriptor: ReturnType<typeof setUp>['descriptor']
+) {
+  return resolvePlayback(contexts.get(device)!, descriptor, {
+    force: true,
+    all: true,
+  });
+}
+
 const dbDir = mkdtempSync(join(tmpdir(), 'playback-test-'));
 
 beforeAll(async () => {
@@ -201,6 +232,107 @@ describe('PlaybackInfo with a device profile', () => {
     }
   );
 
+  describe('with fewer app versions than there are streams', () => {
+    let maxAppVersions: number;
+    beforeAll(() => {
+      maxAppVersions = config.jellyfin.maxAppVersions;
+    });
+    afterEach(() => {
+      config.jellyfin.maxAppVersions = maxAppVersions;
+    });
+
+    it('matches the profile against every stream', async () => {
+      config.jellyfin.maxAppVersions = 1;
+      const { itemId, browser } = setUp({ mode: 'exclude', streams: mixed() });
+      const info = await playbackInfo(browser, itemId, {
+        DeviceProfile: MP4_ONLY,
+      });
+
+      expect(info.MediaSources.map((s) => s.Path)).toEqual([url('c.mp4')]);
+    });
+
+    it.each([
+      ['a profile', MP4_ONLY, ['c.mp4', 'a.mkv']],
+      ['no profile', undefined, ['a.mkv', 'b.mkv']],
+    ])(
+      'limits all versions after matching, with %s',
+      async (_name, profile, names) => {
+        config.jellyfin.maxAppVersions = 2;
+        const { itemId, browser } = setUp({
+          mode: 'deprioritise',
+          streams: mixed(),
+        });
+        const info = await playbackInfo(browser, itemId, {
+          DeviceProfile: profile,
+          AllVersions: true,
+        });
+
+        expect(info.MediaSources.map((s) => s.Path)).toEqual(names.map(url));
+      }
+    );
+  });
+
+  it.each([
+    ['its play session', true],
+    ['its token alone', false],
+  ])(
+    'plays no other version once the one offered is gone, asked with %s',
+    async (_name, session) => {
+      const { itemId, descriptor, browser, engine } = setUp({
+        mode: 'exclude',
+        streams: mixed(),
+      });
+      const info = await playbackInfo(browser, itemId, {
+        DeviceProfile: MP4_ONLY,
+      });
+      engine.getStreams.mockResolvedValue({
+        data: { streams: [stream('a', 'mkv')] },
+        errors: [],
+      });
+      await rerun(browser, descriptor);
+
+      expect(engine.getStreams).toHaveBeenCalledTimes(2);
+      expect(
+        await streamed(browser, itemId, {
+          MediaSourceId: itemId,
+          ...(session && { PlaySessionId: info.PlaySessionId }),
+        })
+      ).toBeNull();
+    }
+  );
+
+  it('keeps what another request added while this one was choosing', async () => {
+    const { itemId, browser, tv } = setUp({
+      mode: 'exclude',
+      streams: [stream('a', 'avi'), stream('b', 'mkv'), stream('c', 'mp4')],
+    });
+    await playbackInfo(tv, itemId);
+    const read = allSourcesOf.getMockImplementation()!;
+    let reached!: () => void;
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (reached = resolve));
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    allSourcesOf.mockImplementationOnce(async (memo) => {
+      const every = await read(memo);
+      reached();
+      await gate;
+      return every;
+    });
+
+    const first = playbackInfo(browser, itemId, { DeviceProfile: MP4_ONLY });
+    await held;
+    const second = await playbackInfo(tv, itemId, { DeviceProfile: MKV_ONLY });
+    release();
+    const info = await first;
+
+    expect(
+      await streamed(tv, itemId, { PlaySessionId: second.PlaySessionId })
+    ).toBe(url('b.mkv'));
+    expect(
+      await streamed(browser, itemId, { PlaySessionId: info.PlaySessionId })
+    ).toBe(url('c.mp4'));
+  });
+
   it('keeps a version id the same as in the whole list', async () => {
     const { itemId, browser, tv } = setUp({
       mode: 'exclude',
@@ -246,15 +378,16 @@ describe('PlaybackInfo with a device profile', () => {
   );
 
   it('keeps the version offered through a newer run', async () => {
-    const { itemId, descriptor, browser } = setUp({
+    const { itemId, descriptor, browser, engine } = setUp({
       mode: 'exclude',
       streams: mixed(),
     });
     const info = await playbackInfo(browser, itemId, {
       DeviceProfile: MP4_ONLY,
     });
-    await resolvePlayback(contexts.get(browser)!, descriptor, { force: true });
+    await rerun(browser, descriptor);
 
+    expect(engine.getStreams).toHaveBeenCalledTimes(2);
     expect(
       await streamed(browser, itemId, { PlaySessionId: info.PlaySessionId })
     ).toBe(url('c.mp4'));

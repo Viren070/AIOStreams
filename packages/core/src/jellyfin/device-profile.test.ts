@@ -281,6 +281,14 @@ describe('directPlayable', () => {
     );
   });
 
+  it('leaves audio unknown when a tag beside the known ones is', () => {
+    const mixed = makeSource('mixed', {
+      container: 'mp4',
+      parsedFile: { encode: 'AVC', audioTags: ['TrueHD', 'Unknown'] },
+    });
+    assert.equal(directPlayable(mixed, SAFARI_PROFILE), true);
+  });
+
   it('reads a probed faad track as AAC', () => {
     const faad = makeSource('faad', {
       container: 'mp4',

@@ -310,11 +310,11 @@ async function resolveUncached(
   const plain = new Set(all.filter((s) => isPlayable(s)).slice(0, max));
   const top = playable.filter((s, i) => i < max || plain.has(s));
   const kept = new Set(top);
-  const rest = playable
-    .slice(0, appConfig.jellyfin.maxAppVersions)
-    .filter((s) => !kept.has(s));
-  // A device profile is applied before the limit, so it needs the rest too.
+  // A device profile is applied before any limit, so it needs every version.
   const byDevice = filtersByDevice(ctx.userData.deviceCapabilities);
+  const rest = playable
+    .slice(0, byDevice ? undefined : appConfig.jellyfin.maxAppVersions)
+    .filter((s) => !kept.has(s));
   // After `top`, so its ids are the same whether or not the rest is listed.
   const listed = everyVersion || byDevice ? [...top, ...rest] : top;
   const identities = sourceIdentities(itemId, listed);

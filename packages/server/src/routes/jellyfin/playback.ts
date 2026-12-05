@@ -146,7 +146,13 @@ async function locate(
     (m) => m ?? null
   );
   // Without an id, a session means the version its device was offered first.
-  if (opts.bySession) requestedMsid ??= sessionMsid(memo, session);
+  // Gone from the memo, it is not swapped for one the device wasn't matched to.
+  if (
+    opts.bySession &&
+    session?.uuid === ctx.uuid &&
+    session.itemId === playedId
+  )
+    requestedMsid ??= session.msid;
   return {
     ctx,
     descriptor: d as ContentDescriptor,
@@ -301,11 +307,15 @@ async function playbackInfo(req: Request, res: Response) {
     sources: versions,
     all,
   } = await versionsFor(req, loc, filtered);
+  // By device the run keeps every version, so all of them is limited here.
+  const allLimit = filtersByDevice(loc.ctx.userData.deviceCapabilities)
+    ? Math.max(appConfig.jellyfin.maxAppVersions, maxVersionsFor(loc.ctx))
+    : Infinity;
   const offered = memo
     ? offeredSources(
         versions,
         support,
-        all ? Infinity : maxVersionsFor(loc.ctx),
+        all ? allLimit : maxVersionsFor(loc.ctx),
         { profile, mode: loc.ctx.userData.deviceCapabilities }
       )
     : [];
@@ -331,7 +341,15 @@ async function playbackInfo(req: Request, res: Response) {
   const given = named ? [named] : offered.slice(0, all ? 1 : undefined);
   const joining = given.filter((s) => !memo.sources.includes(s));
   if (joining.length) {
-    memo.sources.push(...joining);
+    // Another request may have added to the memo since this one read it.
+    const latest = await resolveByItem(
+      loc.ctx.uuid,
+      loc.ctx.scope(),
+      memo.itemId
+    );
+    const mine = new Set([...memo.sources, ...joining].map((s) => s.msid));
+    const theirs = latest?.psid === memo.psid ? latest.sources : [];
+    memo.sources.push(...theirs.filter((s) => !mine.has(s.msid)), ...joining);
     await writePlaybackMemo(
       memo,
       loc.ctx.scope(),

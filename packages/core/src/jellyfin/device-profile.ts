@@ -88,7 +88,8 @@ function videoCodecOf(pf: ParsedFile | undefined): string | undefined {
 
 /**
  * Known audio codecs for the file. Returns `undefined` when audio is unknown
- * (or any probed audio track has an unknown codec) so we lean towards playable.
+ * (an `Unknown` tag, or any probed audio track with an unknown codec) so we
+ * lean towards playable.
  */
 function audioCodecsOf(pf: ParsedFile | undefined): string[] | undefined {
   if (pf?.audioTracks?.length) {
@@ -103,7 +104,9 @@ function audioCodecsOf(pf: ParsedFile | undefined): string[] | undefined {
     return codecs.length ? codecs : undefined;
   }
 
-  const codecs = (pf?.audioTags ?? [])
+  const tags = pf?.audioTags ?? [];
+  if (tags.includes('Unknown')) return undefined;
+  const codecs = tags
     .map(codecOfTag)
     .filter((codec): codec is string => !!codec)
     .map(normalizeCodec);
