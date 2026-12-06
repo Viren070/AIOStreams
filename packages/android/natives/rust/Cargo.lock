@@ -435,8 +435,8 @@ dependencies = [
 
 [[package]]
 name = "gf16"
-version = "1.2.4"
-source = "git+https://github.com/AIOStreams/engine?tag=v1.2.4#0d9e192b67a648990baa6840fe2130237b5bfc6b"
+version = "1.2.5"
+source = "git+https://github.com/AIOStreams/engine?tag=v1.2.5#afd9d947882ca42bedcd2f356785bb27f961d908"
 
 [[package]]
 name = "hash32"
@@ -468,8 +468,8 @@ dependencies = [
 
 [[package]]
 name = "host"
-version = "1.2.4"
-source = "git+https://github.com/AIOStreams/engine?tag=v1.2.4#0d9e192b67a648990baa6840fe2130237b5bfc6b"
+version = "1.2.5"
+source = "git+https://github.com/AIOStreams/engine?tag=v1.2.5#afd9d947882ca42bedcd2f356785bb27f961d908"
 dependencies = [
  "log",
  "net",
@@ -659,8 +659,8 @@ dependencies = [
 
 [[package]]
 name = "net"
-version = "1.2.4"
-source = "git+https://github.com/AIOStreams/engine?tag=v1.2.4#0d9e192b67a648990baa6840fe2130237b5bfc6b"
+version = "1.2.5"
+source = "git+https://github.com/AIOStreams/engine?tag=v1.2.5#afd9d947882ca42bedcd2f356785bb27f961d908"
 dependencies = [
  "if-addrs",
  "libc",
@@ -980,8 +980,8 @@ checksum = "6ce2be8dc25455e1f91df71bfa12ad37d7af1092ae736f3a6cd0e37bc7810596"
 
 [[package]]
 name = "stream"
-version = "1.2.4"
-source = "git+https://github.com/AIOStreams/engine?tag=v1.2.4#0d9e192b67a648990baa6840fe2130237b5bfc6b"
+version = "1.2.5"
+source = "git+https://github.com/AIOStreams/engine?tag=v1.2.5#afd9d947882ca42bedcd2f356785bb27f961d908"
 dependencies = [
  "log",
  "serde",
@@ -1071,8 +1071,8 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 
 [[package]]
 name = "torrent"
-version = "1.2.4"
-source = "git+https://github.com/AIOStreams/engine?tag=v1.2.4#0d9e192b67a648990baa6840fe2130237b5bfc6b"
+version = "1.2.5"
+source = "git+https://github.com/AIOStreams/engine?tag=v1.2.5#afd9d947882ca42bedcd2f356785bb27f961d908"
 dependencies = [
  "log",
  "num-bigint",
@@ -1082,8 +1082,8 @@ dependencies = [
 
 [[package]]
 name = "torrent-engine"
-version = "1.2.4"
-source = "git+https://github.com/AIOStreams/engine?tag=v1.2.4#0d9e192b67a648990baa6840fe2130237b5bfc6b"
+version = "1.2.5"
+source = "git+https://github.com/AIOStreams/engine?tag=v1.2.5#afd9d947882ca42bedcd2f356785bb27f961d908"
 dependencies = [
  "flate2",
  "log",
@@ -1155,8 +1155,8 @@ dependencies = [
 
 [[package]]
 name = "usenet"
-version = "1.2.4"
-source = "git+https://github.com/AIOStreams/engine?tag=v1.2.4#0d9e192b67a648990baa6840fe2130237b5bfc6b"
+version = "1.2.5"
+source = "git+https://github.com/AIOStreams/engine?tag=v1.2.5#afd9d947882ca42bedcd2f356785bb27f961d908"
 dependencies = [
  "aes",
  "gf16",
@@ -1178,8 +1178,8 @@ dependencies = [
 
 [[package]]
 name = "usenet-engine"
-version = "1.2.4"
-source = "git+https://github.com/AIOStreams/engine?tag=v1.2.4#0d9e192b67a648990baa6840fe2130237b5bfc6b"
+version = "1.2.5"
+source = "git+https://github.com/AIOStreams/engine?tag=v1.2.5#afd9d947882ca42bedcd2f356785bb27f961d908"
 dependencies = [
  "flate2",
  "libc",
@@ -1397,8 +1397,8 @@ checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
 
 [[package]]
 name = "wireguard"
-version = "1.2.4"
-source = "git+https://github.com/AIOStreams/engine?tag=v1.2.4#0d9e192b67a648990baa6840fe2130237b5bfc6b"
+version = "1.2.5"
+source = "git+https://github.com/AIOStreams/engine?tag=v1.2.5#afd9d947882ca42bedcd2f356785bb27f961d908"
 dependencies = [
  "blake2",
  "chacha20poly1305",
@@ -1430,8 +1430,8 @@ dependencies = [
 
 [[package]]
 name = "yenc"
-version = "1.2.4"
-source = "git+https://github.com/AIOStreams/engine?tag=v1.2.4#0d9e192b67a648990baa6840fe2130237b5bfc6b"
+version = "1.2.5"
+source = "git+https://github.com/AIOStreams/engine?tag=v1.2.5#afd9d947882ca42bedcd2f356785bb27f961d908"
 
 [[package]]
 name = "zeroize"
