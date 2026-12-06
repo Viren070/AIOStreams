@@ -513,6 +513,11 @@ router.all(
       const isBodyRequest =
         req.method === 'POST' || req.method === 'PUT' || req.method === 'PATCH';
       const isGetRequest = req.method === 'GET';
+      const playbackUrl =
+        req.query[constants.PLAY_PATH_MARKER] === 'jellyfin' &&
+        data.url.includes(PLAYBACK_PATH_PREFIX)
+          ? withPlayPath(data.url, 'jellyfin')
+          : data.url;
 
       const userAgent = req.get('user-agent') ?? '';
       const remuxEligible =
@@ -534,7 +539,7 @@ router.all(
         !remuxEligible &&
         (req.method === 'GET' || req.method === 'HEAD')
       ) {
-        res.set('Cache-Control', 'no-store').redirect(302, data.url);
+        res.set('Cache-Control', 'no-store').redirect(302, playbackUrl);
         return;
       }
       if (remuxEligible) {
@@ -593,7 +598,7 @@ router.all(
         !isInternalRemux &&
         (req.method === 'GET' || req.method === 'HEAD')
       ) {
-        res.set('Cache-Control', 'no-store').redirect(302, data.url);
+        res.set('Cache-Control', 'no-store').redirect(302, playbackUrl);
         return;
       }
 
@@ -641,11 +646,7 @@ router.all(
 
       const upstreamStartTime = Date.now();
       // Our playback route learns which client path this proxy URL served.
-      let currentUrl =
-        req.query[constants.PLAY_PATH_MARKER] === 'jellyfin' &&
-        data.url.includes(PLAYBACK_PATH_PREFIX)
-          ? withPlayPath(data.url, 'jellyfin')
-          : data.url;
+      let currentUrl = playbackUrl;
 
       let redirectCount = 0;
       let method = req.method as Dispatcher.HttpMethod;

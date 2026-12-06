@@ -28,6 +28,8 @@ import {
 const logger = createLogger('remux');
 const execFileAsync = promisify(execFile);
 const audioCopy = new Set(['aac', 'ac3', 'eac3']);
+const MIN_AVAILABLE_BYTES = 48 * 1024 * 1024;
+const MAX_SEGMENTS_AHEAD = 20;
 
 export function remuxRedirect(
   url: string,
@@ -52,15 +54,27 @@ export function isRemuxFileName(name: string): boolean {
   return /^(playlist\.m3u8|init\.mp4|seg_\d{6}\.m4s)$/.test(name);
 }
 
-export async function selectRemuxRoot(
+export async function selectRemuxStorage(
   candidates: string[],
-  requiredBytes: number
-): Promise<string> {
+  configuredBytes: number,
+  availableMemory: number
+): Promise<{ root: string; maxBytes: number }> {
+  const memoryLimit = Math.floor(availableMemory * 0.65);
+  if (!Number.isFinite(memoryLimit) || memoryLimit < MIN_AVAILABLE_BYTES)
+    throw new Error('Insufficient available memory for remux buffer');
+  const target = Math.min(configuredBytes, memoryLimit);
+  let fallback: { root: string; maxBytes: number } | undefined;
   for (const candidate of candidates) {
     try {
       const filesystem = await statfs(candidate);
-      if (filesystem.bavail * filesystem.bsize >= requiredBytes)
-        return path.join(candidate, 'aiostreams-remux');
+      const available = Math.floor(filesystem.bavail * filesystem.bsize * 0.65);
+      if (available < MIN_AVAILABLE_BYTES) continue;
+      const storage = {
+        root: path.join(candidate, 'aiostreams-remux'),
+        maxBytes: Math.min(target, available),
+      };
+      if (available >= target) return storage;
+      if (!fallback || storage.maxBytes > fallback.maxBytes) fallback = storage;
     } catch (error) {
       logger.warn(
         { err: error, directory: candidate },
@@ -68,7 +82,22 @@ export async function selectRemuxRoot(
       );
     }
   }
+  if (fallback) return fallback;
   throw new Error('Insufficient free space for remux buffer');
+}
+
+async function availableMemory(): Promise<number> {
+  if (process.platform === 'linux') {
+    try {
+      const info = await readFile('/proc/meminfo', 'utf8');
+      const match = /^MemAvailable:\s+(\d+)\s+kB$/m.exec(info);
+      if (match) return Number(match[1]) * 1024;
+      logger.warn('MemAvailable missing from /proc/meminfo');
+    } catch (error) {
+      logger.warn({ err: error }, 'Unable to inspect available system memory');
+    }
+  }
+  return os.freemem();
 }
 
 const ProbeResultSchema = z.object({
@@ -145,6 +174,7 @@ interface RemuxSession {
   generation: number;
   seeking: boolean;
   pausedForBuffer: boolean;
+  maxBufferBytes?: number;
 }
 
 export class RemuxManager {
@@ -250,9 +280,10 @@ export class RemuxManager {
     probe: ProbeResult,
     startSeconds: number
   ): Promise<void> {
-    const root = await selectRemuxRoot(
+    const { root, maxBytes } = await selectRemuxStorage(
       [...(existsSync('/dev/shm') ? ['/dev/shm'] : []), os.tmpdir()],
-      appConfig.bootstrap.remuxMaxBufferMb * 1024 * 1024
+      appConfig.bootstrap.remuxMaxBufferMb * 1024 * 1024,
+      await availableMemory()
     );
     await mkdir(root, { recursive: true, mode: 0o700 });
     const rootStat = await lstat(root);
@@ -270,6 +301,7 @@ export class RemuxManager {
       throw new Error('Remux session expired');
     }
     session.dir = dir;
+    session.maxBufferBytes = maxBytes;
     session.source = url;
     session.probe = probe;
     const duration = Number(probe.format?.duration);
@@ -329,12 +361,10 @@ export class RemuxManager {
       ...(startSeconds > 0 ? [] : ['-avoid_negative_ts', 'make_zero']),
       '-f',
       'hls',
-      '-hls_init_time',
-      '1',
       '-hls_time',
-      '2',
+      session.generation > 0 ? '1' : '2',
       '-hls_list_size',
-      '15',
+      '0',
       '-hls_flags',
       'temp_file',
       '-hls_segment_type',
@@ -460,7 +490,7 @@ export class RemuxManager {
       'utf8'
     );
     const lines = text.split('\n');
-    const first = Math.max(0, session.servedThrough - 2);
+    const first = Math.max(0, session.servedThrough - 1);
     let skipped = 0;
     const filtered: string[] = [];
     for (let i = 0; i < lines.length; i++) {
@@ -494,7 +524,7 @@ export class RemuxManager {
     if (!match || !session.dir || generation !== session.generation) return;
     const dir = session.dir;
     session.servedThrough = Math.max(session.servedThrough, Number(match[1]));
-    const first = session.servedThrough - 2;
+    const first = session.servedThrough - 1;
     let entries: string[];
     try {
       entries = await readdir(dir);
@@ -547,6 +577,8 @@ export class RemuxManager {
         dir: string;
         child: ChildProcess | undefined;
         bytes: number;
+        unconsumed: number;
+        segmentsAhead: number;
         readyAhead: boolean;
       }[] = [];
       for (const session of this.sessions.values()) {
@@ -566,6 +598,7 @@ export class RemuxManager {
         }
         let size = 0;
         let unconsumed = 0;
+        let segmentsAhead = 0;
         let readyAhead = false;
         for (const name of names) {
           let fileSize = 0;
@@ -578,16 +611,34 @@ export class RemuxManager {
           const match = /^seg_(\d{6})\.m4s(\.tmp)?$/.exec(name);
           if (match && Number(match[1]) > session.servedThrough) {
             unconsumed += fileSize;
-            if (!match[2]) readyAhead = true;
+            if (!match[2]) {
+              readyAhead = true;
+              segmentsAhead++;
+            }
           }
         }
         if (session.dir !== dir || session.process !== child) continue;
         bytes += size;
         unconsumedBytes += unconsumed;
-        active.push({ session, dir, child, bytes: size, readyAhead });
+        active.push({
+          session,
+          dir,
+          child,
+          bytes: size,
+          unconsumed,
+          segmentsAhead,
+          readyAhead,
+        });
       }
       const limit = appConfig.bootstrap.remuxMaxBufferMb * 1024 * 1024;
-      for (const { session, dir, child, readyAhead } of active) {
+      for (const {
+        session,
+        dir,
+        child,
+        unconsumed,
+        segmentsAhead,
+        readyAhead,
+      } of active) {
         if (
           session.dir !== dir ||
           session.process !== child ||
@@ -596,12 +647,13 @@ export class RemuxManager {
           child.signalCode !== null
         )
           continue;
+        const sessionLimit = Math.min(limit, session.maxBufferBytes ?? limit);
+        const factor = session.pausedForBuffer ? 0.7 : 1;
         const pause =
           readyAhead &&
-          !session.seeking &&
-          (session.pausedForBuffer
-            ? unconsumedBytes >= limit * 0.7
-            : unconsumedBytes >= limit);
+          (unconsumedBytes >= limit * factor ||
+            unconsumed >= sessionLimit * factor ||
+            segmentsAhead >= MAX_SEGMENTS_AHEAD * factor);
         if (pause !== session.pausedForBuffer) {
           if (process.platform === 'win32' && pause) continue;
           const signal = pause ? 'SIGSTOP' : 'SIGCONT';
@@ -610,9 +662,20 @@ export class RemuxManager {
           session.pausedForBuffer = pause;
         }
       }
-      if (bytes > limit * 2) {
+      if (
+        bytes > limit * 2 ||
+        active.some(
+          ({ session, bytes: size }) =>
+            size > (session.maxBufferBytes ?? limit) * 2
+        )
+      ) {
         const largest = active
-          .filter(({ session, dir }) => session.dir === dir)
+          .filter(
+            ({ session, dir, bytes: size }) =>
+              session.dir === dir &&
+              (bytes > limit * 2 ||
+                size > (session.maxBufferBytes ?? limit) * 2)
+          )
           .sort((a, b) => b.bytes - a.bytes)[0];
         if (largest) {
           largest.session.failed = 'Remux buffer limit exceeded';

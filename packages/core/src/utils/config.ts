@@ -1467,9 +1467,10 @@ async function validateProxy(
 
     // use decrypted proxy config for validation.
     if (remuxOnly) {
-      BuiltinProxy.validateAuth(
-        ensureDecrypted(config).proxy?.credentials ?? ''
-      );
+      if (!skipProxyErrors)
+        BuiltinProxy.validateAuth(
+          ensureDecrypted(config).proxy?.credentials ?? ''
+        );
       return proxy;
     }
     const ProxyService = createProxy(ensureDecrypted(config).proxy ?? {});

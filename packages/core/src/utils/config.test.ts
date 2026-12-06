@@ -2,8 +2,11 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 // Load the core entry point first; config.ts and the services import each other.
 import '../index.js';
-import { validateOption, type Option } from './config.js';
+import { validateConfig, validateOption, type Option } from './config.js';
 import { encryptString } from './crypto.js';
+import { appConfig, constants } from './index.js';
+import { settingsStore } from '../config/index.js';
+import { SettingsRepository } from '../db/repositories/settings.js';
 
 // getEnvironmentServiceDetails() hands DEFAULT_SERVICE_CREDENTIALS and
 // FORCED_SERVICE_CREDENTIALS values to the config encrypted, whatever the
@@ -38,5 +41,42 @@ describe('validateOption', () => {
   it('rejects an encrypted value it cannot decrypt', () => {
     const wrongKey = encryptString(url, Buffer.alloc(32, 1)).data!;
     assert.throws(() => validateOption(option('string'), wrongKey, true));
+  });
+});
+
+describe('remux-only proxy validation', () => {
+  it('skips revoked credentials only when proxy errors are skipped', async (t) => {
+    t.mock.method(SettingsRepository, 'getAll', async () => []);
+    t.mock.method(SettingsRepository, 'getVersion', async () => 0);
+    await settingsStore.initialise();
+    const bootstrap = appConfig.bootstrap;
+    const descriptor = Object.getOwnPropertyDescriptor(
+      bootstrap,
+      'enableBuiltInRemux'
+    )!;
+    Object.defineProperty(bootstrap, 'enableBuiltInRemux', {
+      ...descriptor,
+      value: true,
+    });
+    const input = () => ({
+      sortCriteria: { global: [] },
+      formatter: { id: 'tamtaro' },
+      presets: [],
+      proxy: {
+        id: constants.BUILTIN_SERVICE,
+        enabled: false,
+        remuxForSafari: true,
+        credentials: 'revoked:credentials',
+      },
+    });
+    try {
+      await assert.rejects(validateConfig(input()), /Invalid AIOStreams auth/);
+      const config = await validateConfig(input(), {
+        skipErrorsFromAddonsOrProxies: true,
+      });
+      assert.equal(config.proxy?.remuxForSafari, true);
+    } finally {
+      Object.defineProperty(bootstrap, 'enableBuiltInRemux', descriptor);
+    }
   });
 });

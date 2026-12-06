@@ -92,11 +92,11 @@ describe('remux seeking', () => {
   it.skipIf(process.platform === 'win32')(
     'pauses at the buffer limit and resumes when the client catches up',
     async () => {
-      mocks.limit = 10 / (1024 * 1024);
       const manager = new RemuxManager();
       managers.push(manager);
       const session = manager.create('u', 'p', undefined, {});
       await manager.start(session, 'http://example.test/stream', {});
+      session.maxBufferBytes = 10;
       for (let i = 0; i < 3; i++)
         await writeFile(path.join(session.dir!, `seg_00000${i}.m4s`), 'abcd');
       await vi.waitFor(() => expect(mocks.signals).toContain('SIGSTOP'), {
@@ -111,6 +111,40 @@ describe('remux seeking', () => {
         timeout: 2500,
       });
       expect(session.failed).toBeUndefined();
+    }
+  );
+
+  it.skipIf(process.platform === 'win32')(
+    'pauses at 20 unconsumed segments and resumes after playback catches up',
+    async () => {
+      const manager = new RemuxManager();
+      managers.push(manager);
+      const session = manager.create('u', 'p', undefined, {});
+      await manager.start(session, 'http://example.test/stream', {});
+      session.seeking = true;
+      const args = mocks.args[0];
+      expect(
+        args.slice(
+          args.indexOf('-hls_list_size'),
+          args.indexOf('-hls_list_size') + 2
+        )
+      ).toEqual(['-hls_list_size', '0']);
+      for (let i = 0; i < 20; i++) {
+        await writeFile(
+          path.join(session.dir!, `seg_${String(i).padStart(6, '0')}.m4s`),
+          'x'
+        );
+      }
+      await vi.waitFor(() => expect(mocks.signals).toContain('SIGSTOP'), {
+        timeout: 2500,
+      });
+      await manager.served(session, 'seg_000005.m4s');
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      expect(mocks.signals).not.toContain('SIGCONT');
+      await manager.served(session, 'seg_000006.m4s');
+      await vi.waitFor(() => expect(mocks.signals).toContain('SIGCONT'), {
+        timeout: 2500,
+      });
     }
   );
 
@@ -224,6 +258,7 @@ describe('remux seeking', () => {
     expect(mocks.args[1].indexOf('-probesize')).toBeLessThan(input);
     expect(mocks.args[1].indexOf('-analyzeduration')).toBeLessThan(input);
     expect(mocks.args[1]).toContain('5000000');
+    expect(mocks.args[1][mocks.args[1].indexOf('-hls_time') + 1]).toBe('1');
     expect(mocks.args[1]).not.toContain('-af');
     expect(mocks.args[1][mocks.args[1].indexOf('-ss') - 1]).toBe(
       '-noaccurate_seek'

@@ -50,6 +50,7 @@ vi.mock('@aiostreams/core', async () => {
     },
     constants: {
       BUILTIN_PROXY_PATH_PREFIX: '/api/v1/proxy/',
+      PLAY_PATH_MARKER: 'via',
       ErrorCode: { INTERNAL_SERVER_ERROR: 'internal' },
     },
     createLogger: () => ({ warn: vi.fn(), error: vi.fn(), debug: vi.fn() }),
@@ -93,6 +94,11 @@ vi.mock('@aiostreams/core', async () => {
     getRedirectHop: () => undefined,
     getTimeTakenSincePoint: () => 0,
     PLAYBACK_PATH_PREFIX: '/api/v1/debrid/playback/',
+    withPlayPath: (value: string, playPath: string) => {
+      const url = new URL(value);
+      url.searchParams.set('via', playPath);
+      return url.toString();
+    },
     REQUEST_BODY_HEADERS: [],
     decodeFileInfo: async () => ({ type: 'debrid' }),
     decodeFallbackKey: () => undefined,
@@ -177,6 +183,23 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
         '-pix_fmt',
         'yuv420p',
         path.join(dir, 'long.mkv'),
+      ]);
+      await exec('ffmpeg', [
+        '-v',
+        'error',
+        '-f',
+        'lavfi',
+        '-i',
+        'color=size=64x64:rate=5',
+        '-t',
+        '60',
+        '-c:v',
+        'libx264',
+        '-g',
+        '5',
+        '-pix_fmt',
+        'yuv420p',
+        path.join(dir, 'ahead.mkv'),
       ]);
       await exec('ffmpeg', [
         '-v',
@@ -428,6 +451,34 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
       }
     });
 
+    it('preserves Jellyfin attribution on both remux-only redirect paths', async () => {
+      fixture.only = true;
+      fixture.owned = true;
+      const probe = vi.spyOn(remuxManager, 'probe').mockResolvedValue({
+        format: { format_name: 'mp4' },
+        streams: [{ codec_type: 'video', codec_name: 'h264' }],
+      });
+      try {
+        for (const agent of [
+          'Infuse',
+          'Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15',
+        ]) {
+          const response = await fetch(
+            `${base}/api/v1/proxy/token/movie.mkv?via=jellyfin`,
+            { headers: { 'User-Agent': agent }, redirect: 'manual' }
+          );
+          expect(response.status).toBe(302);
+          const location = new URL(response.headers.get('location')!);
+          expect(location.pathname).toContain('/api/v1/debrid/playback/');
+          expect(location.searchParams.get('via')).toBe('jellyfin');
+        }
+      } finally {
+        fixture.only = false;
+        fixture.owned = false;
+        probe.mockRestore();
+      }
+    });
+
     it('serves a real Safari remux in Safari-only mode', async () => {
       fixture.only = true;
       fixture.owned = true;
@@ -638,6 +689,39 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
         }
       },
       20_000
+    );
+
+    it.skipIf(process.platform === 'win32')(
+      'retains unfetched segments when real FFmpeg reaches the read-ahead limit',
+      async () => {
+        const playing = remuxManager.create(
+          'fixture',
+          'fixture',
+          undefined,
+          {}
+        );
+        const source = `${base}/fixture/ahead.mkv`;
+        try {
+          await remuxManager.start(
+            playing,
+            source,
+            await remuxManager.probe(source, playing.id)
+          );
+          await vi.waitFor(() => expect(playing.pausedForBuffer).toBe(true), {
+            timeout: 20_000,
+          });
+          const playlist = await remuxManager.playlist(playing);
+          for (let n = 0; n < 20; n++)
+            expect(playlist).toContain(`seg_${String(n).padStart(6, '0')}.m4s`);
+          await remuxManager.served(playing, 'seg_000010.m4s');
+          await vi.waitFor(() => expect(playing.pausedForBuffer).toBe(false), {
+            timeout: 5000,
+          });
+        } finally {
+          await remuxManager.remove(playing.id);
+        }
+      },
+      30_000
     );
 
     it.skipIf(process.platform === 'win32')(

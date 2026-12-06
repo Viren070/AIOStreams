@@ -292,7 +292,7 @@ export const Env = cleanEnv(process.env, {
     desc: 'Enable the optional Safari remuxer for the built-in proxy.',
   }),
   REMUX_MAX_BUFFER_MB: positiveNumber({
-    default: 350,
+    default: 200,
     desc: 'Best-effort total remux buffer limit in MiB.',
   }),
 });

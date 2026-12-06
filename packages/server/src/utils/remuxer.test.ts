@@ -89,11 +89,15 @@ describe('RemuxManager', () => {
     }
     await subject.served(session, 'seg_000003.m4s');
     const playlist = await subject.playlist(session);
-    expect(playlist).toContain('#EXT-X-MEDIA-SEQUENCE:1');
+    expect(playlist).toContain('#EXT-X-MEDIA-SEQUENCE:2');
     expect(playlist).not.toContain('seg_000000.m4s');
-    expect(playlist).toContain('seg_000001.m4s');
+    expect(playlist).not.toContain('seg_000001.m4s');
+    expect(playlist).toContain('seg_000002.m4s');
     await expect(
       readFile(path.join(session.dir, 'seg_000000.m4s'))
+    ).rejects.toMatchObject({ code: 'ENOENT' });
+    await expect(
+      readFile(path.join(session.dir, 'seg_000001.m4s'))
     ).rejects.toMatchObject({ code: 'ENOENT' });
   });
 
@@ -104,6 +108,29 @@ describe('RemuxManager', () => {
     await expect(subject.file(session, '../secret.mp4')).rejects.toThrow(
       'Invalid remux file'
     );
+  });
+
+  it('keeps every unfetched segment in an oversized read-ahead playlist', async () => {
+    const subject = manager();
+    const session = subject.create('u', 'p', undefined, {});
+    session.dir = await mkdtemp(path.join(os.tmpdir(), 'remux-test-'));
+    session.servedThrough = 2;
+    await writeFile(
+      path.join(session.dir, 'playlist.m3u8'),
+      [
+        '#EXTM3U',
+        '#EXT-X-MEDIA-SEQUENCE:0',
+        ...Array.from({ length: 40 }, (_, n) => [
+          '#EXTINF:2.000,',
+          `seg_${String(n).padStart(6, '0')}.m4s`,
+        ]).flat(),
+        '',
+      ].join('\n')
+    );
+    const playlist = await subject.playlist(session);
+    expect(playlist).toContain('#EXT-X-MEDIA-SEQUENCE:1');
+    for (let n = 3; n < 40; n++)
+      expect(playlist).toContain(`seg_${String(n).padStart(6, '0')}.m4s`);
   });
 
   it('ignores completion of a segment from an old generation', async () => {
