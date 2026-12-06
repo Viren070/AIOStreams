@@ -557,13 +557,13 @@ router.all(
       // Set once a redirect rewrites the method to GET: the client body was
       // consumed on the first hop and must not be resent or described.
       let bodyDropped = false;
-      // Keeps the userinfo that relative playlist URIs inherit.
+      // Unmapped and with its userinfo: what playlist URIs resolve against.
       let playlistBase: string;
 
       while (true) {
         const grabContext = data.type === 'nzb' ? 'nzb_grabs' : undefined;
+        playlistBase = currentUrl;
         const urlObj = rewriteRequestUrl(new URL(currentUrl));
-        playlistBase = urlObj.toString();
         const { dispatcher, useProxy, proxyIndex } = resolveDispatcher(
           urlObj,
           grabContext
@@ -657,14 +657,14 @@ router.all(
           upstreamResponse.headers['content-range']
         )
       ) {
-        // A stalled upstream would otherwise hold the read after the client left.
+        // A stalled upstream would hold the response after the client left.
         const abort = () => upstreamResponse?.body.destroy();
         res.once('close', abort);
         if (res.destroyed) abort();
         const read = await readPlaylist(
           upstreamResponse.body,
           headerValue(upstreamResponse.headers['content-encoding'])
-        ).finally(() => res.off('close', abort));
+        );
         if ('text' in read) {
           const toChildUrl = playlistChildUrls(
             auth,
