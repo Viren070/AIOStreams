@@ -14,6 +14,7 @@ import {
 } from '../utils/index.js';
 import z from 'zod';
 import { encodeProxyToken, urlFilename } from './token.js';
+import { isPlaylistCandidate } from './hls.js';
 
 const logger = createLogger('builtin');
 
@@ -116,7 +117,11 @@ export class BuiltinProxy extends BaseProxy {
         },
         encrypt
       );
-      return `${appConfig.bootstrap.baseUrl}${constants.BUILTIN_PROXY_PATH_PREFIX}${token}/${encodeURIComponent(stream.filename || urlFilename(stream.url))}`;
+      // Players need a playlist's extension; other upstream names stay hidden.
+      const filename =
+        stream.filename ||
+        (isPlaylistCandidate(stream.url) ? urlFilename(stream.url) : '');
+      return `${appConfig.bootstrap.baseUrl}${constants.BUILTIN_PROXY_PATH_PREFIX}${token}/${encodeURIComponent(filename)}`;
     });
   }
 }

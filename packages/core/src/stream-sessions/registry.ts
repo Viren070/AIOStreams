@@ -220,6 +220,24 @@ export class StreamRegistry {
   }
 
   private admit(input: StreamOpenInput, now: number) {
+    const verdict = this.checkLimits(input, now);
+    if (verdict.ok || verdict.reason !== 'connection_user') return verdict;
+    // A viewer that switched channels gives up the segmented streams it left.
+    for (const s of [...this.byKey.values()]) {
+      if (
+        s.segmented &&
+        s.reads.size === 0 &&
+        s.username === input.username &&
+        s.clientIp === input.clientIp &&
+        s.targetKey !== input.targetKey
+      ) {
+        this.finalise(s, 'idle', now);
+      }
+    }
+    return this.checkLimits(input, now);
+  }
+
+  private checkLimits(input: StreamOpenInput, now: number) {
     const usage = bandwidthSnapshot(now);
     let liveUser = 0;
     let liveGlobal = 0;
@@ -388,8 +406,7 @@ export class StreamRegistry {
       const newest = s.reads.get(s.newestReadId);
       // Decay toward zero so a paused stream doesn't show its last burst.
       const idle = Math.max(0, now - s.lastChunkAt);
-      // A paused player keeps its slot, so byte movement is the signal, not
-      // whether a read exists.
+      // No recent bytes: paused while it holds a slot, otherwise idle.
       const activity =
         idle < ACTIVITY_WINDOW_MS
           ? 'streaming'

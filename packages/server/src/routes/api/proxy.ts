@@ -154,6 +154,20 @@ async function readPlaylist(
   return { passthrough: Readable.from([data], { objectMode: false }) };
 }
 
+/** Request headers fit for another origin: no `Authorization` or `Cookie`. */
+function withoutCredentials(
+  headers: ProxyData['requestHeaders']
+): ProxyData['requestHeaders'] {
+  return (
+    headers &&
+    Object.fromEntries(
+      Object.entries(headers).filter(
+        ([name]) => !/^(authorization|cookie)$/i.test(name)
+      )
+    )
+  );
+}
+
 /**
  * Child URLs already minted. Encryption is randomised, so without this every
  * live refresh would rename every URI.
@@ -163,29 +177,29 @@ const CHILD_URL_CACHE_SIZE = 10_000;
 
 /**
  * Maps a URI inside a rewritten playlist to an encrypted proxy URL carrying
- * the playlist's auth, request headers and session. Credential headers only
- * go to the playlist's own origin. The URL is relative, so it works on
- * whatever host or path prefix the client used.
+ * the playlist's auth, request headers and session. Credentials, in headers or
+ * in the URL, only go to the origin of `source`, the URL they came with. The
+ * URL is relative, so it works on whatever host or path prefix the client used.
  */
 function playlistChildUrls(
   auth: ProxyAuth,
   requestHeaders: ProxyData['requestHeaders'],
-  origin: string,
+  source: URL,
   parent: string,
   playlistPath: string
 ): (url: string) => string {
-  const foreignHeaders =
-    requestHeaders &&
-    Object.fromEntries(
-      Object.entries(requestHeaders).filter(
-        ([name]) => !/^(authorization|cookie)$/i.test(name)
-      )
-    );
+  const foreignHeaders = withoutCredentials(requestHeaders);
   // Children sit beside the token: one `../` per path segment after it.
   const prefix = '../'.repeat(playlistPath.split('/').length - 2);
-  return (url) => {
-    const headers =
-      new URL(url).origin === origin ? requestHeaders : foreignHeaders;
+  return (resolved) => {
+    const target = new URL(resolved);
+    const own = target.origin === source.origin;
+    if (own && !target.username && !target.password) {
+      target.username = source.username;
+      target.password = source.password;
+    }
+    const url = target.toString();
+    const headers = own ? requestHeaders : foreignHeaders;
     const key = JSON.stringify([auth, parent, headers, url]);
     let child = childUrlCache.get(key);
     // Re-inserted on every use, so the oldest entry is the least recently used.
@@ -539,8 +553,9 @@ router.all(
       // Set once a redirect rewrites the method to GET: the client body was
       // consumed on the first hop and must not be resent or described.
       let bodyDropped = false;
-      // Unmapped and with its userinfo: what playlist URIs resolve against.
+      // This hop's URL before mapping, which playlist URIs resolve against.
       let playlistBase: string;
+      const sourceOrigin = rewriteRequestUrl(new URL(data.url)).origin;
 
       while (true) {
         const grabContext = data.type === 'nzb' ? 'nzb_grabs' : undefined;
@@ -552,7 +567,10 @@ router.all(
         );
         const headers = buildOutboundHeaders(
           clientHeaders,
-          data.requestHeaders,
+          // Like a browser, keep credentials off redirects to other origins.
+          urlObj.origin === sourceOrigin
+            ? data.requestHeaders
+            : withoutCredentials(data.requestHeaders),
           urlObj,
           grabContext
         );
@@ -651,7 +669,7 @@ router.all(
           const toChildUrl = playlistChildUrls(
             auth,
             data.requestHeaders,
-            new URL(playlistBase).origin,
+            new URL(data.url),
             targetKey,
             req.path
           );
