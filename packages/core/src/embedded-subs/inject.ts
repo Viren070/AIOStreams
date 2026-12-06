@@ -22,9 +22,10 @@ export function buildEmbeddedSubtitleUrl(
 }
 
 function realDebridApiKey(userData: UserData): string | undefined {
-  return userData.services?.find(
+  const apiKey = userData.services?.find(
     (s) => s.id === constants.REALDEBRID_SERVICE && s.enabled !== false
   )?.credentials?.apiKey;
+  return typeof apiKey === 'string' ? apiKey : undefined;
 }
 
 function toPayload(

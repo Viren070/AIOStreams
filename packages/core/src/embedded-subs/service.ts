@@ -4,7 +4,13 @@ import {
   resolveExternalTarget,
   resolvePlaybackTarget,
 } from '../main/failover.js';
-import { createLogger, getSimpleTextHash, GrabCache } from '../utils/index.js';
+import {
+  createLogger,
+  DiskBackedCache,
+  getCacheFolder,
+  getSimpleTextHash,
+} from '../utils/index.js';
+import { singleFlight, type SingleFlightCache } from './single-flight.js';
 import {
   LOAD_FAILED_MESSAGE,
   messageSrt,
@@ -31,7 +37,7 @@ const API_KEY_HASH_CHARS = 16;
 export interface EmbeddedSubsDeps {
   resolveTarget(url: string): Promise<string | undefined>;
   openReader(url: string): RangeReader;
-  cache: Pick<GrabCache<string>, 'fetch'>;
+  cache: SingleFlightCache<string>;
   limit: LimitFunction;
   noticeAfterMs: number;
 }
@@ -204,19 +210,22 @@ export function prewarmEmbeddedSubtitle(
   });
 }
 
-let cache: GrabCache<string> | undefined;
+let cache: SingleFlightCache<string> | undefined;
 const limit = pLimit(MAX_CONCURRENT_EXTRACTIONS);
 
 export function defaultEmbeddedSubsDeps(clientIp?: string): EmbeddedSubsDeps {
   // Built on first use: the cache directory comes from app config
-  cache ??= new GrabCache<string>({
-    name: 'embedded-subs',
-    maxMemBytes: CACHE_MEM_BYTES,
-    maxDiskBytes: CACHE_DISK_BYTES,
-    serialize: (v) => Buffer.from(v, 'utf8'),
-    deserialize: (b) => b.toString('utf8'),
-    sizeOf: (v) => Buffer.byteLength(v, 'utf8'),
-  });
+  cache ??= singleFlight(
+    new DiskBackedCache<string>({
+      name: 'embedded-subs',
+      dir: getCacheFolder(),
+      maxMemBytes: CACHE_MEM_BYTES,
+      maxDiskBytes: CACHE_DISK_BYTES,
+      serialize: (v) => Buffer.from(v, 'utf8'),
+      deserialize: (b) => b.toString('utf8'),
+      sizeOf: (v) => Buffer.byteLength(v, 'utf8'),
+    })
+  );
   return {
     resolveTarget: resolveDirectUrl(clientIp),
     openReader: (url) => createHttpRangeReader(url, { clientIp }),

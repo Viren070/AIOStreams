@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pLimit from 'p-limit';
-import { GrabCache } from '../utils/index.js';
+import { DiskBackedCache } from '../utils/index.js';
 import { messageSrt, noticeSrt } from './domain.js';
 import { extractEmbeddedSubtitle, type RangeReader } from './extract.js';
 import type { EmbeddedSubsPayload } from './payload.js';
@@ -14,6 +14,7 @@ import {
   serveEmbeddedSubtitle,
   type EmbeddedSubsDeps,
 } from './service.js';
+import { singleFlight } from './single-flight.js';
 
 const file = new Uint8Array(
   readFileSync(
@@ -45,7 +46,7 @@ function payload(over: Partial<EmbeddedSubsPayload> = {}): EmbeddedSubsPayload {
   };
 }
 
-/** Real GrabCache in a temp dir; every target resolves to an RD link carrying it as the download id. */
+/** Real cache in a temp dir; every target resolves to an RD link carrying it as the download id. */
 function testDeps(
   over: Partial<EmbeddedSubsDeps> & { reader?: () => RangeReader } = {}
 ): EmbeddedSubsDeps & { opened: string[] } {
@@ -59,15 +60,17 @@ function testDeps(
       opened.push(url);
       return (reader ?? (() => fixtureReader()))();
     },
-    cache: new GrabCache<string>({
-      name: 'embedded-subs-test',
-      dir: mkdtempSync(join(tmpdir(), 'embedded-subs-')),
-      maxMemBytes: 1024 * 1024,
-      maxDiskBytes: 0,
-      serialize: (v) => Buffer.from(v, 'utf8'),
-      deserialize: (b) => b.toString('utf8'),
-      sizeOf: (v) => Buffer.byteLength(v, 'utf8'),
-    }),
+    cache: singleFlight(
+      new DiskBackedCache<string>({
+        name: 'embedded-subs-test',
+        dir: mkdtempSync(join(tmpdir(), 'embedded-subs-')),
+        maxMemBytes: 1024 * 1024,
+        maxDiskBytes: 0,
+        serialize: (v) => Buffer.from(v, 'utf8'),
+        deserialize: (b) => b.toString('utf8'),
+        sizeOf: (v) => Buffer.byteLength(v, 'utf8'),
+      })
+    ),
     limit: pLimit(2),
     noticeAfterMs: 5_000,
     ...rest,
