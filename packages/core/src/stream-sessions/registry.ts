@@ -221,7 +221,12 @@ export class StreamRegistry {
 
   private admit(input: StreamOpenInput, now: number) {
     const verdict = this.checkLimits(input, now);
-    if (verdict.ok || verdict.reason !== 'connection_user') return verdict;
+    if (
+      verdict.reason !== 'connection_user' &&
+      verdict.reason !== 'connection_global'
+    ) {
+      return verdict;
+    }
     // A viewer that switched channels gives up the segmented streams it left.
     for (const s of [...this.byKey.values()]) {
       if (
@@ -243,11 +248,12 @@ export class StreamRegistry {
     let liveGlobal = 0;
     let activeSessions = 0;
     let globalActiveSessions = 0;
-    for (const s of this.byKey.values()) {
+    // Ended sessions keep their bytes until the next flush.
+    for (const s of [...this.byKey.values(), ...this.finalised]) {
       liveGlobal += s.pendingBytes;
       // An idle session holds no connection slot; resuming it re-enters this
       // check anyway.
-      const active = holdsSlot(s, now);
+      const active = !s.ended && holdsSlot(s, now);
       if (active) globalActiveSessions++;
       if (s.username !== input.username) continue;
       liveUser += s.pendingBytes;
