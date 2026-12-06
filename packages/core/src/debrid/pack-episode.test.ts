@@ -188,6 +188,57 @@ describe('selectFileInTorrentOrNZB, a pack of several seasons numbered by its fi
     );
   });
 
+  it('takes the absolute number over the season one in a later season', async () => {
+    const files = pack(
+      (n) => `Some_Show_${pad(n)}_crunchyroll_720p.mp4`,
+      30,
+      1,
+      50
+    );
+    const title = 'Some Show S01-S03 [WEB-DL 720p]';
+    assert.equal(
+      await select(files, show(5, { season: 2, absoluteEpisode: 17 }), title),
+      'Some_Show_17_crunchyroll_720p.mp4'
+    );
+    assert.equal(
+      await select(files, show(2, { season: 3, absoluteEpisode: 40 }), title),
+      'Some_Show_40_crunchyroll_720p.mp4'
+    );
+    const of = pack((n) => `Some.Show.${pad(n)}.of.25.avi`, 9, 1, 25);
+    assert.equal(
+      await select(
+        of,
+        show(5, { season: 2, absoluteEpisode: 18 }),
+        'Some Show / Сезон: 1-2 / Серии: 1-25 из 25 [2020, WEB-DL 720p]'
+      ),
+      'Some.Show.18.of.25.avi'
+    );
+  });
+
+  it('takes the file of the absolute number beside a feature of its own', async () => {
+    const files = pack(
+      (n) => `Some_Show_${pad(n)}_crunchyroll_720p.mp4`,
+      9,
+      1,
+      37
+    );
+    const title = 'Some Show S01-S03 [WEB-DL 720p]';
+    const movie = { index: 100, name: 'Some Show The Movie.mkv', size: 3e9 };
+    assert.equal(
+      await select([...files, movie], show(5), title),
+      'Some_Show_05_crunchyroll_720p.mp4'
+    );
+    const specials = ['OVA', 'SP'].map((kind, i) => ({
+      index: 101 + i,
+      name: `Some_Show_${kind}_crunchyroll_720p.mp4`,
+      size: 1_500_000_000,
+    }));
+    assert.equal(
+      await select([...files, ...specials], show(5), title),
+      'Some_Show_05_crunchyroll_720p.mp4'
+    );
+  });
+
   it('keeps the largest file when the number is the season episode, not the absolute one', async () => {
     const files = pack(
       (n) => `Some_Show_${pad(n)}_crunchyroll_web-dl_720p.mp4`,
@@ -216,10 +267,47 @@ describe('selectFileInTorrentOrNZB, a pack of several seasons numbered by its fi
     );
   });
 
+  it('keeps the largest file when another season is numbered beside the one asked for', async () => {
+    assert.equal(
+      await select(twoSeasons(13, 12, 1), show(5), SEASONS),
+      'Some_Show_Second_01_crunchyroll_720p.mp4'
+    );
+  });
+
   it('keeps the largest file when the numbering runs through one season of the pack', async () => {
     assert.equal(
       await select(twoSeasons(12, 13, 1), show(5), SEASONS),
       'Some_Show_Second_01_crunchyroll_720p.mp4'
+    );
+  });
+});
+
+describe('selectFileInTorrentOrNZB, a pack of one season its title gives a range of', () => {
+  // The parser reads the range of episodes in these titles as seasons 1-N.
+  it('takes the file of the season episode', async () => {
+    const files = pack((n) => `Some_Show_${pad(n)}_crunchyroll_720p.mp4`, 9);
+    for (const title of [
+      '[Grp] Some Show 2nd Season (01-12) (1080p) [Batch]',
+      'Some Show 2nd Season [01-12]',
+    ]) {
+      assert.equal(
+        await select(files, show(5, { season: 2, absoluteEpisode: 17 }), title),
+        'Some_Show_05_crunchyroll_720p.mp4'
+      );
+    }
+    const final = pack(
+      (n) => `Some_Show_${pad(n)}_crunchyroll_720p.mp4`,
+      9,
+      1,
+      16
+    );
+    assert.equal(
+      await select(
+        final,
+        show(5, { season: 4, absoluteEpisode: 65 }),
+        'Some Show Final Season [01-16]'
+      ),
+      'Some_Show_05_crunchyroll_720p.mp4'
     );
   });
 });

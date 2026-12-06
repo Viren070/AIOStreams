@@ -481,27 +481,18 @@ function isDiscStream(file: DebridFile): boolean {
 }
 
 /**
- * The file of a pack numbered by the one number in which its sibling names
- * differ: "Show_05_network_720p.mp4", "Show 05.mkv", "Show.05.of.12.avi". The
- * parser finds no episode in such names, or a range up to the number, so the
- * size picked the pack's largest file. Only the largest group of names of one
- * shape (digits aside) counts, samples, creditless clips, small files and disc
- * streams left out, and only a number that differs in each of its files;
- * anything else, or no file or two with the number, answers nothing. With the
- * file come the number of each file of the group and whether the group is all
- * the pack's features.
+ * The files of a pack numbered by the one number in which their names differ:
+ * "Show_05_network_720p.mp4", "Show 05.mkv", "Show.05.of.12.avi". The parser
+ * finds no episode in such names, or a range up to the number, so the size
+ * picked the pack's largest file. Only the largest group of names of one shape
+ * (digits aside) counts, samples, creditless clips, small files and disc
+ * streams left out, and only a number that differs in each of its files. With
+ * the numbers comes whether the group is the pack's sole numbering: no other
+ * group has as many as SIBLING_MIN_FILES files.
  */
-function siblingNumberedFile<T extends { file: DebridFile }>(
-  entries: T[],
-  wanted: number[]
-):
-  | {
-      entry: T;
-      episode: number;
-      numbered: { entry: T; episode: number }[];
-      whole: boolean;
-    }
-  | undefined {
+function siblingNumbers<T extends { file: DebridFile }>(
+  entries: T[]
+): { numbered: { entry: T; episode: number }[]; sole: boolean } | undefined {
   const features = new Set(featureFiles(entries.map(({ file }) => file)));
   const groups = new Map<string, { entry: T; numbers: number[] }[]>();
   for (const entry of entries) {
@@ -532,30 +523,57 @@ function siblingNumberedFile<T extends { file: DebridFile }>(
         largest.length
     );
   if (varying.length !== 1) return undefined;
-  const numbered = largest.map(({ entry, numbers }) => ({
-    entry,
-    episode: numbers[varying[0]],
-  }));
-  const hits = numbered.filter(({ episode }) => wanted.includes(episode));
-  if (hits.length !== 1) return undefined;
-  return { ...hits[0], numbered, whole: largest.length === features.size };
+  return {
+    numbered: largest.map(({ entry, numbers }) => ({
+      entry,
+      episode: numbers[varying[0]],
+    })),
+    sole: sizes.filter((size) => size >= SIBLING_MIN_FILES).length === 1,
+  };
 }
 
 /**
- * In a pack of several seasons, a number with no season names the episode only
- * as its absolute number, and only when one numbering runs through all of the
- * pack's features: one season's "05" is the fifth of any season.
+ * A title of several seasons, its files numbered by `files`. Seasons 1 to N
+ * as many as half the files or more are a range of episodes the parser read as
+ * seasons ("2nd Season [01-12]" gives seasons 1-12): a season has more than
+ * one episode.
  */
-function isSiblingSeasonUnknown(
-  sibling: { entry: { parsed: ParsedResult }; episode: number; whole: boolean },
+function isOfSeveralSeasons(
+  parsedTitle: ParsedResult | undefined,
+  files: number
+): boolean {
+  const seasons = parsedTitle?.seasons ?? [];
+  if (seasons.length < 2) return false;
+  const fromOne = seasons.every((season, index) => season === index + 1);
+  return !fromOne || seasons.length * 2 <= files;
+}
+
+/**
+ * The numbered sibling with the number asked for (episode, absolute or
+ * relative absolute); none, or two, answer nothing. In a pack of several
+ * seasons, a number with no season names the episode only as the absolute
+ * one, and only when the group is the pack's sole numbering: one season's "05"
+ * is the fifth of any season. There the absolute number is taken over the
+ * season's ("17", not "05", for S2E5).
+ */
+function siblingEpisode<T extends { parsed: ParsedResult }>(
+  siblings: { numbered: { entry: T; episode: number }[]; sole: boolean },
+  wanted: number[],
   parsedTitle: ParsedResult | undefined,
   metadata: TitleMetadata | undefined
-): boolean {
-  return (
-    (parsedTitle?.seasons?.length ?? 0) >= 2 &&
-    !sibling.entry.parsed.seasons?.length &&
-    !(sibling.whole && sibling.episode === metadata?.absoluteEpisode)
+): { entry: T; episode: number } | undefined {
+  const several = isOfSeveralSeasons(parsedTitle, siblings.numbered.length);
+  const isAbsolute = ({ episode }: { episode: number }) =>
+    siblings.sole && episode === metadata?.absoluteEpisode;
+  let hits = siblings.numbered.filter(({ episode }) =>
+    wanted.includes(episode)
   );
+  if (several && hits.length > 1) hits = hits.filter(isAbsolute);
+  if (hits.length !== 1) return undefined;
+  const [hit] = hits;
+  return several && !hit.entry.parsed.seasons?.length && !isAbsolute(hit)
+    ? undefined
+    : hit;
 }
 
 export async function selectFileInTorrentOrNZB(
@@ -899,7 +917,7 @@ export async function selectFileInTorrentOrNZB(
 
   // No file's name gives the episode: it may be the number its siblings differ by.
   const wanted = requestedNumbers(metadata);
-  const sibling =
+  const siblings =
     wanted.length > 0 &&
     !fileScores.some(
       ({ parsed }) =>
@@ -907,17 +925,19 @@ export async function selectFileInTorrentOrNZB(
           wanted.includes(parsed.episodes[0])) ||
         (!!parsed.date && !!metadata?.airDates?.includes(parsed.date))
     )
-      ? siblingNumberedFile(fileScores, wanted)
+      ? siblingNumbers(fileScores)
       : undefined;
+  const sibling =
+    siblings && siblingEpisode(siblings, wanted, parsedTitle, metadata);
   if (
+    siblings &&
     sibling &&
     !isSeasonWrong(sibling.entry.parsed, metadata) &&
-    !isSeasonWrong(parsedTitle ?? {}, metadata) &&
-    !isSiblingSeasonUnknown(sibling, parsedTitle, metadata)
+    !isSeasonWrong(parsedTitle ?? {}, metadata)
   ) {
     const { entry, episode } = sibling;
     // Each file of the group is its own number, not a range the parser read.
-    for (const member of sibling.numbered) {
+    for (const member of siblings.numbered) {
       member.entry.parsed = {
         ...member.entry.parsed,
         episodes: [member.episode],
