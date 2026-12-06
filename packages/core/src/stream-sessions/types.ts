@@ -44,6 +44,11 @@ export interface StreamOpenInput {
   size?: number;
   /** Byte offset this particular read starts at. */
   start?: number;
+  /**
+   * Played as many short requests (HLS segments) rather than one held read:
+   * the session keeps its slot across short gaps between them.
+   */
+  segmented?: boolean;
 }
 
 /**
@@ -70,7 +75,7 @@ export type StreamOpenResult =
 
 /**
  * What a session is doing. `paused` and `idle` both mean no bytes are moving,
- * split by whether the client still holds its request open.
+ * split by whether the session still holds its connection slot.
  */
 export type StreamActivity = 'streaming' | 'paused' | 'idle';
 
