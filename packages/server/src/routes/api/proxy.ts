@@ -553,13 +553,14 @@ router.all(
       // Set once a redirect rewrites the method to GET: the client body was
       // consumed on the first hop and must not be resent or described.
       let bodyDropped = false;
-      // This hop's URL before mapping, which playlist URIs resolve against.
-      let playlistBase: string;
+      // This hop's URL before mapping: what redirects and playlist URIs
+      // resolve against.
+      let publicUrl: string;
       const sourceOrigin = rewriteRequestUrl(new URL(data.url)).origin;
 
       while (true) {
         const grabContext = data.type === 'nzb' ? 'nzb_grabs' : undefined;
-        playlistBase = currentUrl;
+        publicUrl = currentUrl;
         const urlObj = rewriteRequestUrl(new URL(currentUrl));
         const { dispatcher, useProxy, proxyIndex } = resolveDispatcher(
           urlObj,
@@ -611,7 +612,7 @@ router.all(
         const hop = getRedirectHop(
           upstreamResponse.statusCode,
           upstreamResponse.headers['location'],
-          currentUrl,
+          publicUrl,
           method
         );
         if (!hop || redirectCount >= MAX_REDIRECTS) {
@@ -674,7 +675,7 @@ router.all(
             req.path
           );
           playlist = Buffer.from(
-            rewritePlaylist(read.text, playlistBase, toChildUrl)
+            rewritePlaylist(read.text, publicUrl, toChildUrl)
           );
         } else {
           passthrough = read.passthrough;
