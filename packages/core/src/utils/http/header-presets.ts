@@ -49,14 +49,14 @@ export const HEADER_PRESETS = {
   },
   prowlarr: {
     Host: host,
-    'User-Agent': 'Prowlarr/3.0.2.5780 (alpine 3.24.4)',
+    'User-Agent': 'Prowlarr/3.1.0.5799 (alpine 3.24.4)',
     Accept: 'application/rss+xml, text/rss+xml, application/xml, text/xml',
     'Accept-Encoding': 'gzip, br',
     traceparent,
   },
   nzbhydra2: {
     Accept: 'application/xml',
-    'User-Agent': 'NZBHydra2 9.3.3',
+    'User-Agent': 'NZBHydra2 9.3.4',
     'Content-Type': 'application/xml',
     Host: host,
     Connection: 'Keep-Alive',
