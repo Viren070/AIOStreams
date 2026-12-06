@@ -497,6 +497,11 @@ router.all(
 
       // prepare and execute upstream request
       const clientHeaders = copyHeaders(req.headers);
+      // Children take credentials only from their token, which scopes them.
+      if (parent) {
+        delete clientHeaders.authorization;
+        delete clientHeaders.cookie;
+      }
       // A partial playlist can't be rewritten, so always fetch it whole.
       if (req.method === 'GET' && isPlaylistCandidate(data.url)) {
         delete clientHeaders.range;
