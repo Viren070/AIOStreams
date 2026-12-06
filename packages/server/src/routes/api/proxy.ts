@@ -126,38 +126,6 @@ function isWholeBody(
 }
 
 /**
- * Read up to `limit` bytes of `body`. A body that fits comes back whole; a
- * larger one comes back as a stream replaying the bytes already read.
- */
-async function bufferUpTo(
-  body: Readable,
-  limit: number
-): Promise<
-  { complete: true; data: Buffer } | { complete: false; stream: Readable }
-> {
-  const chunks: Buffer[] = [];
-  let size = 0;
-  const it = body[Symbol.asyncIterator]();
-  while (true) {
-    const { value, done } = await it.next();
-    if (done) return { complete: true, data: Buffer.concat(chunks) };
-    chunks.push(value);
-    size += value.length;
-    if (size > limit) {
-      const rest = { [Symbol.asyncIterator]: () => it };
-      const replay = async function* () {
-        yield* chunks;
-        yield* rest;
-      };
-      return {
-        complete: false,
-        stream: Readable.from(replay(), { objectMode: false }),
-      };
-    }
-  }
-}
-
-/**
  * Buffer a likely playlist and decode it. Anything that turns out not to be
  * one, or is too large to buffer, comes back as a stream of its raw bytes.
  */
@@ -165,11 +133,25 @@ async function readPlaylist(
   body: Readable,
   contentEncoding: string | undefined
 ): Promise<{ text: string } | { passthrough: Readable }> {
-  const read = await bufferUpTo(body, MAX_PLAYLIST_BYTES);
-  if (!read.complete) return { passthrough: read.stream };
-  const text = decodePlaylistBody(read.data, contentEncoding)?.toString('utf8');
+  const chunks: Buffer[] = [];
+  let size = 0;
+  const it = body[Symbol.asyncIterator]();
+  for (let next = await it.next(); !next.done; next = await it.next()) {
+    chunks.push(next.value);
+    size += next.value.length;
+    if (size > MAX_PLAYLIST_BYTES) {
+      const rest = { [Symbol.asyncIterator]: () => it };
+      const replay = async function* () {
+        yield* chunks;
+        yield* rest;
+      };
+      return { passthrough: Readable.from(replay(), { objectMode: false }) };
+    }
+  }
+  const data = Buffer.concat(chunks);
+  const text = decodePlaylistBody(data, contentEncoding)?.toString('utf8');
   if (text !== undefined && isRewritablePlaylist(text)) return { text };
-  return { passthrough: Readable.from([read.data], { objectMode: false }) };
+  return { passthrough: Readable.from([data], { objectMode: false }) };
 }
 
 /**
