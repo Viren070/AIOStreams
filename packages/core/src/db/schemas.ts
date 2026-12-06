@@ -1220,6 +1220,8 @@ const ManifestCatalogSchema = z.looseObject({
   poster: z.string().nullish(),
   background: z.string().nullish(),
   idPrefixes: z.array(z.string()).nullish(),
+  // client extension (e.g. Nuvio TV): only an explicit false hides a catalog from Home
+  showInHome: z.boolean().optional(),
 });
 
 const AddonCatalogDefinitionSchema = z.object({
