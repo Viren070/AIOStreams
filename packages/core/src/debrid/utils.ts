@@ -472,16 +472,24 @@ function requestedNumbers(metadata: TitleMetadata | undefined): number[] {
 /** Fewer files than this sharing one shape of name are no numbering. */
 const SIBLING_MIN_FILES = 3;
 
+/** A disc's stream ("BDMV/STREAM/00005.m2ts"): its number is no episode's. */
+function isDiscStream(file: DebridFile): boolean {
+  return (
+    /^\d{5}\.m2ts$/i.test(file.name ?? '') ||
+    /(^|[\\/])BDMV[\\/]STREAM[\\/]/i.test(file.path ?? '')
+  );
+}
+
 /**
  * The file of a pack numbered by the one number in which its sibling names
  * differ: "Show_05_network_720p.mp4", "Show 05.mkv", "Show.05.of.12.avi". The
  * parser finds no episode in such names, or a range up to the number, so the
  * size picked the pack's largest file. Only the largest group of names of one
- * shape (digits aside) counts, samples, creditless clips and small files left
- * out, and only a number that differs in each of its files; anything else, or
- * no file or two with the number, answers nothing. With the file come the
- * number of each file of the group and whether the group is all the pack's
- * features.
+ * shape (digits aside) counts, samples, creditless clips, small files and disc
+ * streams left out, and only a number that differs in each of its files;
+ * anything else, or no file or two with the number, answers nothing. With the
+ * file come the number of each file of the group and whether the group is all
+ * the pack's features.
  */
 function siblingNumberedFile<T extends { file: DebridFile }>(
   entries: T[],
@@ -497,7 +505,7 @@ function siblingNumberedFile<T extends { file: DebridFile }>(
   const features = new Set(featureFiles(entries.map(({ file }) => file)));
   const groups = new Map<string, { entry: T; numbers: number[] }[]>();
   for (const entry of entries) {
-    if (!features.has(entry.file)) continue;
+    if (!features.has(entry.file) || isDiscStream(entry.file)) continue;
     const name = entry.file.name ?? '';
     const shape = name.replace(/\d+/g, '#');
     const numbers = (name.match(/\d+/g) ?? []).map(Number);

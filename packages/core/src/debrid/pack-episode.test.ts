@@ -260,16 +260,27 @@ describe('selectFileInTorrentOrNZB, clips and small files beside a pack', () => 
   });
 
   it('reads no number of files far smaller than the largest', async () => {
-    // A disc: the episodes are every fourth stream, the rest are menus.
-    const files = Array.from({ length: 21 }, (_, n) => ({
-      index: n,
-      name: `${String(n).padStart(5, '0')}.m2ts`,
-      size: n % 4 === 0 ? 1_500_000_000 + n : 20_000_000 + n,
+    // The episodes are every fourth file, the rest are menus.
+    const files = Array.from({ length: 12 }, (_, i) => ({
+      index: i,
+      name: `Some Show ${pad(i + 1)}.mkv`,
+      size: (i + 1) % 4 === 0 ? 1_500_000_000 + i : 20_000_000 + i,
     }));
-    assert.equal(
-      await select(files, show(5), 'Some Show S01 BDMV'),
-      '00020.m2ts'
-    );
+    assert.equal(await select(files, show(5)), 'Some Show 12.mkv');
+  });
+
+  it("reads no number of a disc's streams", async () => {
+    const files = Array.from({ length: 17 }, (_, i) => ({
+      index: i,
+      name: `${String(i + 1).padStart(5, '0')}.m2ts`,
+      size: sizeOf(i + 1, 11),
+    }));
+    for (const episode of [4, 8]) {
+      assert.equal(
+        await select(files, show(episode), 'Some Show S01 BDMV'),
+        '00011.m2ts'
+      );
+    }
   });
 });
 
