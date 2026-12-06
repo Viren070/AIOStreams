@@ -166,6 +166,64 @@ describe('selectFileInTorrentOrNZB, a pack its names do not number', () => {
   });
 });
 
+describe('selectFileInTorrentOrNZB, a pack of several seasons numbered by its file names', () => {
+  const SEASONS = 'Some Show S01-S02 [WEB-DL 720p]';
+  /** Season 1 named `Some_Show_NN_…`, season 2 `Some_Show_Second_NN_…`. */
+  const twoSeasons = (first: number, second: number, largest: number) =>
+    [
+      ...pack((n) => `Some_Show_${pad(n)}_crunchyroll_720p.mp4`, -1, 1, first),
+      ...pack(
+        (n) => `Some_Show_Second_${pad(n)}_crunchyroll_720p.mp4`,
+        largest,
+        1,
+        second
+      ),
+    ].map((file, index) => ({ ...file, index }));
+
+  it('takes the file of the absolute number when one numbering runs through the pack', async () => {
+    const files = pack((n) => `Some.Show.${pad(n)}.of.24.avi`, 9, 1, 24);
+    assert.equal(
+      await select(files, show(5), SEASONS),
+      'Some.Show.05.of.24.avi'
+    );
+  });
+
+  it('keeps the largest file when the number is the season episode, not the absolute one', async () => {
+    const files = pack(
+      (n) => `Some_Show_${pad(n)}_crunchyroll_web-dl_720p.mp4`,
+      14,
+      1,
+      24
+    );
+    assert.equal(
+      await select(
+        files,
+        show(5, { season: 3, absoluteEpisode: 29 }),
+        'Some Show S01-S03 [WEB-DL 720p]'
+      ),
+      'Some_Show_14_crunchyroll_web-dl_720p.mp4'
+    );
+  });
+
+  it("keeps the largest file when the number is another season's", async () => {
+    assert.equal(
+      await select(
+        twoSeasons(13, 12, 1),
+        show(5, { season: 2, absoluteEpisode: 18 }),
+        SEASONS
+      ),
+      'Some_Show_Second_01_crunchyroll_720p.mp4'
+    );
+  });
+
+  it('keeps the largest file when the numbering runs through one season of the pack', async () => {
+    assert.equal(
+      await select(twoSeasons(12, 13, 1), show(5), SEASONS),
+      'Some_Show_Second_01_crunchyroll_720p.mp4'
+    );
+  });
+});
+
 describe('selectFileInTorrentOrNZB, clips and small files beside a pack', () => {
   const titled = ['Pilot', 'The Road', 'A Storm', 'Home', 'Ashes', 'End'];
 

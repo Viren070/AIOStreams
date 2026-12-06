@@ -479,12 +479,21 @@ const SIBLING_MIN_FILES = 3;
  * size picked the pack's largest file. Only the largest group of names of one
  * shape (digits aside) counts, samples, creditless clips and small files left
  * out, and only a number that differs in each of its files; anything else, or
- * no file or two with the number, answers nothing.
+ * no file or two with the number, answers nothing. With the file come the
+ * number of each file of the group and whether the group is all the pack's
+ * features.
  */
 function siblingNumberedFile<T extends { file: DebridFile }>(
   entries: T[],
   wanted: number[]
-): { entry: T; episode: number } | undefined {
+):
+  | {
+      entry: T;
+      episode: number;
+      numbered: { entry: T; episode: number }[];
+      whole: boolean;
+    }
+  | undefined {
   const features = new Set(featureFiles(entries.map(({ file }) => file)));
   const groups = new Map<string, { entry: T; numbers: number[] }[]>();
   for (const entry of entries) {
@@ -515,11 +524,30 @@ function siblingNumberedFile<T extends { file: DebridFile }>(
         largest.length
     );
   if (varying.length !== 1) return undefined;
-  const hits = largest.filter(({ numbers }) =>
-    wanted.includes(numbers[varying[0]])
-  );
+  const numbered = largest.map(({ entry, numbers }) => ({
+    entry,
+    episode: numbers[varying[0]],
+  }));
+  const hits = numbered.filter(({ episode }) => wanted.includes(episode));
   if (hits.length !== 1) return undefined;
-  return { entry: hits[0].entry, episode: hits[0].numbers[varying[0]] };
+  return { ...hits[0], numbered, whole: largest.length === features.size };
+}
+
+/**
+ * In a pack of several seasons, a number with no season names the episode only
+ * as its absolute number, and only when one numbering runs through all of the
+ * pack's features: one season's "05" is the fifth of any season.
+ */
+function isSiblingSeasonUnknown(
+  sibling: { entry: { parsed: ParsedResult }; episode: number; whole: boolean },
+  parsedTitle: ParsedResult | undefined,
+  metadata: TitleMetadata | undefined
+): boolean {
+  return (
+    (parsedTitle?.seasons?.length ?? 0) >= 2 &&
+    !sibling.entry.parsed.seasons?.length &&
+    !(sibling.whole && sibling.episode === metadata?.absoluteEpisode)
+  );
 }
 
 export async function selectFileInTorrentOrNZB(
@@ -876,10 +904,17 @@ export async function selectFileInTorrentOrNZB(
   if (
     sibling &&
     !isSeasonWrong(sibling.entry.parsed, metadata) &&
-    !isSeasonWrong(parsedTitle ?? {}, metadata)
+    !isSeasonWrong(parsedTitle ?? {}, metadata) &&
+    !isSiblingSeasonUnknown(sibling, parsedTitle, metadata)
   ) {
     const { entry, episode } = sibling;
-    entry.parsed = { ...entry.parsed, episodes: [episode] };
+    // Each file of the group is its own number, not a range the parser read.
+    for (const member of sibling.numbered) {
+      member.entry.parsed = {
+        ...member.entry.parsed,
+        episodes: [member.episode],
+      };
+    }
     fileScores.splice(fileScores.indexOf(entry), 1);
     fileScores.unshift(entry);
     const fileReport = report.files.find(({ index }) => index === entry.index);
