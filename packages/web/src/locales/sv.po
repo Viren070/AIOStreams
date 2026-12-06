@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-06 13:34+0000\n"
+"PO-Revision-Date: 2026-12-06 13:35+0000\n"
 "Last-Translator: Daniel Nylander <yeagersthlm2@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Swedish <https://hosted.weblate.org/projects/aiostreams/web-app/sv/>\n"
 "Language: sv\n"
@@ -72,9 +72,8 @@ msgid "{count, plural, one {Trailer} other {Trailers}}"
 msgstr "{count, plural, one {Trailer} other {Trailrar}}"
 
 #: src/lib/streams/index.ts
-#, fuzzy
 msgid "{down} ({downloaded} in all)"
-msgstr "{downloaded} nedladdade"
+msgstr "{down} ({downloaded} totalt)"
 
 #: src/lib/streams/index.ts
 msgid "{down} ({received} in all)"
@@ -246,9 +245,8 @@ msgid "{s}%"
 msgstr "{s}%"
 
 #: src/lib/streams/index.ts
-#, fuzzy
 msgid "{seconds} s ({bytes})"
-msgstr "{seconds}s efter"
+msgstr "{seconds} s ({bytes})"
 
 #: src/features/party/in-party.tsx
 msgid "{seconds}s ahead"
@@ -537,9 +535,8 @@ msgid "Added to {name}"
 msgstr "Lades till i {name}"
 
 #: src/app/settings/account.tsx
-#, fuzzy
 msgid "Addons, catalogs and profiles are set up on the configuration page."
-msgstr "Du ställer in tillägg, kataloger och användare på konfigurationssidan."
+msgstr "Tillägg, kataloger och profiler konfigureras på konfigurationssidan."
 
 #: src/app/settings/about.tsx
 msgid "Address"
@@ -1032,14 +1029,12 @@ msgid "Choose"
 msgstr "Välj"
 
 #: src/app/link/page.tsx
-#, fuzzy
 msgid "Choose a file"
-msgstr "Välj en server"
+msgstr "Välj en fil"
 
 #: src/app/settings/streaming.tsx
-#, fuzzy
 msgid "Choose a network"
-msgstr "Välj en server"
+msgstr "Välj ett nätverk"
 
 #: src/app/servers/page.tsx
 msgid "Choose a server"
@@ -1097,14 +1092,12 @@ msgid "Colour"
 msgstr "Färg"
 
 #: src/app/settings/theme.tsx
-#, fuzzy
 msgid "Colours"
-msgstr "Färg"
+msgstr "Färger"
 
 #: src/app/settings/page.tsx
-#, fuzzy
 msgid "Colours, glass and custom CSS"
-msgstr "Färger och anpassad CSS"
+msgstr "Färger, glas och anpassad CSS"
 
 #: src/app/settings/browsing.tsx
 msgid "Combine movie and show results"
@@ -1151,9 +1144,8 @@ msgid "Connected to Discord."
 msgstr "Ansluten till Discord."
 
 #: src/lib/streams/index.ts
-#, fuzzy
 msgid "Connecting to peers…"
-msgstr "Anslutningen bröts"
+msgstr "Ansluter till noder…"
 
 #: src/lib/streams/index.ts
 msgid "Connecting to the usenet servers…"
@@ -1164,9 +1156,8 @@ msgid "Connection lost"
 msgstr "Anslutningen bröts"
 
 #: src/lib/streams/index.ts
-#, fuzzy
 msgid "Connections"
-msgstr "Anslutningen bröts"
+msgstr "Anslutningar"
 
 #: src/app.tsx src/app/sign-in/page.tsx
 msgid "Continue"
@@ -2530,9 +2521,8 @@ msgid "Main"
 msgstr "Huvud"
 
 #: src/app.tsx
-#, fuzzy
 msgid "Manage servers"
-msgstr "Byt server"
+msgstr "Hantera servrar"
 
 #: src/features/versions/external-prompt.tsx
 msgid "Mark as watched"
@@ -2724,9 +2714,8 @@ msgid "Needs attention"
 msgstr ""
 
 #: src/app/settings/streaming.tsx
-#, fuzzy
 msgid "Network"
-msgstr "Bildmaterial"
+msgstr "Nätverk"
 
 #: src/app/settings/playback.tsx
 msgid "Never"
@@ -3197,9 +3186,8 @@ msgid "Open playlist"
 msgstr ""
 
 #: src/app/link/page.tsx
-#, fuzzy
 msgid "Open settings"
-msgstr "Appinställningar"
+msgstr "Öppna inställningar"
 
 #: src/app/downloads/page.tsx
 msgid "Open the app's downloads"
@@ -3464,9 +3452,8 @@ msgid "Picture: {label}"
 msgstr ""
 
 #: src/lib/streams/index.ts
-#, fuzzy
 msgid "Piece size"
-msgstr "Cachestorlek"
+msgstr "Delstorlek"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Pills above the version list that each apply a search you save, such as one for 4K versions."
@@ -3512,9 +3499,8 @@ msgid "Play by themselves"
 msgstr ""
 
 #: src/app/search/page.tsx
-#, fuzzy
 msgid "Play file"
-msgstr "Kopiera länk"
+msgstr "Spela upp fil"
 
 #: src/app/item/_components/header.tsx
 msgid "Play from the start"
@@ -3533,9 +3519,8 @@ msgid "Play it automatically"
 msgstr ""
 
 #: src/app/search/page.tsx
-#, fuzzy
 msgid "Play link"
-msgstr "Kopiera länk"
+msgstr "Spela upp länk"
 
 #: src/app/settings/playback.tsx
 msgid "Play lists the versions to choose from, but resuming goes back to the version you were watching. Hold Play to do the other: start the first version, or list them when resuming."
@@ -3591,14 +3576,12 @@ msgid "Play the version's default track first"
 msgstr ""
 
 #: src/app/settings/streaming.tsx
-#, fuzzy
 msgid "Play torrent versions"
-msgstr "Spela upp den första versionen automatiskt"
+msgstr "Spela upp torrentversioner"
 
 #: src/app/settings/streaming.tsx
-#, fuzzy
 msgid "Play torrent versions?"
-msgstr "Spela upp den första versionen automatiskt"
+msgstr "Spela upp torrentversioner?"
 
 #: src/app/settings/streaming.tsx
 msgid "Play usenet versions"
@@ -3752,9 +3735,8 @@ msgid "Preview"
 msgstr ""
 
 #: src/app/settings/browsing.tsx
-#, fuzzy
 msgid "Preview the card you rest on"
-msgstr "Markerat kort"
+msgstr "Förhandsvisa kortet som markeras"
 
 #: src/app/settings/playback.tsx
 msgctxt "Episode segments showing the next episode"
@@ -4278,9 +4260,8 @@ msgid "Search by voice"
 msgstr ""
 
 #: src/app/settings/page.tsx
-#, fuzzy
 msgid "Search settings"
-msgstr "Appinställningar"
+msgstr "Sök i inställningar"
 
 #: src/features/player/subtitle-sync.tsx
 msgid "Search the lines"
@@ -4755,9 +4736,8 @@ msgid "Start the next after"
 msgstr ""
 
 #: src/lib/streams/index.ts
-#, fuzzy
 msgid "Starting"
-msgstr "Appinställningar"
+msgstr "Startar"
 
 #: src/app/settings/starting.tsx
 msgid "Starting playback"
