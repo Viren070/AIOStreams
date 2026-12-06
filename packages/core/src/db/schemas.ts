@@ -100,6 +100,15 @@ export const FormatterTemplateShape = z.object({
   description: formatterTemplate(),
 });
 
+/** Something applied from elsewhere, with what the user said about its updates. */
+const AppliedEntry = z.object({
+  id: z.string(),
+  version: z.string(),
+  url: z.string().optional(),
+  dismissedVersion: z.string().optional(), // dismissed update notification up to this version
+  ignored: z.boolean().optional(), // permanently ignore all future update notifications
+});
+
 const Formatter = z.object({
   id: z.enum(constants.FORMATTERS),
   selectedSaved: z.string().optional(),
@@ -768,16 +777,10 @@ export const UserDataSchema = z.object({
   addonLogo: z.string().url().optional(),
   addonBackground: z.string().url().optional(),
   addonDescription: z.string().min(1).optional(),
-  appliedTemplates: z
-    .array(
-      z.object({
-        id: z.string(),
-        version: z.string(),
-        url: z.string().optional(),
-        dismissedVersion: z.string().optional(), // dismissed update notification up to this version
-        ignored: z.boolean().optional(), // permanently ignore all future update notifications
-      })
-    )
+  appliedTemplates: z.array(AppliedEntry).optional(),
+  /** Community formatters installed as saved formatters, for their updates. */
+  appliedFormatters: z
+    .array(AppliedEntry.extend({ saved: z.string() }))
     .optional(),
   excludedResolutions: z.array(Resolutions).optional(),
   includedResolutions: z.array(Resolutions).optional(),
