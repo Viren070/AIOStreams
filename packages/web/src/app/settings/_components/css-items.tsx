@@ -9,17 +9,15 @@ import { Modal } from '@aiostreams/ui/modal';
 import { Switch } from '@aiostreams/ui/switch';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { Anchor } from '@/components/anchor';
-import { appTag } from '@/lib/community';
+import { communityItemId, useCommunity } from '@/lib/community';
 import {
   checkCssItems,
   communityCssItem,
-  communityItemId,
   fetchUpdate,
   pruneStoredCss,
   urlCssItem,
   type CssUpdate,
 } from '@/lib/css-items';
-import { useServerInfo } from '@/lib/jellyfin/server-info';
 import { currentHost } from '@/lib/hosts';
 import {
   settings,
@@ -27,7 +25,7 @@ import {
   MAX_CSS_ITEMS,
   type CssItem,
 } from '@/lib/settings';
-import { CssBrowser } from './css-browser';
+import { CommunityBrowser } from '@/features/community/browser';
 import { OrderedList } from './common';
 
 type Update = Extract<CssUpdate, { kind: 'update' }>;
@@ -45,9 +43,7 @@ function confirmTitle(
 
 export function CssItems() {
   const [items, setItems] = useSetting(settings.theme.cssItems);
-  const server = useServerInfo();
-  const community = server.community;
-  const tag = appTag(server.tag);
+  const { base: community, tag } = useCommunity();
   const [browsing, setBrowsing] = React.useState(false);
   const [address, setAddress] = React.useState('');
   const [confirming, setConfirming] = React.useState<{
@@ -217,13 +213,15 @@ export function CssItems() {
         </div>
       )}
       {community && (
-        <CssBrowser
+        <CommunityBrowser
           open={browsing}
           onOpenChange={setBrowsing}
-          community={community}
-          tag={tag}
+          kind="css"
+          title={t`CSS from the community`}
           added={(id) => items.some((item) => item.ref === id)}
-          onAdd={add}
+          onAdd={async (card) =>
+            add(await communityCssItem(community, card, tag))
+          }
         />
       )}
       <Modal

@@ -8,53 +8,56 @@ import { Modal } from '@aiostreams/ui/modal';
 import { Button } from '@aiostreams/ui/button';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { LoadingSpinner } from '@aiostreams/ui/loading-spinner';
+import { Anchor } from '@/components/anchor';
+import { currentHost } from '@/lib/hosts';
 import {
   browseCommunity,
   communityMedia,
+  useCommunity,
   type CommunityCard,
 } from '@/lib/community';
-import { communityCssItem } from '@/lib/css-items';
-import type { CssItem } from '@/lib/settings';
 
-export function CssBrowser({
+/** Items of one kind on the server's community site, to add here. */
+export function CommunityBrowser({
   open,
   onOpenChange,
-  community,
-  tag,
+  kind,
+  title,
   added,
   onAdd,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  community: string;
-  tag: string | null;
+  kind: string;
+  title: string;
   added: (id: string) => boolean;
-  onAdd: (item: CssItem) => void;
+  onAdd: (card: CommunityCard) => void | Promise<void>;
 }) {
+  const { base, tag } = useCommunity();
   const [typed, setTyped] = React.useState('');
   const [search, setSearch] = React.useState('');
   const list = useQuery({
-    queryKey: ['community-css', community, tag, search],
-    queryFn: () => browseCommunity(community, { kind: 'css', q: search, tag }),
-    enabled: open,
+    queryKey: ['community-browse', kind, base, tag, search],
+    queryFn: () => browseCommunity(base!, { kind, q: search, tag }),
+    enabled: open && !!base,
     staleTime: 5 * 60_000,
   });
   const add = useMutation({
-    mutationFn: (card: CommunityCard) => communityCssItem(community, card, tag),
-    onSuccess: (item) => {
-      onAdd(item);
-      const name = item.name;
+    mutationFn: async (card: CommunityCard) => onAdd(card),
+    onSuccess: (_, card) => {
+      const name = card.name;
       toast.success(t`${name} added`);
     },
     onError: () => toast.error(t`Couldn't add it. Try again in a moment.`),
   });
+  if (!base) return null;
   return (
     <Modal
       data-ui="dialog"
-      data-name="css-browser"
+      data-name="community-browser"
       open={open}
       onOpenChange={onOpenChange}
-      title={t`CSS from the community`}
+      title={title}
       contentClass="max-w-3xl"
     >
       <div className="space-y-4">
@@ -96,7 +99,7 @@ export function CssBrowser({
                 >
                   {card.screenshot && (
                     <img
-                      src={communityMedia(community, card.screenshot)}
+                      src={communityMedia(base, card.screenshot)}
                       alt=""
                       loading="lazy"
                       className="aspect-video w-full object-cover"
@@ -134,6 +137,16 @@ export function CssBrowser({
               );
             })}
           </ul>
+        )}
+        {!currentHost().tv && (
+          <Anchor
+            href={`${base}/submit`}
+            target="_blank"
+            rel="noreferrer"
+            className="block text-sm text-[--muted] hover:text-white hover:underline"
+          >
+            <Trans>Share yours on the community site</Trans>
+          </Anchor>
         )}
       </div>
     </Modal>

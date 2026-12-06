@@ -10,16 +10,17 @@ msgstr ""
 msgid "(you)"
 msgstr ""
 
+#. placeholder {0}: badges.length
+#: src/app/settings/_components/version-settings.tsx
+msgid "{0, plural, one {# badge of your own} other {# badges of your own}}"
+msgstr ""
+
 #: src/app/sign-in/page.tsx
 msgid "{address} did not answer. Check that it is running, then try again."
 msgstr ""
 
 #: src/features/live-tv/live-reminders.tsx
 msgid "{at} on {channelName}"
-msgstr ""
-
-#: src/app/settings/_components/version-settings.tsx
-msgid "{badgeCount, plural, one {# badge of your own} other {# badges of your own}}"
 msgstr ""
 
 #: src/app/history/page.tsx
@@ -30,12 +31,12 @@ msgstr ""
 msgid "{connected} connected, {sending} sending, {known} known"
 msgstr ""
 
-#: src/app/settings/_components/version-settings.tsx
-msgid "{count, plural, one {# badge} other {# badges}}"
-msgstr ""
-
 #: src/app/settings/playback.tsx
 msgid "{count, plural, one {# minute} other {# minutes}}"
+msgstr ""
+
+#: src/app/settings/_components/version-settings.tsx
+msgid "{count, plural, one {# pack} other {# packs}}"
 msgstr ""
 
 #: src/app/settings/_components/common.tsx
@@ -178,11 +179,19 @@ msgstr ""
 msgid "{movies} and {episodes} watched"
 msgstr ""
 
+#: src/app/settings/_components/version-settings.tsx
+msgid "{n, plural, one {# badge} other {# badges}}"
+msgstr ""
+
+#: src/app/settings/_components/version-settings.tsx
+msgid "{n, plural, one {# quick filter} other {# quick filters}}"
+msgstr ""
+
 #: src/app/settings/playback.tsx
 msgid "{n, plural, one {After # episode} other {After # episodes}}"
 msgstr ""
 
-#: src/app/settings/_components/css-browser.tsx
+#: src/features/community/browser.tsx
 msgid "{name} added"
 msgstr ""
 
@@ -220,7 +229,7 @@ msgid "{others, plural, one {Pick the version to download. The other episode get
 msgstr ""
 
 #: src/app/settings/_components/version-settings.tsx
-msgid "{packCount, plural, one {# pack} other {# packs}}"
+msgid "{own}, plus {packs}"
 msgstr ""
 
 #: src/app/settings/_components/version-settings.tsx
@@ -491,10 +500,10 @@ msgstr ""
 msgid "Activity"
 msgstr ""
 
-#: src/app/settings/_components/css-browser.tsx
 #: src/app/settings/_components/css-items.tsx
-#: src/app/settings/_components/version-settings.tsx
+#: src/app/settings/_components/pack-list.tsx
 #: src/app/settings/streaming.tsx
+#: src/features/community/browser.tsx
 msgid "Add"
 msgstr ""
 
@@ -555,7 +564,7 @@ msgstr ""
 msgid "Add to this playlist"
 msgstr ""
 
-#: src/app/settings/_components/css-browser.tsx
+#: src/features/community/browser.tsx
 msgid "Added"
 msgstr ""
 
@@ -853,6 +862,10 @@ msgstr ""
 msgid "Badges"
 msgstr ""
 
+#: src/app/settings/_components/version-settings.tsx
+msgid "Badges from the community"
+msgstr ""
+
 #: src/app/settings/interface.tsx
 msgid "Bar"
 msgstr ""
@@ -935,6 +948,7 @@ msgid "Brightness {percent}%"
 msgstr ""
 
 #: src/app/settings/_components/css-items.tsx
+#: src/app/settings/_components/pack-list.tsx
 msgid "Browse the community"
 msgstr ""
 
@@ -1421,7 +1435,7 @@ msgstr ""
 msgid "Could not start a party"
 msgstr ""
 
-#: src/app/settings/_components/css-browser.tsx
+#: src/features/community/browser.tsx
 msgid "Couldn't add it. Try again in a moment."
 msgstr ""
 
@@ -1490,7 +1504,7 @@ msgstr ""
 msgid "Crop"
 msgstr ""
 
-#: src/app/settings/_components/css-browser.tsx
+#: src/app/settings/_components/css-items.tsx
 msgid "CSS from the community"
 msgstr ""
 
@@ -2598,6 +2612,10 @@ msgstr ""
 msgid "Link a pack someone shares, in this app's format or the one Fusion and Nuvio use. It stays up to date with its author's changes."
 msgstr ""
 
+#: src/app/settings/_components/version-settings.tsx
+msgid "Link quick filters someone shares. They stay up to date with their author's changes."
+msgstr ""
+
 #: src/app/settings/theme.tsx
 msgid "Liquid glass"
 msgstr ""
@@ -2639,7 +2657,7 @@ msgstr ""
 msgid "Loading"
 msgstr ""
 
-#: src/app/settings/_components/version-settings.tsx
+#: src/app/settings/_components/pack-list.tsx
 #: src/app/settings/streaming.tsx
 msgid "Loading…"
 msgstr ""
@@ -3149,7 +3167,7 @@ msgstr ""
 msgid "Nothing found."
 msgstr ""
 
-#: src/app/settings/_components/css-browser.tsx
+#: src/features/community/browser.tsx
 msgid "Nothing here runs on this version of the app yet."
 msgstr ""
 
@@ -3498,7 +3516,7 @@ msgstr ""
 msgid "Over the video"
 msgstr ""
 
-#: src/app/settings/_components/version-settings.tsx
+#: src/app/settings/_components/pack-list.tsx
 msgid "Pack address"
 msgstr ""
 
@@ -3556,7 +3574,7 @@ msgid "Paste badges as JSON to add them to yours, or paste a pack's address to l
 msgstr ""
 
 #: src/app/settings/_components/version-settings.tsx
-msgid "Paste quick filters as JSON, or the address of a file with them, to add them to these."
+msgid "Paste quick filters as JSON to add them to yours, or paste a pack's address to link it."
 msgstr ""
 
 #: src/app/settings/streaming.tsx
@@ -4041,6 +4059,10 @@ msgstr ""
 msgid "Quick filters"
 msgstr ""
 
+#: src/app/settings/_components/version-settings.tsx
+msgid "Quick filters from the community"
+msgstr ""
+
 #: src/app/settings/interface.tsx
 msgid "Rail"
 msgstr ""
@@ -4491,11 +4513,11 @@ msgstr ""
 
 #: src/app/discover/page.tsx
 #: src/app/search/page.tsx
-#: src/app/settings/_components/css-browser.tsx
 #: src/app/settings/_components/licenses.tsx
 #: src/app/settings/_components/version-settings.tsx
 #: src/app/settings/apps.tsx
 #: src/components/shell/layout.tsx
+#: src/features/community/browser.tsx
 #: src/lib/input/actions.ts
 msgid "Search"
 msgstr ""
@@ -4508,7 +4530,7 @@ msgstr ""
 msgid "Search by voice"
 msgstr ""
 
-#: src/app/settings/_components/css-browser.tsx
+#: src/features/community/browser.tsx
 msgid "Search names, summaries and authors"
 msgstr ""
 
@@ -4656,6 +4678,10 @@ msgstr ""
 
 #: src/features/party/in-party.tsx
 msgid "Share the invite"
+msgstr ""
+
+#: src/features/community/browser.tsx
+msgid "Share yours on the community site"
 msgstr ""
 
 #: src/app/settings/player.tsx
@@ -5286,7 +5312,7 @@ msgstr ""
 msgid "Text"
 msgstr ""
 
-#: src/features/versions/version-badges.tsx
+#: src/lib/packs.ts
 msgid "That address answered {status}."
 msgstr ""
 
@@ -5402,8 +5428,12 @@ msgstr ""
 msgid "The artwork of the title you're on, blurred and darkened, behind these pages. The version list shows it with title pages."
 msgstr ""
 
-#: src/app/settings/_components/css-browser.tsx
+#: src/features/community/browser.tsx
 msgid "The community site didn't answer. Try again in a moment."
+msgstr ""
+
+#: src/lib/packs.ts
+msgid "The community site took this down."
 msgstr ""
 
 #: src/app/settings/_components/settings-card.tsx
@@ -5603,12 +5633,20 @@ msgstr ""
 msgid "There are no badges this app can read at that address."
 msgstr ""
 
+#: src/features/versions/quick-filters.ts
+msgid "There are no quick filters this app can read at that address."
+msgstr ""
+
 #: src/router.tsx
 msgid "There is nothing here"
 msgstr ""
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "These come before the packs' badges. Badges that share a group are alternatives: only the first that matches shows."
+msgstr ""
+
+#: src/app/settings/_components/version-settings.tsx
+msgid "These come before the packs' filters."
 msgstr ""
 
 #: src/lib/subtitles/delay.ts
@@ -6554,6 +6592,10 @@ msgstr ""
 
 #: src/features/party/not-in-party.tsx
 msgid "Your player plays in another app, which can't follow a party. Choose the app's own player in settings to watch along."
+msgstr ""
+
+#: src/app/settings/_components/version-settings.tsx
+msgid "Your quick filters"
 msgstr ""
 
 #: src/app/item/_components/rating.tsx

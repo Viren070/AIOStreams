@@ -1,5 +1,6 @@
 import { currentHost } from '@/lib/hosts';
 import { appBridge } from '@/lib/hosts/shell/bridge';
+import { useServerInfo } from '@/lib/jellyfin/server-info';
 
 export interface CommunityCard {
   id: string;
@@ -37,6 +38,39 @@ export function appTag(serverTag: string | null): string | null {
     return `smart-tv-v${__APP_VERSION__}`;
   }
   return serverTag;
+}
+
+/** The server's community site, if it has one, and this app's release on it. */
+export function useCommunity(): { base: string | null; tag: string | null } {
+  const server = useServerInfo();
+  return { base: server.community, tag: appTag(server.tag) };
+}
+
+/** The item a link on the community site points at: its sync URL or its page. */
+export function communityItemId(url: string, base: string): string | null {
+  try {
+    const parsed = new URL(url);
+    if (parsed.origin !== new URL(base).origin) return null;
+    return (
+      /^\/(?:s|i)\/([a-z0-9]+)(?:[@/]|$)/.exec(parsed.pathname)?.[1] ?? null
+    );
+  } catch {
+    return null;
+  }
+}
+
+export const syncUrl = (base: string, id: string) => `${base}/s/${id}`;
+
+/** A sync URL answers with the newest version this app can run. */
+export function withTag(
+  url: string,
+  base: string | null,
+  tag: string | null
+): string {
+  if (!base || !tag || !url.startsWith(`${base}/s/`)) return url;
+  const parsed = new URL(url);
+  if (!parsed.searchParams.has('tag')) parsed.searchParams.set('tag', tag);
+  return parsed.toString();
 }
 
 async function json<T>(response: Response): Promise<T> {

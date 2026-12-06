@@ -74,19 +74,6 @@ export async function loadCss(
   return text;
 }
 
-/** The item a link on the community site points at: its sync URL or its page. */
-export function communityItemId(url: string, base: string): string | null {
-  try {
-    const parsed = new URL(url);
-    if (parsed.origin !== new URL(base).origin) return null;
-    return (
-      /^\/(?:s|i)\/([a-z0-9]+)(?:[@/]|$)/.exec(parsed.pathname)?.[1] ?? null
-    );
-  } catch {
-    return null;
-  }
-}
-
 /** A community item at the newest version this app can run. */
 export async function communityCssItem(
   base: string,
