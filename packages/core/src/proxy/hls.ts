@@ -109,7 +109,11 @@ export function rewritePlaylist(
     if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') {
       return uri;
     }
-    if (resolved.origin === base.origin && !resolved.username) {
+    if (
+      resolved.origin === base.origin &&
+      !resolved.username &&
+      !resolved.password
+    ) {
       resolved.username = base.username;
       resolved.password = base.password;
     }
