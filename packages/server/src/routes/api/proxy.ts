@@ -197,11 +197,10 @@ function playlistChildUrls(
   auth: ProxyAuth,
   requestHeaders: ProxyData['requestHeaders'],
   parent: string,
-  playlistPath: string,
-  token: string
+  playlistPath: string
 ): (url: string) => string {
-  // A sibling token is `../` from `/{token}/{filename}`, bare from `/{token}`.
-  const prefix = playlistPath.length > token.length + 1 ? '../' : '';
+  // Children sit beside the token: one `../` per path segment after it.
+  const prefix = '../'.repeat(playlistPath.split('/').length - 2);
   return (url) => {
     const key = JSON.stringify([auth, parent, requestHeaders, url]);
     let child = childUrlCache.get(key);
@@ -557,10 +556,13 @@ router.all(
       // Set once a redirect rewrites the method to GET: the client body was
       // consumed on the first hop and must not be resent or described.
       let bodyDropped = false;
+      // Keeps the userinfo that relative playlist URIs inherit.
+      let playlistBase: string;
 
       while (true) {
         const grabContext = data.type === 'nzb' ? 'nzb_grabs' : undefined;
         const urlObj = rewriteRequestUrl(new URL(currentUrl));
+        playlistBase = urlObj.toString();
         const { dispatcher, useProxy, proxyIndex } = resolveDispatcher(
           urlObj,
           grabContext
@@ -654,20 +656,22 @@ router.all(
           upstreamResponse.headers['content-range']
         )
       ) {
+        // A stalled upstream would otherwise hold the read after the client left.
+        const abort = () => upstreamResponse?.body.destroy();
+        res.once('close', abort);
         const read = await readPlaylist(
           upstreamResponse.body,
           headerValue(upstreamResponse.headers['content-encoding'])
-        );
+        ).finally(() => res.off('close', abort));
         if ('text' in read) {
           const toChildUrl = playlistChildUrls(
             auth,
             data.requestHeaders,
             targetKey,
-            req.path,
-            req.params.encryptedAuthAndData
+            req.path
           );
           playlist = Buffer.from(
-            rewritePlaylist(read.text, currentUrl, toChildUrl)
+            rewritePlaylist(read.text, playlistBase, toChildUrl)
           );
         } else {
           passthrough = read.passthrough;
