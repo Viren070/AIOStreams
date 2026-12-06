@@ -100,6 +100,23 @@ describe('selectFileInTorrentOrNZB, a pack numbered only by its file names', () 
     );
   });
 
+  it("takes tvdb's episode in a pack of tvdb's season", async () => {
+    const files = pack(
+      (n) => `Some_Show_S02_0${pad(n)}_crunchyroll_web-dl_720p.mp4`,
+      9,
+      1,
+      24
+    );
+    assert.equal(
+      await select(
+        files,
+        show(3, { absoluteEpisode: 27, tvdbSeason: 2, tvdbEpisode: 15 }),
+        'Some Show S02 [WEB-DL 720p]'
+      ),
+      'Some_Show_S02_015_crunchyroll_web-dl_720p.mp4'
+    );
+  });
+
   it('keeps out a file of a shape of its own', async () => {
     const files = [
       ...pack((n) => `Some_Show_${pad(n)}_RU_HD.mp4`, 9, 2, 12),

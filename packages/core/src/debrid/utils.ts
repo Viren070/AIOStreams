@@ -466,6 +466,7 @@ function requestedNumbers(metadata: TitleMetadata | undefined): number[] {
     metadata?.episode,
     metadata?.absoluteEpisode,
     metadata?.relativeAbsoluteEpisode,
+    metadata?.tvdbEpisode,
   ].filter((number): number is number => !!number);
 }
 
@@ -549,8 +550,9 @@ function isOfSeveralSeasons(
 }
 
 /**
- * The numbered sibling with the number asked for (episode, absolute or
- * relative absolute); none, or two, answer nothing. In a pack of several
+ * The numbered sibling with the number asked for (episode, absolute,
+ * relative absolute or tvdb's, as the sibling's season allows); none, or two,
+ * answer nothing. In a pack of several
  * seasons, a number with no season names the episode only as the absolute
  * one, and only when the group is the pack's sole numbering: one season's "05"
  * is the fifth of any season. There the absolute number is taken over the
@@ -568,8 +570,10 @@ function siblingEpisode<T extends { parsed: ParsedResult }>(
     ((parsedTitle?.seasons?.length ?? 0) >= 2 && !siblings.sole);
   const isAbsolute = ({ episode }: { episode: number }) =>
     siblings.sole && episode === metadata?.absoluteEpisode;
-  let hits = siblings.numbered.filter(({ episode }) =>
-    wanted.includes(episode)
+  let hits = siblings.numbered.filter(
+    ({ entry, episode }) =>
+      wanted.includes(episode) &&
+      !isEpisodeWrong({ ...entry.parsed, episodes: [episode] }, metadata)
   );
   if (several && hits.length > 1) hits = hits.filter(isAbsolute);
   if (hits.length !== 1) return undefined;
