@@ -26,6 +26,7 @@ import type {
 
 export * from './types.js';
 export * from './client.js';
+export { refreshCommunityTrust } from './trust.js';
 export { compareVersions, bumpPatch, SEMVER_PATTERN } from './version.js';
 export { validateCommunityFormatter } from './validators/formatter.js';
 export { validateCommunityTemplate } from './validators/template.js';

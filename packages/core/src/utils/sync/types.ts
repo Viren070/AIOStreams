@@ -49,8 +49,12 @@ export interface SyncOverride {
 
 export type SyncKind = 'regex' | 'sel';
 
-/** `settings` is the runtime list, `community` the admin-trusted uploads. */
-export type AllowlistSource = 'settings' | 'templates' | 'community';
+/**
+ * `settings` is the runtime list, `community` the admin-trusted uploads,
+ * `vouched` what the community site's staff vouched for.
+ */
+export type AllowlistSource =
+  'settings' | 'templates' | 'community' | 'vouched';
 
 export type DenyReason = 'disabled' | 'not-vouched' | 'unsafe-address';
 
