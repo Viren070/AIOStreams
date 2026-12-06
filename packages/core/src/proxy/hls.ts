@@ -87,25 +87,31 @@ const URI_ATTRIBUTE = /([:,]\s*URI=")([^"]*)(")/g;
 
 /**
  * Rewrite every HTTP(S) URI in an HLS playlist through `wrap`: URI lines and
- * the `URI="…"` attribute of any tag. Relative URIs resolve against `baseUrl`;
- * non-HTTP URIs (`skd://`, `data:`, …) are left alone.
+ * the `URI="…"` attribute of any tag. URIs resolve against `baseUrl`, whose
+ * credentials carry over to its own origin; non-HTTP URIs (`skd://`, `data:`,
+ * …) are left alone.
  */
 export function rewritePlaylist(
   text: string,
   baseUrl: string,
   wrap: (absoluteUrl: string) => string
 ): string {
+  const base = new URL(baseUrl);
   const rewrite = (uri: string): string => {
     const trimmed = uri.trim();
     if (!trimmed) return uri;
     let resolved: URL;
     try {
-      resolved = new URL(trimmed, baseUrl);
+      resolved = new URL(trimmed, base);
     } catch {
       return uri;
     }
     if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') {
       return uri;
+    }
+    if (resolved.origin === base.origin && !resolved.username) {
+      resolved.username = base.username;
+      resolved.password = base.password;
     }
     return wrap(resolved.toString());
   };

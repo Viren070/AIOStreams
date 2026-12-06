@@ -514,7 +514,6 @@ router.all(
           // Where this read starts, so a seek advances the progress bar
           // instead of restarting it.
           start: parent ? 0 : rangeStart(req.headers.range),
-          segmented: !!parent,
         });
         if (!session.ok) {
           logger.warn(`[${requestId}] Proxy stream refused`, {
@@ -650,6 +649,7 @@ router.all(
         // A stalled upstream would otherwise hold the read after the client left.
         const abort = () => upstreamResponse?.body.destroy();
         res.once('close', abort);
+        if (res.destroyed) abort();
         const read = await readPlaylist(
           upstreamResponse.body,
           headerValue(upstreamResponse.headers['content-encoding'])
@@ -718,14 +718,18 @@ router.all(
         });
       }
 
-      // A playlist or segment's size isn't the stream's.
-      if (session?.ok && !playlist && !parent) {
-        // Content-Range carries the whole file; Content-Length only this range.
-        const declared = Number(upstreamResponse.headers['content-length']);
-        const total =
-          totalFromContentRange(upstreamResponse.headers['content-range']) ||
-          (Number.isFinite(declared) ? declared : 0);
-        session.handle.setInfo({ size: total || undefined });
+      if (session?.ok) {
+        if (playlist || parent) {
+          // Played as many short requests, whose sizes aren't the stream's.
+          session.handle.setInfo({ segmented: true });
+        } else {
+          // Content-Range carries the whole file; Content-Length only this range.
+          const declared = Number(upstreamResponse.headers['content-length']);
+          const total =
+            totalFromContentRange(upstreamResponse.headers['content-range']) ||
+            (Number.isFinite(declared) ? declared : 0);
+          session.handle.setInfo({ size: total || undefined });
+        }
       }
 
       if (playlist) {
