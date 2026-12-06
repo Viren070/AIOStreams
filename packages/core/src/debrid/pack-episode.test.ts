@@ -280,6 +280,27 @@ describe('selectFileInTorrentOrNZB, a pack of several seasons numbered by its fi
       'Some_Show_Second_01_crunchyroll_720p.mp4'
     );
   });
+
+  it('keeps the largest file when each season is numbered by a name of its own', async () => {
+    const files = (['Alpha', 'Beta', 'Gamma', 'Delta', 'Omega'] as const)
+      .flatMap((name, i) =>
+        pack(
+          (n) => `Some_Show_${name}_${pad(n)}_bd.mkv`,
+          i === 4 ? 6 : -1,
+          1,
+          i === 0 ? 8 : 6
+        )
+      )
+      .map((file, index) => ({ ...file, index }));
+    assert.equal(
+      await select(
+        files,
+        show(2, { season: 3, absoluteEpisode: 16 }),
+        'Some Show S01-S05 [BD 1080p]'
+      ),
+      'Some_Show_Omega_06_bd.mkv'
+    );
+  });
 });
 
 describe('selectFileInTorrentOrNZB, a pack of one season its title gives a range of', () => {

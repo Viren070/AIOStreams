@@ -554,7 +554,8 @@ function isOfSeveralSeasons(
  * seasons, a number with no season names the episode only as the absolute
  * one, and only when the group is the pack's sole numbering: one season's "05"
  * is the fifth of any season. There the absolute number is taken over the
- * season's ("17", not "05", for S2E5).
+ * season's ("17", not "05", for S2E5). A title of seasons 1 to N stays one
+ * of several when other groups number files beside it, however large the group.
  */
 function siblingEpisode<T extends { parsed: ParsedResult }>(
   siblings: { numbered: { entry: T; episode: number }[]; sole: boolean },
@@ -562,7 +563,9 @@ function siblingEpisode<T extends { parsed: ParsedResult }>(
   parsedTitle: ParsedResult | undefined,
   metadata: TitleMetadata | undefined
 ): { entry: T; episode: number } | undefined {
-  const several = isOfSeveralSeasons(parsedTitle, siblings.numbered.length);
+  const several =
+    isOfSeveralSeasons(parsedTitle, siblings.numbered.length) ||
+    ((parsedTitle?.seasons?.length ?? 0) >= 2 && !siblings.sole);
   const isAbsolute = ({ episode }: { episode: number }) =>
     siblings.sole && episode === metadata?.absoluteEpisode;
   let hits = siblings.numbered.filter(({ episode }) =>
