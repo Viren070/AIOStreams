@@ -7,6 +7,7 @@ import {
 import { unpackInfo } from '../db/repositories/media-info-codec.js';
 import { isValidReleaseKey } from '../release-blocklist/keys.js';
 import { MediaInfoRecordSchema, type MediaInfoRecord } from './record.js';
+import { mayHold } from './filter.js';
 
 const logger = createLogger('media-info');
 
@@ -105,8 +106,10 @@ function decodeRecord(packed: string): MediaInfoRecord | undefined {
 /** Rows another instance shares for these keys, cached per key. */
 export async function remoteRows(keys: string[]): Promise<StoredFile[]> {
   const base = appConfig.mediaInfo.lookupUrl;
-  const wanted = [...new Set(keys.filter(isSharedKey))];
-  if (!base || wanted.length === 0) return [];
+  const shared = [...new Set(keys.filter(isSharedKey))];
+  if (!base || shared.length === 0) return [];
+  const wanted = await mayHold(base, shared);
+  if (wanted.length === 0) return [];
   const cached = await cache.getMany(wanted);
   const rows = cached.flatMap((c) => c ?? []);
   const missing = wanted.filter((_, i) => cached[i] === undefined);
