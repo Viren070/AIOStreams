@@ -129,6 +129,36 @@ export function settingsSnapshot(): Record<string, unknown> {
 
 export const MAX_CUSTOM_CSS = 20_000;
 
+export const MAX_CSS_ITEMS = 20;
+
+/**
+ * CSS from the community site or an address, applied before your own. Every
+ * device loads the exact CSS by its hash, so only its reference is synced.
+ */
+export interface CssItem {
+  kind: 'community' | 'url';
+  /** The community item's id, or the address. */
+  ref: string;
+  name: string;
+  /** The community version applied. */
+  version?: string;
+  hash: string;
+  on: boolean;
+}
+
+function isCssItem(value: unknown): value is CssItem {
+  const v = value as Partial<CssItem> | null;
+  return (
+    !!v &&
+    (v.kind === 'community' || v.kind === 'url') &&
+    typeof v.ref === 'string' &&
+    typeof v.name === 'string' &&
+    typeof v.hash === 'string' &&
+    typeof v.on === 'boolean' &&
+    (v.version === undefined || typeof v.version === 'string')
+  );
+}
+
 export const CUSTOM_CSS_OFF = new URLSearchParams(window.location.search).has(
   'safe'
 );
@@ -534,6 +564,18 @@ export const settings = {
       (value) => (value.trim() ? value.slice(0, MAX_CUSTOM_CSS) : undefined)
     ),
     serverCss: syncedFlag('serverCss', true),
+    cssItems: synced<CssItem[]>(
+      'cssItems',
+      (raw) => {
+        try {
+          const list: unknown = raw && JSON.parse(raw);
+          if (Array.isArray(list))
+            return list.filter(isCssItem).slice(0, MAX_CSS_ITEMS);
+        } catch {}
+        return [];
+      },
+      (value) => (value.length ? JSON.stringify(value) : undefined)
+    ),
     /** What the navigation bars and glass panels sit on. */
     glassSurface: device<GlassSurface>(
       'aiostreams-web-theme-glass-surface',
