@@ -374,6 +374,7 @@ export function PlayerPage({
               ? t`Finding a version…`
               : undefined)
           }
+          done={!!sourceId || !!playing}
         />
       )}
       {playing ? (
