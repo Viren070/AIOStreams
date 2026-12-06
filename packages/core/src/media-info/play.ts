@@ -144,12 +144,13 @@ async function queueQbittorrentProbe(
     path,
     kind: 'torrent',
     reader: 'engine',
-    onStored: async (record, file) => {
+    onStored: async (record, stored) => {
       if (decoded.private) return;
       contribute({
         source: { kind: 'torrent', infoHash: decoded.hash },
-        file,
+        file: stored.file,
         record,
+        stored,
       });
     },
     open: () => qbittorrentReader(decoded),
@@ -176,7 +177,7 @@ export async function queueUsenetProbe(
     path,
     kind: 'usenet',
     reader: 'engine',
-    onStored: async (record) =>
+    onStored: async (record, stored) =>
       contribute({
         source: {
           kind: 'nzb',
@@ -185,6 +186,7 @@ export async function queueUsenetProbe(
         },
         file: decoded.filename ?? file,
         record,
+        stored,
         imdbId: decoded.imdbId,
         tmdbId: decoded.tmdbId,
         tvdbId: decoded.tvdbId,
@@ -216,11 +218,12 @@ export async function queueTorrentProbe(
     path,
     kind: 'torrent',
     reader: 'engine',
-    onStored: async (record, file) =>
+    onStored: async (record, stored) =>
       contribute({
         source: { kind: 'torrent', infoHash: decoded.hash },
-        file,
+        file: stored.file,
         record,
+        stored,
       }),
     open: () => torrentReader(decoded),
   });
@@ -256,9 +259,15 @@ function queueRemoteProbe(probe: RemoteProbe): string | undefined {
     kind: probe.kind,
     reader: 'http',
     dedupeKey: `${releaseKey ?? 'url'}:~${probe.pendingName}`,
-    onStored: async (record, file) => {
+    onStored: async (record, stored) => {
       if (probe.source) {
-        contribute({ source: probe.source, file, record, ...probe.ids });
+        contribute({
+          source: probe.source,
+          file: stored.file,
+          record,
+          stored,
+          ...probe.ids,
+        });
       }
     },
     open: (signal) => httpReader(probe.url, signal, probe.headers),

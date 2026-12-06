@@ -1394,11 +1394,12 @@ neither the environment variable nor a stored value is present.
 
 ### Community
 
-| Environment Variable      | UI Setting    | Type    | Default                            | Description                                                                                                                                                                  |
-| ------------------------- | ------------- | ------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `COMMUNITY_URL`           | URL           | string  | `https://community.aiostreams.org` | Where AIOStreams browses shared templates, formatters, CSS and lists, checks them for updates and fetches lists vouched for by its staff. Leave empty to turn all of it off. |
-| `COMMUNITY_TRUST`         | Trust         | boolean | `true`                             | Lets everyone here use the regex patterns and synced lists the community site's staff vouched for, as if you had allowed each one yourself.                                  |
-| `COMMUNITY_LISTING_TOKEN` | Listing Token | string  | —                                  | The token the community site shows on this instance's listing. It's shown on the public status page, where the site reads it to confirm you run this instance.               |
+| Environment Variable       | UI Setting     | Type    | Default                            | Description                                                                                                                                                                                                             |
+| -------------------------- | -------------- | ------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `COMMUNITY_URL`            | URL            | string  | `https://community.aiostreams.org` | Where AIOStreams browses shared templates, formatters, CSS and lists, checks them for updates and fetches lists vouched for by its staff. Leave empty to turn all of it off.                                            |
+| `COMMUNITY_TRUST`          | Trust          | boolean | `true`                             | Lets everyone here use the regex patterns and synced lists the community site's staff vouched for, as if you had allowed each one yourself.                                                                             |
+| `COMMUNITY_LISTING_TOKEN`  | Listing Token  | string  | —                                  | The token the community site shows on this instance's listing. It's shown on the public status page, where the site reads it to confirm you run this instance.                                                          |
+| `COMMUNITY_INSTANCE_TOKEN` | Instance Token | string  | _(unset)_                          | The token made on this instance's page on the community site. With it, the tracks of files probed here are shared there once the site's staff allow it, which shows the site which releases are played here. _(secret)_ |
 
 ### Engine
 

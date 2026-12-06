@@ -33,4 +33,14 @@ export const communitySchema = {
     requiresRestart: false,
     secret: false,
   },
+  instanceToken: {
+    schema: z.union([z.string().trim().max(200), z.null()]),
+    default: null as string | null,
+    label: 'Community instance token',
+    description:
+      "The token made on this instance's page on the community site. With it, the tracks of files probed here are shared there once the site's staff allow it, which shows the site which releases are played here.",
+    env: 'COMMUNITY_INSTANCE_TOKEN',
+    requiresRestart: false,
+    secret: true,
+  },
 } as const satisfies RuntimeConfigSection;
