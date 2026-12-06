@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-06 13:49+0000\n"
+"PO-Revision-Date: 2026-12-06 13:50+0000\n"
 "Last-Translator: Daniel Nylander <yeagersthlm2@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Swedish <https://hosted.weblate.org/projects/aiostreams/web-app/sv/>\n"
 "Language: sv\n"
@@ -130,7 +130,7 @@ msgstr "{help} {bytes}."
 
 #: src/features/party/not-in-party.tsx
 msgid "{host}'s party"
-msgstr "{host}'s party"
+msgstr "{host}s visningsgrupp"
 
 #. Hours, as in 2h
 #: src/lib/format.ts
@@ -194,11 +194,11 @@ msgstr "{name} sänds {day} ({until}). Vill du spela upp det ändå?"
 
 #: src/features/party/party-host.tsx
 msgid "{name} joined the party"
-msgstr "{name} gick med i partyt"
+msgstr "{name} gick med i visningsgruppen"
 
 #: src/features/party/party-host.tsx
 msgid "{name} left the party"
-msgstr "{name} lämnade partyt"
+msgstr "{name} lämnade visningsgruppen"
 
 #: src/app/settings/streaming.tsx
 msgid "{network} (not connected)"
@@ -294,7 +294,7 @@ msgstr "{unairedCount, plural, one {# osänt avsnitt} other {# osända avsnitt}}
 
 #: src/features/player/options.tsx
 msgid "{unread, plural, one {Watch party, # new message} other {Watch party, # new messages}}"
-msgstr "{unread, plural, one {Visningsparty, # nytt meddelande} other {Visningsparty, # nya meddelanden}}"
+msgstr "{unread, plural, one {Visningsgrupp, # nytt meddelande} other {Visningsgrupp, # nya meddelanden}}"
 
 #: src/lib/streams/index.ts
 msgid "{up} ({uploaded} in all)"
@@ -383,7 +383,7 @@ msgstr "7.1 surround"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "A badge shows on each version whose text matches its pattern: the name and description your formatter writes, the file name, and the tags read from it."
-msgstr "Ett märke visas för varje version vars text matchar märkets mönster. Det omfattar namnet och beskrivningen som din formaterare skapar, filnamnet och taggarna som läses från filen."
+msgstr "Ett märke visas för varje version vars text matchar märkets mönster: namnet och beskrivningen som din formaterare skapar, filnamnet och taggarna som läses från filen."
 
 #: src/features/party/not-in-party.tsx
 msgid "A code is looked up on the relay picked above."
@@ -415,7 +415,7 @@ msgstr "En angiven tid före slutet."
 
 #: src/app/settings/player.tsx
 msgid "A small window with the player in it: subtitles, controls and the seek bar. The browser adds a bar of its own at the top."
-msgstr "Ett litet fönster med videospelaren, undertexter, uppspelningskontroller och tidslinje. Webbläsaren lägger till ett eget fält högst upp."
+msgstr "Ett litet fönster med videospelaren: undertexter, uppspelningskontroller och tidslinje. Webbläsaren lägger till ett eget fält högst upp."
 
 #: src/app/settings/audio.tsx
 msgid "A track the version marks as its default plays even when another is in one of your languages. Turn this off for your languages to always win."
@@ -536,7 +536,7 @@ msgstr "Lades till i {name}"
 
 #: src/app/settings/account.tsx
 msgid "Addons, catalogs and profiles are set up on the configuration page."
-msgstr "Tillägg, kataloger och profiler konfigureras på konfigurationssidan."
+msgstr "Insticksmoduler, kataloger och profiler konfigureras på konfigurationssidan."
 
 #: src/app/settings/about.tsx
 msgid "Address"
@@ -631,7 +631,7 @@ msgstr "Android app"
 
 #: src/app/settings/player.tsx
 msgid "Android's own player, which uses less battery: the screen shows the video as the device decodes it, at the video's frame rate. Plays video the device can decode. Styled subtitles look as they do in mpv."
-msgstr "Androids inbyggda spelare, som förbrukar mindre batteri. Videon visas direkt när enheten avkodar den, med videons egen bildfrekvens. Spelar upp videoformat som enheten kan avkoda. Formaterade undertexter visas på samma sätt som i mpv."
+msgstr "Androids inbyggda spelare, som förbrukar mindre batteri: videon visas direkt när enheten avkodar den, med videons egen bildfrekvens. Spelar upp videoformat som enheten kan avkoda. Formaterade undertexter visas på samma sätt som i mpv."
 
 #: src/app/settings/player.tsx src/lib/input/actions.ts
 msgid "Anime upscaling"
@@ -723,7 +723,7 @@ msgstr "Fråga när appen öppnas"
 
 #: src/app/settings/subtitles.tsx
 msgid "At 0% there is no background."
-msgstr "Vid 0% visas ingen bakgrund."
+msgstr "Vid 0 % visas ingen bakgrund."
 
 #: src/app/settings/page.tsx src/features/player/options.tsx
 #: src/features/remote/remote-sheet.tsx
@@ -1002,7 +1002,7 @@ msgstr "Kanaler"
 
 #: src/app/live-tv/page.tsx
 msgid "Channels show here once your setup has an addon with live TV."
-msgstr "Kanaler visas här när du har lagt till ett tillägg med live-tv."
+msgstr "Kanaler visas här när konfigurationen innehåller en insticksmodul med direktsänd tv."
 
 #: src/features/player/chapters.tsx src/features/player/keys.ts
 msgid "Chapter {number}"
