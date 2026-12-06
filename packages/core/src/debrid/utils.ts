@@ -460,6 +460,131 @@ export function selectableFiles<T extends DebridFile>(files: T[]): T[] {
   return kept.length > 0 ? kept : files.slice(0, 1);
 }
 
+/** The numbers that name the episode asked for in a file without a season. */
+function requestedNumbers(metadata: TitleMetadata | undefined): number[] {
+  return [
+    metadata?.episode,
+    metadata?.absoluteEpisode,
+    metadata?.relativeAbsoluteEpisode,
+    metadata?.tvdbEpisode,
+  ].filter((number): number is number => !!number);
+}
+
+/** Fewer files than this sharing one shape of name are no numbering. */
+const SIBLING_MIN_FILES = 3;
+
+/** A disc's stream ("BDMV/STREAM/00005.m2ts"): its number is no episode's. */
+function isDiscStream(file: DebridFile): boolean {
+  return (
+    /^\d{5}\.m2ts$/i.test(file.name ?? '') ||
+    /(^|[\\/])BDMV[\\/]STREAM[\\/]/i.test(file.path ?? '')
+  );
+}
+
+/**
+ * The files of a pack numbered by the one number in which their names differ:
+ * "Show_05_network_720p.mp4", "Show 05.mkv", "Show.05.of.12.avi". The parser
+ * finds no episode in such names, or a range up to the number, so the size
+ * picked the pack's largest file. Only the largest group of names of one shape
+ * (digits aside) counts, samples, creditless clips, small files and disc
+ * streams left out, and only a number that differs in each of its files. With
+ * the numbers comes whether the group is the pack's sole numbering: no other
+ * group has as many as SIBLING_MIN_FILES files.
+ */
+function siblingNumbers<T extends { file: DebridFile }>(
+  entries: T[]
+): { numbered: { entry: T; episode: number }[]; sole: boolean } | undefined {
+  const features = new Set(featureFiles(entries.map(({ file }) => file)));
+  const groups = new Map<string, { entry: T; numbers: number[] }[]>();
+  for (const entry of entries) {
+    if (!features.has(entry.file) || isDiscStream(entry.file)) continue;
+    const name = entry.file.name ?? '';
+    const shape = name.replace(/\d+/g, '#');
+    const numbers = (name.match(/\d+/g) ?? []).map(Number);
+    const group = groups.get(shape);
+    if (group) group.push({ entry, numbers });
+    else groups.set(shape, [{ entry, numbers }]);
+  }
+  const sizes = [...groups.values()].map((group) => group.length);
+  const largestSize = sizes.reduce((max, size) => Math.max(max, size), 0);
+  if (
+    largestSize < SIBLING_MIN_FILES ||
+    sizes.filter((size) => size === largestSize).length > 1
+  ) {
+    return undefined;
+  }
+  const largest = [...groups.values()].find(
+    (group) => group.length === largestSize
+  )!;
+  const varying = largest[0].numbers
+    .map((_, column) => column)
+    .filter(
+      (column) =>
+        new Set(largest.map(({ numbers }) => numbers[column])).size ===
+        largest.length
+    );
+  if (varying.length !== 1) return undefined;
+  return {
+    numbered: largest.map(({ entry, numbers }) => ({
+      entry,
+      episode: numbers[varying[0]],
+    })),
+    sole: sizes.filter((size) => size >= SIBLING_MIN_FILES).length === 1,
+  };
+}
+
+/**
+ * A title of several seasons, its files numbered by `files`. Seasons 1 to N
+ * as many as half the files or more are a range of episodes the parser read as
+ * seasons ("2nd Season [01-12]" gives seasons 1-12): a season has more than
+ * one episode.
+ */
+function isOfSeveralSeasons(
+  parsedTitle: ParsedResult | undefined,
+  files: number
+): boolean {
+  const seasons = parsedTitle?.seasons ?? [];
+  if (seasons.length < 2) return false;
+  const fromOne = seasons.every((season, index) => season === index + 1);
+  return !fromOne || seasons.length * 2 <= files;
+}
+
+/**
+ * The numbered sibling with the number asked for (episode, absolute,
+ * relative absolute or tvdb's, as the sibling's season allows), unless the
+ * parser reads the sibling as another episode; none, or two, answer nothing. In a pack of several
+ * seasons, a number with no season names the episode only as the absolute
+ * one, and only when the group is the pack's sole numbering: one season's "05"
+ * is the fifth of any season. There the absolute number is taken over the
+ * season's ("17", not "05", for S2E5). A title of seasons 1 to N stays one
+ * of several when other groups number files beside it, however large the group.
+ */
+function siblingEpisode<T extends { parsed: ParsedResult }>(
+  siblings: { numbered: { entry: T; episode: number }[]; sole: boolean },
+  wanted: number[],
+  parsedTitle: ParsedResult | undefined,
+  metadata: TitleMetadata | undefined
+): { entry: T; episode: number } | undefined {
+  const several =
+    isOfSeveralSeasons(parsedTitle, siblings.numbered.length) ||
+    ((parsedTitle?.seasons?.length ?? 0) >= 2 && !siblings.sole);
+  const isAbsolute = ({ episode }: { episode: number }) =>
+    siblings.sole && episode === metadata?.absoluteEpisode;
+  let hits = siblings.numbered.filter(
+    ({ entry, episode }) =>
+      wanted.includes(episode) &&
+      !isEpisodeWrong({ ...entry.parsed, episodes: [episode] }, metadata) &&
+      (!entry.parsed.episodes?.length ||
+        entry.parsed.episodes.includes(episode))
+  );
+  if (several && hits.length > 1) hits = hits.filter(isAbsolute);
+  if (hits.length !== 1) return undefined;
+  const [hit] = hits;
+  return several && !hit.entry.parsed.seasons?.length && !isAbsolute(hit)
+    ? undefined
+    : hit;
+}
+
 export async function selectFileInTorrentOrNZB(
   torrentOrNZB: Torrent | NZB,
   debridDownload: DebridDownload,
@@ -513,7 +638,12 @@ export async function selectFileInTorrentOrNZB(
     torrentOrNZB.size || files.reduce((max, f) => Math.max(max, f.size), 0);
 
   // Score each file
-  const fileScores = [];
+  const fileScores: {
+    file: DebridFile;
+    parsed: ParsedResult;
+    score: number;
+    index: number;
+  }[] = [];
   for (let index = 0; index < debridDownload.files.length; index++) {
     const file = debridDownload.files[index];
     let score = 0;
@@ -774,6 +904,7 @@ export async function selectFileInTorrentOrNZB(
 
     fileScores.push({
       file,
+      parsed,
       score: Math.max(score, 0),
       index,
     });
@@ -791,10 +922,50 @@ export async function selectFileInTorrentOrNZB(
   // Sort by score descending
   fileScores.sort((a, b) => b.score - a.score);
 
+  const parsedTitle = parsedFiles.get(torrentOrNZB.title ?? '');
+
+  // No file's name gives the episode: it may be the number its siblings differ by.
+  // Only with the title parsed (not for P2P), which tells a pack's seasons.
+  const wanted = requestedNumbers(metadata);
+  const siblings =
+    !!parsedTitle &&
+    wanted.length > 0 &&
+    !fileScores.some(
+      ({ parsed }) =>
+        (parsed.episodes?.length === 1 &&
+          wanted.includes(parsed.episodes[0])) ||
+        (!!parsed.date && !!metadata?.airDates?.includes(parsed.date))
+    )
+      ? siblingNumbers(fileScores)
+      : undefined;
+  const sibling =
+    siblings && siblingEpisode(siblings, wanted, parsedTitle, metadata);
+  if (
+    siblings &&
+    sibling &&
+    !isSeasonWrong(sibling.entry.parsed, metadata) &&
+    !isSeasonWrong(parsedTitle ?? {}, metadata)
+  ) {
+    const { entry, episode } = sibling;
+    // Each file of the group is its own number, not a range the parser read.
+    for (const member of siblings.numbered) {
+      member.entry.parsed = {
+        ...member.entry.parsed,
+        episodes: [member.episode],
+      };
+    }
+    fileScores.splice(fileScores.indexOf(entry), 1);
+    fileScores.unshift(entry);
+    const fileReport = report.files.find(({ index }) => index === entry.index);
+    if (fileReport) fileReport.scoreBreakdown.siblingEpisode = episode;
+    logger.debug(
+      `${entry.file.name} of ${torrentOrNZB.title} is episode ${episode} by the number its sibling files differ by`
+    );
+  }
+
   // Select the best matching file
   const bestMatch = fileScores[0];
-  const parsedFile = parsedFiles.get(bestMatch.file.name ?? '');
-  const parsedTitle = parsedFiles.get(torrentOrNZB.title ?? '');
+  const parsedFile = bestMatch.parsed;
 
   if (
     metadata &&
