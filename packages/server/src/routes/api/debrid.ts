@@ -23,6 +23,7 @@ import {
   onPlay,
   FeatureControl,
   testQbittorrent,
+  appConfig,
 } from '@aiostreams/core';
 import { z, ZodError } from 'zod';
 import {
@@ -63,6 +64,13 @@ router.get(
   ],
   async (req: Request<PlaybackParams>, res: Response, next: NextFunction) => {
     try {
+      if (
+        req.query.__aiostreams_remux === 'resolve' &&
+        !appConfig.bootstrap.enableBuiltInRemux
+      ) {
+        res.set('Cache-Control', 'no-store').json({ remux: false });
+        return;
+      }
       const {
         encryptedStoreAuth,
         fallbackKey,

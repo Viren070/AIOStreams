@@ -132,6 +132,7 @@ export function usePlayer(
   const use = (at: number) => {
     const made = make(at);
     active.current = made;
+    patch({ subtitleReadyByEngine: false, remuxSeeking: false });
     playhead.set({ seekable: null });
     engineAt.current = at;
     setEngine(made);

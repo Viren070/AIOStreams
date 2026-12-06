@@ -14,7 +14,7 @@ describe('subtitle readiness', () => {
     expect(changed).toHaveBeenLastCalledWith(false);
     video.readyState = 3;
     video.dispatchEvent(new Event('canplay'));
-    expect(changed).toHaveBeenLastCalledWith(false);
+    expect(changed).toHaveBeenLastCalledWith(true);
     video.currentTime = 1;
     video.dispatchEvent(new Event('timeupdate'));
     expect(changed).toHaveBeenLastCalledWith(true);

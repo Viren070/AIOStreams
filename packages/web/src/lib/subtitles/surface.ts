@@ -44,8 +44,7 @@ export function watchSubtitleReadiness(
   video: HTMLVideoElement,
   changed: (ready: boolean) => void
 ): () => void {
-  const update = () =>
-    changed(video.readyState >= 3 && !video.seeking && video.currentTime > 0);
+  const update = () => changed(video.readyState >= 3 && !video.seeking);
   const events = [
     'loadstart',
     'emptied',

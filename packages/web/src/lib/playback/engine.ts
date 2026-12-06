@@ -77,6 +77,8 @@ export type EngineState = Partial<
     | 'loaded'
     | 'paused'
     | 'waiting'
+    | 'remuxSeeking'
+    | 'subtitleReadyByEngine'
     | 'instantBufferedSeek'
     | 'durationMs'
     | 'volume'

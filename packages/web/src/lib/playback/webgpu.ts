@@ -478,7 +478,12 @@ export function webGpuEngine(
             paused = false;
             void pip?.video.play().catch(() => {});
             embedded?.setPlaying(true);
-            set({ started: true, paused: false, waiting: false });
+            set({
+              started: true,
+              paused: false,
+              waiting: false,
+              subtitleReadyByEngine: true,
+            });
           } else if (state === 'paused') {
             paused = true;
             if (!revealing) pip?.video.pause();

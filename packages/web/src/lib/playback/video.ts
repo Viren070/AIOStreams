@@ -98,6 +98,7 @@ const browserCannot = () =>
   });
 
 const HLS = 'application/vnd.apple.mpegurl';
+const REMUX_SEEK_TIMEOUT_MS = 60_000;
 
 const LINK_TYPES = new Map([
   ['m3u8', HLS],
@@ -189,12 +190,22 @@ export function videoEngine(
     let queuedSeek: number | null = null;
     let seeking = false;
     let seekVersion = 0;
+    let seekRequest: AbortController | null = null;
+    let seekTimer: ReturnType<typeof setTimeout> | undefined;
     let playbackPaused = false;
     let reloadingRemux = false;
     let seekFrame: HTMLCanvasElement | null = null;
     const clearSeekFrame = () => {
       seekFrame?.remove();
       seekFrame = null;
+    };
+    const finishRemuxSeek = () => {
+      clearTimeout(seekTimer);
+      seekTimer = undefined;
+      seekRequest = null;
+      reloadingRemux = false;
+      clearSeekFrame();
+      set({ remuxSeeking: false });
     };
     const holdSeekFrame = (el: HTMLVideoElement) => {
       if (seekFrame || !el.parentElement || !el.videoWidth || !el.videoHeight)
@@ -246,28 +257,31 @@ export function videoEngine(
       ...files.map((f) => f.track),
       ...(ownText ? [ownText.track] : []),
     ];
-    const shiftCues = () => {
+    const shiftCue = (cue: TextTrackCue, previous: number, shift: number) => {
+      let original = cueTimes.get(cue);
+      if (!original) {
+        original = {
+          start: cue.startTime - previous,
+          end: cue.endTime - previous,
+        };
+        cueTimes.set(cue, original);
+      }
+      const end = Math.max(0, original.end + shift);
+      const start = Math.min(end, Math.max(0, original.start + shift));
+      if (end > cue.endTime) cue.endTime = end;
+      cue.startTime = start;
+      cue.endTime = end;
+    };
+    const shiftCues = (force = false) => {
+      const delay = effectiveDelay();
       for (const track of textTracks()) {
         const cues = track.cues;
         if (!cues?.length) continue;
+        if (!force && shifted.get(track) === delay) continue;
         const previous = (shifted.get(track) ?? 0) / 1000;
-        const shift = effectiveDelay() / 1000;
-        for (const cue of Array.from(cues)) {
-          let original = cueTimes.get(cue);
-          if (!original) {
-            original = {
-              start: cue.startTime - previous,
-              end: cue.endTime - previous,
-            };
-            cueTimes.set(cue, original);
-          }
-          const end = Math.max(0, original.end + shift);
-          const start = Math.min(end, Math.max(0, original.start + shift));
-          if (end > cue.endTime) cue.endTime = end;
-          cue.startTime = start;
-          cue.endTime = end;
-        }
-        shifted.set(track, effectiveDelay());
+        for (const cue of Array.from(cues))
+          shiftCue(cue, previous, delay / 1000);
+        shifted.set(track, delay);
       }
     };
     const placeCue = (vtt: VTTCue) => {
@@ -309,10 +323,11 @@ export function videoEngine(
             const end = event.endMs / 1000;
             const cue = new VTTCue(start, end, text);
             cueTimes.set(cue, { start, end });
+            shiftCue(cue, 0, effectiveDelay() / 1000);
             track.addCue(cue);
             placeCue(cue);
           }
-          shiftCues();
+          shifted.set(track, effectiveDelay());
         },
         lost: ownTrackLost,
       });
@@ -346,7 +361,7 @@ export function videoEngine(
     };
     const onTrackLoad = () => {
       placeCues();
-      shiftCues();
+      shiftCues(true);
     };
     const setSubtitle = (id: string | null) => {
       const at = subtitles.findIndex((s) => s.id === id);
@@ -405,7 +420,21 @@ export function videoEngine(
       seeking = true;
       const version = ++seekVersion;
       const currentFile = file;
-      const signal = requests.signal;
+      seekRequest?.abort();
+      clearTimeout(seekTimer);
+      seekRequest = new AbortController();
+      const signal = seekRequest.signal;
+      seekTimer = setTimeout(() => {
+        if (seekVersion !== version || file !== currentFile) return;
+        seekRequest?.abort();
+        seekVersion++;
+        seeking = false;
+        queuedSeek = null;
+        finishRemuxSeek();
+        set({ waiting: false });
+        appLog('warn', 'player: remux seek timed out');
+        emit({ type: 'failed', error: browserCannot() });
+      }, REMUX_SEEK_TIMEOUT_MS);
       try {
         while (queuedSeek !== null && remux && file === currentFile) {
           const target = queuedSeek;
@@ -414,14 +443,21 @@ export function videoEngine(
           if (!el) return;
           holdSeekFrame(el);
           reloadingRemux = true;
-          set({ waiting: true });
-          const result = await seekRemux(remux.playlistUrl, target, signal);
+          set({ waiting: true, remuxSeeking: true });
+          let result: Awaited<ReturnType<typeof seekRemux>>;
+          try {
+            result = await seekRemux(remux.playlistUrl, target, signal);
+          } catch (error) {
+            if (queuedSeek !== null && !signal.aborted && file === currentFile)
+              continue;
+            throw error;
+          }
           if (file !== currentFile || signal.aborted || !remux) return;
+          if (queuedSeek !== null) continue;
           remux.playlistUrl = result.playlistUrl;
           remux.startOffset = result.startOffset;
           remux.mediaStart = undefined;
           remux.pendingTarget = target;
-          if (queuedSeek !== null) continue;
           const paused = playbackPaused;
           el.autoplay = !paused;
           el.src = result.playlistUrl;
@@ -436,8 +472,7 @@ export function videoEngine(
                 el.src !== result.playlistUrl
               )
                 return;
-              reloadingRemux = false;
-              clearSeekFrame();
+              finishRemuxSeek();
               appLog(
                 'warn',
                 `player: remux playback could not resume: ${String(error)}`
@@ -448,8 +483,7 @@ export function videoEngine(
         }
       } catch (error) {
         if (!signal.aborted && file === currentFile) {
-          reloadingRemux = false;
-          clearSeekFrame();
+          finishRemuxSeek();
           appLog('warn', `player: remux seek failed: ${String(error)}`);
           emit({ type: 'failed', error: browserCannot() });
         }
@@ -463,6 +497,10 @@ export function videoEngine(
         const el = video.current;
         if (!el) return;
         requests?.abort();
+        seekRequest?.abort();
+        clearTimeout(seekTimer);
+        seekTimer = undefined;
+        seekRequest = null;
         requests = new AbortController();
         const signal = requests.signal;
         seekVersion++;
@@ -472,7 +510,11 @@ export function videoEngine(
         reloadingRemux = false;
         queuedSeek = null;
         remux = null;
-        set({ instantBufferedSeek: false });
+        set({
+          instantBufferedSeek: false,
+          remuxSeeking: false,
+          subtitleReadyByEngine: false,
+        });
         emit({ type: 'position', seekable: null });
         detach();
         dropHls();
@@ -500,11 +542,19 @@ export function videoEngine(
           });
         };
         if (readsOwnSubtitles(next.source)) openEmbedded();
+        let loadedSent = false;
         const loaded = () => {
+          if (loadedSent) return;
           const reading = embedded;
-          if (!reading) return emit({ type: 'loaded' });
+          if (!reading) {
+            loadedSent = true;
+            return emit({ type: 'loaded' });
+          }
           void reading.listed().then(() => {
-            if (embedded === reading) emit({ type: 'loaded' });
+            if (embedded === reading && !loadedSent) {
+              loadedSent = true;
+              emit({ type: 'loaded' });
+            }
           });
         };
         // Each read is a new snapshot, whose ranges may have merged since the last.
@@ -596,8 +646,7 @@ export function videoEngine(
           playing: () => {
             embedded?.setPlaying(true);
             if (!seeking && remux?.pendingTarget === undefined && !el.seeking) {
-              reloadingRemux = false;
-              clearSeekFrame();
+              if (reloadingRemux) finishRemuxSeek();
             }
             set({
               started: true,
@@ -611,8 +660,7 @@ export function videoEngine(
               !seeking &&
               remux?.pendingTarget === undefined
             ) {
-              reloadingRemux = false;
-              clearSeekFrame();
+              finishRemuxSeek();
               set({ waiting: false });
             }
           },
@@ -624,8 +672,7 @@ export function videoEngine(
               remux?.pendingTarget === undefined &&
               !el.seeking
             ) {
-              reloadingRemux = false;
-              clearSeekFrame();
+              finishRemuxSeek();
               set({ waiting: false });
             }
           },
@@ -635,6 +682,10 @@ export function videoEngine(
             set({ paused: true });
           },
           play: () => {
+            if (reloadingRemux && playbackPaused) {
+              el.pause();
+              return;
+            }
             playbackPaused = false;
             set({ paused: false });
           },
@@ -643,6 +694,7 @@ export function videoEngine(
             if (!reloadingRemux) set({ waiting: false });
           },
           timeupdate: () => {
+            if (seeking) return;
             const current = updateOrigin();
             const offset =
               current?.mediaStart === undefined
@@ -663,8 +715,13 @@ export function videoEngine(
           ratechange: () => set({ rate: el.playbackRate }),
           ended: () => emit({ type: 'ended' }),
           error: () => {
-            reloadingRemux = false;
-            clearSeekFrame();
+            if (reloadingRemux) {
+              seekRequest?.abort();
+              seekVersion++;
+              seeking = false;
+              queuedSeek = null;
+              finishRemuxSeek();
+            }
             // A file the browser can't read may still play as the server converts it.
             const current = updateOrigin();
             const offset =
@@ -773,6 +830,10 @@ export function videoEngine(
       // Browsers keep a closed player in their media controls until its video drops the stream.
       close() {
         requests?.abort();
+        seekRequest?.abort();
+        clearTimeout(seekTimer);
+        seekTimer = undefined;
+        seekRequest = null;
         requests = null;
         seekVersion++;
         seeking = false;
@@ -795,6 +856,7 @@ export function videoEngine(
         const el = video.current;
         if (!el) return;
         playbackPaused = paused;
+        el.autoplay = !paused;
         if (reloadingRemux) {
           set({ paused });
           if (paused) el.pause();
@@ -833,7 +895,10 @@ export function videoEngine(
         el.muted = muted;
       },
       setRate(rate) {
-        if (video.current) video.current.playbackRate = rate;
+        if (video.current) {
+          video.current.defaultPlaybackRate = rate;
+          video.current.playbackRate = rate;
+        }
       },
       setAudio(id) {
         const audio = video.current && audioTracksOf(video.current);

@@ -37,6 +37,10 @@ export interface PlayerState {
   loaded: boolean;
   paused: boolean;
   waiting: boolean;
+  /** Remux startup remains bounded independently of ordinary stall detection. */
+  remuxSeeking?: boolean;
+  /** Picture readiness is reported by the canvas-based engine, not the page video. */
+  subtitleReadyByEngine?: boolean;
   /** Buffered skips can be sent immediately instead of coalesced. */
   instantBufferedSeek?: boolean;
   durationMs: number;

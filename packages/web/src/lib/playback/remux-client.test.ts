@@ -77,6 +77,7 @@ describe('remux client', () => {
     expect((fetch.mock.calls[0][0] as URL).href).toBe(
       'http://example.test/api/v1/proxy/remux/id/seek?t=15'
     );
+    expect(fetch.mock.calls[0][1]).toMatchObject({ method: 'POST' });
   });
 
   it('asks AIOStreams debrid playback URLs for remux metadata', async () => {

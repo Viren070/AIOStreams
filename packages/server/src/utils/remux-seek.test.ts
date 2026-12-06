@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { writeFile } from 'node:fs/promises';
+import { access, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const mocks = vi.hoisted(() => ({
@@ -9,7 +9,20 @@ const mocks = vi.hoisted(() => ({
   limit: 350,
   probe: '',
   probeArgs: [] as string[],
+  holdDirectory: null as null | ((dir: string) => Promise<void>),
 }));
+
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const fs = await importOriginal<typeof import('node:fs/promises')>();
+  return {
+    ...fs,
+    mkdtemp: async (...args: Parameters<typeof fs.mkdtemp>) => {
+      const dir = await fs.mkdtemp(...args);
+      if (mocks.holdDirectory) await mocks.holdDirectory(dir);
+      return dir;
+    },
+  };
+});
 
 vi.mock('@aiostreams/core', () => ({
   appConfig: {
@@ -72,6 +85,7 @@ afterEach(async () => {
   mocks.limit = 350;
   mocks.probe = '';
   mocks.probeArgs = [];
+  mocks.holdDirectory = null;
 });
 
 describe('remux seeking', () => {
@@ -175,6 +189,12 @@ describe('remux seeking', () => {
     expect(mocks.args[0]).not.toContain('-af');
     expect(mocks.args[0]).not.toContain('-noaccurate_seek');
     expect(mocks.args[0]).toContain('-avoid_negative_ts');
+    expect(
+      mocks.args[0].slice(
+        mocks.args[0].indexOf('-readrate'),
+        mocks.args[0].indexOf('-readrate') + 2
+      )
+    ).toEqual(['-readrate', '4']);
   });
 
   it('restarts at the requested time and reports the measured keyframe', async () => {
@@ -223,6 +243,7 @@ describe('remux seeking', () => {
     await manager.start(session, 'http://example.test/stream', {
       format: { duration: '60' },
     });
+
     await expect(manager.seek(session, 60)).rejects.toThrow(
       'Invalid remux seek position'
     );
@@ -231,6 +252,46 @@ describe('remux seeking', () => {
       'Remux seek already in progress'
     );
     session.seeking = false;
+  });
+
+  it('maps a restart at zero to the beginning of the source timeline', async () => {
+    const manager = new RemuxManager();
+    managers.push(manager);
+    const session = manager.create('u', 'p', undefined, {});
+    await manager.start(session, 'http://example.test/stream', {
+      format: { duration: '60' },
+    });
+    const oldDir = session.dir;
+    const seek = manager.seek(session, 0);
+    await vi.waitFor(() => {
+      expect(session.dir).toBeDefined();
+      expect(session.dir).not.toBe(oldDir);
+    });
+    await writeFile(path.join(session.dir!, 'seg_000000.m4s'), 'segment');
+    await expect(seek).resolves.toBe(0);
+    expect(session.startOffset).toBe(0);
+  });
+
+  it('cleans up a directory created while the manager is shutting down', async () => {
+    const manager = new RemuxManager();
+    managers.push(manager);
+    const session = manager.create('u', 'p', undefined, {});
+    let release!: () => void;
+    let created = '';
+    mocks.holdDirectory = (dir) => {
+      created = dir;
+      return new Promise<void>((resolve) => {
+        release = resolve;
+      });
+    };
+    const starting = manager.start(session, 'http://example.test/stream', {});
+    await vi.waitFor(() => expect(created).not.toBe(''));
+    const closing = manager.close();
+    release();
+    await expect(starting).rejects.toThrow('Remux session expired');
+    await closing;
+    await expect(access(created)).rejects.toMatchObject({ code: 'ENOENT' });
+    expect(mocks.args).toHaveLength(0);
   });
 
   it('fails explicitly when the copied timestamp cannot be measured', async () => {

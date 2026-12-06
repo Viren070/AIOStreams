@@ -23,6 +23,8 @@ const fixture = vi.hoisted(() => ({
   userEnabled: true,
   only: false,
   owned: false,
+  longSource: false,
+  kills: [] as (() => void)[],
 }));
 
 vi.mock('@aiostreams/core', async () => {
@@ -62,7 +64,7 @@ vi.mock('@aiostreams/core', async () => {
       rawData: JSON.stringify({
         url: fixture.owned
           ? `${fixture.base}/api/v1/debrid/playback/auth/file/info/movie.mkv`
-          : `${fixture.base}/fixture/source.mkv`,
+          : `${fixture.base}/fixture/${fixture.longSource ? 'long' : 'source'}.mkv`,
         remuxForSafari: fixture.userEnabled,
         remuxOnly: fixture.only,
       }),
@@ -75,7 +77,7 @@ vi.mock('@aiostreams/core', async () => {
       open: () => ({
         ok: true,
         handle: {
-          onKill: () => {},
+          onKill: (kill: () => void) => fixture.kills.push(kill),
           setInfo: () => {},
           addBytes: () => {},
           close: () => {},
@@ -313,6 +315,53 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
         expect(probe).not.toHaveBeenCalled();
       } finally {
         probe.mockRestore();
+      }
+    });
+
+    it('passes Safari suffix ranges through without starting a remux', async () => {
+      const probe = vi.spyOn(remuxManager, 'probe');
+      try {
+        const response = await fetch(`${base}/api/v1/proxy/token/movie.mkv`, {
+          headers: {
+            'User-Agent':
+              'Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15',
+            Range: 'bytes=-128',
+          },
+          redirect: 'manual',
+        });
+        expect(response.status).toBe(206);
+        expect(Buffer.from(await response.arrayBuffer())).toEqual(
+          (await readFile(path.join(dir, 'source.mkv'))).subarray(-128)
+        );
+        expect(probe).not.toHaveBeenCalled();
+      } finally {
+        probe.mockRestore();
+      }
+    });
+
+    it('removes the remux session when an internal proxy stream is stopped', async () => {
+      const active = remuxManager.create('fixture', 'fixture', undefined, {});
+      fixture.kills = [];
+      fixture.longSource = true;
+      try {
+        await remuxManager.start(
+          active,
+          `${base}/api/v1/proxy/token/movie.mkv`,
+          {
+            streams: [{ codec_type: 'video', codec_name: 'h264' }],
+          }
+        );
+        const child = active.process;
+        if (!child) throw new Error('Remux process was not started');
+        const kill = vi.spyOn(child, 'kill');
+        await vi.waitFor(() => expect(fixture.kills).toHaveLength(1));
+        fixture.kills[0]();
+        expect(remuxManager.internal(active.id)).toBeUndefined();
+        expect(kill).toHaveBeenCalledWith('SIGKILL');
+        await vi.waitFor(() => expect(active.dir).toBeUndefined());
+      } finally {
+        fixture.longSource = false;
+        await remuxManager.remove(active.id);
       }
     });
 

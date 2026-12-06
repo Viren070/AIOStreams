@@ -1,9 +1,21 @@
 import express from 'express';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ url: '', onPlay: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  url: '',
+  enabled: true,
+  resolve: vi.fn(),
+  onPlay: vi.fn(),
+}));
 vi.mock('@aiostreams/core', () => ({
-  appConfig: { bootstrap: { baseUrl: 'http://example.test' } },
+  appConfig: {
+    bootstrap: {
+      baseUrl: 'http://example.test',
+      get enableBuiltInRemux() {
+        return mocks.enabled;
+      },
+    },
+  },
   constants: {
     BUILTIN_PROXY_PATH_PREFIX: '/api/v1/proxy/',
     ErrorCode: {},
@@ -15,7 +27,10 @@ vi.mock('@aiostreams/core', () => ({
   runPlayChain: async (attempts: { resolve(): Promise<string> }[]) => ({
     url: await attempts[0].resolve(),
   }),
-  resolvePlaybackTarget: async () => mocks.url,
+  resolvePlaybackTarget: async () => {
+    mocks.resolve();
+    return mocks.url;
+  },
   maskSensitiveInfo: (url: string) => url,
   onPlay: mocks.onPlay,
 }));
@@ -52,11 +67,24 @@ describe('debrid remux discovery', () => {
     const response = await fetch(`${base}?__aiostreams_remux=resolve`, {
       redirect: 'manual',
     });
+
     expect(response.status).toBe(307);
     expect(response.headers.get('location')).toBe(
       `${mocks.url}&__aiostreams_remux=resolve`
     );
     expect(mocks.onPlay).toHaveBeenCalledOnce();
+  });
+
+  it('skips debrid resolution for discovery when remux is disabled', async () => {
+    mocks.enabled = false;
+    mocks.resolve.mockClear();
+    try {
+      const response = await fetch(`${base}?__aiostreams_remux=resolve`);
+      expect(await response.json()).toEqual({ remux: false });
+      expect(mocks.resolve).not.toHaveBeenCalled();
+    } finally {
+      mocks.enabled = true;
+    }
   });
 
   it('does not send a discovery request to external sources', async () => {

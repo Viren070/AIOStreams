@@ -53,6 +53,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   log.mockClear();
   embedded.mockReset();
@@ -76,6 +77,8 @@ describe('Safari remux playback', () => {
     const el = Object.assign(new EventTarget(), {
       src: '',
       autoplay: false,
+      playbackRate: 1,
+      defaultPlaybackRate: 1,
       currentTime: 0,
       duration: Infinity,
       seekable: { length: 1, start: () => 0, end: () => 8 },
@@ -197,6 +200,7 @@ describe('Safari remux playback', () => {
       url: 'http://example.test/api/v1/debrid/playback/auth/file/info/movie.mkv',
     });
     await vi.waitFor(() => expect(el.src).toBe(playlistUrl));
+    emit.mockClear();
     el.dispatchEvent(new Event('loadedmetadata'));
     expect(emit).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'state', state: { durationMs: 60_000 } })
@@ -336,7 +340,10 @@ describe('Safari remux playback', () => {
     engine.seek(30_000);
     expect(drawImage).toHaveBeenCalled();
     expect(emit).toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'state', state: { waiting: true } })
+      expect.objectContaining({
+        type: 'state',
+        state: { waiting: true, remuxSeeking: true },
+      })
     );
     await vi.waitFor(() => expect(el.src).toContain('/1/playlist.m3u8'));
     expect(el.play).not.toHaveBeenCalled();
@@ -406,6 +413,10 @@ describe('Safari remux playback', () => {
     const firstSeek = new Promise<Response>((resolve) => {
       finishFirst = resolve;
     });
+    let finishSecond!: (response: Response) => void;
+    const secondSeek = new Promise<Response>((resolve) => {
+      finishSecond = resolve;
+    });
     const fetch = vi
       .fn()
       .mockResolvedValueOnce(
@@ -419,11 +430,9 @@ describe('Safari remux playback', () => {
         )
       )
       .mockReturnValueOnce(firstSeek)
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ startOffset: 38, generation: 2 }))
-      );
+      .mockReturnValueOnce(secondSeek);
     vi.stubGlobal('fetch', fetch);
-    const { el, engine } = player();
+    const { el, emit, engine } = player();
     engine.load(file);
     await vi.waitFor(() => expect(el.src).toBe(playlistUrl));
     engine.seek(30_000);
@@ -431,9 +440,185 @@ describe('Safari remux playback', () => {
     finishFirst(
       new Response(JSON.stringify({ startOffset: 28, generation: 1 }))
     );
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(3));
+    emit.mockClear();
+    el.currentTime = 4;
+    el.dispatchEvent(new Event('timeupdate'));
+    expect(emit).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'position' })
+    );
+    finishSecond(
+      new Response(JSON.stringify({ startOffset: 38, generation: 2 }))
+    );
     await vi.waitFor(() => expect(el.src).toContain('/2/playlist.m3u8'));
     expect(el.load).toHaveBeenCalledOnce();
     expect((fetch.mock.calls[2][0] as URL).searchParams.get('t')).toBe('40');
+    engine.close();
+  });
+
+  it('respects a pause made during discovery and preserves rate and track selection across reloads', async () => {
+    vi.stubGlobal('navigator', { userAgent: safari });
+    vi.stubGlobal('document', { pictureInPictureEnabled: false });
+    const playlistUrl =
+      'http://example.test/api/v1/proxy/remux/id/0/playlist.m3u8';
+    let finishLookup!: (response: Response) => void;
+    const lookup = new Promise<Response>((resolve) => {
+      finishLookup = resolve;
+    });
+    const fetch = vi
+      .fn()
+      .mockReturnValueOnce(lookup)
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ startOffset: 28, generation: 1 }))
+      );
+    vi.stubGlobal('fetch', fetch);
+    const { el, emit, engine } = player();
+    Object.assign(el, { defaultPlaybackRate: 1, playbackRate: 1 });
+    el.load.mockImplementation(() => {
+      el.playbackRate = el.defaultPlaybackRate;
+    });
+    engine.load(file);
+    engine.setPaused(true);
+    expect(el.autoplay).toBe(false);
+    finishLookup(
+      new Response(
+        JSON.stringify({
+          remux: true,
+          duration: 60,
+          startOffset: 0,
+          playlistUrl,
+        })
+      )
+    );
+    await vi.waitFor(() => expect(el.src).toBe(playlistUrl));
+    expect(el.autoplay).toBe(false);
+    el.dispatchEvent(new Event('loadedmetadata'));
+    engine.setRate?.(1.5);
+    engine.seek(30_000);
+    await vi.waitFor(() => expect(el.src).toContain('/1/playlist.m3u8'));
+    expect(el.playbackRate).toBe(1.5);
+    el.dispatchEvent(new Event('loadedmetadata'));
+    expect(
+      emit.mock.calls.filter(([event]) => event.type === 'loaded')
+    ).toHaveLength(1);
+    el.dispatchEvent(new Event('loadeddata'));
+    engine.close();
+  });
+
+  it('tries the latest queued seek after an earlier request fails', async () => {
+    vi.stubGlobal('navigator', { userAgent: safari });
+    vi.stubGlobal('document', { pictureInPictureEnabled: false });
+    const playlistUrl =
+      'http://example.test/api/v1/proxy/remux/id/0/playlist.m3u8';
+    let failFirst!: (error: Error) => void;
+    const first = new Promise<Response>((_, reject) => {
+      failFirst = reject;
+    });
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            remux: true,
+            duration: 60,
+            startOffset: 0,
+            playlistUrl,
+          })
+        )
+      )
+      .mockReturnValueOnce(first)
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ startOffset: 38, generation: 2 }))
+      );
+    vi.stubGlobal('fetch', fetch);
+    const { el, emit, engine } = player();
+    engine.load(file);
+    await vi.waitFor(() => expect(el.src).toBe(playlistUrl));
+    engine.seek(30_000);
+    engine.seek(40_000);
+    failFirst(new Error('network'));
+    await vi.waitFor(() => expect(el.src).toContain('/2/playlist.m3u8'));
+    expect((fetch.mock.calls[2][0] as URL).searchParams.get('t')).toBe('40');
+    expect(emit).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'failed' })
+    );
+    engine.close();
+  });
+
+  it('bounds a remux seek even when its request never completes', async () => {
+    vi.stubGlobal('navigator', { userAgent: safari });
+    vi.stubGlobal('document', { pictureInPictureEnabled: false });
+    const playlistUrl =
+      'http://example.test/api/v1/proxy/remux/id/0/playlist.m3u8';
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            remux: true,
+            duration: 60,
+            startOffset: 0,
+            playlistUrl,
+          })
+        )
+      )
+      .mockReturnValueOnce(new Promise<Response>(() => {}));
+    vi.stubGlobal('fetch', fetch);
+    const { el, emit, engine } = player();
+    engine.load(file);
+    await vi.waitFor(() => expect(el.src).toBe(playlistUrl));
+    vi.useFakeTimers();
+    engine.seek(30_000);
+    expect(emit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'state',
+        state: { waiting: true, remuxSeeking: true },
+      })
+    );
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(emit).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'failed' })
+    );
+    expect(emit).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'state', state: { remuxSeeking: false } })
+    );
+    engine.close();
+  });
+
+  it('also bounds a seek whose replacement playlist never becomes playable', async () => {
+    vi.stubGlobal('navigator', { userAgent: safari });
+    vi.stubGlobal('document', { pictureInPictureEnabled: false });
+    const playlistUrl =
+      'http://example.test/api/v1/proxy/remux/id/0/playlist.m3u8';
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(
+          new Response(
+            JSON.stringify({
+              remux: true,
+              duration: 60,
+              startOffset: 0,
+              playlistUrl,
+            })
+          )
+        )
+        .mockResolvedValueOnce(
+          new Response(JSON.stringify({ startOffset: 28, generation: 1 }))
+        )
+    );
+    const { el, emit, engine } = player();
+    engine.load(file);
+    await vi.waitFor(() => expect(el.src).toBe(playlistUrl));
+    vi.useFakeTimers();
+    engine.seek(30_000);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(el.src).toContain('/1/playlist.m3u8');
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(emit).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'failed' })
+    );
     engine.close();
   });
 
@@ -451,6 +636,19 @@ describe('Safari remux playback', () => {
       createElement: () => track,
     });
     vi.stubGlobal('HTMLTrackElement', { LOADED: 2 });
+    vi.stubGlobal(
+      'VTTCue',
+      class {
+        line = 'auto';
+        snapToLines = true;
+        lineAlign = '';
+        constructor(
+          public startTime: number,
+          public endTime: number,
+          public text: string
+        ) {}
+      }
+    );
     const read = vi.fn().mockReturnValue(() => {});
     embedded.mockReturnValue({
       subtitles: Promise.resolve([{ number: 2, kind: 'text' }]),
@@ -481,11 +679,15 @@ describe('Safari remux playback', () => {
         )
     );
     const { el, emit, engine } = player();
+    const ownCues: { startTime: number; endTime: number }[] = [];
     Object.assign(el, {
       addTextTrack: () => ({
         mode: 'disabled',
-        cues: [],
-        addCue: vi.fn(),
+        cues: ownCues,
+        addCue: (cue: { startTime: number; endTime: number }) =>
+          ownCues.push(cue),
+        removeCue: (cue: { startTime: number; endTime: number }) =>
+          ownCues.splice(ownCues.indexOf(cue), 1),
       }),
     });
     engine.load({
@@ -519,14 +721,20 @@ describe('Safari remux playback', () => {
     el.dispatchEvent(new Event('loadedmetadata'));
     engine.setSubtitle('mkv:2');
     expect(read).toHaveBeenCalledWith(2, expect.anything());
-    engine.setSubtitle('server:1');
-    expect(track.track.mode).toBe('showing');
-    expect(track.src).toBe('http://example.test/subtitle.vtt');
+    const deliver = read.mock.calls[0][1].events;
+    deliver([{ startMs: 30_000, endMs: 32_000, text: 'First' }]);
+    expect(ownCues[0].startTime).toBe(30);
     engine.seek(30_000);
     await vi.waitFor(() => expect(el.src).toContain('/1/playlist.m3u8'));
     el.dispatchEvent(new Event('loadedmetadata'));
+    expect(ownCues[0].startTime).toBe(2);
+    deliver([{ startMs: 32_000, endMs: 34_000, text: 'Second' }]);
+    expect(ownCues.map((cue) => cue.startTime)).toEqual([2, 4]);
     expect(cue.startTime).toBe(2);
     expect(cue.endTime).toBe(4);
+    engine.setSubtitle('server:1');
+    expect(track.track.mode).toBe('showing');
+    expect(track.src).toBe('http://example.test/subtitle.vtt');
     engine.close();
   });
 });

@@ -149,6 +149,8 @@ interface RemuxSession {
 
 export class RemuxManager {
   private readonly sessions = new Map<string, RemuxSession>();
+  private readonly starting = new Set<Promise<void>>();
+  private closed = false;
   private sweeping = false;
   private readonly timer = setInterval(() => {
     void this.sweep().catch((error: unknown) =>
@@ -162,6 +164,7 @@ export class RemuxManager {
     clientIp: string | undefined,
     headers: Record<string, string | string[] | undefined>
   ): RemuxSession {
+    if (this.closed) throw new Error('Remux manager is closed');
     const session: RemuxSession = {
       id: randomBytes(32).toString('hex'),
       username,
@@ -226,11 +229,26 @@ export class RemuxManager {
     return !(mp4 && (!audio || audioCopy.has(audio)));
   }
 
-  async start(
+  start(
     session: RemuxSession,
     url: string,
     probe: ProbeResult,
     startSeconds = 0
+  ): Promise<void> {
+    const pending = this.startSession(session, url, probe, startSeconds);
+    this.starting.add(pending);
+    void pending.then(
+      () => this.starting.delete(pending),
+      () => this.starting.delete(pending)
+    );
+    return pending;
+  }
+
+  private async startSession(
+    session: RemuxSession,
+    url: string,
+    probe: ProbeResult,
+    startSeconds: number
   ): Promise<void> {
     const root = await selectRemuxRoot(
       [...(existsSync('/dev/shm') ? ['/dev/shm'] : []), os.tmpdir()],
@@ -246,7 +264,12 @@ export class RemuxManager {
     ) {
       throw new Error('Remux directory must be private and owned by this user');
     }
-    session.dir = await mkdtemp(path.join(root, 'session-'));
+    const dir = await mkdtemp(path.join(root, 'session-'));
+    if (this.sessions.get(session.id) !== session || this.closed) {
+      await rm(dir, { recursive: true, force: true });
+      throw new Error('Remux session expired');
+    }
+    session.dir = dir;
     session.source = url;
     session.probe = probe;
     const duration = Number(probe.format?.duration);
@@ -283,7 +306,9 @@ export class RemuxManager {
             '5000000',
           ]
         : []),
-      '-re',
+      // The player allows up to 3x speed; the buffer cap controls read-ahead.
+      '-readrate',
+      '4',
       '-i',
       url,
       '-map',
@@ -363,6 +388,10 @@ export class RemuxManager {
         throw new Error('Remux session expired');
       await this.start(session, source, probe, seconds);
       const segment = await this.file(session, 'seg_000000.m4s');
+      if (seconds === 0) {
+        session.startOffset = 0;
+        return 0;
+      }
       if (!session.dir) throw new Error('Remux output unavailable');
       const init = path.join(session.dir, 'init.mp4');
       const { stdout } = await execFileAsync(
@@ -600,11 +629,14 @@ export class RemuxManager {
   }
 
   async close(): Promise<void> {
+    this.closed = true;
     clearInterval(this.timer);
     await Promise.all([...this.sessions.keys()].map((id) => this.remove(id)));
+    await Promise.allSettled([...this.starting]);
   }
 
   closeSync(): void {
+    this.closed = true;
     for (const session of this.sessions.values()) {
       session.process?.kill('SIGKILL');
       if (session.dir) {

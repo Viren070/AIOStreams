@@ -522,7 +522,7 @@ router.all(
         !isInternalRemux &&
         req.query.__aiostreams_remux !== 'source' &&
         isGetRequest &&
-        rangeStart(req.headers.range) === 0 &&
+        (!req.headers.range || /^bytes=0-/.test(req.headers.range.trim())) &&
         isSafariBrowser(userAgent);
       if (resolveRemux && !remuxEligible) {
         res.set('Cache-Control', 'no-store').json({ remux: false });
@@ -627,6 +627,13 @@ router.all(
         }
         // A full-buffered player never notices a clean FIN.
         session.handle.onKill(() => {
+          if (isInternalRemux) {
+            void remuxManager
+              .remove(internalSession.id)
+              .catch((error: unknown) =>
+                logger.error({ err: error }, 'Failed to stop remux session')
+              );
+          }
           upstreamResponse?.body?.destroy();
           if (!req.socket.destroyed) req.socket.resetAndDestroy();
         });
