@@ -574,8 +574,8 @@ function siblingEpisode<T extends { parsed: ParsedResult }>(
     ({ entry, episode }) =>
       wanted.includes(episode) &&
       !isEpisodeWrong({ ...entry.parsed, episodes: [episode] }, metadata) &&
-      (entry.parsed.episodes?.length !== 1 ||
-        entry.parsed.episodes[0] === episode)
+      (!entry.parsed.episodes?.length ||
+        entry.parsed.episodes.includes(episode))
   );
   if (several && hits.length > 1) hits = hits.filter(isAbsolute);
   if (hits.length !== 1) return undefined;

@@ -353,6 +353,22 @@ describe('selectFileInTorrentOrNZB, a pack of several seasons numbered by its fi
       undefined
     );
   });
+
+  it('takes no number the files differ by when the parser reads each as other episodes', async () => {
+    const files = [1, 2, 3].map((season) => ({
+      index: season,
+      name: `Some.Show.S0${season}E05-E06.1080p.WEB-DL.mkv`,
+      size: sizeOf(season, 2),
+    }));
+    assert.equal(
+      await select(
+        files,
+        show(2, { season: 2, absoluteEpisode: 14 }),
+        'Some Show S01-S03 1080p WEB-DL'
+      ),
+      undefined
+    );
+  });
 });
 
 describe('selectFileInTorrentOrNZB, a pack of one season its title gives a range of', () => {
