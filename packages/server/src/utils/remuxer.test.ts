@@ -89,16 +89,81 @@ describe('RemuxManager', () => {
     }
     await subject.served(session, 'seg_000003.m4s');
     const playlist = await subject.playlist(session);
-    expect(playlist).toContain('#EXT-X-MEDIA-SEQUENCE:2');
+    expect(playlist).toContain('#EXT-X-MEDIA-SEQUENCE:1');
     expect(playlist).not.toContain('seg_000000.m4s');
-    expect(playlist).not.toContain('seg_000001.m4s');
+    expect(playlist).toContain('seg_000001.m4s');
     expect(playlist).toContain('seg_000002.m4s');
     await expect(
       readFile(path.join(session.dir, 'seg_000000.m4s'))
     ).rejects.toMatchObject({ code: 'ENOENT' });
     await expect(
-      readFile(path.join(session.dir, 'seg_000001.m4s'))
+      readFile(path.join(session.dir, 'seg_000001.m4s'), 'utf8')
+    ).resolves.toBe('segment');
+  });
+
+  it('retains three target durations and their files when short segments are served', async () => {
+    const subject = manager();
+    const session = subject.create('u', 'p', undefined, {});
+    session.dir = await mkdtemp(path.join(os.tmpdir(), 'remux-test-'));
+    const dir = session.dir;
+    await writeFile(
+      path.join(dir, 'playlist.m3u8'),
+      [
+        '#EXTM3U',
+        '#EXT-X-TARGETDURATION:2',
+        '#EXT-X-MEDIA-SEQUENCE:0',
+        ...Array.from({ length: 8 }, (_, n) => [
+          '#EXTINF:1.000,',
+          `seg_${String(n).padStart(6, '0')}.m4s`,
+        ]).flat(),
+        '',
+      ].join('\n')
+    );
+    for (let n = 0; n < 8; n++)
+      await writeFile(
+        path.join(dir, `seg_${String(n).padStart(6, '0')}.m4s`),
+        'segment'
+      );
+    await subject.served(session, 'seg_000007.m4s');
+    const playlist = await subject.playlist(session);
+    expect(playlist).toContain('#EXT-X-MEDIA-SEQUENCE:2');
+    expect(playlist.match(/#EXTINF:/g)).toHaveLength(6);
+    await expect(
+      readFile(path.join(dir, 'seg_000001.m4s'))
     ).rejects.toMatchObject({ code: 'ENOENT' });
+    for (let n = 2; n < 8; n++)
+      await expect(
+        readFile(
+          path.join(dir, `seg_${String(n).padStart(6, '0')}.m4s`),
+          'utf8'
+        )
+      ).resolves.toBe('segment');
+  });
+
+  it('keeps all segments when a live playlist has not reached three target durations', async () => {
+    const subject = manager();
+    const session = subject.create('u', 'p', undefined, {});
+    session.dir = await mkdtemp(path.join(os.tmpdir(), 'remux-test-'));
+    const dir = session.dir;
+    await writeFile(
+      path.join(dir, 'playlist.m3u8'),
+      [
+        '#EXTM3U',
+        '#EXT-X-TARGETDURATION:4',
+        '#EXT-X-MEDIA-SEQUENCE:0',
+        ...[0, 1, 2, 3].flatMap((n) => ['#EXTINF:1.000,', `seg_00000${n}.m4s`]),
+        '',
+      ].join('\n')
+    );
+    for (let n = 0; n < 4; n++)
+      await writeFile(path.join(dir, `seg_00000${n}.m4s`), 'segment');
+    await subject.served(session, 'seg_000003.m4s');
+    expect(await subject.playlist(session)).toContain(
+      '#EXT-X-MEDIA-SEQUENCE:0'
+    );
+    await expect(
+      readFile(path.join(dir, 'seg_000000.m4s'), 'utf8')
+    ).resolves.toBe('segment');
   });
 
   it('rejects paths outside the segment filename allowlist', async () => {

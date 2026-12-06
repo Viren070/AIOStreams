@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { access, writeFile } from 'node:fs/promises';
+import { access, truncate, writeFile } from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 
 const mocks = vi.hoisted(() => ({
@@ -10,12 +11,35 @@ const mocks = vi.hoisted(() => ({
   probe: '',
   probeArgs: [] as string[],
   holdDirectory: null as null | ((dir: string) => Promise<void>),
+  freeSpace: null as number | null,
+  rejectRoot: false,
 }));
 
 vi.mock('node:fs/promises', async (importOriginal) => {
   const fs = await importOriginal<typeof import('node:fs/promises')>();
   return {
     ...fs,
+    statfs: async (...args: Parameters<typeof fs.statfs>) =>
+      mocks.freeSpace === null
+        ? fs.statfs(...args)
+        : { bsize: 1, bavail: mocks.freeSpace },
+    stat: async (file: string) => {
+      const result = await fs.stat(file);
+      if (
+        mocks.freeSpace !== null &&
+        (file === '/dev/shm' || file === os.tmpdir())
+      )
+        result.dev = 42;
+      return result;
+    },
+    lstat: async (file: string) => {
+      const result = await fs.lstat(file);
+      if (mocks.freeSpace !== null && file.endsWith('/aiostreams-remux'))
+        result.dev = 42;
+      if (mocks.rejectRoot && file.endsWith('/aiostreams-remux'))
+        result.mode |= 0o077;
+      return result;
+    },
     mkdtemp: async (...args: Parameters<typeof fs.mkdtemp>) => {
       const dir = await fs.mkdtemp(...args);
       if (mocks.holdDirectory) await mocks.holdDirectory(dir);
@@ -86,6 +110,8 @@ afterEach(async () => {
   mocks.probe = '';
   mocks.probeArgs = [];
   mocks.holdDirectory = null;
+  mocks.freeSpace = null;
+  mocks.rejectRoot = false;
 });
 
 describe('remux seeking', () => {
@@ -96,7 +122,7 @@ describe('remux seeking', () => {
       managers.push(manager);
       const session = manager.create('u', 'p', undefined, {});
       await manager.start(session, 'http://example.test/stream', {});
-      session.maxBufferBytes = 10;
+      session.storage!.maxBytes = 10;
       for (let i = 0; i < 3; i++)
         await writeFile(path.join(session.dir!, `seg_00000${i}.m4s`), 'abcd');
       await vi.waitFor(() => expect(mocks.signals).toContain('SIGSTOP'), {
@@ -113,6 +139,99 @@ describe('remux seeking', () => {
       expect(session.failed).toBeUndefined();
     }
   );
+
+  it('releases filesystem reservations after sessions stop', async () => {
+    const manager = new RemuxManager();
+    managers.push(manager);
+    mocks.freeSpace = 150 * 1024 * 1024;
+    const first = manager.create('u', 'p', undefined, {});
+    const second = manager.create('u', 'p', undefined, {});
+    await manager.start(first, 'http://example.test/stream', {});
+    await expect(
+      manager.start(second, 'http://example.test/stream', {})
+    ).rejects.toThrow('Insufficient free space');
+    await manager.remove(first.id);
+    await expect(
+      manager.start(second, 'http://example.test/stream', {})
+    ).resolves.toBeUndefined();
+  });
+
+  it('releases reservations when startup fails', async () => {
+    const manager = new RemuxManager();
+    managers.push(manager);
+    mocks.freeSpace = 150 * 1024 * 1024;
+    mocks.rejectRoot = true;
+    const first = manager.create('u', 'p', undefined, {});
+    await expect(
+      manager.start(first, 'http://example.test/stream', {})
+    ).rejects.toThrow('Remux directory must be private');
+    mocks.rejectRoot = false;
+    const second = manager.create('u', 'p', undefined, {});
+    await expect(
+      manager.start(second, 'http://example.test/stream', {})
+    ).resolves.toBeUndefined();
+  });
+
+  it.skipIf(process.platform === 'win32')(
+    'pauses and resumes using shared filesystem output including retained segments',
+    async () => {
+      const manager = new RemuxManager();
+      managers.push(manager);
+      mocks.freeSpace = 400 * 1024 * 1024;
+      mocks.limit = 100;
+      const first = manager.create('u', 'p', undefined, {});
+      const second = manager.create('u', 'p', undefined, {});
+      await manager.start(first, 'http://example.test/stream', {});
+      await manager.start(second, 'http://example.test/stream', {});
+      expect(first.storage!.device).toBe(second.storage!.device);
+      mocks.limit = 350;
+      for (const session of [first, second]) {
+        session.servedThrough = 0;
+        const retained = path.join(session.dir!, 'seg_000000.m4s');
+        await writeFile(retained, '');
+        await truncate(retained, 140 * 1024 * 1024);
+        await writeFile(path.join(session.dir!, 'seg_000001.m4s'), 'next');
+      }
+      await vi.waitFor(
+        () =>
+          expect(mocks.signals.filter((s) => s === 'SIGSTOP')).toHaveLength(2),
+        {
+          timeout: 2500,
+        }
+      );
+      await manager.remove(first.id);
+      await vi.waitFor(() => expect(mocks.signals).toContain('SIGCONT'), {
+        timeout: 2500,
+      });
+    }
+  );
+
+  it('stops a session if combined output exceeds the filesystem safety threshold', async () => {
+    const manager = new RemuxManager();
+    managers.push(manager);
+    mocks.freeSpace = 400 * 1024 * 1024;
+    mocks.limit = 100;
+    const first = manager.create('u', 'p', undefined, {});
+    const second = manager.create('u', 'p', undefined, {});
+    await manager.start(first, 'http://example.test/stream', {});
+    await manager.start(second, 'http://example.test/stream', {});
+    mocks.limit = 350;
+    for (const session of [first, second]) {
+      const segment = path.join(session.dir!, 'seg_000000.m4s');
+      await writeFile(segment, '');
+      await truncate(segment, 175 * 1024 * 1024);
+    }
+    await vi.waitFor(
+      () =>
+        expect(
+          [first, second].filter((session) => session.failed)
+        ).toHaveLength(1),
+      { timeout: 2500 }
+    );
+    expect([first.failed, second.failed]).toContain(
+      'Remux buffer limit exceeded'
+    );
+  });
 
   it.skipIf(process.platform === 'win32')(
     'pauses at 20 unconsumed segments and resumes after playback catches up',

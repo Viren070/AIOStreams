@@ -31,6 +31,17 @@ const audioCopy = new Set(['aac', 'ac3', 'eac3']);
 const MIN_AVAILABLE_BYTES = 48 * 1024 * 1024;
 const MAX_SEGMENTS_AHEAD = 20;
 
+interface StoragePool {
+  limit: number;
+  reserved: number;
+}
+
+interface RemuxStorage {
+  root: string;
+  maxBytes: number;
+  device: number;
+}
+
 export function remuxRedirect(
   url: string,
   mode: 'resolve' | 'source'
@@ -54,27 +65,66 @@ export function isRemuxFileName(name: string): boolean {
   return /^(playlist\.m3u8|init\.mp4|seg_\d{6}\.m4s)$/.test(name);
 }
 
+function firstRetainedSegment(text: string, servedThrough: number): number {
+  const lines = text.split('\n');
+  const segments: { number: number; duration: number }[] = [];
+  for (let i = 0; i < lines.length - 1; i++) {
+    const duration = /^#EXTINF:([\d.]+)/.exec(lines[i]);
+    const segment = /^seg_(\d{6})\.m4s$/.exec(lines[i + 1]);
+    if (duration && segment)
+      segments.push({
+        number: Number(segment[1]),
+        duration: Number(duration[1]),
+      });
+  }
+  if (!segments.length) return 0;
+  const targetLine = lines.find((line) =>
+    line.startsWith('#EXT-X-TARGETDURATION:')
+  );
+  const target = targetLine
+    ? Number(targetLine.slice(targetLine.indexOf(':') + 1))
+    : Math.ceil(
+        segments.reduce((max, segment) => Math.max(max, segment.duration), 0)
+      );
+  let first = segments.findIndex(
+    (segment) => segment.number >= servedThrough - 1
+  );
+  if (first < 0) first = segments.length;
+  let duration = segments
+    .slice(first)
+    .reduce((sum, segment) => sum + segment.duration, 0);
+  while (first > 0 && (segments.length - first < 3 || duration < 3 * target)) {
+    duration += segments[--first].duration;
+  }
+  return segments[first].number;
+}
+
 export async function selectRemuxStorage(
   candidates: string[],
   configuredBytes: number,
-  availableMemory: number
-): Promise<{ root: string; maxBytes: number }> {
+  availableMemory: number,
+  pools: Map<number, StoragePool> = new Map()
+): Promise<RemuxStorage> {
   const memoryLimit = Math.floor(availableMemory * 0.65);
   if (!Number.isFinite(memoryLimit) || memoryLimit < MIN_AVAILABLE_BYTES)
     throw new Error('Insufficient available memory for remux buffer');
   const target = Math.min(configuredBytes, memoryLimit);
-  let fallback: { root: string; maxBytes: number } | undefined;
+  const filesystems: {
+    candidate: string;
+    device: number;
+    available: number;
+  }[] = [];
   for (const candidate of candidates) {
     try {
-      const filesystem = await statfs(candidate);
-      const available = Math.floor(filesystem.bavail * filesystem.bsize * 0.65);
-      if (available < MIN_AVAILABLE_BYTES) continue;
-      const storage = {
-        root: path.join(candidate, 'aiostreams-remux'),
-        maxBytes: Math.min(target, available),
-      };
-      if (available >= target) return storage;
-      if (!fallback || storage.maxBytes > fallback.maxBytes) fallback = storage;
+      const [filesystem, directory] = await Promise.all([
+        statfs(candidate),
+        stat(candidate),
+      ]);
+      filesystems.push({
+        candidate,
+        device: directory.dev,
+        available: Math.floor(filesystem.bavail * filesystem.bsize * 0.65),
+      });
     } catch (error) {
       logger.warn(
         { err: error, directory: candidate },
@@ -82,8 +132,35 @@ export async function selectRemuxStorage(
       );
     }
   }
-  if (fallback) return fallback;
-  throw new Error('Insufficient free space for remux buffer');
+  let selected: RemuxStorage | undefined;
+  let selectedLimit = 0;
+  for (const { candidate, device, available } of filesystems) {
+    const pool = pools.get(device);
+    // The pool is based on free space before its first reservation. Current
+    // free space is a separate bound, so written output isn't subtracted twice.
+    const limit = pool?.limit ?? available;
+    const remaining = limit - (pool?.reserved ?? 0);
+    if (available < MIN_AVAILABLE_BYTES || remaining < MIN_AVAILABLE_BYTES)
+      continue;
+    const storage = {
+      root: path.join(candidate, 'aiostreams-remux'),
+      maxBytes: Math.min(target, available, remaining),
+      device,
+    };
+    if (!selected || storage.maxBytes > selected.maxBytes) {
+      selected = storage;
+      selectedLimit = limit;
+    }
+    if (storage.maxBytes >= target) break;
+  }
+  if (!selected) throw new Error('Insufficient free space for remux buffer');
+  const pool = pools.get(selected.device) ?? {
+    limit: selectedLimit,
+    reserved: 0,
+  };
+  pool.reserved += selected.maxBytes;
+  pools.set(selected.device, pool);
+  return selected;
 }
 
 async function availableMemory(): Promise<number> {
@@ -174,11 +251,13 @@ interface RemuxSession {
   generation: number;
   seeking: boolean;
   pausedForBuffer: boolean;
-  maxBufferBytes?: number;
+  storage?: RemuxStorage;
+  stopping?: Promise<void>;
 }
 
 export class RemuxManager {
   private readonly sessions = new Map<string, RemuxSession>();
+  private readonly storagePools = new Map<number, StoragePool>();
   private readonly starting = new Set<Promise<void>>();
   private closed = false;
   private sweeping = false;
@@ -280,20 +359,43 @@ export class RemuxManager {
     probe: ProbeResult,
     startSeconds: number
   ): Promise<void> {
-    const { root, maxBytes } = await selectRemuxStorage(
+    const storage = await selectRemuxStorage(
       [...(existsSync('/dev/shm') ? ['/dev/shm'] : []), os.tmpdir()],
       appConfig.bootstrap.remuxMaxBufferMb * 1024 * 1024,
-      await availableMemory()
+      await availableMemory(),
+      this.storagePools
     );
+    session.storage = storage;
+    try {
+      await this.startInStorage(session, url, probe, startSeconds, storage);
+    } catch (error) {
+      await this.stop(session);
+      throw error;
+    }
+  }
+
+  private async startInStorage(
+    session: RemuxSession,
+    url: string,
+    probe: ProbeResult,
+    startSeconds: number,
+    storage: RemuxStorage
+  ): Promise<void> {
+    if (this.sessions.get(session.id) !== session || this.closed)
+      throw new Error('Remux session expired');
+    const { root } = storage;
     await mkdir(root, { recursive: true, mode: 0o700 });
     const rootStat = await lstat(root);
     if (
       !rootStat.isDirectory() ||
       (rootStat.mode & 0o077) !== 0 ||
+      rootStat.dev !== storage.device ||
       (typeof process.getuid === 'function' &&
         rootStat.uid !== process.getuid())
     ) {
-      throw new Error('Remux directory must be private and owned by this user');
+      throw new Error(
+        'Remux directory must be private, owned by this user, and on the selected filesystem'
+      );
     }
     const dir = await mkdtemp(path.join(root, 'session-'));
     if (this.sessions.get(session.id) !== session || this.closed) {
@@ -301,7 +403,6 @@ export class RemuxManager {
       throw new Error('Remux session expired');
     }
     session.dir = dir;
-    session.maxBufferBytes = maxBytes;
     session.source = url;
     session.probe = probe;
     const duration = Number(probe.format?.duration);
@@ -490,7 +591,7 @@ export class RemuxManager {
       'utf8'
     );
     const lines = text.split('\n');
-    const first = Math.max(0, session.servedThrough - 1);
+    const first = firstRetainedSegment(text, session.servedThrough);
     let skipped = 0;
     const filtered: string[] = [];
     for (let i = 0; i < lines.length; i++) {
@@ -524,7 +625,15 @@ export class RemuxManager {
     if (!match || !session.dir || generation !== session.generation) return;
     const dir = session.dir;
     session.servedThrough = Math.max(session.servedThrough, Number(match[1]));
-    const first = session.servedThrough - 1;
+    let text: string;
+    try {
+      text = await readFile(path.join(dir, 'playlist.m3u8'), 'utf8');
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
+      throw error;
+    }
+    if (generation !== session.generation || session.dir !== dir) return;
+    const first = firstRetainedSegment(text, session.servedThrough);
     let entries: string[];
     try {
       entries = await readdir(dir);
@@ -551,7 +660,22 @@ export class RemuxManager {
     await this.stop(session);
   }
 
-  private async stop(session: RemuxSession): Promise<void> {
+  private stop(session: RemuxSession): Promise<void> {
+    if (session.stopping) return session.stopping;
+    const stopping = this.stopSession(session);
+    session.stopping = stopping;
+    void stopping.then(
+      () => {
+        if (session.stopping === stopping) session.stopping = undefined;
+      },
+      () => {
+        if (session.stopping === stopping) session.stopping = undefined;
+      }
+    );
+    return stopping;
+  }
+
+  private async stopSession(session: RemuxSession): Promise<void> {
     const child = session.process;
     session.process = undefined;
     session.pausedForBuffer = false;
@@ -562,8 +686,17 @@ export class RemuxManager {
       );
     }
     const dir = session.dir;
-    session.dir = undefined;
     if (dir) await rm(dir, { recursive: true, force: true });
+    session.dir = undefined;
+    const storage = session.storage;
+    session.storage = undefined;
+    if (storage) {
+      const pool = this.storagePools.get(storage.device);
+      if (pool) {
+        pool.reserved -= storage.maxBytes;
+        if (pool.reserved <= 0) this.storagePools.delete(storage.device);
+      }
+    }
   }
 
   private async sweep(): Promise<void> {
@@ -572,6 +705,7 @@ export class RemuxManager {
     try {
       let bytes = 0;
       let unconsumedBytes = 0;
+      const filesystemBytes = new Map<number, number>();
       const active: {
         session: RemuxSession;
         dir: string;
@@ -620,6 +754,11 @@ export class RemuxManager {
         if (session.dir !== dir || session.process !== child) continue;
         bytes += size;
         unconsumedBytes += unconsumed;
+        if (session.storage)
+          filesystemBytes.set(
+            session.storage.device,
+            (filesystemBytes.get(session.storage.device) ?? 0) + size
+          );
         active.push({
           session,
           dir,
@@ -639,6 +778,7 @@ export class RemuxManager {
         segmentsAhead,
         readyAhead,
       } of active) {
+        // 130% of the 65%-of-free-space pool leaves headroom for sweep latency.
         if (
           session.dir !== dir ||
           session.process !== child ||
@@ -647,12 +787,21 @@ export class RemuxManager {
           child.signalCode !== null
         )
           continue;
-        const sessionLimit = Math.min(limit, session.maxBufferBytes ?? limit);
+        const sessionLimit = Math.min(
+          limit,
+          session.storage?.maxBytes ?? limit
+        );
+        const pool =
+          session.storage && this.storagePools.get(session.storage.device);
+        const onFilesystem = session.storage
+          ? (filesystemBytes.get(session.storage.device) ?? 0)
+          : 0;
         const factor = session.pausedForBuffer ? 0.7 : 1;
         const pause =
           readyAhead &&
           (unconsumedBytes >= limit * factor ||
             unconsumed >= sessionLimit * factor ||
+            (!!pool && onFilesystem >= pool.limit * factor) ||
             segmentsAhead >= MAX_SEGMENTS_AHEAD * factor);
         if (pause !== session.pausedForBuffer) {
           if (process.platform === 'win32' && pause) continue;
@@ -666,7 +815,12 @@ export class RemuxManager {
         bytes > limit * 2 ||
         active.some(
           ({ session, bytes: size }) =>
-            size > (session.maxBufferBytes ?? limit) * 2
+            size > (session.storage?.maxBytes ?? limit) * 2 ||
+            (session.storage &&
+              (filesystemBytes.get(session.storage.device) ?? 0) >
+                (this.storagePools.get(session.storage.device)?.limit ??
+                  limit) *
+                  1.3)
         )
       ) {
         const largest = active
@@ -674,7 +828,12 @@ export class RemuxManager {
             ({ session, dir, bytes: size }) =>
               session.dir === dir &&
               (bytes > limit * 2 ||
-                size > (session.maxBufferBytes ?? limit) * 2)
+                size > (session.storage?.maxBytes ?? limit) * 2 ||
+                (session.storage &&
+                  (filesystemBytes.get(session.storage.device) ?? 0) >
+                    (this.storagePools.get(session.storage.device)?.limit ??
+                      limit) *
+                      1.3))
           )
           .sort((a, b) => b.bytes - a.bytes)[0];
         if (largest) {
