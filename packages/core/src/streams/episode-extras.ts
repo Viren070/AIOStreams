@@ -15,7 +15,7 @@ const isVideoFilename = (name: string) => {
 // numbers that belong to the audio, codec or bit depth (`DDP5.1`, `AAC2.0`,
 // `H.264`, `10-bit`) rather than to the episode
 const TECHNICAL_NUMBERS =
-  /(?<!\d[.,]?)\d[.,]\d(?![.,]?\d)|(?<![a-z])[hx]\.26[45](?!\d)|\d+[\s_-]?bits?(?![a-z])/gi;
+  /(?<!\d[.,]?)\d[.,]\d(?![.,]?\d|[\s_-]?bits?(?![a-z]))|(?<![a-z])[hx]\.26[45](?!\d)|\d+[\s_-]?bits?(?![a-z])/gi;
 
 /**
  * Whether `name` carries `n` on its own: not inside a longer number, not

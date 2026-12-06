@@ -99,6 +99,7 @@ describe('isUnnumberedSingleFile', () => {
     assert.equal(lone('Show.Name.1080p.WEB.DDP5.1.mkv', [5]), true);
     assert.equal(lone('Show Name AAC 2.0.mkv', [2]), true);
     assert.equal(lone('Show.Name.H.264.mkv', [264]), true);
+    assert.equal(lone('Show.Name.1.8bit.mkv', [1]), false);
   });
 
   it('leaves numbered and dated results to the other checks', () => {
