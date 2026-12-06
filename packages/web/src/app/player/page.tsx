@@ -1258,10 +1258,16 @@ export function PlayerSurface({
           <div ref={slot} className="contents" />
           {createPortal(
             <>
-              <style>{cueCss(subtitleStyle)}</style>
+              <style>{`${cueCss(subtitleStyle)}
+                [data-ui="video"][data-hide-subtitles="true"]::cue { visibility: hidden; }
+                [data-ui="video-frame"][data-hide-subtitles="true"] > [data-ui="subtitles"] { visibility: hidden; }
+              `}</style>
               {/* The engine's canvas and the subtitle layers sit here with the video, and move with it. */}
               <div
                 data-ui="video-frame"
+                data-hide-subtitles={
+                  !player.state.started || player.state.waiting
+                }
                 className={cn(
                   '[container-type:size]',
                   // Over the mini player's card, which comes after it.
@@ -1275,6 +1281,9 @@ export function PlayerSurface({
                 <video
                   ref={video}
                   data-ui="video"
+                  data-hide-subtitles={
+                    !player.state.started || player.state.waiting
+                  }
                   className={cn(
                     'h-full w-full bg-black transition-opacity duration-700 ease-out',
                     mini || inWindow ? 'object-contain' : OBJECT_FIT[fit],
@@ -1283,12 +1292,14 @@ export function PlayerSurface({
                   autoPlay
                   playsInline
                 />
-                <PageSubtitle
-                  framed
-                  text={player.subtitleText}
-                  style={subtitleStyle}
-                  lift={mini ? undefined : player.subtitleLift}
-                />
+                {player.state.started && !player.state.waiting && (
+                  <PageSubtitle
+                    framed
+                    text={player.subtitleText}
+                    style={subtitleStyle}
+                    lift={mini ? undefined : player.subtitleLift}
+                  />
+                )}
               </div>
             </>,
             frameHost
@@ -1316,7 +1327,7 @@ export function PlayerSurface({
       )}
       {!mini && (
         <>
-          {!video && (
+          {!video && player.state.started && !player.state.waiting && (
             <PageSubtitle
               text={player.subtitleText}
               style={subtitleStyle}

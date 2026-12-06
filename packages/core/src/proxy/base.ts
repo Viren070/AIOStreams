@@ -55,6 +55,7 @@ export abstract class BaseProxy {
       publicIp: config.publicIp,
       proxiedAddons: config.proxiedAddons,
       proxiedServices: config.proxiedServices,
+      remuxForSafari: config.remuxForSafari,
     };
   }
 

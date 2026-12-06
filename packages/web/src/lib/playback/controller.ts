@@ -37,6 +37,8 @@ export interface PlayerState {
   loaded: boolean;
   paused: boolean;
   waiting: boolean;
+  /** Buffered skips can be sent immediately instead of coalesced. */
+  instantBufferedSeek?: boolean;
   durationMs: number;
   volume: number;
   /** Above 1 where the player can boost past the file's own level. */

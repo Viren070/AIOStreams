@@ -115,6 +115,7 @@ export class BuiltinProxy extends BaseProxy {
         requestHeaders: stream.headers?.request,
         responseHeaders: stream.headers?.response,
         type: stream.type ?? 'stream',
+        remuxForSafari: this.config.remuxForSafari === true,
         mediaInfo: encrypt ? stream.mediaInfo : undefined,
       });
 

@@ -2,6 +2,7 @@ import React from 'react';
 import { useLatest } from '@/hooks/use-latest';
 import { createLive, type Live } from '@/lib/live-value';
 import type { PlayerController } from '@/lib/playback/controller';
+import { clampSeek } from '@/lib/playback/seek-window';
 
 /** Skips this close together add up to one seek. */
 const SEEK_BURST_MS = 400;
@@ -136,7 +137,11 @@ export function useBurstSeek(
       const last = burst.current;
       clearTimeout(last?.timer);
       const to = Math.max(0, (last?.target ?? playhead.positionMs) + deltaMs);
-      const target = state.durationMs ? Math.min(state.durationMs, to) : to;
+      const target = clampSeek(
+        state.durationMs ? Math.min(state.durationMs, to) : to,
+        playhead.seekable
+      );
+      if (target === null) return;
       const settle = () => {
         const current = burst.current;
         if (!current || current.sent) {
@@ -148,10 +153,16 @@ export function useBurstSeek(
         current.sent = true;
         current.timer = setTimeout(settle, SEEK_BURST_MS);
       };
-      if (!last) seek(target);
+      const buffered =
+        state.instantBufferedSeek &&
+        !state.waiting &&
+        playhead.buffered.some(
+          (range) => target >= range.startMs && target <= range.endMs
+        );
+      if (!last || buffered) seek(target);
       burst.current = {
         target,
-        sent: !last,
+        sent: !last || !!buffered,
         timer: setTimeout(settle, SEEK_BURST_MS),
       };
       setHeading(target);

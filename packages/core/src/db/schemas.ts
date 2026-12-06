@@ -267,6 +267,7 @@ const StreamProxyConfig = z.object({
   publicIp: z.string().optional(),
   proxiedAddons: z.array(z.string().min(1)).optional(),
   proxiedServices: z.array(z.string().min(1)).optional(),
+  remuxForSafari: z.boolean().optional(),
 });
 
 export type StreamProxyConfig = z.infer<typeof StreamProxyConfig>;
@@ -2019,6 +2020,7 @@ const StatusResponseSchema = z.object({
     userAnalyticsEnabled: z.boolean(),
     /** Whether "stay signed in" is offered when loading a configuration. */
     configSessionsEnabled: z.boolean(),
+    builtInRemuxEnabled: z.boolean(),
     forced: z.object({
       proxy: z.object({
         enabled: z.boolean().or(z.null()),

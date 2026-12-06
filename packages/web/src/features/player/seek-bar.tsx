@@ -5,6 +5,7 @@ import { clock } from '@/lib/format';
 import { isRepeat } from '@/lib/input';
 import { chapterAt, type Chapter } from '@/lib/playback/chapters';
 import { usePlayhead, type Playhead } from '@/lib/playback/playhead';
+import { clampSeek, seekWindow } from '@/lib/playback/seek-window';
 import type { ThumbnailFeed } from '@/lib/playback/thumbnails';
 import type { Segment } from './segments';
 import { useControlsShown } from './buttons';
@@ -48,23 +49,37 @@ export function SeekBar({
   const live = useControlsShown();
   const positionMs = usePlayhead(playhead, (h) => h.positionMs, live);
   const buffered = usePlayhead(playhead, (h) => h.buffered, live);
+  const seekable = usePlayhead(playhead, (h) => h.seekable, live);
+  const range = seekWindow(durationMs, seekable);
   const bar = React.useRef<HTMLDivElement>(null);
   const [hover, setHover] = React.useState<number | null>(null);
   const [drag, setDrag] = React.useState<number | null>(null);
   const at = (clientX: number) => {
     const rect = bar.current?.getBoundingClientRect();
-    if (!rect || !durationMs) return 0;
+    if (!rect || !range || !rect.width) return 0;
     const ratio = Math.min(1, Math.max(0, (clientX - rect.left) / rect.width));
-    return ratio * durationMs;
+    const ms = range.startMs + ratio * (range.endMs - range.startMs);
+    return clampSeek(ms, seekable) ?? range.startMs;
   };
-  const percent = (ms: number) =>
-    durationMs ? `${Math.min(100, (ms / durationMs) * 100)}%` : '0%';
+  const percentage = (ms: number) =>
+    range
+      ? Math.max(
+          0,
+          Math.min(
+            100,
+            ((ms - range.startMs) / (range.endMs - range.startMs)) * 100
+          )
+        )
+      : 0;
+  const percent = (ms: number) => `${percentage(ms)}%`;
+  const width = (startMs: number, endMs: number) =>
+    `${Math.max(0, percentage(endMs) - percentage(startMs))}%`;
   const shown = drag ?? previewMs ?? positionMs;
   const previewPeek = previewPicture ? previewMs : null;
   // A skip lands about when its picture does, so the picture outlasts it.
   const [held, setHeld] = React.useState<number | null>(null);
   if (previewPeek !== null && previewPeek !== held) setHeld(previewPeek);
-  const peekMs = durationMs > 0 ? (drag ?? hover ?? previewPeek ?? held) : null;
+  const peekMs = range ? (drag ?? hover ?? previewPeek ?? held) : null;
   React.useEffect(() => thumbnails?.want(peekMs), [thumbnails, peekMs]);
   React.useEffect(() => () => thumbnails?.want(null), [thumbnails]);
   const picture = React.useSyncExternalStore(
@@ -82,10 +97,14 @@ export function SeekBar({
       ref={bar}
       role="slider"
       aria-label={t`Seek`}
-      aria-valuemin={0}
-      aria-valuemax={Math.round(durationMs / 1000)}
-      aria-valuenow={Math.round(shown / 1000)}
+      aria-valuemin={Math.round((range?.startMs ?? 0) / 1000)}
+      aria-valuemax={Math.round((range?.endMs ?? 0) / 1000)}
+      aria-valuenow={Math.round(
+        (range ? Math.max(range.startMs, Math.min(range.endMs, shown)) : 0) /
+          1000
+      )}
       aria-valuetext={clock(shown)}
+      aria-disabled={!range}
       tabIndex={0}
       data-ui="seek-bar"
       // A timeline runs left to right in every language.
@@ -101,7 +120,7 @@ export function SeekBar({
         else onTogglePlay();
       }}
       onPointerDown={(e) => {
-        if (!durationMs) return;
+        if (!range) return;
         e.currentTarget.setPointerCapture(e.pointerId);
         setDrag(at(e.clientX));
       }}
@@ -127,7 +146,7 @@ export function SeekBar({
             className="absolute inset-y-0 bg-white/30"
             style={{
               left: percent(r.startMs),
-              width: percent(r.endMs - r.startMs),
+              width: width(r.startMs, r.endMs),
             }}
           />
         ))}
@@ -139,7 +158,7 @@ export function SeekBar({
             className="absolute inset-y-0 bg-amber-300/60"
             style={{
               left: percent(s.startMs),
-              width: percent(s.endMs - s.startMs),
+              width: width(s.startMs, s.endMs),
             }}
           />
         ))}
@@ -150,7 +169,9 @@ export function SeekBar({
         />
         {chapters.map(
           (c) =>
-            c.startMs > 0 && (
+            range &&
+            c.startMs > range.startMs &&
+            c.startMs < range.endMs && (
               <div
                 key={c.startMs}
                 data-ui="seek-bar-chapter"

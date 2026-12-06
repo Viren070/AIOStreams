@@ -134,6 +134,7 @@ const statusInfo = async (): Promise<StatusResponse> => {
         appConfig.analytics.enabled !== false &&
         appConfig.analytics.userAnalyticsEnabled === true,
       configSessionsEnabled: appConfig.api.configSessionsEnabled !== false,
+      builtInRemuxEnabled: appConfig.bootstrap.enableBuiltInRemux,
       forced: {
         proxy: {
           enabled: appConfig.proxy.force.enabled ?? null,

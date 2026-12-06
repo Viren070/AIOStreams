@@ -1,0 +1,615 @@
+import { execFile, spawn, type ChildProcess } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { existsSync, rmSync } from 'node:fs';
+import {
+  lstat,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  stat,
+  unlink,
+} from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import { z } from 'zod';
+import {
+  appConfig,
+  createLogger,
+  hasPermission,
+  Permission,
+  validateCredentials,
+  constants,
+} from '@aiostreams/core';
+
+const logger = createLogger('remux');
+const execFileAsync = promisify(execFile);
+const audioCopy = new Set(['aac', 'ac3', 'eac3']);
+
+export function remuxRedirect(
+  url: string,
+  mode: 'resolve' | 'source'
+): string | undefined {
+  const base = appConfig.bootstrap.baseUrl;
+  if (!base || !URL.canParse(base) || !URL.canParse(url)) return undefined;
+  const target = new URL(url);
+  const proxy = new URL(
+    `${base.replace(/\/$/, '')}${constants.BUILTIN_PROXY_PATH_PREFIX}`
+  );
+  if (
+    target.origin !== proxy.origin ||
+    !target.pathname.startsWith(proxy.pathname)
+  )
+    return undefined;
+  target.searchParams.set('__aiostreams_remux', mode);
+  return target.toString();
+}
+
+export function isRemuxFileName(name: string): boolean {
+  return /^(playlist\.m3u8|init\.mp4|seg_\d{6}\.m4s)$/.test(name);
+}
+
+const ProbeResultSchema = z.object({
+  format: z
+    .object({
+      format_name: z.string().optional(),
+      duration: z.string().optional(),
+    })
+    .optional(),
+  streams: z
+    .array(
+      z.object({
+        index: z.number().optional(),
+        codec_type: z.string().optional(),
+        codec_name: z.string().optional(),
+        tags: z.object({ language: z.string().optional() }).optional(),
+        disposition: z.object({ default: z.number().optional() }).optional(),
+        side_data_list: z
+          .array(
+            z.object({
+              side_data_type: z.string().optional(),
+              dv_profile: z.number().optional(),
+            })
+          )
+          .optional(),
+      })
+    )
+    .optional(),
+});
+type ProbeResult = z.infer<typeof ProbeResultSchema>;
+
+function needsDolbyVisionStrip(
+  video: NonNullable<ProbeResult['streams']>[number]
+) {
+  return (
+    video.codec_name === 'hevc' &&
+    video.side_data_list?.some(
+      (side) =>
+        side.side_data_type === 'DOVI configuration record' &&
+        side.dv_profile === 7
+    ) === true
+  );
+}
+
+function selectedAudio(probe: ProbeResult) {
+  const tracks = probe.streams?.filter((s) => s.codec_type === 'audio') ?? [];
+  const english = (track: (typeof tracks)[number]) =>
+    ['en', 'eng'].includes(track.tags?.language?.toLowerCase() ?? '');
+  return (
+    tracks.find(
+      (track) => english(track) && track.disposition?.default === 1
+    ) ??
+    tracks.find(english) ??
+    tracks.find((track) => track.disposition?.default === 1) ??
+    tracks[0]
+  );
+}
+
+interface RemuxSession {
+  id: string;
+  username: string;
+  password: string;
+  clientIp?: string;
+  headers: Record<string, string | string[] | undefined>;
+  dir?: string;
+  process?: ChildProcess;
+  lastAccess: number;
+  failed?: string;
+  servedThrough: number;
+  source?: string;
+  probe?: ProbeResult;
+  duration?: number;
+  startOffset: number;
+  generation: number;
+  seeking: boolean;
+  pausedForBuffer: boolean;
+}
+
+export class RemuxManager {
+  private readonly sessions = new Map<string, RemuxSession>();
+  private readonly root = path.join(
+    existsSync('/dev/shm') ? '/dev/shm' : os.tmpdir(),
+    'aiostreams-remux'
+  );
+  private sweeping = false;
+  private readonly timer = setInterval(() => {
+    void this.sweep().catch((error: unknown) =>
+      logger.error({ err: error }, 'Remux cleanup failed')
+    );
+  }, 1000).unref();
+
+  create(
+    username: string,
+    password: string,
+    clientIp: string | undefined,
+    headers: Record<string, string | string[] | undefined>
+  ): RemuxSession {
+    const session: RemuxSession = {
+      id: randomBytes(32).toString('hex'),
+      username,
+      password,
+      clientIp,
+      headers,
+      lastAccess: Date.now(),
+      servedThrough: -1,
+      startOffset: 0,
+      generation: 0,
+      seeking: false,
+      pausedForBuffer: false,
+    };
+    this.sessions.set(session.id, session);
+    return session;
+  }
+
+  internal(id: string | undefined): RemuxSession | undefined {
+    return id ? this.sessions.get(id) : undefined;
+  }
+
+  get(id: string): RemuxSession | undefined {
+    const session = this.sessions.get(id);
+    if (
+      !session ||
+      !validateCredentials(session.username, session.password) ||
+      !hasPermission(session.username, Permission.Proxy)
+    )
+      return undefined;
+    session.lastAccess = Date.now();
+    return session;
+  }
+
+  async probe(url: string, id: string): Promise<ProbeResult> {
+    const { stdout } = await execFileAsync(
+      appConfig.mediaInfo.ffprobePath,
+      [
+        '-v',
+        'error',
+        '-headers',
+        `x-aiostreams-remux-internal: ${id}\r\n`,
+        '-show_entries',
+        'format=format_name,duration:stream=index,codec_type,codec_name:stream_tags=language:stream_disposition=default:stream_side_data=side_data_type,dv_profile',
+        '-of',
+        'json',
+        url,
+      ],
+      { timeout: 3000, maxBuffer: 1024 * 1024 }
+    );
+    return ProbeResultSchema.parse(JSON.parse(stdout));
+  }
+
+  shouldRemux(probe: ProbeResult): boolean {
+    const video = probe.streams?.find(
+      (stream) => stream.codec_type === 'video'
+    );
+    const audio = selectedAudio(probe)?.codec_name;
+    if (!video || !['h264', 'hevc', 'av1'].includes(video.codec_name ?? ''))
+      return false;
+    if (needsDolbyVisionStrip(video)) return true;
+    const mp4 = probe.format?.format_name?.split(',').includes('mp4');
+    return !(mp4 && (!audio || audioCopy.has(audio)));
+  }
+
+  async start(
+    session: RemuxSession,
+    url: string,
+    probe: ProbeResult,
+    startSeconds = 0
+  ): Promise<void> {
+    await mkdir(this.root, { recursive: true, mode: 0o700 });
+    const rootStat = await lstat(this.root);
+    if (
+      !rootStat.isDirectory() ||
+      (rootStat.mode & 0o077) !== 0 ||
+      (typeof process.getuid === 'function' &&
+        rootStat.uid !== process.getuid())
+    ) {
+      throw new Error('Remux directory must be private and owned by this user');
+    }
+    session.dir = await mkdtemp(path.join(this.root, 'session-'));
+    session.source = url;
+    session.probe = probe;
+    const duration = Number(probe.format?.duration);
+    session.duration =
+      Number.isFinite(duration) && duration > 0 ? duration : undefined;
+    session.failed = undefined;
+    session.servedThrough = -1;
+    const video = probe.streams?.find(
+      (stream) => stream.codec_type === 'video'
+    );
+    const audio = selectedAudio(probe);
+    const args = [
+      '-hide_banner',
+      '-loglevel',
+      'error',
+      '-reconnect',
+      '1',
+      '-reconnect_streamed',
+      '1',
+      '-reconnect_delay_max',
+      '5',
+      '-headers',
+      `x-aiostreams-remux-internal: ${session.id}\r\n`,
+      ...(startSeconds > 0
+        ? [
+            '-copyts',
+            '-start_at_zero',
+            '-ss',
+            String(startSeconds),
+            '-probesize',
+            '5000000',
+            '-analyzeduration',
+            '5000000',
+          ]
+        : []),
+      '-re',
+      '-i',
+      url,
+      '-map',
+      '0:v:0',
+      '-map',
+      audio?.index === undefined ? '0:a:0?' : `0:${audio.index}?`,
+      '-c:v',
+      'copy',
+      ...(video?.codec_name === 'hevc' ? ['-tag:v', 'hvc1'] : []),
+      ...(video && needsDolbyVisionStrip(video)
+        ? ['-bsf:v', 'dovi_rpu=strip=1,filter_units=remove_types=63']
+        : []),
+      ...(audioCopy.has(audio?.codec_name ?? '') || !audio
+        ? ['-c:a', 'copy']
+        : [
+            '-c:a',
+            'aac',
+            '-b:a',
+            '384k',
+            '-ac',
+            '2',
+            '-af',
+            // Seeking keeps source timestamps with -copyts; zero would pad
+            // the audio with silence from the beginning of the movie.
+            startSeconds > 0
+              ? 'aresample=async=1:min_hard_comp=0.100000'
+              : 'aresample=async=1:first_pts=0',
+          ]),
+      // make_zero also shifts positive timestamps, losing the source keyframe
+      // time that seek() and the player's full-movie timeline depend on.
+      ...(startSeconds > 0 ? [] : ['-avoid_negative_ts', 'make_zero']),
+      '-f',
+      'hls',
+      '-hls_init_time',
+      '1',
+      '-hls_time',
+      '2',
+      '-hls_list_size',
+      '15',
+      '-hls_flags',
+      'temp_file',
+      '-hls_segment_type',
+      'fmp4',
+      '-hls_fmp4_init_filename',
+      'init.mp4',
+      '-hls_segment_filename',
+      path.join(session.dir, 'seg_%06d.m4s'),
+      path.join(session.dir, 'playlist.m3u8'),
+    ];
+    const child = spawn('ffmpeg', args, {
+      stdio: ['ignore', 'ignore', 'pipe'],
+    });
+    session.process = child;
+    child.stderr?.resume();
+    child.once('error', (error) => {
+      session.failed = `FFmpeg failed to start: ${error.message}`;
+      logger.error({ err: error }, 'Remux process failed');
+    });
+    child.once('exit', (code, signal) => {
+      if (
+        code !== 0 &&
+        !session.failed &&
+        session.process === child &&
+        this.sessions.has(session.id)
+      ) {
+        session.failed = `FFmpeg exited (${signal ?? code})`;
+        logger.warn({ code, signal }, 'Remux process exited');
+      }
+    });
+  }
+
+  async seek(session: RemuxSession, seconds: number): Promise<number> {
+    if (session.seeking) throw new Error('Remux seek already in progress');
+    if (
+      !Number.isFinite(seconds) ||
+      seconds < 0 ||
+      (session.duration !== undefined && seconds >= session.duration)
+    ) {
+      throw new Error('Invalid remux seek position');
+    }
+    if (!session.source || !session.probe)
+      throw new Error('Remux is not started');
+    session.seeking = true;
+    session.lastAccess = Date.now();
+    try {
+      const { source, probe } = session;
+      session.generation++;
+      await this.stop(session);
+      if (!this.sessions.has(session.id))
+        throw new Error('Remux session expired');
+      await this.start(session, source, probe, seconds);
+      const segment = await this.file(session, 'seg_000000.m4s');
+      if (!session.dir) throw new Error('Remux output unavailable');
+      const init = path.join(session.dir, 'init.mp4');
+      const { stdout } = await execFileAsync(
+        appConfig.mediaInfo.ffprobePath,
+        [
+          '-v',
+          'error',
+          '-select_streams',
+          'v:0',
+          '-show_entries',
+          'stream=start_time',
+          '-of',
+          'json',
+          `concat:${init}|${segment}`,
+        ],
+        { timeout: 10_000, maxBuffer: 1024 * 1024 }
+      );
+      const result = z
+        .object({
+          streams: z.array(z.object({ start_time: z.string() })).min(1),
+        })
+        .parse(JSON.parse(stdout));
+      const offset = Number(result.streams[0].start_time);
+      if (!Number.isFinite(offset))
+        throw new Error('Invalid remux start timestamp');
+      session.startOffset = Math.max(0, offset);
+      return session.startOffset;
+    } catch (error) {
+      session.failed = 'Remux seek failed';
+      await this.stop(session);
+      throw error;
+    } finally {
+      session.seeking = false;
+    }
+  }
+
+  async file(session: RemuxSession, name: string): Promise<string> {
+    if (!isRemuxFileName(name)) {
+      throw new Error('Invalid remux file');
+    }
+    if (session.failed) throw new Error(session.failed);
+    if (!session.dir) throw new Error('Remux output unavailable');
+    const file = path.join(session.dir, name);
+    const generation = session.generation;
+    const deadline = Date.now() + 45_000;
+    while (Date.now() < deadline) {
+      session.lastAccess = Date.now();
+      if (session.failed) throw new Error(session.failed);
+      if (!this.sessions.has(session.id))
+        throw new Error('Remux session expired');
+      if (session.generation !== generation)
+        throw new Error('Remux generation changed');
+      try {
+        if ((await stat(file)).isFile()) return file;
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    throw new Error('Timed out waiting for remux output');
+  }
+
+  async playlist(session: RemuxSession): Promise<string> {
+    const text = await readFile(
+      await this.file(session, 'playlist.m3u8'),
+      'utf8'
+    );
+    const lines = text.split('\n');
+    const first = Math.max(0, session.servedThrough - 2);
+    let skipped = 0;
+    const filtered: string[] = [];
+    for (let i = 0; i < lines.length; i++) {
+      if (
+        lines[i].startsWith('#EXTINF:') &&
+        /^seg_\d{6}\.m4s$/.test(lines[i + 1] ?? '')
+      ) {
+        const number = Number(lines[i + 1].slice(4, 10));
+        if (number < first) {
+          skipped++;
+          i++;
+          continue;
+        }
+      }
+      filtered.push(lines[i]);
+    }
+    return filtered
+      .map((line) => {
+        if (!line.startsWith('#EXT-X-MEDIA-SEQUENCE:')) return line;
+        return `#EXT-X-MEDIA-SEQUENCE:${Number(line.slice(line.indexOf(':') + 1)) + skipped}`;
+      })
+      .join('\n');
+  }
+
+  async served(
+    session: RemuxSession,
+    name: string,
+    generation = session.generation
+  ): Promise<void> {
+    const match = /^seg_(\d{6})\.m4s$/.exec(name);
+    if (!match || !session.dir || generation !== session.generation) return;
+    const dir = session.dir;
+    session.servedThrough = Math.max(session.servedThrough, Number(match[1]));
+    const first = session.servedThrough - 2;
+    let entries: string[];
+    try {
+      entries = await readdir(dir);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
+      throw error;
+    }
+    for (const entry of entries) {
+      const segment = /^seg_(\d{6})\.m4s$/.exec(entry);
+      if (segment && Number(segment[1]) < first) {
+        try {
+          await unlink(path.join(dir, entry));
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+        }
+      }
+    }
+  }
+
+  async remove(id: string): Promise<void> {
+    const session = this.sessions.get(id);
+    if (!session) return;
+    this.sessions.delete(id);
+    await this.stop(session);
+  }
+
+  private async stop(session: RemuxSession): Promise<void> {
+    const child = session.process;
+    session.process = undefined;
+    session.pausedForBuffer = false;
+    if (child?.pid && child.exitCode === null && child.signalCode === null) {
+      child.kill('SIGKILL');
+      await new Promise<void>((resolve) =>
+        child.once('close', () => resolve())
+      );
+    }
+    const dir = session.dir;
+    session.dir = undefined;
+    if (dir) await rm(dir, { recursive: true, force: true });
+  }
+
+  private async sweep(): Promise<void> {
+    if (this.sweeping) return;
+    this.sweeping = true;
+    try {
+      let bytes = 0;
+      let unconsumedBytes = 0;
+      const active: {
+        session: RemuxSession;
+        dir: string;
+        child: ChildProcess | undefined;
+        bytes: number;
+        readyAhead: boolean;
+      }[] = [];
+      for (const session of this.sessions.values()) {
+        if (!session.seeking && Date.now() - session.lastAccess > 30_000) {
+          await this.remove(session.id);
+          continue;
+        }
+        const dir = session.dir;
+        if (!dir) continue;
+        const child = session.process;
+        let names: string[];
+        try {
+          names = await readdir(dir);
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue;
+          throw error;
+        }
+        let size = 0;
+        let unconsumed = 0;
+        let readyAhead = false;
+        for (const name of names) {
+          let fileSize = 0;
+          try {
+            fileSize = (await stat(path.join(dir, name))).size;
+          } catch (error) {
+            if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+          }
+          size += fileSize;
+          const match = /^seg_(\d{6})\.m4s(\.tmp)?$/.exec(name);
+          if (match && Number(match[1]) > session.servedThrough) {
+            unconsumed += fileSize;
+            if (!match[2]) readyAhead = true;
+          }
+        }
+        if (session.dir !== dir || session.process !== child) continue;
+        bytes += size;
+        unconsumedBytes += unconsumed;
+        active.push({ session, dir, child, bytes: size, readyAhead });
+      }
+      const limit = appConfig.bootstrap.remuxMaxBufferMb * 1024 * 1024;
+      for (const { session, dir, child, readyAhead } of active) {
+        if (
+          session.dir !== dir ||
+          session.process !== child ||
+          !child?.pid ||
+          child.exitCode !== null ||
+          child.signalCode !== null
+        )
+          continue;
+        const pause =
+          readyAhead &&
+          !session.seeking &&
+          (session.pausedForBuffer
+            ? unconsumedBytes >= limit * 0.7
+            : unconsumedBytes >= limit);
+        if (pause !== session.pausedForBuffer) {
+          if (process.platform === 'win32' && pause) continue;
+          const signal = pause ? 'SIGSTOP' : 'SIGCONT';
+          if (!child.kill(signal))
+            throw new Error(`Failed to send ${signal} to remux process`);
+          session.pausedForBuffer = pause;
+        }
+      }
+      if (bytes > limit * 2) {
+        const largest = active
+          .filter(({ session, dir }) => session.dir === dir)
+          .sort((a, b) => b.bytes - a.bytes)[0];
+        if (largest) {
+          largest.session.failed = 'Remux buffer limit exceeded';
+          logger.warn(
+            { bytes, sessionBytes: largest.bytes },
+            'Remux buffer exceeded safety limit; stopping largest session'
+          );
+          await this.stop(largest.session);
+        }
+      }
+    } finally {
+      this.sweeping = false;
+    }
+  }
+
+  async close(): Promise<void> {
+    clearInterval(this.timer);
+    await Promise.all([...this.sessions.keys()].map((id) => this.remove(id)));
+  }
+
+  closeSync(): void {
+    for (const session of this.sessions.values()) {
+      session.process?.kill('SIGKILL');
+      if (session.dir) {
+        try {
+          rmSync(session.dir, { recursive: true, force: true });
+        } catch (error) {
+          logger.error({ err: error }, 'Remux exit cleanup failed');
+        }
+      }
+    }
+    this.sessions.clear();
+  }
+}
+
+export const remuxManager = new RemuxManager();
+process.once('exit', () => remuxManager.closeSync());

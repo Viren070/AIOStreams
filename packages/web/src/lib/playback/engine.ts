@@ -77,6 +77,7 @@ export type EngineState = Partial<
     | 'loaded'
     | 'paused'
     | 'waiting'
+    | 'instantBufferedSeek'
     | 'durationMs'
     | 'volume'
     | 'maxVolume'
@@ -93,7 +94,12 @@ export type EngineState = Partial<
 
 export type EngineEvent =
   | { type: 'state'; state: EngineState }
-  | { type: 'position'; positionMs?: number; buffered?: readonly TimeRange[] }
+  | {
+      type: 'position';
+      positionMs?: number;
+      buffered?: readonly TimeRange[];
+      seekable?: readonly TimeRange[] | null;
+    }
   | { type: 'tracks'; tracks: EngineTrack[] }
   | { type: 'chapters'; chapters: Chapter[] }
   /** The file's tracks are listed, so the user's picks can apply. */

@@ -36,6 +36,7 @@ import type {
   StatsRow,
 } from './engine';
 import { usePlayheadWriter } from './playhead';
+import { clampSeek } from './seek-window';
 import { thumbnailFeed } from './thumbnails';
 import { chooseTracks, serverFacts, trackFacts } from './track-picks';
 import { createLive } from '@/lib/live-value';
@@ -131,6 +132,7 @@ export function usePlayer(
   const use = (at: number) => {
     const made = make(at);
     active.current = made;
+    playhead.set({ seekable: null });
     engineAt.current = at;
     setEngine(made);
     if (inPip.current) made.setPictureInPicture?.(true);
@@ -583,8 +585,10 @@ export function usePlayer(
     togglePlay: () => engine.setPaused(!live.current.paused),
     setPaused: (paused) => engine.setPaused(paused),
     seek: (ms, snapMs) => {
-      engine.seek(ms, snapMs);
-      playhead.set({ positionMs: ms });
+      const target = clampSeek(ms, playhead.seekable);
+      if (target === null) return;
+      engine.seek(target, snapMs);
+      playhead.set({ positionMs: target });
     },
     setVolume: (volume) => setVolume(volume),
     toggleMute: () => {

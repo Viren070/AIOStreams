@@ -1,0 +1,144 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+
+const limits = vi.hoisted(() => ({ megabytes: 350 }));
+vi.mock('@aiostreams/core', () => ({
+  appConfig: {
+    bootstrap: {
+      baseUrl: 'http://example.test/base',
+      get remuxMaxBufferMb() {
+        return limits.megabytes;
+      },
+    },
+  },
+  createLogger: () => ({ error: vi.fn(), warn: vi.fn() }),
+  validateCredentials: () => true,
+  hasPermission: () => true,
+  Permission: { Proxy: 'proxy' },
+  constants: { BUILTIN_PROXY_PATH_PREFIX: '/api/v1/proxy/' },
+}));
+
+import { RemuxManager, remuxRedirect } from './remuxer.js';
+
+const managers: RemuxManager[] = [];
+afterEach(async () => {
+  await Promise.all(managers.splice(0).map((manager) => manager.close()));
+  limits.megabytes = 350;
+});
+
+describe('RemuxManager', () => {
+  const manager = () => {
+    const result = new RemuxManager();
+    managers.push(result);
+    return result;
+  };
+
+  it('only forwards remux discovery to the instance proxy', () => {
+    expect(
+      remuxRedirect(
+        'http://example.test/base/api/v1/proxy/token/movie.mkv?play=1',
+        'resolve'
+      )
+    ).toBe(
+      'http://example.test/base/api/v1/proxy/token/movie.mkv?play=1&__aiostreams_remux=resolve'
+    );
+    expect(
+      remuxRedirect(
+        'http://other.test/base/api/v1/proxy/token/movie',
+        'resolve'
+      )
+    ).toBeUndefined();
+    expect(
+      remuxRedirect('http://example.test/base/elsewhere/movie', 'resolve')
+    ).toBeUndefined();
+  });
+
+  it('only remuxes supported video when container or audio needs it', () => {
+    const subject = manager();
+    const probe = (format: string, video: string, audio: string) => ({
+      format: { format_name: format },
+      streams: [
+        { codec_type: 'video', codec_name: video },
+        { codec_type: 'audio', codec_name: audio },
+      ],
+    });
+    expect(subject.shouldRemux(probe('matroska', 'hevc', 'dts'))).toBe(true);
+    expect(subject.shouldRemux(probe('mov,mp4', 'h264', 'aac'))).toBe(false);
+    expect(subject.shouldRemux(probe('mov,mp4', 'h264', 'dts'))).toBe(true);
+    expect(subject.shouldRemux(probe('matroska', 'vp9', 'dts'))).toBe(false);
+  });
+
+  it('evicts old served segments and keeps playlist sequence accurate', async () => {
+    const subject = manager();
+    const session = subject.create('u', 'p', undefined, {});
+    session.dir = await mkdtemp(path.join(os.tmpdir(), 'remux-test-'));
+    await writeFile(
+      path.join(session.dir, 'playlist.m3u8'),
+      [
+        '#EXTM3U',
+        '#EXT-X-MEDIA-SEQUENCE:0',
+        '#EXT-X-MAP:URI="init.mp4"',
+        ...[0, 1, 2, 3].flatMap((n) => ['#EXTINF:4.000,', `seg_00000${n}.m4s`]),
+        '',
+      ].join('\n')
+    );
+    for (let n = 0; n < 4; n++) {
+      await writeFile(path.join(session.dir, `seg_00000${n}.m4s`), 'segment');
+    }
+    await subject.served(session, 'seg_000003.m4s');
+    const playlist = await subject.playlist(session);
+    expect(playlist).toContain('#EXT-X-MEDIA-SEQUENCE:1');
+    expect(playlist).not.toContain('seg_000000.m4s');
+    expect(playlist).toContain('seg_000001.m4s');
+    await expect(
+      readFile(path.join(session.dir, 'seg_000000.m4s'))
+    ).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it('rejects paths outside the segment filename allowlist', async () => {
+    const subject = manager();
+    const session = subject.create('u', 'p', undefined, {});
+    session.dir = await mkdtemp(path.join(os.tmpdir(), 'remux-test-'));
+    await expect(subject.file(session, '../secret.mp4')).rejects.toThrow(
+      'Invalid remux file'
+    );
+  });
+
+  it('ignores completion of a segment from an old generation', async () => {
+    const subject = manager();
+    const session = subject.create('u', 'p', undefined, {});
+    session.dir = await mkdtemp(path.join(os.tmpdir(), 'remux-test-'));
+    await writeFile(path.join(session.dir, 'seg_000000.m4s'), 'segment');
+    session.generation = 1;
+    await subject.served(session, 'seg_000010.m4s', 0);
+    expect(session.servedThrough).toBe(-1);
+    await expect(
+      readFile(path.join(session.dir, 'seg_000000.m4s'), 'utf8')
+    ).resolves.toBe('segment');
+  });
+
+  it('stops and removes buffered output above the safety limit', async () => {
+    limits.megabytes = 0.000001;
+    const subject = manager();
+    const session = subject.create('u', 'p', undefined, {});
+    session.dir = await mkdtemp(path.join(os.tmpdir(), 'remux-test-'));
+    const dir = session.dir;
+    await writeFile(path.join(dir, 'seg_000000.m4s'), 'segment');
+    await vi.waitFor(
+      () => {
+        expect(session.failed).toBe('Remux buffer limit exceeded');
+      },
+      { timeout: 2500 }
+    );
+    await expect(subject.file(session, 'seg_000000.m4s')).rejects.toThrow(
+      'Remux buffer limit exceeded'
+    );
+    await vi.waitFor(async () => {
+      await expect(
+        readFile(path.join(dir, 'seg_000000.m4s'))
+      ).rejects.toMatchObject({ code: 'ENOENT' });
+    });
+  });
+});

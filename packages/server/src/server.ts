@@ -11,6 +11,7 @@ import {
 import { attachPartyRelay, closePartyRelay } from './party/relay.js';
 import { startNfsShare, stopNfsShare } from './nfs.js';
 import { startFuseMount, stopFuseMount } from './fuse.js';
+import { remuxManager } from './utils/remuxer.js';
 
 import {
   Env,
@@ -546,6 +547,7 @@ async function start() {
 }
 
 async function shutdown() {
+  await remuxManager.close();
   TaskManager.stopAll();
   stopMetricsHistory();
   await stopFuseMount().catch(() => undefined);

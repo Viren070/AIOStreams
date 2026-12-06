@@ -133,6 +133,28 @@ export function ProxyContent() {
           </div>
         )}
 
+        {userData.proxy?.id === 'builtin' &&
+          status?.settings.builtInRemuxEnabled && (
+            <div className="space-y-2">
+              <Switch
+                side="right"
+                label="Remux for Safari"
+                value={userData.proxy?.remuxForSafari ?? false}
+                onValueChange={(v) => {
+                  setUserData((prev) => ({
+                    ...prev,
+                    proxy: { ...prev.proxy, remuxForSafari: v },
+                  }));
+                }}
+                disabled={!userData.proxy?.enabled}
+              />
+              <p className="text-[--muted] text-sm">
+                Repackages MKV/DTS streams into HLS on the fly for Safari
+                without re-encoding video. Requires FFmpeg on the host.
+              </p>
+            </div>
+          )}
+
         {userData.proxy?.id !== 'builtin' && (
           <div className="space-y-2">
             <PasswordInput

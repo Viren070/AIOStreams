@@ -1,0 +1,457 @@
+import { execFile } from 'node:child_process';
+import {
+  appendFile,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import express from 'express';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
+
+const fixture = vi.hoisted(() => ({
+  base: '',
+  port: 0,
+  limit: 350,
+  enabled: true,
+  userEnabled: true,
+}));
+
+vi.mock('@aiostreams/core', async () => {
+  const { z } = await import('zod');
+  return {
+    appConfig: {
+      bootstrap: {
+        get enableBuiltInRemux() {
+          return fixture.enabled;
+        },
+        get remuxMaxBufferMb() {
+          return fixture.limit;
+        },
+        get baseUrl() {
+          return fixture.base;
+        },
+        get port() {
+          return fixture.port;
+        },
+      },
+      mediaInfo: { ffprobePath: 'ffprobe' },
+      logging: { logSensitiveInfo: false },
+    },
+    constants: {
+      BUILTIN_PROXY_PATH_PREFIX: '/api/v1/proxy/',
+      ErrorCode: { INTERNAL_SERVER_ERROR: 'internal' },
+    },
+    createLogger: () => ({ warn: vi.fn(), error: vi.fn(), debug: vi.fn() }),
+    ProxyDataSchema: z.object({
+      url: z.string(),
+      remuxForSafari: z.boolean().optional(),
+      filename: z.string().optional(),
+    }),
+    decodeProxyToken: () => ({
+      rawAuth: JSON.stringify({ username: 'fixture', password: 'fixture' }),
+      rawData: JSON.stringify({
+        url: `${fixture.base}/fixture/source.mkv`,
+        remuxForSafari: fixture.userEnabled,
+      }),
+      encrypted: false,
+    }),
+    validateCredentials: () => true,
+    hasPermission: () => true,
+    Permission: { Proxy: 'proxy' },
+    streamRegistry: {
+      open: () => ({
+        ok: true,
+        handle: {
+          onKill: () => {},
+          setInfo: () => {},
+          addBytes: () => {},
+          close: () => {},
+        },
+      }),
+    },
+    proxyTargetKey: (url: string) => url,
+    makeUrlLogSafe: (url: string) => url,
+    rewriteRequestUrl: (url: URL) => url,
+    resolveDispatcher: () => ({}),
+    resolveHeaderOverride: () => undefined,
+    takeBasicAuthFromUrl: () => undefined,
+    getRedirectHop: () => undefined,
+    getTimeTakenSincePoint: () => 0,
+    PLAYBACK_PATH_PREFIX: '/api/v1/debrid/playback/',
+    REQUEST_BODY_HEADERS: [],
+    decodeFileInfo: async () => ({ type: 'debrid' }),
+    decodeFallbackKey: () => undefined,
+    describeChainItem: () => 'fixture',
+    runPlayChain: async (attempts: { resolve(): Promise<string> }[]) => ({
+      url: await attempts[0].resolve(),
+    }),
+    resolvePlaybackTarget: async () =>
+      `${fixture.base}/api/v1/proxy/token/movie.mkv`,
+    maskSensitiveInfo: (url: string) => url,
+    onPlay: () => {},
+  };
+});
+vi.mock('../../middlewares/auth.js', () => ({ requireAdmin: vi.fn() }));
+vi.mock('../../middlewares/ratelimit.js', () => ({
+  loginRateLimiter: (_req: unknown, _res: unknown, next: () => void) => next(),
+}));
+
+import { remuxManager } from '../../utils/remuxer.js';
+import router from './proxy.js';
+import debridRouter from './debrid.js';
+
+const exec = promisify(execFile);
+
+// FFmpeg is optional on hosts that do not enable remuxing.
+describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
+  'remux HTTP output with FFmpeg',
+  () => {
+    let dir: string;
+    let base: string;
+    let close: () => Promise<void>;
+    let session: ReturnType<typeof remuxManager.create>;
+
+    beforeAll(async () => {
+      dir = await mkdtemp(path.join(os.tmpdir(), 'remux-http-ffmpeg-'));
+      await writeFile(
+        path.join(dir, 'subtitle.srt'),
+        '1\n00:00:00,250 --> 00:00:01,750\nFixture subtitle\n'
+      );
+      await exec('ffmpeg', [
+        '-v',
+        'error',
+        '-f',
+        'lavfi',
+        '-i',
+        'color=size=64x64:rate=10',
+        '-f',
+        'lavfi',
+        '-i',
+        'sine=frequency=440',
+        '-i',
+        path.join(dir, 'subtitle.srt'),
+        '-t',
+        '2',
+        '-c:v',
+        'libx264',
+        '-g',
+        '10',
+        '-pix_fmt',
+        'yuv420p',
+        '-c:a',
+        'pcm_s16le',
+        '-c:s',
+        'srt',
+        path.join(dir, 'source.mkv'),
+      ]);
+      await exec('ffmpeg', [
+        '-v',
+        'error',
+        '-f',
+        'lavfi',
+        '-i',
+        'color=size=64x64:rate=10',
+        '-t',
+        '12',
+        '-c:v',
+        'libx264',
+        '-g',
+        '10',
+        '-pix_fmt',
+        'yuv420p',
+        path.join(dir, 'long.mkv'),
+      ]);
+      await exec('ffmpeg', [
+        '-v',
+        'error',
+        '-f',
+        'lavfi',
+        '-i',
+        'testsrc2=size=64x64:rate=10:duration=4',
+        '-itsoffset',
+        '0.4',
+        '-f',
+        'lavfi',
+        '-i',
+        'sine=frequency=440:duration=3.6',
+        '-c:v',
+        'libx264',
+        '-g',
+        '10',
+        '-c:a',
+        'pcm_s16le',
+        path.join(dir, 'delayed.mkv'),
+      ]);
+      const app = express();
+      app.use('/fixture', express.static(dir));
+      app.use('/api/v1/debrid', debridRouter);
+      app.use('/api/v1/proxy', router);
+      const server = app.listen(0, '127.0.0.1');
+      await new Promise<void>((resolve, reject) => {
+        server.once('listening', resolve);
+        server.once('error', reject);
+      });
+      const address = server.address();
+      if (!address || typeof address === 'string')
+        throw new Error('No address');
+      base = `http://127.0.0.1:${address.port}`;
+      fixture.base = base;
+      fixture.port = address.port;
+      close = () => new Promise((resolve) => server.close(() => resolve()));
+      session = remuxManager.create('fixture', 'fixture', undefined, {});
+      const source = `${base}/fixture/source.mkv`;
+      const probe = await remuxManager.probe(source, session.id);
+      expect(remuxManager.shouldRemux(probe)).toBe(true);
+      await remuxManager.start(session, source, probe);
+    }, 20_000);
+
+    afterAll(async () => {
+      await remuxManager.close();
+      if (close) await close();
+      if (dir) await rm(dir, { recursive: true, force: true });
+    });
+
+    it('serves a real HLS manifest, fMP4 initialization and media', async () => {
+      const url = `${base}/api/v1/proxy/remux/${session.id}/0`;
+      const { stdout } = await exec('curl', ['-sSI', `${url}/playlist.m3u8`]);
+      expect(stdout).toMatch(/HTTP\/1\.1 200/);
+      expect(stdout).toMatch(/content-type: application\/vnd\.apple\.mpegurl/i);
+      const manifest = await (await fetch(`${url}/playlist.m3u8`)).text();
+      expect(manifest).toMatch(/^#EXTM3U/);
+      expect(manifest).toContain('#EXT-X-MAP:URI="init.mp4"');
+      expect(manifest).toContain('seg_000000.m4s');
+      const init = await fetch(`${url}/init.mp4`);
+      const segment = await fetch(`${url}/seg_000000.m4s`);
+      expect(init.headers.get('content-type')).toBe('video/mp4');
+      expect(segment.headers.get('content-type')).toBe('video/iso.segment');
+      const initBytes = Buffer.from(await init.arrayBuffer());
+      const segmentBytes = Buffer.from(await segment.arrayBuffer());
+      expect(initBytes.subarray(4, 8).toString()).toBe('ftyp');
+      expect(segmentBytes.includes(Buffer.from('moof'))).toBe(true);
+    }, 20_000);
+
+    it('requires both settings and Safari before probing', async () => {
+      const safari =
+        'Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15';
+      const probe = vi.spyOn(remuxManager, 'probe');
+      try {
+        for (const [enabled, userEnabled, agent] of [
+          [false, true, safari],
+          [true, false, safari],
+          [true, true, 'Mozilla/5.0 Chrome/130 Safari/537.36'],
+          [true, true, 'Infuse'],
+        ] as const) {
+          fixture.enabled = enabled;
+          fixture.userEnabled = userEnabled;
+          const response = await fetch(
+            `${base}/api/v1/proxy/token/movie.mkv?__aiostreams_remux=resolve`,
+            { headers: { 'User-Agent': agent } }
+          );
+          expect(response.status).toBe(200);
+          expect(await response.json()).toEqual({ remux: false });
+        }
+        expect(probe).not.toHaveBeenCalled();
+      } finally {
+        fixture.enabled = true;
+        fixture.userEnabled = true;
+        probe.mockRestore();
+      }
+    });
+
+    it('passes the original bytes through for non-Safari clients', async () => {
+      const probe = vi.spyOn(remuxManager, 'probe');
+      try {
+        const response = await fetch(`${base}/api/v1/proxy/token/movie.mkv`, {
+          headers: { 'User-Agent': 'Infuse' },
+        });
+        expect(response.status).toBe(200);
+        expect(Buffer.from(await response.arrayBuffer())).toEqual(
+          await readFile(path.join(dir, 'source.mkv'))
+        );
+        expect(probe).not.toHaveBeenCalled();
+      } finally {
+        probe.mockRestore();
+      }
+    });
+
+    it('serves original MKV range bytes for Safari embedded-subtitle reads', async () => {
+      const probe = vi.spyOn(remuxManager, 'probe');
+      try {
+        const response = await fetch(
+          `${base}/api/v1/debrid/playback/auth/file/info/movie.mkv?__aiostreams_remux=source`,
+          {
+            headers: {
+              'User-Agent':
+                'Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15',
+              Range: 'bytes=0-4095',
+            },
+          }
+        );
+        expect(response.status).toBe(206);
+        const bytes = Buffer.from(await response.arrayBuffer());
+        expect(bytes).toEqual(
+          (await readFile(path.join(dir, 'source.mkv'))).subarray(0, 4096)
+        );
+        expect(probe).not.toHaveBeenCalled();
+      } finally {
+        probe.mockRestore();
+      }
+    });
+
+    it('preserves a delayed audio track when transcoding from the beginning', async () => {
+      const playing = remuxManager.create('fixture', 'fixture', undefined, {});
+      const source = `${base}/fixture/delayed.mkv`;
+      try {
+        await remuxManager.start(
+          playing,
+          source,
+          await remuxManager.probe(source, playing.id)
+        );
+        const segment = await remuxManager.file(playing, 'seg_000000.m4s');
+        if (!playing.dir) throw new Error('No remux output');
+        const input = `concat:${path.join(playing.dir, 'init.mp4')}|${segment}`;
+        const { stderr } = await exec('ffmpeg', [
+          '-hide_banner',
+          '-nostats',
+          '-i',
+          input,
+          '-map',
+          '0:a:0',
+          '-af',
+          'silencedetect=noise=-45dB:d=0.1',
+          '-f',
+          'null',
+          '-',
+        ]);
+        const silenceEnd = /silence_end: ([\d.]+)/.exec(stderr);
+        expect(silenceEnd).not.toBeNull();
+        expect(Number(silenceEnd?.[1])).toBeGreaterThan(0.35);
+        expect(Number(silenceEnd?.[1])).toBeLessThan(0.5);
+      } finally {
+        await remuxManager.remove(playing.id);
+      }
+    }, 20_000);
+
+    it('resolves a debrid URL through the proxy and restarts on seek', async () => {
+      const response = await fetch(
+        `${base}/api/v1/debrid/playback/auth/file/info/movie.mkv?__aiostreams_remux=resolve`,
+        {
+          headers: {
+            'User-Agent':
+              'Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15',
+          },
+        }
+      );
+      expect(response.status).toBe(200);
+      const info = z
+        .object({
+          remux: z.literal(true),
+          duration: z.number(),
+          playlistUrl: z.string(),
+        })
+        .parse(await response.json());
+      expect(info.duration).toBeGreaterThan(1);
+      const url = new URL('../seek?t=1.5', info.playlistUrl);
+      const seek = await fetch(url, { method: 'POST' });
+      expect(seek.status).toBe(200);
+      const result = z
+        .object({ startOffset: z.number(), generation: z.number() })
+        .parse(await seek.json());
+      expect(result.startOffset).toBeGreaterThanOrEqual(0.9);
+      expect(result.startOffset).toBeLessThanOrEqual(1.3);
+      expect(result.generation).toBe(1);
+      const sessionId = new URL(info.playlistUrl).pathname.split('/').at(-3);
+      if (!sessionId) throw new Error('No remux session');
+      const remux = remuxManager.get(sessionId);
+      if (!remux?.dir) throw new Error('No remux output');
+      const { stdout } = await exec('ffprobe', [
+        '-v',
+        'error',
+        '-show_entries',
+        'stream=codec_type,codec_name,start_time',
+        '-of',
+        'json',
+        `concat:${path.join(remux.dir, 'init.mp4')}|${path.join(remux.dir, 'seg_000000.m4s')}`,
+      ]);
+      const streams = z
+        .object({
+          streams: z.array(
+            z.object({
+              codec_type: z.string(),
+              codec_name: z.string(),
+              start_time: z.string(),
+            })
+          ),
+        })
+        .parse(JSON.parse(stdout)).streams;
+      const audio = streams.find((stream) => stream.codec_type === 'audio');
+      expect(audio?.codec_name).toBe('aac');
+      expect(Number(audio?.start_time)).toBeGreaterThan(
+        result.startOffset - 0.1
+      );
+      expect(Number(audio?.start_time)).toBeLessThan(1.7);
+      await remuxManager.remove(sessionId);
+    }, 20_000);
+
+    it.skipIf(process.platform === 'win32')(
+      'pauses and resumes a real FFmpeg process as segments are consumed',
+      async () => {
+        await remuxManager.remove(session.id);
+        const playing = remuxManager.create(
+          'fixture',
+          'fixture',
+          undefined,
+          {}
+        );
+        const source = `${base}/fixture/long.mkv`;
+        try {
+          await remuxManager.start(
+            playing,
+            source,
+            await remuxManager.probe(source, playing.id)
+          );
+          await remuxManager.file(playing, 'seg_000000.m4s');
+          const output = playing.dir!;
+          await appendFile(
+            path.join(output, 'seg_000000.m4s'),
+            Buffer.alloc(32768)
+          );
+          const sizes = await Promise.all(
+            (await readdir(output)).map(async (name) => {
+              try {
+                return (await stat(path.join(output, name))).size;
+              } catch (error) {
+                if ((error as NodeJS.ErrnoException).code === 'ENOENT')
+                  return 0;
+                throw error;
+              }
+            })
+          );
+          fixture.limit = (sizes.reduce((a, b) => a + b, 0) * 0.8) / 1048576;
+          await vi.waitFor(() => expect(playing.pausedForBuffer).toBe(true), {
+            timeout: 5000,
+          });
+          await remuxManager.served(playing, 'seg_000000.m4s');
+          await vi.waitFor(() => expect(playing.pausedForBuffer).toBe(false), {
+            timeout: 5000,
+          });
+          fixture.limit = 350;
+          await expect(
+            remuxManager.file(playing, 'seg_000001.m4s')
+          ).resolves.toContain('seg_000001.m4s');
+        } finally {
+          fixture.limit = 350;
+          await remuxManager.remove(playing.id);
+        }
+      },
+      20_000
+    );
+  }
+);

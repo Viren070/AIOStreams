@@ -32,6 +32,7 @@ import {
 import { corsMiddleware } from '../../middlewares/cors.js';
 import { loginRateLimiter } from '../../middlewares/ratelimit.js';
 import { createResponse } from '../../utils/responses.js';
+import { remuxRedirect } from '../../utils/remuxer.js';
 const router: Router = Router();
 const logger = createLogger('server');
 
@@ -185,13 +186,11 @@ router.get(
               signal
             ),
         },
-        ...fallbacks.map(
-          (f): FailoverAttempt => ({
-            label: describeChainItem(f),
-            rank: f.rank,
-            resolve: resolveTarget(f),
-          })
-        ),
+        ...fallbacks.map((f): FailoverAttempt => ({
+          label: describeChainItem(f),
+          rank: f.rank,
+          resolve: resolveTarget(f),
+        })),
       ];
 
       const runCfg = {
@@ -286,7 +285,18 @@ router.get(
       );
 
       res.setHeader('Cache-Control', 'no-store');
-      res.redirect(307, result.url);
+      let redirect = result.url;
+      if (req.query.__aiostreams_remux === 'resolve') {
+        const target = remuxRedirect(result.url, 'resolve');
+        if (!target) {
+          res.set('Cache-Control', 'no-store').json({ remux: false });
+          return;
+        }
+        redirect = target;
+      } else if (req.query.__aiostreams_remux === 'source') {
+        redirect = remuxRedirect(result.url, 'source') ?? result.url;
+      }
+      res.redirect(307, redirect);
 
       const played = resolvedFrom.get(result.url);
       if (played) {

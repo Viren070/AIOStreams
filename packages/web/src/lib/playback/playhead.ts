@@ -12,11 +12,17 @@ export interface TimeRange {
 export interface Playhead {
   readonly positionMs: number;
   readonly buffered: readonly TimeRange[];
+  /** Null for normal files; otherwise the currently available seek ranges. */
+  readonly seekable: readonly TimeRange[] | null;
   subscribe(listener: () => void): () => void;
 }
 
 export interface PlayheadWriter extends Playhead {
-  set(next: { positionMs?: number; buffered?: readonly TimeRange[] }): void;
+  set(next: {
+    positionMs?: number;
+    buffered?: readonly TimeRange[];
+    seekable?: readonly TimeRange[] | null;
+  }): void;
 }
 
 const sameRanges = (a: readonly TimeRange[], b: readonly TimeRange[]) =>
@@ -28,20 +34,39 @@ export function createPlayhead(positionMs: number): PlayheadWriter {
   const head = {
     positionMs,
     buffered: [] as readonly TimeRange[],
+    seekable: null as readonly TimeRange[] | null,
     subscribe: (listener: () => void) => {
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
-    set: (next: { positionMs?: number; buffered?: readonly TimeRange[] }) => {
+    set: (next: {
+      positionMs?: number;
+      buffered?: readonly TimeRange[];
+      seekable?: readonly TimeRange[] | null;
+    }) => {
       const { positionMs = head.positionMs } = next;
       // Kept when equal, so what reads it draws again only on a change.
       const buffered =
         next.buffered && !sameRanges(next.buffered, head.buffered)
           ? next.buffered
           : head.buffered;
-      if (positionMs === head.positionMs && buffered === head.buffered) return;
+      const seekable =
+        next.seekable === undefined
+          ? head.seekable
+          : next.seekable !== null &&
+              head.seekable !== null &&
+              sameRanges(next.seekable, head.seekable)
+            ? head.seekable
+            : next.seekable;
+      if (
+        positionMs === head.positionMs &&
+        buffered === head.buffered &&
+        seekable === head.seekable
+      )
+        return;
       head.positionMs = positionMs;
       head.buffered = buffered;
+      head.seekable = seekable;
       for (const listener of listeners) listener();
     },
   };

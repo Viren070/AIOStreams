@@ -34,6 +34,8 @@ import { Transform } from 'stream';
 import { requireAdmin } from '../../middlewares/auth.js';
 import { corsMiddleware } from '../../middlewares/cors.js';
 import { StaticFiles } from '../../utils/static-errors.js';
+import { isRemuxFileName, remuxManager } from '../../utils/remuxer.js';
+import { isSafariBrowser } from '../../utils/safari-user-agent.js';
 
 const logger = createLogger('server');
 const router: Router = Router();
@@ -115,6 +117,7 @@ function copyHeaders(headers: Record<string, string | string[] | undefined>) {
     'x-appengine-user-ip',
     'cf-pseudo-ipv4',
     'x-forwarded-proto',
+    'x-aiostreams-remux-internal',
 
     ...HOP_BY_HOP,
   ]);
@@ -324,6 +327,133 @@ router.post(
   }
 );
 
+router.get('/remux/:streamId/meta', (req, res) => {
+  const session = remuxManager.get(req.params.streamId);
+  if (!appConfig.bootstrap.enableBuiltInRemux || !session) {
+    res.sendStatus(404);
+    return;
+  }
+  res.set('Cache-Control', 'no-store').json({
+    duration: session.duration ?? null,
+    startOffset: session.startOffset,
+    generation: session.generation,
+  });
+});
+
+router.post('/remux/:streamId/seek', async (req, res, next) => {
+  const session = remuxManager.get(req.params.streamId);
+  if (!appConfig.bootstrap.enableBuiltInRemux || !session) {
+    res.sendStatus(404);
+    return;
+  }
+  const value = req.query.t;
+  const seconds =
+    typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN;
+  if (
+    !Number.isFinite(seconds) ||
+    seconds < 0 ||
+    (session.duration !== undefined && seconds >= session.duration)
+  ) {
+    res.sendStatus(400);
+    return;
+  }
+  if (session.seeking) {
+    res.sendStatus(409);
+    return;
+  }
+  try {
+    const startOffset = await remuxManager.seek(session, seconds);
+    res.set('Cache-Control', 'no-store').json({
+      startOffset,
+      generation: session.generation,
+    });
+  } catch (error) {
+    logger.warn(
+      { err: error instanceof Error ? error.message : String(error) },
+      'Remux seek failed'
+    );
+    next(
+      new APIError(
+        constants.ErrorCode.INTERNAL_SERVER_ERROR,
+        502,
+        'Remux seek failed'
+      )
+    );
+  }
+});
+
+router.get(
+  ['/remux/:streamId/:file', '/remux/:streamId/:generation/:file'],
+  async (
+    req: Request<{ streamId: string; file: string; generation?: string }>,
+    res,
+    next
+  ) => {
+    const session = remuxManager.get(req.params.streamId);
+    if (
+      !appConfig.bootstrap.enableBuiltInRemux ||
+      !session ||
+      (req.params.generation !== undefined &&
+        req.params.generation !== String(session.generation)) ||
+      !isRemuxFileName(req.params.file)
+    ) {
+      res.sendStatus(404);
+      return;
+    }
+    const generation = session.generation;
+    try {
+      res.set('Cache-Control', 'no-store');
+      res.type(
+        req.params.file.endsWith('.m3u8')
+          ? 'application/vnd.apple.mpegurl'
+          : req.params.file.endsWith('.m4s')
+            ? 'video/iso.segment'
+            : 'video/mp4'
+      );
+      if (req.params.file === 'playlist.m3u8') {
+        const playlist = await remuxManager.playlist(session);
+        if (generation !== session.generation) {
+          res.sendStatus(410);
+          return;
+        }
+        res.send(playlist);
+      } else {
+        const file = await remuxManager.file(session, req.params.file);
+        if (generation !== session.generation) {
+          res.sendStatus(410);
+          return;
+        }
+        await new Promise<void>((resolve, reject) => {
+          res.sendFile(file, (error) => (error ? reject(error) : resolve()));
+        });
+        if (req.method !== 'HEAD')
+          await remuxManager.served(session, req.params.file, generation);
+      }
+    } catch (error) {
+      if (
+        res.destroyed &&
+        error instanceof Error &&
+        (error.message === 'Request aborted' ||
+          (error as NodeJS.ErrnoException).code === 'ECONNRESET')
+      )
+        return;
+      logger.warn(
+        { err: error instanceof Error ? error.message : String(error) },
+        'Remux output unavailable'
+      );
+      if (!res.headersSent) {
+        next(
+          new APIError(
+            constants.ErrorCode.INTERNAL_SERVER_ERROR,
+            502,
+            'Remux output unavailable'
+          )
+        );
+      }
+    }
+  }
+);
+
 interface ProxyParams {
   encryptedAuthAndData: string;
   filename?: string; // optional
@@ -349,8 +479,20 @@ router.all(
       auth = decodedAuth;
       data = decodedData;
       const filename = req.params.filename as string | undefined;
+      const internalId = req.get('x-aiostreams-remux-internal');
+      const internalSession = remuxManager.internal(internalId);
+      const isInternalRemux =
+        !!internalSession &&
+        internalSession.username === auth.username &&
+        internalSession.password === auth.password &&
+        ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(
+          req.socket.remoteAddress ?? ''
+        );
+      const resolveRemux =
+        req.method === 'GET' && req.query.__aiostreams_remux === 'resolve';
 
       if (
+        !resolveRemux &&
         data.type === 'nzb' &&
         (req.method === 'GET' || req.method === 'HEAD')
       ) {
@@ -359,14 +501,88 @@ router.all(
       }
 
       // Track the connection
-      clientIp = req.requestIp || req.ip || req.socket.remoteAddress;
+      clientIp = isInternalRemux
+        ? internalSession.clientIp
+        : req.requestIp || req.ip || req.socket.remoteAddress;
 
       // prepare and execute upstream request
-      const clientHeaders = copyHeaders(req.headers);
+      const clientHeaders = isInternalRemux
+        ? { ...internalSession.headers, range: req.headers.range }
+        : copyHeaders(req.headers);
 
       const isBodyRequest =
         req.method === 'POST' || req.method === 'PUT' || req.method === 'PATCH';
       const isGetRequest = req.method === 'GET';
+
+      const userAgent = req.get('user-agent') ?? '';
+      const remuxEligible =
+        appConfig.bootstrap.enableBuiltInRemux &&
+        data.remuxForSafari &&
+        data.type !== 'nzb' &&
+        !isInternalRemux &&
+        req.query.__aiostreams_remux !== 'source' &&
+        isGetRequest &&
+        rangeStart(req.headers.range) === 0 &&
+        isSafariBrowser(userAgent);
+      if (resolveRemux && !remuxEligible) {
+        res.set('Cache-Control', 'no-store').json({ remux: false });
+        return;
+      }
+      if (remuxEligible) {
+        const remux = remuxManager.create(
+          auth.username,
+          auth.password,
+          clientIp,
+          clientHeaders
+        );
+        const source = new URL(
+          `${constants.BUILTIN_PROXY_PATH_PREFIX}${req.params.encryptedAuthAndData}/${encodeURIComponent(filename ?? '')}`,
+          `http://127.0.0.1:${appConfig.bootstrap.port}`
+        );
+        source.search = new URL(req.originalUrl, 'http://localhost').search;
+        source.searchParams.delete('__aiostreams_remux');
+        try {
+          const probe = await remuxManager.probe(source.toString(), remux.id);
+          if (remuxManager.shouldRemux(probe)) {
+            await remuxManager.start(remux, source.toString(), probe);
+            if (resolveRemux) {
+              res.set('Cache-Control', 'no-store').json({
+                remux: true,
+                duration: remux.duration ?? null,
+                startOffset: remux.startOffset,
+                playlistUrl: `${appConfig.bootstrap.baseUrl}${constants.BUILTIN_PROXY_PATH_PREFIX}remux/${remux.id}/${remux.generation}/playlist.m3u8`,
+              });
+              return;
+            }
+            res.redirect(
+              302,
+              `${appConfig.bootstrap.baseUrl}${constants.BUILTIN_PROXY_PATH_PREFIX}remux/${remux.id}/playlist.m3u8`
+            );
+            return;
+          }
+        } catch (error) {
+          logger.warn(
+            { error: error instanceof Error ? error.name : 'unknown' },
+            'Remux probe or startup failed; using normal proxy'
+          );
+          if (resolveRemux) {
+            await remuxManager.remove(remux.id);
+            next(
+              new APIError(
+                constants.ErrorCode.INTERNAL_SERVER_ERROR,
+                502,
+                'Remux probe or startup failed'
+              )
+            );
+            return;
+          }
+        }
+        await remuxManager.remove(remux.id);
+        if (resolveRemux) {
+          res.set('Cache-Control', 'no-store').json({ remux: false });
+          return;
+        }
+      }
 
       if (isGetRequest) {
         // Without probes, a viewer that vanishes without a FIN leaves the
