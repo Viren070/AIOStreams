@@ -5,16 +5,15 @@ import {
   maskSensitiveInfo,
   Env,
   makeRequest,
-  encryptString,
   Cache,
   getSimpleTextHash,
-  toUrlSafeBase64,
   constants,
   checkAuthToken,
   Permission,
   isAdminUser,
 } from '../utils/index.js';
 import z from 'zod';
+import { encodeProxyToken } from './token.js';
 
 const logger = createLogger('builtin');
 
@@ -105,39 +104,19 @@ export class BuiltinProxy extends BaseProxy {
     const auth = BuiltinProxy.validateAuth(this.config.credentials);
 
     return streams.map((stream) => {
-      let authData = JSON.stringify({
-        username: auth.username,
-        password: auth.password,
-      });
-      let streamData = JSON.stringify({
-        url: stream.url,
-        filename: stream.filename,
-        requestHeaders: stream.headers?.request,
-        responseHeaders: stream.headers?.response,
-        type: stream.type ?? 'stream',
-        mediaInfo: encrypt ? stream.mediaInfo : undefined,
-      });
-
-      if (encrypt) {
-        const { success, data, error } = encryptString(authData);
-        if (!success) {
-          throw new Error(`Failed to encrypt auth data: ${error}`);
-        }
-        authData = data;
-      } else {
-        authData = toUrlSafeBase64(authData);
-      }
-      if (encrypt) {
-        const { success, data, error } = encryptString(streamData);
-        if (!success) {
-          throw new Error(`Failed to encrypt stream data: ${error}`);
-        }
-        streamData = data;
-      } else {
-        streamData = toUrlSafeBase64(streamData);
-      }
-
-      return `${appConfig.bootstrap.baseUrl}${constants.BUILTIN_PROXY_PATH_PREFIX}${encrypt ? 'e' : 'u'}.${authData}.${streamData}/${encodeURIComponent(stream.filename ?? '')}`;
+      const token = encodeProxyToken(
+        { username: auth.username, password: auth.password },
+        {
+          url: stream.url,
+          filename: stream.filename,
+          requestHeaders: stream.headers?.request,
+          responseHeaders: stream.headers?.response,
+          type: stream.type ?? 'stream',
+          mediaInfo: encrypt ? stream.mediaInfo : undefined,
+        },
+        encrypt
+      );
+      return `${appConfig.bootstrap.baseUrl}${constants.BUILTIN_PROXY_PATH_PREFIX}${token}/${encodeURIComponent(stream.filename ?? '')}`;
     });
   }
 }

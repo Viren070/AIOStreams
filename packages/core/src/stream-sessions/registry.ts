@@ -35,6 +35,13 @@ const logger = createLogger('streams');
  */
 const REJOIN_GRACE_MS = 10_000;
 
+/**
+ * Longest gap between a segmented session's requests that keeps its slot and
+ * skips re-admission: a few segment durations, short enough to free the slot
+ * soon after the player stops.
+ */
+const SEGMENT_GAP_MS = 30_000;
+
 /** Time constant for the per-session rate EMA. */
 const RATE_TAU_MS = 3_000;
 
@@ -89,6 +96,7 @@ interface Session {
   targetKey: string;
   filename?: string;
   displayUrl?: string;
+  segmented: boolean;
   size: number;
   bytesServed: number;
   /** Bytes not yet folded into the hourly rollup. */
@@ -119,6 +127,13 @@ function identityKey(
   targetKey: string
 ): string {
   return JSON.stringify([username, clientIp ?? '', targetKey]);
+}
+
+/** A held read, or a segmented session still inside {@link SEGMENT_GAP_MS}. */
+function holdsSlot(s: Session, now: number): boolean {
+  return (
+    s.reads.size > 0 || (s.segmented && now - s.lastSeenAt < SEGMENT_GAP_MS)
+  );
 }
 
 function idleTimeoutMs(): number {
@@ -156,7 +171,7 @@ export class StreamRegistry {
 
     if (existing) {
       const resuming =
-        existing.reads.size === 0 &&
+        !holdsSlot(existing, now) &&
         now - existing.lastSeenAt > REJOIN_GRACE_MS;
       if (resuming) {
         const verdict = this.admit(input, now);
@@ -185,6 +200,7 @@ export class StreamRegistry {
       targetKey: input.targetKey,
       filename: input.filename,
       displayUrl: input.displayUrl,
+      segmented: false,
       size: input.size ?? 0,
       bytesServed: 0,
       pendingBytes: 0,
@@ -213,10 +229,11 @@ export class StreamRegistry {
       liveGlobal += s.pendingBytes;
       // An idle session holds no connection slot; resuming it re-enters this
       // check anyway.
-      if (s.reads.size > 0) globalActiveSessions++;
+      const active = holdsSlot(s, now);
+      if (active) globalActiveSessions++;
       if (s.username !== input.username) continue;
       liveUser += s.pendingBytes;
-      if (s.reads.size > 0) activeSessions++;
+      if (active) activeSessions++;
     }
     return checkAdmission({
       username: input.username,
@@ -250,6 +267,7 @@ export class StreamRegistry {
     }
     session.lastSeenAt = now;
     session.dirty = true;
+    if (input.segmented) session.segmented = true;
     if (input.size && !session.size) session.size = input.size;
     if (input.filename && !session.filename) session.filename = input.filename;
     if (input.displayUrl && !session.displayUrl) {
@@ -370,12 +388,12 @@ export class StreamRegistry {
       const newest = s.reads.get(s.newestReadId);
       // Decay toward zero so a paused stream doesn't show its last burst.
       const idle = Math.max(0, now - s.lastChunkAt);
-      // A paused player keeps its request open, so byte movement is the
-      // signal, not whether a read exists.
+      // A paused player keeps its slot, so byte movement is the signal, not
+      // whether a read exists.
       const activity =
         idle < ACTIVITY_WINDOW_MS
           ? 'streaming'
-          : s.reads.size > 0
+          : holdsSlot(s, now)
             ? 'paused'
             : 'idle';
       out.push({
