@@ -181,19 +181,30 @@ const CHILD_URL_CACHE_SIZE = 10_000;
 
 /**
  * Maps a URI inside a rewritten playlist to an encrypted proxy URL carrying
- * the playlist's auth, request headers and session. The URL is relative, so
- * it works on whatever host or path prefix the client used.
+ * the playlist's auth, request headers and session. Credential headers only
+ * go to the playlist's own origin. The URL is relative, so it works on
+ * whatever host or path prefix the client used.
  */
 function playlistChildUrls(
   auth: ProxyAuth,
   requestHeaders: ProxyData['requestHeaders'],
+  origin: string,
   parent: string,
   playlistPath: string
 ): (url: string) => string {
+  const foreignHeaders =
+    requestHeaders &&
+    Object.fromEntries(
+      Object.entries(requestHeaders).filter(
+        ([name]) => !/^(authorization|cookie)$/i.test(name)
+      )
+    );
   // Children sit beside the token: one `../` per path segment after it.
   const prefix = '../'.repeat(playlistPath.split('/').length - 2);
   return (url) => {
-    const key = JSON.stringify([auth, parent, requestHeaders, url]);
+    const headers =
+      new URL(url).origin === origin ? requestHeaders : foreignHeaders;
+    const key = JSON.stringify([auth, parent, headers, url]);
     let child = childUrlCache.get(key);
     // Re-inserted on every use, so the oldest entry is the least recently used.
     if (child !== undefined) {
@@ -201,7 +212,7 @@ function playlistChildUrls(
     } else {
       child = `${encodeProxyToken(
         auth,
-        { url, type: 'stream', requestHeaders, parent },
+        { url, type: 'stream', requestHeaders: headers, parent },
         true
       )}/${encodeURIComponent(urlFilename(url))}`;
       if (childUrlCache.size >= CHILD_URL_CACHE_SIZE) {
@@ -658,6 +669,7 @@ router.all(
           const toChildUrl = playlistChildUrls(
             auth,
             data.requestHeaders,
+            new URL(playlistBase).origin,
             targetKey,
             req.path
           );
