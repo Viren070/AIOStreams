@@ -13,7 +13,7 @@ import {
   isAdminUser,
 } from '../utils/index.js';
 import z from 'zod';
-import { encodeProxyToken } from './token.js';
+import { encodeProxyToken, urlFilename } from './token.js';
 
 const logger = createLogger('builtin');
 
@@ -116,7 +116,7 @@ export class BuiltinProxy extends BaseProxy {
         },
         encrypt
       );
-      return `${appConfig.bootstrap.baseUrl}${constants.BUILTIN_PROXY_PATH_PREFIX}${token}/${encodeURIComponent(stream.filename ?? '')}`;
+      return `${appConfig.bootstrap.baseUrl}${constants.BUILTIN_PROXY_PATH_PREFIX}${token}/${encodeURIComponent(stream.filename || urlFilename(stream.url))}`;
     });
   }
 }
