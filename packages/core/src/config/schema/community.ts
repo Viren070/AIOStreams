@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { nonNegativeInt, seconds, urlOrUrlList } from './helpers.js';
+import {
+  nonNegativeInt,
+  optionalUrlString,
+  seconds,
+  urlOrUrlList,
+} from './helpers.js';
 import type { RuntimeConfigSection } from '../types.js';
 
 const moderationMode = z.enum(['off', 'open', 'approval']);
@@ -11,6 +16,36 @@ export type CommunityModerationMode = z.infer<typeof moderationMode>;
  * instance for everyone else to browse, like and install.
  */
 export const communitySchema = {
+  url: {
+    schema: optionalUrlString,
+    default: 'https://community.aiostreams.org' as string | null,
+    label: 'Community site',
+    description:
+      'Where AIOStreams browses shared templates, formatters, CSS and lists, checks them for updates and fetches lists vouched for by its staff. Leave empty to turn all of it off.',
+    env: 'COMMUNITY_URL',
+    requiresRestart: false,
+    secret: false,
+  },
+  trust: {
+    schema: z.boolean(),
+    default: true,
+    label: 'Trust vouched community lists',
+    description:
+      "Lets everyone here use the regex patterns and synced lists the community site's staff vouched for, as if you had allowed each one yourself.",
+    env: 'COMMUNITY_TRUST',
+    requiresRestart: false,
+    secret: false,
+  },
+  listingToken: {
+    schema: z.union([z.string().trim().max(200), z.null()]),
+    default: null as string | null,
+    label: 'Community listing token',
+    description:
+      "The token the community site shows on this instance's listing. It's shown on the public status page, where the site reads it to confirm you run this instance.",
+    env: 'COMMUNITY_LISTING_TOKEN',
+    requiresRestart: false,
+    secret: false,
+  },
   formatters: {
     schema: moderationMode,
     default: 'approval' as CommunityModerationMode,

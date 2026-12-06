@@ -1972,10 +1972,13 @@ const StatusResponseSchema = z.object({
     alternateDesign: z.boolean(),
     protected: z.boolean(),
     community: z.object({
+      url: z.string().nullable(),
       formatters: z.enum(['off', 'open', 'approval']),
       templates: z.enum(['off', 'open', 'approval']),
       minAccountAge: z.number(),
     }),
+    /** Read by the community site to confirm who runs a listed instance. */
+    communityListing: z.string().optional(),
     oidc: z.object({
       enabled: z.boolean(),
       buttonLabel: z.string(),
