@@ -11,7 +11,7 @@ import {
 } from '@aiostreams/ui/shared/confirmation-dialog';
 import { useStatus } from '@/context/status';
 import { communityOf, shareToCommunity } from '@/lib/community';
-import { MAX_COMMUNITY_TAGS, parseTags } from '@/lib/tags';
+import { MAX_TAGS, parseTags } from '@/lib/tags';
 import {
   POPUP_BLOCKED,
   SHARE_TEMPLATE_CONFIRMATION,
@@ -296,7 +296,7 @@ export function TemplateExportModal({
           <div className="space-y-2">
             <TextInput
               label="Tags"
-              placeholder={`Comma separated, up to ${MAX_COMMUNITY_TAGS}`}
+              placeholder={`Comma separated, up to ${MAX_TAGS}`}
               value={tagsText}
               onValueChange={setTagsText}
               required

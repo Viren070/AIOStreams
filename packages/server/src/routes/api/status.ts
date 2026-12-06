@@ -82,9 +82,6 @@ const statusInfo = async (): Promise<StatusResponse> => {
       },
       community: {
         url: appConfig.community.url,
-        formatters: appConfig.community.formatters,
-        templates: appConfig.community.templates,
-        minAccountAge: appConfig.community.minAccountAge,
       },
       communityListing: appConfig.community.listingToken ?? undefined,
       // Public endpoint: the button renders pre-auth, so nothing identifying
