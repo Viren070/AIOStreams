@@ -44,12 +44,15 @@ const show = (
   ...extra,
 });
 
+/** With `parseTitle` false, only the file names are parsed, as for P2P. */
 async function select(
   files: DebridFile[],
   metadata: TitleMetadata,
-  title = PACK
+  title = PACK,
+  parseTitle = true
 ) {
-  const parsed = await parseFileNames(selectableFileNames(title, files));
+  const names = selectableFileNames(title, files);
+  const parsed = await parseFileNames(parseTitle ? names : names.slice(1));
   const file = await selectFileInTorrentOrNZB(
     { title, hash: '0'.repeat(40), size: 0, type: 'torrent', sources: [] },
     { id: -1, status: 'cached', files },
@@ -316,6 +319,22 @@ describe('selectFileInTorrentOrNZB, a pack of several seasons numbered by its fi
         'Some Show S01-S05 [BD 1080p]'
       ),
       'Some_Show_Omega_06_bd.mkv'
+    );
+  });
+
+  it("takes the season's file when only the file names are parsed", async () => {
+    const files = [
+      ...pack((n) => `Some_Show_0${pad(n)}_crunchyroll_720p.mp4`, -1, 1, 12),
+      ...pack((n) => `Some_Show_S2_0${pad(n)}_crunchyroll_720p.mp4`, -1, 1, 10),
+    ].map((file, index) => ({ ...file, index }));
+    assert.equal(
+      await select(
+        files,
+        show(1, { season: 2, absoluteEpisode: 14 }),
+        SEASONS,
+        false
+      ),
+      'Some_Show_S2_010_crunchyroll_720p.mp4'
     );
   });
 

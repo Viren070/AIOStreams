@@ -925,8 +925,10 @@ export async function selectFileInTorrentOrNZB(
   const parsedTitle = parsedFiles.get(torrentOrNZB.title ?? '');
 
   // No file's name gives the episode: it may be the number its siblings differ by.
+  // Only with the title parsed (not for P2P), which tells a pack's seasons.
   const wanted = requestedNumbers(metadata);
   const siblings =
+    !!parsedTitle &&
     wanted.length > 0 &&
     !fileScores.some(
       ({ parsed }) =>
