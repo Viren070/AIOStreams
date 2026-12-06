@@ -27,6 +27,25 @@ const fixture = vi.hoisted(() => ({
   kills: [] as (() => void)[],
 }));
 
+vi.mock('node:os', async (importOriginal) => {
+  const os = await importOriginal<typeof import('node:os')>();
+  return {
+    ...os,
+    default: { ...os, freemem: () => 1024 * 1024 * 1024 },
+  };
+});
+
+vi.mock('node:fs/promises', async (importOriginal) => {
+  const fs = await importOriginal<typeof import('node:fs/promises')>();
+  return {
+    ...fs,
+    readFile: async (file: string, encoding?: BufferEncoding) => {
+      if (file === '/proc/meminfo') return 'MemAvailable: 1048576 kB\n';
+      return encoding ? fs.readFile(file, encoding) : fs.readFile(file);
+    },
+  };
+});
+
 vi.mock('@aiostreams/core', async () => {
   const { z } = await import('zod');
   return {

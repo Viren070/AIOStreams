@@ -244,6 +244,8 @@ interface RemuxSession {
   lastAccess: number;
   failed?: string;
   servedThrough: number;
+  highestRemovedSegment: number;
+  firstListedSegment: number;
   source?: string;
   probe?: ProbeResult;
   duration?: number;
@@ -252,6 +254,7 @@ interface RemuxSession {
   seeking: boolean;
   pausedForBuffer: boolean;
   storage?: RemuxStorage;
+  starting?: Promise<void>;
   stopping?: Promise<void>;
 }
 
@@ -259,7 +262,9 @@ export class RemuxManager {
   private readonly sessions = new Map<string, RemuxSession>();
   private readonly storagePools = new Map<number, StoragePool>();
   private readonly starting = new Set<Promise<void>>();
+  private readonly cleanup = new Set<RemuxSession>();
   private closed = false;
+  private closing = 0;
   private sweeping = false;
   private readonly timer = setInterval(() => {
     void this.sweep().catch((error: unknown) =>
@@ -282,6 +287,8 @@ export class RemuxManager {
       headers,
       lastAccess: Date.now(),
       servedThrough: -1,
+      highestRemovedSegment: -1,
+      firstListedSegment: 0,
       startOffset: 0,
       generation: 0,
       seeking: false,
@@ -344,11 +351,22 @@ export class RemuxManager {
     probe: ProbeResult,
     startSeconds = 0
   ): Promise<void> {
+    if (this.closed || this.sessions.get(session.id) !== session)
+      return Promise.reject(new Error('Remux session expired'));
+    if (session.starting || session.dir || session.storage || session.stopping)
+      return Promise.reject(new Error('Remux is already started or stopping'));
     const pending = this.startSession(session, url, probe, startSeconds);
+    session.starting = pending;
     this.starting.add(pending);
     void pending.then(
-      () => this.starting.delete(pending),
-      () => this.starting.delete(pending)
+      () => {
+        this.starting.delete(pending);
+        if (session.starting === pending) session.starting = undefined;
+      },
+      () => {
+        this.starting.delete(pending);
+        if (session.starting === pending) session.starting = undefined;
+      }
     );
     return pending;
   }
@@ -398,11 +416,10 @@ export class RemuxManager {
       );
     }
     const dir = await mkdtemp(path.join(root, 'session-'));
+    session.dir = dir;
     if (this.sessions.get(session.id) !== session || this.closed) {
-      await rm(dir, { recursive: true, force: true });
       throw new Error('Remux session expired');
     }
-    session.dir = dir;
     session.source = url;
     session.probe = probe;
     const duration = Number(probe.format?.duration);
@@ -410,6 +427,8 @@ export class RemuxManager {
       Number.isFinite(duration) && duration > 0 ? duration : undefined;
     session.failed = undefined;
     session.servedThrough = -1;
+    session.highestRemovedSegment = -1;
+    session.firstListedSegment = 0;
     const video = probe.streams?.find(
       (stream) => stream.codec_type === 'video'
     );
@@ -586,12 +605,21 @@ export class RemuxManager {
   }
 
   async playlist(session: RemuxSession): Promise<string> {
+    const generation = session.generation;
+    const dir = session.dir;
     const text = await readFile(
       await this.file(session, 'playlist.m3u8'),
       'utf8'
     );
+    if (generation !== session.generation || dir !== session.dir)
+      throw new Error('Remux generation changed');
     const lines = text.split('\n');
-    const first = firstRetainedSegment(text, session.servedThrough);
+    const first = Math.max(
+      firstRetainedSegment(text, session.servedThrough),
+      session.highestRemovedSegment + 1,
+      session.firstListedSegment
+    );
+    session.firstListedSegment = first;
     let skipped = 0;
     const filtered: string[] = [];
     for (let i = 0; i < lines.length; i++) {
@@ -633,7 +661,11 @@ export class RemuxManager {
       throw error;
     }
     if (generation !== session.generation || session.dir !== dir) return;
-    const first = firstRetainedSegment(text, session.servedThrough);
+    const first = Math.max(
+      firstRetainedSegment(text, session.servedThrough),
+      session.highestRemovedSegment + 1,
+      session.firstListedSegment
+    );
     let entries: string[];
     try {
       entries = await readdir(dir);
@@ -641,6 +673,12 @@ export class RemuxManager {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return;
       throw error;
     }
+    if (generation !== session.generation || session.dir !== dir) return;
+    // Retire the range before unlinking, so concurrent playlists cannot list it.
+    session.highestRemovedSegment = Math.max(
+      session.highestRemovedSegment,
+      first - 1
+    );
     for (const entry of entries) {
       const segment = /^seg_(\d{6})\.m4s$/.exec(entry);
       if (segment && Number(segment[1]) < first) {
@@ -657,11 +695,13 @@ export class RemuxManager {
     const session = this.sessions.get(id);
     if (!session) return;
     this.sessions.delete(id);
+    if (session.starting) await Promise.allSettled([session.starting]);
     await this.stop(session);
   }
 
   private stop(session: RemuxSession): Promise<void> {
     if (session.stopping) return session.stopping;
+    if (session.dir || session.storage) this.cleanup.add(session);
     const stopping = this.stopSession(session);
     session.stopping = stopping;
     void stopping.then(
@@ -677,16 +717,25 @@ export class RemuxManager {
 
   private async stopSession(session: RemuxSession): Promise<void> {
     const child = session.process;
-    session.process = undefined;
     session.pausedForBuffer = false;
     if (child?.pid && child.exitCode === null && child.signalCode === null) {
-      child.kill('SIGKILL');
+      if (!child.kill('SIGKILL'))
+        throw new Error('Failed to kill remux process');
       await new Promise<void>((resolve) =>
         child.once('close', () => resolve())
       );
     }
+    session.process = undefined;
     const dir = session.dir;
-    if (dir) await rm(dir, { recursive: true, force: true });
+    if (dir) {
+      try {
+        await rm(dir, { recursive: true, force: true });
+      } catch (error) {
+        this.cleanup.add(session);
+        logger.warn({ err: error }, 'Remux directory cleanup will be retried');
+        throw error;
+      }
+    }
     session.dir = undefined;
     const storage = session.storage;
     session.storage = undefined;
@@ -697,19 +746,25 @@ export class RemuxManager {
         if (pool.reserved <= 0) this.storagePools.delete(storage.device);
       }
     }
+    this.cleanup.delete(session);
   }
 
   private async sweep(): Promise<void> {
     if (this.sweeping) return;
     this.sweeping = true;
     try {
-      let bytes = 0;
-      let unconsumedBytes = 0;
-      const filesystemBytes = new Map<number, number>();
-      const active: {
+      for (const session of this.cleanup) {
+        try {
+          await this.stop(session);
+        } catch (error) {
+          logger.warn({ err: error }, 'Remux directory cleanup retry failed');
+        }
+      }
+      const scanned: {
         session: RemuxSession;
         dir: string;
         child: ChildProcess | undefined;
+        storage: RemuxStorage | undefined;
         bytes: number;
         unconsumed: number;
         segmentsAhead: number;
@@ -723,6 +778,7 @@ export class RemuxManager {
         const dir = session.dir;
         if (!dir) continue;
         const child = session.process;
+        const storage = session.storage;
         let names: string[];
         try {
           names = await readdir(dir);
@@ -751,37 +807,46 @@ export class RemuxManager {
             }
           }
         }
-        if (session.dir !== dir || session.process !== child) continue;
-        bytes += size;
-        unconsumedBytes += unconsumed;
-        if (session.storage)
-          filesystemBytes.set(
-            session.storage.device,
-            (filesystemBytes.get(session.storage.device) ?? 0) + size
-          );
-        active.push({
+        scanned.push({
           session,
           dir,
           child,
+          storage,
           bytes: size,
           unconsumed,
           segmentsAhead,
           readyAhead,
         });
       }
-      const limit = appConfig.bootstrap.remuxMaxBufferMb * 1024 * 1024;
-      for (const {
+      const isActive = ({
         session,
         dir,
         child,
-        unconsumed,
-        segmentsAhead,
-        readyAhead,
-      } of active) {
-        // 130% of the 65%-of-free-space pool leaves headroom for sweep latency.
+        storage,
+      }: (typeof scanned)[number]) =>
+        this.sessions.get(session.id) === session &&
+        session.dir === dir &&
+        session.process === child &&
+        session.storage === storage &&
+        !session.stopping;
+      const active = scanned.filter(isActive);
+      let bytes = 0;
+      let unconsumedBytes = 0;
+      const filesystemBytes = new Map<number, number>();
+      for (const entry of active) {
+        bytes += entry.bytes;
+        unconsumedBytes += entry.unconsumed;
+        if (entry.storage)
+          filesystemBytes.set(
+            entry.storage.device,
+            (filesystemBytes.get(entry.storage.device) ?? 0) + entry.bytes
+          );
+      }
+      const limit = appConfig.bootstrap.remuxMaxBufferMb * 1024 * 1024;
+      for (const entry of active) {
+        const { session, child, unconsumed, segmentsAhead, readyAhead } = entry;
         if (
-          session.dir !== dir ||
-          session.process !== child ||
+          !isActive(entry) ||
           !child?.pid ||
           child.exitCode !== null ||
           child.signalCode !== null
@@ -811,6 +876,7 @@ export class RemuxManager {
           session.pausedForBuffer = pause;
         }
       }
+      // 130% of the 65%-of-free-space pool leaves headroom for sweep latency.
       if (
         bytes > limit * 2 ||
         active.some(
@@ -824,9 +890,10 @@ export class RemuxManager {
         )
       ) {
         const largest = active
-          .filter(
-            ({ session, dir, bytes: size }) =>
-              session.dir === dir &&
+          .filter((entry) => {
+            const { session, bytes: size } = entry;
+            return (
+              isActive(entry) &&
               (bytes > limit * 2 ||
                 size > (session.storage?.maxBytes ?? limit) * 2 ||
                 (session.storage &&
@@ -834,7 +901,8 @@ export class RemuxManager {
                     (this.storagePools.get(session.storage.device)?.limit ??
                       limit) *
                       1.3))
-          )
+            );
+          })
           .sort((a, b) => b.bytes - a.bytes)[0];
         if (largest) {
           largest.session.failed = 'Remux buffer limit exceeded';
@@ -847,19 +915,50 @@ export class RemuxManager {
       }
     } finally {
       this.sweeping = false;
+      if (this.closed && this.closing === 0 && this.cleanup.size === 0)
+        clearInterval(this.timer);
     }
   }
 
   async close(): Promise<void> {
     this.closed = true;
-    clearInterval(this.timer);
-    await Promise.all([...this.sessions.keys()].map((id) => this.remove(id)));
-    await Promise.allSettled([...this.starting]);
+    this.closing++;
+    try {
+      const sessions = [...this.sessions.values()];
+      const results = await Promise.allSettled(
+        sessions.map((session) => this.remove(session.id))
+      );
+      await Promise.allSettled([...this.starting]);
+      const retries = await Promise.allSettled(
+        [...this.cleanup].map((session) => this.stop(session))
+      );
+      const errors = retries.flatMap((result) =>
+        result.status === 'rejected' ? [result.reason] : []
+      );
+      for (let i = 0; i < results.length; i++) {
+        const result = results[i];
+        if (
+          result.status === 'rejected' &&
+          !this.cleanup.has(sessions[i]) &&
+          (sessions[i].dir || sessions[i].storage)
+        )
+          errors.push(result.reason);
+      }
+      if (errors.length)
+        throw new AggregateError(errors, 'Remux cleanup failed');
+    } finally {
+      this.closing--;
+      if (this.closing === 0 && this.cleanup.size === 0)
+        clearInterval(this.timer);
+    }
   }
 
   closeSync(): void {
     this.closed = true;
-    for (const session of this.sessions.values()) {
+    for (const session of new Set([
+      ...this.sessions.values(),
+      ...this.cleanup,
+    ])) {
       session.process?.kill('SIGKILL');
       if (session.dir) {
         try {

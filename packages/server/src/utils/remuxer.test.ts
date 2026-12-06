@@ -140,6 +140,70 @@ describe('RemuxManager', () => {
       ).resolves.toBe('segment');
   });
 
+  it('never re-advertises removed segments when target duration increases', async () => {
+    const subject = manager();
+    const session = subject.create('u', 'p', undefined, {});
+    session.dir = await mkdtemp(path.join(os.tmpdir(), 'remux-test-'));
+    const dir = session.dir;
+    const playlist = (durations: number[], target: number) =>
+      [
+        '#EXTM3U',
+        `#EXT-X-TARGETDURATION:${target}`,
+        '#EXT-X-MEDIA-SEQUENCE:0',
+        ...durations.flatMap((duration, n) => [
+          `#EXTINF:${duration}.000,`,
+          `seg_${String(n).padStart(6, '0')}.m4s`,
+        ]),
+        '',
+      ].join('\n');
+    await writeFile(
+      path.join(dir, 'playlist.m3u8'),
+      playlist(Array(6).fill(2), 2)
+    );
+    for (let n = 0; n < 6; n++)
+      await writeFile(path.join(dir, `seg_00000${n}.m4s`), 'segment');
+    await subject.served(session, 'seg_000005.m4s');
+    expect(await subject.playlist(session)).toContain(
+      '#EXT-X-MEDIA-SEQUENCE:3'
+    );
+    await expect(
+      readFile(path.join(dir, 'seg_000002.m4s'))
+    ).rejects.toMatchObject({ code: 'ENOENT' });
+    await writeFile(
+      path.join(dir, 'playlist.m3u8'),
+      playlist([2, 2, 2, 2, 2, 2, 8], 8)
+    );
+    const updated = await subject.playlist(session);
+    expect(updated).toContain('#EXT-X-MEDIA-SEQUENCE:3');
+    expect(updated).not.toContain('seg_000002.m4s');
+    expect(updated).toContain('seg_000003.m4s');
+  });
+
+  it('does not move the advertised sequence backward before eviction', async () => {
+    const subject = manager();
+    const session = subject.create('u', 'p', undefined, {});
+    session.dir = await mkdtemp(path.join(os.tmpdir(), 'remux-test-'));
+    session.servedThrough = 3;
+    const playlist = path.join(session.dir, 'playlist.m3u8');
+    const body = [
+      '#EXTM3U',
+      '#EXT-X-MEDIA-SEQUENCE:0',
+      ...Array.from({ length: 8 }, (_, n) => [
+        '#EXTINF:2.000,',
+        `seg_${String(n).padStart(6, '0')}.m4s`,
+      ]).flat(),
+      '',
+    ].join('\n');
+    await writeFile(playlist, `#EXT-X-TARGETDURATION:2\n${body}`);
+    expect(await subject.playlist(session)).toContain(
+      '#EXT-X-MEDIA-SEQUENCE:2'
+    );
+    await writeFile(playlist, `#EXT-X-TARGETDURATION:8\n${body}`);
+    expect(await subject.playlist(session)).toContain(
+      '#EXT-X-MEDIA-SEQUENCE:2'
+    );
+  });
+
   it('keeps all segments when a live playlist has not reached three target durations', async () => {
     const subject = manager();
     const session = subject.create('u', 'p', undefined, {});
