@@ -154,6 +154,8 @@ async function readPlaylist(
   return { passthrough: Readable.from([data], { objectMode: false }) };
 }
 
+const CREDENTIAL_HEADER = /^(authorization|cookie)$/i;
+
 /** Request headers fit for another origin: no `Authorization` or `Cookie`. */
 function withoutCredentials(
   headers: ProxyData['requestHeaders']
@@ -161,9 +163,7 @@ function withoutCredentials(
   return (
     headers &&
     Object.fromEntries(
-      Object.entries(headers).filter(
-        ([name]) => !/^(authorization|cookie)$/i.test(name)
-      )
+      Object.entries(headers).filter(([name]) => !CREDENTIAL_HEADER.test(name))
     )
   );
 }
@@ -319,12 +319,13 @@ function buildOutboundHeaders(
   clientHeaders: Record<string, string | string[] | undefined>,
   requestHeaders: Record<string, string> | undefined,
   urlObj: URL,
+  withCredentials: boolean,
   context?: 'nzb_grabs'
 ): Record<string, string | string[] | undefined> {
   const headers = Object.fromEntries(
-    Object.entries({ ...clientHeaders, ...requestHeaders }).map(
-      ([key, value]) => [key.toLowerCase(), value]
-    )
+    Object.entries({ ...clientHeaders, ...requestHeaders })
+      .filter(([key]) => withCredentials || !CREDENTIAL_HEADER.test(key))
+      .map(([key, value]) => [key.toLowerCase(), value])
   );
   for (const [name, value] of Object.entries(
     resolveHeaderOverride(urlObj, context)?.headers ?? {}
@@ -568,11 +569,10 @@ router.all(
         );
         const headers = buildOutboundHeaders(
           clientHeaders,
-          // Like a browser, keep credentials off redirects to other origins.
-          urlObj.origin === sourceOrigin
-            ? data.requestHeaders
-            : withoutCredentials(data.requestHeaders),
+          data.requestHeaders,
           urlObj,
+          // Like a browser, keep credentials off redirects to other origins.
+          urlObj.origin === sourceOrigin,
           grabContext
         );
         if (bodyDropped) {
