@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import '../index.js';
-import { inferBareNumberedEpisodes } from './utils.js';
+import { inferBareNumberedEpisodes, selectFileInTorrentOrNZB } from './utils.js';
 import type { DebridFile } from './base.js';
 import type { ParsedResult } from '@aiostreams/release-parser';
 
@@ -42,5 +42,27 @@ describe('inferBareNumberedEpisodes', () => {
     );
 
     assert.equal(inferBareNumberedEpisodes(files, parsedFiles).size, 0);
+  });
+});
+
+describe('selectFileInTorrentOrNZB', () => {
+  it('does not infer episode scores for a movie with numbered sequels', async () => {
+    const files = [
+      video('Example Film.mkv'),
+      video('Example Film 2.mkv'),
+      video('Example Film 3.mkv'),
+    ];
+    const parsedFiles = new Map(
+      files.map((file) => [file.name!, parsed(file.name!.slice(0, -4))])
+    );
+
+    const selected = await selectFileInTorrentOrNZB(
+      { type: 'torrent', title: 'Example Film', size: 3_000, sources: [] },
+      { id: 'pack', status: 'downloaded', files },
+      parsedFiles,
+      { titles: ['Example Film'] }
+    );
+
+    assert.equal(selected?.name, 'Example Film.mkv');
   });
 });

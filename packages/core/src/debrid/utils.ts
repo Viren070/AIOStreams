@@ -569,10 +569,16 @@ export async function selectFileInTorrentOrNZB(
     : null;
   const knownTitles = metadata?.titles ?? [];
   const files = debridDownload.files;
-  const inferredEpisodes = inferBareNumberedEpisodes(files, parsedFiles);
+  const inferredEpisodes =
+    metadata?.episode ||
+    metadata?.absoluteEpisode ||
+    metadata?.relativeAbsoluteEpisode ||
+    metadata?.tvdbEpisode
+      ? inferBareNumberedEpisodes(files, parsedFiles)
+      : undefined;
   const parsedForFile = (file: DebridFile) => {
     const name = file.name ?? '';
-    return inferredEpisodes.get(name) ?? parsedFiles.get(name);
+    return inferredEpisodes?.get(name) ?? parsedFiles.get(name);
   };
   const maxSize =
     torrentOrNZB.size || files.reduce((max, f) => Math.max(max, f.size), 0);
