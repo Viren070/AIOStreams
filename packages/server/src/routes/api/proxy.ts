@@ -528,6 +528,15 @@ router.all(
         res.set('Cache-Control', 'no-store').json({ remux: false });
         return;
       }
+      if (
+        data.remuxOnly &&
+        !isInternalRemux &&
+        !remuxEligible &&
+        (req.method === 'GET' || req.method === 'HEAD')
+      ) {
+        res.set('Cache-Control', 'no-store').redirect(302, data.url);
+        return;
+      }
       if (remuxEligible) {
         const remux = remuxManager.create(
           auth.username,
@@ -545,6 +554,7 @@ router.all(
           const probe = await remuxManager.probe(source.toString(), remux.id);
           if (remuxManager.shouldRemux(probe)) {
             await remuxManager.start(remux, source.toString(), probe);
+            await remuxManager.file(remux, 'playlist.m3u8');
             if (resolveRemux) {
               res.set('Cache-Control', 'no-store').json({
                 remux: true,
@@ -567,13 +577,7 @@ router.all(
           );
           if (resolveRemux) {
             await remuxManager.remove(remux.id);
-            next(
-              new APIError(
-                constants.ErrorCode.INTERNAL_SERVER_ERROR,
-                502,
-                'Remux probe or startup failed'
-              )
-            );
+            res.set('Cache-Control', 'no-store').json({ remux: false });
             return;
           }
         }
@@ -582,6 +586,15 @@ router.all(
           res.set('Cache-Control', 'no-store').json({ remux: false });
           return;
         }
+      }
+
+      if (
+        data.remuxOnly &&
+        !isInternalRemux &&
+        (req.method === 'GET' || req.method === 'HEAD')
+      ) {
+        res.set('Cache-Control', 'no-store').redirect(302, data.url);
+        return;
       }
 
       if (isGetRequest) {

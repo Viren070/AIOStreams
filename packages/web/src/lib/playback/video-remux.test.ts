@@ -100,7 +100,9 @@ describe('Safari remux playback', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network')));
     const { el, emit, engine } = player();
     engine.load(file);
-    await vi.waitFor(() => expect(el.src).toBe(file.url));
+    await vi.waitFor(() =>
+      expect(el.src).toBe(`${file.url}?__aiostreams_remux=source`)
+    );
     expect(log).toHaveBeenCalledWith(
       'warn',
       expect.stringContaining('remux lookup failed')
@@ -116,13 +118,29 @@ describe('Safari remux playback', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}')));
     const { el, emit, engine } = player();
     engine.load(file);
-    await vi.waitFor(() => expect(el.src).toBe(file.url));
+    await vi.waitFor(() =>
+      expect(el.src).toBe(`${file.url}?__aiostreams_remux=source`)
+    );
     expect(log).toHaveBeenCalledWith(
       'warn',
       expect.stringContaining('Invalid remux response')
     );
     expect(emit).not.toHaveBeenCalledWith(
       expect.objectContaining({ type: 'failed' })
+    );
+  });
+
+  it('does not retry remux when discovery reports a fallback', async () => {
+    vi.stubGlobal('navigator', { userAgent: safari });
+    vi.stubGlobal('document', { pictureInPictureEnabled: false });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response('{"remux":false}'))
+    );
+    const { el, engine } = player();
+    engine.load(file);
+    await vi.waitFor(() =>
+      expect(el.src).toBe(`${file.url}?__aiostreams_remux=source`)
     );
   });
 

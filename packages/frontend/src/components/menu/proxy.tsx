@@ -103,7 +103,10 @@ export function ProxyContent() {
               }));
             }}
             options={proxyOptions}
-            disabled={isIdForced || !userData.proxy?.enabled}
+            disabled={
+              isIdForced ||
+              (!userData.proxy?.enabled && !userData.proxy?.remuxForSafari)
+            }
           />
           {selectedProxyDetails && (
             <p className="text-[--muted] text-sm">
@@ -133,27 +136,31 @@ export function ProxyContent() {
           </div>
         )}
 
-        {userData.proxy?.id === 'builtin' &&
-          status?.settings.builtInRemuxEnabled && (
-            <div className="space-y-2">
-              <Switch
-                side="right"
-                label="Remux for Safari"
-                value={userData.proxy?.remuxForSafari ?? false}
-                onValueChange={(v) => {
-                  setUserData((prev) => ({
-                    ...prev,
-                    proxy: { ...prev.proxy, remuxForSafari: v },
-                  }));
-                }}
-                disabled={!userData.proxy?.enabled}
-              />
-              <p className="text-[--muted] text-sm">
-                Repackages MKV/DTS streams into HLS on the fly for Safari
-                without re-encoding video. Requires FFmpeg on the host.
-              </p>
-            </div>
-          )}
+        {status?.settings.builtInRemuxEnabled && (
+          <div className="space-y-2">
+            <Switch
+              side="right"
+              label="Remux for Safari"
+              value={userData.proxy?.remuxForSafari ?? false}
+              disabled={
+                !!userData.proxy?.enabled && userData.proxy?.id !== 'builtin'
+              }
+              onValueChange={(v) => {
+                setUserData((prev) => ({
+                  ...prev,
+                  proxy: { ...prev.proxy, remuxForSafari: v },
+                }));
+              }}
+            />
+            <p className="text-[--muted] text-sm">
+              Repackages MKV/DTS streams into HLS on the fly for Safari without
+              re-encoding video. Requires FFmpeg on the host. When the proxy is
+              disabled, select Built-in Proxy and provide its credentials below
+              to enable Safari-only remuxing. When proxying is enabled, remuxing
+              requires the built-in proxy.
+            </p>
+          </div>
+        )}
 
         {userData.proxy?.id !== 'builtin' && (
           <div className="space-y-2">
@@ -202,7 +209,10 @@ export function ProxyContent() {
               }));
             }}
             placeholder="Enter proxy credentials"
-            disabled={isCredentialsForced || !userData.proxy?.enabled}
+            disabled={
+              isCredentialsForced ||
+              (!userData.proxy?.enabled && !userData.proxy?.remuxForSafari)
+            }
           />
           {selectedProxyDetails && (
             <p className="text-[--muted] text-sm">

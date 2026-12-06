@@ -9,6 +9,7 @@ import {
   readdir,
   rm,
   stat,
+  statfs,
   unlink,
 } from 'node:fs/promises';
 import os from 'node:os';
@@ -49,6 +50,25 @@ export function remuxRedirect(
 
 export function isRemuxFileName(name: string): boolean {
   return /^(playlist\.m3u8|init\.mp4|seg_\d{6}\.m4s)$/.test(name);
+}
+
+export async function selectRemuxRoot(
+  candidates: string[],
+  requiredBytes: number
+): Promise<string> {
+  for (const candidate of candidates) {
+    try {
+      const filesystem = await statfs(candidate);
+      if (filesystem.bavail * filesystem.bsize >= requiredBytes)
+        return path.join(candidate, 'aiostreams-remux');
+    } catch (error) {
+      logger.warn(
+        { err: error, directory: candidate },
+        'Unable to inspect remux storage'
+      );
+    }
+  }
+  throw new Error('Insufficient free space for remux buffer');
 }
 
 const ProbeResultSchema = z.object({
@@ -129,10 +149,6 @@ interface RemuxSession {
 
 export class RemuxManager {
   private readonly sessions = new Map<string, RemuxSession>();
-  private readonly root = path.join(
-    existsSync('/dev/shm') ? '/dev/shm' : os.tmpdir(),
-    'aiostreams-remux'
-  );
   private sweeping = false;
   private readonly timer = setInterval(() => {
     void this.sweep().catch((error: unknown) =>
@@ -216,8 +232,12 @@ export class RemuxManager {
     probe: ProbeResult,
     startSeconds = 0
   ): Promise<void> {
-    await mkdir(this.root, { recursive: true, mode: 0o700 });
-    const rootStat = await lstat(this.root);
+    const root = await selectRemuxRoot(
+      [...(existsSync('/dev/shm') ? ['/dev/shm'] : []), os.tmpdir()],
+      appConfig.bootstrap.remuxMaxBufferMb * 1024 * 1024
+    );
+    await mkdir(root, { recursive: true, mode: 0o700 });
+    const rootStat = await lstat(root);
     if (
       !rootStat.isDirectory() ||
       (rootStat.mode & 0o077) !== 0 ||
@@ -226,7 +246,7 @@ export class RemuxManager {
     ) {
       throw new Error('Remux directory must be private and owned by this user');
     }
-    session.dir = await mkdtemp(path.join(this.root, 'session-'));
+    session.dir = await mkdtemp(path.join(root, 'session-'));
     session.source = url;
     session.probe = probe;
     const duration = Number(probe.format?.duration);

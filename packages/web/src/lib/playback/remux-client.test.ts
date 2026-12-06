@@ -6,6 +6,9 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('remux client', () => {
   it('marks original proxy and debrid addresses for subtitle byte reads', () => {
+    vi.spyOn(URL, 'canParse').mockImplementation(() => {
+      throw new Error('URL.canParse is unavailable');
+    });
     for (const url of [
       'http://example.test/api/v1/proxy/token/movie.mkv?play=1',
       'http://example.test/api/v1/debrid/playback/token/file/movie.mkv?play=1',
@@ -18,6 +21,7 @@ describe('remux client', () => {
       'http://other.test/movie.mkv'
     );
     expect(remuxSourceUrl('/local/movie.mkv')).toBe('/local/movie.mkv');
+    vi.restoreAllMocks();
   });
 
   it('resolves an enabled proxy session without touching unrelated URLs', async () => {

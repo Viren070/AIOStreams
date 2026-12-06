@@ -21,6 +21,8 @@ const fixture = vi.hoisted(() => ({
   limit: 350,
   enabled: true,
   userEnabled: true,
+  only: false,
+  owned: false,
 }));
 
 vi.mock('@aiostreams/core', async () => {
@@ -52,13 +54,17 @@ vi.mock('@aiostreams/core', async () => {
     ProxyDataSchema: z.object({
       url: z.string(),
       remuxForSafari: z.boolean().optional(),
+      remuxOnly: z.boolean().optional(),
       filename: z.string().optional(),
     }),
     decodeProxyToken: () => ({
       rawAuth: JSON.stringify({ username: 'fixture', password: 'fixture' }),
       rawData: JSON.stringify({
-        url: `${fixture.base}/fixture/source.mkv`,
+        url: fixture.owned
+          ? `${fixture.base}/api/v1/debrid/playback/auth/file/info/movie.mkv`
+          : `${fixture.base}/fixture/source.mkv`,
         remuxForSafari: fixture.userEnabled,
+        remuxOnly: fixture.only,
       }),
       encrypted: false,
     }),
@@ -93,7 +99,9 @@ vi.mock('@aiostreams/core', async () => {
       url: await attempts[0].resolve(),
     }),
     resolvePlaybackTarget: async () =>
-      `${fixture.base}/api/v1/proxy/token/movie.mkv`,
+      fixture.owned
+        ? `${fixture.base}/fixture/source.mkv`
+        : `${fixture.base}/api/v1/proxy/token/movie.mkv`,
     maskSensitiveInfo: (url: string) => url,
     onPlay: () => {},
   };
@@ -307,6 +315,111 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
         probe.mockRestore();
       }
     });
+
+    it('redirects non-Safari clients directly in Safari-only mode', async () => {
+      fixture.only = true;
+      const probe = vi.spyOn(remuxManager, 'probe');
+      try {
+        for (const agent of [
+          'Infuse',
+          'Mozilla/5.0 Chrome/130 Safari/537.36',
+        ]) {
+          for (const method of ['GET', 'HEAD']) {
+            const response = await fetch(
+              `${base}/api/v1/proxy/token/movie.mkv`,
+              {
+                method,
+                headers: { 'User-Agent': agent },
+                redirect: 'manual',
+              }
+            );
+            expect(response.status).toBe(302);
+            expect(response.headers.get('location')).toBe(
+              `${base}/fixture/source.mkv`
+            );
+            expect((await response.arrayBuffer()).byteLength).toBeLessThan(100);
+          }
+        }
+        expect(probe).not.toHaveBeenCalled();
+      } finally {
+        fixture.only = false;
+        probe.mockRestore();
+      }
+    });
+
+    it('falls back when the spawned remuxer cannot produce a playlist', async () => {
+      const probe = vi.spyOn(remuxManager, 'probe').mockResolvedValue({
+        format: { format_name: 'matroska' },
+        streams: [{ codec_type: 'video', codec_name: 'h264' }],
+      });
+      const start = vi.spyOn(remuxManager, 'start').mockResolvedValue();
+      const file = vi
+        .spyOn(remuxManager, 'file')
+        .mockRejectedValue(new Error('FFmpeg failed'));
+      const remove = vi.spyOn(remuxManager, 'remove');
+      try {
+        const response = await fetch(
+          `${base}/api/v1/proxy/token/movie.mkv?__aiostreams_remux=resolve`,
+          {
+            headers: {
+              'User-Agent':
+                'Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15',
+            },
+          }
+        );
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual({ remux: false });
+        expect(file).toHaveBeenCalledWith(expect.anything(), 'playlist.m3u8');
+        expect(remove).toHaveBeenCalledOnce();
+      } finally {
+        probe.mockRestore();
+        start.mockRestore();
+        file.mockRestore();
+        remove.mockRestore();
+      }
+    });
+
+    it('serves a real Safari remux in Safari-only mode', async () => {
+      fixture.only = true;
+      fixture.owned = true;
+      let sessionId: string | undefined;
+      try {
+        const tv = await fetch(`${base}/api/v1/proxy/token/movie.mkv`, {
+          headers: { 'User-Agent': 'Infuse' },
+          redirect: 'manual',
+        });
+        expect(tv.status).toBe(302);
+        const debridUrl = tv.headers.get('location');
+        expect(debridUrl).toContain('/api/v1/debrid/playback/');
+        const direct = await fetch(debridUrl!, { redirect: 'manual' });
+        expect(direct.status).toBe(307);
+        expect(direct.headers.get('location')).toBe(
+          `${base}/fixture/source.mkv`
+        );
+        const response = await fetch(
+          `${base}/api/v1/proxy/token/movie.mkv?__aiostreams_remux=resolve`,
+          {
+            headers: {
+              'User-Agent':
+                'Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15',
+            },
+          }
+        );
+        expect(response.status).toBe(200);
+        const result = z
+          .object({ remux: z.literal(true), playlistUrl: z.string() })
+          .parse(await response.json());
+        sessionId = new URL(result.playlistUrl).pathname.split('/').at(-3);
+        expect(sessionId).toBeDefined();
+        const playlist = await fetch(result.playlistUrl);
+        expect(playlist.status).toBe(200);
+        expect(await playlist.text()).toContain('seg_000000.m4s');
+      } finally {
+        fixture.only = false;
+        fixture.owned = false;
+        if (sessionId) await remuxManager.remove(sessionId);
+      }
+    }, 20_000);
 
     it('serves original MKV range bytes for Safari embedded-subtitle reads', async () => {
       const probe = vi.spyOn(remuxManager, 'probe');

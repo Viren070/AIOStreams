@@ -758,13 +758,13 @@ export function videoEngine(
                   }
                   el.src = info.playlistUrl;
                 } else {
-                  el.src = next.url;
+                  el.src = remuxSourceUrl(next.url);
                 }
               },
               (error: unknown) => {
                 if (file !== next || signal.aborted) return;
                 appLog('warn', `player: remux lookup failed: ${String(error)}`);
-                el.src = next.url;
+                el.src = remuxSourceUrl(next.url);
               }
             );
           } else el.src = next.url;

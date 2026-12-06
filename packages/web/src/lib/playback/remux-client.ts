@@ -5,8 +5,12 @@ export interface RemuxInfo {
 }
 
 export function remuxSourceUrl(url: string): string {
-  if (!URL.canParse(url)) return url;
-  const address = new URL(url);
+  let address: URL;
+  try {
+    address = new URL(url);
+  } catch {
+    return url;
+  }
   if (
     address.pathname.includes('/api/v1/proxy/') ||
     address.pathname.includes('/api/v1/debrid/playback/')
