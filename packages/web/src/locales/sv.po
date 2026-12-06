@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-06 13:32+0000\n"
+"PO-Revision-Date: 2026-12-06 13:34+0000\n"
 "Last-Translator: Daniel Nylander <yeagersthlm2@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Swedish <https://hosted.weblate.org/projects/aiostreams/web-app/sv/>\n"
 "Language: sv\n"
@@ -1912,622 +1912,622 @@ msgstr "Följer det markerade kortet i hörnet"
 
 #: src/app/settings/subtitles.tsx
 msgid "Font"
-msgstr ""
+msgstr "Teckensnitt"
 
 #: src/app/settings/audio.tsx
 msgid "For a receiver on an optical or ARC link, which gets other surround formats as stereo otherwise."
-msgstr ""
+msgstr "För en mottagare via optisk anslutning eller ARC, som annars spelar upp andra surroundformat i stereo."
 
 #: src/app/settings/interface.tsx
 msgid "For clocks and times of day, such as the player's clock and the TV guide."
-msgstr ""
+msgstr "För klockor och tider på dygnet, till exempel spelarens klocka och tv-guiden."
 
 #: src/lib/playback/controller.ts
 msgid "Forced"
-msgstr ""
+msgstr "Tvingad"
 
 #: src/app/settings/subtitles.tsx
 msgid "Forced, for foreign parts only"
-msgstr ""
+msgstr "Tvingad, endast för främmande tal"
 
 #: src/app/settings/audio.tsx
 msgid "Formats"
-msgstr ""
+msgstr "Format"
 
 #: src/components/shell/history-buttons.tsx
 msgid "Forward"
-msgstr ""
+msgstr "Framåt"
 
 #: src/lib/hosts/shell/player.ts
 msgid "Frame timings"
-msgstr ""
+msgstr "Bildrutetider"
 
 #: src/lib/streams/index.ts
 msgid "From the cache"
-msgstr ""
+msgstr "Från cachen"
 
 #: src/app/live-tv/_components/channel-details.tsx src/features/player/live.tsx
 #: src/features/versions/version-list.tsx
 msgid "From the start"
-msgstr ""
+msgstr "Från början"
 
 #: src/app/settings/theme.tsx
 msgid "Frosted glass"
-msgstr ""
+msgstr "Frostat glas"
 
 #: src/app/settings/subtitles.tsx
 msgid "Full"
-msgstr ""
+msgstr "Full"
 
 #: src/app/live-tv/_components/channel-details.tsx
 #: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Full screen"
-msgstr ""
+msgstr "Helskärm"
 
 #: src/lib/input/actions.ts
 msgid "General"
-msgstr ""
+msgstr "Allmänt"
 
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "Gestures"
-msgstr ""
+msgstr "Gester"
 
 #: src/lib/streams/index.ts
 msgid "Getting the torrent's details…"
-msgstr ""
+msgstr "Hämtar torrentens information…"
 
 #: src/components/send-report.tsx
 msgid "Give this code to whoever looks into it."
-msgstr ""
+msgstr "Ge den här koden till den som ska undersöka problemet."
 
 #: src/app/settings/theme.tsx
 msgid "Glass"
-msgstr ""
+msgstr "Glas"
 
 #: src/app/settings/theme.tsx
 msgid "Glass panels"
-msgstr ""
+msgstr "Glaspaneler"
 
 #: src/app/settings/theme.tsx
 msgid "Glass surface"
-msgstr ""
+msgstr "Glasyta"
 
 #: src/app/settings/player.tsx
 msgid "GLSL shader files for the built-in mpv, applied in name order to what plays. Heavy ones can make video stutter."
-msgstr ""
+msgstr "GLSL-shaderfiler för den inbyggda mpv-spelaren, som tillämpas i namnordning på det som spelas upp. Tunga shaderfiler kan göra att videon hackar."
 
 #: src/router.tsx
 msgid "Go home"
-msgstr ""
+msgstr "Gå till startsidan"
 
 #: src/features/player/live.tsx
 msgid "Go live"
-msgstr ""
+msgstr "Gå till direktsändning"
 
 #: src/components/media/item-menu.tsx
 msgid "Go to show"
-msgstr ""
+msgstr "Gå till serien"
 
 #: src/lib/i18n.ts
 msgid "Green"
-msgstr ""
+msgstr "Grön"
 
 #: src/lib/i18n.ts
 msgid "Grey"
-msgstr ""
+msgstr "Grå"
 
 #: src/app/live-tv/page.tsx src/app/settings/_components/version-settings.tsx
 msgid "Group"
-msgstr ""
+msgstr "Grupp"
 
 #: src/app/history/page.tsx
 msgid "Group by day"
-msgstr ""
+msgstr "Gruppera efter dag"
 
 #: src/app/live-tv/page.tsx
 msgid "Groups"
-msgstr ""
+msgstr "Grupper"
 
 #: src/app/live-tv/_components/guide.tsx src/app/live-tv/page.tsx
 msgid "Guide"
-msgstr ""
+msgstr "Guide"
 
 #: src/app/settings/player.tsx
 msgid "Hardware decoding"
-msgstr ""
+msgstr "Hårdvaruavkodning"
 
 #: src/app/sign-in/page.tsx
 msgid "Has a PIN"
-msgstr ""
+msgstr "Har en PIN-kod"
 
 #: src/app/settings/player.tsx
 msgid "Has the graphics card sharpen video as it enlarges it to fill the screen. Some cards also turn SDR video into HDR on a screen in HDR mode, and some need these turned on in their own app first. HDR videos stay as they are, and Anime upscaling takes over for anime where it's on. Uses more power, and turns itself off for a video this device can't keep up with."
-msgstr ""
+msgstr "Låt grafikkortet skärpa videon när den förstoras för att fylla skärmen. Vissa grafikkort konverterar även SDR-video till HDR när skärmen är i HDR-läge; på en del måste detta först aktiveras i grafikkortets egen app. HDR-videor lämnas oförändrade. För anime används i stället anime-uppskalning om den är aktiverad. Funktionen drar mer ström och stängs av automatiskt för videor som enheten inte klarar av."
 
 #: src/lib/streams/index.ts
 msgid "Hash failures"
-msgstr ""
+msgstr "Hashfel"
 
 #: src/app/settings/player.tsx
 msgid "HDR output"
-msgstr ""
+msgstr "HDR-utmatning"
 
 #: src/features/player/subtitle-sync.tsx
 msgid "Heard"
-msgstr ""
+msgstr "Hört"
 
 #: src/lib/input/actions.ts
 msgid "Heard the line"
-msgstr ""
+msgstr "Har hört repliken"
 
 #: src/features/player/options.tsx
 msgid "Height"
-msgstr ""
+msgstr "Höjd"
 
 #: src/app/settings/subtitles.tsx
 msgid "Height: {position}%"
-msgstr ""
+msgstr "Höjd: {position} %"
 
 #: src/lib/streams/index.ts
 msgid "Held"
-msgstr ""
+msgstr "Hållen"
 
 #: src/app/settings/player.tsx
 msgid "Held speed"
-msgstr ""
+msgstr "Hållen hastighet"
 
 #: src/app/history/page.tsx
 msgid "Here"
-msgstr ""
+msgstr "Här"
 
 #: src/app/settings/browsing.tsx
 msgid "Hero"
-msgstr ""
+msgstr "Huvudbild"
 
 #: src/app/settings/browsing.tsx src/app/settings/interface.tsx
 msgid "Hidden"
-msgstr ""
+msgstr "Dold"
 
 #: src/app/settings/browsing.tsx
 msgid "Hidden, channels also leave search and favourites."
-msgstr ""
+msgstr "Dolda kanaler tas även bort från sökresultat och favoriter."
 
 #: src/features/player/next-episode.tsx
 msgid "Hide"
-msgstr ""
+msgstr "Dölj"
 
 #: src/app/history/page.tsx
 msgid "Hide episodes"
-msgstr ""
+msgstr "Dölj avsnitt"
 
 #: src/features/party/in-party.tsx
 msgid "Hide QR code"
-msgstr ""
+msgstr "Dölj QR-kod"
 
 #. Holding the next key down, as in Hold + Enter
 #: src/lib/input/keys.ts
 msgid "Hold"
-msgstr ""
+msgstr "Håll ned"
 
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "Hold to speed up"
-msgstr ""
+msgstr "Håll ned för att öka hastigheten"
 
 #: src/app/settings/apps.tsx src/app/settings/browsing.tsx
 #: src/app/settings/interface.tsx src/components/shell/layout.tsx
 #: src/lib/input/actions.ts
 msgid "Home"
-msgstr ""
+msgstr "Hem"
 
 #: src/app/settings/cache.tsx
 msgid "Home and libraries"
-msgstr ""
+msgstr "Hem och bibliotek"
 
 #: src/app/settings/page.tsx
 msgid "Home, posters, trailers and episodes"
-msgstr ""
+msgstr "Hem, affischer, trailrar och avsnitt"
 
 #: src/app/settings/theme.tsx
 msgid "Home, search and catalogs"
-msgstr ""
+msgstr "Hem, sök och kataloger"
 
 #: src/features/party/in-party.tsx
 msgid "Host"
-msgstr ""
+msgstr "Värd"
 
 #: src/app/settings/subtitles.tsx
 msgid "How far subtitles sit above their usual place near the bottom, or below it down to the edge."
-msgstr ""
+msgstr "Hur långt undertexterna flyttas upp från sin vanliga plats längst ned, eller ned mot kanten."
 
 #: src/app/settings/player.tsx
 msgid "How far the skip buttons, double taps and the arrow keys jump."
-msgstr ""
+msgstr "Hur långt hoppknapparna, dubbeltryck och piltangenterna hoppar."
 
 #: src/app/settings/player.tsx
 msgid "How fast playback runs while you press and hold the video, or hold Space or Select."
-msgstr ""
+msgstr "Uppspelningshastigheten medan du håller ned videon, blanksteg eller väljknappen."
 
 #: src/app/settings/browsing.tsx
 msgid "How large cards are in a grid."
-msgstr ""
+msgstr "Hur stora korten är i ett rutnät."
 
 #: src/app/settings/starting.tsx
 msgid "How long a later version that is ready waits for an earlier one still starting."
-msgstr ""
+msgstr "Hur länge en senare version som är klar väntar på att en tidigare version ska starta."
 
 #: src/app/settings/browsing.tsx
 msgid "How long the hero stays on a featured title while it rotates."
-msgstr ""
+msgstr "Hur länge huvudbilden visas för en utvald titel innan den roterar vidare."
 
 #: src/app/settings/player.tsx
 msgid "How much of the video the player holds in memory: ahead, to ride out a slow connection, and behind, to seek back at once. Automatic sizes it from this device's memory."
-msgstr ""
+msgstr "Hur mycket av videon spelaren håller i minnet: framåt för att klara långsam anslutning och bakåt för att kunna spola tillbaka direkt. Automatisk anpassar mängden efter enhetens minne."
 
 #: src/app/settings/streaming.tsx
 msgid "How much of what was played stays saved, so going back or watching again needs no download. The oldest goes first."
-msgstr ""
+msgstr "Hur mycket av uppspelat innehåll som sparas, så att du kan gå tillbaka eller titta igen utan att hämta på nytt. Det äldsta tas bort först."
 
 #: src/app/settings/player.tsx
 msgid "How much the volume keys and the scroll wheel change the volume."
-msgstr ""
+msgstr "Hur mycket volymknapparna och mushjulet ändrar volymen."
 
 #: src/app/settings/interface.tsx
 msgid "How the tabs sit over the page: as floating pills, on a bar across the top, or on nothing but a fade down from the top edge."
-msgstr ""
+msgstr "Hur flikarna visas ovanpå sidan: som flytande etiketter, i ett fält högst upp eller med en toning från överkanten."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "How these work"
-msgstr ""
+msgstr "Så här fungerar det"
 
 #: src/app/settings/about.tsx
 msgid "How to use the app and what each setting does."
-msgstr ""
+msgstr "Så här använder du appen och vad inställningarna gör."
 
 #: src/lib/subtitles/style.ts
 msgid "Huge"
-msgstr ""
+msgstr "Enorm"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Image"
-msgstr ""
+msgstr "Bild"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Import"
-msgstr ""
+msgstr "Importera"
 
 #: src/app/settings/streaming.tsx
 msgid "Import a file"
-msgstr ""
+msgstr "Importera en fil"
 
 #: src/lib/discord.ts
 msgid "In Activity"
-msgstr ""
+msgstr "I aktivitet"
 
 #: src/lib/discord.ts
 msgid "In Discover"
-msgstr ""
+msgstr "I Utforska"
 
 #: src/lib/discord.ts
 msgid "In Favourites"
-msgstr ""
+msgstr "I favoriter"
 
 #: src/app/discover/page.tsx
 msgid "In progress"
-msgstr ""
+msgstr "Pågår"
 
 #: src/lib/playback/sound.ts src/lib/subtitles/delay.ts
 msgid "In sync"
-msgstr ""
+msgstr "Synkroniserad"
 
 #: src/app/downloads/page.tsx src/features/downloads/download-button.tsx
 msgid "In the app's downloads"
-msgstr ""
+msgstr "I appens hämtningar"
 
 #: src/app/settings/browsing.tsx
 msgid "In the navigation only"
-msgstr ""
+msgstr "Endast i navigeringen"
 
 #: src/app/item/_components/collection.tsx
 msgid "In this collection"
-msgstr ""
+msgstr "I den här samlingen"
 
 #: src/lib/hosts/shell/index.ts
 msgid "Install"
-msgstr ""
+msgstr "Installera"
 
 #: src/app/item/_components/no-details.tsx
 msgid "Install a metadata addon from Addons → Marketplace. For one that isn't listed, use the Custom addon there."
-msgstr ""
+msgstr "Installera ett metadatainsticksmodul från Insticksmoduler → Marknadsplats. Om den saknas i listan använder du Anpassad insticksmodul där."
 
 #: src/components/media/no-catalogs.tsx
 msgid "Install catalog addons from Addons → Marketplace. For one that isn't listed, use the Custom addon there."
-msgstr ""
+msgstr "Installera kataloginsticksmoduler från Insticksmoduler → Marknadsplats. Om en saknas i listan använder du Anpassad insticksmodul där."
 
 #: src/app/settings/page.tsx
 msgid "Interface"
-msgstr ""
+msgstr "Gränssnitt"
 
 #: src/app/settings/playback.tsx
 msgid "Intros"
-msgstr ""
+msgstr "Förtexter"
 
 #: src/features/party/in-party.tsx
 msgid "Invite"
-msgstr ""
+msgstr "Bjud in"
 
 #: src/features/party/not-in-party.tsx
 msgid "Invite code or link"
-msgstr ""
+msgstr "Inbjudningskod eller länk"
 
 #: src/features/party/in-party.tsx
 msgid "Invite link copied"
-msgstr ""
+msgstr "Inbjudningslänken har kopierats"
 
 #: src/app/settings/_components/licenses.tsx
 msgid "It came with no licence text."
-msgstr ""
+msgstr "Den innehöll ingen licenstext."
 
 #: src/components/send-report.tsx
 msgid "It carries this device's details and the app's recent log. Passwords and tokens are left out."
-msgstr ""
+msgstr "Den innehåller enhetsinformation och appens senaste logg. Lösenord och token utelämnas."
 
 #: src/components/send-report.tsx
 msgid "It didn't reach the developer, only this server: {forwardError}"
-msgstr ""
+msgstr "Det skickades inte till utvecklaren, bara till den här servern: {forwardError}"
 
 #: src/app/settings/theme.tsx
 msgid "It will be undone unless you keep it."
-msgstr ""
+msgstr "Åtgärden ångras om du inte sparar den."
 
 #: src/app/settings/about.tsx
 msgid "Its Metal and AVFoundation video outputs."
-msgstr ""
+msgstr "Dess videoutdata för Metal och AVFoundation."
 
 #: src/app/settings/about.tsx
 msgid "Jellyfin API"
-msgstr ""
+msgstr "Jellyfin-API"
 
 #: src/features/party/not-in-party.tsx
 msgid "Join"
-msgstr ""
+msgstr "Gå med"
 
 #: src/features/party/not-in-party.tsx src/features/party/party-sheet.tsx
 msgid "Join a party"
-msgstr ""
+msgstr "Gå med i en visningsgrupp"
 
 #: src/features/party/not-in-party.tsx
 msgid "Joining leaves the party you're in."
-msgstr ""
+msgstr "Om du går med lämnar du den visningsgrupp du är i."
 
 #: src/features/party/in-party.tsx
 msgid "Joining the party…"
-msgstr ""
+msgstr "Går med i visningsgruppen…"
 
 #: src/lib/input/actions.ts
 msgid "Jump through the video"
-msgstr ""
+msgstr "Hoppa i videon"
 
 #: src/lib/format.ts
 msgid "just now"
-msgstr ""
+msgstr "just nu"
 
 #: src/app/settings/theme.tsx
 msgid "Keep"
-msgstr ""
+msgstr "Behåll"
 
 #: src/app/settings/playback.tsx
 msgid "Keep in step by changing speed"
-msgstr ""
+msgstr "Håll synkroniseringen genom att ändra hastigheten"
 
 #: src/app/settings/streaming.tsx
 msgid "Keep on disk"
-msgstr ""
+msgstr "Spara på disken"
 
 #: src/features/party/in-party.tsx
 msgid "Keeping in step"
-msgstr ""
+msgstr "Håller synkroniseringen"
 
 #: src/app/settings/player.tsx
 msgid "Keeps the sound going with the screen off, or when you leave the app."
-msgstr ""
+msgstr "Fortsätter spela upp ljud när skärmen är släckt eller när du lämnar appen."
 
 #: src/app/settings/player.tsx
 msgid "Keeps the sound going with the screen off, or when you leave without picture-in-picture."
-msgstr ""
+msgstr "Fortsätter spela upp ljud när skärmen är släckt eller när du lämnar appen utan bild-i-bild."
 
 #: src/app/settings/player.tsx
 msgid "Keeps the video playing in a small window when you leave the app."
-msgstr ""
+msgstr "Fortsätter spela upp videon i ett litet fönster när du lämnar appen."
 
 #: src/app/settings/_components/common.tsx
 #: src/app/settings/_components/settings-card.tsx
 msgid "Kept on this device."
-msgstr ""
+msgstr "Sparas på den här enheten."
 
 #: src/app/settings/_components/shortcut-settings.tsx
 msgid "Kept on this device. Select + and press a key to add it; a remote, a gamepad or the scroll wheel works too."
-msgstr ""
+msgstr "Sparas på den här enheten. Välj + och tryck på en tangent för att lägga till den. Du kan också använda en fjärrkontroll, handkontroll eller mushjulet."
 
 #: src/components/shell/input-setup.tsx src/lib/input/actions.ts
 msgid "Keyboard shortcuts"
-msgstr ""
+msgstr "Kortkommandon"
 
 #: src/app/settings/page.tsx
 msgid "Keys, remotes and gamepads"
-msgstr ""
+msgstr "Tangenter, fjärrkontroller och handkontroller"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Label"
-msgstr ""
+msgstr "Etikett"
 
 #: src/app/settings/audio.tsx src/app/settings/interface.tsx
 #: src/app/settings/page.tsx src/app/settings/subtitles.tsx
 msgid "Language"
-msgstr ""
+msgstr "Språk"
 
 #: src/app/settings/page.tsx
 msgid "Language and how subtitles look"
-msgstr ""
+msgstr "Språk och undertextutseende"
 
 #: src/app/settings/page.tsx
 msgid "Language and navigation"
-msgstr ""
+msgstr "Språk och navigering"
 
 #: src/app/settings/page.tsx
 msgid "Language and output"
-msgstr ""
+msgstr "Språk och utmatning"
 
 #: src/app/settings/browsing.tsx src/lib/subtitles/style.ts
 msgid "Large"
-msgstr ""
+msgstr "Stor"
 
 #: src/app/live-tv/_components/channel-details.tsx
 #: src/components/shell/update-prompt.tsx
 msgid "Later"
-msgstr ""
+msgstr "Senare"
 
 #: src/app.tsx
 msgid "Leave {from} to add {adding}?"
-msgstr ""
+msgstr "Lämna {from} för att lägga till {adding}?"
 
 #: src/app.tsx
 msgid "Leave {from} to open this on {target}?"
-msgstr ""
+msgstr "Lämna {from} för att öppna detta på {target}?"
 
 #: src/app/servers/page.tsx
 msgid "Leave off the profile picker"
-msgstr ""
+msgstr "Hoppa över profilväljaren"
 
 #: src/features/party/in-party.tsx
 msgid "Leave the party"
-msgstr ""
+msgstr "Lämna visningsgruppen"
 
 #: src/app.tsx
 msgid "Leave this server to add {adding}?"
-msgstr ""
+msgstr "Lämna den här servern för att lägga till {adding}?"
 
 #: src/app/settings/player.tsx
 msgid "Leaving the app"
-msgstr ""
+msgstr "När du lämnar appen"
 
 #: src/lib/input/actions.ts
 msgid "Left"
-msgstr ""
+msgstr "Vänster"
 
 #: src/app/settings/browsing.tsx
 msgid "Left empty, posters stand alone. A poster without artwork still shows its title."
-msgstr ""
+msgstr "Om den lämnas tom visas affischerna separat. En affisch utan bildmaterial visar ändå sin titel."
 
 #: src/features/player/options.tsx
 msgid "Less dialogue boost"
-msgstr ""
+msgstr "Mindre dialogförstärkning"
 
 #: src/features/party/in-party.tsx
 msgid "Let new people join"
-msgstr ""
+msgstr "Tillåt nya deltagare"
 
 #: src/app/settings/streaming.tsx
 msgid "Lets peers connect to this device too, and asks the router to forward a port to it. The system may ask whether to allow it."
-msgstr ""
+msgstr "Tillåter även att noder ansluter till den här enheten och ber routern vidarebefordra en port till den. Systemet kan fråga om du vill tillåta detta."
 
 #: src/app/settings/player.tsx
 msgid "Lets the TV's decoder keep picture and sound in step itself, which plays 4K and HDR more smoothly on some TVs. Only for videos ExoPlayer plays. Turn it off if video stutters or stays black."
-msgstr ""
+msgstr "Låter tv:ns avkodare synkronisera bild och ljud, vilket ger jämnare uppspelning av 4K och HDR på vissa tv-apparater. Gäller bara videor som ExoPlayer spelar upp. Stäng av om videon hackar eller förblir svart."
 
 #: src/app/settings/player.tsx
 msgid "Lets the TV's decoder keep picture and sound in step itself, which plays 4K and HDR more smoothly on some TVs. Turn it off if video stutters or stays black."
-msgstr ""
+msgstr "Låter tv:ns avkodare synkronisera bild och ljud, vilket ger jämnare uppspelning av 4K och HDR på vissa tv-apparater. Stäng av om videon hackar eller förblir svart."
 
 #: src/app/settings/_components/licenses.tsx
 msgid "Licences"
-msgstr ""
+msgstr "Licenser"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Link a pack someone shares, in this app's format or the one Fusion and Nuvio use. It stays up to date with its author's changes."
-msgstr ""
+msgstr "Länka ett paket som någon delar, i appens eget format eller i formatet som Fusion och Nuvio använder. Det uppdateras när upphovspersonen gör ändringar."
 
 #: src/app/settings/theme.tsx
 msgid "Liquid glass"
-msgstr ""
+msgstr "Flytande glas"
 
 #: src/app/settings/browsing.tsx
 msgid "List"
-msgstr ""
+msgstr "Lista"
 
 #: src/app/settings/subtitles.tsx
 msgid "List only my languages"
-msgstr ""
+msgstr "Visa bara mina språk"
 
 #: src/app/search/page.tsx
 msgid "Listening…"
-msgstr ""
+msgstr "Lyssnar…"
 
 #: src/app/settings/streaming.tsx
 msgid "Lists versions that play straight from a torrent's peers."
-msgstr ""
+msgstr "Visar versioner som spelas upp direkt från torrentens noder."
 
 #: src/app/settings/streaming.tsx
 msgid "Lists versions this device downloads from usenet itself, from the servers your setup names. Its connections count toward each server's limit."
-msgstr ""
+msgstr "Visar versioner som enheten hämtar direkt från Usenet via servrarna i konfigurationen. Anslutningarna räknas mot varje servers gräns."
 
 #: src/features/player/live.tsx
 msgid "Live"
-msgstr ""
+msgstr "Direkt"
 
 #: src/app/home/page.tsx src/app/live-tv/page.tsx src/app/settings/browsing.tsx
 #: src/app/settings/interface.tsx src/components/shell/layout.tsx
 #: src/lib/input/actions.ts
 msgid "Live TV"
-msgstr ""
+msgstr "Direktsänd tv"
 
 #: src/features/party/in-party.tsx
 msgid "Loading"
-msgstr ""
+msgstr "Läser in"
 
 #: src/app/settings/_components/version-settings.tsx
 #: src/app/settings/streaming.tsx
 msgid "Loading…"
-msgstr ""
+msgstr "Läser in…"
 
 #: src/features/player/controls.tsx
 msgid "Lock screen"
-msgstr ""
+msgstr "Låsskärm"
 
 #: src/app/settings/apps.tsx
 msgid "Logs"
-msgstr ""
+msgstr "Loggar"
 
 #: src/app/settings/page.tsx
 msgid "Look and feel"
-msgstr ""
+msgstr "Utseende"
 
 #: src/features/party/not-in-party.tsx
 msgid "Looking for the party…"
-msgstr ""
+msgstr "Letar efter visningsgruppen…"
 
 #: src/app/settings/playback.tsx
 msgid "Looks for versions as soon as a title's page opens, so Play and the version list don't wait. Each title you open is looked up, even if you don't play it."
-msgstr ""
+msgstr "Söker efter versioner så snart en titelsida öppnas, så att Spela och versionslistan inte behöver vänta. Varje titel du öppnar söks upp, även om du inte spelar den."
 
 #: src/features/party/in-party.tsx
 msgid "Lost the connection to {relay}. Reconnecting… Your player carries on, and gets back in step once it's back."
-msgstr ""
+msgstr "Anslutningen till {relay} bröts. Återansluter… Spelaren fortsätter och synkroniseras igen när anslutningen är tillbaka."
 
 #: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Lower subtitles"
-msgstr ""
+msgstr "Flytta ned undertexter"
 
 #: src/app/settings/player.tsx
 msgid "macOS draws the video, using less power, and shows Dolby Vision itself. Shaders and mpv's picture options do not apply."
-msgstr ""
+msgstr "macOS renderar videon med lägre strömförbrukning och visar Dolby Vision direkt. Shaderfiler och mpv:s bildinställningar används inte."
 
 #: src/lib/i18n.ts
 msgid "Magenta"
-msgstr ""
+msgstr "Magenta"
 
 #: src/app/settings/audio.tsx
 msgid "Main"
-msgstr ""
+msgstr "Huvud"
 
 #: src/app.tsx
 #, fuzzy
@@ -2536,118 +2536,118 @@ msgstr "Byt server"
 
 #: src/features/versions/external-prompt.tsx
 msgid "Mark as watched"
-msgstr ""
+msgstr "Markera som sedd"
 
 #: src/app/settings/browsing.tsx
 msgid "Mark unaired episodes"
-msgstr ""
+msgstr "Markera osända avsnitt"
 
 #: src/app/history/page.tsx src/app/item/_components/actions.tsx
 #: src/components/media/item-menu.tsx
 msgid "Mark unwatched"
-msgstr ""
+msgstr "Markera som osedd"
 
 #: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
 msgid "Mark watched"
-msgstr ""
+msgstr "Markera som sedd"
 
 #: src/components/media/item-menu.tsx
 msgid "Mark watched up to here"
-msgstr ""
+msgstr "Markera som sedd fram till hit"
 
 #: src/lib/playback/external-return.ts
 msgid "Marked as watched"
-msgstr ""
+msgstr "Markerad som sedd"
 
 #: src/app/history/page.tsx
 msgid "Marked unwatched"
-msgstr ""
+msgstr "Markerad som osedd"
 
 #: src/app/settings/player.tsx
 msgid "Match the video's frame rate"
-msgstr ""
+msgstr "Matcha videons bildfrekvens"
 
 #: src/components/shell/window-controls.tsx
 msgid "Maximise"
-msgstr ""
+msgstr "Maximera"
 
 #: src/app/settings/browsing.tsx
 msgid "Medium"
-msgstr ""
+msgstr "Medel"
 
 #: src/lib/input/keys.ts
 msgid "Menu key"
-msgstr ""
+msgstr "Menyknapp"
 
 #: src/app/settings/theme.tsx
 msgid "Menus, lists, fields and cards over the artwork sit on the glass surface instead of its colour. Slower devices can feel the extra drawing."
-msgstr ""
+msgstr "Menyer, listor, fält och kort ovanpå bildmaterialet visas på glasytan i stället för på dess färg. Långsammare enheter kan påverkas av den extra renderingen."
 
 #: src/app/settings/browsing.tsx
 msgid "Merge continue watching and next up"
-msgstr ""
+msgstr "Slå ihop Fortsätt titta och Nästa"
 
 #: src/features/party/chat.tsx
 msgid "Message"
-msgstr ""
+msgstr "Meddelande"
 
 #: src/features/party/in-party.tsx
 msgid "Messages"
-msgstr ""
+msgstr "Meddelanden"
 
 #: src/app/settings/theme.tsx
 msgid "Midnight"
-msgstr ""
+msgstr "Midnatt"
 
 #: src/features/player/controls.tsx
 msgid "Mini player"
-msgstr ""
+msgstr "Minispelare"
 
 #: src/components/shell/window-controls.tsx
 msgid "Minimise"
-msgstr ""
+msgstr "Minimera"
 
 #: src/lib/format.ts
 msgid "Missing"
-msgstr ""
+msgstr "Saknas"
 
 #: src/lib/streams/index.ts
 msgid "Missing data"
-msgstr ""
+msgstr "Data saknas"
 
 #: src/app/settings/subtitles.tsx
 msgid "Monospace"
-msgstr ""
+msgstr "Fast bredd"
 
 #: src/app/downloads/page.tsx src/app/item/_components/header.tsx
 #: src/components/media/episodes.tsx src/components/media/overview.tsx
 #: src/features/playlists/playlists.tsx src/features/versions/version-list.tsx
 msgid "More"
-msgstr ""
+msgstr "Mer"
 
 #: src/features/party/chat.tsx
 msgid "More can be sent once the party is back."
-msgstr ""
+msgstr "Mer kan skickas när visningsgruppen är tillbaka."
 
 #: src/features/player/options.tsx
 msgid "More dialogue boost"
-msgstr ""
+msgstr "Mer dialogförstärkning"
 
 #: src/components/media/hero.tsx
 msgid "More info"
-msgstr ""
+msgstr "Mer information"
 
 #: src/features/player/options.tsx
 msgid "More languages ({hidden})"
-msgstr ""
+msgstr "Fler språk ({hidden})"
 
 #: src/app/item/_components/similar.tsx
 msgid "More like this"
-msgstr ""
+msgstr "Liknande titlar"
 
 #: src/app/settings/_components/common.tsx
 msgid "Move {name} down"
-msgstr ""
+msgstr "Flytta {name} nedåt"
 
 #: src/app/settings/_components/common.tsx
 msgid "Move {name} up"
