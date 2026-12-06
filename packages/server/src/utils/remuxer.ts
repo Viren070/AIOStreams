@@ -254,6 +254,7 @@ export class RemuxManager {
         ? [
             '-copyts',
             '-start_at_zero',
+            '-noaccurate_seek',
             '-ss',
             String(startSeconds),
             '-probesize',
@@ -277,20 +278,7 @@ export class RemuxManager {
         : []),
       ...(audioCopy.has(audio?.codec_name ?? '') || !audio
         ? ['-c:a', 'copy']
-        : [
-            '-c:a',
-            'aac',
-            '-b:a',
-            '384k',
-            '-ac',
-            '2',
-            '-af',
-            // Seeking keeps source timestamps with -copyts; zero would pad
-            // the audio with silence from the beginning of the movie.
-            startSeconds > 0
-              ? 'aresample=async=1:min_hard_comp=0.100000'
-              : 'aresample=async=1:first_pts=0',
-          ]),
+        : ['-c:a', 'aac', '-b:a', '384k', '-ac', '2']),
       // make_zero also shifts positive timestamps, losing the source keyframe
       // time that seek() and the player's full-movie timeline depend on.
       ...(startSeconds > 0 ? [] : ['-avoid_negative_ts', 'make_zero']),

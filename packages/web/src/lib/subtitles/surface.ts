@@ -40,6 +40,30 @@ export interface LayerStart {
   scale: number;
 }
 
+export function watchSubtitleReadiness(
+  video: HTMLVideoElement,
+  changed: (ready: boolean) => void
+): () => void {
+  const update = () =>
+    changed(video.readyState >= 3 && !video.seeking && video.currentTime > 0);
+  const events = [
+    'loadstart',
+    'emptied',
+    'loadeddata',
+    'canplay',
+    'playing',
+    'waiting',
+    'seeking',
+    'seeked',
+    'timeupdate',
+  ];
+  for (const event of events) video.addEventListener(event, update);
+  update();
+  return () => {
+    for (const event of events) video.removeEventListener(event, update);
+  };
+}
+
 export function pictureBox(video: HTMLVideoElement, w: number, h: number): Box {
   const r = video.getBoundingClientRect();
   const box = { x: r.left, y: r.top, width: r.width, height: r.height };

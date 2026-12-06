@@ -90,6 +90,7 @@ import {
   subtitleLine,
   subtitleScale,
 } from '@/lib/subtitles/style';
+import { watchSubtitleReadiness } from '@/lib/subtitles/surface';
 import {
   usePlaybackPrefs,
   type PlaybackPrefs,
@@ -1187,6 +1188,12 @@ export function PlayerSurface({
   const [fit] = useSetting(settings.video.fit);
   const live = !!source.IsInfiniteStream;
   const pip = useAppPip();
+  const [subtitleReady, setSubtitleReady] = React.useState(false);
+  React.useEffect(() => {
+    const element = video?.current;
+    if (!element || pip) return;
+    return watchSubtitleReadiness(element, setSubtitleReady);
+  }, [video, pip]);
   useFullWindowFor(needsPage);
   const [place, setPlace] = React.useState<MiniVideoPlace | null>(null);
   React.useEffect(() => {
@@ -1266,7 +1273,9 @@ export function PlayerSurface({
               <div
                 data-ui="video-frame"
                 data-hide-subtitles={
-                  !player.state.started || player.state.waiting
+                  !subtitleReady ||
+                  !player.state.started ||
+                  player.state.waiting
                 }
                 className={cn(
                   '[container-type:size]',
@@ -1282,7 +1291,9 @@ export function PlayerSurface({
                   ref={video}
                   data-ui="video"
                   data-hide-subtitles={
-                    !player.state.started || player.state.waiting
+                    !subtitleReady ||
+                    !player.state.started ||
+                    player.state.waiting
                   }
                   className={cn(
                     'h-full w-full bg-black transition-opacity duration-700 ease-out',
@@ -1292,14 +1303,16 @@ export function PlayerSurface({
                   autoPlay
                   playsInline
                 />
-                {player.state.started && !player.state.waiting && (
-                  <PageSubtitle
-                    framed
-                    text={player.subtitleText}
-                    style={subtitleStyle}
-                    lift={mini ? undefined : player.subtitleLift}
-                  />
-                )}
+                {subtitleReady &&
+                  player.state.started &&
+                  !player.state.waiting && (
+                    <PageSubtitle
+                      framed
+                      text={player.subtitleText}
+                      style={subtitleStyle}
+                      lift={mini ? undefined : player.subtitleLift}
+                    />
+                  )}
               </div>
             </>,
             frameHost

@@ -172,7 +172,8 @@ describe('remux seeking', () => {
     expect(mocks.args[0]).toContain('0:2?');
     expect(mocks.args[0]).toContain('hvc1');
     expect(mocks.args[0]).toContain('384k');
-    expect(mocks.args[0]).toContain('aresample=async=1:first_pts=0');
+    expect(mocks.args[0]).not.toContain('-af');
+    expect(mocks.args[0]).not.toContain('-noaccurate_seek');
     expect(mocks.args[0]).toContain('-avoid_negative_ts');
   });
 
@@ -203,8 +204,10 @@ describe('remux seeking', () => {
     expect(mocks.args[1].indexOf('-probesize')).toBeLessThan(input);
     expect(mocks.args[1].indexOf('-analyzeduration')).toBeLessThan(input);
     expect(mocks.args[1]).toContain('5000000');
-    expect(mocks.args[1]).toContain('aresample=async=1:min_hard_comp=0.100000');
-    expect(mocks.args[1]).not.toContain('aresample=async=1:first_pts=0');
+    expect(mocks.args[1]).not.toContain('-af');
+    expect(mocks.args[1][mocks.args[1].indexOf('-ss') - 1]).toBe(
+      '-noaccurate_seek'
+    );
     expect(
       mocks.args[1].slice(
         mocks.args[1].indexOf('-ss'),

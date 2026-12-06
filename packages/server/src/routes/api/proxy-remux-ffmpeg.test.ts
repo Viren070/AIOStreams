@@ -189,6 +189,33 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
         'pcm_s16le',
         path.join(dir, 'delayed.mkv'),
       ]);
+      for (const delay of [0, 0.4]) {
+        await exec('ffmpeg', [
+          '-v',
+          'error',
+          '-f',
+          'lavfi',
+          '-i',
+          'color=c=black:s=128x72:r=10:d=8,drawbox=color=white:t=fill:enable=between(t\\,5\\,5.5)',
+          '-itsoffset',
+          String(delay),
+          '-f',
+          'lavfi',
+          '-i',
+          'aevalsrc=if(between(t\\,5\\,5.5)\\,0.7*sin(2*PI*440*t)\\,0):s=48000:d=8',
+          '-c:v',
+          'libx264',
+          '-g',
+          '20',
+          '-keyint_min',
+          '20',
+          '-sc_threshold',
+          '0',
+          '-c:a',
+          'pcm_s16le',
+          path.join(dir, `sync-${delay}.mkv`),
+        ]);
+      }
       const app = express();
       app.use('/fixture', express.static(dir));
       app.use('/api/v1/debrid', debridRouter);
@@ -317,23 +344,27 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
         const segment = await remuxManager.file(playing, 'seg_000000.m4s');
         if (!playing.dir) throw new Error('No remux output');
         const input = `concat:${path.join(playing.dir, 'init.mp4')}|${segment}`;
-        const { stderr } = await exec('ffmpeg', [
-          '-hide_banner',
-          '-nostats',
-          '-i',
+        const { stdout } = await exec('ffprobe', [
+          '-v',
+          'error',
+          '-show_entries',
+          'stream=codec_type,start_time',
+          '-of',
+          'json',
           input,
-          '-map',
-          '0:a:0',
-          '-af',
-          'silencedetect=noise=-45dB:d=0.1',
-          '-f',
-          'null',
-          '-',
         ]);
-        const silenceEnd = /silence_end: ([\d.]+)/.exec(stderr);
-        expect(silenceEnd).not.toBeNull();
-        expect(Number(silenceEnd?.[1])).toBeGreaterThan(0.35);
-        expect(Number(silenceEnd?.[1])).toBeLessThan(0.5);
+        const streams = z
+          .object({
+            streams: z.array(
+              z.object({ codec_type: z.string(), start_time: z.string() })
+            ),
+          })
+          .parse(JSON.parse(stdout)).streams;
+        const video = streams.find((stream) => stream.codec_type === 'video');
+        const audio = streams.find((stream) => stream.codec_type === 'audio');
+        const delay = Number(audio?.start_time) - Number(video?.start_time);
+        expect(delay).toBeGreaterThan(0.35);
+        expect(delay).toBeLessThan(0.43);
       } finally {
         await remuxManager.remove(playing.id);
       }
@@ -393,12 +424,59 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
         .parse(JSON.parse(stdout)).streams;
       const audio = streams.find((stream) => stream.codec_type === 'audio');
       expect(audio?.codec_name).toBe('aac');
-      expect(Number(audio?.start_time)).toBeGreaterThan(
-        result.startOffset - 0.1
-      );
-      expect(Number(audio?.start_time)).toBeLessThan(1.7);
       await remuxManager.remove(sessionId);
     }, 20_000);
+
+    it.each([0, 0.4])(
+      'preserves a %s-second source audio delay after a non-keyframe seek',
+      async (delay) => {
+        const playing = remuxManager.create(
+          'fixture',
+          'fixture',
+          undefined,
+          {}
+        );
+        const source = `${base}/fixture/sync-${delay}.mkv`;
+        try {
+          await remuxManager.start(
+            playing,
+            source,
+            await remuxManager.probe(source, playing.id)
+          );
+          const offset = await remuxManager.seek(playing, 5.5);
+          expect(offset).toBeGreaterThanOrEqual(3.9);
+          expect(offset).toBeLessThan(4.2);
+          if (!playing.dir) throw new Error('No remux output');
+          const input = `concat:${path.join(playing.dir, 'init.mp4')}|${path.join(playing.dir, 'seg_000000.m4s')}`;
+          const { stderr } = await exec('ffmpeg', [
+            '-hide_banner',
+            '-nostats',
+            '-copyts',
+            '-i',
+            input,
+            '-filter_complex',
+            '[0:v]blackdetect=d=0.1:pix_th=0.1[v];[0:a]silencedetect=noise=-40dB:d=0.1[a]',
+            '-map',
+            '[v]',
+            '-map',
+            '[a]',
+            '-f',
+            'null',
+            '-',
+          ]);
+          const flash = /black_end:([\d.]+)/.exec(stderr);
+          const tone = /silence_end: ([\d.]+)/.exec(stderr);
+          expect(flash).not.toBeNull();
+          expect(tone).not.toBeNull();
+          expect(
+            Math.abs(Number(tone?.[1]) - Number(flash?.[1]) - delay)
+          ).toBeLessThan(0.08);
+        } finally {
+          await remuxManager.remove(playing.id);
+        }
+      },
+      20_000
+    );
 
     it.skipIf(process.platform === 'win32')(
       'pauses and resumes a real FFmpeg process as segments are consumed',
