@@ -675,6 +675,8 @@ export function buildResources(ctx: AIOStreamsContext): void {
                 }
               : e
           );
+          // Override an upstream `false`, since the user chose Home visibility.
+          catalog.showInHome = true;
         } else if (modification?.onlyOnSearch && canApplyOnlyOnSearch) {
           const searchExtra = catalog.extra?.find((e) => e.name === 'search');
           if (searchExtra) {
@@ -689,6 +691,14 @@ export function buildResources(ctx: AIOStreamsContext): void {
         }
         return catalog;
       });
+  }
+
+  for (const catalog of ctx.finalCatalogs) {
+    // Some clients (e.g. Nuvio TV) only keep a catalog off Home when
+    // `showInHome` is explicitly false, ignoring a required extra.
+    if (catalog.extra?.some((extra) => extra.isRequired)) {
+      catalog.showInHome = false;
+    }
   }
 }
 
