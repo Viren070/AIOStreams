@@ -551,8 +551,8 @@ function isOfSeveralSeasons(
 
 /**
  * The numbered sibling with the number asked for (episode, absolute,
- * relative absolute or tvdb's, as the sibling's season allows); none, or two,
- * answer nothing. In a pack of several
+ * relative absolute or tvdb's, as the sibling's season allows), unless the
+ * parser reads the sibling as another episode; none, or two, answer nothing. In a pack of several
  * seasons, a number with no season names the episode only as the absolute
  * one, and only when the group is the pack's sole numbering: one season's "05"
  * is the fifth of any season. There the absolute number is taken over the
@@ -573,7 +573,9 @@ function siblingEpisode<T extends { parsed: ParsedResult }>(
   let hits = siblings.numbered.filter(
     ({ entry, episode }) =>
       wanted.includes(episode) &&
-      !isEpisodeWrong({ ...entry.parsed, episodes: [episode] }, metadata)
+      !isEpisodeWrong({ ...entry.parsed, episodes: [episode] }, metadata) &&
+      (entry.parsed.episodes?.length !== 1 ||
+        entry.parsed.episodes[0] === episode)
   );
   if (several && hits.length > 1) hits = hits.filter(isAbsolute);
   if (hits.length !== 1) return undefined;
