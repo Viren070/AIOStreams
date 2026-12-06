@@ -166,6 +166,55 @@ describe('selectFileInTorrentOrNZB, a pack its names do not number', () => {
   });
 });
 
+describe('selectFileInTorrentOrNZB, clips and small files beside a pack', () => {
+  const titled = ['Pilot', 'The Road', 'A Storm', 'Home', 'Ashes', 'End'];
+
+  it('reads no number of creditless clips', async () => {
+    const files = [
+      ...titled.map((title, i) => ({
+        index: i,
+        name: `Some Show - ${title}.mkv`,
+        size: sizeOf(i, 3),
+      })),
+      ...[1, 2, 3, 4].map((n) => ({
+        index: 10 + n,
+        name: `Some Show NCOP${n}.mkv`,
+        size: 90_000_000 + n,
+      })),
+    ];
+    assert.equal(await select(files, show(3)), 'Some Show - Home.mkv');
+  });
+
+  it('reads no number of samples', async () => {
+    const files = [
+      ...titled.map((title, i) => ({
+        index: i,
+        name: `Some Show ${title}.mkv`,
+        size: sizeOf(i, 3),
+      })),
+      ...[1, 2, 3, 4].map((n) => ({
+        index: 10 + n,
+        name: `Sample ${pad(n)}.mkv`,
+        size: 1_500_000_000 + n,
+      })),
+    ];
+    assert.equal(await select(files, show(3)), 'Some Show Home.mkv');
+  });
+
+  it('reads no number of files far smaller than the largest', async () => {
+    // A disc: the episodes are every fourth stream, the rest are menus.
+    const files = Array.from({ length: 21 }, (_, n) => ({
+      index: n,
+      name: `${String(n).padStart(5, '0')}.m2ts`,
+      size: n % 4 === 0 ? 1_500_000_000 + n : 20_000_000 + n,
+    }));
+    assert.equal(
+      await select(files, show(5), 'Some Show S01 BDMV'),
+      '00020.m2ts'
+    );
+  });
+});
+
 describe('selectFileInTorrentOrNZB, a pack the parser numbers', () => {
   it('still takes the episode the parser reads', async () => {
     const files = pack((n) => `Some.Show.S01E${pad(n)}.1080p.WEB-DL.mkv`, 9);
