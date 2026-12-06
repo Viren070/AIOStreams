@@ -73,6 +73,16 @@ export function encodeProxyToken(
   return `${encrypt ? 'e' : 'u'}.${encode(auth)}.${encode(data)}`;
 }
 
+/** Last path segment of a URL, for the filename slot of a proxy URL. */
+export function urlFilename(url: string): string {
+  try {
+    const segment = new URL(url).pathname.split('/').pop() ?? '';
+    return decodeURIComponent(segment) || 'stream';
+  } catch {
+    return 'stream';
+  }
+}
+
 /** The upstream URL behind one of our proxy URLs, or the URL itself. */
 export function unwrapProxyUrl(url: string): string {
   if (!url.includes('/proxy/')) return url;

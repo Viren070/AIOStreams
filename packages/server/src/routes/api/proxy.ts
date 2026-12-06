@@ -27,6 +27,7 @@ import {
   withPlayPath,
   onProxiedPlay,
   encodeProxyToken,
+  urlFilename,
   isPlaylistCandidate,
   decodePlaylistBody,
   isRewritablePlaylist,
@@ -153,16 +154,6 @@ async function bufferUpTo(
         stream: Readable.from(replay(), { objectMode: false }),
       };
     }
-  }
-}
-
-/** Last path segment of a URL, for the filename slot of a proxy URL. */
-function urlFilename(url: string): string {
-  try {
-    const segment = new URL(url).pathname.split('/').pop() ?? '';
-    return decodeURIComponent(segment) || 'stream';
-  } catch {
-    return 'stream';
   }
 }
 
