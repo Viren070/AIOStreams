@@ -44,11 +44,6 @@ export interface StreamOpenInput {
   size?: number;
   /** Byte offset this particular read starts at. */
   start?: number;
-  /**
-   * Played as many short requests (HLS segments) rather than one held read:
-   * the session keeps its slot across short gaps between them.
-   */
-  segmented?: boolean;
 }
 
 /**
@@ -60,7 +55,13 @@ export interface StreamHandle {
   /** Report bytes pushed to the client. */
   addBytes(bytes: number): void;
   /** Fill in details only known after the upstream responded. */
-  setInfo(info: { size?: number; filename?: string; start?: number }): void;
+  setInfo(info: {
+    size?: number;
+    filename?: string;
+    start?: number;
+    /** Played as many short requests: keeps its slot across short gaps. */
+    segmented?: boolean;
+  }): void;
   /** Register a readable to destroy when the session is killed. */
   attach(stream: Readable): void;
   /** Register arbitrary teardown to run when the session is killed. */

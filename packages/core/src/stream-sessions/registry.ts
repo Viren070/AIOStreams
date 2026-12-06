@@ -267,7 +267,6 @@ export class StreamRegistry {
     }
     session.lastSeenAt = now;
     session.dirty = true;
-    if (input.segmented) session.segmented = true;
     if (input.size && !session.size) session.size = input.size;
     if (input.filename && !session.filename) session.filename = input.filename;
     if (input.displayUrl && !session.displayUrl) {
@@ -300,6 +299,7 @@ export class StreamRegistry {
         if (info.size && info.size > 0) session.size = info.size;
         if (info.filename) session.filename = info.filename;
         if (info.start !== undefined) read.start = Math.max(0, info.start);
+        if (info.segmented) session.segmented = true;
         session.dirty = true;
       },
       attach: (stream: Readable) => {
