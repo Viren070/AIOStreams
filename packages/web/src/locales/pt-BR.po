@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-05 09:27+0000\n"
+"PO-Revision-Date: 2026-12-07 11:56+0000\n"
 "Last-Translator: Prokyro <prokyro@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/aiostreams/web-app/pt_BR/>\n"
 "Language: pt-BR\n"
@@ -186,7 +186,7 @@ msgstr "{n, plural, one {Após # episódio} other {Após # episódios}}"
 
 #: src/features/versions/unaired-question.tsx
 msgid "{name} airs {day} ({until}). Download it anyway?"
-msgstr "O episódio {name} estreia {day} ({until}). Quer baixar mesmo assim?"
+msgstr "{name} estreia em {day} ({until}). Baixar mesmo assim?"
 
 #: src/features/versions/unaired-question.tsx
 msgid "{name} airs {day} ({until}). Play it anyway?"
@@ -210,7 +210,7 @@ msgstr "Desativados: {off}"
 
 #: src/features/versions/version-list.tsx
 msgid "{others, plural, one {Pick the version to download. The other episode gets the same release where it has it.} other {Pick the version to download. The other # episodes get the same release where they have it.}}"
-msgstr "{others, plural, one {Escolha a versão para baixar. O outro episódio receberá o mesmo lançamento, se disponível.} other {Escolha a versão para baixar. Os outros # episódios receberão o mesmo lançamento, se disponível.}}"
+msgstr "{others, plural, one {Escolha a versão para baixar. O outro episódio usará o mesmo release, se disponível.} other {Escolha a versão para baixar. Os outros # episódios usarão o mesmo release sempre que disponível.}}"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{packCount, plural, one {# pack} other {# packs}}"
@@ -307,7 +307,7 @@ msgstr "{url} é o endereço do stream, {encodedUrl} é o mesmo endereço codifi
 
 #: src/app/settings/streaming.tsx
 msgid "{used} of what was played, kept so it plays again without downloading. Clearing waits until nothing is playing."
-msgstr "{used} de conteúdo já reproduzido, salvo para assistir novamente sem baixar. A limpeza só ocorre quando não há reprodução."
+msgstr "{used} de conteúdo já reproduzido, salvo para assistir novamente sem precisar baixar. A limpeza só ocorre quando não há reprodução."
 
 #: src/app/settings/cache.tsx
 msgid "{used} used. Past this, what was used longest ago goes first."
@@ -1595,7 +1595,7 @@ msgstr "Para baixo"
 #: src/features/downloads/download-button.tsx
 #: src/features/versions/version-list.tsx src/lib/streams/index.ts
 msgid "Download"
-msgstr "Baixar"
+msgstr "Download"
 
 #: src/features/versions/unaired-question.tsx
 msgid "Download anyway"
@@ -1611,7 +1611,7 @@ msgstr "Download pausado"
 
 #: src/components/media/item-menu.tsx
 msgid "Download the show"
-msgstr "Baixar a série"
+msgstr "Baixar série"
 
 #: src/app/downloads/page.tsx src/features/downloads/download-button.tsx
 msgid "Downloaded"
@@ -1674,7 +1674,7 @@ msgstr "E{e}"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Each filter shows as a pill above the version list. Its search is words that must all appear, or a regular expression between slashes, such as /2160p|4k/. Case never matters."
-msgstr "Cada filtro aparece como uma etiqueta acima da lista de versões. A busca aceita palavras, que devem estar todas presentes, ou uma expressão regular entre barras, como /2160p|4k/. A busca não diferencia maiúsculas de minúsculas."
+msgstr "Cada filtro aparece como um botão arredondado acima da lista de versões. Use palavras que devem estar todas presentes ou uma expressão regular entre barras, como /2160p|4k/. A busca não diferencia maiúsculas de minúsculas."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Edit"
@@ -1850,7 +1850,7 @@ msgstr "Buscar versões ao abrir um título"
 
 #: src/features/downloads/download-button.tsx
 msgid "Finding a version to download"
-msgstr "Buscando versão para baixar"
+msgstr "Buscando uma versão para baixar"
 
 #: src/app/downloads/page.tsx src/app/player/page.tsx
 #: src/features/versions/version-picker.tsx
@@ -2156,7 +2156,7 @@ msgstr "Define quanto do vídeo fica na memória do player: um trecho à frente,
 
 #: src/app/settings/streaming.tsx
 msgid "How much of what was played stays saved, so going back or watching again needs no download. The oldest goes first."
-msgstr "Quanto do conteúdo reproduzido fica salvo para voltar ou assistir novamente sem baixar de novo. Os dados mais antigos são removidos primeiro."
+msgstr "Quanto do conteúdo reproduzido fica salvo para retroceder ou assistir novamente sem precisar baixar. Os dados mais antigos são removidos primeiro."
 
 #: src/app/settings/player.tsx
 msgid "How much the volume keys and the scroll wheel change the volume."
@@ -2498,7 +2498,7 @@ msgstr "Procurando a sessão…"
 
 #: src/app/settings/playback.tsx
 msgid "Looks for versions as soon as a title's page opens, so Play and the version list don't wait. Each title you open is looked up, even if you don't play it."
-msgstr "Busca as versões assim que a página de um título é aberta, para que você não precise esperar pela busca ao selecionar Reproduzir ou abrir a lista de versões. Isso é feito para cada título aberto, mesmo que você não inicie a reprodução."
+msgstr "Busca versões assim que você abre a página de um título, reduzindo a espera para reproduzir ou abrir a lista de versões. Todos os títulos que você abrir serão consultados, mesmo sem iniciar a reprodução."
 
 #: src/features/party/in-party.tsx
 msgid "Lost the connection to {relay}. Reconnecting… Your player carries on, and gets back in step once it's back."
@@ -2707,7 +2707,7 @@ msgstr "Navegação"
 
 #: src/app/sign-in/page.tsx
 msgid "Needed to switch to this profile."
-msgstr "Necessária para trocar de perfil."
+msgstr "Necessária para acessar este perfil."
 
 #: src/app/downloads/page.tsx
 msgid "Needs attention"
@@ -2814,7 +2814,7 @@ msgstr "Não há dispositivo aguardando autorização com esse código."
 
 #: src/features/downloads/download-button.tsx
 msgid "No episodes to download there"
-msgstr "Não há episódios disponíveis para baixar nesse local"
+msgstr "Nenhum episódio para baixar"
 
 #: src/app/favourites/page.tsx
 msgid "No favourite channels yet."
@@ -3457,7 +3457,7 @@ msgstr "Tamanho da peça"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Pills above the version list that each apply a search you save, such as one for 4K versions."
-msgstr "Botões arredondados acima da lista de versões; cada um aplica uma busca salva, como uma busca por versões em 4K."
+msgstr "Botões arredondados acima da lista de versões que aplicam buscas salvas por você, como um filtro para versões em 4K."
 
 #: src/app/sign-in/page.tsx
 msgid "PIN"
@@ -3496,7 +3496,7 @@ msgstr "Reproduzir mesmo assim"
 
 #: src/app/settings/browsing.tsx
 msgid "Play by themselves"
-msgstr "Onde reproduzir automaticamente"
+msgstr "Reproduzir automaticamente"
 
 #: src/app/search/page.tsx
 msgid "Play file"
@@ -5548,7 +5548,7 @@ msgstr "Abas superiores"
 
 #: src/lib/playback/links.ts
 msgid "Torrent"
-msgstr ""
+msgstr "Torrent"
 
 #: src/lib/playback/controller.ts
 msgid "Track {n}"
@@ -5560,7 +5560,7 @@ msgstr "Faixas"
 
 #: src/app/settings/streaming.tsx
 msgid "Traffic only leaves through this network adapter, such as a VPN app's. While it isn't connected, nothing leaves."
-msgstr ""
+msgstr "O tráfego passa apenas por este adaptador de rede, como o de um aplicativo de VPN. Se o adaptador estiver desconectado, o tráfego fica bloqueado."
 
 #: src/app/item/_components/actions.tsx src/features/trailers/preview.tsx
 #: src/lib/playback/trailers.ts
@@ -5591,9 +5591,8 @@ msgid "Try starting the party again."
 msgstr "Tente iniciar a sessão novamente."
 
 #: src/app/settings/starting.tsx
-#, fuzzy
 msgid "Try the next version when one doesn't start"
-msgstr "Reproduzir a primeira versão quando nenhuma corresponder à atual"
+msgstr "Tentar a próxima versão se a atual não iniciar"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Try them"
@@ -5608,13 +5607,12 @@ msgid "Turn off"
 msgstr "Desativar"
 
 #: src/app/settings/streaming.tsx
-#, fuzzy
 msgid "Turn on"
-msgstr "Desativar"
+msgstr "Ativar"
 
 #: src/lib/playback/links.ts
 msgid "Turn on Play torrent versions in settings to play torrents."
-msgstr ""
+msgstr "Para reproduzir torrents, ative \"Reproduzir versões via torrent\" nas configurações."
 
 #: src/app/settings/audio.tsx
 msgid "Turn other surround sound into Dolby Digital"
@@ -5722,12 +5720,11 @@ msgstr "Atualizações, Discord e solução de problemas"
 
 #: src/lib/streams/index.ts
 msgid "Upload"
-msgstr ""
+msgstr "Upload"
 
 #: src/app/settings/streaming.tsx
-#, fuzzy
 msgid "Upload while playing"
-msgstr "Reproduzindo agora"
+msgstr "Upload durante a reprodução"
 
 #: src/app/settings/about.tsx src/components/shell/usage-stats.tsx
 msgid "Usage statistics"
@@ -5823,9 +5820,8 @@ msgid "Versions play in this browser. Choose another player to open them in it i
 msgstr "Versões são reproduzidas neste navegador. Escolha outro player para abri-las nele."
 
 #: src/app/settings/starting.tsx
-#, fuzzy
 msgid "Versions starting at once"
-msgstr "Buscas de versões simultâneas"
+msgstr "Versões iniciadas em paralelo"
 
 #: src/app/settings/page.tsx
 msgid "Versions, next episode and skipping"
@@ -5884,13 +5880,12 @@ msgid "Volume up key"
 msgstr "Tecla de aumentar volume"
 
 #: src/app/settings/streaming.tsx
-#, fuzzy
 msgid "VPN"
-msgstr "PIN"
+msgstr "VPN"
 
 #: src/app/settings/starting.tsx
 msgid "Wait for the one chosen"
-msgstr ""
+msgstr "Aguardar a versão escolhida"
 
 #: src/app/downloads/page.tsx
 msgid "Waiting"
@@ -5909,14 +5904,12 @@ msgid "Waiting for approval…"
 msgstr "Aguardando aprovação…"
 
 #: src/lib/streams/index.ts
-#, fuzzy
 msgid "Waiting for peers to send…"
-msgstr "Aguardando aprovação…"
+msgstr "Aguardando os peers enviarem dados…"
 
 #: src/lib/streams/index.ts
-#, fuzzy
 msgid "Wasted"
-msgstr "Mais rápido"
+msgstr "Dados desperdiçados"
 
 #: src/app/live-tv/_components/channel-details.tsx
 #: src/features/live-tv/live-reminders.tsx
@@ -5985,7 +5978,7 @@ msgstr "O que aconteceu"
 
 #: src/app/settings/streaming.tsx
 msgid "What other peers may download from this device each second, while a torrent is open."
-msgstr ""
+msgstr "Quanto os outros peers podem baixar deste dispositivo por segundo enquanto um torrent estiver aberto."
 
 #: src/features/party/in-party.tsx
 msgid "What others send shows over the video for a few seconds. It always stays in the chat."
@@ -6053,7 +6046,7 @@ msgstr "Quando uma versão tem mais de uma legenda no seu idioma, a primeira dis
 
 #: src/app/settings/starting.tsx
 msgid "When a version is slow to start, the next one starts beside it, and the first to be ready plays. A version from an addon's link counts as ready once the addon has found the file, which can add it to your debrid service."
-msgstr ""
+msgstr "Quando uma versão demora a iniciar, a próxima começa a carregar em paralelo, e a primeira que ficar pronta é reproduzida. Versões provenientes de links de addons são consideradas prontas assim que o addon encontra o arquivo, o que pode adicioná-lo ao seu serviço de debrid."
 
 #: src/app/settings/subtitles.tsx
 msgid "When the audio is not in my language"
@@ -6149,7 +6142,7 @@ msgstr "Win"
 
 #: src/app/settings/streaming.tsx
 msgid "WireGuard file"
-msgstr ""
+msgstr "Arquivo WireGuard"
 
 #: src/features/party/not-in-party.tsx
 msgid "With {names}"
@@ -6237,4 +6230,4 @@ msgstr "Seu histórico de exibição e totais."
 
 #: src/lib/playback/links.ts
 msgid "YouTube video"
-msgstr ""
+msgstr "Vídeo do YouTube"
