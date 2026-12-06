@@ -35,7 +35,7 @@ export function isServiceWrapEligibleP2PStream(
   stream: ParsedStream,
   userData: UserData
 ): boolean {
-  if (!userData.serviceWrap?.enabled || stream.type !== 'p2p') return false;
+  if (!userData.serviceWrap?.enabled || stream.type !== 'p2p' || !userData.services?.some((s) => s.enabled !== false)) return false;
   if (stream.addon.serviceWrapped) return true;
 
   const serviceWrapPresets = userData.serviceWrap.presets;
