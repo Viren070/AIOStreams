@@ -1,75 +1,76 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"Last-Translator: Automatically generated\n"
+"Last-Translator: Enric Pagès i Gassull <enpaga@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Catalan <https://hosted.weblate.org/projects/aiostreams/web-app/ca/>\n"
 "Language: ca\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"X-Generator: @lingui/cli\n"
+"X-Generator: Weblate 2026.12.2.dev0\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
+"PO-Revision-Date: 2026-12-07 23:28+0000\n"
 
 #: src/features/party/in-party.tsx
 msgid "(you)"
-msgstr ""
+msgstr "(tu)"
 
 #. placeholder {0}: badges.length
 #: src/app/settings/_components/version-settings.tsx
 msgid "{0, plural, one {# badge of your own} other {# badges of your own}}"
-msgstr ""
+msgstr "{0, plural, one {# distintiu a les teves mans} other {# distintius a les teves mans}}"
 
 #: src/app/sign-in/page.tsx
 msgid "{address} did not answer. Check that it is running, then try again."
-msgstr ""
+msgstr "{address} no ha respost. Comprova que funciona, i torna-ho a provar."
 
 #: src/features/live-tv/live-reminders.tsx
 msgid "{at} on {channelName}"
-msgstr ""
+msgstr "{at} a {channelName}"
 
 #: src/app/history/page.tsx
 msgid "{cleared, plural, one {Removed # title from the history} other {Removed # titles from the history}}"
-msgstr ""
+msgstr "{cleared, plural, one {# títol eliminat de l'historial} other {# títols eliminats de l'historial}}"
 
 #: src/lib/streams/index.ts
 msgid "{connected} connected, {sending} sending, {known} known"
-msgstr ""
+msgstr "{connected} connectat/s, {sending} enviant, {known} conegut/s"
 
 #: src/app/settings/playback.tsx
 msgid "{count, plural, one {# minute} other {# minutes}}"
-msgstr ""
+msgstr "{count, plural, one {# minut} other {# minuts}}"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{count, plural, one {# pack} other {# packs}}"
-msgstr ""
+msgstr "{count, plural, one {# paquet} other {# paquets}}"
 
 #: src/app/settings/_components/common.tsx
 msgid "{count, plural, one {# second} other {# seconds}}"
-msgstr ""
+msgstr "{count, plural, one {# segon} other {# segons}}"
 
 #: src/features/playlists/playlists.tsx
 msgid "{count, plural, one {# title} other {# titles}}"
-msgstr ""
+msgstr "{count, plural, one {# títol} other {# títols}}"
 
 #: src/features/party/not-in-party.tsx
 msgid "{count, plural, one {# watching · on {on}} other {# watching · on {on}}}"
-msgstr ""
+msgstr "{count, plural, one {# mirant · a {on}} other {# mirant · a {on}}}"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{count, plural, one {Added # badge} other {Added # badges}}"
-msgstr ""
+msgstr "{count, plural, one {# distintiu afegit} other {# distintius afegits}}"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{count, plural, one {Added # quick filter} other {Added # quick filters}}"
-msgstr ""
+msgstr "{count, plural, one {# filtre ràpid afegit} other {# filtres ràpids afegits}}"
 
 #: src/lib/downloads/index.ts
 msgid "{count, plural, one {Download added} other {# downloads added}}"
-msgstr ""
+msgstr "{count, plural, one {Descàrrega afegida} other {# descàrregues afegides}}"
 
 #: src/app/item/_components/trailers.tsx
 msgid "{count, plural, one {Trailer} other {Trailers}}"
-msgstr ""
+msgstr "{count, plural, one {Tràiler} other {Tràilers}}"
 
 #: src/lib/streams/index.ts
 msgid "{down} ({downloaded} in all)"
@@ -81,20 +82,20 @@ msgstr ""
 
 #: src/app/downloads/page.tsx
 msgid "{downloaded} downloaded"
-msgstr ""
+msgstr "{downloaded} descarregat"
 
 #: src/app/history/page.tsx
 msgid "{episodeCount, plural, one {# episode watched} other {# episodes watched}}"
-msgstr ""
+msgstr "{episodeCount, plural, one {# episodi vist} other {# episodis vistos}}"
 
 #: src/app/downloads/page.tsx src/app/history/page.tsx
 #: src/app/item/_components/seasons.tsx
 msgid "{episodeCount, plural, one {# episode} other {# episodes}}"
-msgstr ""
+msgstr "{episodeCount, plural, one {# episodi} other {# episodis}}"
 
 #: src/app/history/page.tsx
 msgid "{favorites, plural, one {# favourite} other {# favourites}}"
-msgstr ""
+msgstr "{favorites, plural, one {# preferit} other {# preferits}}"
 
 #: src/lib/streams/index.ts
 msgid "{firstByteMs} ms"
@@ -102,53 +103,53 @@ msgstr ""
 
 #: src/app/settings/downloads.tsx
 msgid "{folder}. New downloads go here; ones already saved stay where they are."
-msgstr ""
+msgstr "{folder}. Les noves descàrregues aniran aquí; les desades anteriorment es quedaran on estiguin."
 
 #: src/features/versions/version-list.tsx
 msgid "{found, plural, one {# version} other {# versions}}"
-msgstr ""
+msgstr "{found, plural, one {# versió} other {# versions}}"
 
 #: src/features/versions/version-list.tsx
 msgid "{found, plural, one {Filter # version} other {Filter # versions}}"
-msgstr ""
+msgstr "{found, plural, one {Filtrar # versió} other {Filtrar # versions}}"
 
 #: src/app/downloads/page.tsx
 msgid "{got} of {size}"
-msgstr ""
+msgstr "{got} de {size}"
 
 #: src/lib/playback/quality.ts
 msgid "{height}, {mbps} Mbps"
-msgstr ""
+msgstr "{height}, {mbps} Mbps"
 
 #: src/features/player/options.tsx
 msgid "{height}%"
-msgstr ""
+msgstr "{height}%"
 
 #: src/app/settings/cache.tsx
 msgid "{help} {bytes}."
-msgstr ""
+msgstr "{help} {bytes}."
 
 #: src/features/party/not-in-party.tsx
 msgid "{host}'s party"
-msgstr ""
+msgstr "Grup de {host}"
 
 #. Hours, as in 2h
 #: src/lib/format.ts
 msgid "{hours}h"
-msgstr ""
+msgstr "{hours}h"
 
 #. Hours and minutes, as in 1h 15m
 #: src/lib/format.ts
 msgid "{hours}h {rest}m"
-msgstr ""
+msgstr "{hours}h {rest}min"
 
 #: src/lib/streams/index.ts
 msgid "{inFlight} of {most} articles on the way"
-msgstr ""
+msgstr "{inFlight} dels {most} articles en camí"
 
 #: src/app/history/page.tsx
 msgid "{inProgress, plural, one {# in progress} other {# in progress}}"
-msgstr ""
+msgstr "{inProgress, plural, one {# en curs} other {# en curs}}"
 
 #: src/app/settings/_components/shortcut-settings.tsx
 msgid "{key} is taken by {taken}"
@@ -157,7 +158,7 @@ msgstr ""
 #: src/app/downloads/page.tsx src/app/live-tv/_components/channel-details.tsx
 #: src/components/media/card-preview.tsx src/components/media/episodes.tsx
 msgid "{left} left"
-msgstr ""
+msgstr "{left} pendent"
 
 #: src/features/party/not-in-party.tsx
 msgid "{members, plural, one {# watching} other {# watching}}"
@@ -182,7 +183,7 @@ msgstr ""
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{n, plural, one {# badge} other {# badges}}"
-msgstr ""
+msgstr "{n, plural, one {# distintiu} other {# distintius}}"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{n, plural, one {# quick filter} other {# quick filters}}"
@@ -210,7 +211,7 @@ msgstr ""
 
 #: src/features/party/party-host.tsx
 msgid "{name} left the party"
-msgstr ""
+msgstr "{name} ha sortit del grup"
 
 #: src/app/settings/_components/css-items.tsx
 #: src/components/shell/theme-styles.tsx
@@ -219,7 +220,7 @@ msgstr ""
 
 #: src/app/settings/streaming.tsx
 msgid "{network} (not connected)"
-msgstr ""
+msgstr "{network} (no connectat)"
 
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "{off} off"
@@ -235,11 +236,11 @@ msgstr ""
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{packs} and {own}"
-msgstr ""
+msgstr "{packs} i {own}"
 
 #: src/app/settings/player.tsx
 msgid "{r}×"
-msgstr ""
+msgstr "{r}×"
 
 #: src/lib/streams/index.ts
 msgid "{ready}/{allowed} connected, {articles} articles, {missing} missing, first byte {firstByte}"
@@ -247,23 +248,24 @@ msgstr ""
 
 #: src/lib/party/party.ts
 msgid "{relay} didn't answer."
-msgstr ""
+msgstr "{relay} no ha contestat."
 
 #: src/app/history/page.tsx
 msgid "{removed, plural, one {Removed # from the history} other {Removed # from the history}}"
-msgstr ""
+msgstr "{removed, plural, one {# esborrat de l'historial} other {# esborrats de l'historial}}"
 
 #: src/features/party/not-in-party.tsx
 msgid "{rest, plural, one {# more} other {# more}}"
-msgstr ""
+msgstr "{rest, plural, one {# més} other {# més}}"
 
 #: src/app/settings/player.tsx
+#, fuzzy
 msgid "{s}%"
-msgstr ""
+msgstr "{s}%"
 
 #: src/lib/streams/index.ts
 msgid "{seconds} s ({bytes})"
-msgstr ""
+msgstr "{seconds} s ({bytes})"
 
 #: src/features/party/in-party.tsx
 msgid "{seconds}s ahead"
@@ -275,23 +277,23 @@ msgstr ""
 
 #: src/app/history/page.tsx
 msgid "{selected, plural, one {# selected} other {# selected}}"
-msgstr ""
+msgstr "{selected, plural, one {# seleccionat} other {# seleccionats}}"
 
 #: src/lib/streams/index.ts
 msgid "{sending} working, {connected} open, {known} allowed"
-msgstr ""
+msgstr "{sending} funcionant, {connected} obert, {known} permès"
 
 #: src/features/player/keys.ts
 msgid "{shown}×"
-msgstr ""
+msgstr "{shown}×"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "{source} · the file changed"
-msgstr ""
+msgstr "{source} · el fitxer ha canviat"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "{source} · version {next} is out"
-msgstr ""
+msgstr "{source} · la versió {next} està disponible"
 
 #: src/features/player/controls.tsx src/features/player/picture-in-picture.tsx
 msgid "{stepSeconds, plural, one {Back # second} other {Back # seconds}}"
@@ -303,15 +305,15 @@ msgstr ""
 
 #: src/app/history/page.tsx
 msgid "{time} watched"
-msgstr ""
+msgstr "{time} vist"
 
 #: src/lib/party/follow.ts
 msgid "{title} isn't on your server."
-msgstr ""
+msgstr "{title} no és al teu servidor."
 
 #: src/app/discover/page.tsx
 msgid "{total, plural, one {# title} other {# titles}}"
-msgstr ""
+msgstr "{total, plural, one {# títol} other {# títols}}"
 
 #: src/app/item/_components/seasons.tsx
 msgid "{unairedCount, plural, one {# unaired} other {# unaired}}"
@@ -408,7 +410,7 @@ msgstr ""
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "A badge shows on each version whose text matches its pattern: the name and description your formatter writes, the file name, and the tags read from it."
-msgstr ""
+msgstr "Un distintiu mostra, en cada versió, quin text correspon al seu patró: el nom i la descripció que genera el formatador, el nom del fitxer, i les etiquetes que se n'han llegit."
 
 #: src/features/party/not-in-party.tsx
 msgid "A code is looked up on the relay picked above."
@@ -503,7 +505,7 @@ msgstr ""
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Add a badge"
-msgstr ""
+msgstr "Afegir un distintiu"
 
 #: src/features/player/options.tsx
 msgid "Add a file…"
@@ -6302,15 +6304,15 @@ msgstr ""
 
 #: src/app/settings/browsing.tsx
 msgid "Year"
-msgstr ""
+msgstr "Any"
 
 #: src/lib/i18n.ts
 msgid "Yellow"
-msgstr ""
+msgstr "Groc"
 
 #: src/app/live-tv/page.tsx
 msgid "Yesterday"
-msgstr ""
+msgstr "Ahir"
 
 #: src/app/settings/page.tsx src/components/shell/nav/account.tsx
 #: src/components/shell/nav/corner-menu.tsx
@@ -6318,15 +6320,15 @@ msgstr ""
 #: src/components/shell/nav/top-account-menu.tsx
 #: src/components/shell/nav/touch-rail.tsx src/components/shell/nav/tv-rail.tsx
 msgid "You"
-msgstr ""
+msgstr "Tu"
 
 #: src/components/shell/usage-stats.tsx
 msgid "You can change this later in Settings, under About."
-msgstr ""
+msgstr "Pots canviar-ho posteriorment a Configuració, sota Quant a."
 
 #: src/lib/party/party.ts
 msgid "You left the party."
-msgstr ""
+msgstr "Has sortit del grup."
 
 #: src/app/live-tv/page.tsx
 msgid "You'll be reminded at {time}"
@@ -6370,8 +6372,8 @@ msgstr ""
 
 #: src/app/settings/cache.tsx
 msgid "Your watch history and totals."
-msgstr ""
+msgstr "El teu historial de visualitzacions i totals."
 
 #: src/lib/playback/links.ts
 msgid "YouTube video"
-msgstr ""
+msgstr "Vídeo de Youtube"
