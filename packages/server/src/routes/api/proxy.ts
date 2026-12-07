@@ -34,7 +34,11 @@ import { Transform } from 'stream';
 import { requireAdmin } from '../../middlewares/auth.js';
 import { corsMiddleware } from '../../middlewares/cors.js';
 import { StaticFiles } from '../../utils/static-errors.js';
-import { isRemuxFileName, remuxManager } from '../../utils/remuxer.js';
+import {
+  isRemuxFileName,
+  remuxManager,
+  RemuxPlaylistNotReadyError,
+} from '../../utils/remuxer.js';
 import { isSafariBrowser } from '../../utils/safari-user-agent.js';
 
 const logger = createLogger('server');
@@ -430,6 +434,10 @@ router.get(
           await remuxManager.served(session, req.params.file, generation);
       }
     } catch (error) {
+      if (error instanceof RemuxPlaylistNotReadyError && !res.headersSent) {
+        res.set('Retry-After', '1').sendStatus(503);
+        return;
+      }
       if (
         res.destroyed &&
         error instanceof Error &&

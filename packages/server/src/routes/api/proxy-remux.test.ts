@@ -10,6 +10,10 @@ const mocks = vi.hoisted(() => ({
   session: { generation: 0 },
   dir: '',
   served: vi.fn(),
+  playlist: vi.fn(
+    async () =>
+      '#EXTM3U\n#EXT-X-MAP:URI="init.mp4"\n#EXTINF:4,\nseg_000000.m4s\n'
+  ),
 }));
 
 vi.mock('@aiostreams/core', async () => {
@@ -24,18 +28,19 @@ vi.mock('@aiostreams/core', async () => {
 
 vi.mock('../../middlewares/auth.js', () => ({ requireAdmin: vi.fn() }));
 vi.mock('../../utils/remuxer.js', () => ({
+  RemuxPlaylistNotReadyError: class RemuxPlaylistNotReadyError extends Error {},
   isRemuxFileName: (name: string) =>
     /^(playlist\.m3u8|init\.mp4|seg_\d{6}\.m4s)$/.test(name),
   remuxManager: {
     get: () => mocks.session,
-    playlist: async () =>
-      '#EXTM3U\n#EXT-X-MAP:URI="init.mp4"\n#EXTINF:4,\nseg_000000.m4s\n',
+    playlist: mocks.playlist,
     file: async (_session: unknown, name: string) => path.join(mocks.dir, name),
     served: mocks.served,
   },
 }));
 
 import router from './proxy.js';
+import { RemuxPlaylistNotReadyError } from '../../utils/remuxer.js';
 
 describe('remux HTTP output', () => {
   let url: string;
@@ -80,5 +85,12 @@ describe('remux HTTP output', () => {
     const segment = await fetch(`${url}/seg_000000.m4s`);
     expect(await segment.text()).toBe('segment');
     expect(mocks.served).toHaveBeenCalledOnce();
+  });
+
+  it('returns a retryable response when the live window is not ready', async () => {
+    mocks.playlist.mockRejectedValueOnce(new RemuxPlaylistNotReadyError());
+    const response = await fetch(`${url}/playlist.m3u8`);
+    expect(response.status).toBe(503);
+    expect(response.headers.get('retry-after')).toBe('1');
   });
 });

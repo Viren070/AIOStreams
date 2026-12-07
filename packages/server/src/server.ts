@@ -547,7 +547,9 @@ async function start() {
 }
 
 async function shutdown() {
-  await remuxManager.close();
+  await remuxManager.close().catch((error: unknown) => {
+    logger.error({ err: error }, 'Remux cleanup failed during shutdown');
+  });
   TaskManager.stopAll();
   stopMetricsHistory();
   await stopFuseMount().catch(() => undefined);

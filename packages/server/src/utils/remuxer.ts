@@ -30,6 +30,7 @@ const execFileAsync = promisify(execFile);
 const audioCopy = new Set(['aac', 'ac3', 'eac3']);
 const MIN_AVAILABLE_BYTES = 48 * 1024 * 1024;
 const MAX_SEGMENTS_AHEAD = 20;
+const PLAYLIST_WAIT_MS = 10_000;
 
 interface StoragePool {
   limit: number;
@@ -40,6 +41,12 @@ interface RemuxStorage {
   root: string;
   maxBytes: number;
   device: number;
+}
+
+export class RemuxPlaylistNotReadyError extends Error {
+  constructor() {
+    super('Remux playlist is not ready');
+  }
 }
 
 export function remuxRedirect(
@@ -65,7 +72,7 @@ export function isRemuxFileName(name: string): boolean {
   return /^(playlist\.m3u8|init\.mp4|seg_\d{6}\.m4s)$/.test(name);
 }
 
-function firstRetainedSegment(text: string, servedThrough: number): number {
+function playlistSegments(text: string) {
   const lines = text.split('\n');
   const segments: { number: number; duration: number }[] = [];
   for (let i = 0; i < lines.length - 1; i++) {
@@ -77,7 +84,6 @@ function firstRetainedSegment(text: string, servedThrough: number): number {
         duration: Number(duration[1]),
       });
   }
-  if (!segments.length) return 0;
   const targetLine = lines.find((line) =>
     line.startsWith('#EXT-X-TARGETDURATION:')
   );
@@ -86,6 +92,17 @@ function firstRetainedSegment(text: string, servedThrough: number): number {
     : Math.ceil(
         segments.reduce((max, segment) => Math.max(max, segment.duration), 0)
       );
+  if (!Number.isFinite(target) || target < 0)
+    throw new Error('Invalid remux playlist target duration');
+  return { segments, target, ended: lines.includes('#EXT-X-ENDLIST') };
+}
+
+function firstRetainedSegment(
+  segments: { number: number; duration: number }[],
+  target: number,
+  servedThrough: number
+): number {
+  if (!segments.length) return 0;
   let first = segments.findIndex(
     (segment) => segment.number >= servedThrough - 1
   );
@@ -97,6 +114,21 @@ function firstRetainedSegment(text: string, servedThrough: number): number {
     duration += segments[--first].duration;
   }
   return segments[first].number;
+}
+
+function playlistWindowReady(
+  playlist: ReturnType<typeof playlistSegments>,
+  first: number
+): boolean {
+  const retained = playlist.segments.filter(
+    (segment) => segment.number >= first
+  );
+  return (
+    retained.length > 0 &&
+    (playlist.ended ||
+      retained.reduce((sum, segment) => sum + segment.duration, 0) + 1e-6 >=
+        3 * playlist.target)
+  );
 }
 
 export async function selectRemuxStorage(
@@ -607,18 +639,29 @@ export class RemuxManager {
   async playlist(session: RemuxSession): Promise<string> {
     const generation = session.generation;
     const dir = session.dir;
-    const text = await readFile(
-      await this.file(session, 'playlist.m3u8'),
-      'utf8'
-    );
-    if (generation !== session.generation || dir !== session.dir)
-      throw new Error('Remux generation changed');
+    await this.file(session, 'playlist.m3u8');
+    const deadline = Date.now() + PLAYLIST_WAIT_MS;
+    let text: string;
+    let first: number;
+    while (true) {
+      text = await readFile(await this.file(session, 'playlist.m3u8'), 'utf8');
+      if (generation !== session.generation || dir !== session.dir)
+        throw new Error('Remux generation changed');
+      const snapshot = playlistSegments(text);
+      first = Math.max(
+        firstRetainedSegment(
+          snapshot.segments,
+          snapshot.target,
+          session.servedThrough
+        ),
+        session.highestRemovedSegment + 1,
+        session.firstListedSegment
+      );
+      if (playlistWindowReady(snapshot, first)) break;
+      if (Date.now() >= deadline) throw new RemuxPlaylistNotReadyError();
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
     const lines = text.split('\n');
-    const first = Math.max(
-      firstRetainedSegment(text, session.servedThrough),
-      session.highestRemovedSegment + 1,
-      session.firstListedSegment
-    );
     session.firstListedSegment = first;
     let skipped = 0;
     const filtered: string[] = [];
@@ -661,11 +704,17 @@ export class RemuxManager {
       throw error;
     }
     if (generation !== session.generation || session.dir !== dir) return;
+    const snapshot = playlistSegments(text);
     const first = Math.max(
-      firstRetainedSegment(text, session.servedThrough),
+      firstRetainedSegment(
+        snapshot.segments,
+        snapshot.target,
+        session.servedThrough
+      ),
       session.highestRemovedSegment + 1,
       session.firstListedSegment
     );
+    if (!playlistWindowReady(snapshot, first)) return;
     let entries: string[];
     try {
       entries = await readdir(dir);
@@ -770,8 +819,15 @@ export class RemuxManager {
         segmentsAhead: number;
         readyAhead: boolean;
       }[] = [];
-      for (const session of this.sessions.values()) {
-        if (!session.seeking && Date.now() - session.lastAccess > 30_000) {
+      for (const session of new Set([
+        ...this.sessions.values(),
+        ...this.cleanup,
+      ])) {
+        if (
+          this.sessions.get(session.id) === session &&
+          !session.seeking &&
+          Date.now() - session.lastAccess > 30_000
+        ) {
           await this.remove(session.id);
           continue;
         }
@@ -836,6 +892,14 @@ export class RemuxManager {
       for (const entry of active) {
         bytes += entry.bytes;
         unconsumedBytes += entry.unconsumed;
+      }
+      for (const entry of scanned) {
+        const { session, dir, storage } = entry;
+        const awaitingCleanup =
+          this.cleanup.has(session) &&
+          session.dir === dir &&
+          session.storage === storage;
+        if (!isActive(entry) && !awaitingCleanup) continue;
         if (entry.storage)
           filesystemBytes.set(
             entry.storage.device,

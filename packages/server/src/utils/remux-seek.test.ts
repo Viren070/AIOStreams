@@ -64,7 +64,9 @@ vi.mock('node:fs/promises', async (importOriginal) => {
     },
     mkdtemp: async (...args: Parameters<typeof fs.mkdtemp>) => {
       const dir = await fs.mkdtemp(...args);
-      if (mocks.holdDirectory) await mocks.holdDirectory(dir);
+      const hold = mocks.holdDirectory;
+      mocks.holdDirectory = null;
+      if (hold) await hold(dir);
       return dir;
     },
   };
@@ -277,11 +279,13 @@ describe('remux seeking', () => {
     await vi.waitFor(() => expect(created).not.toBe(''));
     const removal = manager.remove(first.id);
     const second = manager.create('u', 'p', undefined, {});
-    await expect(
-      manager.start(second, 'http://example.test/stream', {})
-    ).rejects.toThrow('Insufficient free space');
-    mocks.holdDirectory = null;
-    release();
+    try {
+      await expect(
+        manager.start(second, 'http://example.test/stream', {})
+      ).rejects.toThrow('Insufficient free space');
+    } finally {
+      release();
+    }
     await expect(starting).rejects.toThrow('Remux session expired');
     await removal;
     await expect(access(created)).rejects.toMatchObject({ code: 'ENOENT' });
@@ -339,6 +343,68 @@ describe('remux seeking', () => {
       });
     }
   );
+
+  it.skipIf(process.platform === 'win32')(
+    'counts pending cleanup bytes when pausing and resumes after removal',
+    async () => {
+      const manager = new RemuxManager();
+      managers.push(manager);
+      mocks.freeSpace = 400 * 1024 * 1024;
+      mocks.limit = 100;
+      const removed = manager.create('u', 'p', undefined, {});
+      const active = manager.create('u', 'p', undefined, {});
+      await manager.start(removed, 'http://example.test/stream', {});
+      await manager.start(active, 'http://example.test/stream', {});
+      mocks.limit = 350;
+      const oldFile = path.join(removed.dir!, 'seg_000000.m4s');
+      await writeFile(oldFile, '');
+      await truncate(oldFile, 175 * 1024 * 1024);
+      const retained = path.join(active.dir!, 'seg_000000.m4s');
+      await writeFile(retained, '');
+      await truncate(retained, 100 * 1024 * 1024);
+      await writeFile(path.join(active.dir!, 'seg_000001.m4s'), 'next');
+      active.servedThrough = 0;
+      mocks.failRemoval = removed.dir!;
+      await expect(manager.remove(removed.id)).rejects.toThrow(
+        'Simulated removal failure'
+      );
+      await vi.waitFor(() => expect(mocks.signals).toContain('SIGSTOP'), {
+        timeout: 2500,
+      });
+      expect(active.failed).toBeUndefined();
+      mocks.failRemoval = null;
+      await vi.waitFor(() => expect(mocks.signals).toContain('SIGCONT'), {
+        timeout: 2500,
+      });
+      expect(active.failed).toBeUndefined();
+    }
+  );
+
+  it('counts pending cleanup bytes in filesystem safety stops', async () => {
+    const manager = new RemuxManager();
+    managers.push(manager);
+    mocks.freeSpace = 400 * 1024 * 1024;
+    mocks.limit = 100;
+    const removed = manager.create('u', 'p', undefined, {});
+    const active = manager.create('u', 'p', undefined, {});
+    await manager.start(removed, 'http://example.test/stream', {});
+    await manager.start(active, 'http://example.test/stream', {});
+    mocks.limit = 350;
+    for (const session of [removed, active]) {
+      const file = path.join(session.dir!, 'seg_000000.m4s');
+      await writeFile(file, '');
+      await truncate(file, 175 * 1024 * 1024);
+    }
+    mocks.failRemoval = removed.dir!;
+    await expect(manager.remove(removed.id)).rejects.toThrow(
+      'Simulated removal failure'
+    );
+    await vi.waitFor(
+      () => expect(active.failed).toBe('Remux buffer limit exceeded'),
+      { timeout: 2500 }
+    );
+    expect(removed.failed).toBeUndefined();
+  });
 
   it('stops a session if combined output exceeds the filesystem safety threshold', async () => {
     const manager = new RemuxManager();
