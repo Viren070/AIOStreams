@@ -1,14 +1,14 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-04 16:04+0000\n"
+"PO-Revision-Date: 2026-12-07 23:28+0000\n"
 "Last-Translator: Nicola Bortoletto <translate@nicolabortoletto.com>\n"
 "Language-Team: Italian <https://hosted.weblate.org/projects/aiostreams/web-app/it/>\n"
 "Language: it\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"X-Generator: Weblate 2026.12.1.dev0\n"
+"X-Generator: Weblate 2026.12.2.dev0\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
 
 #: src/features/party/in-party.tsx
@@ -189,18 +189,16 @@ msgid "{n, plural, one {# badge} other {# badges}}"
 msgstr "{count, plural, one {# badge} other {# badge}}"
 
 #: src/app/settings/_components/version-settings.tsx
-#, fuzzy
 msgid "{n, plural, one {# quick filter} other {# quick filters}}"
-msgstr "{count, plural, one {Aggiunto # filtro rapido} other {Aggiunti # filtri rapidi}}"
+msgstr "{n, plural, one {# filtro rapido} other {# filtri rapidi}}"
 
 #: src/app/settings/playback.tsx
 msgid "{n, plural, one {After # episode} other {After # episodes}}"
 msgstr "{n, plural, one {Dopo # episodio} other {Dopo # episodi}}"
 
 #: src/features/community/browser.tsx
-#, fuzzy
 msgid "{name} added"
-msgstr "Data di aggiunta"
+msgstr "{name} aggiunto"
 
 #: src/features/versions/unaired-question.tsx
 msgid "{name} airs {day} ({until}). Download it anyway?"
@@ -293,11 +291,11 @@ msgstr "{shown}×"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "{source} · the file changed"
-msgstr ""
+msgstr "{source} · il file è stato modificato"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "{source} · version {next} is out"
-msgstr ""
+msgstr "{source} · versione {next} disponibile"
 
 #: src/features/player/controls.tsx src/features/player/picture-in-picture.tsx
 msgid "{stepSeconds, plural, one {Back # second} other {Back # seconds}}"
@@ -430,7 +428,7 @@ msgstr "Un mese"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "A new major version can change how it looks a lot."
-msgstr ""
+msgstr "Una nuova versione major può cambiarne notevolmente l'aspetto."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "A regular expression. Case never matters."
@@ -564,7 +562,7 @@ msgstr "Aggiungi a questa playlist"
 
 #: src/features/community/browser.tsx
 msgid "Added"
-msgstr ""
+msgstr "Aggiunto"
 
 #: src/features/player/controls.tsx
 msgid "Added {name}"
@@ -583,9 +581,8 @@ msgid "Address"
 msgstr "Indirizzo"
 
 #: src/app/settings/_components/css-items.tsx
-#, fuzzy
 msgid "Address of a CSS file"
-msgstr "Aggiungi un filtro"
+msgstr "Indirizzo di un file CSS"
 
 #: src/app/settings/playback.tsx
 msgid "Ads"
@@ -712,7 +709,7 @@ msgstr "Impostazioni app"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Applied in this order, under your own CSS. Updates wait until you apply them."
-msgstr ""
+msgstr "Applicati in quest'ordine, sotto il tuo CSS. Gli aggiornamenti restano in attesa finché non li applichi."
 
 #: src/app/settings/theme.tsx
 msgid "Applied on top of the theme. Parts of the app carry a <0>data-ui</0> attribute to style them by, such as <1>[data-ui=\"progress-bar\"]</1>. If it ever hides the page, add <2>?safe</2> to the address to turn it off. See the <3>guide</3> for every selector and examples."
@@ -844,7 +841,7 @@ msgstr "Badge"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Badges from the community"
-msgstr ""
+msgstr "Badge dalla community"
 
 #: src/app/settings/interface.tsx
 msgid "Bar"
@@ -929,7 +926,7 @@ msgstr "Luminosità {percent}%"
 #: src/app/settings/_components/css-items.tsx
 #: src/app/settings/_components/pack-list.tsx
 msgid "Browse the community"
-msgstr ""
+msgstr "Esplora la community"
 
 #: src/lib/input/keys.ts
 msgid "Browser Home"
@@ -1166,9 +1163,8 @@ msgid "Commentary"
 msgstr "Commento"
 
 #: src/app/settings/_components/css-items.tsx
-#, fuzzy
 msgid "Community, version {version}"
-msgstr "Download versione {version}…"
+msgstr "Community, versione {version}…"
 
 #: src/app/settings/player.tsx
 msgid "Compatibility"
@@ -1386,11 +1382,11 @@ msgstr "Impossibile avviare un watch party"
 
 #: src/features/community/browser.tsx
 msgid "Couldn't add it. Try again in a moment."
-msgstr ""
+msgstr "Impossibile aggiungerlo. Riprova tra un momento."
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Couldn't fetch the update. Try again in a moment."
-msgstr ""
+msgstr "Impossibile recuperare l'aggiornamento. Riprova tra un momento."
 
 #: src/lib/party/follow.ts
 msgid "Couldn't open {title}."
@@ -1455,11 +1451,11 @@ msgstr "Riempi schermo"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "CSS from the community"
-msgstr ""
+msgstr "CSS dalla community"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "CSS from the community or an address"
-msgstr ""
+msgstr "CSS dalla community o un indirizzo"
 
 #: src/lib/input/keys.ts
 msgid "Ctrl"
@@ -2521,9 +2517,8 @@ msgid "Link a pack someone shares, in this app's format or the one Fusion and Nu
 msgstr "Collega a un pacchetto condiviso da un utente, nel formato di questa app o in quello utilizzato da Fusion e Nuvio. Rimane aggiornato automaticamente in base alle modifiche dell'autore."
 
 #: src/app/settings/_components/version-settings.tsx
-#, fuzzy
 msgid "Link quick filters someone shares. They stay up to date with their author's changes."
-msgstr "Collega a un pacchetto condiviso da un utente, nel formato di questa app o in quello utilizzato da Fusion e Nuvio. Rimane aggiornato automaticamente in base alle modifiche dell'autore."
+msgstr "Collega i filtri rapidi condivisi da qualcuno. Restano aggiornati con le modifiche da parte dell'autore."
 
 #: src/app/settings/theme.tsx
 msgid "Liquid glass"
