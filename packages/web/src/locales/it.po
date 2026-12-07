@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-07 23:28+0000\n"
+"PO-Revision-Date: 2026-12-07 23:29+0000\n"
 "Last-Translator: Nicola Bortoletto <translate@nicolabortoletto.com>\n"
 "Language-Team: Italian <https://hosted.weblate.org/projects/aiostreams/web-app/it/>\n"
 "Language: it\n"
@@ -3046,7 +3046,7 @@ msgstr "Nessun risultato trovato."
 
 #: src/features/community/browser.tsx
 msgid "Nothing here runs on this version of the app yet."
-msgstr ""
+msgstr "Nessun elemento funzionante con questa versione dell'app."
 
 #: src/features/playlists/playlists.tsx
 msgid "Nothing here yet. Add titles from their menu, or from the suggestions below."
@@ -3438,9 +3438,8 @@ msgid "Paste badges as JSON to add them to yours, or paste a pack's address to l
 msgstr "Incolla i badge in formato JSON per aggiungerli ai tuoi, oppure incolla l'indirizzo di un pacchetto per collegarlo."
 
 #: src/app/settings/_components/version-settings.tsx
-#, fuzzy
 msgid "Paste quick filters as JSON to add them to yours, or paste a pack's address to link it."
-msgstr "Incolla i badge in formato JSON per aggiungerli ai tuoi, oppure incolla l'indirizzo di un pacchetto per collegarlo."
+msgstr "Incolla i filtri rapidi in formato JSON per aggiungerli ai tuoi, oppure incolla l'indirizzo di un pacchetto per collegarlo."
 
 #: src/app/settings/streaming.tsx
 msgid "Paste the .conf file your VPN service gives out, or import it. It stays on this device."
