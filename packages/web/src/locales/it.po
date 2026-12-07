@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-07 23:29+0000\n"
+"PO-Revision-Date: 2026-12-08 19:06+0000\n"
 "Last-Translator: Nicola Bortoletto <translate@nicolabortoletto.com>\n"
 "Language-Team: Italian <https://hosted.weblate.org/projects/aiostreams/web-app/it/>\n"
 "Language: it\n"
@@ -17,9 +17,8 @@ msgstr "(tu)"
 
 #. placeholder {0}: badges.length
 #: src/app/settings/_components/version-settings.tsx
-#, fuzzy
 msgid "{0, plural, one {# badge of your own} other {# badges of your own}}"
-msgstr "{badgeCount, plural, one {# badge tuo} other {# badge tuoi}}"
+msgstr "{0, plural, one {# badge tuo} other {# badge tuoi}}"
 
 #: src/app/sign-in/page.tsx
 msgid "{address} did not answer. Check that it is running, then try again."
@@ -42,9 +41,8 @@ msgid "{count, plural, one {# minute} other {# minutes}}"
 msgstr "{count, plural, one {# minuto} other {# minuti}}"
 
 #: src/app/settings/_components/version-settings.tsx
-#, fuzzy
 msgid "{count, plural, one {# pack} other {# packs}}"
-msgstr "{packCount, plural, one {# pack} other {# pack}}"
+msgstr "{count, plural, one {# pacchetto} other {# pacchetti}}"
 
 #: src/app/settings/_components/common.tsx
 msgid "{count, plural, one {# second} other {# seconds}}"
@@ -184,9 +182,8 @@ msgid "{movies} and {episodes} watched"
 msgstr "{movies} e {episodes} guardati"
 
 #: src/app/settings/_components/version-settings.tsx
-#, fuzzy
 msgid "{n, plural, one {# badge} other {# badges}}"
-msgstr "{count, plural, one {# badge} other {# badge}}"
+msgstr "{n, plural, one {# badge} other {# badge}}"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{n, plural, one {# quick filter} other {# quick filters}}"
@@ -219,7 +216,7 @@ msgstr "{name} ha lasciato il watch party"
 #: src/app/settings/_components/css-items.tsx
 #: src/components/shell/theme-styles.tsx
 msgid "{name} was taken down from the community site, so it's off"
-msgstr ""
+msgstr "{name} è stato rimosso dal sito della community, quindi è disattivato"
 
 #: src/app/settings/streaming.tsx
 msgid "{network} (not connected)"
@@ -235,7 +232,7 @@ msgstr "{others, plural, one {Scegli la versione da scaricare. Anche l'altro epi
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{own}, plus {packs}"
-msgstr ""
+msgstr "{own}, più {packs}"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{packs} and {own}"
@@ -1398,7 +1395,7 @@ msgstr "Impossibile raggiungere {relay}."
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Couldn't read CSS from that address. Its host has to allow other sites to read the file."
-msgstr ""
+msgstr "Impossibile leggere il CSS da questo indirizzo. L'host deve consentire che altri siti possano leggere il file."
 
 #: src/app/settings/playback.tsx
 msgid "Countdown"
@@ -3899,7 +3896,7 @@ msgstr "Filtri rapidi"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Quick filters from the community"
-msgstr ""
+msgstr "Filtri rapidi dalla community"
 
 #: src/app/settings/interface.tsx
 msgid "Rail"
@@ -4353,7 +4350,7 @@ msgstr "Cerca tramite voce"
 
 #: src/features/community/browser.tsx
 msgid "Search names, summaries and authors"
-msgstr ""
+msgstr "Cerca nomi, riepiloghi e autori"
 
 #: src/app/settings/page.tsx
 msgid "Search settings"
@@ -4381,7 +4378,7 @@ msgstr "Vedi i download"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "See what changed on the community site"
-msgstr ""
+msgstr "Scopri cosa è cambiato sul sito della community"
 
 #: src/lib/streams/index.ts
 msgid "Seeds"
@@ -4497,7 +4494,7 @@ msgstr "Condividi l'invito"
 
 #: src/features/community/browser.tsx
 msgid "Share yours on the community site"
-msgstr ""
+msgstr "Condividi i tuoi sul sito della community"
 
 #: src/app/settings/player.tsx
 msgid "Sharpens the lines and cleans up the compression in anime as it plays, most of all in older and lower-resolution shows. It applies to titles marked as anime. With a keyboard, U in the player switches it for what's playing. Uses more power, and turns itself off for a video this device can't keep up with. HDR videos, and videos about as large as the screen, stay as they are."
@@ -5092,7 +5089,7 @@ msgstr "Tabella"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Taken down from the community site"
-msgstr ""
+msgstr "Rimosso dal sito della community"
 
 #: src/features/player/lock.tsx
 msgid "Tap to unlock"
@@ -5225,11 +5222,11 @@ msgstr "Mostra la copertina del titolo selezionato, sfocata e resa più scura, s
 
 #: src/features/community/browser.tsx
 msgid "The community site didn't answer. Try again in a moment."
-msgstr ""
+msgstr "Il sito della community non ha risposto. Riprova tra un momento."
 
 #: src/lib/packs.ts
 msgid "The community site took this down."
-msgstr ""
+msgstr "Il sito della community lo ha rimosso."
 
 #: src/app/settings/_components/settings-card.tsx
 msgid "The default for every device. A device that changes it keeps its own."
@@ -5245,7 +5242,7 @@ msgstr "Il dispositivo ha effettuato l'accesso"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "The file at this address changed since you added it."
-msgstr ""
+msgstr "Il file presente a questo indirizzo è stato modificato dall'ultima volta che l'hai aggiunto."
 
 #: src/lib/party/party.ts
 msgid "The host removed you from the party."
@@ -5429,9 +5426,8 @@ msgid "There are no badges this app can read at that address."
 msgstr "Nessun badge leggibile dall'app all'indirizzo specificato."
 
 #: src/features/versions/quick-filters.ts
-#, fuzzy
 msgid "There are no quick filters this app can read at that address."
-msgstr "Nessun badge leggibile dall'app all'indirizzo specificato."
+msgstr "Nessun filtro rapido leggibile dall'app all'indirizzo specificato."
 
 #: src/router.tsx
 msgid "There is nothing here"
@@ -5442,9 +5438,8 @@ msgid "These come before the packs' badges. Badges that share a group are altern
 msgstr "Questi elementi precedono i badge dei pacchetti. I badge che appartengono allo stesso gruppo sono alternativi: viene mostrato solo il primo corrispondente."
 
 #: src/app/settings/_components/version-settings.tsx
-#, fuzzy
 msgid "These come before the packs' filters."
-msgstr "Un tempo fisso prima della fine."
+msgstr "Vengono applicati prima dei filtri dei pacchetti."
 
 #: src/lib/subtitles/delay.ts
 msgid "These subtitles don't match the video's own"
@@ -5833,13 +5828,12 @@ msgid "Upcoming"
 msgstr "In arrivo"
 
 #: src/app/settings/_components/css-items.tsx
-#, fuzzy
 msgid "Update"
-msgstr "Aggiornamenti"
+msgstr "Aggiorna"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Update {name} to version {version}?"
-msgstr ""
+msgstr "Aggiornare {name} alla versione {version}?"
 
 #: src/components/shell/update-prompt.tsx
 msgid "Update ready"
@@ -5870,18 +5864,16 @@ msgid "Usage statistics"
 msgstr "Statistiche di utilizzo"
 
 #: src/app/settings/_components/css-items.tsx
-#, fuzzy
 msgid "Use {name}"
-msgstr "Nome utente"
+msgstr "Utilizza {name}"
 
 #: src/app/sign-in/page.tsx
 msgid "Use Quick Connect, or the configuration’s password."
 msgstr "Usa la Connessione rapida, oppure la password di configurazione."
 
 #: src/app/settings/_components/css-items.tsx
-#, fuzzy
 msgid "Use the changed {name}?"
-msgstr "In visione: {name}"
+msgstr "Utilizzare {name} modificato?"
 
 #: src/app/sign-in/page.tsx
 msgid "Use the configuration’s password."
@@ -6370,9 +6362,8 @@ msgid "Your player plays in another app, which can't follow a party. Choose the 
 msgstr "Il tuo lettore viene eseguito in un'altra app, che non può seguire i watch party. Seleziona il lettore interno nelle impostazioni per guardare insieme ad altri."
 
 #: src/app/settings/_components/version-settings.tsx
-#, fuzzy
 msgid "Your quick filters"
-msgstr "Filtri rapidi"
+msgstr "I tuoi filtri rapidi"
 
 #: src/app/item/_components/rating.tsx
 msgid "Your rating"
