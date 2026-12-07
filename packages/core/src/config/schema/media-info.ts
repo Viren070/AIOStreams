@@ -113,9 +113,9 @@ export const mediaInfoSchema = {
   lookupUrl: {
     schema: z.union([urlString, z.null()]),
     default: null,
-    label: 'Look up on another instance',
+    label: 'Look up media info from',
     description:
-      'An AIOStreams instance that shares its media info. Files with nothing stored here are looked up there, so tracks show without probing them yourself. Every stream list sends the info hashes and NZB keys of its results to that instance.',
+      'An AIOStreams instance that shares its media info, or the community site (`https://community.aiostreams.org`). Files with nothing stored here are looked up there, so tracks show without probing them yourself. Stream lists send it the info hashes and NZB keys of their results. The community site publishes which keys it holds, so only those are sent there.',
     env: 'MEDIA_INFO_LOOKUP_URL',
     requiresRestart: false,
     secret: false,

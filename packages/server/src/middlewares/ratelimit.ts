@@ -251,11 +251,6 @@ const staticRateLimiter = lazyLimiter(
   'static'
 );
 
-const communityApiRateLimiter = lazyLimiter(
-  () => appConfig.rateLimits.communityApi,
-  'community-api'
-);
-
 const syncApiRateLimiter = lazyLimiter(
   () => appConfig.rateLimits.syncApi,
   'sync-api'
@@ -288,7 +283,6 @@ export {
   userApiRateLimiter,
   userCreateRateLimiter,
   linkedAccountsRateLimiter,
-  communityApiRateLimiter,
   syncApiRateLimiter,
   mediaInfoApiRateLimiter,
   streamApiRateLimiter,

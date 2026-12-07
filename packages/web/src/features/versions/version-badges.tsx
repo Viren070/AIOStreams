@@ -1,53 +1,27 @@
 import React from 'react';
 import { t } from '@lingui/core/macro';
-import { useQueries, type UseQueryResult } from '@tanstack/react-query';
 import { cn } from '@aiostreams/ui/core/styling';
-import { ConnectionError } from '@/lib/jellyfin/client';
 import {
   compileBadges,
   readBadges,
   type Badge,
   type CompiledBadge,
 } from '@/lib/badges';
+import { usePackItems, type PackReader } from '@/lib/packs';
 import { settings, useSetting } from '@/lib/settings';
 
-const HOUR_MS = 60 * 60_000;
-
-/** A pack of badges at an address, which the device keeps between visits. */
-export const badgePackQuery = (url: string) => ({
-  queryKey: ['badge-pack', url],
-  queryFn: async (): Promise<Badge[]> => {
-    let res: Response;
-    try {
-      res = await fetch(url, { cache: 'no-cache' });
-    } catch {
-      throw new ConnectionError();
-    }
-    const { status } = res;
-    if (!res.ok) throw new Error(t`That address answered ${status}.`);
-    const badges = readBadges(await res.json().catch(() => null));
-    if (!badges?.length)
-      throw new Error(
-        t`There are no badges this app can read at that address.`
-      );
-    return badges;
-  },
-  staleTime: 6 * HOUR_MS,
-  meta: { cache: 'account' as const },
-});
-
-const packData = (results: UseQueryResult<Badge[]>[]) =>
-  results.map((result) => result.data);
+export const BADGE_PACKS: PackReader<Badge> = {
+  kind: 'badges',
+  read: (data) => readBadges(data) ?? [],
+  empty: () => t`There are no badges this app can read at that address.`,
+};
 
 /** Your own badges, then each linked pack's, ready to match. */
 export function useBadges(): CompiledBadge[] {
   const [{ links, badges }] = useSetting(settings.playback.badges);
-  const packs = useQueries({
-    queries: links.map(badgePackQuery),
-    combine: packData,
-  });
+  const packs = usePackItems(BADGE_PACKS, links);
   return React.useMemo(
-    () => compileBadges([...badges, ...packs.flatMap((pack) => pack ?? [])]),
+    () => compileBadges([...badges, ...packs]),
     [badges, packs]
   );
 }

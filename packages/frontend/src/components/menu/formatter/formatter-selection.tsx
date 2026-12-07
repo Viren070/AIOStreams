@@ -289,7 +289,11 @@ export function FormatterSelection() {
     toast.success(`Saved and switched to "${name}"`);
   }
 
-  function installFormatter(name: string, definition: FormatterDefinition) {
+  function installFormatter(
+    name: string,
+    definition: FormatterDefinition,
+    from: { id: string; version: string | null }
+  ) {
     let savedName = name.trim() || 'Community formatter';
     setUserData((prev) => {
       const saved = prev.formatter.definitions?.saved ?? {};
@@ -306,6 +310,12 @@ export function FormatterSelection() {
             saved: { ...saved, [savedName]: { ...definition } },
           },
         },
+        appliedFormatters: from.version
+          ? [
+              ...(prev.appliedFormatters ?? []),
+              { id: from.id, version: from.version, saved: savedName },
+            ]
+          : prev.appliedFormatters,
       };
     });
     browserDisclosure.close();
@@ -342,6 +352,9 @@ export function FormatterSelection() {
             saved: Object.fromEntries(entries),
           },
         },
+        appliedFormatters: prev.appliedFormatters?.map((entry) =>
+          entry.saved === oldName ? { ...entry, saved: trimmed } : entry
+        ),
       };
     });
     toast.success('Saved formatter renamed');
@@ -366,6 +379,9 @@ export function FormatterSelection() {
             saved: Object.keys(saved).length > 0 ? saved : undefined,
           },
         },
+        appliedFormatters: prev.appliedFormatters?.filter(
+          (entry) => entry.saved !== savedName
+        ),
       };
     });
     toast.success('Saved formatter deleted');
