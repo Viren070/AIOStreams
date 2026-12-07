@@ -19,4 +19,5 @@
     <string name="file_not_saved">No s\'ha pogut desar %1$s</string>
     <string name="webview_version_unknown">desconegut</string>
     <string name="webview_too_old">La versió de WebView d\'aquest dispositiu per a l\'aplicació: té la versió %1$s, i l\'aplicació necessita %2$d o posterior.</string>
+    <string name="webview_update">Actualitza Android System WebView, o el sistema, i torna a obrir l\'aplicació.</string>
 </resources>
