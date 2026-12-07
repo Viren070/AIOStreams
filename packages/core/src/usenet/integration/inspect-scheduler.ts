@@ -65,50 +65,57 @@ export class InspectScheduler {
   }
 
   schedule<T>(opts: InspectScheduleOptions<T>): Promise<T> {
+    const joined = this.join<T>(opts.contentHash, opts.priority, opts.signal);
+    if (joined) return joined;
     if (opts.signal?.aborted) return Promise.reject(abortError());
 
-    let job = this.jobs.get(opts.contentHash);
-    if (!job) {
-      let resolve!: (value: unknown) => void;
-      let reject!: (err: unknown) => void;
-      const promise = new Promise<unknown>((res, rej) => {
-        resolve = res;
-        reject = rej;
-      });
-      promise.catch(() => {});
-      job = {
-        contentHash: opts.contentHash,
-        priority: opts.priority,
-        seq: this.seq++,
-        state: 'queued',
-        run: opts.run as (signal: AbortSignal) => Promise<unknown>,
-        controller: new AbortController(),
-        liveWaiters: 0,
-        promise,
-        resolve,
-        reject,
-      };
-      this.jobs.set(opts.contentHash, job);
-      logger.debug(
-        { hash: opts.contentHash, priority: opts.priority, ...this.stats() },
-        'inspect queued'
-      );
-      queueMicrotask(() => this.dispatch());
-    } else {
-      // Join the in-flight job; an interactive joiner pulls a still-queued
-      // background job forward.
-      if (
-        job.state === 'queued' &&
-        PRIORITY_RANK[opts.priority] < PRIORITY_RANK[job.priority]
-      ) {
-        job.priority = opts.priority;
-      }
-      logger.debug(
-        { hash: opts.contentHash, priority: opts.priority, state: job.state },
-        'joined in-flight inspect'
-      );
-    }
+    let resolve!: (value: unknown) => void;
+    let reject!: (err: unknown) => void;
+    const promise = new Promise<unknown>((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    promise.catch(() => {});
+    const job: InspectJob = {
+      contentHash: opts.contentHash,
+      priority: opts.priority,
+      seq: this.seq++,
+      state: 'queued',
+      run: opts.run as (signal: AbortSignal) => Promise<unknown>,
+      controller: new AbortController(),
+      liveWaiters: 0,
+      promise,
+      resolve,
+      reject,
+    };
+    this.jobs.set(opts.contentHash, job);
+    logger.debug(
+      { hash: opts.contentHash, priority: opts.priority, ...this.stats() },
+      'inspect queued'
+    );
+    queueMicrotask(() => this.dispatch());
     return this.attachWaiter(job, opts.signal) as Promise<T>;
+  }
+
+  join<T>(
+    contentHash: string,
+    priority: InspectPriority,
+    signal?: AbortSignal
+  ): Promise<T> | undefined {
+    const job = this.jobs.get(contentHash);
+    if (!job) return undefined;
+    if (signal?.aborted) return Promise.reject(abortError());
+    if (
+      job.state === 'queued' &&
+      PRIORITY_RANK[priority] < PRIORITY_RANK[job.priority]
+    ) {
+      job.priority = priority;
+    }
+    logger.debug(
+      { hash: contentHash, priority, state: job.state },
+      'joined in-flight inspect'
+    );
+    return this.attachWaiter(job, signal) as Promise<T>;
   }
 
   private attachWaiter(

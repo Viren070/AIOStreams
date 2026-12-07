@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-03 16:37+0000\n"
+"PO-Revision-Date: 2026-12-04 16:11+0000\n"
 "Last-Translator: Prokyro <prokyro@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/aiostreams/web-app/pt_BR/>\n"
 "Language: pt-BR\n"
@@ -1148,18 +1148,16 @@ msgid "Connecting to peers…"
 msgstr "Conectando aos peers…"
 
 #: src/lib/streams/index.ts
-#, fuzzy
 msgid "Connecting to the usenet servers…"
-msgstr "Reconectando à sessão…"
+msgstr "Conectando aos servidores Usenet…"
 
 #: src/features/party/in-party.tsx
 msgid "Connection lost"
 msgstr "Conexão perdida"
 
 #: src/lib/streams/index.ts
-#, fuzzy
 msgid "Connections"
-msgstr "Conexão perdida"
+msgstr "Conexões"
 
 #: src/app.tsx src/app/sign-in/page.tsx
 msgid "Continue"
@@ -1566,7 +1564,7 @@ msgstr "Dolby Vision"
 
 #: src/app/settings/starting.tsx
 msgid "Don't wait"
-msgstr ""
+msgstr "Não esperar"
 
 #: src/app/settings/page.tsx
 msgid "Donate"
@@ -1624,9 +1622,8 @@ msgid "Downloading"
 msgstr "Baixando"
 
 #: src/lib/streams/index.ts
-#, fuzzy
 msgid "Downloading the start…"
-msgstr "Entrando na sessão…"
+msgstr "Baixando os dados iniciais…"
 
 #: src/lib/hosts/shell/index.ts
 msgid "Downloading version {version}…"
@@ -1829,7 +1826,7 @@ msgstr "Campos"
 
 #: src/app/settings/streaming.tsx
 msgid "File"
-msgstr ""
+msgstr "Arquivo"
 
 #: src/lib/format.ts
 msgid "Filler"
@@ -1861,9 +1858,8 @@ msgid "Finding a version…"
 msgstr "Buscando uma versão…"
 
 #: src/lib/streams/index.ts
-#, fuzzy
 msgid "Finding peers…"
-msgstr "Buscando uma versão…"
+msgstr "Buscando peers…"
 
 #: src/features/versions/version-list.tsx
 msgid "Finding versions"
@@ -1938,9 +1934,8 @@ msgid "Frame timings"
 msgstr "Tempos dos quadros"
 
 #: src/lib/streams/index.ts
-#, fuzzy
 msgid "From the cache"
-msgstr "Desde o início"
+msgstr "Do cache"
 
 #: src/app/live-tv/_components/channel-details.tsx src/features/player/live.tsx
 #: src/features/versions/version-list.tsx
@@ -1970,7 +1965,7 @@ msgstr "Gestos"
 
 #: src/lib/streams/index.ts
 msgid "Getting the torrent's details…"
-msgstr ""
+msgstr "Obtendo detalhes do torrent…"
 
 #: src/components/send-report.tsx
 msgid "Give this code to whoever looks into it."
@@ -2042,7 +2037,7 @@ msgstr "A placa de vídeo melhora a nitidez ao ampliar o vídeo para preencher a
 
 #: src/lib/streams/index.ts
 msgid "Hash failures"
-msgstr ""
+msgstr "Falhas de hash"
 
 #: src/app/settings/player.tsx
 msgid "HDR output"
@@ -2066,7 +2061,7 @@ msgstr "Altura: {position}%"
 
 #: src/lib/streams/index.ts
 msgid "Held"
-msgstr ""
+msgstr "Peças armazenadas"
 
 #: src/app/settings/player.tsx
 msgid "Held speed"
@@ -2149,7 +2144,7 @@ msgstr "Define o tamanho dos cards nas grades."
 
 #: src/app/settings/starting.tsx
 msgid "How long a later version that is ready waits for an earlier one still starting."
-msgstr ""
+msgstr "Quanto tempo uma versão pronta espera por outra que está acima na lista e ainda está carregando."
 
 #: src/app/settings/browsing.tsx
 msgid "How long the hero stays on a featured title while it rotates."
@@ -2161,7 +2156,7 @@ msgstr "Define quanto do vídeo fica na memória do player: um trecho à frente,
 
 #: src/app/settings/streaming.tsx
 msgid "How much of what was played stays saved, so going back or watching again needs no download. The oldest goes first."
-msgstr ""
+msgstr "Quanto do conteúdo reproduzido fica salvo para voltar ou assistir novamente sem baixar de novo. Os dados mais antigos são removidos primeiro."
 
 #: src/app/settings/player.tsx
 msgid "How much the volume keys and the scroll wheel change the volume."
@@ -2192,9 +2187,8 @@ msgid "Import"
 msgstr "Importar"
 
 #: src/app/settings/streaming.tsx
-#, fuzzy
 msgid "Import a file"
-msgstr "Importar"
+msgstr "Importar arquivo"
 
 #: src/lib/discord.ts
 msgid "In Activity"
@@ -2318,7 +2312,7 @@ msgstr "Manter a sincronia ajustando a velocidade"
 
 #: src/app/settings/streaming.tsx
 msgid "Keep on disk"
-msgstr ""
+msgstr "Manter em disco"
 
 #: src/features/party/in-party.tsx
 msgid "Keeping in step"
@@ -2425,7 +2419,7 @@ msgstr "Permitir a entrada de novas pessoas"
 
 #: src/app/settings/streaming.tsx
 msgid "Lets peers connect to this device too, and asks the router to forward a port to it. The system may ask whether to allow it."
-msgstr ""
+msgstr "Permite que peers também se conectem a este dispositivo e pede ao roteador que encaminhe uma porta para ele. O sistema pode pedir permissão."
 
 #: src/app/settings/player.tsx
 msgid "Lets the TV's decoder keep picture and sound in step itself, which plays 4K and HDR more smoothly on some TVs. Only for videos ExoPlayer plays. Turn it off if video stutters or stays black."
@@ -2461,11 +2455,11 @@ msgstr "Ouvindo…"
 
 #: src/app/settings/streaming.tsx
 msgid "Lists versions that play straight from a torrent's peers."
-msgstr ""
+msgstr "Lista versões reproduzidas diretamente dos peers do torrent."
 
 #: src/app/settings/streaming.tsx
 msgid "Lists versions this device downloads from usenet itself, from the servers your setup names. Its connections count toward each server's limit."
-msgstr ""
+msgstr "Lista versões que este dispositivo baixa diretamente da Usenet pelos servidores configurados. Suas conexões contam para o limite de cada servidor."
 
 #: src/features/player/live.tsx
 msgid "Live"
@@ -2608,9 +2602,8 @@ msgid "Missing"
 msgstr "Ausente"
 
 #: src/lib/streams/index.ts
-#, fuzzy
 msgid "Missing data"
-msgstr "Ausente"
+msgstr "Dados ausentes"
 
 #: src/app/settings/subtitles.tsx
 msgid "Monospace"
@@ -2671,9 +2664,8 @@ msgid "Movies"
 msgstr "Filmes"
 
 #: src/app/search/page.tsx
-#, fuzzy
 msgid "Movies, shows, people or a link"
-msgstr "Filmes, séries e pessoas"
+msgstr "Filmes, séries, pessoas ou link"
 
 #: src/lib/input/actions.ts
 msgid "Moving around"
@@ -2722,9 +2714,8 @@ msgid "Needs attention"
 msgstr "Requer atenção"
 
 #: src/app/settings/streaming.tsx
-#, fuzzy
 msgid "Network"
-msgstr "Imagens"
+msgstr "Rede"
 
 #: src/app/settings/playback.tsx
 msgid "Never"
@@ -2854,18 +2845,16 @@ msgid "No party has that code on {relay}."
 msgstr "Nenhuma sessão em grupo possui esse código em {relay}."
 
 #: src/lib/streams/index.ts
-#, fuzzy
 msgid "No peer has the part being played"
-msgstr "Nenhuma sessão em grupo possui esse código em {relay}."
+msgstr "Nenhum peer tem a parte necessária para reprodução"
 
 #: src/lib/streams/index.ts
 msgid "No peer sent the torrent's details"
-msgstr ""
+msgstr "Nenhum peer enviou os detalhes do torrent"
 
 #: src/lib/streams/index.ts
-#, fuzzy
 msgid "No peers found"
-msgstr "Nenhuma versão reproduzível foi encontrada"
+msgstr "Nenhum peer encontrado"
 
 #: src/features/player/use-play.ts
 msgid "No playable version was found"
@@ -2888,9 +2877,8 @@ msgid "No subtitles were found in that file"
 msgstr "Nenhuma legenda foi encontrada nesse arquivo"
 
 #: src/lib/streams/index.ts
-#, fuzzy
 msgid "No usenet server could be reached"
-msgstr "Não foi possível conectar ao outro dispositivo"
+msgstr "Não foi possível conectar a nenhum servidor Usenet"
 
 #: src/lib/party/follow.ts
 msgid "No version of {title} plays here."
@@ -2918,7 +2906,7 @@ msgstr "Nenhum dos seus addons tem informações sobre {id}. Adicione um addon d
 
 #: src/app/settings/streaming.tsx
 msgid "None yet, so traffic waits until one is added."
-msgstr ""
+msgstr "Sem arquivo. O tráfego fica bloqueado até você adicionar um."
 
 #: src/app/settings/subtitles.tsx src/features/player/keys.ts
 #: src/lib/subtitles/style.ts
@@ -3041,13 +3029,12 @@ msgid "Nowhere"
 msgstr "Nenhum"
 
 #: src/lib/playback/links.ts
-#, fuzzy
 msgid "NZB links can't play in the app yet."
-msgstr "Este trailer não pode ser reproduzido no aplicativo."
+msgstr "O app ainda não reproduz links NZB."
 
 #: src/app/settings/streaming.tsx
 msgid "NZB user agent"
-msgstr ""
+msgstr "User-Agent do NZB"
 
 #: src/app/settings/theme.tsx
 msgid "Ocean"
@@ -3125,11 +3112,11 @@ msgstr "O trailer começa após manter o foco no título por alguns instantes. N
 
 #: src/app/settings/starting.tsx
 msgid "One at a time"
-msgstr ""
+msgstr "Uma por vez"
 
 #: src/app/settings/streaming.tsx
 msgid "One network only"
-msgstr ""
+msgstr "Apenas uma rede"
 
 #: src/lib/subtitles/files.ts
 msgid "Only {names} files can be added"
@@ -3199,9 +3186,8 @@ msgid "Open playlist"
 msgstr "Abrir playlist"
 
 #: src/app/link/page.tsx
-#, fuzzy
 msgid "Open settings"
-msgstr "Configurações do aplicativo"
+msgstr "Abrir configurações"
 
 #: src/app/downloads/page.tsx
 msgid "Open the app's downloads"

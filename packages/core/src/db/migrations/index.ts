@@ -54,6 +54,7 @@ import { usenetLibraryEpochMs } from './0054_usenet_library_epoch_ms.js';
 import { torrentMetrics } from './0055_torrent_metrics.js';
 import { libraryProtected } from './0056_library_protected.js';
 import { usenetLibraryRebuilds } from './0057_usenet_library_rebuilds.js';
+import { dropCommunity } from './0058_drop_community.js';
 import type { Migration } from './types.js';
 
 export const MIGRATIONS: readonly Migration[] = [
@@ -113,6 +114,7 @@ export const MIGRATIONS: readonly Migration[] = [
   torrentMetrics,
   libraryProtected,
   usenetLibraryRebuilds,
+  dropCommunity,
 ];
 
 export type { Migration } from './types.js';

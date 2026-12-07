@@ -1,14 +1,14 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-11-23 12:25+0000\n"
-"Last-Translator: Johan Helin <johan.helin@users.noreply.hosted.weblate.org>\n"
+"PO-Revision-Date: 2026-12-03 20:38+0000\n"
+"Last-Translator: Daniel Nylander <yeagersthlm2@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Swedish <https://hosted.weblate.org/projects/aiostreams/web-app/sv/>\n"
 "Language: sv\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"X-Generator: Weblate 2026.12.dev0\n"
+"X-Generator: Weblate 2026.12.1.dev0\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
 
 #: src/features/party/in-party.tsx
@@ -1215,52 +1215,52 @@ msgstr "Kunde inte lägga till i {name}"
 
 #: src/lib/hosts/shell/index.ts
 msgid "Could not check: {error}"
-msgstr ""
+msgstr "Det gick inte att kontrollera: {error}"
 
 #: src/app/settings/apps.tsx
 msgid "Could not connect: {message}"
-msgstr ""
+msgstr "Det gick inte att ansluta: {message}"
 
 #: src/components/shell/crash-report.tsx
 msgid "Could not copy it"
-msgstr ""
+msgstr "Det gick inte att kopiera"
 
 #: src/features/party/in-party.tsx
 msgid "Could not copy the code"
-msgstr ""
+msgstr "Det gick inte att kopiera koden"
 
 #: src/features/party/in-party.tsx
 msgid "Could not copy the invite link"
-msgstr ""
+msgstr "Det gick inte att kopiera inbjudningslänken"
 
 #: src/app/player/page.tsx src/features/versions/version-list.tsx
 msgid "Could not copy the link"
-msgstr ""
+msgstr "Det gick inte att kopiera länken"
 
 #: src/app/settings/_components/version-settings.tsx src/app/settings/apps.tsx
 msgid "Could not copy them"
-msgstr ""
+msgstr "Det gick inte att kopiera dem"
 
 #: src/features/player/next-episode.tsx
 msgid "Could not find versions of that episode"
-msgstr ""
+msgstr "Det gick inte att hitta versioner av avsnittet"
 
 #: src/features/player/next-episode.tsx
 msgid "Could not find versions of that title"
-msgstr ""
+msgstr "Det gick inte att hitta versioner av titeln"
 
 #: src/lib/downloads/index.ts
 msgid "Could not find versions: {message}"
-msgstr ""
+msgstr "Det gick inte att hitta versionerna: {message}"
 
 #: src/features/party/not-in-party.tsx
 msgid "Could not join"
-msgstr ""
+msgstr "Det gick inte att gå med"
 
 #: src/components/media/item-menu.tsx
 #: src/features/downloads/download-button.tsx
 msgid "Could not list the episodes"
-msgstr ""
+msgstr "Det gick inte att visa avsnitten"
 
 #: src/app/live-tv/page.tsx
 msgid "Could not load Live TV"
@@ -1268,152 +1268,152 @@ msgstr ""
 
 #: src/app/calendar/page.tsx
 msgid "Could not load the calendar"
-msgstr ""
+msgstr "Det gick inte att läsa in kalendern"
 
 #: src/features/player/episodes.tsx
 msgid "Could not load the episodes."
-msgstr ""
+msgstr "Det gick inte att läsa in avsnitten."
 
 #: src/app/history/page.tsx
 msgid "Could not load the history"
-msgstr ""
+msgstr "Det gick inte att läsa in historiken"
 
 #: src/features/playlists/playlists.tsx
 msgid "Could not load the playlists."
-msgstr ""
+msgstr "Det gick inte att läsa in spellistorna."
 
 #: src/features/versions/version-list.tsx
 msgid "Could not load the versions: {loadError}"
-msgstr ""
+msgstr "Det gick inte att läsa in versionerna: {loadError}"
 
 #: src/app/person/page.tsx
 msgid "Could not load their work"
-msgstr ""
+msgstr "Det gick inte att läsa in personens verk"
 
 #: src/app/discover/page.tsx
 msgid "Could not load this catalog"
-msgstr ""
+msgstr "Det gick inte att läsa in katalogen"
 
 #: src/app/person/page.tsx
 msgid "Could not load this person"
-msgstr ""
+msgstr "Det gick inte att läsa in personen"
 
 #: src/features/playlists/playlists.tsx
 msgid "Could not load this playlist."
-msgstr ""
+msgstr "Det gick inte att läsa in spellistan."
 
 #: src/app/item/page.tsx
 msgid "Could not load this title"
-msgstr ""
+msgstr "Det gick inte att läsa in titeln"
 
 #: src/app/discover/page.tsx
 msgid "Could not load your catalogs"
-msgstr ""
+msgstr "Det gick inte att läsa in dina kataloger"
 
 #: src/app/favourites/page.tsx
 msgid "Could not load your favourites"
-msgstr ""
+msgstr "Det gick inte att läsa in dina favoriter"
 
 #: src/components/media/random-pick.tsx
 msgid "Could not pick one."
-msgstr ""
+msgstr "Det gick inte att välja ett alternativ."
 
 #: src/lib/subtitles/files.ts
 msgid "Could not read that file"
-msgstr ""
+msgstr "Det gick inte att läsa filen"
 
 #: src/lib/jellyfin/user-config.ts
 msgid "Could not save that setting"
-msgstr ""
+msgstr "Det gick inte att spara inställningen"
 
 #: src/features/party/not-in-party.tsx
 msgid "Could not start a party"
-msgstr ""
+msgstr "Det gick inte att starta en gemensam visning"
 
 #: src/lib/party/follow.ts
 msgid "Couldn't open {title}."
-msgstr ""
+msgstr "Det gick inte att öppna {title}."
 
 #: src/lib/party/party.ts
 msgid "Couldn't reach {relay}."
-msgstr ""
+msgstr "Fick ingen kontakt med {relay}."
 
 #: src/app/settings/playback.tsx
 msgid "Countdown"
-msgstr ""
+msgstr "Nedräkning"
 
 #: src/app/item/_components/details.tsx
 msgid "Country"
-msgstr ""
+msgstr "Land"
 
 #: src/app/settings/playback.tsx
 msgid "Counts down, then plays the next episode in the same kind of version. Off, the prompt waits for you."
-msgstr ""
+msgstr "Räknar ner och spelar sedan nästa avsnitt i samma typ av version. Om funktionen är avstängd väntar frågan på ditt svar."
 
 #: src/app/settings/playback.tsx
 msgid "Counts down, then plays the next episode. Off, the prompt waits for you."
-msgstr ""
+msgstr "Räknar ner och spelar sedan nästa avsnitt. Om funktionen är avstängd väntar frågan på ditt svar."
 
 #: src/features/playlists/playlists.tsx
 msgid "Create"
-msgstr ""
+msgstr "Skapa"
 
 #: src/components/media/people.tsx
 msgid "Creator"
-msgstr ""
+msgstr "Skapare"
 
 #: src/app/settings/playback.tsx
 msgid "Credits"
-msgstr ""
+msgstr "Tack till"
 
 #: src/app/settings/about.tsx
 msgctxt "Projects the app is built on"
 msgid "Credits"
-msgstr ""
+msgstr "Tack till"
 
 #: src/app/settings/playback.tsx
 msgid "Credits that end an episode are left to the next episode prompt when it shows."
-msgstr ""
+msgstr "Eftertexterna i slutet av ett avsnitt lämnas kvar tills frågan om nästa avsnitt visas."
 
 #: src/components/media/people.tsx
 msgid "Crew"
-msgstr ""
+msgstr "Medverkande"
 
 #: src/app/settings/theme.tsx
 msgid "Crimson"
-msgstr ""
+msgstr "Karmosinröd"
 
 #: src/features/player/options.tsx
 msgid "Crop"
-msgstr ""
+msgstr "Beskär"
 
 #: src/lib/input/keys.ts
 msgid "Ctrl"
-msgstr ""
+msgstr "Ctrl"
 
 #: src/app/settings/subtitles.tsx
 msgid "Cursive"
-msgstr ""
+msgstr "Kursiv"
 
 #: src/app/settings/theme.tsx
 msgid "Custom CSS"
-msgstr ""
+msgstr "Anpassad CSS"
 
 #: src/app/settings/theme.tsx
 msgid "Custom CSS applied"
-msgstr ""
+msgstr "Anpassad CSS har tillämpats"
 
 #: src/app/settings/theme.tsx
 msgid "Custom CSS undone"
-msgstr ""
+msgstr "Anpassad CSS har återställts"
 
 #: src/lib/playback/player-choice.ts
 msgid "Custom link"
-msgstr ""
+msgstr "Anpassad länk"
 
 #: src/lib/i18n.ts
 msgid "Cyan"
-msgstr ""
+msgstr "Cyan"
 
 #: src/components/media/sort-picker.tsx
 msgid "Date added"
@@ -1421,7 +1421,7 @@ msgstr ""
 
 #: src/app/history/page.tsx
 msgid "Date not known"
-msgstr ""
+msgstr "Datum saknas"
 
 #: src/app/live-tv/page.tsx
 msgid "Day"

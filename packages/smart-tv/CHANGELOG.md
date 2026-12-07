@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.1](https://github.com/Viren070/AIOStreams/compare/smart-tv-v0.14.0...smart-tv-v0.14.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **web:** drop fuzzy entries when loading catalogs ([8dcaadd](https://github.com/Viren070/AIOStreams/commit/8dcaadd2d43ed17f3828a874363e41e84e5cd211))
+
 ## [0.14.0](https://github.com/Viren070/AIOStreams/compare/smart-tv-v0.13.0...smart-tv-v0.14.0) (2026-12-04)
 
 

@@ -107,11 +107,6 @@ export {
   type AppReportListing,
 } from './repositories/app-reports.js';
 export {
-  CommunityRepository,
-  type CommunityItemInsert,
-  type CommunityLiveUpdate,
-} from './repositories/community.js';
-export {
   WatchStateRepository,
   watchKindOf,
   type WatchSnapshot,

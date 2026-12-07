@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy" updated="10 November 2026">
+    <LegalPage title="Privacy" updated="6 December 2026">
       <p>
         This policy explains what AIOStreams keeps about you and why: on this
         site, on the instances its developer runs, such as
@@ -81,12 +81,6 @@ export default function PrivacyPage() {
           reaches the developer from another instance, its passwords, tokens and
           configuration IDs are taken out first.
         </li>
-        <li>
-          <strong>What you share</strong> through community features, such as
-          formatters and templates, which other people and other instances can
-          see. A hash of your configuration&apos;s ID and of your IP address is
-          kept with it, to stop repeat likes and abuse.
-        </li>
       </ul>
       <p>
         We use this data to give you what you ask for, to keep the instances
@@ -107,6 +101,13 @@ export default function PrivacyPage() {
           <strong>Where you send playback.</strong> A stream plays from its
           source, which sees your IP address. If you choose another player, such
           as VLC, it receives the stream&apos;s link.
+        </li>
+        <li>
+          <strong>The community site.</strong> When you browse or add the
+          templates, formatters, CSS and lists shared there, your browser or app
+          asks community.aiostreams.org directly, which sees your IP address and
+          the app&apos;s version. Sharing happens on the site, under{' '}
+          <a href="https://community.aiostreams.org/privacy">its own policy</a>.
         </li>
         <li>
           <strong>Hosting providers</strong> that run the servers for this site
@@ -153,7 +154,6 @@ export default function PrivacyPage() {
         <li>
           Server logs: only as long as needed to run and protect the instance.
         </li>
-        <li>What you share: while it&apos;s listed.</li>
       </ul>
 
       <h2>Deleting your data</h2>

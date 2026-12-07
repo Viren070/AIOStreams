@@ -15,6 +15,7 @@ import {
 import { FfprobeMissingError, probeMediaInfo } from './ffprobe.js';
 import { withLoopbackUrl, type FileReader } from './loopback.js';
 import { MEDIA_INFO_VERSION, type MediaInfoRecord } from './record.js';
+import type { StoredProbe } from './contribute.js';
 
 const logger = createLogger('media-info');
 
@@ -41,7 +42,7 @@ export interface ProbeTarget {
   dedupeKey?: string;
   delayMs?: number;
   open(signal: AbortSignal): Promise<OpenedFile>;
-  onStored?(record: MediaInfoRecord, file: string): Promise<void>;
+  onStored?(record: MediaInfoRecord, stored: StoredProbe): Promise<void>;
 }
 
 export type ProbeStage = 'waiting' | 'queued' | 'opening' | 'probing';
@@ -364,7 +365,12 @@ class MediaInfoProber extends EventEmitter {
     }
     await this.finish(job, outcome, error, record);
     if (record && outcome === 'stored' && job.file) {
-      void job.target.onStored?.(record, job.file).catch(() => undefined);
+      void job.target
+        .onStored?.(record, {
+          file: job.file,
+          releaseKeys: job.target.releaseKeys,
+        })
+        .catch(() => undefined);
     }
   }
 
