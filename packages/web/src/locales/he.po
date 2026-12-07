@@ -15,6 +15,12 @@ msgstr ""
 msgid "(you)"
 msgstr "(את/ה)"
 
+#. placeholder {0}: badges.length
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "{0, plural, one {# badge of your own} other {# badges of your own}}"
+msgstr "{badgeCount, plural, one {# תג משלך} two {# תגים משלך} other {# תגים משלך}}"
+
 #: src/app/sign-in/page.tsx
 msgid "{address} did not answer. Check that it is running, then try again."
 msgstr "לא התקבלה תשובה מ-{address}. יש לבדוק שהוא פועל ולנסות שוב."
@@ -22,10 +28,6 @@ msgstr "לא התקבלה תשובה מ-{address}. יש לבדוק שהוא פו
 #: src/features/live-tv/live-reminders.tsx
 msgid "{at} on {channelName}"
 msgstr "{at} בערוץ {channelName}"
-
-#: src/app/settings/_components/version-settings.tsx
-msgid "{badgeCount, plural, one {# badge of your own} other {# badges of your own}}"
-msgstr "{badgeCount, plural, one {# תג משלך} two {# תגים משלך} other {# תגים משלך}}"
 
 #: src/app/history/page.tsx
 msgid "{cleared, plural, one {Removed # title from the history} other {Removed # titles from the history}}"
@@ -35,13 +37,14 @@ msgstr "{cleared, plural, one {הוסר כותר אחד מההיסטוריה} tw
 msgid "{connected} connected, {sending} sending, {known} known"
 msgstr "{connected} מחוברים, {sending} שולחים, {known} מוכרים"
 
-#: src/app/settings/_components/version-settings.tsx
-msgid "{count, plural, one {# badge} other {# badges}}"
-msgstr "{count, plural, one {תג אחד} two {# תגים} other {# תגים}}"
-
 #: src/app/settings/playback.tsx
 msgid "{count, plural, one {# minute} other {# minutes}}"
 msgstr "{count, plural, one {דקה אחת} two {שתי דקות} other {# דקות}}"
+
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "{count, plural, one {# pack} other {# packs}}"
+msgstr "{packCount, plural, one {מארז אחד} two {# מארזים} other {# מארזים}}"
 
 #: src/app/settings/_components/common.tsx
 msgid "{count, plural, one {# second} other {# seconds}}"
@@ -180,9 +183,24 @@ msgstr "{movieCount, plural, one {סרט אחד} two {# סרטים} other {# ס�
 msgid "{movies} and {episodes} watched"
 msgstr "נצפו {movies} ו-{episodes}"
 
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "{n, plural, one {# badge} other {# badges}}"
+msgstr "{count, plural, one {תג אחד} two {# תגים} other {# תגים}}"
+
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "{n, plural, one {# quick filter} other {# quick filters}}"
+msgstr "{count, plural, one {נוסף מסנן מהיר אחד} two {נוספו # מסננים מהירים} other {נוספו # מסננים מהירים}}"
+
 #: src/app/settings/playback.tsx
 msgid "{n, plural, one {After # episode} other {After # episodes}}"
 msgstr "{n, plural, one {לאחר פרק אחד} two {לאחר # פרקים} other {לאחר # פרקים}}"
+
+#: src/features/community/browser.tsx
+#, fuzzy
+msgid "{name} added"
+msgstr "תאריך הוספה"
 
 #: src/features/versions/unaired-question.tsx
 msgid "{name} airs {day} ({until}). Download it anyway?"
@@ -200,6 +218,11 @@ msgstr "{name} הצטרף/ה למסיבת הצפייה"
 msgid "{name} left the party"
 msgstr "{name} עזב/ה את מסיבת הצפייה"
 
+#: src/app/settings/_components/css-items.tsx
+#: src/components/shell/theme-styles.tsx
+msgid "{name} was taken down from the community site, so it's off"
+msgstr ""
+
 #: src/app/settings/streaming.tsx
 msgid "{network} (not connected)"
 msgstr "{network} (אין חיבור)"
@@ -213,8 +236,8 @@ msgid "{others, plural, one {Pick the version to download. The other episode get
 msgstr "{others, plural, one {יש לבחור גרסה להורדה. אם אותה גרסת הפצה זמינה גם לפרק הנוסף, היא תשמש להורדה שלו.} two {יש לבחור גרסה להורדה. אותה גרסת הפצה תשמש גם ל-# הפרקים הנוספים שבהם היא זמינה.} other {יש לבחור גרסה להורדה. אותה גרסת הפצה תשמש גם ל-# הפרקים הנוספים שבהם היא זמינה.}}"
 
 #: src/app/settings/_components/version-settings.tsx
-msgid "{packCount, plural, one {# pack} other {# packs}}"
-msgstr "{packCount, plural, one {מארז אחד} two {# מארזים} other {# מארזים}}"
+msgid "{own}, plus {packs}"
+msgstr ""
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{packs} and {own}"
@@ -267,6 +290,14 @@ msgstr "{sending} פעילים, {connected} פתוחים, {known} מותרים"
 #: src/features/player/keys.ts
 msgid "{shown}×"
 msgstr "{shown}×"
+
+#: src/app/settings/_components/css-items.tsx
+msgid "{source} · the file changed"
+msgstr ""
+
+#: src/app/settings/_components/css-items.tsx
+msgid "{source} · version {next} is out"
+msgstr ""
 
 #: src/features/player/controls.tsx src/features/player/picture-in-picture.tsx
 msgid "{stepSeconds, plural, one {Back # second} other {Back # seconds}}"
@@ -397,6 +428,10 @@ msgstr "יום"
 msgid "A month"
 msgstr "חודש"
 
+#: src/app/settings/_components/css-items.tsx
+msgid "A new major version can change how it looks a lot."
+msgstr ""
+
 #: src/app/settings/_components/version-settings.tsx
 msgid "A regular expression. Case never matters."
 msgstr "ביטוי רגולרי. אין הבחנה בין אותיות גדולות לקטנות."
@@ -466,8 +501,9 @@ msgstr "פעולות"
 msgid "Activity"
 msgstr "פעילות"
 
-#: src/app/settings/_components/version-settings.tsx
-#: src/app/settings/streaming.tsx
+#: src/app/settings/_components/css-items.tsx
+#: src/app/settings/_components/pack-list.tsx src/app/settings/streaming.tsx
+#: src/features/community/browser.tsx
 msgid "Add"
 msgstr "הוספה"
 
@@ -526,6 +562,10 @@ msgstr "הוספה לרשימת צפייה"
 msgid "Add to this playlist"
 msgstr "הוספה לרשימת הצפייה הזאת"
 
+#: src/features/community/browser.tsx
+msgid "Added"
+msgstr ""
+
 #: src/features/player/controls.tsx
 msgid "Added {name}"
 msgstr "{name} נוסף"
@@ -541,6 +581,11 @@ msgstr "תוספים, קטלוגים ופרופילים מוגדרים בדף ה
 #: src/app/settings/about.tsx
 msgid "Address"
 msgstr "כתובת"
+
+#: src/app/settings/_components/css-items.tsx
+#, fuzzy
+msgid "Address of a CSS file"
+msgstr "הוספת מסנן"
 
 #: src/app/settings/playback.tsx
 msgid "Ads"
@@ -664,6 +709,10 @@ msgstr "שפת האפליקציה"
 #: src/app/settings/apps.tsx
 msgid "App settings"
 msgstr "הגדרות האפליקציה"
+
+#: src/app/settings/_components/css-items.tsx
+msgid "Applied in this order, under your own CSS. Updates wait until you apply them."
+msgstr ""
 
 #: src/app/settings/theme.tsx
 msgid "Applied on top of the theme. Parts of the app carry a <0>data-ui</0> attribute to style them by, such as <1>[data-ui=\"progress-bar\"]</1>. If it ever hides the page, add <2>?safe</2> to the address to turn it off. See the <3>guide</3> for every selector and examples."
@@ -793,6 +842,10 @@ msgstr "Backspace"
 msgid "Badges"
 msgstr "תגי גרסאות"
 
+#: src/app/settings/_components/version-settings.tsx
+msgid "Badges from the community"
+msgstr ""
+
 #: src/app/settings/interface.tsx
 msgid "Bar"
 msgstr "סרגל"
@@ -872,6 +925,11 @@ msgstr "סרגל תחתון"
 #: src/features/player/gestures.ts
 msgid "Brightness {percent}%"
 msgstr "בהירות {percent}%"
+
+#: src/app/settings/_components/css-items.tsx
+#: src/app/settings/_components/pack-list.tsx
+msgid "Browse the community"
+msgstr ""
 
 #: src/lib/input/keys.ts
 msgid "Browser Home"
@@ -1107,6 +1165,11 @@ msgstr "איחוד תוצאות החיפוש לסרטים ולסדרות"
 msgid "Commentary"
 msgstr "פרשנות"
 
+#: src/app/settings/_components/css-items.tsx
+#, fuzzy
+msgid "Community, version {version}"
+msgstr "הורדת גרסה {version}…"
+
 #: src/app/settings/player.tsx
 msgid "Compatibility"
 msgstr "תאימות"
@@ -1321,6 +1384,14 @@ msgstr "לא ניתן לשמור את ההגדרה הזאת"
 msgid "Could not start a party"
 msgstr "לא ניתן להתחיל מסיבת צפייה"
 
+#: src/features/community/browser.tsx
+msgid "Couldn't add it. Try again in a moment."
+msgstr ""
+
+#: src/app/settings/_components/css-items.tsx
+msgid "Couldn't fetch the update. Try again in a moment."
+msgstr ""
+
 #: src/lib/party/follow.ts
 msgid "Couldn't open {title}."
 msgstr "לא ניתן לפתוח את {title}."
@@ -1328,6 +1399,10 @@ msgstr "לא ניתן לפתוח את {title}."
 #: src/lib/party/party.ts
 msgid "Couldn't reach {relay}."
 msgstr "לא ניתן להתחבר אל {relay}."
+
+#: src/app/settings/_components/css-items.tsx
+msgid "Couldn't read CSS from that address. Its host has to allow other sites to read the file."
+msgstr ""
 
 #: src/app/settings/playback.tsx
 msgid "Countdown"
@@ -1377,6 +1452,14 @@ msgstr "ארגמן"
 #: src/features/player/options.tsx
 msgid "Crop"
 msgstr "חיתוך"
+
+#: src/app/settings/_components/css-items.tsx
+msgid "CSS from the community"
+msgstr ""
+
+#: src/app/settings/_components/css-items.tsx
+msgid "CSS from the community or an address"
+msgstr ""
 
 #: src/lib/input/keys.ts
 msgid "Ctrl"
@@ -2437,6 +2520,11 @@ msgstr "רישיונות"
 msgid "Link a pack someone shares, in this app's format or the one Fusion and Nuvio use. It stays up to date with its author's changes."
 msgstr "קישור למארז שמישהו משתף, בפורמט של האפליקציה הזאת או בפורמט של Fusion ו-Nuvio. המארז מתעדכן בשינויים של היוצר שלו."
 
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "Link quick filters someone shares. They stay up to date with their author's changes."
+msgstr "קישור למארז שמישהו משתף, בפורמט של האפליקציה הזאת או בפורמט של Fusion ו-Nuvio. המארז מתעדכן בשינויים של היוצר שלו."
+
 #: src/app/settings/theme.tsx
 msgid "Liquid glass"
 msgstr "זכוכית נוזלית"
@@ -2475,8 +2563,7 @@ msgstr "טלוויזיה בשידור חי"
 msgid "Loading"
 msgstr "טעינה"
 
-#: src/app/settings/_components/version-settings.tsx
-#: src/app/settings/streaming.tsx
+#: src/app/settings/_components/pack-list.tsx src/app/settings/streaming.tsx
 msgid "Loading…"
 msgstr "בטעינה…"
 
@@ -2933,6 +3020,7 @@ msgstr "לא נמצא"
 msgid "Not found on this computer. Choose where {name} is installed."
 msgstr "לא נמצא במחשב הזה. יש לבחור היכן {name} מותקן."
 
+#: src/app/settings/_components/css-items.tsx
 #: src/features/versions/external-prompt.tsx
 msgid "Not now"
 msgstr "לא עכשיו"
@@ -2960,6 +3048,10 @@ msgstr "לא נמצאו תוצאות עבור „{query}”."
 #: src/app/person/page.tsx
 msgid "Nothing found."
 msgstr "לא נמצאו תוצאות."
+
+#: src/features/community/browser.tsx
+msgid "Nothing here runs on this version of the app yet."
+msgstr ""
 
 #: src/features/playlists/playlists.tsx
 msgid "Nothing here yet. Add titles from their menu, or from the suggestions below."
@@ -3293,7 +3385,7 @@ msgstr "פלט"
 msgid "Over the video"
 msgstr "מעל הווידאו"
 
-#: src/app/settings/_components/version-settings.tsx
+#: src/app/settings/_components/pack-list.tsx
 msgid "Pack address"
 msgstr "כתובת מארז"
 
@@ -3351,8 +3443,9 @@ msgid "Paste badges as JSON to add them to yours, or paste a pack's address to l
 msgstr "אפשר להדביק תגים כ-JSON כדי להוסיף אותם לשלך, או להדביק כתובת של מארז כדי לקשר אותו."
 
 #: src/app/settings/_components/version-settings.tsx
-msgid "Paste quick filters as JSON, or the address of a file with them, to add them to these."
-msgstr "אפשר להדביק מסננים מהירים כ-JSON, או כתובת של קובץ שמכיל אותם, כדי להוסיף אותם לרשימה הזאת."
+#, fuzzy
+msgid "Paste quick filters as JSON to add them to yours, or paste a pack's address to link it."
+msgstr "אפשר להדביק תגים כ-JSON כדי להוסיף אותם לשלך, או להדביק כתובת של מארז כדי לקשר אותו."
 
 #: src/app/settings/streaming.tsx
 msgid "Paste the .conf file your VPN service gives out, or import it. It stays on this device."
@@ -3810,6 +3903,10 @@ msgstr "חיבור מהיר אינו זמין: {message}"
 msgid "Quick filters"
 msgstr "מסננים מהירים"
 
+#: src/app/settings/_components/version-settings.tsx
+msgid "Quick filters from the community"
+msgstr ""
+
 #: src/app/settings/interface.tsx
 msgid "Rail"
 msgstr "סרגל ניווט צדדי"
@@ -4247,7 +4344,8 @@ msgstr "כתוביות לכבדי שמיעה, עם תיאור צלילים (SDH)
 #: src/app/discover/page.tsx src/app/search/page.tsx
 #: src/app/settings/_components/licenses.tsx
 #: src/app/settings/_components/version-settings.tsx src/app/settings/apps.tsx
-#: src/components/shell/layout.tsx src/lib/input/actions.ts
+#: src/components/shell/layout.tsx src/features/community/browser.tsx
+#: src/lib/input/actions.ts
 msgid "Search"
 msgstr "חיפוש"
 
@@ -4258,6 +4356,10 @@ msgstr "חיפוש מחדש"
 #: src/app/search/page.tsx
 msgid "Search by voice"
 msgstr "חיפוש קולי"
+
+#: src/features/community/browser.tsx
+msgid "Search names, summaries and authors"
+msgstr ""
 
 #: src/app/settings/page.tsx
 msgid "Search settings"
@@ -4282,6 +4384,10 @@ msgstr "עונה {season}"
 #: src/components/media/item-menu.tsx
 msgid "See the download"
 msgstr "הצגת ההורדה"
+
+#: src/app/settings/_components/css-items.tsx
+msgid "See what changed on the community site"
+msgstr ""
 
 #: src/lib/streams/index.ts
 msgid "Seeds"
@@ -4394,6 +4500,10 @@ msgstr "צל"
 #: src/features/party/in-party.tsx
 msgid "Share the invite"
 msgstr "שיתוף ההזמנה"
+
+#: src/features/community/browser.tsx
+msgid "Share yours on the community site"
+msgstr ""
 
 #: src/app/settings/player.tsx
 msgid "Sharpens the lines and cleans up the compression in anime as it plays, most of all in older and lower-resolution shows. It applies to titles marked as anime. With a keyboard, U in the player switches it for what's playing. Uses more power, and turns itself off for a video this device can't keep up with. HDR videos, and videos about as large as the screen, stay as they are."
@@ -4986,6 +5096,10 @@ msgstr "שמות לשוניות"
 msgid "Table"
 msgstr "טבלה"
 
+#: src/app/settings/_components/css-items.tsx
+msgid "Taken down from the community site"
+msgstr ""
+
 #: src/features/player/lock.tsx
 msgid "Tap to unlock"
 msgstr "הקשה לביטול הנעילה"
@@ -4999,7 +5113,7 @@ msgstr "יש להקיש פעם אחת כששומעים שורה ופעם נוס�
 msgid "Text"
 msgstr "טקסט"
 
-#: src/features/versions/version-badges.tsx
+#: src/lib/packs.ts
 msgid "That address answered {status}."
 msgstr "הכתובת החזירה {status}."
 
@@ -5115,6 +5229,14 @@ msgstr "נגן האפליקציה והאפשרויות שלו, כגון הפעל
 msgid "The artwork of the title you're on, blurred and darkened, behind these pages. The version list shows it with title pages."
 msgstr "תמונות הכותר הנבחר, מטושטשות ומוחשכות, מאחורי הדפים האלה. רשימת הגרסאות מציגה אותן יחד עם דפי כותרים."
 
+#: src/features/community/browser.tsx
+msgid "The community site didn't answer. Try again in a moment."
+msgstr ""
+
+#: src/lib/packs.ts
+msgid "The community site took this down."
+msgstr ""
+
 #: src/app/settings/_components/settings-card.tsx
 msgid "The default for every device. A device that changes it keeps its own."
 msgstr "ברירת המחדל לכל המכשירים. מכשיר שישנה אותה ישמור ערך משלו."
@@ -5126,6 +5248,10 @@ msgstr "ברירת המחדל לכל הפרופילים. פרופיל שישנה
 #: src/app/settings/account.tsx
 msgid "The device is signed in"
 msgstr "המכשיר מחובר לחשבון"
+
+#: src/app/settings/_components/css-items.tsx
+msgid "The file at this address changed since you added it."
+msgstr ""
 
 #: src/lib/party/party.ts
 msgid "The host removed you from the party."
@@ -5308,6 +5434,11 @@ msgstr "ערכת נושא"
 msgid "There are no badges this app can read at that address."
 msgstr "אין בכתובת הזאת תגים שהאפליקציה יכולה לקרוא."
 
+#: src/features/versions/quick-filters.ts
+#, fuzzy
+msgid "There are no quick filters this app can read at that address."
+msgstr "אין בכתובת הזאת תגים שהאפליקציה יכולה לקרוא."
+
 #: src/router.tsx
 msgid "There is nothing here"
 msgstr "אין כאן כלום"
@@ -5315,6 +5446,11 @@ msgstr "אין כאן כלום"
 #: src/app/settings/_components/version-settings.tsx
 msgid "These come before the packs' badges. Badges that share a group are alternatives: only the first that matches shows."
 msgstr "אלה קודמים לתגים מהמארזים. תגים שמשתייכים לאותה קבוצה הם חלופות: יוצג רק הראשון שתואם."
+
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "These come before the packs' filters."
+msgstr "זמן קבוע לפני הסיום."
 
 #: src/lib/subtitles/delay.ts
 msgid "These subtitles don't match the video's own"
@@ -5702,6 +5838,15 @@ msgstr "מעודכן."
 msgid "Upcoming"
 msgstr "בקרוב"
 
+#: src/app/settings/_components/css-items.tsx
+#, fuzzy
+msgid "Update"
+msgstr "עדכונים"
+
+#: src/app/settings/_components/css-items.tsx
+msgid "Update {name} to version {version}?"
+msgstr ""
+
 #: src/components/shell/update-prompt.tsx
 msgid "Update ready"
 msgstr "העדכון מוכן"
@@ -5730,9 +5875,19 @@ msgstr "העלאה בזמן ניגון"
 msgid "Usage statistics"
 msgstr "נתוני שימוש"
 
+#: src/app/settings/_components/css-items.tsx
+#, fuzzy
+msgid "Use {name}"
+msgstr "שם משתמש"
+
 #: src/app/sign-in/page.tsx
 msgid "Use Quick Connect, or the configuration’s password."
 msgstr "יש להשתמש בחיבור מהיר או בסיסמת התצורה."
+
+#: src/app/settings/_components/css-items.tsx
+#, fuzzy
+msgid "Use the changed {name}?"
+msgstr "בצפייה ב-{name}"
 
 #: src/app/sign-in/page.tsx
 msgid "Use the configuration’s password."
@@ -6219,6 +6374,11 @@ msgstr "הנגן החיצוני לא מדווח לאפליקציה במה צפי
 #: src/features/party/not-in-party.tsx
 msgid "Your player plays in another app, which can't follow a party. Choose the app's own player in settings to watch along."
 msgstr "הנגן שלך פועל באפליקציה אחרת, שאינה יכולה להסתנכרן עם מסיבת צפייה. לצפייה משותפת יש לבחור בהגדרות את הנגן של האפליקציה."
+
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "Your quick filters"
+msgstr "מסננים מהירים"
 
 #: src/app/item/_components/rating.tsx
 msgid "Your rating"
