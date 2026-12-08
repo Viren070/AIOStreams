@@ -142,6 +142,35 @@ afterEach(async () => {
 });
 
 describe('remux seeking', () => {
+  it.each([
+    ['http://example.test/stream', true],
+    ['https://example.test/stream', true],
+    ['/tmp/movie.mkv', false],
+    ['file:///tmp/movie.mkv', false],
+  ])('configures HTTP reconnect options for %s', async (url, http) => {
+    const manager = new RemuxManager();
+    managers.push(manager);
+    const session = manager.create('u', 'p', undefined, {});
+    await manager.start(session, url, {});
+    const args = mocks.args[0];
+    const input = args.indexOf('-i');
+    for (const [option, value] of [
+      ['-reconnect', '1'],
+      ['-reconnect_streamed', '1'],
+      ['-reconnect_delay_max', '2'],
+    ]) {
+      const index = args.indexOf(option);
+      if (http) {
+        expect(index).toBeGreaterThanOrEqual(0);
+        expect(index).toBeLessThan(input);
+        expect(args[index + 1]).toBe(value);
+      } else {
+        expect(index).toBe(-1);
+      }
+    }
+    expect(args.includes('-headers')).toBe(http);
+  });
+
   it.skipIf(process.platform === 'win32')(
     'pauses at the buffer limit and resumes when the client catches up',
     async () => {

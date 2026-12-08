@@ -414,8 +414,9 @@ export class RemuxManager {
         '512k',
         '-analyzeduration',
         '500000',
-        '-headers',
-        `x-aiostreams-remux-internal: ${id}\r\n`,
+        ...(/^https?:\/\//i.test(url)
+          ? ['-headers', `x-aiostreams-remux-internal: ${id}\r\n`]
+          : []),
         '-show_entries',
         'format=format_name,duration:stream=index,codec_type,codec_name:stream_tags=language,title:stream_disposition=default,comment:stream_side_data=side_data_type,dv_profile',
         '-of',
@@ -544,14 +545,18 @@ export class RemuxManager {
       '-hide_banner',
       '-loglevel',
       'error',
-      '-reconnect',
-      '1',
-      '-reconnect_streamed',
-      '1',
-      '-reconnect_delay_max',
-      '5',
-      '-headers',
-      `x-aiostreams-remux-internal: ${session.id}\r\n`,
+      ...(/^https?:\/\//i.test(url)
+        ? [
+            '-reconnect',
+            '1',
+            '-reconnect_streamed',
+            '1',
+            '-reconnect_delay_max',
+            '2',
+            '-headers',
+            `x-aiostreams-remux-internal: ${session.id}\r\n`,
+          ]
+        : []),
       '-probesize',
       '512k',
       '-analyzeduration',

@@ -346,6 +346,22 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
       if (dir) await rm(dir, { recursive: true, force: true });
     });
 
+    it('probes and remuxes a local file without HTTP-only options', async () => {
+      const playing = remuxManager.create('fixture', 'fixture', undefined, {});
+      const source = path.join(dir, 'source.mkv');
+      try {
+        const probe = await remuxManager.probe(source, playing.id);
+        expect(remuxManager.shouldRemux(probe)).toBe(true);
+        await remuxManager.start(playing, source, probe);
+        const segment = await remuxManager.file(playing, 'seg_000000.m4s');
+        expect((await readFile(segment)).includes(Buffer.from('moof'))).toBe(
+          true
+        );
+      } finally {
+        await remuxManager.remove(playing.id);
+      }
+    }, 20_000);
+
     it('serves a real HLS manifest, fMP4 initialization and media', async () => {
       const url = `${base}/api/v1/proxy/remux/${session.id}/0`;
       const { stdout } = await exec('curl', ['-sSI', `${url}/playlist.m3u8`]);
