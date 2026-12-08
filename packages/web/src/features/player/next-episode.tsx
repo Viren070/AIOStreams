@@ -13,6 +13,7 @@ import { ConnectionError, JellyfinError } from '@/lib/jellyfin/client';
 import {
   emptyPlayableList,
   findNextPlaylistSource,
+  samePlaylistOrder,
 } from '@/lib/playback/playlist-advance';
 import { usePlaylistName, useUpNext, type UpNext } from '@/lib/playlists';
 import type { PartyNeighbours } from '@/lib/party/follow';
@@ -391,6 +392,7 @@ export function useUpNextPrompt({
             controller.signal,
             {
               currentId: item.Id,
+              latestCandidates: () => latestFollowing.current ?? [],
               transient: (error) =>
                 error instanceof ConnectionError ||
                 (error instanceof JellyfinError &&
@@ -399,7 +401,10 @@ export function useUpNextPrompt({
             }
           );
           if (!current() || result.kind === 'cancelled') return true;
-          if (result.kind === 'play' || result.kind === 'choose') {
+          if (
+            (result.kind === 'play' || result.kind === 'choose') &&
+            samePlaylistOrder(candidates, latestFollowing.current ?? [])
+          ) {
             leaving.current = true;
             const skipped = result.skipped;
             if (skipped)

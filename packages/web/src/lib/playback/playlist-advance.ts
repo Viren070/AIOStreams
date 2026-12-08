@@ -16,6 +16,17 @@ type Outcome<I, T> =
 
 const identity = (id?: string | null) => id?.replace(/-/g, '').toLowerCase();
 
+/** Object refreshes are harmless, but an edit or a changed play order is not. */
+export function samePlaylistOrder(
+  before: readonly Item[],
+  after: readonly Item[]
+): boolean {
+  return (
+    before.length === after.length &&
+    before.every((item, i) => identity(item.Id) === identity(after[i]?.Id))
+  );
+}
+
 /** Take one traversal of the existing order, never the currently playing item. */
 export function followingPlaylistItems<I extends Item>(
   ordered: readonly I[],
@@ -91,6 +102,8 @@ export async function findNextPlaylistSource<I extends Item, T>(
   options: {
     transient: (error: unknown) => boolean;
     currentId?: string | null;
+    /** The live order, if the playlist can change while a lookup is pending. */
+    latestCandidates?: () => readonly I[];
     lookupTimeoutMs?: number;
     totalTimeoutMs?: number;
   }
@@ -104,8 +117,18 @@ export async function findNextPlaylistSource<I extends Item, T>(
   ]);
   let skipped = 0,
     tried = 0;
+  // A changed order invalidates the whole attempt, rather than playing an item
+  // from the former order or starting another unbounded traversal.
+  const interrupted = (): 'cancelled' | 'blocked' | undefined =>
+    signal.aborted
+      ? 'cancelled'
+      : options.latestCandidates &&
+          !samePlaylistOrder(candidates, options.latestCandidates())
+        ? 'blocked'
+        : undefined;
   for (const item of candidates) {
-    if (signal.aborted) return { kind: 'cancelled', skipped };
+    const interruption = interrupted();
+    if (interruption) return { kind: interruption, skipped };
     const id = identity(item.Id);
     if (seen.has(id)) continue;
     if (tried >= MAX_LOOKAHEAD) break;
@@ -113,6 +136,8 @@ export async function findNextPlaylistSource<I extends Item, T>(
     tried++;
     let reply: Reply<T> | undefined;
     for (let attempt = 0; attempt < 2; attempt++) {
+      const interruption = interrupted();
+      if (interruption) return { kind: interruption, skipped };
       const remaining = deadline - performance.now();
       if (remaining <= 0) return { kind: 'blocked', skipped };
       try {
@@ -123,7 +148,8 @@ export async function findNextPlaylistSource<I extends Item, T>(
         );
         break;
       } catch (error) {
-        if (signal.aborted) return { kind: 'cancelled', skipped };
+        const interruption = interrupted();
+        if (interruption) return { kind: interruption, skipped };
         if (
           attempt ||
           !(error instanceof LookupTimeout || options.transient(error))
@@ -131,14 +157,15 @@ export async function findNextPlaylistSource<I extends Item, T>(
           return { kind: 'blocked', skipped };
       }
     }
-    if (signal.aborted) return { kind: 'cancelled', skipped };
+    const afterLookup = interrupted();
+    if (afterLookup) return { kind: afterLookup, skipped };
     if (reply?.kind === 'play')
       return { kind: 'play', item, value: reply.value, skipped };
     if (reply?.kind === 'choose') return { kind: 'choose', item, skipped };
     if (reply?.kind !== 'empty') return { kind: 'blocked', skipped };
     skipped++;
   }
-  return { kind: signal.aborted ? 'cancelled' : 'exhausted', skipped };
+  return { kind: interrupted() ?? 'exhausted', skipped };
 }
 
 /** Recognize only explicit empty/unsupported lists, not unknown API failures. */

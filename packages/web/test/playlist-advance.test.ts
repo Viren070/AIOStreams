@@ -277,3 +277,82 @@ test('a removed current item whose saved index is past a shortened queue can sti
     []
   );
 });
+
+test('turning Repeat off during an empty lookup invalidates the wrapped scan', async () => {
+  const initial = items('B', 'X');
+  let following = initial;
+  const calls: string[] = [];
+  const result = await findNextPlaylistSource(
+    initial,
+    async (item) => {
+      calls.push(item.Id);
+      following = items('B');
+      return { kind: 'empty' };
+    },
+    signal(),
+    { ...opts, latestCandidates: () => following }
+  );
+  assert.equal(result.kind, 'blocked');
+  assert.deepEqual(calls, ['B']);
+});
+
+test('a pending playable result cannot navigate into a reordered or removed playlist item', async () => {
+  for (const replacement of [items('C', 'B'), items('C')]) {
+    const initial = items('B', 'C');
+    let following = initial;
+    const calls: string[] = [];
+    const result = await findNextPlaylistSource(
+      initial,
+      async (item) => {
+        calls.push(item.Id);
+        following = replacement;
+        return { kind: 'play', value: item.Id };
+      },
+      signal(),
+      { ...opts, latestCandidates: () => following }
+    );
+    assert.equal(result.kind, 'blocked');
+    assert.deepEqual(calls, ['B']);
+  }
+});
+
+test('a stale transient failure does not retry the old playlist order', async () => {
+  const initial = items('B', 'C');
+  let following = initial;
+  const calls: string[] = [];
+  const result = await findNextPlaylistSource(
+    initial,
+    async (item) => {
+      calls.push(item.Id);
+      following = items('C');
+      throw new TypeError('temporary');
+    },
+    signal(),
+    { ...opts, latestCandidates: () => following }
+  );
+  assert.equal(result.kind, 'blocked');
+  assert.deepEqual(calls, ['B']);
+});
+
+test('refreshing identical ordered IDs does not interrupt skipping B for C', async () => {
+  const initial = items('B', 'C');
+  const calls: string[] = [];
+  const result = await findNextPlaylistSource(
+    initial,
+    async (item) => {
+      calls.push(item.Id);
+      return item.Id === 'B'
+        ? { kind: 'empty' }
+        : { kind: 'play', value: item.Id };
+    },
+    signal(),
+    { ...opts, latestCandidates: () => items('B', 'C') }
+  );
+  assert.deepEqual(result, {
+    kind: 'play',
+    item: initial[1],
+    value: 'C',
+    skipped: 1,
+  });
+  assert.deepEqual(calls, ['B', 'C']);
+});
