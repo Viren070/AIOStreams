@@ -86,6 +86,7 @@ const ORIGIN_NAME: Record<string, string> = {
 
 const OUTCOME: Record<ProbeOutcome, { label: string; dot: string }> = {
   stored: { label: 'Stored', dot: 'bg-emerald-500' },
+  sent: { label: 'Sent, not stored', dot: 'bg-teal-400' },
   applied: { label: 'Used, not stored', dot: 'bg-sky-400' },
   empty: { label: 'No tracks', dot: 'bg-amber-500' },
   failed: { label: 'Failed', dot: 'bg-red-400' },
@@ -244,7 +245,11 @@ function sourceRows(summary: MediaInfoSummary): SourceRow[] {
   const rows: SourceRow[] = [
     {
       name: 'Probed here',
-      note: summary.probing ? undefined : 'Probing is off',
+      note: !summary.probing
+        ? 'Probing is off'
+        : summary.storingProbes
+          ? undefined
+          : 'Sent to the community site, not stored',
       files: origin('local')?.files ?? 0,
       lastDay: origin('local')?.lastDay ?? 0,
       filled: lookups.bySource.local ?? 0,

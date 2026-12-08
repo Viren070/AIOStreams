@@ -140,6 +140,7 @@ export {
   type ProbeAttempt,
   type ProbeAttemptFilter,
   type ProbeKind,
+  PROBE_OUTCOMES,
   type ProbeOutcome,
   type ProbePath,
   type ProbeReader,

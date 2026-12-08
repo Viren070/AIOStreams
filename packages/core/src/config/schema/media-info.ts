@@ -35,12 +35,22 @@ export const mediaInfoSchema = {
     requiresRestart: false,
     secret: false,
   },
+  storeProbes: {
+    schema: z.boolean(),
+    default: true,
+    label: 'Store probed tracks',
+    description:
+      "Keep the tracks of files probed here. Turn it off to only send them to the community site, which needs a community instance token its staff have allowed, and read them back with community lookups. A note of each probed file stays, so it isn't probed again.",
+    env: 'MEDIA_INFO_STORE_PROBES',
+    requiresRestart: false,
+    secret: false,
+  },
   backfill: {
     schema: commaSeparatedEnumList(MEDIA_INFO_BACKFILL_SOURCES),
     default: ['stremthru'] as string[],
     label: 'Store media info from',
     description:
-      'Sources whose tracks are kept here, so streams from every addon show them. **stremthru** keeps what StremThru reports for torrent files when a debrid service checks what it has cached; **remuxdb** keeps the RemuxDB versions streams matched, where configurations look RemuxDB up. Leave this empty and turn **Probe** off to store nothing here, for example when looking files up on the community site instead.',
+      'Sources whose tracks are kept here, so streams from every addon show them. **stremthru** keeps what StremThru reports for torrent files when a debrid service checks what it has cached; **remuxdb** keeps the RemuxDB versions streams matched, where configurations look RemuxDB up. Leave this empty and turn **Store probed tracks** off to keep no tracks here, for example when the community site holds them instead.',
     env: 'MEDIA_INFO_BACKFILL',
     requiresRestart: false,
     secret: false,

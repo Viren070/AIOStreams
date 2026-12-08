@@ -9,6 +9,7 @@ import {
 } from '../db/repositories/media-info.js';
 import {
   MediaInfoProbeRepository,
+  PROBE_OUTCOMES,
   type ProbeOutcome,
   type ProbePath,
 } from '../db/repositories/media-info-probes.js';
@@ -26,15 +27,6 @@ const RETENTION_DAYS = 30;
 const SPARK_POINTS = 40;
 // Dashboards refetch on every finished probe; a busy instance finishes many.
 const FRESH_MS = 15_000;
-
-const OUTCOMES: ProbeOutcome[] = [
-  'stored',
-  'applied',
-  'empty',
-  'failed',
-  'timeout',
-  'cancelled',
-];
 
 export interface MediaInfoSummary {
   /** Files with stored tracks, each probe once, by where they came from. */
@@ -62,6 +54,7 @@ export interface MediaInfoSummary {
   ffprobe: { path: string; version: string | null; missing: boolean };
   probing: boolean;
   probeOn: ProbePath[];
+  storingProbes: boolean;
   /** The community site, when lookups are on. */
   lookupHost: string | null;
 }
@@ -139,9 +132,9 @@ async function buildSummary(): Promise<MediaInfoSummary> {
       ffprobeVersion(path),
     ]);
   const outcomes = Object.fromEntries(
-    OUTCOMES.map((o) => [o, dayCounts.get(o) ?? 0])
+    PROBE_OUTCOMES.map((o) => [o, dayCounts.get(o) ?? 0])
   ) as Record<ProbeOutcome, number>;
-  const timed = outcomes.stored + outcomes.applied;
+  const timed = outcomes.stored + outcomes.sent + outcomes.applied;
   const [medianMs, p95Ms] = await Promise.all([
     readQuantile(dayFrom, timed, 0.5),
     readQuantile(dayFrom, timed, 0.95),
@@ -153,7 +146,7 @@ async function buildSummary(): Promise<MediaInfoSummary> {
     { length: 24 },
     (_, i) => perHour.get(thisHour - 23 + i) ?? 0
   );
-  const { probe, probeOn, backfill } = appConfig.mediaInfo;
+  const { probe, probeOn, backfill, storeProbes } = appConfig.mediaInfo;
   const lookupSite = appConfig.community.mediaInfoLookups
     ? communityUrl()
     : null;
@@ -171,6 +164,7 @@ async function buildSummary(): Promise<MediaInfoSummary> {
     },
     probing: probe,
     probeOn: probeOn as ProbePath[],
+    storingProbes: storeProbes,
     lookupHost: lookupSite ? new URL(lookupSite).host : null,
   };
 }

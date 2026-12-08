@@ -6,9 +6,9 @@ import {
   MediaInfoProbeRepository,
   mediaInfoFiles,
   MEDIA_INFO_PROBE_PATHS,
+  PROBE_OUTCOMES,
   type MediaInfoKind,
   type ProbeFinished,
-  type ProbeOutcome,
   type ProbePath,
 } from '@aiostreams/core';
 import { createResponse } from '../../../utils/responses.js';
@@ -16,14 +16,6 @@ import { createResponse } from '../../../utils/responses.js';
 const router: Router = Router();
 const logger = createLogger('dashboard:media-info');
 
-const OUTCOMES: ProbeOutcome[] = [
-  'stored',
-  'applied',
-  'empty',
-  'failed',
-  'timeout',
-  'cancelled',
-];
 const NZB_HASH = /^[0-9a-f]{40}$/;
 const INFO_HASH = /^[0-9a-f]{40}$/;
 const KINDS: MediaInfoKind[] = ['usenet', 'torrent'];
@@ -101,7 +93,7 @@ router.get('/probes', async (req, res, next) => {
   try {
     const data = await MediaInfoProbeRepository.list({
       ...page(req.query),
-      outcome: oneOf(req.query.outcome, OUTCOMES),
+      outcome: oneOf(req.query.outcome, PROBE_OUTCOMES),
       path: oneOf<ProbePath>(req.query.path, MEDIA_INFO_PROBE_PATHS),
       kind: oneOf(req.query.kind, KINDS),
       search: String(req.query.q ?? '').trim() || undefined,
