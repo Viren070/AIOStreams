@@ -1427,6 +1427,10 @@ msgstr ""
 msgid "Could not read that file"
 msgstr ""
 
+#: src/features/player/next-episode.tsx
+msgid "Could not safely continue this playlist"
+msgstr ""
+
 #: src/lib/jellyfin/user-config.ts
 msgid "Could not save that setting"
 msgstr ""
@@ -2020,6 +2024,10 @@ msgstr ""
 
 #: src/lib/streams/index.ts
 msgid "Finding peers…"
+msgstr ""
+
+#: src/features/player/next-episode.tsx
+msgid "Finding the next playable title…"
 msgstr ""
 
 #: src/features/versions/version-list.tsx
@@ -3055,6 +3063,10 @@ msgstr ""
 
 #: src/lib/streams/index.ts
 msgid "No peers found"
+msgstr ""
+
+#: src/features/player/next-episode.tsx
+msgid "No playable titles found in the next playlist items"
 msgstr ""
 
 #: src/features/player/use-play.ts
@@ -4909,6 +4921,10 @@ msgstr ""
 msgid "Skip the intro or credits"
 msgstr ""
 
+#: src/app/settings/playback.tsx
+msgid "Skip unavailable playlist titles"
+msgstr ""
+
 #: src/features/player/segments.ts
 msgid "Skipped ad"
 msgstr ""
@@ -4931,6 +4947,10 @@ msgstr ""
 
 #: src/features/player/segments.ts
 msgid "Skipped segment"
+msgstr ""
+
+#: src/features/player/next-episode.tsx
+msgid "Skipped unavailable playlist titles: {skipped}"
 msgstr ""
 
 #: src/app/settings/playback.tsx
@@ -6418,6 +6438,10 @@ msgstr ""
 
 #: src/app/settings/starting.tsx
 msgid "When a version is slow to start, the next one starts beside it, and the first to be ready plays. A version from an addon's link counts as ready once the addon has found the file, which can add it to your debrid service."
+msgstr ""
+
+#: src/app/settings/playback.tsx
+msgid "When playing on automatically, try the following playlist titles if one has no playable versions. Stops when none can be found or the server cannot be reached."
 msgstr ""
 
 #: src/app/settings/subtitles.tsx

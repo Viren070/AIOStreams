@@ -236,9 +236,10 @@ export class JellyfinClient {
     path: string,
     body?: unknown,
     query?: Query,
-    purpose?: Purpose
+    purpose?: Purpose,
+    signal?: AbortSignal
   ): Promise<T> {
-    return this.request<T>('POST', path, { body, query, purpose });
+    return this.request<T>('POST', path, { body, query, purpose, signal });
   }
 
   delete<T>(path: string, query?: Query): Promise<T> {

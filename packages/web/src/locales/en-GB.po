@@ -1428,6 +1428,10 @@ msgstr "Could not pick one."
 msgid "Could not read that file"
 msgstr "Could not read that file"
 
+#: src/features/player/next-episode.tsx
+msgid "Could not safely continue this playlist"
+msgstr "Could not safely continue this playlist"
+
 #: src/lib/jellyfin/user-config.ts
 msgid "Could not save that setting"
 msgstr "Could not save that setting"
@@ -2022,6 +2026,10 @@ msgstr "Finding a version…"
 #: src/lib/streams/index.ts
 msgid "Finding peers…"
 msgstr "Finding peers…"
+
+#: src/features/player/next-episode.tsx
+msgid "Finding the next playable title…"
+msgstr "Finding the next playable title…"
 
 #: src/features/versions/version-list.tsx
 msgid "Finding versions"
@@ -3057,6 +3065,10 @@ msgstr "No peer sent the torrent's details"
 #: src/lib/streams/index.ts
 msgid "No peers found"
 msgstr "No peers found"
+
+#: src/features/player/next-episode.tsx
+msgid "No playable titles found in the next playlist items"
+msgstr "No playable titles found in the next playlist items"
 
 #: src/features/player/use-play.ts
 msgid "No playable version was found"
@@ -4910,6 +4922,10 @@ msgstr "Skip recap episodes"
 msgid "Skip the intro or credits"
 msgstr "Skip the intro or credits"
 
+#: src/app/settings/playback.tsx
+msgid "Skip unavailable playlist titles"
+msgstr "Skip unavailable playlist titles"
+
 #: src/features/player/segments.ts
 msgid "Skipped ad"
 msgstr "Skipped ad"
@@ -4933,6 +4949,10 @@ msgstr "Skipped recap"
 #: src/features/player/segments.ts
 msgid "Skipped segment"
 msgstr "Skipped segment"
+
+#: src/features/player/next-episode.tsx
+msgid "Skipped unavailable playlist titles: {skipped}"
+msgstr "Skipped unavailable playlist titles: {skipped}"
 
 #: src/app/settings/playback.tsx
 msgid "Skipping"
@@ -6420,6 +6440,10 @@ msgstr "When a version has more than one subtitle in your language, the first of
 #: src/app/settings/starting.tsx
 msgid "When a version is slow to start, the next one starts beside it, and the first to be ready plays. A version from an addon's link counts as ready once the addon has found the file, which can add it to your debrid service."
 msgstr "When a version is slow to start, the next one starts beside it, and the first to be ready plays. A version from an addon's link counts as ready once the addon has found the file, which can add it to your debrid service."
+
+#: src/app/settings/playback.tsx
+msgid "When playing on automatically, try the following playlist titles if one has no playable versions. Stops when none can be found or the server cannot be reached."
+msgstr "When playing on automatically, try the following playlist titles if one has no playable versions. Stops when none can be found or the server cannot be reached."
 
 #: src/app/settings/subtitles.tsx
 msgid "When the audio is not in my language"

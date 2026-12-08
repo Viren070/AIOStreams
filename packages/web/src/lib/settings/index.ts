@@ -644,6 +644,7 @@ export const settings = {
     fallbackFirst: syncedFlag('nextFallbackFirst', true, [
       'aiostreams-web-next-fallback-first',
     ]),
+    skipUnavailable: syncedFlag('nextSkipUnavailable', false),
     stillWatching: syncedChoice<number>(
       'stillWatching',
       STILL_WATCHING_AFTER,
