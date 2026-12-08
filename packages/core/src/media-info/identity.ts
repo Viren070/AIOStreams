@@ -13,6 +13,8 @@ export interface MediaInfoIdentity {
   file?: string;
   filename?: string;
   title?: string;
+  /** The release's size, or the file's when the stream names one. */
+  size?: number;
 }
 
 /**
@@ -53,6 +55,7 @@ function usenetIdentity(stream: ParsedStream): MediaInfoIdentity | undefined {
     nzbHash,
     filename: stream.filename,
     title: stream.folderName ?? stream.filename,
+    size: stream.folderSize ?? stream.size,
   };
 }
 
@@ -65,6 +68,7 @@ function torrentIdentity(stream: ParsedStream): MediaInfoIdentity | undefined {
     file: stream.torrent?.file,
     filename: stream.filename,
     title: stream.torrent?.title ?? stream.folderName ?? stream.filename,
+    size: stream.folderSize ?? stream.size,
   };
 }
 
