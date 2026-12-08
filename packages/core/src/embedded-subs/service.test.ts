@@ -314,6 +314,21 @@ describe('embedded subtitles service', () => {
     assert.equal(maxActive, 1);
   });
 
+  it('prewarmSkipsAFileThatIsAlreadyBeingExtracted', async () => {
+    // Separate limiters: only the per-file queue links the two
+    const busy = testDeps({ reader: () => fixtureReader(() => sleep(10)) });
+    const idle = testDeps();
+    const running = serveEmbeddedSubtitle(payload({ target: 'QUEUED1' }), busy);
+    await sleep(15);
+    prewarmEmbeddedSubtitle(
+      payload({ target: 'QUEUED1', iso6392: 'eng', name: 'English' }),
+      idle
+    );
+    await running;
+    await sleep(50);
+    assert.equal(idle.opened.length, 0);
+  });
+
   it('prewarmNeverWaitsForABusyLimiter', async () => {
     const resolved: string[] = [];
     const deps = testDeps({

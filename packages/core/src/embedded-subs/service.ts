@@ -136,9 +136,11 @@ async function loadEmbeddedSubtitle(
     );
 
   if (mode === 'prewarm') {
-    // Checked again here: the limiter may have filled up while the target resolved
+    // Checked again here: the limiter may have filled up while the target resolved.
+    // A file with an extraction queued is skipped too, so a prewarm never sits
+    // between a request and the next one for that file.
     return deps.cache.fetch(key, async () => {
-      if (!isIdle(deps.limit)) throw new PrewarmSkipped();
+      if (!isIdle(deps.limit) || fileQueues.has(id)) throw new PrewarmSkipped();
       return extract();
     });
   }

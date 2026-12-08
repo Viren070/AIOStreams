@@ -16,13 +16,16 @@ export interface SingleFlightCache<V> {
 export function singleFlight<V>(store: KeyValueStore<V>): SingleFlightCache<V> {
   const inFlight = new Map<string, Promise<V>>();
   return {
-    async fetch(key, produce) {
-      const stored = await store.getAsync(key);
-      if (stored !== undefined) return stored;
+    fetch(key, produce) {
       const running = inFlight.get(key);
       if (running) return running;
-      const run = produce()
-        .then((value) => {
+      // Registered before the lookup: callers arriving while it is pending join
+      // this run instead of each looking up and producing on their own.
+      const run = store
+        .getAsync(key)
+        .then(async (stored) => {
+          if (stored !== undefined) return stored;
+          const value = await produce();
           store.set(key, value);
           return value;
         })

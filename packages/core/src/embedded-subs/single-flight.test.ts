@@ -47,3 +47,39 @@ test('a failed producer is not stored and the next fetch runs again', async () =
   assert.equal(store.data.has('k'), false);
   assert.equal(await cache.fetch('k', async () => 'second'), 'second');
 });
+
+test('a lookup that answers late joins the run instead of producing again', async () => {
+  // Each lookup resolves only when released, and always as a miss
+  const release: (() => void)[] = [];
+  const store: KeyValueStore<string> = {
+    getAsync: () => new Promise((r) => release.push(() => r(undefined))),
+    set: () => undefined,
+  };
+  const cache = singleFlight(store);
+  let runs = 0;
+  const produce = async () => `subs ${++runs}`;
+  const first = cache.fetch('k', produce);
+  const second = cache.fetch('k', produce);
+  release[0]!();
+  assert.equal(await first, 'subs 1');
+  release[1]?.();
+  assert.equal(await second, 'subs 1');
+  assert.equal(runs, 1);
+});
+
+test('concurrent callers of a failing run all reject, and the key is free again', async () => {
+  const cache = singleFlight(memoryStore());
+  const boom = async () => {
+    await new Promise((r) => setTimeout(r, 5));
+    throw new Error('boom');
+  };
+  const results = await Promise.allSettled([
+    cache.fetch('k', boom),
+    cache.fetch('k', boom),
+  ]);
+  assert.deepEqual(
+    results.map((r) => r.status),
+    ['rejected', 'rejected']
+  );
+  assert.equal(await cache.fetch('k', async () => 'ok'), 'ok');
+});
