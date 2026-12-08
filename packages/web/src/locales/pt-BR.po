@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-07 23:28+0000\n"
+"PO-Revision-Date: 2026-12-08 19:07+0000\n"
 "Last-Translator: Prokyro <prokyro@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/aiostreams/web-app/pt_BR/>\n"
 "Language: pt-BR\n"
@@ -232,7 +232,7 @@ msgstr "{others, plural, one {Escolha a versão para baixar. O outro episódio u
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{own}, plus {packs}"
-msgstr ""
+msgstr "{own}, mais {packs}"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{packs} and {own}"
@@ -288,11 +288,11 @@ msgstr "{shown}×"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "{source} · the file changed"
-msgstr ""
+msgstr "{source} · arquivo alterado"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "{source} · version {next} is out"
-msgstr ""
+msgstr "{source} · versão {next} disponível"
 
 #: src/features/player/controls.tsx src/features/player/picture-in-picture.tsx
 msgid "{stepSeconds, plural, one {Back # second} other {Back # seconds}}"
@@ -425,7 +425,7 @@ msgstr "Um mês"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "A new major version can change how it looks a lot."
-msgstr ""
+msgstr "Uma nova versão principal pode mudar bastante o visual."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "A regular expression. Case never matters."
@@ -559,7 +559,7 @@ msgstr "Adicionar a esta playlist"
 
 #: src/features/community/browser.tsx
 msgid "Added"
-msgstr ""
+msgstr "Adicionado"
 
 #: src/features/player/controls.tsx
 msgid "Added {name}"
@@ -578,9 +578,8 @@ msgid "Address"
 msgstr "Endereço"
 
 #: src/app/settings/_components/css-items.tsx
-#, fuzzy
 msgid "Address of a CSS file"
-msgstr "Adicionar um filtro"
+msgstr "Endereço do arquivo CSS"
 
 #: src/app/settings/playback.tsx
 msgid "Ads"
@@ -707,7 +706,7 @@ msgstr "Configurações do aplicativo"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Applied in this order, under your own CSS. Updates wait until you apply them."
-msgstr ""
+msgstr "Aplicados nesta ordem, antes do seu CSS. As atualizações só são aplicadas manualmente."
 
 #: src/app/settings/theme.tsx
 msgid "Applied on top of the theme. Parts of the app carry a <0>data-ui</0> attribute to style them by, such as <1>[data-ui=\"progress-bar\"]</1>. If it ever hides the page, add <2>?safe</2> to the address to turn it off. See the <3>guide</3> for every selector and examples."
@@ -839,7 +838,7 @@ msgstr "Selos"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Badges from the community"
-msgstr ""
+msgstr "Selos da comunidade"
 
 #: src/app/settings/interface.tsx
 msgid "Bar"
