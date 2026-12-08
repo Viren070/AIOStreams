@@ -33,7 +33,7 @@ afterEach(() => {
 });
 
 describe('remux storage selection', () => {
-  it('prefers a 64 MiB shared-memory mount with a 75% allowance', async () => {
+  it('uses the full configured buffer on /tmp instead of a 64 MiB shared-memory mount', async () => {
     freeBytes.set('/dev/shm', 64 * MiB);
     totalBytes.set('/dev/shm', 64 * MiB);
     freeBytes.set('/tmp', 500 * MiB);
@@ -44,63 +44,56 @@ describe('remux storage selection', () => {
       { limit: number; safetyLimit: number; reserved: number }
     >();
     await expect(
-      selectRemuxStorage(['/dev/shm', '/tmp'], 200 * MiB, memory, pools)
+      selectRemuxStorage(['/dev/shm', '/tmp'], 256 * MiB, memory, pools)
     ).resolves.toEqual({
+      root: '/tmp/aiostreams-remux',
+      maxBytes: 256 * MiB,
+      device: 2,
+    });
+    expect(pools.has(1)).toBe(false);
+    expect(pools.get(2)).toEqual({
+      limit: 325 * MiB,
+      safetyLimit: Math.floor(325 * MiB * 1.3),
+      reserved: 256 * MiB,
+    });
+  });
+
+  it('requires sufficient shared-memory capacity and reserves the full memory-limited target', async () => {
+    freeBytes.set('/dev/shm', 300 * MiB);
+    freeBytes.set('/tmp', 500 * MiB);
+    devices.set('/tmp', 2);
+    await expect(
+      selectRemuxStorage(['/dev/shm', '/tmp'], 200 * MiB, memory)
+    ).resolves.toMatchObject({ root: '/tmp/aiostreams-remux' });
+    freeBytes.set('/dev/shm', 310 * MiB);
+    await expect(
+      selectRemuxStorage(['/dev/shm', '/tmp'], 200 * MiB, memory)
+    ).resolves.toMatchObject({
       root: '/dev/shm/aiostreams-remux',
-      maxBytes: 48 * MiB,
-      device: 1,
+      maxBytes: 200 * MiB,
     });
-    expect(pools.get(1)).toEqual({
-      limit: 48 * MiB,
-      safetyLimit: Math.floor(64 * MiB * 0.9),
-      reserved: 48 * MiB,
-    });
+    freeBytes.set('/dev/shm', 64 * MiB);
+    await expect(
+      selectRemuxStorage(['/dev/shm'], 200 * MiB, memory)
+    ).rejects.toThrow('Insufficient free space');
+  });
+
+  it('does not use shared memory when existing reservations prevent a full buffer', async () => {
+    freeBytes.set('/dev/shm', 400 * MiB);
+    freeBytes.set('/tmp', 500 * MiB);
+    devices.set('/dev/shm', 1);
+    devices.set('/tmp', 2);
+    const pools = new Map<
+      number,
+      { limit: number; safetyLimit: number; reserved: number }
+    >();
+    await selectRemuxStorage(['/dev/shm', '/tmp'], 200 * MiB, memory, pools);
     await expect(
       selectRemuxStorage(['/dev/shm', '/tmp'], 200 * MiB, memory, pools)
     ).resolves.toMatchObject({
       root: '/tmp/aiostreams-remux',
       maxBytes: 200 * MiB,
     });
-  });
-
-  it('falls back when shared memory is below the 32 MiB floor', async () => {
-    freeBytes.set('/dev/shm', 42 * MiB);
-    totalBytes.set('/dev/shm', 64 * MiB);
-    freeBytes.set('/tmp', 500 * MiB);
-    devices.set('/tmp', 2);
-    await expect(
-      selectRemuxStorage(['/dev/shm', '/tmp'], 200 * MiB, memory)
-    ).resolves.toMatchObject({ root: '/tmp/aiostreams-remux' });
-    freeBytes.set('/dev/shm', 48 * MiB);
-    await expect(
-      selectRemuxStorage(['/dev/shm', '/tmp'], 200 * MiB, 50 * MiB)
-    ).resolves.toMatchObject({
-      root: '/dev/shm/aiostreams-remux',
-      maxBytes: 32.5 * MiB,
-    });
-  });
-
-  it('reserves the small shared-memory pool across concurrent filesystem aliases', async () => {
-    freeBytes.set('/dev/shm', 64 * MiB);
-    totalBytes.set('/dev/shm', 64 * MiB);
-    freeBytes.set('/tmp', 64 * MiB);
-    devices.set('/dev/shm', 1);
-    devices.set('/tmp', 1);
-    const pools = new Map<
-      number,
-      { limit: number; safetyLimit: number; reserved: number }
-    >();
-    const results = await Promise.allSettled([
-      selectRemuxStorage(['/dev/shm', '/tmp'], 200 * MiB, memory, pools),
-      selectRemuxStorage(['/dev/shm', '/tmp'], 200 * MiB, memory, pools),
-    ]);
-    expect(
-      results.filter((result) => result.status === 'fulfilled')
-    ).toHaveLength(1);
-    expect(
-      results.filter((result) => result.status === 'rejected')
-    ).toHaveLength(1);
-    expect(pools.get(1)?.reserved).toBe(48 * MiB);
   });
 
   it('prefers shared memory only when enough space is available', async () => {

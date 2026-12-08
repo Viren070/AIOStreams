@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { access, truncate, writeFile } from 'node:fs/promises';
+import { PassThrough } from 'node:stream';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -16,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   failRemoval: null as string | null,
   holdRemoval: null as null | ((dir: string) => Promise<void>),
   holdStat: null as null | ((file: string) => Promise<void>),
+  warn: vi.fn(),
 }));
 
 vi.mock('node:os', async (importOriginal) => {
@@ -81,7 +83,7 @@ vi.mock('@aiostreams/core', () => ({
     },
     mediaInfo: { ffprobePath: 'ffprobe' },
   },
-  createLogger: () => ({ error: vi.fn(), warn: vi.fn() }),
+  createLogger: () => ({ error: vi.fn(), warn: mocks.warn }),
   validateCredentials: () => true,
   hasPermission: () => true,
   Permission: { Proxy: 'proxy' },
@@ -106,7 +108,7 @@ vi.mock('node:child_process', async () => {
         pid: 123,
         exitCode: null,
         signalCode: null,
-        stderr: { resume: () => {} },
+        stderr: new PassThrough(),
         kill: (signal: string) => {
           mocks.signals.push(signal);
           if (signal === 'SIGKILL')
@@ -139,9 +141,35 @@ afterEach(async () => {
   mocks.holdDirectory = null;
   mocks.freeSpace = null;
   mocks.rejectRoot = false;
+  mocks.warn.mockClear();
 });
 
 describe('remux seeking', () => {
+  it('logs bounded, redacted stderr after a failed process closes', async () => {
+    const manager = new RemuxManager();
+    managers.push(manager);
+    const session = manager.create('u', 'p', undefined, {});
+    const url = 'http://example.test/stream?token=secret';
+    await manager.start(session, url, {});
+    const child = session.process!;
+    child.stderr!.emit('data', `${'x'.repeat(9000)}\nold error\n`);
+    child.emit('exit', 1, null);
+    child.stderr!.emit(
+      'data',
+      `Could not open ${url}\nsession ${session.id}\n`
+    );
+    child.emit('close', 1, null);
+    expect(mocks.warn).toHaveBeenCalledWith(
+      {
+        code: 1,
+        signal: null,
+        stderr: 'old error\nCould not open [redacted-url]\nsession [redacted]',
+      },
+      'Remux process exited'
+    );
+    expect(session.failed).toBe('FFmpeg exited (1)');
+  });
+
   it.each([
     ['http://example.test/stream', true],
     ['https://example.test/stream', true],
@@ -614,7 +642,7 @@ describe('remux seeking', () => {
     expect(mocks.args[0][mocks.args[0].indexOf('-analyzeduration') + 1]).toBe(
       '500000'
     );
-    expect(mocks.args[0][mocks.args[0].indexOf('-hls_time') + 1]).toBe('1');
+    expect(mocks.args[0][mocks.args[0].indexOf('-hls_time') + 1]).toBe('2');
     expect(mocks.args[0]).not.toContain('+nobuffer');
     expect(
       mocks.args[0].slice(
@@ -783,7 +811,7 @@ describe('remux seeking', () => {
     expect(mocks.args[1].indexOf('-analyzeduration')).toBeLessThan(input);
     expect(mocks.args[1]).toContain('512k');
     expect(mocks.args[1]).toContain('500000');
-    expect(mocks.args[1][mocks.args[1].indexOf('-hls_time') + 1]).toBe('1');
+    expect(mocks.args[1][mocks.args[1].indexOf('-hls_time') + 1]).toBe('2');
     expect(mocks.args[1]).not.toContain('-af');
     expect(mocks.args[1][mocks.args[1].indexOf('-ss') - 1]).toBe(
       '-noaccurate_seek'

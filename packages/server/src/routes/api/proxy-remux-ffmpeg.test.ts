@@ -461,7 +461,9 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
         const child = active.process;
         if (!child) throw new Error('Remux process was not started');
         const kill = vi.spyOn(child, 'kill');
-        await vi.waitFor(() => expect(fixture.kills).toHaveLength(1));
+        await vi.waitFor(() => expect(fixture.kills).toHaveLength(1), {
+          timeout: 5000,
+        });
         fixture.kills[0]();
         expect(remuxManager.internal(active.id)).toBeUndefined();
         expect(kill).toHaveBeenCalledWith('SIGKILL');
@@ -824,7 +826,7 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
             await remuxManager.probe(source, playing.id)
           );
           await vi.waitFor(() => expect(playing.pausedForBuffer).toBe(true), {
-            timeout: 20_000,
+            timeout: 35_000,
           });
           const playlist = await remuxManager.playlist(playing);
           for (let n = 0; n < 20; n++)
@@ -837,7 +839,7 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
           await remuxManager.remove(playing.id);
         }
       },
-      30_000
+      45_000
     );
 
     it.skipIf(process.platform === 'win32')(

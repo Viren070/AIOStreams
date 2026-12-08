@@ -29,9 +29,9 @@ const logger = createLogger('remux');
 const execFileAsync = promisify(execFile);
 const audioCopy = new Set(['aac', 'ac3', 'eac3']);
 const MIN_AVAILABLE_BYTES = 32 * 1024 * 1024;
-const SMALL_SHM_BYTES = 64 * 1024 * 1024;
 const MAX_SEGMENTS_AHEAD = 20;
 const PLAYLIST_WAIT_MS = 10_000;
+const STDERR_LIMIT = 8192;
 
 interface StoragePool {
   limit: number;
@@ -148,7 +148,6 @@ export async function selectRemuxStorage(
     device: number;
     available: number;
     safetyLimit: number;
-    smallShm: boolean;
   }[] = [];
   for (const candidate of candidates) {
     try {
@@ -157,16 +156,12 @@ export async function selectRemuxStorage(
         stat(candidate),
       ]);
       const free = filesystem.bavail * filesystem.bsize;
-      const smallShm =
-        candidate === '/dev/shm' &&
-        filesystem.blocks * filesystem.bsize <= SMALL_SHM_BYTES;
-      const available = Math.floor(free * (smallShm ? 0.75 : 0.65));
+      const available = Math.floor(free * 0.65);
       filesystems.push({
         candidate,
         device: directory.dev,
         available,
-        safetyLimit: Math.floor(smallShm ? free * 0.9 : available * 1.3),
-        smallShm,
+        safetyLimit: Math.floor(available * 1.3),
       });
     } catch (error) {
       logger.warn(
@@ -178,19 +173,15 @@ export async function selectRemuxStorage(
   let selected: RemuxStorage | undefined;
   let selectedLimit = 0;
   let selectedSafetyLimit = 0;
-  for (const {
-    candidate,
-    device,
-    available,
-    safetyLimit,
-    smallShm,
-  } of filesystems) {
+  for (const { candidate, device, available, safetyLimit } of filesystems) {
     const pool = pools.get(device);
     // The pool is based on free space before its first reservation. Current
     // free space is a separate bound, so written output isn't subtracted twice.
     const limit = pool?.limit ?? available;
     const remaining = limit - (pool?.reserved ?? 0);
     if (available < MIN_AVAILABLE_BYTES || remaining < MIN_AVAILABLE_BYTES)
+      continue;
+    if (candidate === '/dev/shm' && (available < target || remaining < target))
       continue;
     const storage = {
       root: path.join(candidate, 'aiostreams-remux'),
@@ -202,7 +193,7 @@ export async function selectRemuxStorage(
       selectedLimit = limit;
       selectedSafetyLimit = pool?.safetyLimit ?? safetyLimit;
     }
-    if (smallShm || storage.maxBytes >= target) {
+    if (storage.maxBytes >= target) {
       selected = storage;
       selectedLimit = limit;
       selectedSafetyLimit = pool?.safetyLimit ?? safetyLimit;
@@ -597,7 +588,7 @@ export class RemuxManager {
       '-f',
       'hls',
       '-hls_time',
-      '1',
+      '2',
       '-hls_list_size',
       '0',
       '-hls_flags',
@@ -614,7 +605,17 @@ export class RemuxManager {
       stdio: ['ignore', 'ignore', 'pipe'],
     });
     session.process = child;
-    child.stderr?.resume();
+    let stderr = '';
+    let stderrTruncated = false;
+    child.stderr?.setEncoding('utf8');
+    child.stderr?.on('data', (chunk: string) => {
+      stderr += chunk;
+      if (stderr.length > STDERR_LIMIT) {
+        stderr = stderr.slice(-STDERR_LIMIT);
+        stderrTruncated = true;
+      }
+    });
+    let logExit = false;
     child.once('error', (error) => {
       session.failed = `FFmpeg failed to start: ${error.message}`;
       logger.error({ err: error }, 'Remux process failed');
@@ -627,8 +628,29 @@ export class RemuxManager {
         this.sessions.has(session.id)
       ) {
         session.failed = `FFmpeg exited (${signal ?? code})`;
-        logger.warn({ code, signal }, 'Remux process exited');
+        logExit = true;
       }
+    });
+    child.once('close', (code, signal) => {
+      if (!logExit) return;
+      const start = stderrTruncated ? stderr.indexOf('\n') + 1 : 0;
+      const completeLines =
+        stderrTruncated && start === 0 ? '' : stderr.slice(start);
+      const details =
+        code !== null
+          ? completeLines
+              .replaceAll(url, '[redacted-url]')
+              .replaceAll(session.id, '[redacted]')
+              .replace(/\b(?:https?|file):\/\/[^\s"'<>]+/gi, '[redacted-url]')
+              .trim()
+              .split(/\r?\n/)
+              .slice(-8)
+              .join('\n')
+          : '';
+      logger.warn(
+        { code, signal, ...(details ? { stderr: details } : {}) },
+        'Remux process exited'
+      );
     });
   }
 
