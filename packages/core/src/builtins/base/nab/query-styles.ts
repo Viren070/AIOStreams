@@ -54,24 +54,16 @@ function springEncode(value: string): string {
   return out;
 }
 
-/** Advertised categories for the media type, children first within each group. */
+/** Every caps group in the parent's range, in caps order, children first. */
 function prowlarrCategories(
   type: NabMediaType,
   caps: readonly NabCapsCategory[]
 ): number[] | undefined {
   const parent = type === 'movie' ? 2000 : 5000;
-  const category = caps.find((c) => c.id === parent);
-  if (!category) return undefined;
-
-  const categories = [...category.subcats, category.id];
-  if (type === 'movie') return categories;
-
-  // Indexers can advertise extra TV groups alongside 5000 in the TV ID range.
-  const additionalCategories = caps
-    .filter(({ id }) => id > parent && id < parent + 1000)
-    .flatMap(({ id, subcats }) => [...subcats, id]);
-
-  return [...new Set([...categories, ...additionalCategories])];
+  const groups = caps.filter((c) => c.id >= parent && c.id < parent + 1000);
+  return groups.length
+    ? [...new Set(groups.flatMap((c) => [...c.subcats, c.id]))]
+    : undefined;
 }
 
 function servarr(categories: number[], type: string): NabQueryStyle {
