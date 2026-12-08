@@ -11,6 +11,10 @@ const mocks = vi.hoisted(() => ({
   limit: 350,
   probe: '',
   probeArgs: [] as string[],
+  probeAttempts: [] as string[][],
+  probeTimeouts: [] as number[],
+  probeResponses: [] as ({ stdout: string } | { error: Error })[],
+  probeError: null as Error | null,
   holdDirectory: null as null | ((dir: string) => Promise<void>),
   freeSpace: null as number | null,
   rejectRoot: false,
@@ -83,22 +87,40 @@ vi.mock('@aiostreams/core', () => ({
     },
     mediaInfo: { ffprobePath: 'ffprobe' },
   },
-  createLogger: () => ({ error: vi.fn(), warn: mocks.warn }),
+  createLogger: () => ({ error: vi.fn(), warn: mocks.warn, info: vi.fn() }),
   validateCredentials: () => true,
   hasPermission: () => true,
   Permission: { Proxy: 'proxy' },
+  tagLanguage: (tag: string) =>
+    ({ en: 'English', eng: 'English', ru: 'Russian', rus: 'Russian' })[
+      tag.toLowerCase() as 'en' | 'eng' | 'ru' | 'rus'
+    ],
 }));
 
 vi.mock('node:child_process', async () => {
   const { EventEmitter } = await import('node:events');
   const { promisify } = await import('node:util');
   const execFile = Object.assign(() => {}, {
-    [promisify.custom]: async (_command: string, args: string[]) => ({
-      stdout: args.includes('-headers')
-        ? ((mocks.probeArgs = args), mocks.probe)
-        : JSON.stringify({ streams: [{ start_time: mocks.timestamp }] }),
-      stderr: '',
-    }),
+    [promisify.custom]: async (
+      _command: string,
+      args: string[],
+      options: { timeout: number }
+    ) => {
+      if (args.includes('-analyzeduration')) {
+        mocks.probeAttempts.push(args);
+        mocks.probeTimeouts.push(options.timeout);
+        const response = mocks.probeResponses.shift();
+        if (response && 'error' in response) throw response.error;
+        if (response) return { stdout: response.stdout, stderr: '' };
+        if (mocks.probeError) throw mocks.probeError;
+      }
+      return {
+        stdout: args.includes('-headers')
+          ? ((mocks.probeArgs = args), mocks.probe)
+          : JSON.stringify({ streams: [{ start_time: mocks.timestamp }] }),
+        stderr: '',
+      };
+    },
   });
   return {
     execFile,
@@ -138,6 +160,10 @@ afterEach(async () => {
   mocks.limit = 350;
   mocks.probe = '';
   mocks.probeArgs = [];
+  mocks.probeAttempts = [];
+  mocks.probeTimeouts = [];
+  mocks.probeResponses = [];
+  mocks.probeError = null;
   mocks.holdDirectory = null;
   mocks.freeSpace = null;
   mocks.rejectRoot = false;
@@ -145,12 +171,59 @@ afterEach(async () => {
 });
 
 describe('remux seeking', () => {
+  it('only advances a segment after successful ranges cover the whole file', async () => {
+    const manager = new RemuxManager();
+    managers.push(manager);
+    const session = manager.create('u', 'p', undefined, {});
+    await manager.start(session, 'https://example.test/movie', {});
+    await writeFile(
+      path.join(session.dir!, 'playlist.m3u8'),
+      '#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXTINF:1,\nseg_000000.m4s\n#EXTINF:1,\nseg_000001.m4s\n#EXTINF:1,\nseg_000002.m4s\n'
+    );
+    const name = 'seg_000000.m4s';
+    await manager.served(session, name, 0, { start: 0, end: 1, size: 10 });
+    await manager.served(session, name, 0, { start: 8, end: 9, size: 10 });
+    expect(session.servedThrough).toBe(-1);
+    expect(manager.get(session.id)).toBe(session);
+    await manager.served(session, name, 0, { start: 2, end: 7, size: 10 });
+    expect(session.servedThrough).toBe(0);
+    expect(session.servedRanges.size).toBe(0);
+  });
+
+  it('logs a redacted probe failure without exposing the command or credentials', async () => {
+    const manager = new RemuxManager();
+    managers.push(manager);
+    const session = manager.create('u', 'p', undefined, {});
+    const url = 'http://example.test/stream?token=secret';
+    const error = Object.assign(new Error(`command containing ${url}`), {
+      code: 1,
+      signal: null,
+      killed: false,
+      stderr: `${url}: Server returned 403 Forbidden\nsession ${session.id}`,
+    });
+    mocks.probeError = error;
+    await expect(manager.probe(url, session.id)).rejects.toBe(error);
+    expect(mocks.warn).toHaveBeenCalledWith(
+      {
+        durationMs: expect.any(Number),
+        code: 1,
+        signal: null,
+        killed: false,
+        incomplete: false,
+        stderr:
+          '[redacted-url]: Server returned 403 Forbidden\nsession [redacted]',
+      },
+      'Remux probe failed'
+    );
+  });
+
   it('logs bounded, redacted stderr after a failed process closes', async () => {
     const manager = new RemuxManager();
     managers.push(manager);
     const session = manager.create('u', 'p', undefined, {});
     const url = 'http://example.test/stream?token=secret';
     await manager.start(session, url, {});
+    await writeFile(path.join(session.dir!, 'seg_000000.m4s'), 'segment');
     const child = session.process!;
     child.stderr!.emit('data', `${'x'.repeat(9000)}\nold error\n`);
     child.emit('exit', 1, null);
@@ -167,7 +240,136 @@ describe('remux seeking', () => {
       },
       'Remux process exited'
     );
-    expect(session.failed).toBe('FFmpeg exited (1)');
+    await vi.waitFor(() => expect(session.failed).toBe('FFmpeg exited (1)'));
+  });
+
+  it('rejects incomplete probe metadata without a second network request', async () => {
+    const manager = new RemuxManager();
+    managers.push(manager);
+    const session = manager.create('u', 'p', undefined, {});
+    mocks.probeResponses = [
+      {
+        stdout: JSON.stringify({
+          streams: [{ codec_type: 'video', codec_name: 'hevc' }],
+        }),
+      },
+    ];
+    await expect(
+      manager.probe('https://example.test/movie', session.id)
+    ).rejects.toThrow('Incomplete video or audio stream parameters');
+    expect(mocks.probeAttempts).toHaveLength(1);
+    expect(mocks.probeAttempts[0]).toContain('2M');
+    expect(mocks.probeAttempts[0]).toContain('1000000');
+    expect(mocks.probeTimeouts).toEqual([30_000]);
+    expect(mocks.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ incomplete: true }),
+      'Remux probe failed'
+    );
+  });
+
+  it('rejects when the selected audio track lacks stream parameters', async () => {
+    const manager = new RemuxManager();
+    managers.push(manager);
+    const session = manager.create('u', 'p', undefined, {});
+    const video = {
+      codec_type: 'video',
+      codec_name: 'hevc',
+      width: 3840,
+      height: 2160,
+    };
+    const audio = {
+      index: 1,
+      codec_type: 'audio',
+      codec_name: 'eac3',
+      sample_rate: '48000',
+      channels: 6,
+    };
+    mocks.probeResponses = [
+      {
+        stdout: JSON.stringify({ streams: [video, { ...audio, channels: 0 }] }),
+      },
+    ];
+    await expect(
+      manager.probe('https://example.test/movie', session.id)
+    ).rejects.toThrow('Incomplete video or audio stream parameters');
+    expect(mocks.probeAttempts).toHaveLength(1);
+  });
+
+  it('surfaces a probe timeout without retrying', async () => {
+    const manager = new RemuxManager();
+    managers.push(manager);
+    const session = manager.create('u', 'p', undefined, {});
+    const failure = Object.assign(new Error('timeout'), {
+      killed: true,
+      signal: 'SIGTERM',
+    });
+    mocks.probeResponses = [{ error: failure }];
+    await expect(
+      manager.probe('https://example.test/movie', session.id)
+    ).rejects.toBe(failure);
+    expect(mocks.probeAttempts).toHaveLength(1);
+    expect(mocks.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ killed: true, signal: 'SIGTERM' }),
+      'Remux probe failed'
+    );
+  });
+
+  it.each([
+    ['http://example.test/stream', true],
+    ['https://example.test/stream', true],
+    ['/tmp/movie.mkv', false],
+  ])('uses bounded HTTP probe options for %s', async (url, http) => {
+    const manager = new RemuxManager();
+    managers.push(manager);
+    const session = manager.create('u', 'p', undefined, {});
+    mocks.probeResponses = [
+      {
+        stdout: JSON.stringify({
+          streams: [
+            { codec_type: 'video', codec_name: 'hevc', width: 64, height: 64 },
+          ],
+        }),
+      },
+    ];
+    await manager.probe(url, session.id);
+    const args = mocks.probeAttempts[0];
+    for (const [option, value] of [
+      ['-reconnect', '1'],
+      ['-reconnect_streamed', '1'],
+      ['-reconnect_delay_max', '2'],
+    ]) {
+      expect(args.includes(option)).toBe(http);
+      if (http) expect(args[args.indexOf(option) + 1]).toBe(value);
+    }
+    expect(args).not.toContain('-show_packets');
+    expect(args).not.toContain('-show_frames');
+  });
+
+  it('restarts FFmpeg once when it exits before the first segment', async () => {
+    const manager = new RemuxManager();
+    managers.push(manager);
+    const session = manager.create('u', 'p', undefined, {});
+    await manager.start(session, 'https://example.test/movie', {});
+    await writeFile(path.join(session.dir!, 'init.mp4'), 'partial');
+    const first = session.process!;
+    first.emit('close', 1, null);
+    await vi.waitFor(() => expect(mocks.args).toHaveLength(2));
+    expect(mocks.args[1]).toContain('10M');
+    expect(mocks.args[1]).toContain('5000000');
+    await expect(access(path.join(session.dir!, 'init.mp4'))).rejects.toThrow();
+    expect(session.failed).toBeUndefined();
+    session.process!.emit('close', 1, null);
+    await vi.waitFor(() => expect(session.failed).toBe('FFmpeg exited (1)'));
+    expect(mocks.args).toHaveLength(2);
+  });
+
+  it('does not retry FFmpeg after a deliberate session removal', async () => {
+    const manager = new RemuxManager();
+    managers.push(manager);
+    const session = manager.create('u', 'p', undefined, {});
+    await manager.start(session, 'https://example.test/movie', {});
+    await manager.remove(session.id);
+    expect(mocks.args).toHaveLength(1);
   });
 
   it.each([
@@ -573,6 +775,8 @@ describe('remux seeking', () => {
           {
             codec_type: 'video',
             codec_name: 'hevc',
+            width: 3840,
+            height: 2160,
             side_data_list: [
               {
                 side_data_type: 'DOVI configuration record',
@@ -580,7 +784,13 @@ describe('remux seeking', () => {
               },
             ],
           },
-          { index: 1, codec_type: 'audio', codec_name: 'aac' },
+          {
+            index: 1,
+            codec_type: 'audio',
+            codec_name: 'aac',
+            sample_rate: '48000',
+            channels: 2,
+          },
         ],
       });
       const probe = await manager.probe(
@@ -590,8 +800,8 @@ describe('remux seeking', () => {
       expect(mocks.probeArgs.join(' ')).toContain(
         'stream_side_data=side_data_type,dv_profile'
       );
-      expect(mocks.probeArgs).toContain('512k');
-      expect(mocks.probeArgs).toContain('500000');
+      expect(mocks.probeArgs).toContain('2M');
+      expect(mocks.probeArgs).toContain('1000000');
       expect(manager.shouldRemux(probe)).toBe(profile === 7);
       await manager.start(session, 'http://example.test/stream', probe);
       expect(
@@ -632,15 +842,23 @@ describe('remux seeking', () => {
         },
       ],
     });
+
     expect(mocks.args[0]).toContain('0:2?');
     expect(mocks.args[0]).toContain('hvc1');
+    expect(mocks.args[0]).toContain('-hls_segment_type');
+    expect(mocks.args[0][mocks.args[0].indexOf('-hls_segment_type') + 1]).toBe(
+      'fmp4'
+    );
+    expect(
+      mocks.args[0][mocks.args[0].indexOf('-hls_fmp4_init_filename') + 1]
+    ).toBe('init.mp4');
     expect(mocks.args[0]).toContain('384k');
     expect(mocks.args[0]).not.toContain('-af');
     expect(mocks.args[0]).not.toContain('-noaccurate_seek');
     expect(mocks.args[0]).toContain('-avoid_negative_ts');
-    expect(mocks.args[0][mocks.args[0].indexOf('-probesize') + 1]).toBe('512k');
+    expect(mocks.args[0][mocks.args[0].indexOf('-probesize') + 1]).toBe('10M');
     expect(mocks.args[0][mocks.args[0].indexOf('-analyzeduration') + 1]).toBe(
-      '500000'
+      '5000000'
     );
     expect(mocks.args[0][mocks.args[0].indexOf('-hls_time') + 1]).toBe('2');
     expect(mocks.args[0]).not.toContain('+nobuffer');
@@ -652,6 +870,58 @@ describe('remux seeking', () => {
     ).toEqual(['-readrate', '4']);
   });
 
+  it('uses the requested language rather than assuming English', async () => {
+    const manager = new RemuxManager();
+    managers.push(manager);
+    const session = manager.create('u', 'p', undefined, {}, ['ru']);
+    await manager.start(session, 'http://example.test/stream', {
+      format: { format_name: 'matroska', duration: '60' },
+      streams: [
+        { index: 0, codec_type: 'video', codec_name: 'h264' },
+        {
+          index: 1,
+          codec_type: 'audio',
+          codec_name: 'aac',
+          tags: { language: 'eng' },
+        },
+        {
+          index: 2,
+          codec_type: 'audio',
+          codec_name: 'dts',
+          tags: { language: 'rus' },
+        },
+      ],
+    });
+    expect(session.audioIndex).toBe(2);
+    expect(mocks.args[0]).toContain('0:2?');
+    expect(mocks.args[0]).not.toContain('hvc1');
+  });
+
+  it('remuxes an MP4 when the preferred audio is incompatible', () => {
+    const manager = new RemuxManager();
+    managers.push(manager);
+    const probe = {
+      format: { format_name: 'mov,mp4' },
+      streams: [
+        { index: 0, codec_type: 'video', codec_name: 'h264' },
+        {
+          index: 1,
+          codec_type: 'audio',
+          codec_name: 'aac',
+          tags: { language: 'eng' },
+        },
+        {
+          index: 2,
+          codec_type: 'audio',
+          codec_name: 'dts',
+          tags: { language: 'rus' },
+        },
+      ],
+    };
+    expect(manager.shouldRemux(probe, ['en'])).toBe(false);
+    expect(manager.shouldRemux(probe, ['ru'])).toBe(true);
+  });
+
   it('prefers a compatible non-commentary track in the selected language', async () => {
     const manager = new RemuxManager();
     managers.push(manager);
@@ -659,11 +929,19 @@ describe('remux seeking', () => {
     mocks.probe = JSON.stringify({
       format: { format_name: 'matroska' },
       streams: [
-        { index: 0, codec_type: 'video', codec_name: 'h264' },
+        {
+          index: 0,
+          codec_type: 'video',
+          codec_name: 'h264',
+          width: 1920,
+          height: 1080,
+        },
         {
           index: 1,
           codec_type: 'audio',
           codec_name: 'dts',
+          sample_rate: '48000',
+          channels: 6,
           tags: { language: 'eng' },
           disposition: { default: 1 },
         },
@@ -684,6 +962,8 @@ describe('remux seeking', () => {
           index: 4,
           codec_type: 'audio',
           codec_name: 'eac3',
+          sample_rate: '48000',
+          channels: 6,
           tags: { language: 'eng' },
         },
         {
@@ -809,8 +1089,8 @@ describe('remux seeking', () => {
     const input = mocks.args[1].indexOf('-i');
     expect(mocks.args[1].indexOf('-probesize')).toBeLessThan(input);
     expect(mocks.args[1].indexOf('-analyzeduration')).toBeLessThan(input);
-    expect(mocks.args[1]).toContain('512k');
-    expect(mocks.args[1]).toContain('500000');
+    expect(mocks.args[1]).toContain('10M');
+    expect(mocks.args[1]).toContain('5000000');
     expect(mocks.args[1][mocks.args[1].indexOf('-hls_time') + 1]).toBe('2');
     expect(mocks.args[1]).not.toContain('-af');
     expect(mocks.args[1][mocks.args[1].indexOf('-ss') - 1]).toBe(

@@ -25,6 +25,8 @@ const fixture = vi.hoisted(() => ({
   owned: false,
   longSource: false,
   kills: [] as (() => void)[],
+  warn: vi.fn(),
+  retryRequests: 0,
 }));
 
 vi.mock('node:os', async (importOriginal) => {
@@ -72,7 +74,12 @@ vi.mock('@aiostreams/core', async () => {
       PLAY_PATH_MARKER: 'via',
       ErrorCode: { INTERNAL_SERVER_ERROR: 'internal' },
     },
-    createLogger: () => ({ warn: vi.fn(), error: vi.fn(), debug: vi.fn() }),
+    createLogger: () => ({
+      warn: fixture.warn,
+      error: vi.fn(),
+      debug: vi.fn(),
+      info: vi.fn(),
+    }),
     ProxyDataSchema: z.object({
       url: z.string(),
       remuxForSafari: z.boolean().optional(),
@@ -318,6 +325,14 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
         ]);
       }
       const app = express();
+      app.get('/fixture/retry.mkv', (_req, res) => {
+        fixture.retryRequests++;
+        if (fixture.retryRequests === 1) {
+          res.sendStatus(500);
+          return;
+        }
+        res.sendFile(path.join(dir, 'source.mkv'));
+      });
       app.use('/fixture', express.static(dir));
       app.use('/api/v1/debrid', debridRouter);
       app.use('/api/v1/proxy', router);
@@ -381,6 +396,93 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
       expect(segmentBytes.includes(Buffer.from('moof'))).toBe(true);
     }, 20_000);
 
+    it('keeps the session and segment after a short Safari range probe', async () => {
+      const playing = remuxManager.create('fixture', 'fixture', undefined, {});
+      const source = path.join(dir, 'source.mkv');
+      try {
+        await remuxManager.start(
+          playing,
+          source,
+          await remuxManager.probe(source, playing.id)
+        );
+        const url = `${base}/api/v1/proxy/remux/${playing.id}/0/seg_000000.m4s`;
+        const partial = await fetch(url, { headers: { Range: 'bytes=0-1' } });
+        expect(partial.status).toBe(206);
+        expect((await partial.arrayBuffer()).byteLength).toBe(2);
+        expect(playing.servedThrough).toBe(-1);
+        expect(remuxManager.get(playing.id)).toBe(playing);
+        const complete = await fetch(url);
+        expect(complete.status).toBe(200);
+        expect(
+          Buffer.from(await complete.arrayBuffer()).includes(
+            Buffer.from('moof')
+          )
+        ).toBe(true);
+        await vi.waitFor(() => expect(playing.servedThrough).toBe(0));
+      } finally {
+        await remuxManager.remove(playing.id);
+      }
+    }, 20_000);
+
+    it('serves HEVC fMP4 with an hvc1 sample entry', async ({ skip }) => {
+      const { stdout: encoders } = await exec('ffmpeg', [
+        '-hide_banner',
+        '-encoders',
+      ]);
+      if (!encoders.includes('libx265')) skip();
+      const source = path.join(dir, 'hevc.mkv');
+      await exec('ffmpeg', [
+        '-v',
+        'error',
+        '-f',
+        'lavfi',
+        '-i',
+        'color=size=64x64:rate=10',
+        '-t',
+        '2',
+        '-c:v',
+        'libx265',
+        '-x265-params',
+        'pools=1:frame-threads=1:log-level=error',
+        '-g',
+        '10',
+        source,
+      ]);
+      const playing = remuxManager.create('fixture', 'fixture', undefined, {});
+      try {
+        await remuxManager.start(
+          playing,
+          source,
+          await remuxManager.probe(source, playing.id)
+        );
+        const segment = await remuxManager.file(playing, 'seg_000000.m4s');
+        if (!playing.dir) throw new Error('No remux output');
+        const { stdout } = await exec('ffprobe', [
+          '-v',
+          'error',
+          '-select_streams',
+          'v:0',
+          '-show_entries',
+          'stream=codec_name,codec_tag_string',
+          '-of',
+          'json',
+          `concat:${path.join(playing.dir, 'init.mp4')}|${segment}`,
+        ]);
+        expect(JSON.parse(stdout).streams).toEqual([
+          { codec_name: 'hevc', codec_tag_string: 'hvc1' },
+        ]);
+        const url = `${base}/api/v1/proxy/remux/${playing.id}/0`;
+        expect(
+          (await fetch(`${url}/init.mp4`)).headers.get('content-type')
+        ).toBe('video/mp4');
+        expect(
+          (await fetch(`${url}/seg_000000.m4s`)).headers.get('content-type')
+        ).toBe('video/iso.segment');
+      } finally {
+        await remuxManager.remove(playing.id);
+      }
+    }, 20_000);
+
     it('requires both settings and Safari before probing', async () => {
       const safari =
         'Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15';
@@ -408,6 +510,26 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
         probe.mockRestore();
       }
     });
+
+    it('retries a real FFmpeg startup failure before serving the first segment', async () => {
+      const playing = remuxManager.create('fixture', 'fixture', undefined, {});
+      fixture.retryRequests = 0;
+      try {
+        await remuxManager.start(playing, `${base}/fixture/retry.mkv`, {
+          streams: [
+            { index: 0, codec_type: 'video', codec_name: 'h264' },
+            { index: 1, codec_type: 'audio', codec_name: 'pcm_s16le' },
+          ],
+        });
+        const segment = await remuxManager.file(playing, 'seg_000000.m4s');
+        expect((await readFile(segment)).includes(Buffer.from('moof'))).toBe(
+          true
+        );
+        expect(fixture.retryRequests).toBeGreaterThanOrEqual(2);
+      } finally {
+        await remuxManager.remove(playing.id);
+      }
+    }, 20_000);
 
     it('passes the original bytes through for non-Safari clients', async () => {
       const probe = vi.spyOn(remuxManager, 'probe');
@@ -506,6 +628,7 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
     });
 
     it('falls back when the spawned remuxer cannot produce a playlist', async () => {
+      fixture.warn.mockClear();
       const probe = vi.spyOn(remuxManager, 'probe').mockResolvedValue({
         format: { format_name: 'matroska' },
         streams: [{ codec_type: 'video', codec_name: 'h264' }],
@@ -529,6 +652,10 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
         expect(await response.json()).toEqual({ remux: false });
         expect(file).toHaveBeenCalledWith(expect.anything(), 'playlist.m3u8');
         expect(remove).toHaveBeenCalledOnce();
+        expect(fixture.warn).toHaveBeenCalledWith(
+          { stage: 'playlist', error: 'Error' },
+          'Remux probe or startup failed; using normal proxy'
+        );
       } finally {
         probe.mockRestore();
         start.mockRestore();
@@ -696,6 +823,45 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
         expect(
           result.streams.filter((stream) => stream.codec_type === 'audio')
         ).toEqual([{ codec_name: 'ac3', codec_type: 'audio' }]);
+      } finally {
+        await remuxManager.remove(playing.id);
+      }
+    }, 20_000);
+
+    it('switches the remux audio track on a seek', async () => {
+      const playing = remuxManager.create('fixture', 'fixture', undefined, {});
+      const source = `${base}/fixture/tracks.mkv`;
+      try {
+        const probe = await remuxManager.probe(source, playing.id);
+        await remuxManager.start(playing, source, probe);
+        await remuxManager.file(playing, 'seg_000000.m4s');
+        const response = await fetch(
+          `${base}/api/v1/proxy/remux/${playing.id}/seek?t=0&audio=1`,
+          { method: 'POST' }
+        );
+        expect(response.status).toBe(200);
+        expect(playing.audioIndex).toBe(1);
+        const segment = await remuxManager.file(playing, 'seg_000000.m4s');
+        if (!playing.dir) throw new Error('No remux output');
+        const { stdout } = await exec('ffprobe', [
+          '-v',
+          'error',
+          '-show_entries',
+          'stream=codec_type,codec_name',
+          '-of',
+          'json',
+          `concat:${path.join(playing.dir, 'init.mp4')}|${segment}`,
+        ]);
+        const result = z
+          .object({
+            streams: z.array(
+              z.object({ codec_type: z.string(), codec_name: z.string() })
+            ),
+          })
+          .parse(JSON.parse(stdout));
+        expect(
+          result.streams.filter((stream) => stream.codec_type === 'audio')
+        ).toEqual([{ codec_name: 'aac', codec_type: 'audio' }]);
       } finally {
         await remuxManager.remove(playing.id);
       }

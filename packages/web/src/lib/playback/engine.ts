@@ -10,6 +10,7 @@ import type { PlaybackPrefs } from '@/lib/jellyfin/user-config';
 import type { Chapter } from './chapters';
 import type { PlayerState, QueuedItem, Track } from './controller';
 import type { TimeRange } from './playhead';
+import type { RemuxInfo } from './remux-client';
 
 /** One of the server's external subtitles, which an engine loads once picked. */
 export interface ServerSubtitle extends Track {
@@ -36,6 +37,7 @@ export interface EngineTrack extends Track {
 
 export interface EngineFile {
   url: string;
+  remux?: RemuxInfo;
   headers?: Record<string, string>;
   startMs: number;
   /** Opens without playing. */
@@ -115,7 +117,12 @@ export type EngineEvent =
       unsupported?: boolean;
     }
   /** The next engine plays the version, from `positionMs` where this one stopped. */
-  | { type: 'unplayable'; reason: string; positionMs?: number }
+  | {
+      type: 'unplayable';
+      reason: string;
+      positionMs?: number;
+      remux?: RemuxInfo;
+    }
   | { type: 'advanced'; next: QueuedItem }
   /** The user closed the player's own window. */
   | { type: 'closed' }

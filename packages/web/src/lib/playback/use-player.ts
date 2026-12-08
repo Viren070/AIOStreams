@@ -366,7 +366,10 @@ export function usePlayer(
             : null;
         active.current.close();
         const next = use(engineAt.current + 1);
-        const file = latestFile.current(positionMs ?? startMs);
+        const file = {
+          ...latestFile.current(positionMs ?? startMs),
+          ...(event.remux && { remux: event.remux }),
+        };
         next.load(
           positionMs === undefined ? file : { ...file, paused: now.paused }
         );

@@ -19,7 +19,10 @@ vi.mock('@/lib/subtitles/style', () => ({
   subtitleScale: () => 1,
 }));
 vi.mock('@/lib/subtitles/surface', () => ({ videoSurface: () => ({}) }));
-vi.mock('./controller', () => ({}));
+vi.mock('./controller', () => ({
+  ownTrackLabel: (title: string, language: string) => title || language,
+}));
+vi.mock('./track-picks', () => ({ audioCodes: () => [] }));
 vi.mock('./fullscreen', () => ({
   canFullscreen: () => false,
   isFullscreen: () => false,
@@ -171,6 +174,105 @@ describe('Safari remux playback', () => {
     expect(emit).not.toHaveBeenCalledWith(
       expect.objectContaining({ type: 'failed' })
     );
+  });
+
+  it('uses a WebGPU handoff without creating a second remux session', async () => {
+    vi.stubGlobal('navigator', { userAgent: safari });
+    vi.stubGlobal('document', { pictureInPictureEnabled: false });
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    const playlistUrl =
+      'http://example.test/api/v1/proxy/remux/id/0/playlist.m3u8';
+    const { el, engine } = player();
+    engine.load({
+      ...file,
+      remux: { playlistUrl, duration: 60, startOffset: 0 },
+    });
+    await vi.waitFor(() => expect(el.src).toBe(playlistUrl));
+    expect(fetch).not.toHaveBeenCalled();
+    engine.close();
+  });
+
+  it('lists remux audio tracks and switches tracks by restarting at the current position', async () => {
+    vi.stubGlobal('navigator', { userAgent: safari });
+    vi.stubGlobal('document', { pictureInPictureEnabled: false });
+    const fetch = vi
+      .fn()
+      .mockResolvedValue(
+        new Response(JSON.stringify({ startOffset: 0, generation: 1 }))
+      );
+    vi.stubGlobal('fetch', fetch);
+    const { el, emit, engine } = player();
+    engine.load({
+      ...file,
+      remux: {
+        playlistUrl:
+          'http://example.test/api/v1/proxy/remux/id/0/playlist.m3u8',
+        duration: 60,
+        startOffset: 0,
+        audioIndex: 1,
+        audioTracks: [
+          { index: 1, language: 'eng', title: 'English', codec: 'aac' },
+          { index: 2, language: 'rus', title: 'Russian', codec: 'dts' },
+        ],
+      },
+    });
+    await vi.waitFor(() =>
+      expect(emit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'tracks',
+          tracks: expect.arrayContaining([
+            expect.objectContaining({ id: '1', lang: 'eng' }),
+            expect.objectContaining({ id: '2', lang: 'rus' }),
+          ]),
+        })
+      )
+    );
+    engine.setAudio('2');
+    await vi.waitFor(() => expect(el.src).toContain('/1/playlist.m3u8'));
+    const url = fetch.mock.calls[0][0] as URL;
+    expect(url.searchParams.get('audio')).toBe('2');
+    expect(url.searchParams.get('t')).toBe('0');
+    expect(fetch.mock.calls[0][1]).toMatchObject({ method: 'POST' });
+    engine.close();
+  });
+
+  it('keeps the latest audio selection while a switch is in progress', async () => {
+    vi.stubGlobal('navigator', { userAgent: safari });
+    vi.stubGlobal('document', { pictureInPictureEnabled: false });
+    let finish!: (response: Response) => void;
+    const fetch = vi
+      .fn()
+      .mockReturnValueOnce(
+        new Promise<Response>((resolve) => (finish = resolve))
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ startOffset: 0, generation: 2 }))
+      );
+    vi.stubGlobal('fetch', fetch);
+    const { el, engine } = player();
+    engine.load({
+      ...file,
+      remux: {
+        playlistUrl:
+          'http://example.test/api/v1/proxy/remux/id/0/playlist.m3u8',
+        duration: 60,
+        startOffset: 0,
+        audioIndex: 1,
+        audioTracks: [
+          { index: 1, language: 'eng', title: null, codec: 'aac' },
+          { index: 2, language: 'rus', title: null, codec: 'aac' },
+        ],
+      },
+    });
+    await vi.waitFor(() => expect(el.src).toContain('/0/playlist.m3u8'));
+    engine.setAudio('2');
+    engine.setAudio('1');
+    finish(new Response(JSON.stringify({ startOffset: 0, generation: 1 })));
+    await vi.waitFor(() => expect(el.src).toContain('/2/playlist.m3u8'));
+    expect((fetch.mock.calls[0][0] as URL).searchParams.get('audio')).toBe('2');
+    expect((fetch.mock.calls[1][0] as URL).searchParams.get('audio')).toBe('1');
+    engine.close();
   });
 
   it('reports the full duration and restarts outside the buffered window', async () => {

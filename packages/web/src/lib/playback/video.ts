@@ -41,12 +41,14 @@ import {
 } from './page-subtitles';
 import { mediaDurationMs } from './media-duration';
 import {
+  isRemuxSafari,
   remuxSourceUrl,
   resolveRemux,
   seekRemux,
   type RemuxInfo,
 } from './remux-client';
 import { appLog } from '@/lib/hosts/shell/bridge';
+import { audioCodes } from './track-picks';
 
 /** A cue would show `{\an8}`-style tags as text. */
 const cueText = (text: string) => text.replace(/\{\\[^}]*\}/g, '');
@@ -188,6 +190,7 @@ export function videoEngine(
       | null = null;
     let requests: AbortController | null = null;
     let queuedSeek: number | null = null;
+    let queuedAudio: number | undefined;
     let seeking = false;
     let seekVersion = 0;
     let seekRequest: AbortController | null = null;
@@ -340,13 +343,26 @@ export function videoEngine(
       const audio = video.current && audioTracksOf(video.current);
       const audioTracks = audio ? listed(audio) : [];
       const tracks: EngineTrack[] = [
-        ...audioTracks.map((t, i) => ({
-          id: String(i),
-          type: 'audio' as const,
-          label: ownTrackLabel(t.label, t.language, i + 1),
-          lang: t.language,
-          title: t.label,
-        })),
+        ...(remux?.audioTracks
+          ? remux.audioTracks.map((track, i) => ({
+              id: String(track.index),
+              type: 'audio' as const,
+              label: ownTrackLabel(
+                track.title ?? '',
+                track.language ?? '',
+                i + 1
+              ),
+              lang: track.language ?? undefined,
+              title: track.title ?? undefined,
+              codec: track.codec ?? undefined,
+            }))
+          : audioTracks.map((t, i) => ({
+              id: String(i),
+              type: 'audio' as const,
+              label: ownTrackLabel(t.label, t.language, i + 1),
+              lang: t.language,
+              title: t.label,
+            }))),
         ...ownTracks.map(ownSubtitleTrack),
         ...files.map(({ id, label }) => ({
           id,
@@ -357,7 +373,15 @@ export function videoEngine(
       ];
       emit({ type: 'tracks', tracks });
       const on = audioTracks.findIndex((t) => t.enabled);
-      set({ audio: on < 0 ? null : String(on) });
+      set({
+        audio: remux?.audioTracks
+          ? remux.audioIndex == null
+            ? null
+            : String(remux.audioIndex)
+          : on < 0
+            ? null
+            : String(on),
+      });
     };
     const onTrackLoad = () => {
       placeCues();
@@ -430,6 +454,7 @@ export function videoEngine(
         seekVersion++;
         seeking = false;
         queuedSeek = null;
+        queuedAudio = undefined;
         finishRemuxSeek();
         set({ waiting: false });
         appLog('warn', 'player: remux seek timed out');
@@ -439,6 +464,7 @@ export function videoEngine(
         while (queuedSeek !== null && remux && file === currentFile) {
           const target = queuedSeek;
           queuedSeek = null;
+          const audioIndex = queuedAudio;
           const el = video.current;
           if (!el) return;
           holdSeekFrame(el);
@@ -446,14 +472,21 @@ export function videoEngine(
           set({ waiting: true, remuxSeeking: true });
           let result: Awaited<ReturnType<typeof seekRemux>>;
           try {
-            result = await seekRemux(remux.playlistUrl, target, signal);
+            result = await seekRemux(
+              remux.playlistUrl,
+              target,
+              signal,
+              audioIndex
+            );
           } catch (error) {
             if (queuedSeek !== null && !signal.aborted && file === currentFile)
               continue;
             throw error;
           }
           if (file !== currentFile || signal.aborted || !remux) return;
+          if (audioIndex !== undefined) remux.audioIndex = audioIndex;
           if (queuedSeek !== null) continue;
+          queuedAudio = undefined;
           remux.playlistUrl = result.playlistUrl;
           remux.startOffset = result.startOffset;
           remux.mediaStart = undefined;
@@ -493,6 +526,9 @@ export function videoEngine(
     };
 
     return {
+      get picksTracks() {
+        return !!remux?.audioTracks;
+      },
       load(next) {
         const el = video.current;
         if (!el) return;
@@ -509,6 +545,7 @@ export function videoEngine(
         playbackPaused = !!next.paused;
         reloadingRemux = false;
         queuedSeek = null;
+        queuedAudio = undefined;
         remux = null;
         set({
           instantBufferedSeek: false,
@@ -779,15 +816,16 @@ export function videoEngine(
             else opened?.destroy();
           });
         else {
-          const agent = navigator.userAgent;
-          if (
-            /Version\/[\d.]+.*Safari\//.test(agent) &&
-            /(?:Macintosh|iPhone|iPad|iPod)/.test(agent) &&
-            !/Chrome\/|CriOS\/|FxiOS\/|EdgiOS\/|Edg\/|OPR\/|Android|AppleTV|tvOS/.test(
-              agent
-            )
-          ) {
-            void resolveRemux(next.url, signal).then(
+          if (isRemuxSafari(navigator.userAgent)) {
+            void (
+              next.remux
+                ? Promise.resolve(next.remux)
+                : resolveRemux(
+                    next.url,
+                    signal,
+                    audioCodes(next.prefs, next.source)
+                  )
+            ).then(
               (info) => {
                 if (file !== next || signal.aborted) return;
                 if (info) {
@@ -803,6 +841,7 @@ export function videoEngine(
                         ? sourceDuration
                         : null),
                   };
+                  listTracks();
                   set({ instantBufferedSeek: true });
                   if (
                     next.startMs &&
@@ -840,6 +879,7 @@ export function videoEngine(
         reloadingRemux = false;
         clearSeekFrame();
         queuedSeek = null;
+        queuedAudio = undefined;
         remux = null;
         detach();
         detach = () => {};
@@ -901,6 +941,32 @@ export function videoEngine(
         }
       },
       setAudio(id) {
+        if (remux?.audioTracks) {
+          const index = Number(id);
+          if (
+            !Number.isSafeInteger(index) ||
+            !remux.audioTracks.some((track) => track.index === index) ||
+            (remux.audioIndex === index && queuedAudio === undefined)
+          )
+            return;
+          const el = video.current;
+          if (!el) return;
+          const position =
+            remux.pendingTarget ??
+            (remux.mediaStart === undefined
+              ? remux.startOffset
+              : el.currentTime + remux.startOffset - remux.mediaStart);
+          queuedAudio = index;
+          queuedSeek = Math.max(
+            0,
+            remux.duration
+              ? Math.min(position, remux.duration - 0.001)
+              : position
+          );
+          set({ audio: id });
+          void restartRemux();
+          return;
+        }
         const audio = video.current && audioTracksOf(video.current);
         if (!audio) return;
         listed(audio).forEach((t, i) => (t.enabled = String(i) === id));

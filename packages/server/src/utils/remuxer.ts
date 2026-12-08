@@ -23,6 +23,7 @@ import {
   Permission,
   validateCredentials,
   constants,
+  tagLanguage,
 } from '@aiostreams/core';
 
 const logger = createLogger('remux');
@@ -32,6 +33,34 @@ const MIN_AVAILABLE_BYTES = 32 * 1024 * 1024;
 const MAX_SEGMENTS_AHEAD = 20;
 const PLAYLIST_WAIT_MS = 10_000;
 const STDERR_LIMIT = 8192;
+const PROBE_SIZE = '2M';
+const PROBE_DURATION = '1000000';
+const FFMPEG_PROBE_SIZE = '10M';
+const FFMPEG_PROBE_DURATION = '5000000';
+const PROBE_TIMEOUT_MS = 30_000;
+
+function safeRemuxStderr(
+  stderr: string,
+  url: string,
+  id: string,
+  truncated = false
+): string {
+  if (stderr.length > STDERR_LIMIT) {
+    stderr = stderr.slice(-STDERR_LIMIT);
+    truncated = true;
+  }
+  const start = truncated ? stderr.indexOf('\n') + 1 : 0;
+  if (truncated && start === 0) return '';
+  return stderr
+    .slice(start)
+    .replaceAll(url, '[redacted-url]')
+    .replaceAll(id, '[redacted]')
+    .replace(/\b(?:https?|file):\/\/[^\s"'<>]+/gi, '[redacted-url]')
+    .trim()
+    .split(/\r?\n/)
+    .slice(-8)
+    .join('\n');
+}
 
 interface StoragePool {
   limit: number;
@@ -238,6 +267,10 @@ const ProbeResultSchema = z.object({
         index: z.number().optional(),
         codec_type: z.string().optional(),
         codec_name: z.string().optional(),
+        width: z.number().optional(),
+        height: z.number().optional(),
+        sample_rate: z.string().optional(),
+        channels: z.number().optional(),
         tags: z
           .object({
             language: z.string().optional(),
@@ -277,7 +310,16 @@ function needsDolbyVisionStrip(
   );
 }
 
-function selectedAudio(probe: ProbeResult) {
+function selectedAudio(
+  probe: ProbeResult,
+  languages: string[] = [],
+  selectedIndex?: number
+) {
+  if (selectedIndex !== undefined)
+    return probe.streams?.find(
+      (stream) =>
+        stream.codec_type === 'audio' && stream.index === selectedIndex
+    );
   const tracks =
     probe.streams?.filter(
       (s) => s.codec_type === 'audio' && !isCommentary(s)
@@ -286,8 +328,21 @@ function selectedAudio(probe: ProbeResult) {
     const value = track.tags?.language?.trim().toLowerCase();
     return value === 'en' ? 'eng' : value;
   };
+  const wanted = languages
+    .map((code) =>
+      tracks.find((track) => {
+        const value = language(track);
+        return (
+          value &&
+          (value === code.toLowerCase() ||
+            (tagLanguage(value) && tagLanguage(value) === tagLanguage(code)))
+        );
+      })
+    )
+    .find((track) => track !== undefined);
   const english = (track: (typeof tracks)[number]) => language(track) === 'eng';
   const preferred =
+    wanted ??
     tracks.find(
       (track) => english(track) && track.disposition?.default === 1
     ) ??
@@ -314,6 +369,26 @@ function isCommentary(track: NonNullable<ProbeResult['streams']>[number]) {
   );
 }
 
+function completeProbe(probe: ProbeResult, languages: string[] = []): boolean {
+  const video = probe.streams?.find((stream) => stream.codec_type === 'video');
+  const audio = selectedAudio(probe, languages);
+  return !!(
+    video?.codec_name &&
+    video.codec_name !== 'unknown' &&
+    video.width &&
+    video.width > 0 &&
+    video.height &&
+    video.height > 0 &&
+    (!audio ||
+      (audio.index !== undefined &&
+        audio.codec_name &&
+        audio.codec_name !== 'unknown' &&
+        Number(audio.sample_rate) > 0 &&
+        audio.channels &&
+        audio.channels > 0))
+  );
+}
+
 interface RemuxSession {
   id: string;
   username: string;
@@ -325,10 +400,13 @@ interface RemuxSession {
   lastAccess: number;
   failed?: string;
   servedThrough: number;
+  servedRanges: Map<number, { size: number; ranges: [number, number][] }>;
   highestRemovedSegment: number;
   firstListedSegment: number;
   source?: string;
   probe?: ProbeResult;
+  audioLanguages: string[];
+  audioIndex?: number;
   duration?: number;
   startOffset: number;
   generation: number;
@@ -337,6 +415,24 @@ interface RemuxSession {
   storage?: RemuxStorage;
   starting?: Promise<void>;
   stopping?: Promise<void>;
+}
+
+function firstAvailableSegment(
+  session: RemuxSession,
+  snapshot: ReturnType<typeof playlistSegments>
+): number {
+  let first = firstRetainedSegment(
+    snapshot.segments,
+    snapshot.target,
+    session.servedThrough
+  );
+  for (const number of session.servedRanges.keys())
+    first = Math.min(first, number);
+  return Math.max(
+    first,
+    session.highestRemovedSegment + 1,
+    session.firstListedSegment
+  );
 }
 
 export class RemuxManager {
@@ -357,7 +453,8 @@ export class RemuxManager {
     username: string,
     password: string,
     clientIp: string | undefined,
-    headers: Record<string, string | string[] | undefined>
+    headers: Record<string, string | string[] | undefined>,
+    audioLanguages: string[] = []
   ): RemuxSession {
     if (this.closed) throw new Error('Remux manager is closed');
     const session: RemuxSession = {
@@ -366,8 +463,10 @@ export class RemuxManager {
       password,
       clientIp,
       headers,
+      audioLanguages,
       lastAccess: Date.now(),
       servedThrough: -1,
+      servedRanges: new Map(),
       highestRemovedSegment: -1,
       firstListedSegment: 0,
       startOffset: 0,
@@ -396,34 +495,76 @@ export class RemuxManager {
   }
 
   async probe(url: string, id: string): Promise<ProbeResult> {
-    const { stdout } = await execFileAsync(
-      appConfig.mediaInfo.ffprobePath,
-      [
-        '-v',
-        'error',
-        '-probesize',
-        '512k',
-        '-analyzeduration',
-        '500000',
-        ...(/^https?:\/\//i.test(url)
-          ? ['-headers', `x-aiostreams-remux-internal: ${id}\r\n`]
-          : []),
-        '-show_entries',
-        'format=format_name,duration:stream=index,codec_type,codec_name:stream_tags=language,title:stream_disposition=default,comment:stream_side_data=side_data_type,dv_profile',
-        '-of',
-        'json',
-        url,
-      ],
-      { timeout: 3000, maxBuffer: 1024 * 1024 }
-    );
-    return ProbeResultSchema.parse(JSON.parse(stdout));
+    const started = Date.now();
+    try {
+      const { stdout } = await execFileAsync(
+        appConfig.mediaInfo.ffprobePath,
+        [
+          '-v',
+          'error',
+          '-probesize',
+          PROBE_SIZE,
+          '-analyzeduration',
+          PROBE_DURATION,
+          ...(/^https?:\/\//i.test(url)
+            ? [
+                '-reconnect',
+                '1',
+                '-reconnect_streamed',
+                '1',
+                '-reconnect_delay_max',
+                '2',
+                '-headers',
+                `x-aiostreams-remux-internal: ${id}\r\n`,
+              ]
+            : []),
+          '-show_entries',
+          'format=format_name,duration:stream=index,codec_type,codec_name,width,height,sample_rate,channels:stream_tags=language,title:stream_disposition=default,comment:stream_side_data=side_data_type,dv_profile',
+          '-of',
+          'json',
+          url,
+        ],
+        { timeout: PROBE_TIMEOUT_MS, maxBuffer: 1024 * 1024 }
+      );
+      const result = ProbeResultSchema.parse(JSON.parse(stdout));
+      if (!completeProbe(result, this.sessions.get(id)?.audioLanguages))
+        throw new Error('Incomplete video or audio stream parameters');
+      return result;
+    } catch (error) {
+      const failure =
+        error instanceof Error
+          ? (error as Error & {
+              code?: string | number;
+              killed?: boolean;
+              signal?: string;
+              stderr?: string;
+            })
+          : undefined;
+      const stderr =
+        typeof failure?.stderr === 'string'
+          ? safeRemuxStderr(failure.stderr, url, id)
+          : '';
+      logger.warn(
+        {
+          durationMs: Date.now() - started,
+          code: failure?.code,
+          signal: failure?.signal,
+          killed: failure?.killed,
+          incomplete:
+            failure?.message === 'Incomplete video or audio stream parameters',
+          ...(stderr ? { stderr } : {}),
+        },
+        'Remux probe failed'
+      );
+      throw error;
+    }
   }
 
-  shouldRemux(probe: ProbeResult): boolean {
+  shouldRemux(probe: ProbeResult, audioLanguages: string[] = []): boolean {
     const video = probe.streams?.find(
       (stream) => stream.codec_type === 'video'
     );
-    const selected = selectedAudio(probe);
+    const selected = selectedAudio(probe, audioLanguages);
     const audio = selected?.codec_name;
     const tracks = probe.streams?.filter((s) => s.codec_type === 'audio') ?? [];
     const defaultAudio =
@@ -523,14 +664,20 @@ export class RemuxManager {
       Number.isFinite(duration) && duration > 0 ? duration : undefined;
     session.failed = undefined;
     session.servedThrough = -1;
+    session.servedRanges.clear();
     session.highestRemovedSegment = -1;
     session.firstListedSegment = 0;
     const video = probe.streams?.find(
       (stream) => stream.codec_type === 'video'
     );
-    const audio = selectedAudio(probe);
+    const audio = selectedAudio(
+      probe,
+      session.audioLanguages,
+      session.audioIndex
+    );
     if (audio && audio.index === undefined)
       throw new Error('Selected audio stream is missing its index');
+    session.audioIndex = audio?.index;
     const hasAudio = probe.streams?.some((s) => s.codec_type === 'audio');
     const args = [
       '-hide_banner',
@@ -549,9 +696,9 @@ export class RemuxManager {
           ]
         : []),
       '-probesize',
-      '512k',
+      FFMPEG_PROBE_SIZE,
       '-analyzeduration',
-      '500000',
+      FFMPEG_PROBE_DURATION,
       ...(startSeconds > 0
         ? [
             '-copyts',
@@ -601,60 +748,102 @@ export class RemuxManager {
       path.join(session.dir, 'seg_%06d.m4s'),
       path.join(session.dir, 'playlist.m3u8'),
     ];
-    const child = spawn('ffmpeg', args, {
-      stdio: ['ignore', 'ignore', 'pipe'],
-    });
-    session.process = child;
-    let stderr = '';
-    let stderrTruncated = false;
-    child.stderr?.setEncoding('utf8');
-    child.stderr?.on('data', (chunk: string) => {
-      stderr += chunk;
-      if (stderr.length > STDERR_LIMIT) {
-        stderr = stderr.slice(-STDERR_LIMIT);
-        stderrTruncated = true;
-      }
-    });
-    let logExit = false;
-    child.once('error', (error) => {
-      session.failed = `FFmpeg failed to start: ${error.message}`;
-      logger.error({ err: error }, 'Remux process failed');
-    });
-    child.once('exit', (code, signal) => {
-      if (
-        code !== 0 &&
-        !session.failed &&
+    const launch = (fallback: boolean) => {
+      const child = spawn('ffmpeg', args, {
+        stdio: ['ignore', 'ignore', 'pipe'],
+      });
+      session.process = child;
+      let stderr = '';
+      let stderrTruncated = false;
+      child.stderr?.setEncoding('utf8');
+      child.stderr?.on('data', (chunk: string) => {
+        stderr += chunk;
+        if (stderr.length > STDERR_LIMIT) {
+          stderr = stderr.slice(-STDERR_LIMIT);
+          stderrTruncated = true;
+        }
+      });
+      const active = () =>
+        !this.closed &&
+        this.sessions.get(session.id) === session &&
         session.process === child &&
-        this.sessions.has(session.id)
-      ) {
-        session.failed = `FFmpeg exited (${signal ?? code})`;
-        logExit = true;
-      }
-    });
-    child.once('close', (code, signal) => {
-      if (!logExit) return;
-      const start = stderrTruncated ? stderr.indexOf('\n') + 1 : 0;
-      const completeLines =
-        stderrTruncated && start === 0 ? '' : stderr.slice(start);
-      const details =
-        code !== null
-          ? completeLines
-              .replaceAll(url, '[redacted-url]')
-              .replaceAll(session.id, '[redacted]')
-              .replace(/\b(?:https?|file):\/\/[^\s"'<>]+/gi, '[redacted-url]')
-              .trim()
-              .split(/\r?\n/)
-              .slice(-8)
-              .join('\n')
-          : '';
-      logger.warn(
-        { code, signal, ...(details ? { stderr: details } : {}) },
-        'Remux process exited'
-      );
-    });
+        session.dir === dir &&
+        !session.stopping &&
+        !session.failed;
+      child.once('error', (error) => {
+        if (!active()) return;
+        session.failed = `FFmpeg failed to start: ${error.message}`;
+        logger.error({ err: error }, 'Remux process failed');
+      });
+      child.once('close', (code, signal) => {
+        const finish = async () => {
+          if (!active()) return;
+          if (code !== 0) {
+            const details =
+              code !== null
+                ? safeRemuxStderr(stderr, url, session.id, stderrTruncated)
+                : '';
+            logger.warn(
+              { code, signal, ...(details ? { stderr: details } : {}) },
+              'Remux process exited'
+            );
+          }
+          if (code === null) {
+            session.failed = `FFmpeg exited (${signal})`;
+            return;
+          }
+          let hasSegment = session.servedThrough >= 0;
+          if (!hasSegment) {
+            try {
+              hasSegment = (
+                await stat(path.join(dir, 'seg_000000.m4s'))
+              ).isFile();
+            } catch (error) {
+              if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
+                throw error;
+            }
+          }
+          if (!active()) return;
+          hasSegment ||= session.servedThrough >= 0;
+          if (!hasSegment && !fallback) {
+            for (const name of await readdir(dir)) {
+              if (
+                !/^(?:init\.mp4|playlist\.m3u8|seg_\d{6}\.m4s)(?:\.tmp)?$/.test(
+                  name
+                )
+              )
+                continue;
+              try {
+                await unlink(path.join(dir, name));
+              } catch (error) {
+                if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
+                  throw error;
+              }
+            }
+            if (!active()) return;
+            logger.warn(
+              'Remux process exited before its first segment; retrying'
+            );
+            launch(true);
+          } else if (code !== 0 || !hasSegment) {
+            session.failed = `FFmpeg exited (${code})`;
+          }
+        };
+        void finish().catch((error: unknown) => {
+          if (!active()) return;
+          session.failed = 'Failed to retry remux startup';
+          logger.error({ err: error }, 'Remux startup retry failed');
+        });
+      });
+    };
+    launch(false);
   }
 
-  async seek(session: RemuxSession, seconds: number): Promise<number> {
+  async seek(
+    session: RemuxSession,
+    seconds: number,
+    audioIndex?: number
+  ): Promise<number> {
     if (session.seeking) throw new Error('Remux seek already in progress');
     if (
       !Number.isFinite(seconds) ||
@@ -665,10 +854,18 @@ export class RemuxManager {
     }
     if (!session.source || !session.probe)
       throw new Error('Remux is not started');
+    if (
+      audioIndex !== undefined &&
+      !session.probe.streams?.some(
+        (stream) => stream.codec_type === 'audio' && stream.index === audioIndex
+      )
+    )
+      throw new Error('Invalid remux audio track');
     session.seeking = true;
     session.lastAccess = Date.now();
     try {
       const { source, probe } = session;
+      if (audioIndex !== undefined) session.audioIndex = audioIndex;
       session.generation++;
       await this.stop(session);
       if (!this.sessions.has(session.id))
@@ -753,16 +950,14 @@ export class RemuxManager {
       if (generation !== session.generation || dir !== session.dir)
         throw new Error('Remux generation changed');
       const snapshot = playlistSegments(text);
-      first = Math.max(
-        firstRetainedSegment(
-          snapshot.segments,
-          snapshot.target,
-          session.servedThrough
-        ),
-        session.highestRemovedSegment + 1,
-        session.firstListedSegment
-      );
-      if (playlistWindowReady(snapshot, first)) break;
+      first = firstAvailableSegment(session, snapshot);
+      if (
+        playlistWindowReady(snapshot, first) ||
+        (first === 0 &&
+          session.highestRemovedSegment < 0 &&
+          snapshot.segments[0]?.number === 0)
+      )
+        break;
       if (Date.now() >= deadline) throw new RemuxPlaylistNotReadyError();
       await new Promise((resolve) => setTimeout(resolve, 200));
     }
@@ -795,12 +990,47 @@ export class RemuxManager {
   async served(
     session: RemuxSession,
     name: string,
-    generation = session.generation
+    generation = session.generation,
+    range?: { start: number; end: number; size: number }
   ): Promise<void> {
     const match = /^seg_(\d{6})\.m4s$/.exec(name);
     if (!match || !session.dir || generation !== session.generation) return;
     const dir = session.dir;
-    session.servedThrough = Math.max(session.servedThrough, Number(match[1]));
+    const number = Number(match[1]);
+    if (range) {
+      if (
+        !Number.isSafeInteger(range.start) ||
+        !Number.isSafeInteger(range.end) ||
+        !Number.isSafeInteger(range.size) ||
+        range.start < 0 ||
+        range.end < range.start ||
+        range.end >= range.size
+      )
+        throw new Error('Invalid served remux range');
+      const previous = session.servedRanges.get(number);
+      if (previous && previous.size !== range.size)
+        throw new Error('Remux segment size changed');
+      const ranges = [
+        ...(previous?.ranges ?? []),
+        [range.start, range.end] as [number, number],
+      ].sort((a, b) => a[0] - b[0]);
+      const merged: [number, number][] = [];
+      for (const [start, end] of ranges) {
+        const last = merged.at(-1);
+        if (last && start <= last[1] + 1) last[1] = Math.max(last[1], end);
+        else merged.push([start, end]);
+      }
+      if (
+        merged.length !== 1 ||
+        merged[0][0] !== 0 ||
+        merged[0][1] !== range.size - 1
+      ) {
+        session.servedRanges.set(number, { size: range.size, ranges: merged });
+        return;
+      }
+    }
+    session.servedThrough = Math.max(session.servedThrough, number);
+    session.servedRanges.delete(number);
     let text: string;
     try {
       text = await readFile(path.join(dir, 'playlist.m3u8'), 'utf8');
@@ -810,15 +1040,7 @@ export class RemuxManager {
     }
     if (generation !== session.generation || session.dir !== dir) return;
     const snapshot = playlistSegments(text);
-    const first = Math.max(
-      firstRetainedSegment(
-        snapshot.segments,
-        snapshot.target,
-        session.servedThrough
-      ),
-      session.highestRemovedSegment + 1,
-      session.firstListedSegment
-    );
+    const first = firstAvailableSegment(session, snapshot);
     if (!playlistWindowReady(snapshot, first)) return;
     let entries: string[];
     try {

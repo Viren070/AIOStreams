@@ -124,6 +124,45 @@ describe('RemuxManager', () => {
     ).resolves.toBe('segment');
   });
 
+  it('retains a partially served segment when a later segment finishes first', async () => {
+    const subject = manager();
+    const session = subject.create('u', 'p', undefined, {});
+    session.dir = await mkdtemp(path.join(os.tmpdir(), 'remux-test-'));
+    await writeFile(
+      path.join(session.dir, 'playlist.m3u8'),
+      [
+        '#EXTM3U',
+        '#EXT-X-TARGETDURATION:2',
+        '#EXT-X-MEDIA-SEQUENCE:0',
+        ...Array.from({ length: 6 }, (_, n) => [
+          '#EXTINF:2.000,',
+          `seg_${String(n).padStart(6, '0')}.m4s`,
+        ]).flat(),
+        '',
+      ].join('\n')
+    );
+    for (let n = 0; n < 6; n++)
+      await writeFile(path.join(session.dir, `seg_00000${n}.m4s`), 'segment');
+    await subject.served(session, 'seg_000000.m4s', 0, {
+      start: 0,
+      end: 1,
+      size: 7,
+    });
+    await subject.served(session, 'seg_000005.m4s');
+    expect(await subject.playlist(session)).toContain('seg_000000.m4s');
+    await expect(
+      readFile(path.join(session.dir, 'seg_000000.m4s'))
+    ).resolves.toBeDefined();
+    await subject.served(session, 'seg_000000.m4s', 0, {
+      start: 2,
+      end: 6,
+      size: 7,
+    });
+    await expect(
+      readFile(path.join(session.dir, 'seg_000000.m4s'))
+    ).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
   it('retains three target durations and their files when short segments are served', async () => {
     const subject = manager();
     const session = subject.create('u', 'p', undefined, {});
@@ -271,13 +310,9 @@ describe('RemuxManager', () => {
     for (let n = 0; n < 4; n++)
       await writeFile(path.join(dir, `seg_00000${n}.m4s`), 'segment');
     await subject.served(session, 'seg_000003.m4s');
-    let completed = false;
-    const pending = subject.playlist(session).then((value) => {
-      completed = true;
-      return value;
-    });
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    expect(completed).toBe(false);
+    expect(await subject.playlist(session)).toContain(
+      '#EXT-X-MEDIA-SEQUENCE:0'
+    );
     await writeFile(
       path.join(dir, 'playlist.m3u8'),
       [
@@ -291,10 +326,30 @@ describe('RemuxManager', () => {
         '',
       ].join('\n')
     );
-    expect(await pending).toContain('#EXT-X-MEDIA-SEQUENCE:0');
+    expect(await subject.playlist(session)).toContain(
+      '#EXT-X-MEDIA-SEQUENCE:0'
+    );
     await expect(
       readFile(path.join(dir, 'seg_000000.m4s'), 'utf8')
     ).resolves.toBe('segment');
+  });
+
+  it('serves the first segment without waiting for a full live window', async () => {
+    const subject = manager();
+    const session = subject.create('u', 'p', undefined, {});
+    session.dir = await mkdtemp(path.join(os.tmpdir(), 'remux-test-'));
+    await writeFile(
+      path.join(session.dir, 'playlist.m3u8'),
+      [
+        '#EXTM3U',
+        '#EXT-X-TARGETDURATION:2',
+        '#EXT-X-MEDIA-SEQUENCE:0',
+        '#EXTINF:2.000,',
+        'seg_000000.m4s',
+        '',
+      ].join('\n')
+    );
+    expect(await subject.playlist(session)).toContain('seg_000000.m4s');
   });
 
   it('rereads stale snapshots instead of serving an empty playlist', async () => {
@@ -380,6 +435,7 @@ describe('RemuxManager', () => {
     const subject = manager();
     const session = subject.create('u', 'p', undefined, {});
     session.dir = await mkdtemp(path.join(os.tmpdir(), 'remux-test-'));
+    session.firstListedSegment = 2;
     await writeFile(
       path.join(session.dir, 'playlist.m3u8'),
       [

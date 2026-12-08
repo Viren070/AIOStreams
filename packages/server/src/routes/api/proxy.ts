@@ -361,12 +361,29 @@ router.post('/remux/:streamId/seek', async (req, res, next) => {
     res.sendStatus(400);
     return;
   }
+  const audioValue = req.query.audio;
+  const audioIndex =
+    audioValue === undefined
+      ? undefined
+      : typeof audioValue === 'string' && /^\d+$/.test(audioValue)
+        ? Number(audioValue)
+        : NaN;
+  if (
+    audioIndex !== undefined &&
+    (!Number.isSafeInteger(audioIndex) ||
+      !session.probe?.streams?.some(
+        (stream) => stream.codec_type === 'audio' && stream.index === audioIndex
+      ))
+  ) {
+    res.sendStatus(400);
+    return;
+  }
   if (session.seeking) {
     res.sendStatus(409);
     return;
   }
   try {
-    const startOffset = await remuxManager.seek(session, seconds);
+    const startOffset = await remuxManager.seek(session, seconds, audioIndex);
     res.set('Cache-Control', 'no-store').json({
       startOffset,
       generation: session.generation,
@@ -430,8 +447,27 @@ router.get(
         await new Promise<void>((resolve, reject) => {
           res.sendFile(file, (error) => (error ? reject(error) : resolve()));
         });
-        if (req.method !== 'HEAD')
-          await remuxManager.served(session, req.params.file, generation);
+        if (req.method !== 'HEAD') {
+          const contentRange = res.getHeader('Content-Range');
+          const range =
+            typeof contentRange === 'string'
+              ? /^bytes (\d+)-(\d+)\/(\d+)$/.exec(contentRange)
+              : null;
+          if (res.statusCode === 206 && !range)
+            throw new Error('Invalid remux Content-Range');
+          await remuxManager.served(
+            session,
+            req.params.file,
+            generation,
+            range
+              ? {
+                  start: Number(range[1]),
+                  end: Number(range[2]),
+                  size: Number(range[3]),
+                }
+              : undefined
+          );
+        }
       }
     } catch (error) {
       if (error instanceof RemuxPlaylistNotReadyError && !res.headersSent) {
@@ -551,11 +587,21 @@ router.all(
         return;
       }
       if (remuxEligible) {
+        const audioLanguages =
+          typeof req.query.__aiostreams_audio_languages === 'string'
+            ? req.query.__aiostreams_audio_languages
+                .split(',')
+                .filter((language) =>
+                  /^[a-z]{2,3}(?:-[a-z]{2,8})?$/i.test(language)
+                )
+                .slice(0, 10)
+            : [];
         const remux = remuxManager.create(
           auth.username,
           auth.password,
           clientIp,
-          clientHeaders
+          clientHeaders,
+          audioLanguages
         );
         const source = new URL(
           `${constants.BUILTIN_PROXY_PATH_PREFIX}${req.params.encryptedAuthAndData}/${encodeURIComponent(filename ?? '')}`,
@@ -563,16 +609,38 @@ router.all(
         );
         source.search = new URL(req.originalUrl, 'http://localhost').search;
         source.searchParams.delete('__aiostreams_remux');
+        source.searchParams.delete('__aiostreams_audio_languages');
+        let stage: 'probe' | 'start' | 'playlist' = 'probe';
         try {
           const probe = await remuxManager.probe(source.toString(), remux.id);
-          if (remuxManager.shouldRemux(probe)) {
+          if (remuxManager.shouldRemux(probe, remux.audioLanguages)) {
+            stage = 'start';
             await remuxManager.start(remux, source.toString(), probe);
-            await remuxManager.file(remux, 'playlist.m3u8');
+            stage = 'playlist';
+            await Promise.all([
+              remuxManager.file(remux, 'playlist.m3u8'),
+              remuxManager.file(remux, 'init.mp4'),
+              remuxManager.file(remux, 'seg_000000.m4s'),
+            ]);
             if (resolveRemux) {
               res.set('Cache-Control', 'no-store').json({
                 remux: true,
                 duration: remux.duration ?? null,
                 startOffset: remux.startOffset,
+                audioIndex: remux.audioIndex ?? null,
+                audioTracks:
+                  remux.probe?.streams
+                    ?.filter(
+                      (stream) =>
+                        stream.codec_type === 'audio' &&
+                        stream.index !== undefined
+                    )
+                    .map((stream) => ({
+                      index: stream.index,
+                      codec: stream.codec_name ?? null,
+                      language: stream.tags?.language ?? null,
+                      title: stream.tags?.title ?? null,
+                    })) ?? [],
                 playlistUrl: `${appConfig.bootstrap.baseUrl}${constants.BUILTIN_PROXY_PATH_PREFIX}remux/${remux.id}/${remux.generation}/playlist.m3u8`,
               });
               return;
@@ -585,7 +653,7 @@ router.all(
           }
         } catch (error) {
           logger.warn(
-            { error: error instanceof Error ? error.name : 'unknown' },
+            { stage, error: error instanceof Error ? error.name : 'unknown' },
             'Remux probe or startup failed; using normal proxy'
           );
           if (resolveRemux) {

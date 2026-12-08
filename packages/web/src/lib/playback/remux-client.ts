@@ -2,6 +2,23 @@ export interface RemuxInfo {
   playlistUrl: string;
   duration: number | null;
   startOffset: number;
+  audioIndex?: number | null;
+  audioTracks?: {
+    index: number;
+    codec: string | null;
+    language: string | null;
+    title: string | null;
+  }[];
+}
+
+export function isRemuxSafari(agent: string): boolean {
+  return (
+    /Version\/[\d.]+.*Safari\//.test(agent) &&
+    /(?:Macintosh|iPhone|iPad|iPod)/.test(agent) &&
+    !/Chrome\/|CriOS\/|FxiOS\/|EdgiOS\/|Edg\/|OPR\/|Android|AppleTV|tvOS/.test(
+      agent
+    )
+  );
 }
 
 export function remuxSourceUrl(url: string): string {
@@ -27,7 +44,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 export async function resolveRemux(
   url: string,
-  signal: AbortSignal
+  signal: AbortSignal,
+  audioLanguages: string[] = []
 ): Promise<RemuxInfo | null> {
   const address = new URL(url);
   if (
@@ -36,6 +54,11 @@ export async function resolveRemux(
   )
     return null;
   address.searchParams.set('__aiostreams_remux', 'resolve');
+  if (audioLanguages.length)
+    address.searchParams.set(
+      '__aiostreams_audio_languages',
+      audioLanguages.join(',')
+    );
   const response = await fetch(address, { signal, cache: 'no-store' });
   if (!response.ok) throw new Error(`Remux lookup failed (${response.status})`);
   const value: unknown = await response.json();
@@ -47,23 +70,44 @@ export async function resolveRemux(
     typeof value.startOffset !== 'number' ||
     !Number.isFinite(value.startOffset) ||
     (value.duration !== null &&
-      (typeof value.duration !== 'number' || !Number.isFinite(value.duration)))
+      (typeof value.duration !== 'number' ||
+        !Number.isFinite(value.duration))) ||
+    (value.audioIndex !== undefined &&
+      value.audioIndex !== null &&
+      (!Number.isSafeInteger(value.audioIndex) ||
+        typeof value.audioIndex !== 'number')) ||
+    (value.audioTracks !== undefined &&
+      (!Array.isArray(value.audioTracks) ||
+        !value.audioTracks.every(
+          (track: unknown) =>
+            isRecord(track) &&
+            typeof track.index === 'number' &&
+            Number.isSafeInteger(track.index) &&
+            (track.codec === null || typeof track.codec === 'string') &&
+            (track.language === null || typeof track.language === 'string') &&
+            (track.title === null || typeof track.title === 'string')
+        )))
   )
     throw new Error('Invalid remux response');
   return {
     playlistUrl: value.playlistUrl,
     startOffset: value.startOffset,
     duration: value.duration,
+    ...(value.audioIndex !== undefined && { audioIndex: value.audioIndex }),
+    ...(value.audioTracks !== undefined && { audioTracks: value.audioTracks }),
   };
 }
 
 export async function seekRemux(
   playlistUrl: string,
   seconds: number,
-  signal: AbortSignal
+  signal: AbortSignal,
+  audioIndex?: number
 ): Promise<{ playlistUrl: string; startOffset: number }> {
   const url = new URL('../seek', playlistUrl);
   url.searchParams.set('t', String(seconds));
+  if (audioIndex !== undefined)
+    url.searchParams.set('audio', String(audioIndex));
   const response = await fetch(url, { method: 'POST', signal });
   if (!response.ok) throw new Error(`Remux seek failed (${response.status})`);
   const value: unknown = await response.json();

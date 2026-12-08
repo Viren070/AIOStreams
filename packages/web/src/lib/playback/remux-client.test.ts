@@ -45,7 +45,8 @@ describe('remux client', () => {
     expect(
       await resolveRemux(
         'http://example.test/api/v1/proxy/token/file.mkv?play=1',
-        signal
+        signal,
+        ['eng', 'rus']
       )
     ).toEqual({
       duration: 7200,
@@ -55,6 +56,9 @@ describe('remux client', () => {
     const address = fetch.mock.calls[0][0] as URL;
     expect(address.searchParams.get('play')).toBe('1');
     expect(address.searchParams.get('__aiostreams_remux')).toBe('resolve');
+    expect(address.searchParams.get('__aiostreams_audio_languages')).toBe(
+      'eng,rus'
+    );
   });
 
   it('uses the returned keyframe offset and new playlist generation', async () => {

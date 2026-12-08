@@ -93,4 +93,30 @@ describe('remux HTTP output', () => {
     expect(response.status).toBe(503);
     expect(response.headers.get('retry-after')).toBe('1');
   });
+
+  it('does not consume a segment for partial range probes', async () => {
+    mocks.served.mockClear();
+    for (const range of ['bytes=0-1', 'bytes=-2']) {
+      const response = await fetch(`${url}/seg_000000.m4s`, {
+        headers: { Range: range, Origin: 'https://player.example' },
+      });
+      expect(response.status).toBe(206);
+      expect(response.headers.get('accept-ranges')).toBe('bytes');
+      expect(response.headers.get('content-length')).toBe('2');
+      expect(response.headers.get('access-control-allow-origin')).toBe('*');
+      expect((await response.arrayBuffer()).byteLength).toBe(2);
+    }
+    expect(mocks.served.mock.calls.map((call) => call[3])).toEqual([
+      { start: 0, end: 1, size: 7 },
+      { start: 5, end: 6, size: 7 },
+    ]);
+
+    mocks.served.mockClear();
+    const complete = await fetch(`${url}/seg_000000.m4s`, {
+      headers: { Range: 'bytes=0-' },
+    });
+    expect(complete.status).toBe(206);
+    expect(await complete.text()).toBe('segment');
+    expect(mocks.served).toHaveBeenCalledOnce();
+  });
 });
