@@ -1,5 +1,6 @@
 import { appConfig } from '../utils/index.js';
 import { communityUrl } from '../community/client.js';
+import { sharing, storedShare, type StoredShare } from './community.js';
 import { getDb } from '../db/db.js';
 import { sql } from '../db/sql.js';
 import {
@@ -57,6 +58,8 @@ export interface MediaInfoSummary {
   storingProbes: boolean;
   /** The community site, when lookups are on. */
   lookupHost: string | null;
+  /** Sharing with the community site, and the last send of what is stored here. */
+  sharing: { enabled: boolean; stored?: StoredShare };
 }
 
 // One pass over the origin index; it still reads every row, so it is kept
@@ -166,6 +169,7 @@ async function buildSummary(): Promise<MediaInfoSummary> {
     probeOn: probeOn as ProbePath[],
     storingProbes: storeProbes,
     lookupHost: lookupSite ? new URL(lookupSite).host : null,
+    sharing: { enabled: sharing(), stored: storedShare() },
   };
 }
 

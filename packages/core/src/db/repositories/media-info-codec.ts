@@ -32,9 +32,9 @@ const SUBTITLE_LANGUAGES = [
   'chi',
 ];
 
-// Stored rows are read with this dictionary, so changing it needs a new
-// format byte.
-const DICTIONARY = Buffer.from(
+// Stored rows and community packs are read with this dictionary, so changing
+// it needs a new format byte.
+export const RECORD_DICTIONARY = Buffer.from(
   [
     {
       container: 'mov,mp4,m4a,3gp,3g2,mj2',
@@ -186,21 +186,16 @@ const PACKED = 1;
 export function packInfo(json: string): Buffer {
   return Buffer.concat([
     Buffer.of(PACKED),
-    deflateRawSync(json, { dictionary: DICTIONARY }),
+    deflateRawSync(json, { dictionary: RECORD_DICTIONARY }),
   ]);
 }
 
-/** `maxBytes` caps the inflated size, for records from another instance. */
-export function unpackInfo(
-  value: string | Buffer | Uint8Array,
-  maxBytes?: number
-): string {
+export function unpackInfo(value: string | Buffer | Uint8Array): string {
   if (typeof value === 'string') return value;
   const bytes = Buffer.isBuffer(value) ? value : Buffer.from(value);
   if (bytes[0] === PACKED) {
     return inflateRawSync(bytes.subarray(1), {
-      dictionary: DICTIONARY,
-      ...(maxBytes ? { maxOutputLength: maxBytes } : {}),
+      dictionary: RECORD_DICTIONARY,
     }).toString('utf8');
   }
   return bytes.toString('utf8');

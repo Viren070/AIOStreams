@@ -5,7 +5,13 @@ import {
   type MediaInfoRecord,
   type MediaTrack,
 } from '../record.js';
-import { queueReport, storesFrom } from './queue.js';
+import { queueReport, wantsReports } from './queue.js';
+
+/**
+ * Raise when more of StremThru's reports is kept, so the community site takes
+ * them again.
+ */
+const KEPT_MINOR = 0;
 
 /** StremThru's per-file `media_info`, as its magnet checks return it. */
 interface WireMediaInfo {
@@ -110,7 +116,7 @@ function stampOf(wire: WireMediaInfo): string {
 }
 
 export function queueStremThruMediaInfo(items: StremThruCheckedItem[]): void {
-  if (!storesFrom('stremthru')) return;
+  if (!wantsReports('stremthru')) return;
   for (const item of items) {
     const releaseKey = torrentKey(item.hash);
     if (!releaseKey) continue;
@@ -128,6 +134,8 @@ export function queueStremThruMediaInfo(items: StremThruCheckedItem[]): void {
           size: file.size,
           releaseFiles: (releaseFiles ??= featureFiles(item.files).length),
           title: titleOf(item),
+          version: count(wire.v) ?? 1,
+          minor: KEPT_MINOR,
           record: () => fromWireMediaInfo(wire),
         })
       );

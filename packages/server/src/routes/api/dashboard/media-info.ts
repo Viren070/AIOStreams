@@ -7,6 +7,7 @@ import {
   mediaInfoFiles,
   MEDIA_INFO_PROBE_PATHS,
   PROBE_OUTCOMES,
+  shareStored,
   type MediaInfoKind,
   type ProbeFinished,
   type ProbePath,
@@ -122,6 +123,26 @@ router.get('/files', async (req, res, next) => {
   } catch (err) {
     next(err);
   }
+});
+
+// POST /dashboard/media-info/share-stored: sends what is stored here to the community site.
+router.post('/share-stored', (_req, res) => {
+  if (!shareStored()) {
+    return res.status(409).json(
+      createResponse({
+        success: false,
+        error: {
+          code: 'CONFLICT',
+          message:
+            'Already sending, or this instance does not share media info',
+        },
+      })
+    );
+  }
+  logger.info('sending stored media info to the community site');
+  res
+    .status(202)
+    .json(createResponse({ success: true, data: { started: true } }));
 });
 
 router.post('/jobs/:id/cancel', (req, res) => {

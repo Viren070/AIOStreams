@@ -186,6 +186,20 @@ export class MediaInfoRepository {
     return rows.some((r) => Number(r.version) >= MEDIA_INFO_VERSION);
   }
 
+  /** Release keys holding files from these origins, in order, after `after`. */
+  static async releaseKeysAfter(
+    after: string,
+    limit: number,
+    origins: string[]
+  ): Promise<string[]> {
+    const rows = await getDb().query<{ release_key: string }>(
+      sql`SELECT DISTINCT release_key FROM media_info
+           WHERE release_key > ${after}
+             AND origin IN (${join(origins.map((o) => sql`${o}`))})
+           ORDER BY release_key LIMIT ${limit}`
+    );
+    return rows.map((r) => r.release_key);
+  }
   /** Notes a probe whose tracks weren't kept here. */
   static async markProbed(releaseKeys: string[], file: string): Promise<void> {
     if (releaseKeys.length === 0) return;

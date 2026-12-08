@@ -4,7 +4,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { BiErrorCircle, BiSearch, BiX } from 'react-icons/bi';
 import { Alert } from '@aiostreams/ui/alert';
 import { Card } from '@aiostreams/ui/card';
-import { IconButton } from '@aiostreams/ui/button';
+import { Button, IconButton } from '@aiostreams/ui/button';
 import { Select } from '@aiostreams/ui/select';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { Tooltip } from '@aiostreams/ui/tooltip';
@@ -36,6 +36,7 @@ import {
   useMediaInfoSummary,
   useProbeAttempts,
   useProbedFiles,
+  useShareStored,
   type MediaInfoKind,
   type MediaInfoSummary,
   type ProbeAttempt,
@@ -291,6 +292,41 @@ function sourceRows(summary: MediaInfoSummary): SourceRow[] {
 const count = (n: number | undefined) =>
   n === undefined ? '–' : formatCompact(n);
 
+function ShareStored({
+  stored,
+}: {
+  stored: MediaInfoSummary['sharing']['stored'];
+}) {
+  const share = useShareStored();
+  const status = stored?.running
+    ? `Sending: ${formatCompact(stored.files)} files so far`
+    : stored?.error
+      ? `Stopped: ${stored.error}`
+      : stored?.finishedAt
+        ? `Sent ${formatCompact(stored.files)} files ${relativeTime(stored.finishedAt)}`
+        : 'Send the tracks stored here, so other instances can show them too.';
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/5 pt-3">
+      <p className="text-xs text-[--muted]">{status}</p>
+      <Button
+        size="sm"
+        intent="gray-outline"
+        rounded
+        loading={stored?.running || share.isPending}
+        onClick={() =>
+          share
+            .mutateAsync()
+            .catch((err: any) =>
+              toast.error(err?.message ?? 'Could not start sending')
+            )
+        }
+      >
+        Send to the community site
+      </Button>
+    </div>
+  );
+}
+
 function SourcesCard({ summary }: { summary: MediaInfoSummary }) {
   return (
     <Card className="space-y-3 p-4">
@@ -320,6 +356,9 @@ function SourcesCard({ summary }: { summary: MediaInfoSummary }) {
           </React.Fragment>
         ))}
       </div>
+      {summary.sharing.enabled && (
+        <ShareStored stored={summary.sharing.stored} />
+      )}
     </Card>
   );
 }
