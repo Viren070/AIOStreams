@@ -329,6 +329,30 @@ describe('embedded subtitles service', () => {
     assert.equal(idle.opened.length, 0);
   });
 
+  it('prewarmStaysOutWhileARequestIsStillResolvingItsTarget', async () => {
+    let first = true;
+    const deps = testDeps({
+      resolveTarget: async (url) => {
+        if (first) {
+          first = false;
+          await sleep(20);
+        }
+        return `https://x1.download.real-debrid.com/d/${url}/f.mkv`;
+      },
+    });
+    const request = serveEmbeddedSubtitle(
+      payload({ target: 'RESOLVING1' }),
+      deps
+    );
+    prewarmEmbeddedSubtitle(
+      payload({ target: 'RESOLVING1', iso6392: 'eng', name: 'English' }),
+      deps
+    );
+    assert.equal(await request, await expectedSpanishSrt());
+    await sleep(50);
+    assert.equal(deps.opened.length, 1);
+  });
+
   it('prewarmNeverWaitsForABusyLimiter', async () => {
     const resolved: string[] = [];
     const deps = testDeps({

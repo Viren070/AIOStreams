@@ -45,12 +45,16 @@ export interface EmbeddedSubsDeps {
 /** A prewarm that would have waited for the limiter; nothing ran, nothing is cached. */
 class PrewarmSkipped extends Error {}
 
+// On-demand requests from arrival to result, target resolution included
+let requestsInFlight = 0;
+
 /**
- * Prewarms are best effort: they start only on an idle limiter, so they never
- * queue, never pile up, and leave a slot for the subtitle the user picks.
+ * Prewarms are best effort: they start only on an idle limiter and with no
+ * request under way, so they never queue, never pile up, and never get ahead
+ * of the subtitle the user picks.
  */
 function isIdle(limit: LimitFunction): boolean {
-  return limit.activeCount + limit.pendingCount === 0;
+  return limit.activeCount + limit.pendingCount + requestsInFlight === 0;
 }
 
 /** An expected outcome served as a message; thrown only so the cache doesn't keep it. */
@@ -156,11 +160,14 @@ function loadOrMessage(
   payload: EmbeddedSubsPayload,
   deps: EmbeddedSubsDeps
 ): Promise<string> {
-  return loadEmbeddedSubtitle(payload, deps).catch((e: unknown) => {
-    if (e instanceof MessageOutcome) return e.srt;
-    logFailure(payload, e);
-    return messageSrt(LOAD_FAILED_MESSAGE);
-  });
+  requestsInFlight++;
+  return loadEmbeddedSubtitle(payload, deps)
+    .catch((e: unknown) => {
+      if (e instanceof MessageOutcome) return e.srt;
+      logFailure(payload, e);
+      return messageSrt(LOAD_FAILED_MESSAGE);
+    })
+    .finally(() => requestsInFlight--);
 }
 
 function logFailure(payload: EmbeddedSubsPayload, e: unknown): void {
