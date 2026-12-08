@@ -22,6 +22,13 @@ const ID = {
   flagForced: 0x55aa,
   language: 0x22b59c,
   languageBcp47: 0x22b59d,
+  contentEncodings: 0x6d80,
+  contentEncoding: 0x6240,
+  contentEncodingScope: 0x5032,
+  contentEncodingType: 0x5033,
+  contentCompression: 0x5034,
+  contentCompAlgo: 0x4254,
+  contentCompSettings: 0x4255,
   cuePoint: 0xbb,
   cueTime: 0xb3,
   cueTrackPositions: 0xb7,
@@ -54,7 +61,14 @@ export interface MkvTrack {
   language: string;
   name?: string;
   forced: boolean;
+  /** How block data is stored; absent when blocks hold the plain frame. */
+  encoding?: FrameEncoding;
 }
+
+export type FrameEncoding =
+  | { kind: 'zlib' }
+  | { kind: 'header-strip'; header: Uint8Array }
+  | { kind: 'unsupported' };
 
 export interface CueRef {
   timeMs: number;
@@ -183,6 +197,45 @@ export function parseInfo(body: Uint8Array): {
     : { timecodeScaleNs, durationMs: ticksToMs(rawDuration, timecodeScaleNs) };
 }
 
+const ENCODING_TYPE_COMPRESSION = 0;
+const SCOPE_BLOCK_DATA = 1;
+const ALGO_ZLIB = 0;
+const ALGO_HEADER_STRIPPING = 3;
+
+/** The encoding applied to block data, from a track's ContentEncodings. */
+function parseFrameEncoding(
+  body: Uint8Array,
+  encodings: Child
+): FrameEncoding | undefined {
+  const found: FrameEncoding[] = [];
+  for (const e of children(body, encodings.start, encodings.end)) {
+    if (e.id !== ID.contentEncoding) continue;
+    let scope = SCOPE_BLOCK_DATA;
+    let type = ENCODING_TYPE_COMPRESSION;
+    let algo = ALGO_ZLIB;
+    let settings = new Uint8Array(0);
+    for (const f of children(body, e.start, e.end)) {
+      if (f.id === ID.contentEncodingScope) scope = uint(body, f);
+      else if (f.id === ID.contentEncodingType) type = uint(body, f);
+      else if (f.id === ID.contentCompression) {
+        for (const c of children(body, f.start, f.end)) {
+          if (c.id === ID.contentCompAlgo) algo = uint(body, c);
+          else if (c.id === ID.contentCompSettings)
+            settings = body.slice(c.start, c.end);
+        }
+      }
+    }
+    if (!(scope & SCOPE_BLOCK_DATA)) continue;
+    if (type !== ENCODING_TYPE_COMPRESSION) found.push({ kind: 'unsupported' });
+    else if (algo === ALGO_ZLIB) found.push({ kind: 'zlib' });
+    else if (algo === ALGO_HEADER_STRIPPING)
+      found.push({ kind: 'header-strip', header: settings });
+    else found.push({ kind: 'unsupported' });
+  }
+  // Chained encodings are legal but unseen in subtitle tracks
+  return found.length > 1 ? { kind: 'unsupported' } : found[0];
+}
+
 export function parseTracks(body: Uint8Array): MkvTrack[] {
   const tracks: MkvTrack[] = [];
   for (const entry of children(body, 0)) {
@@ -194,6 +247,7 @@ export function parseTracks(body: Uint8Array): MkvTrack[] {
     let bcp47: string | undefined;
     let name: string | undefined;
     let forced = false;
+    let encoding: FrameEncoding | undefined;
     for (const f of children(body, entry.start, entry.end)) {
       if (f.id === ID.trackNumber) number = uint(body, f);
       else if (f.id === ID.trackType) type = uint(body, f);
@@ -202,6 +256,8 @@ export function parseTracks(body: Uint8Array): MkvTrack[] {
       else if (f.id === ID.languageBcp47) bcp47 = text(body, f);
       else if (f.id === ID.trackName) name = text(body, f);
       else if (f.id === ID.flagForced) forced = uint(body, f) === 1;
+      else if (f.id === ID.contentEncodings)
+        encoding = parseFrameEncoding(body, f);
     }
     tracks.push({
       number,
@@ -210,6 +266,7 @@ export function parseTracks(body: Uint8Array): MkvTrack[] {
       language: bcp47 ?? language ?? 'eng',
       ...(name !== undefined && { name }),
       forced,
+      ...(encoding && { encoding }),
     });
   }
   return tracks;
@@ -271,22 +328,27 @@ function blockPayload(
  * Finds the block of `trackNumber` in a window that starts 5 bytes after
  * cluster start + relative position. A Cluster header is 5..12 bytes, so the
  * block begins at one of offsets 0..7 of the window. BlockDuration is
- * returned in milliseconds using `timecodeScaleNs`.
+ * returned in milliseconds using `timecodeScaleNs`. When the block runs past
+ * the window, `missingBytes` says how much more to read and the payload is cut.
  */
 export function findBlock(
   window: Uint8Array,
   trackNumber: number,
   timecodeScaleNs: number = DEFAULT_TIMECODE_SCALE_NS
-): { payload: Uint8Array; durationMs?: number } | undefined {
+):
+  | { payload: Uint8Array; durationMs?: number; missingBytes?: number }
+  | undefined {
   for (let offset = 0; offset <= 7; offset++) {
     const id = readVint(window, offset, true);
     const size = id && readVint(window, offset + id.length);
     if (!id || !size) continue;
     const start = offset + id.length + size.length;
     const end = Math.min(start + size.value, window.length);
+    const missing = start + size.value - end;
+    const cut = missing > 0 && { missingBytes: missing };
     if (id.value === ID.simpleBlock) {
       const payload = blockPayload(window.subarray(start, end), trackNumber);
-      if (payload) return { payload };
+      if (payload) return { payload, ...cut };
     } else if (id.value === ID.blockGroup) {
       let payload: Uint8Array | undefined;
       let durationMs: number | undefined;
@@ -297,7 +359,11 @@ export function findBlock(
           durationMs = ticksToMs(uint(window, f), timecodeScaleNs);
       }
       if (payload)
-        return durationMs === undefined ? { payload } : { payload, durationMs };
+        return {
+          payload,
+          ...(durationMs !== undefined && { durationMs }),
+          ...cut,
+        };
     }
   }
   return undefined;

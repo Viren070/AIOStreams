@@ -154,4 +154,25 @@ describe('extractEmbeddedSubtitle', () => {
     );
     assert.deepEqual(out, { kind: 'no-language' });
   });
+
+  it('reReadsABlockThatDoesNotFitTheWindow', async () => {
+    // The first read of every block returns only its first 16 bytes
+    const reader = memoryReader((_s, length, bytes) =>
+      length === 4096 + 8 ? bytes.slice(0, 16) : bytes
+    );
+    const outcome = await extractEmbeddedSubtitle(reader, 'spa');
+    assert.equal(outcome.kind, 'subtitles');
+    if (outcome.kind !== 'subtitles') return;
+    assert.equal(outcome.lines, 3);
+    assert.match(outcome.srt, /Hola mundo/);
+    assert.match(outcome.srt, /Segunda línea/);
+  });
+
+  it('skipsALineWhoseBlockIsStillCutAfterTheReRead', async () => {
+    const reader = memoryReader((_s, length, bytes) =>
+      length >= 4096 + 8 && length < 60000 ? bytes.slice(0, 16) : bytes
+    );
+    const outcome = await extractEmbeddedSubtitle(reader, 'spa');
+    assert.deepEqual(outcome.kind === 'subtitles' && outcome.lines, 0);
+  });
 });

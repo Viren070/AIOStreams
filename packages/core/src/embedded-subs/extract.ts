@@ -7,6 +7,7 @@ import {
   matchesLanguage,
   preferFullTrack,
 } from './domain.js';
+import { decodeFrame } from './frame-encoding.js';
 import {
   elementBody,
   findBlock,
@@ -24,13 +25,17 @@ export interface RangeReader {
 export type ExtractOutcome =
   | { kind: 'subtitles'; srt: string; lines: number }
   | { kind: 'no-language' }
-  | { kind: 'incomplete-index'; durationMs?: number };
+  | { kind: 'incomplete-index'; durationMs?: number }
+  /** The track's blocks are encrypted or compressed in a way this reader doesn't decode. */
+  | { kind: 'unsupported-encoding'; durationMs?: number };
 
 const HEAD_BYTES = 64 * 1024;
 const ELEMENT_HEADER_BYTES = 16;
 const BLOCK_WINDOW_BYTES = 4096 + 8;
 // The window starts 5 bytes after cluster start + relative position
 const BLOCK_WINDOW_SKIP = 5;
+// A text line never comes near this; a bigger claim is a misread header
+const MAX_BLOCK_BYTES = 256 * 1024;
 // Real Cues of a 2 h film are ~150 KB; anything bigger is a corrupt header
 const MAX_INDEX_ELEMENT_BYTES = 8 * 1024 * 1024;
 const DEFAULT_TIMECODE_SCALE_NS = 1_000_000;
@@ -91,10 +96,13 @@ export async function extractEmbeddedSubtitle(
     : undefined;
   if (!track) return { kind: 'no-language' };
 
-  const incomplete: ExtractOutcome = {
-    kind: 'incomplete-index',
-    ...(info.durationMs !== undefined && { durationMs: info.durationMs }),
+  const duration = info.durationMs !== undefined && {
+    durationMs: info.durationMs,
   };
+  if (track.encoding?.kind === 'unsupported') {
+    return { kind: 'unsupported-encoding', ...duration };
+  }
+  const incomplete: ExtractOutcome = { kind: 'incomplete-index', ...duration };
   if (positions.cues === undefined) return incomplete;
   const cuesBody = await readElementBody(reader, segmentStart + positions.cues);
   if (!cuesBody) return incomplete;
@@ -103,19 +111,30 @@ export async function extractEmbeddedSubtitle(
 
   const blocks: { timeMs: number; durationMs?: number; text: string }[] = [];
   for (const cue of cues) {
-    const window = await reader.read(
+    const at =
       segmentStart +
-        cue.clusterPosition +
-        cue.relativePosition +
-        BLOCK_WINDOW_SKIP,
-      BLOCK_WINDOW_BYTES
-    );
-    const block = findBlock(window, track.number, info.timecodeScaleNs);
-    if (!block) continue;
+      cue.clusterPosition +
+      cue.relativePosition +
+      BLOCK_WINDOW_SKIP;
+    const find = async (length: number) =>
+      findBlock(
+        await reader.read(at, length),
+        track.number,
+        info.timecodeScaleNs
+      );
+    let block = await find(BLOCK_WINDOW_BYTES);
+    // A block longer than the window is read again whole, never served cut
+    if (block?.missingBytes) {
+      const whole = BLOCK_WINDOW_BYTES + block.missingBytes;
+      block = whole <= MAX_BLOCK_BYTES ? await find(whole) : undefined;
+    }
+    if (!block || block.missingBytes) continue;
+    const frame = decodeFrame(track.encoding, block.payload);
+    if (!frame) continue;
     blocks.push({
       timeMs: cue.timeMs,
       ...(block.durationMs !== undefined && { durationMs: block.durationMs }),
-      text: blockText(track.codecId, block.payload),
+      text: blockText(track.codecId, frame),
     });
   }
   const subtitleCues = cuesFromBlocks(blocks);

@@ -118,6 +118,7 @@ async function loadEmbeddedSubtitle(
               messageSrt(noLanguageMessage(payload.name))
             );
           case 'incomplete-index':
+          case 'unsupported-encoding':
             throw new MessageOutcome(
               messageSrt(NOT_EXTRACTABLE_MESSAGE, outcome.durationMs)
             );

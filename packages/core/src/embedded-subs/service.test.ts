@@ -120,7 +120,12 @@ describe('embedded subtitles service', () => {
     }
     assert.deepEqual(
       importsOf('extract.ts').sort(),
-      ['../jellyfin/subtitles.js', './domain.js', './matroska.js'].sort()
+      [
+        '../jellyfin/subtitles.js',
+        './domain.js',
+        './frame-encoding.js',
+        './matroska.js',
+      ].sort()
     );
     assert.deepEqual(importsOf('payload.ts'), ['../utils/index.js']);
     assert.deepEqual(importsOf('http-range.ts'), [

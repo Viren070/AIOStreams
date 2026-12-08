@@ -2,6 +2,8 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { deflateSync } from 'node:zlib';
+import { decodeFrame } from './frame-encoding.js';
 import {
   elementBody,
   findBlock,
@@ -196,5 +198,99 @@ describe('matroska synthetic elements', () => {
     );
     // 3 ticks * 500 000 ns = 1.5 ms
     assert.equal(parseCues(cues, 1, 500_000)[0]!.timeMs, 2);
+  });
+});
+
+// Minimal EBML writer for hand-built track entries (sizes < 127).
+const ebml = (id: number[], ...body: (number[] | Uint8Array)[]) => {
+  const bytes = body.flatMap((b) => [...b]);
+  return [...id, 0x80 | bytes.length, ...bytes];
+};
+const subtitleTrack = (...extra: number[][]) =>
+  new Uint8Array(
+    ebml(
+      [0xae],
+      ebml([0xd7], [2]),
+      ebml([0x83], [0x11]),
+      ebml([0x86], [...new TextEncoder().encode('S_TEXT/UTF8')]),
+      ...extra
+    )
+  );
+const encodings = (...fields: number[][]) =>
+  ebml([0x6d, 0x80], ebml([0x62, 0x40], ...fields));
+
+describe('track content encodings', () => {
+  it('a track without ContentEncodings has no encoding', () => {
+    assert.equal(parseTracks(subtitleTrack())[0]!.encoding, undefined);
+  });
+
+  it('reads zlib frame compression, the default algorithm', () => {
+    const [track] = parseTracks(subtitleTrack(encodings(ebml([0x50, 0x34]))));
+    assert.deepEqual(track!.encoding, { kind: 'zlib' });
+    const plain = new TextEncoder().encode('Hola mundo');
+    assert.deepEqual(
+      decodeFrame(track!.encoding, new Uint8Array(deflateSync(plain))),
+      plain
+    );
+  });
+
+  it('reads header stripping and restores the stripped bytes', () => {
+    const [track] = parseTracks(
+      subtitleTrack(
+        encodings(
+          ebml(
+            [0x50, 0x34],
+            ebml([0x42, 0x54], [3]),
+            ebml([0x42, 0x55], [72, 111])
+          )
+        )
+      )
+    );
+    assert.deepEqual(
+      new TextDecoder().decode(
+        decodeFrame(track!.encoding, new TextEncoder().encode('la'))
+      ),
+      'Hola'
+    );
+  });
+
+  it('marks encryption and unknown algorithms as unsupported', () => {
+    const encrypted = parseTracks(
+      subtitleTrack(encodings(ebml([0x50, 0x33], [1])))
+    );
+    const bzlib = parseTracks(
+      subtitleTrack(encodings(ebml([0x50, 0x34], ebml([0x42, 0x54], [1]))))
+    );
+    assert.deepEqual(encrypted[0]!.encoding, { kind: 'unsupported' });
+    assert.deepEqual(bzlib[0]!.encoding, { kind: 'unsupported' });
+  });
+
+  it('ignores an encoding that does not cover block data', () => {
+    const [track] = parseTracks(
+      subtitleTrack(encodings(ebml([0x50, 0x32], [2]), ebml([0x50, 0x34])))
+    );
+    assert.equal(track!.encoding, undefined);
+  });
+
+  it('decodeFrame returns undefined for corrupt zlib data', () => {
+    assert.equal(
+      decodeFrame({ kind: 'zlib' }, new Uint8Array([1, 2, 3])),
+      undefined
+    );
+  });
+});
+
+describe('findBlock with a block larger than the window', () => {
+  it('reports how many bytes are missing', () => {
+    const { segmentStart, cuesBody, info } = fixtureIndex();
+    const [c] = parseCues(cuesBody, 2, info.timecodeScaleNs);
+    const at = segmentStart + c!.clusterPosition + c!.relativePosition + 5;
+    const whole = findBlock(range(at, 4096 + 8), 2)!;
+    assert.equal(whole.missingBytes, undefined);
+    const clipped = findBlock(range(at, 16), 2)!;
+    assert.ok(clipped.missingBytes! > 0);
+    const reread = findBlock(range(at, 16 + clipped.missingBytes!), 2)!;
+    assert.equal(reread.missingBytes, undefined);
+    assert.equal(new TextDecoder().decode(reread.payload), 'Hola mundo');
   });
 });
