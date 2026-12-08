@@ -22,6 +22,7 @@ import {
   proxyNzbs,
 } from '../utils/general.js';
 import { hashNzbUrl, prowlarrNzbHash } from '../../debrid/utils.js';
+import { toUnixSeconds, usenetKey } from '../../release-blocklist/index.js';
 
 export const ProwlarrAddonConfigSchema = BaseDebridConfigSchema.extend({
   url: z.string(),
@@ -289,7 +290,7 @@ export class ProwlarrAddon extends BaseDebridAddon<ProwlarrAddonConfig> {
         ? prowlarrNzbHash(nzbUrl, result.indexer, result.guid)
         : hashNzbUrl(nzbUrl);
 
-      nzbs.push({
+      const nzb: NZB = {
         hash,
         nzb: nzbUrl,
         age: result.ageHours >= 0 ? Math.ceil(result.ageHours) : undefined,
@@ -298,7 +299,14 @@ export class ProwlarrAddon extends BaseDebridAddon<ProwlarrAddonConfig> {
         indexer: result.indexer,
         type: 'usenet',
         infoUrl: result.infoUrl,
-      });
+      };
+      const releaseKey = usenetKey(
+        result.size,
+        null,
+        toUnixSeconds(result.publishDate)
+      );
+      if (releaseKey) nzb.releaseKey = releaseKey;
+      nzbs.push(nzb);
     }
     if (this.userData.proxyAuth) {
       await proxyNzbs(nzbs, this.userData.proxyAuth);
