@@ -25,12 +25,7 @@ export function followingPlaylistItems<I extends Item>(
   currentId: string | null | undefined,
   eligible: (item: I) => boolean
 ): I[] {
-  if (
-    !Number.isInteger(at) ||
-    at < 0 ||
-    at > ordered.length ||
-    (present && at === ordered.length)
-  )
+  if (!Number.isInteger(at) || at < 0 || (present && at >= ordered.length))
     return [];
   const after = ordered.slice(present ? at + 1 : at);
   const before = repeat ? ordered.slice(0, at) : [];

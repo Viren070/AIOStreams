@@ -208,6 +208,8 @@ export function useUpNextPrompt({
   const attemptSerial = React.useRef(0);
   const automatic = React.useRef<{
     scope: string;
+    key: string;
+    fromPrompt: boolean;
     controller: AbortController;
     promise: Promise<boolean>;
   } | null>(null);
@@ -333,104 +335,124 @@ export function useUpNextPrompt({
 
   // Only unattended advancement opts into lookahead. Explicit next/previous,
   // watch parties, and manual version selection retain their usual behavior.
-  const playAvailable = React.useCallback((): Promise<boolean> => {
-    if (leaving.current) return Promise.resolve(true);
-    if (automatic.current?.scope === scope) return automatic.current.promise;
-    if (wanted.current) return Promise.resolve(true);
-    const controller = new AbortController();
-    const key = 'auto-next:' + ++attemptSerial.current;
-    wanted.current = key;
-    setLoading('next');
-    countPlayedOn();
-    const current = () =>
-      !controller.signal.aborted &&
-      latestSkipMode.current &&
-      latestScope.current === scope &&
-      wanted.current === key;
-    const candidates = latestFollowing.current ?? [];
-    const promise = (async () => {
-      try {
-        toast.loading(t`Finding the next playable title…`, { id: NOTICE });
-        const result = await findNextPlaylistSource<BaseItemDto, SourceInfo>(
-          candidates,
-          async (target, signal) => {
-            const local = downloaded(target);
-            if (local?.source?.Id) return { kind: 'play', value: local.source };
-            const info = await requestInfo(target.Id!, { signal });
-            if (info.ErrorCode && info.ErrorCode !== 'NoCompatibleStream')
-              return { kind: 'blocked' };
-            const versions = playableSources(info);
-            if (versions.length) {
-              if (info.ErrorCode) return { kind: 'blocked' };
-              const version = carryOn(versions, source, fallbackFirst);
-              return version?.Id
-                ? { kind: 'play', value: version }
-                : { kind: 'choose' };
+  const playAvailable = React.useCallback(
+    (fromPrompt = false) => {
+      if (leaving.current) return Promise.resolve(true);
+      if (automatic.current?.scope === scope) return automatic.current.promise;
+      if (wanted.current) return Promise.resolve(true);
+      const controller = new AbortController();
+      const key = 'auto-next:' + ++attemptSerial.current;
+      wanted.current = key;
+      setLoading('next');
+      countPlayedOn();
+      const current = () =>
+        !controller.signal.aborted &&
+        latestSkipMode.current &&
+        latestScope.current === scope &&
+        wanted.current === key;
+      const candidates = latestFollowing.current ?? [];
+      const promise = (async () => {
+        try {
+          toast.loading(t`Finding the next playable title…`, { id: NOTICE });
+          const result = await findNextPlaylistSource<BaseItemDto, SourceInfo>(
+            candidates,
+            async (target, signal) => {
+              const local = downloaded(target);
+              if (local?.source?.Id)
+                return { kind: 'play', value: local.source };
+              // Keep the regular next-title prefetch. Reuse its completed list or
+              // join its in-flight lookup rather than opening the same list twice.
+              // Only a new lookup belongs to this scan and takes its abort signal.
+              const options = infoOptions(target.Id!);
+              const cached = queryClient.getQueryState(options.queryKey);
+              const info =
+                cached?.status === 'success' &&
+                !cached.isInvalidated &&
+                typeof options.staleTime === 'number' &&
+                Date.now() - cached.dataUpdatedAt < options.staleTime
+                  ? cached.data!
+                  : cached?.fetchStatus === 'fetching'
+                    ? await queryClient.fetchQuery(options)
+                    : await requestInfo(target.Id!, { signal });
+              if (info.ErrorCode && info.ErrorCode !== 'NoCompatibleStream')
+                return { kind: 'blocked' };
+              const versions = playableSources(info);
+              if (versions.length) {
+                if (info.ErrorCode) return { kind: 'blocked' };
+                const version = carryOn(versions, source, fallbackFirst);
+                return version?.Id
+                  ? { kind: 'play', value: version }
+                  : { kind: 'choose' };
+              }
+              return emptyPlayableList(info)
+                ? { kind: 'empty' }
+                : { kind: 'blocked' };
+            },
+            controller.signal,
+            {
+              currentId: item.Id,
+              transient: (error) =>
+                error instanceof ConnectionError ||
+                (error instanceof JellyfinError &&
+                  error.status >= 500 &&
+                  !error.retryAfterMs),
             }
-            return emptyPlayableList(info)
-              ? { kind: 'empty' }
-              : { kind: 'blocked' };
-          },
-          controller.signal,
-          {
-            currentId: item.Id,
-            transient: (error) =>
-              error instanceof ConnectionError ||
-              (error instanceof JellyfinError &&
-                error.status >= 500 &&
-                !error.retryAfterMs),
+          );
+          if (!current() || result.kind === 'cancelled') return true;
+          if (result.kind === 'play' || result.kind === 'choose') {
+            leaving.current = true;
+            const skipped = result.skipped;
+            if (skipped)
+              toast.info(t`Skipped unavailable playlist titles: ${skipped}`);
+            if (result.kind === 'play')
+              moveOn({
+                itemId: result.item.Id!,
+                sourceId: result.value.Id!,
+                startMs: resumeMs(result.item),
+                playlist: own.playlist,
+              });
+            else
+              listVersionsFromPlayer(versionsPath(result.item, own.playlist));
+            return true;
           }
-        );
-        if (!current() || result.kind === 'cancelled') return true;
-        if (result.kind === 'play' || result.kind === 'choose') {
-          leaving.current = true;
-          const skipped = result.skipped;
-          if (skipped)
-            toast.info(t`Skipped unavailable playlist titles: ${skipped}`);
-          if (result.kind === 'play')
-            moveOn({
-              itemId: result.item.Id!,
-              sourceId: result.value.Id!,
-              startMs: resumeMs(result.item),
-              playlist: own.playlist,
-            });
-          else listVersionsFromPlayer(versionsPath(result.item, own.playlist));
-          return true;
+          setDismissed(true);
+          toast.error(
+            result.kind === 'exhausted'
+              ? t`No playable titles found in the next playlist items`
+              : t`Could not safely continue this playlist`
+          );
+          return false;
+        } catch {
+          if (!current()) return true;
+          setDismissed(true);
+          toast.error(t`Could not safely continue this playlist`);
+          return false;
+        } finally {
+          if (wanted.current === key) {
+            wanted.current = null;
+            setLoading(null);
+            dismissNotice();
+          }
         }
-        setDismissed(true);
-        toast.error(
-          result.kind === 'exhausted'
-            ? t`No playable titles found in the next playlist items`
-            : t`Could not safely continue this playlist`
-        );
-        return false;
-      } catch {
-        if (!current()) return true;
-        setDismissed(true);
-        toast.error(t`Could not safely continue this playlist`);
-        return false;
-      } finally {
-        if (wanted.current === key) {
-          wanted.current = null;
-          setLoading(null);
-          dismissNotice();
-        }
-      }
-    })();
-    automatic.current = { scope, controller, promise };
-    return promise;
-  }, [
-    scope,
-    own.playlist,
-    item.Id,
-    source,
-    fallbackFirst,
-    downloaded,
-    requestInfo,
-    latestFollowing,
-    latestSkipMode,
-    latestScope,
-  ]);
+      })();
+      automatic.current = { scope, key, fromPrompt, controller, promise };
+      return promise;
+    },
+    [
+      scope,
+      own.playlist,
+      item.Id,
+      source,
+      fallbackFirst,
+      downloaded,
+      requestInfo,
+      infoOptions,
+      queryClient,
+      latestFollowing,
+      latestSkipMode,
+      latestScope,
+    ]
+  );
 
   const latestPlayer = useLatest(player);
   const playOn = React.useCallback(
@@ -438,15 +460,17 @@ export function useUpNextPrompt({
       if (!next) return Promise.resolve(false);
       // The countdown and natural end can arrive during the same lookup.
       // Join the active attempt before counting another unattended title.
-      if (skipMode && automatic.current?.scope === scope)
+      if (skipMode && automatic.current?.scope === scope) {
+        if (!pause) automatic.current.fromPrompt = false;
         return automatic.current.promise;
+      }
       if (!group && asksFirst(stillWatching)) {
         const { state, togglePlay } = latestPlayer.current;
         if (pause && !state.paused) togglePlay();
         setAsking(true);
         return Promise.resolve(true);
       }
-      if (skipMode) return playAvailable();
+      if (skipMode) return playAvailable(pause);
       countPlayedOn();
       return playNext();
     },
@@ -471,7 +495,6 @@ export function useUpNextPrompt({
   }, [external, paused]);
 
   const listDue =
-    !skipMode &&
     !!next &&
     durationMs >= MIN_DURATION_MS &&
     (at !== null || autoplay) &&
@@ -564,6 +587,27 @@ export function useUpNextPrompt({
     upNext.playlist,
   ]);
 
+  // Seeking back or hiding the prompt abandons a countdown-triggered scan.
+  // A natural-end scan has no prompt to seek back from.
+  const cancelPromptScan = React.useCallback(() => {
+    const attempt = automatic.current;
+    if (!attempt?.fromPrompt || leaving.current) return;
+    automatic.current = null;
+    attempt.controller.abort();
+    if (wanted.current === attempt.key) {
+      wanted.current = null;
+      setLoading(null);
+      dismissNotice();
+    }
+  }, []);
+  React.useEffect(() => {
+    if (!pastPrompt) cancelPromptScan();
+  }, [pastPrompt, cancelPromptScan]);
+  const hidePrompt = () => {
+    cancelPromptScan();
+    setDismissed(true);
+  };
+
   const [leftMs, setLeftMs] = React.useState(countdown * 1000);
   const counting = shown && autoplay && !paused;
   const seconds = Math.max(1, Math.ceil(leftMs / 1000));
@@ -606,7 +650,7 @@ export function useUpNextPrompt({
     () => {
       const el = keyboardFocus();
       if (!el || !card.current?.contains(el)) return false;
-      setDismissed(true);
+      hidePrompt();
     },
     shown
   );
@@ -623,7 +667,12 @@ export function useUpNextPrompt({
         next={next}
         title={listed ? fullTitle(next) : itemSubtitle(next)}
         loading={loading === 'next'}
-        onContinue={() => void playNext()}
+        onContinue={() => {
+          if (!skipMode) return void playNext();
+          // An explicit confirmation can retry an earlier failed attempt.
+          if (!wanted.current && !leaving.current) automatic.current = null;
+          void playAvailable();
+        }}
         onBack={onBack}
       />
     ) : shown && next ? (
@@ -672,7 +721,7 @@ export function useUpNextPrompt({
             <PlayerAction
               data-ui="next-episode-action"
               data-name="hide"
-              onClick={() => setDismissed(true)}
+              onClick={hidePrompt}
             >
               <Trans>Hide</Trans>
             </PlayerAction>

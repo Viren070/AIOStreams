@@ -259,3 +259,21 @@ test('generated loopback PlaybackInfo responses: empty placeholder then playable
     await new Promise<void>((r) => server.close(() => r()));
   }
 });
+
+test('a removed current item whose saved index is past a shortened queue can still wrap', () => {
+  assert.deepEqual(
+    followingPlaylistItems(
+      items('B', 'C'),
+      4,
+      false,
+      true,
+      'A',
+      () => true
+    ).map((x) => x.Id),
+    ['B', 'C']
+  );
+  assert.deepEqual(
+    followingPlaylistItems(items('B', 'C'), 4, false, false, 'A', () => true),
+    []
+  );
+});
