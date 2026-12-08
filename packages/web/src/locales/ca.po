@@ -9,7 +9,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: Weblate 2026.12.2.dev0\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"PO-Revision-Date: 2026-12-07 23:28+0000\n"
+"PO-Revision-Date: 2026-12-08 19:07+0000\n"
 
 #: src/features/party/in-party.tsx
 msgid "(you)"
@@ -74,11 +74,11 @@ msgstr "{count, plural, one {Tràiler} other {Tràilers}}"
 
 #: src/lib/streams/index.ts
 msgid "{down} ({downloaded} in all)"
-msgstr ""
+msgstr "{down} ({downloaded} en total)"
 
 #: src/lib/streams/index.ts
 msgid "{down} ({received} in all)"
-msgstr ""
+msgstr "{down} ({received} en total)"
 
 #: src/app/downloads/page.tsx
 msgid "{downloaded} downloaded"
@@ -99,7 +99,7 @@ msgstr "{favorites, plural, one {# preferit} other {# preferits}}"
 
 #: src/lib/streams/index.ts
 msgid "{firstByteMs} ms"
-msgstr ""
+msgstr "{firstByteMs} ms"
 
 #: src/app/settings/downloads.tsx
 msgid "{folder}. New downloads go here; ones already saved stay where they are."
@@ -153,7 +153,7 @@ msgstr "{inProgress, plural, one {# en curs} other {# en curs}}"
 
 #: src/app/settings/_components/shortcut-settings.tsx
 msgid "{key} is taken by {taken}"
-msgstr ""
+msgstr "{key} està en ús per {taken}"
 
 #: src/app/downloads/page.tsx src/app/live-tv/_components/channel-details.tsx
 #: src/components/media/card-preview.tsx src/components/media/episodes.tsx
@@ -162,24 +162,24 @@ msgstr "{left} pendent"
 
 #: src/features/party/not-in-party.tsx
 msgid "{members, plural, one {# watching} other {# watching}}"
-msgstr ""
+msgstr "{members, plural, one {# veient} other {# veient}}"
 
 #. Minutes, as in 45m
 #: src/lib/format.ts
 msgid "{minutes}m"
-msgstr ""
+msgstr "{minutes}min"
 
 #: src/app/history/page.tsx
 msgid "{movieCount, plural, one {# movie watched} other {# movies watched}}"
-msgstr ""
+msgstr "{movieCount, plural, one {# pel·lícula vista} other {# pel·lícules vistes}}"
 
 #: src/app/history/page.tsx
 msgid "{movieCount, plural, one {# movie} other {# movies}}"
-msgstr ""
+msgstr "{movieCount, plural, one {# pel·lícula} other {# pel·lícules}}"
 
 #: src/app/history/page.tsx
 msgid "{movies} and {episodes} watched"
-msgstr ""
+msgstr "{movies} i {episodes} vistos"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{n, plural, one {# badge} other {# badges}}"
@@ -187,27 +187,27 @@ msgstr "{n, plural, one {# distintiu} other {# distintius}}"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{n, plural, one {# quick filter} other {# quick filters}}"
-msgstr ""
+msgstr "{n, plural, one {# filtre ràpid} other {# filtres ràpids}}"
 
 #: src/app/settings/playback.tsx
 msgid "{n, plural, one {After # episode} other {After # episodes}}"
-msgstr ""
+msgstr "{n, plural, one {Després d''# episodi} other {Després de # episodis}}"
 
 #: src/features/community/browser.tsx
 msgid "{name} added"
-msgstr ""
+msgstr "{name} afegit"
 
 #: src/features/versions/unaired-question.tsx
 msgid "{name} airs {day} ({until}). Download it anyway?"
-msgstr ""
+msgstr "{name} s'emet el {day} ({until}). Vols descarregar-lo igualment?"
 
 #: src/features/versions/unaired-question.tsx
 msgid "{name} airs {day} ({until}). Play it anyway?"
-msgstr ""
+msgstr "{name} s'emet el {day} ({until}). Vols reproduir-lo igualment?"
 
 #: src/features/party/party-host.tsx
 msgid "{name} joined the party"
-msgstr ""
+msgstr "{name} s'ha unit al grup"
 
 #: src/features/party/party-host.tsx
 msgid "{name} left the party"
@@ -216,7 +216,7 @@ msgstr "{name} ha sortit del grup"
 #: src/app/settings/_components/css-items.tsx
 #: src/components/shell/theme-styles.tsx
 msgid "{name} was taken down from the community site, so it's off"
-msgstr ""
+msgstr "{name} ha estat retirat del lloc comú, o sigui que no hi és"
 
 #: src/app/settings/streaming.tsx
 msgid "{network} (not connected)"
@@ -224,11 +224,11 @@ msgstr "{network} (no connectat)"
 
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "{off} off"
-msgstr ""
+msgstr "{off} desactivat"
 
 #: src/features/versions/version-list.tsx
 msgid "{others, plural, one {Pick the version to download. The other episode gets the same release where it has it.} other {Pick the version to download. The other # episodes get the same release where they have it.}}"
-msgstr ""
+msgstr "{others, plural, one {Escull la versió per descarregar. L'altre episodi serà de la mateixa edició on estigui disponible.} other {Escull la versió per descarregar. Els altres # episodis seran de la mateixa edició on estiguin disponibles.}}"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{own}, plus {packs}"
