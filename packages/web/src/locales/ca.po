@@ -9,7 +9,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: Weblate 2026.12.2.dev0\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"PO-Revision-Date: 2026-12-08 19:07+0000\n"
+"PO-Revision-Date: 2026-12-08 20:56+0000\n"
 
 #: src/features/party/in-party.tsx
 msgid "(you)"
@@ -259,7 +259,6 @@ msgid "{rest, plural, one {# more} other {# more}}"
 msgstr "{rest, plural, one {# més} other {# més}}"
 
 #: src/app/settings/player.tsx
-#, fuzzy
 msgid "{s}%"
 msgstr "{s}%"
 
@@ -269,11 +268,11 @@ msgstr "{seconds} s ({bytes})"
 
 #: src/features/party/in-party.tsx
 msgid "{seconds}s ahead"
-msgstr ""
+msgstr "{seconds}s endavant"
 
 #: src/features/party/in-party.tsx
 msgid "{seconds}s behind"
-msgstr ""
+msgstr "{seconds}s enrere"
 
 #: src/app/history/page.tsx
 msgid "{selected, plural, one {# selected} other {# selected}}"
@@ -297,11 +296,11 @@ msgstr "{source} · la versió {next} està disponible"
 
 #: src/features/player/controls.tsx src/features/player/picture-in-picture.tsx
 msgid "{stepSeconds, plural, one {Back # second} other {Back # seconds}}"
-msgstr ""
+msgstr "{stepSeconds, plural, one {Enrere # segon} other {Enrere # segons}}"
 
 #: src/features/player/controls.tsx src/features/player/picture-in-picture.tsx
 msgid "{stepSeconds, plural, one {Forward # second} other {Forward # seconds}}"
-msgstr ""
+msgstr "{stepSeconds, plural, one {Endavant # segon} other {Endavant # segons}}"
 
 #: src/app/history/page.tsx
 msgid "{time} watched"
@@ -317,7 +316,7 @@ msgstr "{total, plural, one {# títol} other {# títols}}"
 
 #: src/app/item/_components/seasons.tsx
 msgid "{unairedCount, plural, one {# unaired} other {# unaired}}"
-msgstr ""
+msgstr "{unairedCount, plural, one {# no emès} other {# no emesos}}"
 
 #: src/features/player/options.tsx
 msgid "{unread, plural, one {Watch party, # new message} other {Watch party, # new messages}}"
@@ -325,7 +324,7 @@ msgstr ""
 
 #: src/lib/streams/index.ts
 msgid "{up} ({uploaded} in all)"
-msgstr ""
+msgstr "{up} ({uploaded} en total)"
 
 #. Each {name} is written in the player link as it is here.
 #: src/app/settings/player.tsx
@@ -338,75 +337,75 @@ msgstr ""
 
 #: src/app/settings/cache.tsx
 msgid "{used} used. Past this, what was used longest ago goes first."
-msgstr ""
+msgstr "{used} utilitzat. Després d'això, el que es va utilitzar fa més temps va primer."
 
 #: src/features/party/party-layer.tsx
 msgid "{who} jumped to {to}"
-msgstr ""
+msgstr "{who} ha saltat a {to}"
 
 #: src/features/party/party-layer.tsx
 msgid "{who} paused"
-msgstr ""
+msgstr "{who} ha pausat"
 
 #: src/features/party/party-layer.tsx
 msgid "{who} resumed"
-msgstr ""
+msgstr "{who} ha reprès"
 
 #: src/features/party/party-layer.tsx
 msgid "{who} started {title}"
-msgstr ""
+msgstr "{who} ha començat {title}"
 
 #: src/lib/playback/sound.ts
 msgid "+{amount} ms"
-msgstr ""
+msgstr "+{amount} ms"
 
 #: src/lib/playback/sound.ts
 msgid "+{db} dB"
-msgstr ""
+msgstr "+{db} dB"
 
 #: src/lib/subtitles/delay.ts
 msgid "+{seconds}s"
-msgstr ""
+msgstr "+{seconds}s"
 
 #: src/lib/subtitles/delay.ts
 msgid "+{time}"
-msgstr ""
+msgstr "+{time}"
 
 #: src/lib/playback/sound.ts
 msgid "−{amount} ms"
-msgstr ""
+msgstr "−{amount} ms"
 
 #: src/lib/subtitles/delay.ts
 msgid "−{seconds}s"
-msgstr ""
+msgstr "−{seconds}s"
 
 #: src/lib/subtitles/delay.ts
 msgid "−{time}"
-msgstr ""
+msgstr "−{time}"
 
 #: src/lib/input/actions.ts
 msgid "0 to 9"
-msgstr ""
+msgstr "0 a 9"
 
 #: src/lib/input/actions.ts
 msgid "1 jumps a tenth of the way in, 5 halfway and 0 back to the start."
-msgstr ""
+msgstr "1 salta una desena part, 5 a la meitat, i 0 torna a l'inici."
 
 #: src/app/settings/interface.tsx
 msgid "12-hour ({twelve})"
-msgstr ""
+msgstr "12 hores ({twelve})"
 
 #: src/app/settings/interface.tsx
 msgid "24-hour ({twentyFour})"
-msgstr ""
+msgstr "24 hores ({twentyFour})"
 
 #: src/app/settings/audio.tsx
 msgid "5.1 surround"
-msgstr ""
+msgstr "So envoltant 5.1"
 
 #: src/app/settings/audio.tsx
 msgid "7.1 surround"
-msgstr ""
+msgstr "So envoltant 7.1"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "A badge shows on each version whose text matches its pattern: the name and description your formatter writes, the file name, and the tags read from it."
