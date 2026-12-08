@@ -74,6 +74,25 @@ describe('RemuxManager', () => {
     expect(subject.shouldRemux(probe('matroska', 'vp9', 'dts'))).toBe(false);
   });
 
+  it('remuxes MP4 when its default track is incompatible despite a compatible alternative', () => {
+    const subject = manager();
+    expect(
+      subject.shouldRemux({
+        format: { format_name: 'mov,mp4' },
+        streams: [
+          { codec_type: 'video', codec_name: 'h264' },
+          {
+            codec_type: 'audio',
+            codec_name: 'dts',
+            tags: { language: 'eng' },
+            disposition: { default: 1 },
+          },
+          { codec_type: 'audio', codec_name: 'aac', tags: { language: 'eng' } },
+        ],
+      })
+    ).toBe(true);
+  });
+
   it('evicts old served segments and keeps playlist sequence accurate', async () => {
     const subject = manager();
     const session = subject.create('u', 'p', undefined, {});

@@ -28,12 +28,14 @@ import {
 const logger = createLogger('remux');
 const execFileAsync = promisify(execFile);
 const audioCopy = new Set(['aac', 'ac3', 'eac3']);
-const MIN_AVAILABLE_BYTES = 48 * 1024 * 1024;
+const MIN_AVAILABLE_BYTES = 32 * 1024 * 1024;
+const SMALL_SHM_BYTES = 64 * 1024 * 1024;
 const MAX_SEGMENTS_AHEAD = 20;
 const PLAYLIST_WAIT_MS = 10_000;
 
 interface StoragePool {
   limit: number;
+  safetyLimit: number;
   reserved: number;
 }
 
@@ -145,6 +147,8 @@ export async function selectRemuxStorage(
     candidate: string;
     device: number;
     available: number;
+    safetyLimit: number;
+    smallShm: boolean;
   }[] = [];
   for (const candidate of candidates) {
     try {
@@ -152,10 +156,17 @@ export async function selectRemuxStorage(
         statfs(candidate),
         stat(candidate),
       ]);
+      const free = filesystem.bavail * filesystem.bsize;
+      const smallShm =
+        candidate === '/dev/shm' &&
+        filesystem.blocks * filesystem.bsize <= SMALL_SHM_BYTES;
+      const available = Math.floor(free * (smallShm ? 0.75 : 0.65));
       filesystems.push({
         candidate,
         device: directory.dev,
-        available: Math.floor(filesystem.bavail * filesystem.bsize * 0.65),
+        available,
+        safetyLimit: Math.floor(smallShm ? free * 0.9 : available * 1.3),
+        smallShm,
       });
     } catch (error) {
       logger.warn(
@@ -166,7 +177,14 @@ export async function selectRemuxStorage(
   }
   let selected: RemuxStorage | undefined;
   let selectedLimit = 0;
-  for (const { candidate, device, available } of filesystems) {
+  let selectedSafetyLimit = 0;
+  for (const {
+    candidate,
+    device,
+    available,
+    safetyLimit,
+    smallShm,
+  } of filesystems) {
     const pool = pools.get(device);
     // The pool is based on free space before its first reservation. Current
     // free space is a separate bound, so written output isn't subtracted twice.
@@ -182,12 +200,19 @@ export async function selectRemuxStorage(
     if (!selected || storage.maxBytes > selected.maxBytes) {
       selected = storage;
       selectedLimit = limit;
+      selectedSafetyLimit = pool?.safetyLimit ?? safetyLimit;
     }
-    if (storage.maxBytes >= target) break;
+    if (smallShm || storage.maxBytes >= target) {
+      selected = storage;
+      selectedLimit = limit;
+      selectedSafetyLimit = pool?.safetyLimit ?? safetyLimit;
+      break;
+    }
   }
   if (!selected) throw new Error('Insufficient free space for remux buffer');
   const pool = pools.get(selected.device) ?? {
     limit: selectedLimit,
+    safetyLimit: selectedSafetyLimit,
     reserved: 0,
   };
   pool.reserved += selected.maxBytes;
@@ -222,8 +247,18 @@ const ProbeResultSchema = z.object({
         index: z.number().optional(),
         codec_type: z.string().optional(),
         codec_name: z.string().optional(),
-        tags: z.object({ language: z.string().optional() }).optional(),
-        disposition: z.object({ default: z.number().optional() }).optional(),
+        tags: z
+          .object({
+            language: z.string().optional(),
+            title: z.string().optional(),
+          })
+          .optional(),
+        disposition: z
+          .object({
+            default: z.number().optional(),
+            comment: z.number().optional(),
+          })
+          .optional(),
         side_data_list: z
           .array(
             z.object({
@@ -252,16 +287,39 @@ function needsDolbyVisionStrip(
 }
 
 function selectedAudio(probe: ProbeResult) {
-  const tracks = probe.streams?.filter((s) => s.codec_type === 'audio') ?? [];
-  const english = (track: (typeof tracks)[number]) =>
-    ['en', 'eng'].includes(track.tags?.language?.toLowerCase() ?? '');
-  return (
+  const tracks =
+    probe.streams?.filter(
+      (s) => s.codec_type === 'audio' && !isCommentary(s)
+    ) ?? [];
+  const language = (track: (typeof tracks)[number]) => {
+    const value = track.tags?.language?.trim().toLowerCase();
+    return value === 'en' ? 'eng' : value;
+  };
+  const english = (track: (typeof tracks)[number]) => language(track) === 'eng';
+  const preferred =
     tracks.find(
       (track) => english(track) && track.disposition?.default === 1
     ) ??
     tracks.find(english) ??
     tracks.find((track) => track.disposition?.default === 1) ??
-    tracks[0]
+    tracks[0];
+  if (!preferred || !language(preferred)) return preferred;
+  const compatible = tracks.filter(
+    (track) =>
+      language(track) === language(preferred) &&
+      audioCopy.has(track.codec_name ?? '')
+  );
+  return (
+    compatible.find((track) => track.disposition?.default === 1) ??
+    compatible[0] ??
+    preferred
+  );
+}
+
+function isCommentary(track: NonNullable<ProbeResult['streams']>[number]) {
+  return (
+    track.disposition?.comment === 1 ||
+    /\bcommentary\b/i.test(track.tags?.title ?? '')
   );
 }
 
@@ -352,10 +410,14 @@ export class RemuxManager {
       [
         '-v',
         'error',
+        '-probesize',
+        '512k',
+        '-analyzeduration',
+        '500000',
         '-headers',
         `x-aiostreams-remux-internal: ${id}\r\n`,
         '-show_entries',
-        'format=format_name,duration:stream=index,codec_type,codec_name:stream_tags=language:stream_disposition=default:stream_side_data=side_data_type,dv_profile',
+        'format=format_name,duration:stream=index,codec_type,codec_name:stream_tags=language,title:stream_disposition=default,comment:stream_side_data=side_data_type,dv_profile',
         '-of',
         'json',
         url,
@@ -369,12 +431,22 @@ export class RemuxManager {
     const video = probe.streams?.find(
       (stream) => stream.codec_type === 'video'
     );
-    const audio = selectedAudio(probe)?.codec_name;
+    const selected = selectedAudio(probe);
+    const audio = selected?.codec_name;
+    const tracks = probe.streams?.filter((s) => s.codec_type === 'audio') ?? [];
+    const defaultAudio =
+      tracks.find((track) => track.disposition?.default === 1) ?? tracks[0];
     if (!video || !['h264', 'hevc', 'av1'].includes(video.codec_name ?? ''))
       return false;
     if (needsDolbyVisionStrip(video)) return true;
     const mp4 = probe.format?.format_name?.split(',').includes('mp4');
-    return !(mp4 && (!audio || audioCopy.has(audio)));
+    return !(
+      mp4 &&
+      (!audio || audioCopy.has(audio)) &&
+      (!defaultAudio ||
+        (!isCommentary(defaultAudio) &&
+          audioCopy.has(defaultAudio.codec_name ?? '')))
+    );
   }
 
   start(
@@ -465,6 +537,9 @@ export class RemuxManager {
       (stream) => stream.codec_type === 'video'
     );
     const audio = selectedAudio(probe);
+    if (audio && audio.index === undefined)
+      throw new Error('Selected audio stream is missing its index');
+    const hasAudio = probe.streams?.some((s) => s.codec_type === 'audio');
     const args = [
       '-hide_banner',
       '-loglevel',
@@ -477,6 +552,10 @@ export class RemuxManager {
       '5',
       '-headers',
       `x-aiostreams-remux-internal: ${session.id}\r\n`,
+      '-probesize',
+      '512k',
+      '-analyzeduration',
+      '500000',
       ...(startSeconds > 0
         ? [
             '-copyts',
@@ -484,10 +563,6 @@ export class RemuxManager {
             '-noaccurate_seek',
             '-ss',
             String(startSeconds),
-            '-probesize',
-            '5000000',
-            '-analyzeduration',
-            '5000000',
           ]
         : []),
       // The player allows up to 3x speed; the buffer cap controls read-ahead.
@@ -497,8 +572,11 @@ export class RemuxManager {
       url,
       '-map',
       '0:v:0',
-      '-map',
-      audio?.index === undefined ? '0:a:0?' : `0:${audio.index}?`,
+      ...(audio
+        ? ['-map', `0:${audio.index}?`]
+        : hasAudio
+          ? ['-an']
+          : ['-map', '0:a:0?']),
       '-c:v',
       'copy',
       ...(video?.codec_name === 'hevc' ? ['-tag:v', 'hvc1'] : []),
@@ -514,7 +592,7 @@ export class RemuxManager {
       '-f',
       'hls',
       '-hls_time',
-      session.generation > 0 ? '1' : '2',
+      '1',
       '-hls_list_size',
       '0',
       '-hls_flags',
@@ -940,7 +1018,6 @@ export class RemuxManager {
           session.pausedForBuffer = pause;
         }
       }
-      // 130% of the 65%-of-free-space pool leaves headroom for sweep latency.
       if (
         bytes > limit * 2 ||
         active.some(
@@ -948,9 +1025,8 @@ export class RemuxManager {
             size > (session.storage?.maxBytes ?? limit) * 2 ||
             (session.storage &&
               (filesystemBytes.get(session.storage.device) ?? 0) >
-                (this.storagePools.get(session.storage.device)?.limit ??
-                  limit) *
-                  1.3)
+                (this.storagePools.get(session.storage.device)?.safetyLimit ??
+                  limit * 1.3))
         )
       ) {
         const largest = active
@@ -962,9 +1038,8 @@ export class RemuxManager {
                 size > (session.storage?.maxBytes ?? limit) * 2 ||
                 (session.storage &&
                   (filesystemBytes.get(session.storage.device) ?? 0) >
-                    (this.storagePools.get(session.storage.device)?.limit ??
-                      limit) *
-                      1.3))
+                    (this.storagePools.get(session.storage.device)
+                      ?.safetyLimit ?? limit * 1.3)))
             );
           })
           .sort((a, b) => b.bytes - a.bytes)[0];

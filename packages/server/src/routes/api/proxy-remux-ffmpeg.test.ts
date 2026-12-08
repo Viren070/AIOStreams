@@ -241,6 +241,55 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
         'pcm_s16le',
         path.join(dir, 'delayed.mkv'),
       ]);
+      await exec('ffmpeg', [
+        '-v',
+        'error',
+        '-f',
+        'lavfi',
+        '-i',
+        'color=size=64x64:rate=10:duration=4',
+        '-f',
+        'lavfi',
+        '-i',
+        'sine=frequency=440:duration=4',
+        '-f',
+        'lavfi',
+        '-i',
+        'sine=frequency=600:duration=4',
+        '-f',
+        'lavfi',
+        '-i',
+        'sine=frequency=800:duration=4',
+        '-map',
+        '0:v',
+        '-map',
+        '1:a',
+        '-map',
+        '2:a',
+        '-map',
+        '3:a',
+        '-c:v',
+        'libx264',
+        '-g',
+        '10',
+        '-c:a:0',
+        'pcm_s16le',
+        '-metadata:s:a:0',
+        'language=eng',
+        '-disposition:a:0',
+        'default',
+        '-c:a:1',
+        'aac',
+        '-metadata:s:a:1',
+        'language=eng',
+        '-metadata:s:a:1',
+        'title=Director Commentary',
+        '-c:a:2',
+        'ac3',
+        '-metadata:s:a:2',
+        'language=eng',
+        path.join(dir, 'tracks.mkv'),
+      ]);
       for (const delay of [0, 0.4]) {
         await exec('ffmpeg', [
           '-v',
@@ -597,6 +646,38 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
         const delay = Number(audio?.start_time) - Number(video?.start_time);
         expect(delay).toBeGreaterThan(0.35);
         expect(delay).toBeLessThan(0.43);
+      } finally {
+        await remuxManager.remove(playing.id);
+      }
+    }, 20_000);
+
+    it('copies a non-commentary compatible track from the preferred language', async () => {
+      const playing = remuxManager.create('fixture', 'fixture', undefined, {});
+      const source = `${base}/fixture/tracks.mkv`;
+      try {
+        const probe = await remuxManager.probe(source, playing.id);
+        await remuxManager.start(playing, source, probe);
+        const segment = await remuxManager.file(playing, 'seg_000000.m4s');
+        if (!playing.dir) throw new Error('No remux output');
+        const { stdout } = await exec('ffprobe', [
+          '-v',
+          'error',
+          '-show_entries',
+          'stream=codec_type,codec_name',
+          '-of',
+          'json',
+          `concat:${path.join(playing.dir, 'init.mp4')}|${segment}`,
+        ]);
+        const result = z
+          .object({
+            streams: z.array(
+              z.object({ codec_type: z.string(), codec_name: z.string() })
+            ),
+          })
+          .parse(JSON.parse(stdout));
+        expect(
+          result.streams.filter((stream) => stream.codec_type === 'audio')
+        ).toEqual([{ codec_name: 'ac3', codec_type: 'audio' }]);
       } finally {
         await remuxManager.remove(playing.id);
       }

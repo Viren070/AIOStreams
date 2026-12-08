@@ -523,7 +523,7 @@ describe('remux seeking', () => {
               },
             ],
           },
-          { codec_type: 'audio', codec_name: 'aac' },
+          { index: 1, codec_type: 'audio', codec_name: 'aac' },
         ],
       });
       const probe = await manager.probe(
@@ -533,6 +533,8 @@ describe('remux seeking', () => {
       expect(mocks.probeArgs.join(' ')).toContain(
         'stream_side_data=side_data_type,dv_profile'
       );
+      expect(mocks.probeArgs).toContain('512k');
+      expect(mocks.probeArgs).toContain('500000');
       expect(manager.shouldRemux(probe)).toBe(profile === 7);
       await manager.start(session, 'http://example.test/stream', probe);
       expect(
@@ -579,12 +581,145 @@ describe('remux seeking', () => {
     expect(mocks.args[0]).not.toContain('-af');
     expect(mocks.args[0]).not.toContain('-noaccurate_seek');
     expect(mocks.args[0]).toContain('-avoid_negative_ts');
+    expect(mocks.args[0][mocks.args[0].indexOf('-probesize') + 1]).toBe('512k');
+    expect(mocks.args[0][mocks.args[0].indexOf('-analyzeduration') + 1]).toBe(
+      '500000'
+    );
+    expect(mocks.args[0][mocks.args[0].indexOf('-hls_time') + 1]).toBe('1');
+    expect(mocks.args[0]).not.toContain('+nobuffer');
     expect(
       mocks.args[0].slice(
         mocks.args[0].indexOf('-readrate'),
         mocks.args[0].indexOf('-readrate') + 2
       )
     ).toEqual(['-readrate', '4']);
+  });
+
+  it('prefers a compatible non-commentary track in the selected language', async () => {
+    const manager = new RemuxManager();
+    managers.push(manager);
+    const session = manager.create('u', 'p', undefined, {});
+    mocks.probe = JSON.stringify({
+      format: { format_name: 'matroska' },
+      streams: [
+        { index: 0, codec_type: 'video', codec_name: 'h264' },
+        {
+          index: 1,
+          codec_type: 'audio',
+          codec_name: 'dts',
+          tags: { language: 'eng' },
+          disposition: { default: 1 },
+        },
+        {
+          index: 2,
+          codec_type: 'audio',
+          codec_name: 'aac',
+          tags: { language: 'eng', title: 'Director Commentary' },
+        },
+        {
+          index: 3,
+          codec_type: 'audio',
+          codec_name: 'ac3',
+          tags: { language: 'en' },
+          disposition: { comment: 1 },
+        },
+        {
+          index: 4,
+          codec_type: 'audio',
+          codec_name: 'eac3',
+          tags: { language: 'eng' },
+        },
+        {
+          index: 5,
+          codec_type: 'audio',
+          codec_name: 'aac',
+          tags: { language: 'fra' },
+        },
+      ],
+    });
+    const probe = await manager.probe('http://example.test/stream', session.id);
+    expect(mocks.probeArgs.join(' ')).toContain('stream_tags=language,title');
+    expect(mocks.probeArgs.join(' ')).toContain(
+      'stream_disposition=default,comment'
+    );
+    await manager.start(session, 'http://example.test/stream', probe);
+    expect(mocks.args[0]).toContain('0:4?');
+    expect(
+      mocks.args[0].slice(
+        mocks.args[0].indexOf('-c:a'),
+        mocks.args[0].indexOf('-c:a') + 2
+      )
+    ).toEqual(['-c:a', 'copy']);
+  });
+
+  it('transcodes the preferred language rather than switching languages or using commentary', async () => {
+    const manager = new RemuxManager();
+    managers.push(manager);
+    const session = manager.create('u', 'p', undefined, {});
+    await manager.start(session, 'http://example.test/stream', {
+      streams: [
+        { index: 0, codec_type: 'video', codec_name: 'h264' },
+        {
+          index: 1,
+          codec_type: 'audio',
+          codec_name: 'dts',
+          tags: { language: 'eng' },
+        },
+        {
+          index: 2,
+          codec_type: 'audio',
+          codec_name: 'aac',
+          tags: { language: 'eng', title: 'Commentary' },
+        },
+        {
+          index: 3,
+          codec_type: 'audio',
+          codec_name: 'ac3',
+          tags: { language: 'fra' },
+        },
+      ],
+    });
+    expect(mocks.args[0]).toContain('0:1?');
+    expect(mocks.args[0]).toContain('384k');
+  });
+
+  it('does not map audio when all tracks are commentary', async () => {
+    const manager = new RemuxManager();
+    managers.push(manager);
+    const session = manager.create('u', 'p', undefined, {});
+    await manager.start(session, 'http://example.test/stream', {
+      streams: [
+        { index: 0, codec_type: 'video', codec_name: 'h264' },
+        {
+          index: 1,
+          codec_type: 'audio',
+          codec_name: 'aac',
+          disposition: { comment: 1 },
+        },
+      ],
+    });
+    expect(mocks.args[0]).toContain('-an');
+    expect(mocks.args[0]).not.toContain('0:1?');
+  });
+
+  it('does not treat unknown audio languages as equivalent', async () => {
+    const manager = new RemuxManager();
+    managers.push(manager);
+    const session = manager.create('u', 'p', undefined, {});
+    await manager.start(session, 'http://example.test/stream', {
+      streams: [
+        { index: 0, codec_type: 'video', codec_name: 'h264' },
+        {
+          index: 1,
+          codec_type: 'audio',
+          codec_name: 'dts',
+          disposition: { default: 1 },
+        },
+        { index: 2, codec_type: 'audio', codec_name: 'aac' },
+      ],
+    });
+    expect(mocks.args[0]).toContain('0:1?');
+    expect(mocks.args[0]).toContain('384k');
   });
 
   it('restarts at the requested time and reports the measured keyframe', async () => {
@@ -595,7 +730,7 @@ describe('remux seeking', () => {
       format: { format_name: 'matroska', duration: '60' },
       streams: [
         { codec_type: 'video', codec_name: 'h264' },
-        { codec_type: 'audio', codec_name: 'dts' },
+        { index: 1, codec_type: 'audio', codec_name: 'dts' },
       ],
     });
     const oldDir = session.dir;
@@ -617,7 +752,8 @@ describe('remux seeking', () => {
     const input = mocks.args[1].indexOf('-i');
     expect(mocks.args[1].indexOf('-probesize')).toBeLessThan(input);
     expect(mocks.args[1].indexOf('-analyzeduration')).toBeLessThan(input);
-    expect(mocks.args[1]).toContain('5000000');
+    expect(mocks.args[1]).toContain('512k');
+    expect(mocks.args[1]).toContain('500000');
     expect(mocks.args[1][mocks.args[1].indexOf('-hls_time') + 1]).toBe('1');
     expect(mocks.args[1]).not.toContain('-af');
     expect(mocks.args[1][mocks.args[1].indexOf('-ss') - 1]).toBe(

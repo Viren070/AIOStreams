@@ -1,13 +1,18 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const freeBytes = vi.hoisted(() => new Map<string, number>());
 const devices = vi.hoisted(() => new Map<string, number>());
+const totalBytes = vi.hoisted(() => new Map<string, number>());
 vi.mock('node:fs/promises', async (importOriginal) => ({
   ...(await importOriginal<typeof import('node:fs/promises')>()),
   statfs: async (directory: string) => {
     const available = freeBytes.get(directory) ?? 0;
     if (available < 0) throw new Error('Filesystem unavailable');
-    return { bsize: 1, bavail: available };
+    return {
+      bsize: 1,
+      bavail: available,
+      blocks: totalBytes.get(directory) ?? available,
+    };
   },
   stat: async (directory: string) => ({ dev: devices.get(directory) ?? 1 }),
 }));
@@ -21,7 +26,83 @@ import { remuxManager, selectRemuxStorage } from './remuxer.js';
 const MiB = 1024 * 1024;
 const memory = 1024 * MiB;
 
+afterEach(() => {
+  freeBytes.clear();
+  devices.clear();
+  totalBytes.clear();
+});
+
 describe('remux storage selection', () => {
+  it('prefers a 64 MiB shared-memory mount with a 75% allowance', async () => {
+    freeBytes.set('/dev/shm', 64 * MiB);
+    totalBytes.set('/dev/shm', 64 * MiB);
+    freeBytes.set('/tmp', 500 * MiB);
+    devices.set('/dev/shm', 1);
+    devices.set('/tmp', 2);
+    const pools = new Map<
+      number,
+      { limit: number; safetyLimit: number; reserved: number }
+    >();
+    await expect(
+      selectRemuxStorage(['/dev/shm', '/tmp'], 200 * MiB, memory, pools)
+    ).resolves.toEqual({
+      root: '/dev/shm/aiostreams-remux',
+      maxBytes: 48 * MiB,
+      device: 1,
+    });
+    expect(pools.get(1)).toEqual({
+      limit: 48 * MiB,
+      safetyLimit: Math.floor(64 * MiB * 0.9),
+      reserved: 48 * MiB,
+    });
+    await expect(
+      selectRemuxStorage(['/dev/shm', '/tmp'], 200 * MiB, memory, pools)
+    ).resolves.toMatchObject({
+      root: '/tmp/aiostreams-remux',
+      maxBytes: 200 * MiB,
+    });
+  });
+
+  it('falls back when shared memory is below the 32 MiB floor', async () => {
+    freeBytes.set('/dev/shm', 42 * MiB);
+    totalBytes.set('/dev/shm', 64 * MiB);
+    freeBytes.set('/tmp', 500 * MiB);
+    devices.set('/tmp', 2);
+    await expect(
+      selectRemuxStorage(['/dev/shm', '/tmp'], 200 * MiB, memory)
+    ).resolves.toMatchObject({ root: '/tmp/aiostreams-remux' });
+    freeBytes.set('/dev/shm', 48 * MiB);
+    await expect(
+      selectRemuxStorage(['/dev/shm', '/tmp'], 200 * MiB, 50 * MiB)
+    ).resolves.toMatchObject({
+      root: '/dev/shm/aiostreams-remux',
+      maxBytes: 32.5 * MiB,
+    });
+  });
+
+  it('reserves the small shared-memory pool across concurrent filesystem aliases', async () => {
+    freeBytes.set('/dev/shm', 64 * MiB);
+    totalBytes.set('/dev/shm', 64 * MiB);
+    freeBytes.set('/tmp', 64 * MiB);
+    devices.set('/dev/shm', 1);
+    devices.set('/tmp', 1);
+    const pools = new Map<
+      number,
+      { limit: number; safetyLimit: number; reserved: number }
+    >();
+    const results = await Promise.allSettled([
+      selectRemuxStorage(['/dev/shm', '/tmp'], 200 * MiB, memory, pools),
+      selectRemuxStorage(['/dev/shm', '/tmp'], 200 * MiB, memory, pools),
+    ]);
+    expect(
+      results.filter((result) => result.status === 'fulfilled')
+    ).toHaveLength(1);
+    expect(
+      results.filter((result) => result.status === 'rejected')
+    ).toHaveLength(1);
+    expect(pools.get(1)?.reserved).toBe(48 * MiB);
+  });
+
   it('prefers shared memory only when enough space is available', async () => {
     freeBytes.set('/shm', 64 * MiB);
     freeBytes.set('/tmp', 500 * MiB);
@@ -69,7 +150,7 @@ describe('remux storage selection', () => {
     ).rejects.toThrow('Insufficient free space');
     freeBytes.set('/tmp', 500 * MiB);
     await expect(
-      selectRemuxStorage(['/tmp'], 200 * MiB, 70 * MiB)
+      selectRemuxStorage(['/tmp'], 200 * MiB, 49 * MiB)
     ).rejects.toThrow('Insufficient available memory');
   });
 
@@ -90,7 +171,10 @@ describe('remux storage selection', () => {
     freeBytes.set('/tmp', 150 * MiB);
     devices.set('/shm', 1);
     devices.set('/tmp', 1);
-    const pools = new Map<number, { limit: number; reserved: number }>();
+    const pools = new Map<
+      number,
+      { limit: number; safetyLimit: number; reserved: number }
+    >();
     const results = await Promise.allSettled([
       selectRemuxStorage(['/shm', '/tmp'], 200 * MiB, memory, pools),
       selectRemuxStorage(['/tmp', '/shm'], 200 * MiB, memory, pools),
@@ -101,7 +185,11 @@ describe('remux storage selection', () => {
     expect(
       results.filter((result) => result.status === 'rejected')
     ).toHaveLength(1);
-    expect(pools.get(1)).toEqual({ limit: 97.5 * MiB, reserved: 97.5 * MiB });
+    expect(pools.get(1)).toEqual({
+      limit: 97.5 * MiB,
+      safetyLimit: Math.floor(97.5 * MiB * 1.3),
+      reserved: 97.5 * MiB,
+    });
   });
 
   it('uses separate pools for separate filesystems and accounts for free space only once', async () => {
@@ -109,7 +197,10 @@ describe('remux storage selection', () => {
     freeBytes.set('/tmp', 400 * MiB);
     devices.set('/shm', 1);
     devices.set('/tmp', 2);
-    const pools = new Map<number, { limit: number; reserved: number }>();
+    const pools = new Map<
+      number,
+      { limit: number; safetyLimit: number; reserved: number }
+    >();
     await selectRemuxStorage(['/shm'], 100 * MiB, memory, pools);
     freeBytes.set('/shm', 300 * MiB);
     const second = await selectRemuxStorage(['/shm'], 200 * MiB, memory, pools);
