@@ -19,13 +19,13 @@ export interface MediaInfoIdentity {
 
 /**
  * A local-only key for an indexer's NZB, the same whatever proxy or service
- * fetched it. Only for known URL shapes: an unknown one may have lost its id
+ * fetched it. Only for stable URL shapes: an unknown one may have lost its id
  * when cleaned, and would put every NZB from that host under one key.
  */
 export function nzbUrlKey(nzbUrl: string | undefined): string | undefined {
   if (!nzbUrl) return undefined;
-  const { hash, known } = canonicalNzbHash(nzbUrl);
-  return known ? `nu1:${hash}` : undefined;
+  const { hash, stable } = canonicalNzbHash(nzbUrl);
+  return stable ? `nu1:${hash}` : undefined;
 }
 
 function isUsenet(stream: ParsedStream): boolean {
@@ -42,9 +42,9 @@ function usenetIdentity(stream: ParsedStream): MediaInfoIdentity | undefined {
   if (fingerprint) releaseKeys.push(fingerprint);
   let nzbHash: string | undefined;
   if (stream.nzbUrl) {
-    const { hash, known } = canonicalNzbHash(stream.nzbUrl);
+    const { hash, stable } = canonicalNzbHash(stream.nzbUrl);
     nzbHash = hash;
-    if (known) releaseKeys.push(`nu1:${hash}`);
+    if (stable) releaseKeys.push(`nu1:${hash}`);
   } else if (stream.url) {
     // Library streams carry no NZB URL; their playback URL names the entry.
     nzbHash = playbackNzbHash(unwrapProxyUrl(stream.url));
