@@ -21,7 +21,7 @@ import {
   getTitleLanguagesForUrl,
   proxyNzbs,
 } from '../utils/general.js';
-import { hashNzbUrl } from '../../debrid/utils.js';
+import { hashNzbUrl, prowlarrNzbHash } from '../../debrid/utils.js';
 
 export const ProwlarrAddonConfigSchema = BaseDebridConfigSchema.extend({
   url: z.string(),
@@ -285,7 +285,9 @@ export class ProwlarrAddon extends BaseDebridAddon<ProwlarrAddonConfig> {
       if (seenNzbs.has(nzbUrl)) continue;
       seenNzbs.add(nzbUrl);
 
-      const hash = hashNzbUrl(nzbUrl);
+      const hash = result.guid
+        ? prowlarrNzbHash(nzbUrl, result.indexer, result.guid)
+        : hashNzbUrl(nzbUrl);
 
       nzbs.push({
         hash,

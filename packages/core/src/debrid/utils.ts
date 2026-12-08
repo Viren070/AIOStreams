@@ -130,6 +130,18 @@ export function sentNzbHash(url: string): string {
 }
 
 /**
+ * A Prowlarr result's hash: Prowlarr encrypts its download links afresh on
+ * every search, while the indexer's guid for the release stays the same.
+ */
+export function prowlarrNzbHash(
+  url: string,
+  indexer: string,
+  guid: string
+): string {
+  return md5(`${URL.parse(url)?.origin ?? ''}|${indexer}|${guid}`);
+}
+
+/**
  * Build the cache key used to store / look up NZB failover entries.
  */
 export function buildFallbackKey(
