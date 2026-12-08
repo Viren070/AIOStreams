@@ -776,6 +776,11 @@ export async function resolveFileList(
     existing.files.length
   ) {
     UsenetLibraryRepository.touch(contentHash).catch(() => {});
+    await holdRelease(
+      contentHash,
+      xml,
+      existing.password ?? extractNzbPassword(nzb.meta, playbackInfo.filename)
+    ).catch(() => undefined);
     return {
       files: toDebridFiles(existing.files),
       nzbHash: contentHash,
@@ -815,6 +820,20 @@ export async function resolveFileList(
         ),
     })
   );
+}
+
+/**
+ * Hands the engine a library entry's release it lost or never had, so the
+ * stream doesn't grab the NZB again.
+ */
+async function holdRelease(
+  hash: string,
+  xml: Buffer,
+  password: string | undefined
+): Promise<void> {
+  const engine = await usenetEngine();
+  if (!engine || (await engine.get(hash))) return;
+  noteCheck(hash, (await engine.add(xml, password)).damage);
 }
 
 async function importedFiles(
