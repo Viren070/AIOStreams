@@ -1,4 +1,5 @@
 import { appConfig } from '../utils/index.js';
+import { communityUrl } from '../community/client.js';
 import { getDb } from '../db/db.js';
 import { sql } from '../db/sql.js';
 import {
@@ -61,9 +62,7 @@ export interface MediaInfoSummary {
   ffprobe: { path: string; version: string | null; missing: boolean };
   probing: boolean;
   probeOn: ProbePath[];
-  /** Shared read-only with other instances. */
-  serving: boolean;
-  /** The instance looked up for files with nothing stored here. */
+  /** The community site, when lookups are on. */
   lookupHost: string | null;
 }
 
@@ -71,8 +70,7 @@ export interface MediaInfoSummary {
 // for longer than the rest of the summary.
 const STORED_FRESH_MS = 60_000;
 let storedLatest:
-  | { at: number; counts: Promise<MediaInfoSummary['stored']> }
-  | undefined;
+  { at: number; counts: Promise<MediaInfoSummary['stored']> } | undefined;
 
 async function countStored(since: number): Promise<MediaInfoSummary['stored']> {
   const rows = await getDb().query<{
@@ -155,7 +153,10 @@ async function buildSummary(): Promise<MediaInfoSummary> {
     { length: 24 },
     (_, i) => perHour.get(thisHour - 23 + i) ?? 0
   );
-  const { probe, probeOn, backfill, serve, lookupUrl } = appConfig.mediaInfo;
+  const { probe, probeOn, backfill } = appConfig.mediaInfo;
+  const lookupSite = appConfig.community.mediaInfoLookups
+    ? communityUrl()
+    : null;
   return {
     stored,
     backfill: { sources: backfill as string[], ...backfillUptake() },
@@ -170,8 +171,7 @@ async function buildSummary(): Promise<MediaInfoSummary> {
     },
     probing: probe,
     probeOn: probeOn as ProbePath[],
-    serving: serve,
-    lookupHost: lookupUrl ? new URL(lookupUrl).host : null,
+    lookupHost: lookupSite ? new URL(lookupSite).host : null,
   };
 }
 

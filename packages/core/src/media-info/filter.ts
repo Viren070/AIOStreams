@@ -81,7 +81,6 @@ interface Held {
   through: number;
   /** Keys added since the filter was built. */
   added: Set<string>;
-  noFilter: boolean;
   nextAt: number;
   refreshing?: Promise<void>;
 }
@@ -92,7 +91,7 @@ async function readDelta(h: Held): Promise<void> {
   for (let page = 0; page < MAX_DELTA_PAGES; page++) {
     const response = await makeRequest(
       `${h.base}/v1/media-info/filter/delta?after=${h.through}`,
-      { method: 'GET', timeout: TIMEOUT_MS, ignoreRecursion: true }
+      { method: 'GET', timeout: TIMEOUT_MS }
     );
     if (!response.ok) throw new Error(`delta returned ${response.status}`);
     const delta = DeltaSchema.parse(await response.json());
@@ -108,28 +107,16 @@ async function refresh(h: Held): Promise<void> {
       method: 'GET',
       timeout: TIMEOUT_MS,
       headers: h.etag ? { 'If-None-Match': h.etag } : {},
-      ignoreRecursion: true,
     });
     if (response.status !== 304) {
-      if (!response.ok && response.status !== 404) {
-        throw new Error(`filter returned ${response.status}`);
-      }
-      const filter = response.ok
-        ? readFilter(Buffer.from(await response.arrayBuffer()))
-        : undefined;
-      if (!filter) {
-        h.noFilter = true;
-        h.filter = undefined;
-        h.etag = undefined;
-        h.nextAt = Date.now() + REFRESH_MS;
-        return;
-      }
+      if (!response.ok) throw new Error(`filter returned ${response.status}`);
+      const filter = readFilter(Buffer.from(await response.arrayBuffer()));
+      if (!filter) throw new Error('not a media info filter');
       h.filter = filter;
       h.etag = response.headers.get('etag') ?? undefined;
       h.through = filter.through;
       h.added = new Set();
     }
-    h.noFilter = false;
     await readDelta(h);
     h.nextAt = Date.now() + REFRESH_MS;
   } catch (err) {
@@ -141,17 +128,16 @@ async function refresh(h: Held): Promise<void> {
   }
 }
 
-/** The keys `base` may hold: all of them when it serves no filter. */
+/** The keys the site at `base` may hold; none until its filter has loaded. */
 export async function mayHold(base: string, keys: string[]): Promise<string[]> {
   if (held?.base !== base) {
-    held = { base, through: 0, added: new Set(), noFilter: false, nextAt: 0 };
+    held = { base, through: 0, added: new Set(), nextAt: 0 };
   }
   const h = held;
   if (Date.now() >= h.nextAt && !h.refreshing) {
     h.refreshing = refresh(h).finally(() => (h.refreshing = undefined));
   }
-  if (!h.filter && !h.noFilter) await h.refreshing;
-  if (h.noFilter) return keys;
+  if (!h.filter) await h.refreshing;
   const filter = h.filter;
   if (!filter) return [];
   return keys.filter((key) => h.added.has(key) || filter.contains(key));

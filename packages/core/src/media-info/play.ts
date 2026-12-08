@@ -49,7 +49,7 @@ import {
   torrentReader,
   usenetReader,
 } from './readers.js';
-import { isSharedKey } from './remote.js';
+import { isMediaInfoKey } from './remote.js';
 import type { MediaInfoRecord } from './record.js';
 
 const logger = createLogger('media-info');
@@ -413,7 +413,7 @@ export function onProxiedPlay(play: {
 }): void {
   if (!probesOn(play.path)) return;
   if (play.url !== play.from && isOwnHostRedirect(play.from, play.url)) return;
-  const releaseKeys = play.mediaInfo.keys.filter(isSharedKey);
+  const releaseKeys = play.mediaInfo.keys.filter(isMediaInfoKey);
   const [first] = releaseKeys;
   if (!first) return;
   const id = `${first}:${play.mediaInfo.file ?? play.url}`;

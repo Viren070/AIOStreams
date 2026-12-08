@@ -55,7 +55,6 @@ export {
 } from './media-info/summary.js';
 export type { MediaInfoRecord } from './media-info/record.js';
 export { MEDIA_INFO_PROBE_PATHS } from './config/schema/media-info.js';
-export { sharedRows, type SharedRow } from './media-info/remote.js';
 export { SceneMappingDataset } from './metadata/scene-mappings.js';
 export { IdMappingDataset } from './metadata/id-mappings.js';
 export {

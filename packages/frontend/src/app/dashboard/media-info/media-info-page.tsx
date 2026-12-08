@@ -315,11 +315,6 @@ function SourcesCard({ summary }: { summary: MediaInfoSummary }) {
           </React.Fragment>
         ))}
       </div>
-      {summary.serving && (
-        <p className="text-xs text-[--muted]">
-          Shared read-only with other instances.
-        </p>
-      )}
     </Card>
   );
 }
