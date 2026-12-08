@@ -1144,9 +1144,7 @@ export async function getSubtitles(
       description: error.error,
     })
   );
-  let allSubtitles: Subtitle[] = [];
-
-  await Promise.all(
+  const perAddonSubtitles = await Promise.all(
     supportedAddons.map(async (addon) => {
       try {
         const subtitles = await new Wrapper(addon).getSubtitles(
@@ -1154,15 +1152,17 @@ export async function getSubtitles(
           id,
           parsedExtras.toString()
         );
-        if (subtitles) allSubtitles.push(...subtitles);
+        return subtitles ?? [];
       } catch (error) {
         errors.push({
           title: `[❌] ${getAddonName(addon)}`,
           description: error instanceof Error ? error.message : String(error),
         });
+        return [];
       }
     })
   );
+  const allSubtitles: Subtitle[] = perAddonSubtitles.flat();
 
   return { success: true, data: allSubtitles, errors };
 }
