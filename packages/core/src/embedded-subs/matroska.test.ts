@@ -272,6 +272,12 @@ describe('track content encodings', () => {
     assert.equal(track!.encoding, undefined);
   });
 
+  it('decodeFrame refuses a frame that inflates beyond the frame limit', () => {
+    const bomb = new Uint8Array(deflateSync(new Uint8Array(1024 * 1024)));
+    assert.ok(bomb.length < 4096);
+    assert.equal(decodeFrame({ kind: 'zlib' }, bomb), undefined);
+  });
+
   it('decodeFrame returns undefined for corrupt zlib data', () => {
     assert.equal(
       decodeFrame({ kind: 'zlib' }, new Uint8Array([1, 2, 3])),

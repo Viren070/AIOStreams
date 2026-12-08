@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { deflateSync } from 'node:zlib';
 import { extractEmbeddedSubtitle, type RangeReader } from './extract.js';
 
 const file = new Uint8Array(
@@ -56,6 +57,84 @@ function withTwoHourDuration(
   }
   return bytes;
 }
+
+// Minimal EBML writer (sizes < 127) for a hand-built file with a zlib-compressed track.
+const ebml = (id: number[], ...body: (number[] | Uint8Array)[]) => {
+  const bytes = body.flatMap((b) => [...b]);
+  return [...id, 0x80 | bytes.length, ...bytes];
+};
+const ascii = (s: string) => [...new TextEncoder().encode(s)];
+
+/** A Segment with one zlib-compressed Spanish track holding `frames`, one SimpleBlock each. */
+function zlibTrackFile(frames: Uint8Array[]): RangeReader {
+  const tracks = ebml(
+    [0x16, 0x54, 0xae, 0x6b],
+    ebml(
+      [0xae],
+      ebml([0xd7], [1]),
+      ebml([0x83], [0x11]),
+      ebml([0x86], ascii('S_TEXT/UTF8')),
+      ebml([0x22, 0xb5, 0x9c], ascii('spa')),
+      ebml(
+        [0x6d, 0x80],
+        ebml([0x62, 0x40], ebml([0x50, 0x34], ebml([0x42, 0x54], [0])))
+      )
+    )
+  );
+  const blocks = frames.map((f) => ebml([0xa3], [0x81, 0, 0, 0], f));
+  const seekHead = (tracksAt: number, cuesAt: number) =>
+    ebml(
+      [0x11, 0x4d, 0x9b, 0x74],
+      ebml(
+        [0x4d, 0xbb],
+        ebml([0x53, 0xab], [0x16, 0x54, 0xae, 0x6b]),
+        ebml([0x53, 0xac], [tracksAt])
+      ),
+      ebml(
+        [0x4d, 0xbb],
+        ebml([0x53, 0xab], [0x1c, 0x53, 0xbb, 0x6b]),
+        ebml([0x53, 0xac], [cuesAt])
+      )
+    );
+  const cues = (blockOffsets: number[]) =>
+    ebml(
+      [0x1c, 0x53, 0xbb, 0x6b],
+      ...blockOffsets.map((at, i) =>
+        ebml(
+          [0xbb],
+          ebml([0xb3], [i]),
+          // The reader skips 5 bytes after cluster + relative position
+          ebml(
+            [0xb7],
+            ebml([0xf7], [1]),
+            ebml([0xf1], [at - 5]),
+            ebml([0xf0], [0])
+          )
+        )
+      )
+    );
+  const tracksAt = seekHead(0, 0).length;
+  const cuesAt = tracksAt + tracks.length;
+  let at = cuesAt + cues(blocks.map(() => 0)).length;
+  const offsets = blocks.map((b) => {
+    const start = at;
+    at += b.length;
+    return start;
+  });
+  const bytes = new Uint8Array([
+    // Segment with an 8-byte size
+    ...[0x18, 0x53, 0x80, 0x67, 0x01, 0, 0, 0, 0, 0, 0x10, 0],
+    ...seekHead(tracksAt, cuesAt),
+    ...tracks,
+    ...cues(offsets),
+    ...blocks.flat(),
+  ]);
+  return {
+    read: async (start, length) => bytes.slice(start, start + length),
+  };
+}
+const deflated = (text: string) =>
+  new Uint8Array(deflateSync(new TextEncoder().encode(text)));
 
 describe('extractEmbeddedSubtitle', () => {
   it('rejectsOversizeIndexElement', async () => {
@@ -174,5 +253,25 @@ describe('extractEmbeddedSubtitle', () => {
     );
     const outcome = await extractEmbeddedSubtitle(reader, 'spa');
     assert.deepEqual(outcome.kind === 'subtitles' && outcome.lines, 0);
+  });
+
+  it('extractsAZlibCompressedTrack', async () => {
+    const outcome = await extractEmbeddedSubtitle(
+      zlibTrackFile([deflated('Hola'), deflated('Adiós')]),
+      'spa'
+    );
+    assert.equal(outcome.kind, 'subtitles');
+    if (outcome.kind !== 'subtitles') return;
+    assert.equal(outcome.lines, 2);
+    assert.match(outcome.srt, /Hola/);
+    assert.match(outcome.srt, /Adiós/);
+  });
+
+  it('aFrameThatCannotBeDecodedMakesTheTrackUnavailable', async () => {
+    const outcome = await extractEmbeddedSubtitle(
+      zlibTrackFile([deflated('Hola'), new Uint8Array([1, 2, 3])]),
+      'spa'
+    );
+    assert.deepEqual(outcome, { kind: 'unsupported-encoding' });
   });
 });

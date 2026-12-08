@@ -1,6 +1,9 @@
 import { inflateSync } from 'node:zlib';
 import type { FrameEncoding } from './matroska.js';
 
+// A subtitle line is a few hundred bytes; the cap keeps a crafted frame from inflating without bound
+const MAX_FRAME_BYTES = 256 * 1024;
+
 /** The plain frame of a block payload; undefined when it can't be decoded. */
 export function decodeFrame(
   encoding: FrameEncoding | undefined,
@@ -15,7 +18,9 @@ export function decodeFrame(
   }
   if (encoding.kind !== 'zlib') return undefined;
   try {
-    return new Uint8Array(inflateSync(payload));
+    return new Uint8Array(
+      inflateSync(payload, { maxOutputLength: MAX_FRAME_BYTES })
+    );
   } catch {
     return undefined;
   }

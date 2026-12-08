@@ -130,7 +130,8 @@ export async function extractEmbeddedSubtitle(
     }
     if (!block || block.missingBytes) continue;
     const frame = decodeFrame(track.encoding, block.payload);
-    if (!frame) continue;
+    // A whole block that doesn't decode means the track isn't understood: no SRT with holes
+    if (!frame) return { kind: 'unsupported-encoding', ...duration };
     blocks.push({
       timeMs: cue.timeMs,
       ...(block.durationMs !== undefined && { durationMs: block.durationMs }),
