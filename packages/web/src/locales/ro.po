@@ -15,6 +15,12 @@ msgstr ""
 msgid "(you)"
 msgstr "(tu)"
 
+#. placeholder {0}: badges.length
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "{0, plural, one {# badge of your own} other {# badges of your own}}"
+msgstr "{badgeCount, plural, one {# insignă proprie} other {# insigne proprii}}"
+
 #: src/app/sign-in/page.tsx
 msgid "{address} did not answer. Check that it is running, then try again."
 msgstr "{address} nu a răspuns. Verifică dacă funcționează, apoi încearcă iar."
@@ -22,10 +28,6 @@ msgstr "{address} nu a răspuns. Verifică dacă funcționează, apoi încearcă
 #: src/features/live-tv/live-reminders.tsx
 msgid "{at} on {channelName}"
 msgstr "{at} pe {channelName}"
-
-#: src/app/settings/_components/version-settings.tsx
-msgid "{badgeCount, plural, one {# badge of your own} other {# badges of your own}}"
-msgstr "{badgeCount, plural, one {# insignă proprie} other {# insigne proprii}}"
 
 #: src/app/history/page.tsx
 msgid "{cleared, plural, one {Removed # title from the history} other {Removed # titles from the history}}"
@@ -35,13 +37,14 @@ msgstr "{cleared, plural, one {S-a eliminat # titlu din istoric} other {S-au eli
 msgid "{connected} connected, {sending} sending, {known} known"
 msgstr ""
 
-#: src/app/settings/_components/version-settings.tsx
-msgid "{count, plural, one {# badge} other {# badges}}"
-msgstr "{count, plural, one {# insignă} other {# insigne}}"
-
 #: src/app/settings/playback.tsx
 msgid "{count, plural, one {# minute} other {# minutes}}"
 msgstr "{count, plural, one {# minut} other {# minute}}"
+
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "{count, plural, one {# pack} other {# packs}}"
+msgstr "{packCount, plural, one {# pachet} other {# pachete}}"
 
 #: src/app/settings/_components/common.tsx
 msgid "{count, plural, one {# second} other {# seconds}}"
@@ -181,9 +184,24 @@ msgstr "{movieCount, plural, one {# film} other {# filme}}"
 msgid "{movies} and {episodes} watched"
 msgstr "{movies} și {episodes} văzute"
 
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "{n, plural, one {# badge} other {# badges}}"
+msgstr "{count, plural, one {# insignă} other {# insigne}}"
+
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "{n, plural, one {# quick filter} other {# quick filters}}"
+msgstr "{count, plural, one {S-a adăugat # filtru rapid} other {S-au adăugat # filtre rapide}}"
+
 #: src/app/settings/playback.tsx
 msgid "{n, plural, one {After # episode} other {After # episodes}}"
 msgstr "{n, plural, one {După # episod} other {După # episoade}}"
+
+#: src/features/community/browser.tsx
+#, fuzzy
+msgid "{name} added"
+msgstr "Data adăugării"
 
 #: src/features/versions/unaired-question.tsx
 msgid "{name} airs {day} ({until}). Download it anyway?"
@@ -201,6 +219,11 @@ msgstr "{name} s-a alăturat grupului"
 msgid "{name} left the party"
 msgstr "{name} a părăsit grupul"
 
+#: src/app/settings/_components/css-items.tsx
+#: src/components/shell/theme-styles.tsx
+msgid "{name} was taken down from the community site, so it's off"
+msgstr ""
+
 #: src/app/settings/streaming.tsx
 msgid "{network} (not connected)"
 msgstr ""
@@ -214,8 +237,8 @@ msgid "{others, plural, one {Pick the version to download. The other episode get
 msgstr "{others, plural, one {Alege versiunea pe care dorești să o descarci. Celălalt episod va folosi aceeași versiune, dacă este disponibilă.} other {Alege versiunea pe care dorești să o descarci. Celelalte # episoade vor folosi aceeași versiune, dacă este disponibilă.}}"
 
 #: src/app/settings/_components/version-settings.tsx
-msgid "{packCount, plural, one {# pack} other {# packs}}"
-msgstr "{packCount, plural, one {# pachet} other {# pachete}}"
+msgid "{own}, plus {packs}"
+msgstr ""
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{packs} and {own}"
@@ -269,6 +292,14 @@ msgstr ""
 #: src/features/player/keys.ts
 msgid "{shown}×"
 msgstr "{shown}×"
+
+#: src/app/settings/_components/css-items.tsx
+msgid "{source} · the file changed"
+msgstr ""
+
+#: src/app/settings/_components/css-items.tsx
+msgid "{source} · version {next} is out"
+msgstr ""
 
 #: src/features/player/controls.tsx src/features/player/picture-in-picture.tsx
 msgid "{stepSeconds, plural, one {Back # second} other {Back # seconds}}"
@@ -399,6 +430,10 @@ msgstr "O zi"
 msgid "A month"
 msgstr "O lună"
 
+#: src/app/settings/_components/css-items.tsx
+msgid "A new major version can change how it looks a lot."
+msgstr ""
+
 #: src/app/settings/_components/version-settings.tsx
 msgid "A regular expression. Case never matters."
 msgstr "Nu se face diferența între litere mari și mici."
@@ -468,8 +503,9 @@ msgstr "Acțiuni"
 msgid "Activity"
 msgstr "Activitate"
 
-#: src/app/settings/_components/version-settings.tsx
-#: src/app/settings/streaming.tsx
+#: src/app/settings/_components/css-items.tsx
+#: src/app/settings/_components/pack-list.tsx src/app/settings/streaming.tsx
+#: src/features/community/browser.tsx
 msgid "Add"
 msgstr "Adaugă"
 
@@ -528,6 +564,10 @@ msgstr "Adaugă în lista de redare"
 msgid "Add to this playlist"
 msgstr "Adaugă în această listă de redare"
 
+#: src/features/community/browser.tsx
+msgid "Added"
+msgstr ""
+
 #: src/features/player/controls.tsx
 msgid "Added {name}"
 msgstr "Adăugat {name}"
@@ -544,6 +584,11 @@ msgstr "Addon-urile, cataloagele și utilizatorii se configurează din pagina de
 #: src/app/settings/about.tsx
 msgid "Address"
 msgstr "Adresă"
+
+#: src/app/settings/_components/css-items.tsx
+#, fuzzy
+msgid "Address of a CSS file"
+msgstr "Adaugă un filtru"
 
 #: src/app/settings/playback.tsx
 msgid "Ads"
@@ -667,6 +712,10 @@ msgstr "Limba aplicației"
 #: src/app/settings/apps.tsx
 msgid "App settings"
 msgstr "Setările aplicației"
+
+#: src/app/settings/_components/css-items.tsx
+msgid "Applied in this order, under your own CSS. Updates wait until you apply them."
+msgstr ""
 
 #: src/app/settings/theme.tsx
 msgid "Applied on top of the theme. Parts of the app carry a <0>data-ui</0> attribute to style them by, such as <1>[data-ui=\"progress-bar\"]</1>. If it ever hides the page, add <2>?safe</2> to the address to turn it off. See the <3>guide</3> for every selector and examples."
@@ -796,6 +845,10 @@ msgstr "Backspace"
 msgid "Badges"
 msgstr "Insigne"
 
+#: src/app/settings/_components/version-settings.tsx
+msgid "Badges from the community"
+msgstr ""
+
 #: src/app/settings/interface.tsx
 msgid "Bar"
 msgstr "Bară"
@@ -875,6 +928,11 @@ msgstr "Bara de jos"
 #: src/features/player/gestures.ts
 msgid "Brightness {percent}%"
 msgstr "Luminozitate {percent}%"
+
+#: src/app/settings/_components/css-items.tsx
+#: src/app/settings/_components/pack-list.tsx
+msgid "Browse the community"
+msgstr ""
 
 #: src/lib/input/keys.ts
 msgid "Browser Home"
@@ -1114,6 +1172,11 @@ msgstr "Combină rezultatele pentru filme și seriale"
 msgid "Commentary"
 msgstr "Comentariu"
 
+#: src/app/settings/_components/css-items.tsx
+#, fuzzy
+msgid "Community, version {version}"
+msgstr "Se descarcă versiunea {version}…"
+
 #: src/app/settings/player.tsx
 msgid "Compatibility"
 msgstr "Compatibilitate"
@@ -1331,6 +1394,14 @@ msgstr "Nu s-a putut salva acea setare"
 msgid "Could not start a party"
 msgstr "Nu s-a putut porni o sesiune Watch party"
 
+#: src/features/community/browser.tsx
+msgid "Couldn't add it. Try again in a moment."
+msgstr ""
+
+#: src/app/settings/_components/css-items.tsx
+msgid "Couldn't fetch the update. Try again in a moment."
+msgstr ""
+
 #: src/lib/party/follow.ts
 msgid "Couldn't open {title}."
 msgstr "Nu s-a putut deschide {title}."
@@ -1338,6 +1409,10 @@ msgstr "Nu s-a putut deschide {title}."
 #: src/lib/party/party.ts
 msgid "Couldn't reach {relay}."
 msgstr "Nu s-a putut conecta la {relay}."
+
+#: src/app/settings/_components/css-items.tsx
+msgid "Couldn't read CSS from that address. Its host has to allow other sites to read the file."
+msgstr ""
 
 #: src/app/settings/playback.tsx
 msgid "Countdown"
@@ -1387,6 +1462,14 @@ msgstr "Roșu purpuriu"
 #: src/features/player/options.tsx
 msgid "Crop"
 msgstr "Decupează"
+
+#: src/app/settings/_components/css-items.tsx
+msgid "CSS from the community"
+msgstr ""
+
+#: src/app/settings/_components/css-items.tsx
+msgid "CSS from the community or an address"
+msgstr ""
 
 #: src/lib/input/keys.ts
 msgid "Ctrl"
@@ -2455,6 +2538,11 @@ msgstr "Licențe"
 msgid "Link a pack someone shares, in this app's format or the one Fusion and Nuvio use. It stays up to date with its author's changes."
 msgstr "Adaugă un link către un pachet partajat de altcineva, în formatul acestei aplicații sau în formatul folosit de Fusion și Nuvio. Pachetul se actualizează automat odată cu modificările făcute de autor."
 
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "Link quick filters someone shares. They stay up to date with their author's changes."
+msgstr "Adaugă un link către un pachet partajat de altcineva, în formatul acestei aplicații sau în formatul folosit de Fusion și Nuvio. Pachetul se actualizează automat odată cu modificările făcute de autor."
+
 #: src/app/settings/theme.tsx
 msgid "Liquid glass"
 msgstr "Sticlă lichidă"
@@ -2493,8 +2581,7 @@ msgstr "TV în direct"
 msgid "Loading"
 msgstr "Se încarcă"
 
-#: src/app/settings/_components/version-settings.tsx
-#: src/app/settings/streaming.tsx
+#: src/app/settings/_components/pack-list.tsx src/app/settings/streaming.tsx
 msgid "Loading…"
 msgstr "Se încarcă…"
 
@@ -2961,6 +3048,7 @@ msgstr "negăsit"
 msgid "Not found on this computer. Choose where {name} is installed."
 msgstr "Nu a fost găsit pe acest computer. Alege unde este instalat {name}."
 
+#: src/app/settings/_components/css-items.tsx
 #: src/features/versions/external-prompt.tsx
 msgid "Not now"
 msgstr "Nu acum"
@@ -2988,6 +3076,10 @@ msgstr "Nimic găsit pentru „{query}”."
 #: src/app/person/page.tsx
 msgid "Nothing found."
 msgstr "Nimic găsit."
+
+#: src/features/community/browser.tsx
+msgid "Nothing here runs on this version of the app yet."
+msgstr ""
 
 #: src/features/playlists/playlists.tsx
 msgid "Nothing here yet. Add titles from their menu, or from the suggestions below."
@@ -3325,7 +3417,7 @@ msgstr "Ieșire"
 msgid "Over the video"
 msgstr "Peste videoclip"
 
-#: src/app/settings/_components/version-settings.tsx
+#: src/app/settings/_components/pack-list.tsx
 msgid "Pack address"
 msgstr "Adresa pachetului"
 
@@ -3383,8 +3475,9 @@ msgid "Paste badges as JSON to add them to yours, or paste a pack's address to l
 msgstr "Lipește insigne ca JSON pentru a le adăuga la ale tale sau lipește adresa unui pachet pentru a-l lega."
 
 #: src/app/settings/_components/version-settings.tsx
-msgid "Paste quick filters as JSON, or the address of a file with them, to add them to these."
-msgstr "Lipește filtre rapide ca JSON sau adresa unui fișier cu ele, pentru a le adăuga la acestea."
+#, fuzzy
+msgid "Paste quick filters as JSON to add them to yours, or paste a pack's address to link it."
+msgstr "Lipește insigne ca JSON pentru a le adăuga la ale tale sau lipește adresa unui pachet pentru a-l lega."
 
 #: src/app/settings/streaming.tsx
 msgid "Paste the .conf file your VPN service gives out, or import it. It stays on this device."
@@ -3851,6 +3944,10 @@ msgstr "Conectarea rapidă nu este disponibilă: {message}"
 msgid "Quick filters"
 msgstr "Filtre rapide"
 
+#: src/app/settings/_components/version-settings.tsx
+msgid "Quick filters from the community"
+msgstr ""
+
 #: src/app/settings/interface.tsx
 msgid "Rail"
 msgstr "Bară laterală"
@@ -4289,7 +4386,8 @@ msgstr "SDH, cu sunetele descrise"
 #: src/app/discover/page.tsx src/app/search/page.tsx
 #: src/app/settings/_components/licenses.tsx
 #: src/app/settings/_components/version-settings.tsx src/app/settings/apps.tsx
-#: src/components/shell/layout.tsx src/lib/input/actions.ts
+#: src/components/shell/layout.tsx src/features/community/browser.tsx
+#: src/lib/input/actions.ts
 msgid "Search"
 msgstr "Caută"
 
@@ -4300,6 +4398,10 @@ msgstr "Caută din nou"
 #: src/app/search/page.tsx
 msgid "Search by voice"
 msgstr "Caută vocal"
+
+#: src/features/community/browser.tsx
+msgid "Search names, summaries and authors"
+msgstr ""
 
 #: src/app/settings/page.tsx
 #, fuzzy
@@ -4325,6 +4427,10 @@ msgstr "Sezonul {season}"
 #: src/components/media/item-menu.tsx
 msgid "See the download"
 msgstr "Vezi descărcarea"
+
+#: src/app/settings/_components/css-items.tsx
+msgid "See what changed on the community site"
+msgstr ""
 
 #: src/lib/streams/index.ts
 msgid "Seeds"
@@ -4438,6 +4544,10 @@ msgstr "Umbră"
 #: src/features/party/in-party.tsx
 msgid "Share the invite"
 msgstr "Partajează invitația"
+
+#: src/features/community/browser.tsx
+msgid "Share yours on the community site"
+msgstr ""
 
 #: src/app/settings/player.tsx
 msgid "Sharpens the lines and cleans up the compression in anime as it plays, most of all in older and lower-resolution shows. It applies to titles marked as anime. With a keyboard, U in the player switches it for what's playing. Uses more power, and turns itself off for a video this device can't keep up with. HDR videos, and videos about as large as the screen, stay as they are."
@@ -5040,6 +5150,10 @@ msgstr "Numele filelor"
 msgid "Table"
 msgstr "Tabel"
 
+#: src/app/settings/_components/css-items.tsx
+msgid "Taken down from the community site"
+msgstr ""
+
 #: src/features/player/lock.tsx
 msgid "Tap to unlock"
 msgstr "Atinge pentru a debloca"
@@ -5053,7 +5167,7 @@ msgstr "Atinge când auzi o replică și când apare subtitrarea ei, în orice o
 msgid "Text"
 msgstr "Text"
 
-#: src/features/versions/version-badges.tsx
+#: src/lib/packs.ts
 msgid "That address answered {status}."
 msgstr "Acea adresă a răspuns cu {status}."
 
@@ -5170,6 +5284,14 @@ msgstr "Playerul aplicației și opțiunile lui, cum ar fi pornirea videoclipuri
 msgid "The artwork of the title you're on, blurred and darkened, behind these pages. The version list shows it with title pages."
 msgstr "Grafica titlului pe care te afli, estompată și întunecată, în spatele paginilor și al listei de versiuni."
 
+#: src/features/community/browser.tsx
+msgid "The community site didn't answer. Try again in a moment."
+msgstr ""
+
+#: src/lib/packs.ts
+msgid "The community site took this down."
+msgstr ""
+
 #: src/app/settings/_components/settings-card.tsx
 msgid "The default for every device. A device that changes it keeps its own."
 msgstr ""
@@ -5181,6 +5303,10 @@ msgstr ""
 #: src/app/settings/account.tsx
 msgid "The device is signed in"
 msgstr "Dispozitivul este conectat"
+
+#: src/app/settings/_components/css-items.tsx
+msgid "The file at this address changed since you added it."
+msgstr ""
 
 #: src/lib/party/party.ts
 msgid "The host removed you from the party."
@@ -5365,6 +5491,11 @@ msgstr "Temă"
 msgid "There are no badges this app can read at that address."
 msgstr "Nu există insigne pe care le poate citi această aplicație la acea adresă."
 
+#: src/features/versions/quick-filters.ts
+#, fuzzy
+msgid "There are no quick filters this app can read at that address."
+msgstr "Nu există insigne pe care le poate citi această aplicație la acea adresă."
+
 #: src/router.tsx
 msgid "There is nothing here"
 msgstr "Nu este nimic aici"
@@ -5372,6 +5503,11 @@ msgstr "Nu este nimic aici"
 #: src/app/settings/_components/version-settings.tsx
 msgid "These come before the packs' badges. Badges that share a group are alternatives: only the first that matches shows."
 msgstr "Acestea vin înaintea insignelor din pachete. Insignele care împart un grup sunt alternative: se afișează doar prima care corespunde."
+
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "These come before the packs' filters."
+msgstr "Un interval de timp stabilit înainte de final."
 
 #: src/lib/subtitles/delay.ts
 msgid "These subtitles don't match the video's own"
@@ -5768,6 +5904,15 @@ msgstr "La zi."
 msgid "Upcoming"
 msgstr "În curând"
 
+#: src/app/settings/_components/css-items.tsx
+#, fuzzy
+msgid "Update"
+msgstr "Actualizări"
+
+#: src/app/settings/_components/css-items.tsx
+msgid "Update {name} to version {version}?"
+msgstr ""
+
 #: src/components/shell/update-prompt.tsx
 msgid "Update ready"
 msgstr "Actualizare pregătită"
@@ -5799,9 +5944,19 @@ msgstr "Se redă acum"
 msgid "Usage statistics"
 msgstr "Statistici de utilizare"
 
+#: src/app/settings/_components/css-items.tsx
+#, fuzzy
+msgid "Use {name}"
+msgstr "Nume de utilizator"
+
 #: src/app/sign-in/page.tsx
 msgid "Use Quick Connect, or the configuration’s password."
 msgstr "Folosește Conectarea rapidă sau parola configurației."
+
+#: src/app/settings/_components/css-items.tsx
+#, fuzzy
+msgid "Use the changed {name}?"
+msgstr "Se vizionează {name}"
 
 #: src/app/sign-in/page.tsx
 msgid "Use the configuration’s password."
@@ -6294,6 +6449,11 @@ msgstr "Playerul tău nu trimite poziția, așa că marchează-l ca văzut când
 #: src/features/party/not-in-party.tsx
 msgid "Your player plays in another app, which can't follow a party. Choose the app's own player in settings to watch along."
 msgstr "Playerul tău rulează într-o altă aplicație, care nu poate urmări o sesiune Watch party. Alege playerul propriu al aplicației din setări pentru a viziona împreună."
+
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "Your quick filters"
+msgstr "Filtre rapide"
 
 #: src/app/item/_components/rating.tsx
 msgid "Your rating"
