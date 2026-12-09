@@ -1,6 +1,6 @@
 ---
-title: A new AIOStreams engine and a regrouped configure page
-description: A new engine that streams torrents and usenet in the apps and on your own instance, a regrouped configure page, app settings for everyone, and super resolution.
+title: A new AIOStreams engine and a community site
+description: A new engine that streams torrents and usenet in the apps and on your own instance, a community site for sharing templates, formatters, CSS and lists, a regrouped configure page, app settings for everyone, and super resolution.
 date: 2026-12-04
 version: 2.39.0
 ---
@@ -11,9 +11,10 @@ import { Callout } from 'fumadocs-ui/components/callout';
 
 v2.39 brings a new **AIOStreams engine**, which streams torrents and usenet releases. It runs inside
 the desktop and Android apps, which now play both with no debrid service, and on your own instance,
-where it adds a torrent engine and replaces the usenet one. The **configure page** is regrouped around what
-you're doing, and the owner of a configuration can now set the app's **settings for everyone** who
-watches with it.
+where it adds a torrent engine and replaces the usenet one. **AIOStreams Community** is a new site for
+sharing templates, formatters, CSS and lists, which the configure page and the apps browse
+themselves. The **configure page** is regrouped around what you're doing, and the owner of a
+configuration can now set the app's **settings for everyone** who watches with it.
 
 What's in it:
 
@@ -23,6 +24,8 @@ What's in it:
   processor time, PAR2 repair, and Blu-ray and DVD releases.
 - **[Torrents on your instance](#torrents-on-your-instance)**: a torrent engine, and your own
   qBittorrent.
+- **[AIOStreams Community](#aiostreams-community)**: one site to share templates, formatters, CSS,
+  filter lists, badges and quick filters, browsed from the configure page and the apps.
 - **[A regrouped configure page](#a-regrouped-configure-page)**: five groups in the sidebar, a
   table of contents on each page, and [where everything moved](#where-things-moved).
 - **[Settings for everyone](#settings-for-everyone)** and one profile picker for every server you
@@ -37,7 +40,8 @@ What's in it:
 
 Everyone who configures AIOStreams should glance at [Where things moved](#where-things-moved).
 Self-hosters should read [Upgrading](#upgrading): the usenet engine is now a program of its own,
-and some of its settings are gone.
+some of its settings are gone, and community sharing on each instance is replaced by the community
+site.
 
 ## Torrents and usenet in the apps
 
@@ -142,6 +146,38 @@ certain clients, and a torrent already complete there shows as cached. It needs 
 download folder readable by AIOStreams, so it's for self-hosters: see the
 [qBittorrent guide](/guides/qbittorrent). It builds on pull requests by
 [@worldInColors](https://github.com/worldInColors).
+
+## AIOStreams Community
+
+[AIOStreams Community](https://community.aiostreams.org) is a new site for sharing what people make
+for AIOStreams: templates, formatters, CSS for the apps, regex and expression lists, and badges and
+quick filters for the apps' version list. Anyone can browse it; sharing, liking and reporting need
+an account, made with an email address, Discord or GitHub. New items and their changes are reviewed
+before they go live, and each item keeps its versions, so an update says what changed.
+
+![The community site's Browse page: tabs for Everything, Templates, Formatters, CSS, Regexes, Expressions, Badges and Quick filters, a search box and tags, and cards for two app themes and a formatter, each with its author, likes and installs](/changelog/v2.39/community.webp)
+
+The configure page and the apps browse it themselves:
+
+- **Templates and formatters.** The template browser and the formatter browser's **Community** tab
+  list the site's items, with their likes, and the configure page opens the site's submit page to
+  share your own. An update to a formatter you applied from the site is offered when the configure
+  page opens, as template updates are.
+- **Regex and expression lists.** **Browse community lists**, under the synced lists of the Filters
+  page's regex and expression sections, adds a list from the site as a synced URL, so it follows
+  the list's reviewed updates.
+- **Vouched lists for everyone.** On an instance that only lets everyone use the patterns and lists
+  its owner allowed, those the site's staff vouched for work for everyone too, while the instance
+  trusts the site (**Trust vouched community lists**, `COMMUNITY_TRUST`, on).
+- **CSS in the apps.** **CSS from the community or an address**, under **Settings → Theme**, adds
+  CSS from the site or from any file's address. Updates wait until you apply them, with what changed,
+  and CSS taken down from the site turns itself off.
+- **Badges and quick filters.** **Browse the community**, under **Settings → Playback**, adds badge
+  and quick filter packs from the site. Quick filter packs can now be linked by their address too,
+  as badge packs can, so their changes come through.
+- **Public instances.** The [Public instances](/getting-started/public-instances) page now comes from
+  the site's directory, with each instance's status and its uptime over 30 days. If you run one,
+  list it on the site.
 
 ## A regrouped configure page
 
@@ -368,6 +404,8 @@ the back swipe shows the page you're going back to under your finger, on every p
   card** under **Settings → Player → Video**.
 - **Faster long lists.** Long grids and rows draw only the cards near the screen, and Settings
   opens faster.
+- **Drop show from Next up.** A Next up episode's menu now has **Drop show**, which was only on the
+  show's page before.
 
 ## Formatter and stream expressions
 
@@ -378,8 +416,8 @@ the back swipe shows the page you're going back to under your finger, on every p
   into a result, such as `{stream.failovers::>0[" +{stream.failovers}"||""]}`, by
   [@webstreamr](https://github.com/webstreamr).
 - **Where media info came from.** `{stream.mediaInfoSource}` and `mediaInfoSource()` say which
-  source a stream's probed media info came from: this instance, StremThru, RemuxDB or another
-  instance. By [@webstreamr](https://github.com/webstreamr).
+  source a stream's probed media info came from: this instance, StremThru, RemuxDB or the
+  community site. By [@webstreamr](https://github.com/webstreamr).
 - **Audio bitrates.** Audio tracks have `{track.bitrate}` and `{track.sampleRate}`, and stream
   expressions' track queries take `bitrate` and `sampleRate`, by
   [@webstreamr](https://github.com/webstreamr).
@@ -425,6 +463,23 @@ played, where an entry can be protected from retention or removed, **Activity** 
 
 ![The dashboard's Engine status page: the engine program running, Usenet and Torrents both running with a stream each, the torrent with 63 peers, what each keeps on disk, and the SABnzbd and qBittorrent addresses for download clients](/changelog/v2.39/engine.webp)
 
+### The community site
+
+Your instance asks the [community site](#aiostreams-community) for its items, their updates and its
+vouched lists. **Settings → Community** sets this up, and an empty **Community site**
+(`COMMUNITY_URL`) turns all of it off.
+
+- **Media info from the site.** **Look up media info on the community site**
+  (`COMMUNITY_MEDIA_INFO_LOOKUPS`, off) looks up files with nothing stored here, so their tracks
+  show without probing them. The site's list of what it holds is checked first, so it's only asked
+  about files it has.
+- **Media info to the site.** With the **Community instance token** from your instance's page on the
+  site (`COMMUNITY_INSTANCE_TOKEN`), the tracks of files probed here are shared there once its staff
+  allow it, and **Send to the community site** on **Dashboard → Media info** sends what's already
+  stored. To keep none here, turn off **Store probed tracks** (`MEDIA_INFO_STORE_PROBES`).
+- **Your instance's listing.** The **Community listing token** (`COMMUNITY_LISTING_TOKEN`) is the
+  token the site shows on your instance's listing, which it reads back to confirm you run it.
+
 ### Also
 
 - **Proxied NZB grabs from Prowlarr and NZBHydra2.** The Prowlarr and NZBHydra2 addons now have the
@@ -457,6 +512,10 @@ played, where an entry can be protected from retention or removed, **Activity** 
   addon's limits (`BUILTIN_M3U_*`).
 - **Settings → Presets**: Cauldron's address, timeout and user agent (`CAULDRON_URL`,
   `DEFAULT_CAULDRON_TIMEOUT`, `DEFAULT_CAULDRON_USER_AGENT`).
+- **Settings → Community**: the site's address, trusting its vouched lists, media info lookups and
+  your instance's tokens (`COMMUNITY_URL`, `COMMUNITY_TRUST`, `COMMUNITY_MEDIA_INFO_LOOKUPS`,
+  `COMMUNITY_LISTING_TOKEN`, `COMMUNITY_INSTANCE_TOKEN`).
+- **Settings → Media Info**: whether probed tracks are kept here (`MEDIA_INFO_STORE_PROBES`).
 
 The [environment variables](/configuration/environment-variables) reference has every one.
 
@@ -494,6 +553,19 @@ for itself.
 **NNTP.** Stremio NNTP is now NNTP, and `stremio_nntp` becomes `nntp` by itself in saved
 configurations, expressions, templates and formatters. Its results are tagged `UN` instead of `SN`.
 
+**Community sharing on your instance.** The community formatters and templates each instance has
+kept since v2.34 are replaced by the [community site](#aiostreams-community). Upgrading deletes
+what was shared on your instance, so copy anything you want to keep before you upgrade, and share
+it on the site. **Dashboard → Community** is gone, and these no longer do anything:
+`COMMUNITY_FORMATTERS`, `COMMUNITY_TEMPLATES`, `COMMUNITY_MIN_ACCOUNT_AGE`,
+`COMMUNITY_MAX_SUBMISSIONS_PER_DAY`, `COMMUNITY_PUBLIC_EXPORT`, `COMMUNITY_REMOTE_SOURCES`,
+`COMMUNITY_REMOTE_REFRESH_INTERVAL` and the `COMMUNITY_API_RATE_LIMIT_*` limits.
+
+**Media info between instances.** `MEDIA_INFO_SERVE` and `MEDIA_INFO_LOOKUP_URL` are gone, along
+with the media info API another instance looked files up from, and its
+`MEDIA_INFO_API_RATE_LIMIT_*` limits. Instances now look files up on the community site instead:
+see [The community site](#the-community-site).
+
 **Zyclops.** The Newznab addon's **Zyclops Health Proxy** option is gone, and
 `ZYCLOPS_HEALTH_PROXY_ENDPOINT` no longer does anything. Newznab addons that had it on now search
 their indexers directly. Removed by [@funkypenguin](https://github.com/funkypenguin).
@@ -513,6 +585,9 @@ everyone's, set it for that profile to the same value as everyone's once.
 
 **Background from artwork** now shows behind every page unless you turn it off, also where it was
 off before. To turn it off, clear **Background from artwork** under **Settings → Theme**.
+
+**Merge continue watching and next up**, under **Settings → Browsing**, is now on by default, so
+Next up's episodes show in the Continue watching row on Home. Turn it off to keep two rows.
 
 ## Credits
 
@@ -540,7 +615,8 @@ And to the translators, who put the apps into Arabic
 [procopio](https://hosted.weblate.org/user/procopio/)) up to date, and started on Russian
 ([murtazali.saniev](https://hosted.weblate.org/user/murtazali.saniev/), Xtreamer777) and Swedish
 ([labbe](https://hosted.weblate.org/user/labbe/),
-[johan.helin](https://hosted.weblate.org/user/johan.helin/)).
+[johan.helin](https://hosted.weblate.org/user/johan.helin/),
+[yeagersthlm2](https://hosted.weblate.org/user/yeagersthlm2/)).
 
 AIOStreams builds on others' work:
 

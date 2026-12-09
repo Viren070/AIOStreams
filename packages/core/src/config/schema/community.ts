@@ -23,6 +23,16 @@ export const communitySchema = {
     requiresRestart: false,
     secret: false,
   },
+  mediaInfoLookups: {
+    schema: z.boolean(),
+    default: false,
+    label: 'Look up media info on the community site',
+    description:
+      'Files with nothing stored here are looked up on the community site, so tracks show without probing them yourself. The list of what the site holds is checked first, so only the keys it has are sent.',
+    env: 'COMMUNITY_MEDIA_INFO_LOOKUPS',
+    requiresRestart: false,
+    secret: false,
+  },
   listingToken: {
     schema: z.union([z.string().trim().max(200), z.null()]),
     default: null as string | null,

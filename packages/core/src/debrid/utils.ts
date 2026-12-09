@@ -66,6 +66,8 @@ const NZB_URL_SHAPES: ReadonlyArray<{
   /** Params retained in the hashed URL; all must be present for a match. */
   keep: readonly string[];
   matches?: (params: URLSearchParams) => boolean;
+  /** The kept params stay the same from one search to the next. */
+  stable: boolean;
 }> = [
   {
     // newznab t=get / t=g requests. `t` is kept as part of the canonical form,
@@ -73,17 +75,18 @@ const NZB_URL_SHAPES: ReadonlyArray<{
     pathSuffix: '/api',
     keep: ['t', 'id'],
     matches: (params) => ['get', 'g'].includes(params.get('t')!),
+    stable: true,
   },
   // prowlarr nzb urls
-  { pathSuffix: '/download', keep: ['link'] },
-  { pathSuffix: '/getnzb', keep: ['id'] },
+  { pathSuffix: '/download', keep: ['link'], stable: false },
+  { pathSuffix: '/getnzb', keep: ['id'], stable: true },
 ];
 
 const md5 = (value: string): string =>
   createHash('md5').update(value).digest('hex');
 
 /** The URL reduced to its identifying params, when it has a known shape. */
-function shapedNzbUrl(url: string): string | undefined {
+function shapeOf(url: string): { url: string; stable: boolean } | undefined {
   try {
     const u = new URL(url);
     const pathName = u.pathname.replace(/\/$/, '');
@@ -96,10 +99,14 @@ function shapedNzbUrl(url: string): string | undefined {
           u.searchParams.delete(key);
         }
       }
-      return u.toString();
+      return { url: u.toString(), stable: shape.stable };
     }
   } catch {}
   return undefined;
+}
+
+function shapedNzbUrl(url: string): string | undefined {
+  return shapeOf(url)?.url;
 }
 
 /**
@@ -112,21 +119,36 @@ export function hashNzbUrl(url: string, clean: boolean = true): string {
   return md5(shaped ?? url);
 }
 
-/** {@link hashNzbUrl}'s default, and whether the URL had a known shape. */
+/**
+ * {@link hashNzbUrl}'s default, and whether it names the NZB beyond one
+ * search.
+ */
 export function canonicalNzbHash(url: string): {
   hash: string;
-  known: boolean;
+  stable: boolean;
 } {
   const source = unwrapProxyUrl(url);
-  const shaped = shapedNzbUrl(source);
-  return shaped
-    ? { hash: md5(shaped), known: true }
-    : { hash: md5(cleanNzbUrl(source)), known: false };
+  const shape = shapeOf(source);
+  return shape
+    ? { hash: md5(shape.url), stable: shape.stable }
+    : { hash: md5(cleanNzbUrl(source)), stable: false };
 }
 
 /** The hash a service that cleans the URL it is sent files the NZB under. */
 export function sentNzbHash(url: string): string {
   return md5(shapedNzbUrl(url) ?? cleanNzbUrl(url));
+}
+
+/**
+ * A Prowlarr result's hash: Prowlarr encrypts its download links afresh on
+ * every search, while the indexer's guid for the release stays the same.
+ */
+export function prowlarrNzbHash(
+  url: string,
+  indexer: string,
+  guid: string
+): string {
+  return md5(`${URL.parse(url)?.origin ?? ''}|${indexer}|${guid}`);
 }
 
 /**

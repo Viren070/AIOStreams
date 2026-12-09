@@ -1,7 +1,12 @@
 import { z } from 'zod';
 
-/** Raise when the prober or record shape changes, so files re-probe on play. */
+/** Raise when records are wrong or missing something worth reading every file again for. */
 export const MEDIA_INFO_VERSION = 1;
+/**
+ * Raise for a compatible prober change instead: nothing is probed again, and
+ * on the community site a newer minor's record replaces an older one's.
+ */
+export const MEDIA_INFO_MINOR = 1;
 
 const text = z.string().max(512).optional();
 const count = z.number().nonnegative().optional();
