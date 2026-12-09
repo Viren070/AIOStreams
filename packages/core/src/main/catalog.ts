@@ -17,7 +17,7 @@ import type {
   Meta,
   Preset,
 } from '../db/schemas.js';
-import type { Manifest } from '../db/index.js';
+import type { Addon, Manifest } from '../db/index.js';
 import type { AIOStreamsContext, AIOStreamsResponse } from './types.js';
 import {
   shuffleCache,
@@ -27,32 +27,70 @@ import {
 
 const logger = createLogger('core');
 
+const DISCOVER_LINK =
+  /^stremio:\/\/\/discover\/([^/]+)\/([^/]+)\/([^?]+)(\?.*)?$/;
+
 export function convertDiscoverDeepLinks(
-  ctx: Pick<AIOStreamsContext, 'addons' | 'manifestUrl'>,
+  ctx: Pick<AIOStreamsContext, 'addons' | 'manifests' | 'manifestUrl'>,
   items: Meta['links']
 ): Meta['links'] {
   if (!items) {
     return items;
   }
   return items.map((link) => {
+    const match = DISCOVER_LINK.exec(link.url);
+    if (!match) return link;
+    const [, transportUrl, type, catalogId, query = ''] = match;
     try {
-      if (link.url.startsWith('stremio:///discover/')) {
-        const linkUrl = new URL(decodeURIComponent(link.url.split('/')[4]));
-        const addon = ctx.addons.find(
-          (a) => new URL(a.manifestUrl).hostname === linkUrl.hostname
-        );
-        if (addon) {
-          const [_, linkType, catalogIdAndQuery] = link.url
-            .replace('stremio:///discover/', '')
-            .split('/');
-          const newCatalogId = `${addon.instanceId}.${catalogIdAndQuery}`;
-          const newTransportUrl = encodeURIComponent(ctx.manifestUrl);
-          link.url = `stremio:///discover/${newTransportUrl}/${linkType}/${newCatalogId}`;
-        }
+      const addon = findCatalogOwner(
+        ctx,
+        new URL(decodeURIComponent(transportUrl)),
+        decodeURIComponent(type),
+        decodeURIComponent(catalogId)
+      );
+      if (addon) {
+        link.url = `stremio:///discover/${encodeURIComponent(ctx.manifestUrl)}/${type}/${addon.instanceId}.${catalogId}${query}`;
       }
     } catch {}
     return link;
   });
+}
+
+/**
+ * Of the addons serving the catalog, the one best matching the linked
+ * manifest.
+ */
+function findCatalogOwner(
+  ctx: Pick<AIOStreamsContext, 'addons' | 'manifests'>,
+  target: URL,
+  type: string,
+  catalogId: string
+): Addon | undefined {
+  const owners = ctx.addons.filter(
+    (a) =>
+      a.instanceId &&
+      ctx.manifests[a.instanceId]?.catalogs.some(
+        (c) => c.id === catalogId && c.type === type
+      )
+  );
+  let best: Addon | undefined;
+  let bestScore = 0;
+  for (const addon of owners) {
+    let url: URL;
+    try {
+      url = new URL(addon.manifestUrl);
+    } catch {
+      continue;
+    }
+    const score =
+      (url.pathname === target.pathname ? 2 : 0) +
+      (url.hostname === target.hostname ? 1 : 0);
+    if (score > bestScore) {
+      best = addon;
+      bestScore = score;
+    }
+  }
+  return best ?? (owners.length === 1 ? owners[0] : undefined);
 }
 
 /** Names collection sources `<instanceId>.<catalogId>`, dropping addons this configuration lacks. */
