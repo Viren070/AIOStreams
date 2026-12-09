@@ -344,7 +344,7 @@ async function processTorrentsForDebridService(
     torrent: Torrent;
     magnetCheckResult: DebridDownload | undefined;
     status: DebridDownload['status'] | undefined;
-    parsedTitle: ParsedResult;
+    parsedTitle: ParsedResult | undefined;
   }[] = [];
   const rejected: RejectedTorrent[] = [];
   // Only hashed torrents can be matched back to the streams they came from
@@ -403,7 +403,7 @@ async function processTorrentsForDebridService(
       torrent,
       magnetCheckResult,
       status,
-      parsedTitle: parsedTorrent!,
+      parsedTitle: parsedTorrent,
     });
   }
 
@@ -476,7 +476,7 @@ async function processTorrentsForDebridService(
         },
       });
     } else {
-      reject(torrent, parsedTitle.title, 'no file');
+      reject(torrent, parsedTitle?.title, 'no file');
     }
   }
 
