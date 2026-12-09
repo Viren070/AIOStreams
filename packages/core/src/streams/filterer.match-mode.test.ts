@@ -7,6 +7,8 @@ import type { ParsedStream, UserData } from '../db/schemas.js';
 function makeStream(
   id: string,
   parsed: {
+    languages?: string[];
+    subtitles?: string[];
     audioTags?: string[];
     audioChannels?: string[];
     visualTags?: string[];
@@ -20,8 +22,8 @@ function makeStream(
       audioChannels: parsed.audioChannels ?? [],
       visualTags: parsed.visualTags ?? [],
       audioTags: parsed.audioTags ?? [],
-      languages: [],
-      subtitles: [],
+      languages: parsed.languages ?? [],
+      subtitles: parsed.subtitles ?? [],
     },
     addon: {
       instanceId: 'test-instance',
@@ -232,6 +234,52 @@ describe('StreamFilterer required match mode', () => {
         channels
       ),
       ['5.1-2.0']
+    );
+  });
+});
+
+describe('StreamFilterer excluded languages and subtitles', () => {
+  it('drops a result only when all of its languages are excluded', async () => {
+    const results = [
+      makeStream('only-french', { languages: ['French'] }),
+      makeStream('french-english', { languages: ['French', 'English'] }),
+      makeStream('untagged', {}),
+    ];
+    assert.deepEqual(
+      await keptIds(
+        { excludedLanguages: ['French'] as UserData['excludedLanguages'] },
+        results
+      ),
+      ['french-english', 'untagged']
+    );
+  });
+
+  it('drops an untagged result when Unknown is excluded', async () => {
+    const results = [
+      makeStream('english', { languages: ['English'] }),
+      makeStream('untagged', {}),
+    ];
+    assert.deepEqual(
+      await keptIds(
+        { excludedLanguages: ['Unknown'] as UserData['excludedLanguages'] },
+        results
+      ),
+      ['english']
+    );
+  });
+
+  it('drops a result only when all of its subtitles are excluded', async () => {
+    const results = [
+      makeStream('only-french', { subtitles: ['French'] }),
+      makeStream('french-english', { subtitles: ['French', 'English'] }),
+      makeStream('untagged', {}),
+    ];
+    assert.deepEqual(
+      await keptIds(
+        { excludedSubtitles: ['French'] as UserData['excludedSubtitles'] },
+        results
+      ),
+      ['french-english', 'untagged']
     );
   });
 });

@@ -2001,17 +2001,15 @@ class StreamFilterer {
       }
 
       // languages
-      if (
-        !skipLanguageFiltering &&
-        this.userData.excludedLanguages?.length &&
-        (file?.languages.length ? file.languages : ['Unknown']).every((lang) =>
-          this.userData.excludedLanguages!.includes(lang as any)
-        )
-      ) {
-        this.incrementRemovalReason(
-          'excludedLanguage',
-          file?.languages.length ? file.languages.join(', ') : 'Unknown'
-        );
+      const excludedLanguage = skipLanguageFiltering
+        ? undefined
+        : getExcludedMatch(
+            file?.languages,
+            this.userData.excludedLanguages,
+            'all'
+          );
+      if (excludedLanguage !== undefined) {
+        this.incrementRemovalReason('excludedLanguage', excludedLanguage);
         return false;
       }
 
@@ -2031,17 +2029,15 @@ class StreamFilterer {
       }
 
       // subtitles
-      if (
-        !skipSubtitleFiltering &&
-        this.userData.excludedSubtitles?.length &&
-        (file?.subtitles?.length ? file.subtitles : ['Unknown']).every((sub) =>
-          this.userData.excludedSubtitles!.includes(sub as any)
-        )
-      ) {
-        this.incrementRemovalReason(
-          'excludedSubtitle',
-          file?.subtitles?.length ? file.subtitles.join(', ') : 'Unknown'
-        );
+      const excludedSubtitle = skipSubtitleFiltering
+        ? undefined
+        : getExcludedMatch(
+            file?.subtitles,
+            this.userData.excludedSubtitles,
+            'all'
+          );
+      if (excludedSubtitle !== undefined) {
+        this.incrementRemovalReason('excludedSubtitle', excludedSubtitle);
         return false;
       }
 
