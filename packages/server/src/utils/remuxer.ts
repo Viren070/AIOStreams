@@ -725,9 +725,12 @@ export class RemuxManager {
             String(startSeconds),
           ]
         : []),
-      // The player allows up to 3x speed; the buffer cap controls read-ahead.
+      // Guards buffer overshoot between sweeps; the burst lets Safari start
+      // without waiting on the pacing.
       '-readrate',
       '4',
+      '-readrate_initial_burst',
+      '10',
       '-i',
       url,
       '-map',

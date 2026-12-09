@@ -897,9 +897,9 @@ describe('remux seeking', () => {
     expect(
       mocks.args[0].slice(
         mocks.args[0].indexOf('-readrate'),
-        mocks.args[0].indexOf('-readrate') + 2
+        mocks.args[0].indexOf('-readrate') + 4
       )
-    ).toEqual(['-readrate', '4']);
+    ).toEqual(['-readrate', '4', '-readrate_initial_burst', '10']);
   });
 
   it('uses the requested language rather than assuming English', async () => {

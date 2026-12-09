@@ -234,7 +234,7 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
         '-i',
         'color=size=64x64:rate=10',
         '-t',
-        '12',
+        '30',
         '-c:v',
         'libx264',
         '-g',
