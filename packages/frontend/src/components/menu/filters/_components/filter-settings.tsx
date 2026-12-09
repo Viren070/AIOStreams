@@ -15,7 +15,7 @@ import {
 import { restrictToVerticalAxis } from '@dnd-kit/modifiers';
 import { CSS } from '@dnd-kit/utilities';
 import { Combobox } from '@aiostreams/ui/combobox';
-import { Select } from '@aiostreams/ui/select';
+import { Switch } from '@aiostreams/ui/switch';
 import { SettingsCard } from '../../../shared/settings-card';
 import { IconButton } from '@aiostreams/ui/button';
 import { FaRegTrashAlt } from 'react-icons/fa';
@@ -39,14 +39,14 @@ export type FilterSettingsProps<T extends string> = {
   onIncludedChange: (included: T[]) => void;
   /**
    * How the Required list is matched against the values of one result. When
-   * `onRequiredMatchModeChange` is provided, a select is shown under the
+   * `onRequiredMatchModeChange` is provided, a switch is shown under the
    * Required list (Advanced mode only, like the list itself).
    */
   requiredMatchMode?: MatchMode;
   onRequiredMatchModeChange?: (mode: MatchMode) => void;
   /**
    * How the Excluded list is matched against the values of one result. When
-   * `onExcludedMatchModeChange` is provided, an Advanced-only select is shown.
+   * `onExcludedMatchModeChange` is provided, an Advanced-only switch is shown.
    */
   excludedMatchMode?: MatchMode;
   onExcludedMatchModeChange?: (mode: MatchMode) => void;
@@ -179,17 +179,14 @@ export function FilterSettings<T extends string>({
             />
           )}
           {mode === 'pro' && onRequiredMatchModeChange && (
-            <Select
-              label={`Required ${filterName} match mode`}
-              help={`Any: a stream is kept if it has at least one of the required ${lowerFilterName}. All: a stream is kept only if it has every one of the required ${lowerFilterName}.`}
-              value={requiredMatchMode ?? 'any'}
+            <Switch
+              label={`Require all ${lowerFilterName}`}
+              help={`Off: a stream is kept if it has at least one of the required ${lowerFilterName}. On: a stream is kept only if it has every one of them.`}
+              side="right"
+              value={requiredMatchModeEnabled}
               onValueChange={(value) =>
-                onRequiredMatchModeChange(value as MatchMode)
+                onRequiredMatchModeChange(value ? 'all' : 'any')
               }
-              options={[
-                { label: 'Any', value: 'any' },
-                { label: 'All', value: 'all' },
-              ]}
             />
           )}
           <div>
@@ -216,17 +213,14 @@ export function FilterSettings<T extends string>({
             />
           </div>
           {mode === 'pro' && onExcludedMatchModeChange && (
-            <Select
-              label={`Excluded ${filterName} match mode`}
-              help={`Any: a stream is excluded if it has at least one of the excluded ${lowerFilterName}. All: a stream is excluded only if every one of its ${lowerFilterName} is excluded, so a release that also carries one you did not exclude is kept.`}
-              value={excludedMatchMode ?? 'any'}
+            <Switch
+              label={`Only exclude when all ${lowerFilterName} are excluded`}
+              help={`Off: a stream is excluded if it has at least one of the excluded ${lowerFilterName}. On: a stream is excluded only if every one of its ${lowerFilterName} is excluded, so a release that also carries one you did not exclude is kept.`}
+              side="right"
+              value={excludedMatchModeEnabled}
               onValueChange={(value) =>
-                onExcludedMatchModeChange(value as MatchMode)
+                onExcludedMatchModeChange(value ? 'all' : 'any')
               }
-              options={[
-                { label: 'Any', value: 'any' },
-                { label: 'All', value: 'all' },
-              ]}
             />
           )}
           {mode === 'pro' && (
