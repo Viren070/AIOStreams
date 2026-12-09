@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.30.0](https://github.com/Viren070/AIOStreams/compare/desktop-v0.29.1...desktop-v0.30.0) (2026-12-09)
+
+
+### Features
+
+* **web:** add CSS from the community site or an address ([b666e2a](https://github.com/Viren070/AIOStreams/commit/b666e2aafea18e045bae1adb8c4d069d16140d85))
+* **web:** add Drop show to the menu of next up's episodes ([b666e2a](https://github.com/Viren070/AIOStreams/commit/b666e2aafea18e045bae1adb8c4d069d16140d85))
+* **web:** link quick filter packs and add packs from the community site ([b666e2a](https://github.com/Viren070/AIOStreams/commit/b666e2aafea18e045bae1adb8c4d069d16140d85))
+* **web:** merge continue watching and next up by default ([b666e2a](https://github.com/Viren070/AIOStreams/commit/b666e2aafea18e045bae1adb8c4d069d16140d85))
+
+
+### Bug Fixes
+
+* **desktop:** keep the mouse's back and forward buttons from the page on Linux ([#2033](https://github.com/Viren070/AIOStreams/issues/2033)) ([bac31be](https://github.com/Viren070/AIOStreams/commit/bac31be009a3197bca63d7513dca31a601b58652))
+
 ## [0.29.1](https://github.com/Viren070/AIOStreams/compare/desktop-v0.29.0...desktop-v0.29.1) (2026-12-04)
 
 
