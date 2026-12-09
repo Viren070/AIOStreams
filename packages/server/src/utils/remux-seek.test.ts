@@ -258,8 +258,13 @@ describe('remux seeking', () => {
       manager.probe('https://example.test/movie', session.id)
     ).rejects.toThrow('Incomplete video or audio stream parameters');
     expect(mocks.probeAttempts).toHaveLength(1);
-    expect(mocks.probeAttempts[0]).toContain('2M');
-    expect(mocks.probeAttempts[0]).toContain('1000000');
+    expect(mocks.probeAttempts[0]).toContain('10M');
+    expect(mocks.probeAttempts[0]).toContain('5000000');
+    expect(
+      mocks.probeAttempts[0][
+        mocks.probeAttempts[0].indexOf('-show_entries') + 1
+      ]
+    ).toContain('codec_name,profile');
     expect(mocks.probeTimeouts).toEqual([30_000]);
     expect(mocks.warn).toHaveBeenCalledWith(
       expect.objectContaining({ incomplete: true }),
@@ -800,8 +805,8 @@ describe('remux seeking', () => {
       expect(mocks.probeArgs.join(' ')).toContain(
         'stream_side_data=side_data_type,dv_profile'
       );
-      expect(mocks.probeArgs).toContain('2M');
-      expect(mocks.probeArgs).toContain('1000000');
+      expect(mocks.probeArgs).toContain('10M');
+      expect(mocks.probeArgs).toContain('5000000');
       expect(manager.shouldRemux(probe)).toBe(profile === 7);
       await manager.start(session, 'http://example.test/stream', probe);
       expect(

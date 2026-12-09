@@ -56,6 +56,7 @@ export abstract class BaseProxy {
       proxiedAddons: config.proxiedAddons,
       proxiedServices: config.proxiedServices,
       remuxForSafari: config.remuxForSafari,
+      sendRemuxedHlsToSafari: config.sendRemuxedHlsToSafari,
     };
   }
 

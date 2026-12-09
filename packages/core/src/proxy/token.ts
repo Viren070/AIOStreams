@@ -10,6 +10,7 @@ export const ProxyDataSchema = z.object({
   responseHeaders: z.record(z.string(), z.string()).optional(),
   remuxForSafari: z.boolean().optional(),
   remuxOnly: z.boolean().optional(),
+  directForSafari: z.boolean().optional(),
   /** The release a proxied stream plays, so its play can be probed. */
   mediaInfo: z
     .object({

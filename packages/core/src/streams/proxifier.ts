@@ -107,6 +107,7 @@ class Proxifier {
     const remuxOnly =
       !configuredProxy?.enabled &&
       configuredProxy?.remuxForSafari === true &&
+      configuredProxy.sendRemuxedHlsToSafari !== false &&
       configuredProxy.id === constants.BUILTIN_SERVICE &&
       appConfig.bootstrap.enableBuiltInRemux;
     if (!configuredProxy?.enabled && !remuxOnly) {

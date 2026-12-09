@@ -33,10 +33,8 @@ const MIN_AVAILABLE_BYTES = 32 * 1024 * 1024;
 const MAX_SEGMENTS_AHEAD = 20;
 const PLAYLIST_WAIT_MS = 10_000;
 const STDERR_LIMIT = 8192;
-const PROBE_SIZE = '2M';
-const PROBE_DURATION = '1000000';
-const FFMPEG_PROBE_SIZE = '10M';
-const FFMPEG_PROBE_DURATION = '5000000';
+const PROBE_SIZE = '10M';
+const PROBE_DURATION = '5000000';
 const PROBE_TIMEOUT_MS = 30_000;
 
 function safeRemuxStderr(
@@ -519,7 +517,7 @@ export class RemuxManager {
               ]
             : []),
           '-show_entries',
-          'format=format_name,duration:stream=index,codec_type,codec_name,width,height,sample_rate,channels:stream_tags=language,title:stream_disposition=default,comment:stream_side_data=side_data_type,dv_profile',
+          'format=format_name,duration:stream=index,codec_type,codec_name,profile,width,height,sample_rate,channels:stream_tags=language,title:stream_disposition=default,comment:stream_side_data=side_data_type,dv_profile',
           '-of',
           'json',
           url,
@@ -696,9 +694,9 @@ export class RemuxManager {
           ]
         : []),
       '-probesize',
-      FFMPEG_PROBE_SIZE,
+      PROBE_SIZE,
       '-analyzeduration',
-      FFMPEG_PROBE_DURATION,
+      PROBE_DURATION,
       ...(startSeconds > 0
         ? [
             '-copyts',

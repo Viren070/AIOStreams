@@ -22,6 +22,8 @@ const fixture = vi.hoisted(() => ({
   enabled: true,
   userEnabled: true,
   only: false,
+  direct: false,
+  headers: false,
   owned: false,
   longSource: false,
   kills: [] as (() => void)[],
@@ -72,7 +74,14 @@ vi.mock('@aiostreams/core', async () => {
     constants: {
       BUILTIN_PROXY_PATH_PREFIX: '/api/v1/proxy/',
       PLAY_PATH_MARKER: 'via',
-      ErrorCode: { INTERNAL_SERVER_ERROR: 'internal' },
+      ErrorCode: { INTERNAL_SERVER_ERROR: 'internal', BAD_REQUEST: 'bad' },
+    },
+    APIError: class APIError extends Error {
+      status: number;
+      constructor(_code: string, status: number, message: string) {
+        super(message);
+        this.status = status;
+      }
     },
     createLogger: () => ({
       warn: fixture.warn,
@@ -84,6 +93,8 @@ vi.mock('@aiostreams/core', async () => {
       url: z.string(),
       remuxForSafari: z.boolean().optional(),
       remuxOnly: z.boolean().optional(),
+      directForSafari: z.boolean().optional(),
+      requestHeaders: z.record(z.string(), z.string()).optional(),
       filename: z.string().optional(),
     }),
     decodeProxyToken: () => ({
@@ -94,6 +105,10 @@ vi.mock('@aiostreams/core', async () => {
           : `${fixture.base}/fixture/${fixture.longSource ? 'long' : 'source'}.mkv`,
         remuxForSafari: fixture.userEnabled,
         remuxOnly: fixture.only,
+        directForSafari: fixture.direct,
+        requestHeaders: fixture.headers
+          ? { authorization: 'fixture' }
+          : undefined,
       }),
       encrypted: false,
     }),
@@ -624,6 +639,64 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
       } finally {
         fixture.only = false;
         probe.mockRestore();
+      }
+    });
+
+    it('sends raw output to Safari while preserving proxying for other clients', async () => {
+      fixture.direct = true;
+      fixture.userEnabled = false;
+      const probe = vi.spyOn(remuxManager, 'probe');
+      const safari =
+        'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Version/18.0 Mobile Safari/605.1.15';
+      try {
+        const discovery = await fetch(
+          `${base}/api/v1/proxy/token/movie.mkv?__aiostreams_remux=resolve`,
+          { headers: { 'User-Agent': safari } }
+        );
+        expect(await discovery.json()).toEqual({ remux: false });
+        for (const method of ['GET', 'HEAD']) {
+          const response = await fetch(`${base}/api/v1/proxy/token/movie.mkv`, {
+            method,
+            headers: { 'User-Agent': safari },
+            redirect: 'manual',
+          });
+          expect(response.status).toBe(302);
+          expect(response.headers.get('location')).toBe(
+            `${base}/fixture/source.mkv`
+          );
+        }
+        const other = await fetch(`${base}/api/v1/proxy/token/movie.mkv`, {
+          headers: { 'User-Agent': 'Infuse' },
+          redirect: 'manual',
+        });
+        expect(other.status).toBe(200);
+        expect(Buffer.from(await other.arrayBuffer())).toEqual(
+          await readFile(path.join(dir, 'source.mkv'))
+        );
+        expect(probe).not.toHaveBeenCalled();
+      } finally {
+        fixture.direct = false;
+        fixture.userEnabled = true;
+        probe.mockRestore();
+      }
+    });
+
+    it('rejects direct Safari playback when proxy headers are required', async () => {
+      fixture.direct = true;
+      fixture.headers = true;
+      try {
+        const response = await fetch(`${base}/api/v1/proxy/token/movie.mkv`, {
+          headers: {
+            'User-Agent':
+              'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Version/18.0 Mobile Safari/605.1.15',
+          },
+          redirect: 'manual',
+        });
+        expect(response.status).toBe(409);
+        expect(response.headers.get('location')).toBeNull();
+      } finally {
+        fixture.direct = false;
+        fixture.headers = false;
       }
     });
 

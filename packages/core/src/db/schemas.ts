@@ -268,6 +268,7 @@ const StreamProxyConfig = z.object({
   proxiedAddons: z.array(z.string().min(1)).optional(),
   proxiedServices: z.array(z.string().min(1)).optional(),
   remuxForSafari: z.boolean().optional(),
+  sendRemuxedHlsToSafari: z.boolean().optional(),
 });
 
 export type StreamProxyConfig = z.infer<typeof StreamProxyConfig>;

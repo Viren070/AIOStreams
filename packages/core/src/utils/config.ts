@@ -1418,6 +1418,7 @@ async function validateProxy(
   const remuxOnly =
     !proxy.enabled &&
     proxy.remuxForSafari === true &&
+    proxy.sendRemuxedHlsToSafari !== false &&
     appConfig.bootstrap.enableBuiltInRemux;
   if (remuxOnly && !proxy.id) proxy.id = constants.BUILTIN_SERVICE;
   if (remuxOnly && proxy.id !== constants.BUILTIN_SERVICE) {

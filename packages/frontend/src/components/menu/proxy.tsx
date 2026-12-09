@@ -73,6 +73,9 @@ export function ProxyContent() {
   const selectedProxyDetails = userData.proxy?.id
     ? details[userData.proxy.id]
     : undefined;
+  const needsRemuxProxy =
+    !!userData.proxy?.remuxForSafari &&
+    userData.proxy?.sendRemuxedHlsToSafari !== false;
 
   return (
     <div className="space-y-2">
@@ -104,8 +107,7 @@ export function ProxyContent() {
             }}
             options={proxyOptions}
             disabled={
-              isIdForced ||
-              (!userData.proxy?.enabled && !userData.proxy?.remuxForSafari)
+              isIdForced || (!userData.proxy?.enabled && !needsRemuxProxy)
             }
           />
           {selectedProxyDetails && (
@@ -154,13 +156,35 @@ export function ProxyContent() {
             />
             <p className="text-[--muted] text-sm">
               Repackages MKV/DTS streams into HLS on the fly for Safari without
-              re-encoding video. Requires FFmpeg on the host. When the proxy is
-              disabled, select Built-in Proxy and provide its credentials below
-              to enable Safari-only remuxing. When proxying is enabled, remuxing
-              requires the built-in proxy.
+              re-encoding video. Requires FFmpeg on the host. When HLS output is
+              on and the proxy is disabled, select Built-in Proxy and provide
+              its credentials below. When proxying is enabled, remuxing requires
+              the built-in proxy.
             </p>
           </div>
         )}
+
+        {status?.settings.builtInRemuxEnabled &&
+          userData.proxy?.remuxForSafari && (
+            <div className="space-y-2">
+              <Switch
+                side="right"
+                label="Send Remuxed HLS to Safari"
+                value={userData.proxy.sendRemuxedHlsToSafari ?? true}
+                onValueChange={(v) => {
+                  setUserData((prev) => ({
+                    ...prev,
+                    proxy: { ...prev.proxy, sendRemuxedHlsToSafari: v },
+                  }));
+                }}
+              />
+              <p className="text-[--muted] text-sm">
+                When off, Safari receives the original stream directly instead.
+                Some streams require proxy headers and cannot play directly.
+                Playback and audio track support depend on the player.
+              </p>
+            </div>
+          )}
 
         {userData.proxy?.id !== 'builtin' && (
           <div className="space-y-2">
@@ -211,7 +235,7 @@ export function ProxyContent() {
             placeholder="Enter proxy credentials"
             disabled={
               isCredentialsForced ||
-              (!userData.proxy?.enabled && !userData.proxy?.remuxForSafari)
+              (!userData.proxy?.enabled && !needsRemuxProxy)
             }
           />
           {selectedProxyDetails && (

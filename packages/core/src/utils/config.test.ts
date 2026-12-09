@@ -79,4 +79,21 @@ describe('remux-only proxy validation', () => {
       Object.defineProperty(bootstrap, 'enableBuiltInRemux', descriptor);
     }
   });
+
+  it('does not require proxy credentials when Safari HLS output is off', async (t) => {
+    t.mock.method(SettingsRepository, 'getAll', async () => []);
+    t.mock.method(SettingsRepository, 'getVersion', async () => 0);
+    await settingsStore.initialise();
+    const config = await validateConfig({
+      sortCriteria: { global: [] },
+      formatter: { id: 'tamtaro' },
+      presets: [],
+      proxy: {
+        enabled: false,
+        remuxForSafari: true,
+        sendRemuxedHlsToSafari: false,
+      },
+    });
+    assert.equal(config.proxy?.sendRemuxedHlsToSafari, false);
+  });
 });

@@ -564,6 +564,34 @@ router.all(
           : data.url;
 
       const userAgent = req.get('user-agent') ?? '';
+      if (
+        appConfig.bootstrap.enableBuiltInRemux &&
+        data.directForSafari &&
+        !isInternalRemux &&
+        isSafariBrowser(userAgent) &&
+        (req.method === 'GET' || req.method === 'HEAD')
+      ) {
+        if (resolveRemux) {
+          res.set('Cache-Control', 'no-store').json({ remux: false });
+          return;
+        }
+        const upstream = new URL(data.url);
+        if (
+          upstream.username ||
+          upstream.password ||
+          Object.keys(data.requestHeaders ?? {}).length ||
+          Object.keys(data.responseHeaders ?? {}).length ||
+          Object.keys(resolveHeaderOverride(upstream)?.headers ?? {}).length
+        ) {
+          throw new APIError(
+            constants.ErrorCode.BAD_REQUEST,
+            409,
+            'This stream requires proxy headers and cannot be sent directly to Safari'
+          );
+        }
+        res.set('Cache-Control', 'no-store').redirect(302, playbackUrl);
+        return;
+      }
       const remuxEligible =
         appConfig.bootstrap.enableBuiltInRemux &&
         data.remuxForSafari &&
