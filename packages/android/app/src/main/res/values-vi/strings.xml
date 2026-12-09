@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The app's own words outside the web app, in British English. Weblate adds the values-* copies. --><resources>
     <plurals name="downloading_items">
-        <item quantity="other">Đang tải danh mục</item>
+        <item quantity="other">Đang tải %d danh mục</item>
     </plurals>
+    <string name="file_not_saved">Không lưu %1$s được</string>
 </resources>
