@@ -9,7 +9,7 @@ msgstr ""
 "Last-Translator: Douglee <abacus215@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Vietnamese <https://hosted.weblate.org/projects/aiostreams/web-app/vi/>\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"PO-Revision-Date: 2026-12-09 13:36+0000\n"
+"PO-Revision-Date: 2026-12-09 23:59+0000\n"
 
 #: src/features/party/in-party.tsx
 msgid "(you)"
@@ -487,11 +487,11 @@ msgstr ""
 #: src/components/shell/nav/top-account-menu.tsx
 #: src/components/shell/nav/top-tabs.tsx
 msgid "Account"
-msgstr ""
+msgstr "Tài khoản"
 
 #: src/app/settings/cache.tsx
 msgid "Account and server"
-msgstr ""
+msgstr "Tài khoản và máy chủ"
 
 #: src/app/history/page.tsx
 msgid "Actions"
@@ -504,14 +504,15 @@ msgstr ""
 #: src/app/settings/interface.tsx
 #: src/components/shell/layout.tsx
 msgid "Activity"
-msgstr ""
+msgstr "Hoạt động"
 
 #: src/app/settings/_components/css-items.tsx
 #: src/app/settings/_components/pack-list.tsx
 #: src/app/settings/streaming.tsx
 #: src/features/community/browser.tsx
+#, fuzzy
 msgid "Add"
-msgstr ""
+msgstr "Thêm vào"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Add a badge"
@@ -519,11 +520,12 @@ msgstr ""
 
 #: src/features/player/options.tsx
 msgid "Add a file…"
-msgstr ""
+msgstr "Thêm tập tin…"
 
 #: src/app/settings/_components/version-settings.tsx
+#, fuzzy
 msgid "Add a filter"
-msgstr ""
+msgstr "Thêm bộ lọc"
 
 #: src/app/settings/_components/shortcut-settings.tsx
 msgid "Add a key for {label}"
@@ -531,12 +533,12 @@ msgstr ""
 
 #: src/app/settings/_components/common.tsx
 msgid "Add a language"
-msgstr ""
+msgstr "Thêm ngôn ngữ"
 
 #: src/app.tsx
 #: src/app/servers/page.tsx
 msgid "Add a server"
-msgstr ""
+msgstr "Thêm máy chủ"
 
 #: src/app/settings/_components/common.tsx
 msgid "Add a shader"
@@ -544,7 +546,7 @@ msgstr ""
 
 #: src/app/settings/_components/common.tsx
 msgid "Add another language"
-msgstr ""
+msgstr "Thêm ngôn ngữ khác"
 
 #: src/components/media/no-catalogs.tsx
 msgid "Add catalogs to your configuration, then refresh."
@@ -554,11 +556,12 @@ msgstr ""
 #: src/app/live-tv/_components/channel-details.tsx
 #: src/components/media/item-menu.tsx
 msgid "Add favourite"
-msgstr ""
+msgstr "Thêm yêu thích"
 
 #: src/features/playlists/playlists.tsx
+#, fuzzy
 msgid "Add from Continue watching"
-msgstr ""
+msgstr "Thêm từ phần Tiếp tục xem"
 
 #: src/app/item/_components/actions.tsx
 #: src/components/media/item-menu.tsx
@@ -572,16 +575,17 @@ msgstr ""
 
 #: src/features/community/browser.tsx
 msgid "Added"
-msgstr ""
+msgstr "Đã thêm"
 
 #: src/features/player/controls.tsx
 msgid "Added {name}"
-msgstr ""
+msgstr "Đã thêm {name}"
 
 #: src/app/player/page.tsx
 #: src/features/playlists/playlists.tsx
+#, fuzzy
 msgid "Added to {name}"
-msgstr ""
+msgstr "Đã thêm vào {name}"
 
 #: src/app/settings/account.tsx
 msgid "Addons, catalogs and profiles are set up on the configuration page."
@@ -589,19 +593,22 @@ msgstr ""
 
 #: src/app/settings/about.tsx
 msgid "Address"
-msgstr ""
+msgstr "Địa chỉ"
 
 #: src/app/settings/_components/css-items.tsx
+#, fuzzy
 msgid "Address of a CSS file"
-msgstr ""
+msgstr "Địa chỉ của tập tin CSS"
 
 #: src/app/settings/playback.tsx
+#, fuzzy
 msgid "Ads"
-msgstr ""
+msgstr "Quảng cáo"
 
 #: src/app/settings/_components/advanced.tsx
+#, fuzzy
 msgid "Advanced"
-msgstr ""
+msgstr "Nâng cao"
 
 #: src/lib/streams/index.ts
 msgid "Ahead"
@@ -624,20 +631,22 @@ msgstr ""
 #: src/components/media/kind-tabs.tsx
 #: src/features/versions/version-list.tsx
 msgid "All"
-msgstr ""
+msgstr "Tất cả"
 
 #: src/app/home/page.tsx
 #: src/features/live-tv/live-tv.ts
 msgid "All channels"
-msgstr ""
+msgstr "Tất cả kênh"
 
 #: src/app/item/_components/seasons.tsx
+#, fuzzy
 msgid "All episodes"
-msgstr ""
+msgstr "Tất cả tập phim"
 
 #: src/app/settings/_components/version-settings.tsx
+#, fuzzy
 msgid "All fields"
-msgstr ""
+msgstr "Tất cả các miền"
 
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "All on"
@@ -648,8 +657,9 @@ msgid "All playlists"
 msgstr ""
 
 #: src/lib/downloads/index.ts
+#, fuzzy
 msgid "Already downloaded or on the way"
-msgstr ""
+msgstr "Đã tải về hoặc trong quá trình tải"
 
 #: src/features/playlists/playlists.tsx
 msgid "Already in {name}"
