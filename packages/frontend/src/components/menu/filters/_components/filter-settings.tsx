@@ -20,10 +20,12 @@ import { SettingsCard } from '../../../shared/settings-card';
 import { IconButton } from '@aiostreams/ui/button';
 import { FaRegTrashAlt } from 'react-icons/fa';
 import { useMode } from '@/context/mode';
+import type { UserData } from '@aiostreams/core';
 
 // Types
 
-export type MatchMode = 'any' | 'all';
+// Derived from the schema so the allowed values live in one place.
+export type MatchMode = NonNullable<UserData['excludedAudioTagsMatchMode']>;
 
 export type FilterSettingsProps<T extends string> = {
   filterName: string;
@@ -159,7 +161,7 @@ export function FilterSettings<T extends string>({
               help={
                 requiredMatchModeEnabled
                   ? `Any stream that does not have all of the required ${lowerFilterName} will be excluded.`
-                  : `Any stream that is not one of the required ${filterName.toLowerCase()} will be excluded.`
+                  : `Any stream that is not one of the required ${lowerFilterName} will be excluded.`
               }
               value={required}
               onValueChange={(values) => {

@@ -111,11 +111,15 @@ describe('StreamFilterer excluded match mode', () => {
 
   it('applies the audio tag mode to audio tags only', async () => {
     const mixed = [
-      makeStream('a', { audioTags: ['TrueHD', 'DD'], visualTags: ['3D'] }),
-      makeStream('b', { audioTags: ['DD'], visualTags: ['3D', 'HDR'] }),
+      // Kept by the audio filter in mode all; no visual tags to drop it.
+      makeStream('audio-kept', { audioTags: ['TrueHD', 'DD'] }),
+      // Kept by the audio filter in mode all, but the visual list (default
+      // any) drops it for its 3D tag even though it also has HDR.
+      makeStream('visual-dropped', {
+        audioTags: ['TrueHD', 'DD'],
+        visualTags: ['3D', 'HDR'],
+      }),
     ];
-    // audio mode all keeps 'a' on the audio tags, but the visual tag list
-    // (default any) still drops it for its 3D tag.
     assert.deepEqual(
       await keptIds(
         {
@@ -125,7 +129,7 @@ describe('StreamFilterer excluded match mode', () => {
         },
         mixed
       ),
-      []
+      ['audio-kept']
     );
   });
 
