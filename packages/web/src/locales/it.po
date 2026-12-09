@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-08 19:06+0000\n"
+"PO-Revision-Date: 2026-12-09 23:59+0000\n"
 "Last-Translator: Nicola Bortoletto <translate@nicolabortoletto.com>\n"
 "Language-Team: Italian <https://hosted.weblate.org/projects/aiostreams/web-app/it/>\n"
 "Language: it\n"
@@ -6095,7 +6095,7 @@ msgstr "Lo stato di visione e i punti di ripresa verranno rimossi da questo serv
 
 #: src/app/settings/page.tsx src/features/party/in-party.tsx
 msgid "Watching"
-msgstr "In visione"
+msgstr "Visione"
 
 #: src/features/party/in-party.tsx
 msgid "Watching ({watching})"
