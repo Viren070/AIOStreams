@@ -177,7 +177,7 @@ object PlayerProtocol {
 
     fun isWebUrl(value: String) = Uri.parse(value).scheme in setOf("http", "https")
 
-    /** `isLocal` says whether a path is one of the app's downloads, the only files the page may open. */
+    /** `isLocal` says whether a file that isn't a web address is one the page may open. */
     fun load(message: JsonObject, isLocal: (String) -> Boolean) = runCatching {
         val url = message.text("url") ?: error("player-load takes a url")
         require(isWebUrl(url) || isLocal(url)) { "only http(s) urls and downloads play" }

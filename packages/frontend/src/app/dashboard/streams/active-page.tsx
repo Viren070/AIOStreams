@@ -24,7 +24,7 @@ export function StreamsActivePage() {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 page-lg:grid-cols-3">
         <Stat
           label="Streaming"
           value={String(summary?.streaming ?? 0)}
@@ -41,7 +41,7 @@ export function StreamsActivePage() {
         />
         <Stat
           label="Combined speed"
-          className="col-span-2 lg:col-span-1"
+          className="col-span-2 page-lg:col-span-1"
           value={
             <AnimatedNumber
               value={summary?.totalBytesPerSec ?? 0}

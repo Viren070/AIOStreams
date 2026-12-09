@@ -4,7 +4,7 @@ import type { Migration } from './types.js';
  * Native usenet library/history. One row per NZB (keyed by the `hashNzbUrl`
  * content hash) records what the built-in engine has resolved or definitively
  * failed, the selected/streamable file list, and activity timestamps. This
- * backs `NativeUsenetService.checkNzbs` (library flag + cached file list +
+ * backs `NativeService.checkNzbs` (library flag + cached file list +
  * failed filtering) and the dashboard's usenet activity/history view (where a
  * user can manually delete entries).
  */

@@ -76,7 +76,6 @@ export function buildIdPrefixes(
 
 export function buildCatalogs(
   services: { id: BuiltinServiceId }[],
-  sources?: ('torrent' | 'nzb')[],
   showRefreshActions: string[] = ['catalog']
 ): Manifest['catalogs'] {
   const catalogs: Manifest['catalogs'] = [];
@@ -423,22 +422,23 @@ function createMetaPreview(entry: ParsedCatalogItem): MetaPreview {
  * on a cache miss or serve stale data while refreshing in the background.
  */
 export function preWarmLibraryCaches(
-  services: { id: BuiltinServiceId; credential: string }[],
-  clientIp?: string,
-  sources?: ('torrent' | 'nzb')[]
+  services: {
+    id: BuiltinServiceId;
+    credential: string;
+    sources: ('torrent' | 'nzb')[];
+  }[],
+  clientIp?: string
 ): void {
-  const includeTorrents =
-    !sources || sources.length === 0 || sources.includes('torrent');
-  const includeNzbs =
-    !sources || sources.length === 0 || sources.includes('nzb');
-
   for (const service of services) {
     const debridService = getDebridService(
       service.id,
       service.credential,
       clientIp
     );
-    if (includeTorrents && isTorrentDebridService(debridService)) {
+    if (
+      service.sources.includes('torrent') &&
+      isTorrentDebridService(debridService)
+    ) {
       debridService.listMagnets().catch((err: any) =>
         logger.debug(`Pre-warm listMagnets failed for ${service.id}`, {
           error: err?.message,
@@ -446,7 +446,7 @@ export function preWarmLibraryCaches(
       );
     }
     if (
-      includeNzbs &&
+      service.sources.includes('nzb') &&
       isUsenetDebridService(debridService) &&
       debridService.listNzbs
     ) {

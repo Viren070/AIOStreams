@@ -11,6 +11,7 @@ import { androidHost, setupAndroid } from './android';
 import { appBridge, ask, bridgeStore, type ShellAnswer } from './bridge';
 import { desktopHost, setupDesktop } from './desktop';
 import { playerSettings } from './player';
+import { engineSettings } from './streams';
 import { onUpscalingChange } from '@/lib/playback/upscaling';
 
 export type UpdateState = ShellAnswer<'update-state'>;
@@ -69,11 +70,19 @@ export function ShellSetup() {
     const { updateChannel } = settings.app;
     let channel = updateChannel.read();
     let sent = '';
+    let sentEngines = '';
+    // Whatever the page streamed before it loaded again is no longer read.
+    if (shell.torrents) shell.send({ type: 'stream-close', id: null });
     const apply = () => {
       const next = JSON.stringify(playerSettings());
       if (next !== sent) {
         sent = next;
         shell.send({ type: 'player-settings', ...JSON.parse(next) });
+      }
+      const engines = JSON.stringify(engineSettings());
+      if ((shell.torrents || shell.usenet) && engines !== sentEngines) {
+        sentEngines = engines;
+        shell.send({ type: 'engine-settings', ...JSON.parse(engines) });
       }
       if (updateChannel.read() !== channel) {
         channel = updateChannel.read();

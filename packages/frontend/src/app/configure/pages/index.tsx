@@ -1,5 +1,5 @@
 import React from 'react';
-import { LuExternalLink, LuStore } from 'react-icons/lu';
+import { LuExternalLink } from 'react-icons/lu';
 import { Button } from '@aiostreams/ui/button';
 import { useDisclosure } from '@aiostreams/ui/hooks/disclosure';
 import { useMenu } from '@/context/menu';
@@ -487,21 +487,4 @@ const PAGE_BODIES: Record<PageId, React.ComponentType> = {
 export function PageBody({ page }: { page: PageId }) {
   const Body = PAGE_BODIES[page];
   return <Body key={page} />;
-}
-
-export function PageActions({ page }: { page: PageId }) {
-  const { pageTab, setPage } = useMenu();
-  if (page === 'addons' && pageTab !== 'marketplace') {
-    return (
-      <Button
-        intent="primary-subtle"
-        rounded
-        leftIcon={<LuStore className="h-4 w-4" />}
-        onClick={() => setPage('addons', 'marketplace')}
-      >
-        Browse addons
-      </Button>
-    );
-  }
-  return null;
 }

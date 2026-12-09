@@ -232,8 +232,11 @@ export class TorboxDebridService
     return this.stremthru.addMagnet(magnet);
   }
 
-  public async addTorrent(torrent: string): Promise<DebridDownload> {
-    return this.stremthru.addTorrent(torrent);
+  public async addTorrent(
+    file: Buffer,
+    name?: string
+  ): Promise<DebridDownload> {
+    return this.stremthru.addTorrent(file, name);
   }
 
   public async generateTorrentLink(

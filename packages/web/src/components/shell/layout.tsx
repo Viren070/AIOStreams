@@ -42,6 +42,7 @@ import { usePendingStops } from '@/lib/playback/reporter';
 import {
   closePlayback,
   leftPlayback,
+  playbackKey,
   playbackNow,
   usePlayback,
 } from '@/lib/playback/session';
@@ -57,6 +58,7 @@ import { ReminderHost } from '@/features/live-tv/live-reminders';
 import { RandomPick } from '@/components/media/random-pick';
 import { ItemMenuHost } from '@/components/media/item-menu';
 import { PlayerPage } from '@/app/player/page';
+import { LinkPage } from '@/app/link/page';
 import { GlideLayers } from './glide-layers';
 import { UpdatePrompt } from './update-prompt';
 import { UsageStats } from './usage-stats';
@@ -392,11 +394,8 @@ export function WebLayout() {
                     style={topBar}
                     names={tabNames === 'shown'}
                     tv={nav === 'tv-top'}
-                    // A row of named tabs fills up; these sit with the icons at its end.
-                    items={items.filter(
-                      (i) => i !== together && i !== playlists
-                    )}
-                    footerItems={[playlists, together, settingsItem]}
+                    items={items}
+                    settings={settingsItem}
                     you={you}
                   />
                 )}
@@ -436,16 +435,25 @@ export function WebLayout() {
         </AppSidebarProvider>
       </div>
       {playing && <Outlet />}
-      {playback && (
-        <PlayerPage
-          key={`${playback.itemId}|${playback.sourceId}|${playback.playlist ?? ''}`}
-          itemId={playback.itemId}
-          sourceId={playback.sourceId}
-          startMs={playback.startMs}
-          playlist={playback.playlist}
-          mini={playback.mini}
-        />
-      )}
+      {playback &&
+        ('link' in playback ? (
+          <LinkPage
+            key={playbackKey(playback)}
+            text={playback.link}
+            name={playback.name}
+            startMs={playback.startMs}
+            mini={playback.mini}
+          />
+        ) : (
+          <PlayerPage
+            key={playbackKey(playback)}
+            itemId={playback.itemId}
+            sourceId={playback.sourceId}
+            startMs={playback.startMs}
+            playlist={playback.playlist}
+            mini={playback.mini}
+          />
+        ))}
       <PartyHost />
       <RemoteSheet />
     </>

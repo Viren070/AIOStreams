@@ -1,3 +1,7 @@
+# `source` builds the engine from its tag instead of taking its release.
+ARG ENGINE_FROM=release
+ARG ENGINE_VERSION=v1.2.7
+
 FROM node:24.18.1-slim AS base
 
 ENV PNPM_HOME="/pnpm"
@@ -8,11 +12,10 @@ FROM base AS builder
 
 WORKDIR /build
 
-# Build toolchain for native addons that lack prebuilt binaries on this platform
-# (e.g. yencode, used by the native usenet engine, has no linux/arm64 prebuild and
-# must be compiled with node-gyp → needs Python + a C/C++ toolchain). These tools
-# live only in the builder/runtime stages; the final distroless image just copies
-# the already-compiled .node binaries, so it stays clean.
+# Build toolchain for native addons that lack prebuilt binaries on this platform,
+# compiled with node-gyp (Python + a C/C++ toolchain). These tools live only in
+# the builder/runtime stages; the final distroless image just copies the
+# already-compiled .node binaries, so it stays clean.
 RUN apt-get update \
   && apt-get install -y --no-install-recommends python3 make g++ \
   && rm -rf /var/lib/apt/lists/*
@@ -27,7 +30,6 @@ COPY packages/core/package*.json ./packages/core/
 COPY packages/frontend/package*.json ./packages/frontend/
 COPY packages/ui/package*.json ./packages/ui/
 COPY packages/web/package*.json ./packages/web/
-COPY packages/crypto/package*.json ./packages/crypto/
 COPY pnpm-workspace.yaml ./pnpm-workspace.yaml
 COPY pnpm-lock.yaml ./pnpm-lock.yaml
 COPY patches ./patches
@@ -43,7 +45,6 @@ COPY packages/core ./packages/core
 COPY packages/frontend ./packages/frontend
 COPY packages/ui ./packages/ui
 COPY packages/web ./packages/web
-COPY packages/crypto ./packages/crypto
 COPY scripts ./scripts
 COPY resources ./resources
 
@@ -75,9 +76,6 @@ COPY --from=builder /build/patches ./patches
 COPY --from=builder /build/packages/core/package.*json ./packages/core/
 COPY --from=builder /build/packages/server/package.*json ./packages/server/
 
-# Loader + built binary; core's node_modules symlink into packages/ resolves it.
-COPY --from=builder /build/packages/crypto ./packages/crypto
-
 COPY --from=builder /build/packages/core/dist ./packages/core/dist
 COPY --from=builder /build/packages/frontend/dist ./packages/frontend/dist
 COPY --from=builder /build/packages/web/dist ./packages/web/dist
@@ -96,10 +94,52 @@ COPY --from=builder /build/packages/server/node_modules ./packages/server/node_m
 FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS impersonate
 ARG TARGETOS
 ARG TARGETARCH
-ARG IMPERSONATE_VERSION=v0.1.1
+ARG IMPERSONATE_VERSION=v0.1.2
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
   go install -trimpath -ldflags="-s -w" github.com/AIOStreams/impersonate/cmd/impersonate@${IMPERSONATE_VERSION} \
   && cp "$(find /go/bin -name impersonate -type f | head -n 1)" /impersonate
+
+# Linked to glibc, so the preloaded mimalloc applies.
+FROM --platform=$BUILDPLATFORM debian:13-slim AS engine-release
+ARG TARGETARCH
+ARG ENGINE_VERSION
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ca-certificates curl \
+  && rm -rf /var/lib/apt/lists/* \
+  && base="https://github.com/AIOStreams/engine/releases/download/${ENGINE_VERSION}" \
+  && asset="aiostreams-engine-linux-${TARGETARCH}.tar.gz" \
+  && cd /tmp \
+  && curl -fsSLO "$base/$asset" \
+  && curl -fsSLO "$base/SHA256SUMS" \
+  && grep " $asset\$" SHA256SUMS | sha256sum -c - \
+  && mkdir -p /out/bin \
+  && tar -xzf "$asset" -C /out/bin aiostreams-engine
+
+# Against the runtime image's glibc; cross-compiled, not emulated.
+FROM --platform=$BUILDPLATFORM rust:1.99-slim-trixie AS engine-source
+ARG TARGETARCH
+ARG ENGINE_VERSION
+ENV CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc \
+  CC_aarch64_unknown_linux_gnu=aarch64-linux-gnu-gcc \
+  CXX_aarch64_unknown_linux_gnu=aarch64-linux-gnu-g++ \
+  CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER=x86_64-linux-gnu-gcc \
+  CC_x86_64_unknown_linux_gnu=x86_64-linux-gnu-gcc \
+  CXX_x86_64_unknown_linux_gnu=x86_64-linux-gnu-g++ \
+  CARGO_PROFILE_RELEASE_DEBUG=0 \
+  CARGO_PROFILE_RELEASE_STRIP=true
+RUN case "$TARGETARCH" in \
+    amd64) target=x86_64-unknown-linux-gnu; packages="gcc-x86-64-linux-gnu g++-x86-64-linux-gnu libc6-dev-amd64-cross" ;; \
+    arm64) target=aarch64-unknown-linux-gnu; packages="gcc-aarch64-linux-gnu g++-aarch64-linux-gnu libc6-dev-arm64-cross" ;; \
+    *) echo "unsupported architecture $TARGETARCH" && exit 1 ;; \
+  esac \
+  && apt-get update \
+  && apt-get install -y --no-install-recommends git $packages \
+  && rm -rf /var/lib/apt/lists/* \
+  && rustup target add "$target" \
+  && cargo install --locked --root /out --target "$target" \
+    --git https://github.com/AIOStreams/engine --tag "${ENGINE_VERSION}" engine
+
+FROM engine-${ENGINE_FROM} AS engine
 
 FROM debian:12-slim AS mimalloc
 RUN apt-get update \
@@ -146,6 +186,7 @@ COPY --from=mimalloc /usr/local/lib/libmimalloc.so.2 /usr/local/lib/libmimalloc.
 ENV LD_PRELOAD=/usr/local/lib/libmimalloc.so.2
 COPY --from=ffprobe /src/ffprobe /usr/local/bin/ffprobe
 COPY --from=impersonate /impersonate /usr/local/bin/impersonate
+COPY --from=engine /out/bin/aiostreams-engine /usr/local/bin/aiostreams-engine
 ENV NODE_OPTIONS="--max-semi-space-size=8 --expose-gc"
 COPY --from=runtime /runtime /app
 

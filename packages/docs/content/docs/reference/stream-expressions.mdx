@@ -426,6 +426,16 @@ visualTag(streams, 'DV', 'HDR')
 
 ---
 
+#### `dvProfile()`
+
+Filter by Dolby Vision profile. A whole number matches every stream with that profile; `'8.1'` also needs the base layer's compatibility id (`1` HDR10, `2` SDR, `4` HLG). Only media info knows the profile, so streams without it never match.
+
+```
+dvProfile(streams, 7, '8.4')
+```
+
+---
+
 #### `audioTag()`
 
 Filter by audio format tag (e.g. `'Atmos'`, `'DTS'`, `'DTS-HD MA'`, `'AC3'`, `'EAC3'`).
@@ -659,7 +669,7 @@ bitrate(streams, '5Mbps')
 
 Filter by Debrid service.
 
-**Accepted values:** `'realdebrid'` `'debridlink'` `'premiumize'` `'alldebrid'` `'torbox'` `'easydebrid'` `'debrider'` `'putio'` `'pikpak'` `'offcloud'` `'seedr'` `'easynews'` `'nzbdav'` `'altmount'` `'stremio_nntp'` `'stremthru_newz'` `'aiostreams'` `'torrin'`
+**Accepted values:** `'realdebrid'` `'debridlink'` `'premiumize'` `'alldebrid'` `'torbox'` `'easydebrid'` `'debrider'` `'putio'` `'pikpak'` `'offcloud'` `'seedr'` `'easynews'` `'nzbdav'` `'altmount'` `'nntp'` `'stremthru_newz'` `'aiostreams'` `'torrin'` `'qbittorrent'`
 
 ```
 service(streams, 'realdebrid', 'torbox')
@@ -784,7 +794,7 @@ message(streams, 'includes', 'cached')
 
 #### `seadex()`
 
-Filter for [SeaDex](https://releases.moe)-listed streams (best anime releases).
+Filter for [SeaDex](https://seadex.moe)-listed streams (best anime releases).
 
 Streams are matched against SeaDex in two ways: by **info hash** (exact, the stream is one of the listed torrents) or, when the hash doesn't match, by **release group** (heuristic, the stream comes from a group listed on the SeaDex entry).
 

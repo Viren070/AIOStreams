@@ -11,6 +11,7 @@ import type { Playhead } from './playhead';
 import type { Open, ThumbnailFeed } from './thumbnails';
 import type { PlannedSkip, StatsRow, VideoFrame } from './engine';
 import type { PlaybackPrefs } from '@/lib/jellyfin/user-config';
+import type { EngineStream } from '@/lib/streams';
 import type {
   BaseItemDto,
   MediaStream,
@@ -187,7 +188,7 @@ export interface PlayerOptions {
   headers?: Record<string, string>;
   startMs: number;
   onEnded(): void;
-  prefs?: PlaybackPrefs;
+  prefs: PlaybackPrefs;
   subtitleStyle?: SubtitleStyle;
   /** Where an external subtitle is, when not the server's address, as for a download. */
   subtitleUrl?: (stream: MediaStream) => string | null;
@@ -200,6 +201,10 @@ export interface PlayerOptions {
   onAdvance?: (next: QueuedItem) => void;
   /** Moves on from a live source that kept failing; false when there is nothing else to play. */
   onLiveFailed?: () => Promise<boolean>;
+  /** Plays the next version from `positionMs`; false when there is nothing else to play. */
+  onFailover?: (positionMs: number) => Promise<boolean>;
+  /** The engine in the app serving the file, whose stats get a page. */
+  stream?: EngineStream;
   startPaused?: boolean;
   fit?: VideoFit;
   /** Kept from the saved volume, which it leaves alone. */

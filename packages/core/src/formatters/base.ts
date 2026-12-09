@@ -109,6 +109,7 @@ export interface ParseValue {
     wedontknowwhatakilometeris: string[] | null;
     uWedontknowwhatakilometeris: string[] | null;
     visualTags: string[] | null;
+    dvProfile: number | null;
     audioTags: string[] | null;
     audioTracks: FormatterTrack[];
     subtitleTracks: FormatterTrack[];
@@ -695,6 +696,7 @@ export abstract class BaseFormatter {
           return languageVariants().userUsEmojis;
         },
         visualTags: sortedVisualTags,
+        dvProfile: stream.parsedFile?.dvProfile ?? null,
         audioTags: sortedAudioTags,
         audioTracks: formatterTracks(stream.parsedFile?.audioTracks),
         subtitleTracks: formatterTracks(stream.parsedFile?.subtitleTracks),

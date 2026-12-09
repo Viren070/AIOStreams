@@ -45,7 +45,17 @@ export function useMediaInfoSummary() {
     queryKey: [...ROOT, 'summary'],
     queryFn: () => api<MediaInfoSummary>('/dashboard/media-info'),
     staleTime: 15_000,
-    refetchInterval: 60_000,
+    refetchInterval: (query) =>
+      query.state.data?.sharing.stored?.running ? 15_000 : 60_000,
+  });
+}
+
+export function useShareStored() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      api<{ started: boolean }>('POST /dashboard/media-info/share-stored'),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [...ROOT, 'summary'] }),
   });
 }
 
@@ -126,16 +136,19 @@ export function useProbedFiles(opts: {
   limit: number;
   offset: number;
   search: string;
-  nzb?: string;
+  /** Only this release's files. */
+  release?: { kind: MediaInfoKind; hash: string };
   kind?: MediaInfoKind;
   origin?: string;
 }) {
   const q = opts.search.trim();
+  const { release } = opts;
   const qs = pageQuery({
     limit: opts.limit,
     offset: opts.offset,
     q,
-    nzb: opts.nzb,
+    nzb: release?.kind === 'usenet' ? release.hash : undefined,
+    hash: release?.kind === 'torrent' ? release.hash : undefined,
     kind: opts.kind,
     origin: opts.origin,
   });

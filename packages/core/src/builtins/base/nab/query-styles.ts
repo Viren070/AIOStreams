@@ -54,14 +54,16 @@ function springEncode(value: string): string {
   return out;
 }
 
-/** Every caps category under the parent, children first. */
+/** Every caps group in the parent's range, in caps order, children first. */
 function prowlarrCategories(
   type: NabMediaType,
   caps: readonly NabCapsCategory[]
 ): number[] | undefined {
   const parent = type === 'movie' ? 2000 : 5000;
-  const category = caps.find((c) => c.id === parent);
-  return category ? [...category.subcats, category.id] : undefined;
+  const groups = caps.filter((c) => c.id >= parent && c.id < parent + 1000);
+  return groups.length
+    ? [...new Set(groups.flatMap((c) => [...c.subcats, c.id]))]
+    : undefined;
 }
 
 function servarr(categories: number[], type: string): NabQueryStyle {

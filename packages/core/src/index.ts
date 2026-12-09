@@ -13,6 +13,14 @@ export * from './formatters/index.js';
 export * from './transformers/index.js';
 export * from './debrid/index.js';
 export * from './usenet/integration/index.js';
+export * from './torrent/index.js';
+export * from './engine/index.js';
+// Kept out of `engine/index.ts`: they read both libraries, which import that.
+export * from './engine/library.js';
+export * from './engine/retention.js';
+export * from './engine/archive.js';
+export * from './engine/urls.js';
+export * from './engine/windows.js';
 export * from './release-blocklist/index.js';
 export * from './stream-sessions/index.js';
 export * from './shares/index.js';
@@ -46,8 +54,8 @@ export {
   type MediaInfoSummary,
 } from './media-info/summary.js';
 export type { MediaInfoRecord } from './media-info/record.js';
+export { shareStored, type StoredShare } from './media-info/community.js';
 export { MEDIA_INFO_PROBE_PATHS } from './config/schema/media-info.js';
-export { sharedRows, type SharedRow } from './media-info/remote.js';
 export { SceneMappingDataset } from './metadata/scene-mappings.js';
 export { IdMappingDataset } from './metadata/id-mappings.js';
 export {
@@ -77,7 +85,6 @@ export {
   testXtreamLogin,
   M3uAddon,
   M3uError,
-  preWarmLibraryCaches,
   refreshLibraryCacheForService,
   testNabEndpoint,
   type NabNamespaceId,

@@ -6,7 +6,7 @@ import {
 } from '../../utils/index.js';
 import {
   NZB,
-  UnprocessedTorrent,
+  Torrent,
   DebridDownload,
   getDebridService,
   isCountryWrong,
@@ -102,8 +102,8 @@ export async function matchTorrents(
   metadata: SearchMetadata,
   parsedId: ParsedId,
   sourceServiceId?: BuiltinServiceId
-): Promise<UnprocessedTorrent[]> {
-  const results: UnprocessedTorrent[] = [];
+): Promise<Torrent[]> {
+  const results: Torrent[] = [];
   const cleanedTitles = metadata.titles.map((title) => cleanTitle(title));
   let sliceStart = performance.now();
 
@@ -177,7 +177,7 @@ export async function searchTorrents(
   metadata: SearchMetadata,
   parsedId: ParsedId,
   clientIp?: string
-): Promise<UnprocessedTorrent[]> {
+): Promise<Torrent[]> {
   const servicePromises = services.map(async (service) => {
     try {
       let start = Date.now();

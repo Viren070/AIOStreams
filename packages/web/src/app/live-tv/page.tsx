@@ -37,6 +37,7 @@ import {
   canPreview,
   expandPlayback,
   playDocked,
+  titleOf,
   usePlayback,
 } from '@/lib/playback/session';
 import { navigate, to } from '@/lib/paths';
@@ -163,7 +164,7 @@ export function LiveTvPage({
   const total = pages.data?.pages.at(-1)?.TotalRecordCount ?? channels.length;
   React.useEffect(() => setLineup(channels), [channels]);
   const now = useNow();
-  const playback = usePlayback();
+  const playback = titleOf(usePlayback());
   const docked = !!playback?.mini;
   const playingId = docked ? playback.itemId : undefined;
   const wide = useMediaQuery(WIDE);

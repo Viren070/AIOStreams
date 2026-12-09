@@ -1,6 +1,5 @@
 import { hiddenInputStyles } from '../input';
 import { Popover } from '../popover';
-import * as SwitchPrimitive from '@radix-ui/react-switch';
 import { cva, VariantProps } from 'class-variance-authority';
 import * as React from 'react';
 import {
@@ -90,14 +89,8 @@ export type SwitchProps = BasicFieldOptions &
   VariantProps<typeof SwitchAnatomy.root> &
   VariantProps<typeof SwitchAnatomy.container> &
   Omit<
-    React.ComponentPropsWithoutRef<typeof SwitchPrimitive.Root>,
-    | 'value'
-    | 'checked'
-    | 'disabled'
-    | 'required'
-    | 'defaultValue'
-    | 'defaultChecked'
-    | 'onCheckedChange'
+    React.ComponentPropsWithoutRef<'button'>,
+    'value' | 'disabled' | 'defaultValue'
   > & {
     /**
      * Whether the switch is checked
@@ -132,6 +125,7 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
         defaultValue,
         inputRef,
         side,
+        onClick,
         ...rest
       },
       { label, moreHelp, ...basicFieldProps },
@@ -161,6 +155,7 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
     }, [controlledValue]);
 
     const row = side === 'right';
+    const state = _value ? 'checked' : 'unchecked';
     return (
       <BasicField
         {...basicFieldProps}
@@ -175,7 +170,13 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
         fieldHelpTextClass={cn('')}
       >
         <div className={cn(SwitchAnatomy.container({ side }), containerClass)}>
-          <SwitchPrimitive.Root
+          {/* A plain button: Radix's switch mounts a form input it then
+              drops, which renders every switch twice. */}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={!!_value}
+            data-state={state}
             ref={mergeRefs([buttonRef, ref])}
             id={basicFieldProps.id}
             data-nav-card={row || undefined}
@@ -190,15 +191,17 @@ export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
             data-disabled={basicFieldProps.disabled}
             data-readonly={basicFieldProps.readonly}
             data-error={!!basicFieldProps.error}
-            checked={_value}
-            onCheckedChange={handleOnValueChange}
-            defaultChecked={defaultValue}
             {...rest}
+            onClick={(event) => {
+              onClick?.(event);
+              if (!event.defaultPrevented) handleOnValueChange(!_value);
+            }}
           >
-            <SwitchPrimitive.Thumb
+            <span
+              data-state={state}
               className={cn(SwitchAnatomy.thumb({ size }), thumbClass)}
             />
-          </SwitchPrimitive.Root>
+          </button>
           <div className="flex flex-1"></div>
           {!!label && (
             <div className="flex items-center gap-1">

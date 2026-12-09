@@ -245,9 +245,9 @@ class ExoEngine(private val context: Context) : Engine {
         updatePolling()
     }
 
-    override fun addSubtitle(url: String, title: String?, language: String?, replace: Int?) = post {
+    override fun addSubtitle(url: String, title: String?, language: String?, replace: Int?, select: Boolean) = post {
         replace?.let(::removeSubtitle)
-        subtitles.externals.find { it.url == url }?.let { return@post selectSubtitle(it.id) }
+        subtitles.externals.find { it.url == url }?.let { if (select) selectSubtitle(it.id); return@post }
         val file = this.url
         loader.execute {
             runCatching {
@@ -256,7 +256,7 @@ class ExoEngine(private val context: Context) : Engine {
                     if (this.url != file) return@post
                     val id = subtitles.nextId(tracks.count("sub"))
                     subtitles.add(ExternalSubtitle(id, url, title, language, script))
-                    selectSubtitle(id)
+                    if (select) selectSubtitle(id) else reportTracks()
                 }
             }.onFailure { AppLog.w(TAG, "couldn't add the subtitle", it) }
         }

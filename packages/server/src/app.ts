@@ -1,4 +1,4 @@
-﻿import express, { Express } from 'express';
+import express, { Express } from 'express';
 import {
   userApi,
   profilesApi,
@@ -18,9 +18,8 @@ import {
   authApi,
   dashboardApi,
   usenetApi,
+  engineApi,
   jellyfinApi,
-  mediaInfoApi,
-  communityApi,
   reportsApi,
 } from './routes/api/index.js';
 import {
@@ -39,8 +38,8 @@ import {
 } from './routes/chilllink/index.js';
 import seanimeExtensionsRouter from './routes/seanime/extensions.js';
 import sabnzbdRouter from './routes/api/sabnzbd.js';
+import qbittorrentRouter from './routes/api/qbittorrent.js';
 import publicBlocklistRouter from './routes/blocklist.js';
-import publicCommunityRouter from './routes/community.js';
 import webdavRouter from './routes/webdav.js';
 import { createJellyfinRouter } from './routes/jellyfin/index.js';
 import partyRouter from './party/routes.js';
@@ -71,10 +70,8 @@ import {
   corsMiddleware,
   staticRateLimiter,
   linkedAccountsRateLimiter,
-  communityApiRateLimiter,
   appReportsRateLimiter,
   syncApiRateLimiter,
-  mediaInfoApiRateLimiter,
   internalMiddleware,
   stremioStreamRateLimiter,
   stremioManifestRateLimiter,
@@ -156,15 +153,15 @@ apiRouter.use('/anime', animeApi);
 apiRouter.use('/proxy', proxyApi);
 apiRouter.use('/templates', templatesApi);
 apiRouter.use('/sync', syncApiRateLimiter, syncApi);
-apiRouter.use('/media-info', mediaInfoApiRateLimiter, mediaInfoApi);
 apiRouter.use('/linked-accounts', linkedAccountsRateLimiter, linkedAccountsApi);
-apiRouter.use('/community', communityApiRateLimiter, communityApi);
 apiRouter.use('/reports', appReportsRateLimiter, reportsApi);
 apiRouter.use('/auth', authApi);
 apiRouter.use('/dashboard', dashboardApi);
 apiRouter.use('/usenet', usenetApi);
+apiRouter.use('/engine', engineApi);
 apiRouter.use('/jellyfin', jellyfinApi);
 apiRouter.use('/sabnzbd', sabnzbdRouter);
+apiRouter.use('/qbittorrent', qbittorrentRouter);
 apiRouter.use('/newznab', createNabRouter('newznab'));
 apiRouter.use('/torznab', createNabRouter('torznab'));
 apiRouter.use((req, res) => {
@@ -254,7 +251,6 @@ builtinsRouter.use('/m3u', m3u);
 app.use('/builtins', builtinsRouter);
 
 app.use('/blocklist', publicBlocklistRouter);
-app.use('/community', publicCommunityRouter);
 app.use('/webdav', webdavRouter);
 
 const jellyfinRouter = createJellyfinRouter();

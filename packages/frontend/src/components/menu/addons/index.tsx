@@ -17,6 +17,7 @@ import { StaticTabs } from '@aiostreams/ui/tabs';
 import { LuSettings } from 'react-icons/lu';
 import { Select } from '@aiostreams/ui/select';
 import { useMode } from '@/context/mode';
+import { useMenu } from '@/context/menu';
 import { MdOutlineDataset, MdSubtitles } from 'react-icons/md';
 import { RiFolderDownloadFill } from 'react-icons/ri';
 import { APIError, fetchCatalogs } from '@/lib/api';
@@ -52,6 +53,7 @@ function addonSetKey(presets: UserData['presets'] | undefined): string {
 export function useAddonsSections({ catalogsShown = false } = {}) {
   const { status } = useStatus();
   const { mode } = useMode();
+  const { setPage } = useMenu();
   const { userData, setUserData } = useUserData();
   const [newCatalogs, setNewCatalogs] = useState<ReadonlySet<string>>(
     () => new Set()
@@ -375,7 +377,11 @@ export function useAddonsSections({ catalogsShown = false } = {}) {
   const installed = (
     <>
       <div className="space-y-6">
-        <MyAddons onEdit={handleEditFromMyAddons} onAddCustom={openAddCustom} />
+        <MyAddons
+          onEdit={handleEditFromMyAddons}
+          onAddCustom={openAddCustom}
+          onBrowse={() => setPage('addons', 'marketplace')}
+        />
         {userData.presets.length > 0 && mode === 'pro' && (
           <AddonFetchingBehaviorCard />
         )}

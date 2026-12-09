@@ -1,5 +1,6 @@
 //! Exports for `io.github.viren070.aiostreams.natives`: one Kotlin object per feature, one module here.
 
+mod engine_host;
 pub mod http;
 #[cfg(target_os = "android")]
 mod logcat;
