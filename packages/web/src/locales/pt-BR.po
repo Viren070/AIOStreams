@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-09 02:32+0000\n"
+"PO-Revision-Date: 2026-12-09 13:02+0000\n"
 "Last-Translator: Prokyro <prokyro@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/aiostreams/web-app/pt_BR/>\n"
 "Language: pt-BR\n"
@@ -216,7 +216,7 @@ msgstr "{name} saiu da sessão"
 #: src/app/settings/_components/css-items.tsx
 #: src/components/shell/theme-styles.tsx
 msgid "{name} was taken down from the community site, so it's off"
-msgstr "O CSS {name} foi removido do site da comunidade e desativado"
+msgstr "{name} foi desativado por ter sido removido do site da comunidade"
 
 #: src/app/settings/streaming.tsx
 msgid "{network} (not connected)"
@@ -4254,7 +4254,7 @@ msgstr "Salvar atividade"
 
 #: src/app/settings/cache.tsx
 msgid "Save artwork"
-msgstr "Salvar artes"
+msgstr "Salvar imagens"
 
 #: src/app/settings/cache.tsx
 msgid "Save home and libraries"
@@ -5118,19 +5118,19 @@ msgstr "Aquele arquivo é grande demais"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "That has no badges this app can read."
-msgstr "Isso não tem selos que este app possa ler."
+msgstr "Os dados não contêm selos válidos."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "That has no quick filters this app can read."
-msgstr "Isso não tem filtros rápidos que este app possa ler."
+msgstr "Os dados não contêm filtros rápidos válidos."
 
 #: src/lib/jellyfin/servers.ts
 msgid "That is not a valid address."
-msgstr "Isso não é um endereço válido."
+msgstr "Endereço inválido."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "That is not a valid regular expression."
-msgstr "Isso não é uma expressão regular válida."
+msgstr "Expressão regular inválida."
 
 #: src/lib/party/party.ts
 msgid "That party has ended."
@@ -5146,7 +5146,7 @@ msgstr "Aquela sessão não está aceitando novos participantes."
 
 #: src/features/versions/version-list.tsx
 msgid "That pattern is not a valid regular expression."
-msgstr "Aquele padrão não é uma expressão regular válida."
+msgstr "Expressão regular inválida."
 
 #: src/lib/party/party.ts
 msgid "That relay doesn't let you in."
@@ -5423,7 +5423,7 @@ msgstr "Tema"
 
 #: src/features/versions/version-badges.tsx
 msgid "There are no badges this app can read at that address."
-msgstr "Não há selos que este aplicativo consiga ler nesse endereço."
+msgstr "Não há selos válidos nesse endereço."
 
 #: src/features/versions/quick-filters.ts
 msgid "There are no quick filters this app can read at that address."
