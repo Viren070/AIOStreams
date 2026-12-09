@@ -1810,6 +1810,7 @@ msgid "Drop"
 msgstr "Drop"
 
 #: src/app/item/_components/actions.tsx
+#: src/components/media/item-menu.tsx
 msgid "Drop show"
 msgstr "Drop show"
 
