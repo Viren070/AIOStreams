@@ -9,7 +9,7 @@ msgstr ""
 "Last-Translator: Douglee <abacus215@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Vietnamese <https://hosted.weblate.org/projects/aiostreams/web-app/vi/>\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"PO-Revision-Date: 2026-12-09 13:31+0000\n"
+"PO-Revision-Date: 2026-12-09 13:36+0000\n"
 
 #: src/features/party/in-party.tsx
 msgid "(you)"
@@ -100,11 +100,12 @@ msgstr ""
 
 #: src/lib/streams/index.ts
 msgid "{firstByteMs} ms"
-msgstr ""
+msgstr "{firstByteMs} mili giây"
 
 #: src/app/settings/downloads.tsx
+#, fuzzy
 msgid "{folder}. New downloads go here; ones already saved stay where they are."
-msgstr ""
+msgstr "{folder}. Các tập tin tải mới sẽ vào đây; các tập tin đã được lưu trước đó sẽ giữ nguyên vị trí."
 
 #: src/features/versions/version-list.tsx
 msgid "{found, plural, one {# version} other {# versions}}"
