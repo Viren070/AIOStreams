@@ -115,16 +115,19 @@ export const FIELD_META: Omit<Record<keyof UserData, FieldMeta>, IgnoredKeys> = 
   preferredSubtitles: { label: 'Preferred Subtitles', group: 'filters', type: 'list', page: 'filters', filterTab: 'subtitle', keywords: ['subs'] },
 
   excludedVisualTags: { label: 'Excluded Visual Tags', group: 'filters', type: 'list', page: 'filters', filterTab: 'visual-tag', keywords: ['hdr', 'dolby vision', 'dv'] },
+  excludedVisualTagsMatchMode: { label: 'Excluded Visual Tags Match Mode', group: 'filters', type: 'scalar', page: 'filters', filterTab: 'visual-tag', keywords: ['any', 'all'] },
   includedVisualTags: { label: 'Included Visual Tags', group: 'filters', type: 'list', page: 'filters', filterTab: 'visual-tag', keywords: ['hdr', 'dolby vision', 'dv'] },
   requiredVisualTags: { label: 'Required Visual Tags', group: 'filters', type: 'list', page: 'filters', filterTab: 'visual-tag', keywords: ['hdr', 'dolby vision', 'dv'] },
   preferredVisualTags: { label: 'Preferred Visual Tags', group: 'filters', type: 'list', page: 'filters', filterTab: 'visual-tag', keywords: ['hdr', 'dolby vision', 'dv'] },
 
   excludedAudioTags: { label: 'Excluded Audio Tags', group: 'filters', type: 'list', page: 'filters', filterTab: 'audio-tag', keywords: ['atmos', 'dts', 'truehd'] },
+  excludedAudioTagsMatchMode: { label: 'Excluded Audio Tags Match Mode', group: 'filters', type: 'scalar', page: 'filters', filterTab: 'audio-tag', keywords: ['any', 'all'] },
   includedAudioTags: { label: 'Included Audio Tags', group: 'filters', type: 'list', page: 'filters', filterTab: 'audio-tag', keywords: ['atmos', 'dts', 'truehd'] },
   requiredAudioTags: { label: 'Required Audio Tags', group: 'filters', type: 'list', page: 'filters', filterTab: 'audio-tag', keywords: ['atmos', 'dts', 'truehd'] },
   preferredAudioTags: { label: 'Preferred Audio Tags', group: 'filters', type: 'list', page: 'filters', filterTab: 'audio-tag', keywords: ['atmos', 'dts', 'truehd'] },
 
   excludedAudioChannels: { label: 'Excluded Audio Channels', group: 'filters', type: 'list', page: 'filters', filterTab: 'audio-channel' },
+  excludedAudioChannelsMatchMode: { label: 'Excluded Audio Channels Match Mode', group: 'filters', type: 'scalar', page: 'filters', filterTab: 'audio-channel', keywords: ['any', 'all'] },
   includedAudioChannels: { label: 'Included Audio Channels', group: 'filters', type: 'list', page: 'filters', filterTab: 'audio-channel' },
   requiredAudioChannels: { label: 'Required Audio Channels', group: 'filters', type: 'list', page: 'filters', filterTab: 'audio-channel' },
   preferredAudioChannels: { label: 'Preferred Audio Channels', group: 'filters', type: 'list', page: 'filters', filterTab: 'audio-channel' },

@@ -1,0 +1,163 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import StreamFilterer from './filterer.js';
+import type { StreamContext } from './context.js';
+import type { ParsedStream, UserData } from '../db/schemas.js';
+
+function makeStream(
+  id: string,
+  parsed: {
+    audioTags?: string[];
+    audioChannels?: string[];
+    visualTags?: string[];
+  }
+): ParsedStream {
+  return {
+    id,
+    type: 'p2p',
+    filename: `${id}.mkv`,
+    parsedFile: {
+      audioChannels: parsed.audioChannels ?? [],
+      visualTags: parsed.visualTags ?? [],
+      audioTags: parsed.audioTags ?? [],
+      languages: [],
+      subtitles: [],
+    },
+    addon: {
+      instanceId: 'test-instance',
+      resultPassthrough: false,
+      preset: { id: 'test-preset' },
+    },
+  } as unknown as ParsedStream;
+}
+
+// The filterer only calls these async getters on the context for a request
+// without metadata, so a minimal stub is enough to drive filter().
+const context = {
+  type: 'movie',
+  id: 'tt0000001',
+  parsedId: undefined,
+  isAnime: false,
+  getPermittedPatterns: async () => undefined,
+  getMetadata: async () => undefined,
+  getReleaseDates: async () => undefined,
+  getEpisodeAirDate: async () => undefined,
+  getEpisodeRuntime: async () => undefined,
+  toExpressionContext: () => ({ type: 'movie', id: 'tt0000001' }),
+} as unknown as StreamContext;
+
+async function keptIds(userData: Partial<UserData>, streams: ParsedStream[]) {
+  const filterer = new StreamFilterer(userData as UserData);
+  const kept = await filterer.filter(streams, context);
+  return kept.map((stream) => stream.id).sort();
+}
+
+describe('StreamFilterer excluded match mode', () => {
+  const streams = () => [
+    makeStream('only-truehd', { audioTags: ['TrueHD'] }),
+    makeStream('both-excluded', { audioTags: ['TrueHD', 'DTS-HD MA'] }),
+    makeStream('truehd-and-dd', { audioTags: ['TrueHD', 'DD'] }),
+    makeStream('untagged', {}),
+  ];
+  const excludedAudioTags = [
+    'TrueHD',
+    'DTS-HD MA',
+  ] as UserData['excludedAudioTags'];
+
+  it('drops any stream with an excluded audio tag by default', async () => {
+    assert.deepEqual(await keptIds({ excludedAudioTags }, streams()), [
+      'untagged',
+    ]);
+  });
+
+  it('treats mode any exactly like the default', async () => {
+    assert.deepEqual(
+      await keptIds(
+        { excludedAudioTags, excludedAudioTagsMatchMode: 'any' },
+        streams()
+      ),
+      ['untagged']
+    );
+  });
+
+  it('keeps a stream with a playable tag in mode all', async () => {
+    assert.deepEqual(
+      await keptIds(
+        { excludedAudioTags, excludedAudioTagsMatchMode: 'all' },
+        streams()
+      ),
+      ['truehd-and-dd', 'untagged']
+    );
+  });
+
+  it('drops an untagged stream in mode all when Unknown is excluded', async () => {
+    assert.deepEqual(
+      await keptIds(
+        {
+          excludedAudioTags: [
+            'TrueHD',
+            'DTS-HD MA',
+            'Unknown',
+          ] as UserData['excludedAudioTags'],
+          excludedAudioTagsMatchMode: 'all',
+        },
+        streams()
+      ),
+      ['truehd-and-dd']
+    );
+  });
+
+  it('applies the audio tag mode to audio tags only', async () => {
+    const mixed = [
+      makeStream('a', { audioTags: ['TrueHD', 'DD'], visualTags: ['3D'] }),
+      makeStream('b', { audioTags: ['DD'], visualTags: ['3D', 'HDR'] }),
+    ];
+    // audio mode all keeps 'a' on the audio tags, but the visual tag list
+    // (default any) still drops it for its 3D tag.
+    assert.deepEqual(
+      await keptIds(
+        {
+          excludedAudioTags,
+          excludedAudioTagsMatchMode: 'all',
+          excludedVisualTags: ['3D'] as UserData['excludedVisualTags'],
+        },
+        mixed
+      ),
+      []
+    );
+  });
+
+  it('supports mode all for visual tags', async () => {
+    const visual = [
+      makeStream('only-3d', { visualTags: ['3D'] }),
+      makeStream('3d-and-hdr', { visualTags: ['3D', 'HDR'] }),
+    ];
+    assert.deepEqual(
+      await keptIds(
+        {
+          excludedVisualTags: ['3D'] as UserData['excludedVisualTags'],
+          excludedVisualTagsMatchMode: 'all',
+        },
+        visual
+      ),
+      ['3d-and-hdr']
+    );
+  });
+
+  it('supports mode all for audio channels', async () => {
+    const channels = [
+      makeStream('only-7.1', { audioChannels: ['7.1'] }),
+      makeStream('7.1-and-5.1', { audioChannels: ['7.1', '5.1'] }),
+    ];
+    assert.deepEqual(
+      await keptIds(
+        {
+          excludedAudioChannels: ['7.1'] as UserData['excludedAudioChannels'],
+          excludedAudioChannelsMatchMode: 'all',
+        },
+        channels
+      ),
+      ['7.1-and-5.1']
+    );
+  });
+});

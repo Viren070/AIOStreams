@@ -773,6 +773,13 @@ export function useFilterSections(): {
               includedVisualTags: included,
             }))
           }
+          excludedMatchMode={userData.excludedVisualTagsMatchMode}
+          onExcludedMatchModeChange={(mode) =>
+            setUserData((prev) => ({
+              ...prev,
+              excludedVisualTagsMatchMode: mode,
+            }))
+          }
           options={VISUAL_TAGS.map((visualTag) => ({
             name: visualTag,
             value: visualTag,
@@ -812,6 +819,13 @@ export function useFilterSections(): {
               includedAudioTags: included,
             }))
           }
+          excludedMatchMode={userData.excludedAudioTagsMatchMode}
+          onExcludedMatchModeChange={(mode) =>
+            setUserData((prev) => ({
+              ...prev,
+              excludedAudioTagsMatchMode: mode,
+            }))
+          }
           options={AUDIO_TAGS.map((audioTag) => ({
             name: audioTag,
             value: audioTag,
@@ -849,6 +863,13 @@ export function useFilterSections(): {
             setUserData((prev) => ({
               ...prev,
               includedAudioChannels: included,
+            }))
+          }
+          excludedMatchMode={userData.excludedAudioChannelsMatchMode}
+          onExcludedMatchModeChange={(mode) =>
+            setUserData((prev) => ({
+              ...prev,
+              excludedAudioChannelsMatchMode: mode,
             }))
           }
           options={AUDIO_CHANNELS.map((audioChannel) => ({

@@ -30,6 +30,7 @@ import { formatBitrate, formatBytes } from '../formatters/utils.js';
 import { iso6391ToLanguage, languageToCode } from '../utils/languages.js';
 import { ReleaseDate } from '../metadata/tmdb.js';
 import { StreamContext, ExtendedMetadata } from './context.js';
+import { getExcludedMatch } from './filter-match.js';
 
 const logger = createLogger('filterer');
 
@@ -1924,19 +1925,13 @@ class StreamFilterer {
         return false;
       }
 
-      if (
-        this.userData.excludedVisualTags?.some((tag) =>
-          (file?.visualTags.length ? file.visualTags : ['Unknown']).includes(
-            tag
-          )
-        )
-      ) {
-        const tag = this.userData.excludedVisualTags.find((tag) =>
-          (file?.visualTags.length ? file.visualTags : ['Unknown']).includes(
-            tag
-          )
-        );
-        this.incrementRemovalReason('excludedVisualTag', tag!);
+      const excludedVisualTag = getExcludedMatch(
+        file?.visualTags,
+        this.userData.excludedVisualTags,
+        this.userData.excludedVisualTagsMatchMode
+      );
+      if (excludedVisualTag !== undefined) {
+        this.incrementRemovalReason('excludedVisualTag', excludedVisualTag);
         return false;
       }
 
@@ -1956,15 +1951,13 @@ class StreamFilterer {
         return false;
       }
 
-      if (
-        this.userData.excludedAudioTags?.some((tag) =>
-          (file?.audioTags.length ? file.audioTags : ['Unknown']).includes(tag)
-        )
-      ) {
-        const tag = this.userData.excludedAudioTags.find((tag) =>
-          (file?.audioTags.length ? file.audioTags : ['Unknown']).includes(tag)
-        );
-        this.incrementRemovalReason('excludedAudioTag', tag!);
+      const excludedAudioTag = getExcludedMatch(
+        file?.audioTags,
+        this.userData.excludedAudioTags,
+        this.userData.excludedAudioTagsMatchMode
+      );
+      if (excludedAudioTag !== undefined) {
+        this.incrementRemovalReason('excludedAudioTag', excludedAudioTag);
         return false;
       }
 
@@ -1982,21 +1975,16 @@ class StreamFilterer {
         return false;
       }
 
-      if (
-        this.userData.excludedAudioChannels?.some((channel) =>
-          (file?.audioChannels.length
-            ? file.audioChannels
-            : ['Unknown']
-          ).includes(channel)
-        )
-      ) {
-        const channel = this.userData.excludedAudioChannels.find((channel) =>
-          (file?.audioChannels.length
-            ? file.audioChannels
-            : ['Unknown']
-          ).includes(channel)
+      const excludedAudioChannel = getExcludedMatch(
+        file?.audioChannels,
+        this.userData.excludedAudioChannels,
+        this.userData.excludedAudioChannelsMatchMode
+      );
+      if (excludedAudioChannel !== undefined) {
+        this.incrementRemovalReason(
+          'excludedAudioChannel',
+          excludedAudioChannel
         );
-        this.incrementRemovalReason('excludedAudioChannel', channel!);
         return false;
       }
 
