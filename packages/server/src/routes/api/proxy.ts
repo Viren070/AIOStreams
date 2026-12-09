@@ -154,6 +154,26 @@ async function readPlaylist(
   return { passthrough: Readable.from([data], { objectMode: false }) };
 }
 
+/** Low-latency HLS delivery directives a player adds to playlist reloads. */
+const HLS_DIRECTIVES = ['_HLS_msn', '_HLS_part', '_HLS_skip'];
+
+/**
+ * `url` with the delivery directives of the client's query appended, leaving
+ * its own query as is (signed URLs may depend on it).
+ */
+function withHlsDirectives(url: string, query: Request['query']): string {
+  const directives = HLS_DIRECTIVES.flatMap((name) => {
+    const value = query[name];
+    return typeof value === 'string'
+      ? [`${name}=${encodeURIComponent(value)}`]
+      : [];
+  });
+  if (!directives.length) return url;
+  const target = new URL(url);
+  target.search += (target.search ? '&' : '?') + directives.join('&');
+  return target.toString();
+}
+
 const CREDENTIAL_HEADER = /^(authorization|cookie)$/i;
 
 /** Request headers fit for another origin: no `Authorization` or `Cookie`. */
@@ -553,6 +573,7 @@ router.all(
         data.url.includes(PLAYBACK_PATH_PREFIX)
           ? withPlayPath(data.url, 'jellyfin')
           : data.url;
+      currentUrl = withHlsDirectives(currentUrl, req.query);
 
       let redirectCount = 0;
       let method = req.method as Dispatcher.HttpMethod;
