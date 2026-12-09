@@ -214,7 +214,7 @@ export function FilterSettings<T extends string>({
           </div>
           {mode === 'pro' && onExcludedMatchModeChange && (
             <Switch
-              label={`Only exclude when all ${lowerFilterName} are excluded`}
+              label={`Only exclude streams with nothing but excluded ${lowerFilterName}`}
               help={`Off: a stream is excluded if it has at least one of the excluded ${lowerFilterName}. On: a stream is excluded only if every one of its ${lowerFilterName} is excluded, so a release that also carries one you did not exclude is kept.`}
               side="right"
               value={excludedMatchModeEnabled}
