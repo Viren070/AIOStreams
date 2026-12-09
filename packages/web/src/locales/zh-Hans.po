@@ -1767,7 +1767,7 @@ msgstr "抽屉菜单"
 msgid "Drop"
 msgstr "移除剧集"
 
-#: src/app/item/_components/actions.tsx
+#: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
 msgid "Drop show"
 msgstr "移除剧集"
 

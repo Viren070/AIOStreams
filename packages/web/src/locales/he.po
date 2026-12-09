@@ -1742,7 +1742,7 @@ msgstr "מגירה"
 msgid "Drop"
 msgstr "הסרה"
 
-#: src/app/item/_components/actions.tsx
+#: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
 msgid "Drop show"
 msgstr "הסרת הסדרה"
 

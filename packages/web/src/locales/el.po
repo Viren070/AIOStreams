@@ -1742,7 +1742,7 @@ msgstr "Συρόμενο πλαίσιο"
 msgid "Drop"
 msgstr "Εγκατάλειψη"
 
-#: src/app/item/_components/actions.tsx
+#: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
 msgid "Drop show"
 msgstr "Εγκατάλειψη σειράς"
 

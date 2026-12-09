@@ -1767,7 +1767,7 @@ msgstr "Çekmece"
 msgid "Drop"
 msgstr "Diziyi takipten çıkar"
 
-#: src/app/item/_components/actions.tsx
+#: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
 msgid "Drop show"
 msgstr "Diziyi takipten çıkar"
 

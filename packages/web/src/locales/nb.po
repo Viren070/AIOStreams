@@ -1750,7 +1750,7 @@ msgstr "Skuff"
 msgid "Drop"
 msgstr "Dropp"
 
-#: src/app/item/_components/actions.tsx
+#: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
 msgid "Drop show"
 msgstr "Dropp serien"
 

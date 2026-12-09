@@ -1,6 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
+"PO-Revision-Date: 2026-12-09 02:32+0000\n"
 "Last-Translator: Enric Pagès i Gassull <enpaga@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Catalan <https://hosted.weblate.org/projects/aiostreams/web-app/ca/>\n"
 "Language: ca\n"
@@ -9,7 +10,6 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: Weblate 2026.12.2.dev0\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"PO-Revision-Date: 2026-12-08 20:56+0000\n"
 
 #: src/features/party/in-party.tsx
 msgid "(you)"
@@ -131,7 +131,7 @@ msgstr "{help} {bytes}."
 
 #: src/features/party/not-in-party.tsx
 msgid "{host}'s party"
-msgstr "Grup de {host}"
+msgstr "Sessió conjunta de {host}"
 
 #. Hours, as in 2h
 #: src/lib/format.ts
@@ -207,11 +207,11 @@ msgstr "{name} s'emet el {day} ({until}). Vols reproduir-lo igualment?"
 
 #: src/features/party/party-host.tsx
 msgid "{name} joined the party"
-msgstr "{name} s'ha unit al grup"
+msgstr "{name} s'ha unit a la sessió conjunta"
 
 #: src/features/party/party-host.tsx
 msgid "{name} left the party"
-msgstr "{name} ha sortit del grup"
+msgstr "{name} ha sortit de la sessió conjunta"
 
 #: src/app/settings/_components/css-items.tsx
 #: src/components/shell/theme-styles.tsx
@@ -232,7 +232,7 @@ msgstr "{others, plural, one {Escull la versió per descarregar. L'altre episodi
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{own}, plus {packs}"
-msgstr ""
+msgstr "{own}, més {packs}"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{packs} and {own}"
@@ -244,7 +244,7 @@ msgstr "{r}×"
 
 #: src/lib/streams/index.ts
 msgid "{ready}/{allowed} connected, {articles} articles, {missing} missing, first byte {firstByte}"
-msgstr ""
+msgstr "{ready}/{allowed} connectat/s, {articles} articles, {missing} pendent/s, primer byte {firstByte}"
 
 #: src/lib/party/party.ts
 msgid "{relay} didn't answer."
@@ -320,7 +320,7 @@ msgstr "{unairedCount, plural, one {# no emès} other {# no emesos}}"
 
 #: src/features/player/options.tsx
 msgid "{unread, plural, one {Watch party, # new message} other {Watch party, # new messages}}"
-msgstr ""
+msgstr "{unread, plural, one {Sessió conjunta, # nou missatge} other {Sessió conjunta, # nou missatge}}"
 
 #: src/lib/streams/index.ts
 msgid "{up} ({uploaded} in all)"
@@ -465,42 +465,42 @@ msgstr ""
 
 #: src/app/settings/page.tsx
 msgid "About"
-msgstr ""
+msgstr "Quant a"
 
 #: src/app/settings/theme.tsx
 msgid "Accent"
-msgstr ""
+msgstr "Accent"
 
 #: src/app/settings/streaming.tsx
 msgid "Accept incoming connections"
-msgstr ""
+msgstr "Acceptar connexions entrants"
 
 #: src/app/settings/page.tsx src/components/shell/layout.tsx
 #: src/components/shell/nav/mobile-nav.tsx
 #: src/components/shell/nav/top-account-menu.tsx
 #: src/components/shell/nav/top-tabs.tsx
 msgid "Account"
-msgstr ""
+msgstr "Compte"
 
 #: src/app/settings/cache.tsx
 msgid "Account and server"
-msgstr ""
+msgstr "Compte i servidor"
 
 #: src/app/history/page.tsx
 msgid "Actions"
-msgstr ""
+msgstr "Accions"
 
 #: src/app/history/page.tsx src/app/home/page.tsx src/app/settings/apps.tsx
 #: src/app/settings/cache.tsx src/app/settings/interface.tsx
 #: src/components/shell/layout.tsx
 msgid "Activity"
-msgstr ""
+msgstr "Activitat"
 
 #: src/app/settings/_components/css-items.tsx
 #: src/app/settings/_components/pack-list.tsx src/app/settings/streaming.tsx
 #: src/features/community/browser.tsx
 msgid "Add"
-msgstr ""
+msgstr "Afegir"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Add a badge"
@@ -508,23 +508,23 @@ msgstr "Afegir un distintiu"
 
 #: src/features/player/options.tsx
 msgid "Add a file…"
-msgstr ""
+msgstr "Afegeix un fitxer…"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Add a filter"
-msgstr ""
+msgstr "Afegeix un filtre"
 
 #: src/app/settings/_components/shortcut-settings.tsx
 msgid "Add a key for {label}"
-msgstr ""
+msgstr "Afegeix una tecla per a {label}"
 
 #: src/app/settings/_components/common.tsx
 msgid "Add a language"
-msgstr ""
+msgstr "Afegeix un idioma"
 
 #: src/app.tsx src/app/servers/page.tsx
 msgid "Add a server"
-msgstr ""
+msgstr "Afegeix un servidor"
 
 #: src/app/settings/_components/common.tsx
 msgid "Add a shader"
@@ -532,95 +532,95 @@ msgstr ""
 
 #: src/app/settings/_components/common.tsx
 msgid "Add another language"
-msgstr ""
+msgstr "Afegeix un altre idioma"
 
 #: src/components/media/no-catalogs.tsx
 msgid "Add catalogs to your configuration, then refresh."
-msgstr ""
+msgstr "Afegeix els catàlegs a la teva configuració, i actualitza."
 
 #: src/app/item/_components/actions.tsx
 #: src/app/live-tv/_components/channel-details.tsx
 #: src/components/media/item-menu.tsx
 msgid "Add favourite"
-msgstr ""
+msgstr "Afegeix als preferits"
 
 #: src/features/playlists/playlists.tsx
 msgid "Add from Continue watching"
-msgstr ""
+msgstr "Afegeix des de Seguir mirant"
 
 #: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
 #: src/features/playlists/playlists.tsx
 msgid "Add to playlist"
-msgstr ""
+msgstr "Afegeix a una llista de reproducció"
 
 #: src/features/playlists/playlists.tsx
 msgid "Add to this playlist"
-msgstr ""
+msgstr "Afegeix a aquesta llista de reproducció"
 
 #: src/features/community/browser.tsx
 msgid "Added"
-msgstr ""
+msgstr "Afegit"
 
 #: src/features/player/controls.tsx
 msgid "Added {name}"
-msgstr ""
+msgstr "S'ha afegit {name}"
 
 #: src/app/player/page.tsx src/features/playlists/playlists.tsx
 msgid "Added to {name}"
-msgstr ""
+msgstr "S'ha afegit a {name}"
 
 #: src/app/settings/account.tsx
 msgid "Addons, catalogs and profiles are set up on the configuration page."
-msgstr ""
+msgstr "Els complements, catàlegs i perfils es configuren a la pàgina de configuració."
 
 #: src/app/settings/about.tsx
 msgid "Address"
-msgstr ""
+msgstr "Adreça"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Address of a CSS file"
-msgstr ""
+msgstr "Adreça d'un fitxer CSS"
 
 #: src/app/settings/playback.tsx
 msgid "Ads"
-msgstr ""
+msgstr "Anuncis"
 
 #: src/app/settings/_components/advanced.tsx
 msgid "Advanced"
-msgstr ""
+msgstr "Avançat"
 
 #: src/lib/streams/index.ts
 msgid "Ahead"
-msgstr ""
+msgstr "Avant"
 
 #: src/lib/i18n.ts
 msgid "AIOStreams is a solo project built and maintained by me in my free time. If you find it useful, please consider supporting my work. Your donation helps me keep the project alive and improve it for everyone!"
-msgstr ""
+msgstr "AIOStreams es un projecte individual que desenvolupo i mantinc en el meu temps lliure. Si el trobes útil, si us plau: pensa en recolzar la meva feina. La teva donació m'ajuda a mantenir el projecte actiu i millorar-lo per a tothom!"
 
 #: src/app/item/_components/details.tsx
 msgid "Airs"
-msgstr ""
+msgstr "S'emet"
 
 #: src/lib/format.ts
 msgid "Airs {day} · {until}"
-msgstr ""
+msgstr "S'emet {day} · {until}"
 
 #: src/app/discover/page.tsx src/app/favourites/page.tsx
 #: src/components/media/kind-tabs.tsx src/features/versions/version-list.tsx
 msgid "All"
-msgstr ""
+msgstr "Tot"
 
 #: src/app/home/page.tsx src/features/live-tv/live-tv.ts
 msgid "All channels"
-msgstr ""
+msgstr "Tots els canals"
 
 #: src/app/item/_components/seasons.tsx
 msgid "All episodes"
-msgstr ""
+msgstr "Tots els episodis"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "All fields"
-msgstr ""
+msgstr "Tots els camps"
 
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "All on"
@@ -628,19 +628,19 @@ msgstr ""
 
 #: src/features/playlists/playlists.tsx
 msgid "All playlists"
-msgstr ""
+msgstr "Totes les llistes de reproducció"
 
 #: src/lib/downloads/index.ts
 msgid "Already downloaded or on the way"
-msgstr ""
+msgstr "Ja descarregat, o en camí"
 
 #: src/features/playlists/playlists.tsx
 msgid "Already in {name}"
-msgstr ""
+msgstr "Ja és a {name}"
 
 #: src/components/send-report.tsx
 msgid "Also send to the developer"
-msgstr ""
+msgstr "Enviar també al desenvolupador"
 
 #: src/app/settings/account.tsx
 msgid "Also when you come back to it after half an hour. Whoever was watching carries on without their PIN."
@@ -1375,7 +1375,7 @@ msgstr ""
 
 #: src/features/party/not-in-party.tsx
 msgid "Could not start a party"
-msgstr ""
+msgstr "No s'ha pogut iniciar una sessió conjunta"
 
 #: src/features/community/browser.tsx
 msgid "Couldn't add it. Try again in a moment."
@@ -1735,7 +1735,7 @@ msgstr ""
 msgid "Drop"
 msgstr ""
 
-#: src/app/item/_components/actions.tsx
+#: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
 msgid "Drop show"
 msgstr ""
 
@@ -2360,15 +2360,15 @@ msgstr ""
 
 #: src/features/party/not-in-party.tsx src/features/party/party-sheet.tsx
 msgid "Join a party"
-msgstr ""
+msgstr "Unir-se a una sessió conjunta"
 
 #: src/features/party/not-in-party.tsx
 msgid "Joining leaves the party you're in."
-msgstr ""
+msgstr "Unir-s'hi comportarà que marxis de la sessió conjunta on ets."
 
 #: src/features/party/in-party.tsx
 msgid "Joining the party…"
-msgstr ""
+msgstr "Unint-se a la sessió conjunta…"
 
 #: src/lib/input/actions.ts
 msgid "Jump through the video"
@@ -2467,7 +2467,7 @@ msgstr ""
 
 #: src/features/party/in-party.tsx
 msgid "Leave the party"
-msgstr ""
+msgstr "Sortir de la sessió conjunta"
 
 #: src/app.tsx
 msgid "Leave this server to add {adding}?"
@@ -2573,7 +2573,7 @@ msgstr ""
 
 #: src/features/party/not-in-party.tsx
 msgid "Looking for the party…"
-msgstr ""
+msgstr "Buscant la sessió conjunta…"
 
 #: src/app/settings/playback.tsx
 msgid "Looks for versions as soon as a title's page opens, so Play and the version list don't wait. Each title you open is looked up, even if you don't play it."
@@ -2696,7 +2696,7 @@ msgstr ""
 
 #: src/features/party/chat.tsx
 msgid "More can be sent once the party is back."
-msgstr ""
+msgstr "Podràs enviar-ne més quan torni la sessió conjunta."
 
 #: src/features/player/options.tsx
 msgid "More dialogue boost"
@@ -2921,7 +2921,7 @@ msgstr ""
 
 #: src/lib/party/party.ts
 msgid "No party has that code on {relay}."
-msgstr ""
+msgstr "Cap sessió conjunta té aquest codi a {relay}."
 
 #: src/lib/streams/index.ts
 msgid "No peer has the part being played"
@@ -3767,7 +3767,7 @@ msgstr ""
 
 #: src/app/settings/playback.tsx
 msgid "Plays a little faster or slower to catch up with the party. Off, the video jumps instead."
-msgstr ""
+msgstr "Reprodueix una mica més ràpid o lent per atrapar la resta del grup de la sessió conjunta. Desactivat, el vídeo salta."
 
 #: src/app/settings/player.tsx
 msgid "Plays Dolby Vision where the screen shows it. Turn it off to play the HDR10 picture most of these videos also carry, if Dolby Vision looks dim or flickers. Videos with no HDR10 picture still play in Dolby Vision."
@@ -3982,7 +3982,7 @@ msgstr ""
 
 #: src/features/party/party-layer.tsx
 msgid "Reconnecting to the party…"
-msgstr ""
+msgstr "Reconnectant a la sessió conjunta…"
 
 #: src/components/shell/unreachable.tsx src/features/player/controls.tsx
 #: src/features/player/picture-in-picture.tsx
@@ -4434,7 +4434,7 @@ msgstr ""
 
 #: src/features/party/chat.tsx
 msgid "Sends once the party is back"
-msgstr ""
+msgstr "S'enviaran així que retorni la sessió conjunta"
 
 #: src/app/settings/apps.tsx
 msgid "Sends this device's details and the app's recent log to the server, with a code to give whoever looks into it."
@@ -4826,7 +4826,7 @@ msgstr ""
 
 #: src/features/party/not-in-party.tsx
 msgid "Start a party"
-msgstr ""
+msgstr "Comença una sessió conjunta"
 
 #: src/app/settings/interface.tsx
 msgid "Start on"
@@ -5134,15 +5134,15 @@ msgstr ""
 
 #: src/lib/party/party.ts
 msgid "That party has ended."
-msgstr ""
+msgstr "Aquesta sessió conjunta ha acabat."
 
 #: src/lib/party/party.ts
 msgid "That party is full."
-msgstr ""
+msgstr "Aquesta sessió conjunta està plena."
 
 #: src/lib/party/party.ts
 msgid "That party is not letting anyone new in."
-msgstr ""
+msgstr "Aquesta sessió conjunta no permet que ningú nou s'hi uneixi."
 
 #: src/features/versions/version-list.tsx
 msgid "That pattern is not a valid regular expression."
@@ -5154,7 +5154,7 @@ msgstr ""
 
 #: src/lib/party/party.ts
 msgid "That relay is too busy for another party."
-msgstr ""
+msgstr "Aquesta retransmissió està massa ocupada per una altra sessió conjunta."
 
 #: src/lib/party/party.ts
 msgid "That relay runs a different version of watch parties."
@@ -5246,7 +5246,7 @@ msgstr ""
 
 #: src/lib/party/party.ts
 msgid "The host removed you from the party."
-msgstr ""
+msgstr "L'amfitrió t'ha fet fora de la sessió conjunta."
 
 #: src/app/settings/about.tsx
 msgid "The interface is built on its components."
@@ -5311,19 +5311,19 @@ msgstr ""
 
 #: src/lib/party/party.ts
 msgid "The party ended after a long time with nothing playing."
-msgstr ""
+msgstr "La sessió conjunta ha acabat després d'una bona estona sense reproduir res."
 
 #: src/lib/party/party.ts
 msgid "The party ended."
-msgstr ""
+msgstr "La sessió conjunta ha acabat."
 
 #: src/features/party/not-in-party.tsx
 msgid "The party is full"
-msgstr ""
+msgstr "La sessió conjunta està plena"
 
 #: src/features/party/in-party.tsx
 msgid "The party is watching <0>{title}</0>"
-msgstr ""
+msgstr "La sessió conjunta està mirant <0>{title}</0>"
 
 #: src/app/settings/page.tsx
 msgid "The player and its controls"
@@ -5508,7 +5508,7 @@ msgstr ""
 
 #: src/lib/party/follow.ts
 msgid "This device couldn't read what the party is playing."
-msgstr ""
+msgstr "Aquest dispositiu no ha pogut llegir què està mirant la sessió conjunta."
 
 #: src/lib/playback/shaders.ts
 msgid "This is a GLSL shader. Convert it to a .wgsl pass file first."
@@ -5713,7 +5713,7 @@ msgstr ""
 
 #: src/lib/party/party.ts
 msgid "Try starting the party again."
-msgstr ""
+msgstr "Prova de tornar a iniciar la sessió conjunta."
 
 #: src/app/settings/starting.tsx
 msgid "Try the next version when one doesn't start"
@@ -6072,7 +6072,7 @@ msgstr ""
 #: src/app/item/_components/actions.tsx src/components/shell/layout.tsx
 #: src/features/party/party-sheet.tsx src/features/player/options.tsx
 msgid "Watch party"
-msgstr ""
+msgstr "Mira la sessió conjunta"
 
 #: src/app/item/_components/actions.tsx src/components/shell/layout.tsx
 #: src/features/party/in-party.tsx src/features/party/party-sheet.tsx
@@ -6139,7 +6139,7 @@ msgstr ""
 
 #: src/app/settings/playback.tsx
 msgid "What the people you watch with say shows for a few seconds. It always stays in the party's chat."
-msgstr ""
+msgstr "El que comenta la gent amb qui ho estàs mirant es mostra durant uns segons. Quedarà sempre al xat de la sessió conjunta."
 
 #: src/app/settings/cache.tsx
 msgid "What to save"
@@ -6151,7 +6151,7 @@ msgstr ""
 
 #: src/app/settings/_components/reaction-setting.tsx
 msgid "What you can send from a party's chat."
-msgstr ""
+msgstr "El que pots enviar des del xat de la sessió conjunta."
 
 #: src/app/settings/apps.tsx
 msgid "What your Discord profile shows."
@@ -6327,7 +6327,7 @@ msgstr "Pots canviar-ho posteriorment a Configuració, sota Quant a."
 
 #: src/lib/party/party.ts
 msgid "You left the party."
-msgstr "Has sortit del grup."
+msgstr "Has sortit de la sessió conjunta."
 
 #: src/app/live-tv/page.tsx
 msgid "You'll be reminded at {time}"
@@ -6351,7 +6351,7 @@ msgstr ""
 
 #: src/lib/party/follow.ts
 msgid "Your player can't follow a watch party. Pick the app's player in settings to watch along."
-msgstr ""
+msgstr "El teu reproductor no pot seguir una sessió conjunta. Escull el reproductor de l'aplicació a la configuració per veure-ho amb els altres."
 
 #: src/features/versions/external-prompt.tsx
 msgid "Your player does not report back, so mark it as watched once you finish."
@@ -6359,7 +6359,7 @@ msgstr ""
 
 #: src/features/party/not-in-party.tsx
 msgid "Your player plays in another app, which can't follow a party. Choose the app's own player in settings to watch along."
-msgstr ""
+msgstr "El teu reproductor funciona en una altra aplicació, queno pot seguir una sessió conjunta. Escull el reproductor de l'aplicació a la configuració per veure-ho amb els altres."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Your quick filters"

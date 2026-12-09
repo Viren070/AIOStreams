@@ -1767,7 +1767,7 @@ msgstr "Volet latéral"
 msgid "Drop"
 msgstr "Abandonner la série"
 
-#: src/app/item/_components/actions.tsx
+#: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
 msgid "Drop show"
 msgstr "Abandonner la série"
 
