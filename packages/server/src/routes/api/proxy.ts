@@ -158,19 +158,22 @@ async function readPlaylist(
 const HLS_DIRECTIVES = ['_HLS_msn', '_HLS_part', '_HLS_skip'];
 
 /**
- * `url` with the delivery directives of the client's query appended, leaving
- * its own query as is (signed URLs may depend on it).
+ * `url` with the client's delivery directives, replacing any it has of the
+ * same name; its other query pairs are kept as is (signed URLs may depend on
+ * them).
  */
 function withHlsDirectives(url: string, query: Request['query']): string {
-  const directives = HLS_DIRECTIVES.flatMap((name) => {
-    const value = query[name];
-    return typeof value === 'string'
-      ? [`${name}=${encodeURIComponent(value)}`]
-      : [];
-  });
-  if (!directives.length) return url;
+  const supplied = HLS_DIRECTIVES.filter(
+    (name) => typeof query[name] === 'string'
+  );
+  if (!supplied.length) return url;
   const target = new URL(url);
-  target.search += (target.search ? '&' : '?') + directives.join('&');
+  const pairs = target.search ? target.search.slice(1).split('&') : [];
+  const kept = pairs.filter((pair) => !supplied.includes(pair.split('=')[0]));
+  const directives = supplied.map(
+    (name) => `${name}=${encodeURIComponent(query[name] as string)}`
+  );
+  target.search = [...kept, ...directives].join('&');
   return target.toString();
 }
 
