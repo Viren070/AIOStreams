@@ -161,3 +161,77 @@ describe('StreamFilterer excluded match mode', () => {
     );
   });
 });
+
+describe('StreamFilterer required match mode', () => {
+  const requiredAudioTags = ['DD', 'AAC'] as UserData['requiredAudioTags'];
+  const streams = () => [
+    makeStream('dd', { audioTags: ['DD'] }),
+    makeStream('dd-aac', { audioTags: ['DD', 'AAC'] }),
+    makeStream('truehd', { audioTags: ['TrueHD'] }),
+    makeStream('untagged', {}),
+  ];
+
+  it('keeps a stream with any required audio tag by default', async () => {
+    assert.deepEqual(await keptIds({ requiredAudioTags }, streams()), [
+      'dd',
+      'dd-aac',
+    ]);
+  });
+
+  it('treats mode any exactly like the default', async () => {
+    assert.deepEqual(
+      await keptIds(
+        { requiredAudioTags, requiredAudioTagsMatchMode: 'any' },
+        streams()
+      ),
+      ['dd', 'dd-aac']
+    );
+  });
+
+  it('keeps only streams with every required audio tag in mode all', async () => {
+    assert.deepEqual(
+      await keptIds(
+        { requiredAudioTags, requiredAudioTagsMatchMode: 'all' },
+        streams()
+      ),
+      ['dd-aac']
+    );
+  });
+
+  it('supports mode all for visual tags', async () => {
+    const visual = [
+      makeStream('hdr', { visualTags: ['HDR'] }),
+      makeStream('hdr-dv', { visualTags: ['HDR', 'DV'] }),
+    ];
+    assert.deepEqual(
+      await keptIds(
+        {
+          requiredVisualTags: ['HDR', 'DV'] as UserData['requiredVisualTags'],
+          requiredVisualTagsMatchMode: 'all',
+        },
+        visual
+      ),
+      ['hdr-dv']
+    );
+  });
+
+  it('supports mode all for audio channels', async () => {
+    const channels = [
+      makeStream('5.1', { audioChannels: ['5.1'] }),
+      makeStream('5.1-2.0', { audioChannels: ['5.1', '2.0'] }),
+    ];
+    assert.deepEqual(
+      await keptIds(
+        {
+          requiredAudioChannels: [
+            '5.1',
+            '2.0',
+          ] as UserData['requiredAudioChannels'],
+          requiredAudioChannelsMatchMode: 'all',
+        },
+        channels
+      ),
+      ['5.1-2.0']
+    );
+  });
+});

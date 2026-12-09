@@ -36,6 +36,13 @@ export type FilterSettingsProps<T extends string> = {
   onExcludedChange: (excluded: T[]) => void;
   onIncludedChange: (included: T[]) => void;
   /**
+   * How the Required list is matched against the values of one result. When
+   * `onRequiredMatchModeChange` is provided, a select is shown under the
+   * Required list (Advanced mode only, like the list itself).
+   */
+  requiredMatchMode?: MatchMode;
+  onRequiredMatchModeChange?: (mode: MatchMode) => void;
+  /**
    * How the Excluded list is matched against the values of one result. When
    * `onExcludedMatchModeChange` is provided, an Advanced-only select is shown.
    */
@@ -56,6 +63,8 @@ export function FilterSettings<T extends string>({
   onRequiredChange,
   onExcludedChange,
   onIncludedChange,
+  requiredMatchMode,
+  onRequiredMatchModeChange,
   excludedMatchMode,
   onExcludedMatchModeChange,
   options,
@@ -68,6 +77,7 @@ export function FilterSettings<T extends string>({
   const { mode } = useMode();
   const lowerFilterName = filterName.toLowerCase();
   const excludedMatchModeEnabled = excludedMatchMode === 'all';
+  const requiredMatchModeEnabled = requiredMatchMode === 'all';
 
   const filterToAllowedValues = (filter: T[]) => {
     return filter.filter((value) => options.some((opt) => opt.value === value));
@@ -146,7 +156,11 @@ export function FilterSettings<T extends string>({
           {mode === 'pro' && (
             <Combobox
               label={`Required ${filterName}`}
-              help={`Any stream that is not one of the required ${filterName.toLowerCase()} will be excluded.`}
+              help={
+                requiredMatchModeEnabled
+                  ? `Any stream that does not have all of the required ${lowerFilterName} will be excluded.`
+                  : `Any stream that is not one of the required ${filterName.toLowerCase()} will be excluded.`
+              }
               value={required}
               onValueChange={(values) => {
                 setRequired(values as T[]);
@@ -160,6 +174,20 @@ export function FilterSettings<T extends string>({
               multiple
               emptyMessage={`No ${filterName.toLowerCase()} available`}
               placeholder={`Select required ${filterName.toLowerCase()}...`}
+            />
+          )}
+          {mode === 'pro' && onRequiredMatchModeChange && (
+            <Select
+              label={`Required ${filterName} match mode`}
+              help={`Any: a stream is kept if it has at least one of the required ${lowerFilterName}. All: a stream is kept only if it has every one of the required ${lowerFilterName}.`}
+              value={requiredMatchMode ?? 'any'}
+              onValueChange={(value) =>
+                onRequiredMatchModeChange(value as MatchMode)
+              }
+              options={[
+                { label: 'Any', value: 'any' },
+                { label: 'All', value: 'all' },
+              ]}
             />
           )}
           <div>

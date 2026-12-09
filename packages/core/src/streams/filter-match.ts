@@ -47,3 +47,24 @@ export function matchesExcluded(
 ): boolean {
   return getExcludedMatch(values, excluded, mode) !== undefined;
 }
+
+/**
+ * Decide whether a stream satisfies a Required filter.
+ *
+ * - `any`: kept if the stream has at least one required value.
+ * - `all`: kept only if the stream has every required value.
+ *
+ * A stream without values is treated as having the single value `Unknown`. An
+ * empty or missing required list keeps everything.
+ */
+export function satisfiesRequired(
+  values: readonly string[] | undefined,
+  required: readonly string[] | undefined,
+  mode: MatchMode = 'any'
+): boolean {
+  if (!required?.length) return true;
+  const effective = withUnknownFallback(values);
+  return mode === 'all'
+    ? required.every((value) => effective.includes(value))
+    : required.some((value) => effective.includes(value));
+}

@@ -30,7 +30,7 @@ import { formatBitrate, formatBytes } from '../formatters/utils.js';
 import { iso6391ToLanguage, languageToCode } from '../utils/languages.js';
 import { ReleaseDate } from '../metadata/tmdb.js';
 import { StreamContext, ExtendedMetadata } from './context.js';
-import { getExcludedMatch } from './filter-match.js';
+import { getExcludedMatch, satisfiesRequired } from './filter-match.js';
 
 const logger = createLogger('filterer');
 
@@ -1936,12 +1936,10 @@ class StreamFilterer {
       }
 
       if (
-        this.userData.requiredVisualTags &&
-        this.userData.requiredVisualTags.length > 0 &&
-        !this.userData.requiredVisualTags.some((tag) =>
-          (file?.visualTags.length ? file.visualTags : ['Unknown']).includes(
-            tag
-          )
+        !satisfiesRequired(
+          file?.visualTags,
+          this.userData.requiredVisualTags,
+          this.userData.requiredVisualTagsMatchMode
         )
       ) {
         this.incrementRemovalReason(
@@ -1962,10 +1960,10 @@ class StreamFilterer {
       }
 
       if (
-        this.userData.requiredAudioTags &&
-        this.userData.requiredAudioTags.length > 0 &&
-        !this.userData.requiredAudioTags.some((tag) =>
-          (file?.audioTags.length ? file.audioTags : ['Unknown']).includes(tag)
+        !satisfiesRequired(
+          file?.audioTags,
+          this.userData.requiredAudioTags,
+          this.userData.requiredAudioTagsMatchMode
         )
       ) {
         this.incrementRemovalReason(
@@ -1989,13 +1987,10 @@ class StreamFilterer {
       }
 
       if (
-        this.userData.requiredAudioChannels &&
-        this.userData.requiredAudioChannels.length > 0 &&
-        !this.userData.requiredAudioChannels.some((channel) =>
-          (file?.audioChannels.length
-            ? file.audioChannels
-            : ['Unknown']
-          ).includes(channel)
+        !satisfiesRequired(
+          file?.audioChannels,
+          this.userData.requiredAudioChannels,
+          this.userData.requiredAudioChannelsMatchMode
         )
       ) {
         this.incrementRemovalReason(
