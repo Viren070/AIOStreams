@@ -29,6 +29,8 @@ const fixture = vi.hoisted(() => ({
   kills: [] as (() => void)[],
   warn: vi.fn(),
   retryRequests: 0,
+  ownedResolves: 0,
+  expireFirst: false,
 }));
 
 vi.mock('node:os', async (importOriginal) => {
@@ -132,7 +134,19 @@ vi.mock('@aiostreams/core', async () => {
     resolveDispatcher: () => ({}),
     resolveHeaderOverride: () => undefined,
     takeBasicAuthFromUrl: () => undefined,
-    getRedirectHop: () => undefined,
+    getRedirectHop: (
+      status: number,
+      location: string,
+      from: string,
+      method: string
+    ) =>
+      status === 307
+        ? {
+            location: new URL(location, from).href,
+            method,
+            methodChanged: false,
+          }
+        : undefined,
     getTimeTakenSincePoint: () => 0,
     PLAYBACK_PATH_PREFIX: '/api/v1/debrid/playback/',
     withPlayPath: (value: string, playPath: string) => {
@@ -141,16 +155,20 @@ vi.mock('@aiostreams/core', async () => {
       return url.toString();
     },
     REQUEST_BODY_HEADERS: [],
+    MAX_REDIRECTS: 5,
     decodeFileInfo: async () => ({ type: 'debrid' }),
     decodeFallbackKey: () => undefined,
     describeChainItem: () => 'fixture',
     runPlayChain: async (attempts: { resolve(): Promise<string> }[]) => ({
       url: await attempts[0].resolve(),
     }),
-    resolvePlaybackTarget: async () =>
-      fixture.owned
-        ? `${fixture.base}/fixture/source.mkv`
-        : `${fixture.base}/api/v1/proxy/token/movie.mkv`,
+    resolvePlaybackTarget: async () => {
+      if (!fixture.owned) return `${fixture.base}/api/v1/proxy/token/movie.mkv`;
+      fixture.ownedResolves++;
+      return fixture.expireFirst && fixture.ownedResolves === 1
+        ? `${fixture.base}/fixture/once.mkv`
+        : `${fixture.base}/fixture/${fixture.longSource ? 'long' : 'source'}.mkv`;
+    },
     maskSensitiveInfo: (url: string) => url,
     onPlay: () => {},
   };
@@ -340,6 +358,12 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
         ]);
       }
       const app = express();
+      let onceRead = false;
+      app.get('/fixture/once.mkv', (_req, res) => {
+        if (onceRead) res.sendStatus(403);
+        else res.sendFile(path.join(dir, 'source.mkv'));
+        onceRead = true;
+      });
       app.get('/fixture/retry.mkv', (_req, res) => {
         fixture.retryRequests++;
         if (fixture.retryRequests === 1) {
@@ -765,45 +789,91 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
       }
     });
 
-    it('serves a real Safari remux in Safari-only mode', async () => {
-      fixture.only = true;
+    it.each([false, true])(
+      'shares the owned playback resolution with FFmpeg (expired: %s)',
+      async (expired) => {
+        fixture.only = true;
+        fixture.owned = true;
+        let sessionId: string | undefined;
+        try {
+          const tv = await fetch(`${base}/api/v1/proxy/token/movie.mkv`, {
+            headers: { 'User-Agent': 'Infuse' },
+            redirect: 'manual',
+          });
+          expect(tv.status).toBe(302);
+          const debridUrl = tv.headers.get('location');
+          expect(debridUrl).toContain('/api/v1/debrid/playback/');
+          const direct = await fetch(debridUrl!, { redirect: 'manual' });
+          expect(direct.status).toBe(307);
+          expect(direct.headers.get('location')).toBe(
+            `${base}/fixture/source.mkv`
+          );
+          fixture.ownedResolves = 0;
+          fixture.expireFirst = expired;
+          const response = await fetch(
+            `${base}/api/v1/proxy/token/movie.mkv?__aiostreams_remux=resolve`,
+            {
+              headers: {
+                'User-Agent':
+                  'Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15',
+              },
+            }
+          );
+          expect(response.status).toBe(200);
+          const result = z
+            .object({ remux: z.literal(true), playlistUrl: z.string() })
+            .parse(await response.json());
+          sessionId = new URL(result.playlistUrl).pathname.split('/').at(-3);
+          expect(sessionId).toBeDefined();
+          const playlist = await fetch(result.playlistUrl);
+          expect(playlist.status).toBe(200);
+          expect(await playlist.text()).toContain('seg_000000.m4s');
+          expect(fixture.ownedResolves).toBe(expired ? 2 : 1);
+        } finally {
+          fixture.only = false;
+          fixture.owned = false;
+          fixture.expireFirst = false;
+          if (sessionId) await remuxManager.remove(sessionId);
+        }
+      },
+      20_000
+    );
+
+    it('starts the first HLS generation at the resume position', async () => {
+      fixture.longSource = true;
       fixture.owned = true;
-      let sessionId: string | undefined;
+      fixture.ownedResolves = 0;
+      const start = vi.spyOn(remuxManager, 'start');
+      let id: string | undefined;
       try {
-        const tv = await fetch(`${base}/api/v1/proxy/token/movie.mkv`, {
-          headers: { 'User-Agent': 'Infuse' },
-          redirect: 'manual',
-        });
-        expect(tv.status).toBe(302);
-        const debridUrl = tv.headers.get('location');
-        expect(debridUrl).toContain('/api/v1/debrid/playback/');
-        const direct = await fetch(debridUrl!, { redirect: 'manual' });
-        expect(direct.status).toBe(307);
-        expect(direct.headers.get('location')).toBe(
-          `${base}/fixture/source.mkv`
-        );
         const response = await fetch(
-          `${base}/api/v1/proxy/token/movie.mkv?__aiostreams_remux=resolve`,
+          `${base}/api/v1/proxy/token/movie.mkv?__aiostreams_remux=resolve&__aiostreams_start=7.5`,
           {
             headers: {
               'User-Agent':
-                'Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15',
+                'Mozilla/5.0 (iPhone) Version/18.0 Mobile Safari/605.1.15',
             },
           }
         );
-        expect(response.status).toBe(200);
         const result = z
-          .object({ remux: z.literal(true), playlistUrl: z.string() })
+          .object({
+            remux: z.literal(true),
+            playlistUrl: z.string(),
+            requestedStart: z.number(),
+            startOffset: z.number(),
+          })
           .parse(await response.json());
-        sessionId = new URL(result.playlistUrl).pathname.split('/').at(-3);
-        expect(sessionId).toBeDefined();
-        const playlist = await fetch(result.playlistUrl);
-        expect(playlist.status).toBe(200);
-        expect(await playlist.text()).toContain('seg_000000.m4s');
+        id = new URL(result.playlistUrl).pathname.split('/').at(-3);
+        expect(result.requestedStart).toBe(7.5);
+        expect(result.startOffset).toBeGreaterThan(0);
+        expect(result.startOffset).toBeLessThanOrEqual(7.5);
+        expect(start).toHaveBeenCalledTimes(1);
+        expect(fixture.ownedResolves).toBe(1);
       } finally {
-        fixture.only = false;
+        fixture.longSource = false;
         fixture.owned = false;
-        if (sessionId) await remuxManager.remove(sessionId);
+        start.mockRestore();
+        if (id) await remuxManager.remove(id);
       }
     }, 20_000);
 

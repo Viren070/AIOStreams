@@ -63,7 +63,8 @@ describe('WebGPU remux source', () => {
     const remux = {
       playlistUrl: 'http://example.test/api/v1/proxy/remux/id/0/playlist.m3u8',
       duration: 7200,
-      startOffset: 0,
+      startOffset: 30,
+      requestedStart: 31,
     };
     const fetch = vi
       .fn()
@@ -78,7 +79,7 @@ describe('WebGPU remux source', () => {
     try {
       engine.load({
         url: 'http://example.test/api/v1/proxy/token/movie.mkv',
-        startMs: 0,
+        startMs: 31_000,
         item: {},
         source: {},
         prefs: {},
@@ -92,6 +93,9 @@ describe('WebGPU remux source', () => {
         )
       );
       expect(fetch).toHaveBeenCalledTimes(1);
+      expect(
+        fetch.mock.calls[0][0].searchParams.get('__aiostreams_start')
+      ).toBe('31');
       expect(mocks.open).not.toHaveBeenCalled();
       expect(mocks.embedded).not.toHaveBeenCalled();
     } finally {

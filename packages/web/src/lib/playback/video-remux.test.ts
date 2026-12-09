@@ -186,9 +186,17 @@ describe('Safari remux playback', () => {
     const { el, engine } = player();
     engine.load({
       ...file,
-      remux: { playlistUrl, duration: 60, startOffset: 0 },
+      startMs: 31_500,
+      remux: {
+        playlistUrl,
+        duration: 60,
+        startOffset: 30,
+        requestedStart: 31.5,
+      },
     });
     await vi.waitFor(() => expect(el.src).toBe(playlistUrl));
+    el.dispatchEvent(new Event('loadedmetadata'));
+    expect(el.currentTime).toBe(1.5);
     expect(fetch).not.toHaveBeenCalled();
     engine.close();
   });

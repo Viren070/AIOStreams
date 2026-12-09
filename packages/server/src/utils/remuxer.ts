@@ -402,6 +402,7 @@ interface RemuxSession {
   highestRemovedSegment: number;
   firstListedSegment: number;
   source?: string;
+  playbackRedirect?: { from: string; to: string };
   probe?: ProbeResult;
   audioLanguages: string[];
   audioIndex?: number;
@@ -494,12 +495,13 @@ export class RemuxManager {
 
   async probe(url: string, id: string): Promise<ProbeResult> {
     const started = Date.now();
-    try {
+    const read = async (headersOnly: boolean) => {
       const { stdout } = await execFileAsync(
         appConfig.mediaInfo.ffprobePath,
         [
           '-v',
           'error',
+          ...(headersOnly ? ['-nofind_stream_info'] : []),
           '-probesize',
           PROBE_SIZE,
           '-analyzeduration',
@@ -517,15 +519,32 @@ export class RemuxManager {
               ]
             : []),
           '-show_entries',
-          'format=format_name,duration:stream=index,codec_type,codec_name,profile,width,height,sample_rate,channels:stream_tags=language,title:stream_disposition=default,comment:stream_side_data=side_data_type,dv_profile',
+          'format=format_name,duration:stream=index,codec_type,codec_name,width,height,sample_rate,channels:stream_tags=language,title:stream_disposition=default,comment:stream_side_data=side_data_type,dv_profile',
           '-of',
           'json',
           url,
         ],
-        { timeout: PROBE_TIMEOUT_MS, maxBuffer: 1024 * 1024 }
+        {
+          timeout: Math.max(1, PROBE_TIMEOUT_MS - (Date.now() - started)),
+          maxBuffer: 1024 * 1024,
+        }
       );
-      const result = ProbeResultSchema.parse(JSON.parse(stdout));
-      if (!completeProbe(result, this.sessions.get(id)?.audioLanguages))
+      return ProbeResultSchema.parse(JSON.parse(stdout));
+    };
+    try {
+      const languages = this.sessions.get(id)?.audioLanguages;
+      // Matroska's Tracks and Info elements precede the clusters. Don't
+      // decode packets looking for information already present in those headers.
+      if (url.split(/[?#]/, 1)[0].toLowerCase().endsWith('.mkv')) {
+        const headers = await read(true);
+        if (
+          headers.format?.format_name?.split(',').includes('matroska') &&
+          completeProbe(headers, languages)
+        )
+          return headers;
+      }
+      const result = await read(false);
+      if (!completeProbe(result, languages))
         throw new Error('Incomplete video or audio stream parameters');
       return result;
     } catch (error) {
@@ -869,37 +888,7 @@ export class RemuxManager {
       if (!this.sessions.has(session.id))
         throw new Error('Remux session expired');
       await this.start(session, source, probe, seconds);
-      const segment = await this.file(session, 'seg_000000.m4s');
-      if (seconds === 0) {
-        session.startOffset = 0;
-        return 0;
-      }
-      if (!session.dir) throw new Error('Remux output unavailable');
-      const init = path.join(session.dir, 'init.mp4');
-      const { stdout } = await execFileAsync(
-        appConfig.mediaInfo.ffprobePath,
-        [
-          '-v',
-          'error',
-          '-select_streams',
-          'v:0',
-          '-show_entries',
-          'stream=start_time',
-          '-of',
-          'json',
-          `concat:${init}|${segment}`,
-        ],
-        { timeout: 10_000, maxBuffer: 1024 * 1024 }
-      );
-      const result = z
-        .object({
-          streams: z.array(z.object({ start_time: z.string() })).min(1),
-        })
-        .parse(JSON.parse(stdout));
-      const offset = Number(result.streams[0].start_time);
-      if (!Number.isFinite(offset))
-        throw new Error('Invalid remux start timestamp');
-      session.startOffset = Math.max(0, offset);
+      await this.readStartOffset(session, seconds);
       return session.startOffset;
     } catch (error) {
       session.failed = 'Remux seek failed';
@@ -908,6 +897,37 @@ export class RemuxManager {
     } finally {
       session.seeking = false;
     }
+  }
+
+  async readStartOffset(session: RemuxSession, seconds: number): Promise<void> {
+    const segment = await this.file(session, 'seg_000000.m4s');
+    session.startOffset = 0;
+    if (!seconds) return;
+    const init = path.join(path.dirname(segment), 'init.mp4');
+    const { stdout } = await execFileAsync(
+      appConfig.mediaInfo.ffprobePath,
+      [
+        '-v',
+        'error',
+        '-select_streams',
+        'v:0',
+        '-show_entries',
+        'stream=start_time',
+        '-of',
+        'json',
+        `concat:${init}|${segment}`,
+      ],
+      { timeout: 10_000, maxBuffer: 1024 * 1024 }
+    );
+    const result = z
+      .object({
+        streams: z.array(z.object({ start_time: z.string() })).min(1),
+      })
+      .parse(JSON.parse(stdout));
+    const offset = Number(result.streams[0].start_time);
+    if (!Number.isFinite(offset))
+      throw new Error('Invalid remux start timestamp');
+    session.startOffset = Math.max(0, offset);
   }
 
   async file(session: RemuxSession, name: string): Promise<string> {

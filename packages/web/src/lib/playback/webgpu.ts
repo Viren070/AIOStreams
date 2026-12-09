@@ -525,7 +525,8 @@ export function webGpuEngine(
           const remux = await resolveRemux(
             next.url,
             lookup.signal,
-            audioCodes(next.prefs, next.source)
+            audioCodes(next.prefs, next.source),
+            next.startMs
           );
           if (load !== opening) return;
           if (remux) {

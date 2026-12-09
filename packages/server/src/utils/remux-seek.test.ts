@@ -260,17 +260,43 @@ describe('remux seeking', () => {
     expect(mocks.probeAttempts).toHaveLength(1);
     expect(mocks.probeAttempts[0]).toContain('10M');
     expect(mocks.probeAttempts[0]).toContain('5000000');
-    expect(
-      mocks.probeAttempts[0][
-        mocks.probeAttempts[0].indexOf('-show_entries') + 1
-      ]
-    ).toContain('codec_name,profile');
-    expect(mocks.probeTimeouts).toEqual([30_000]);
+    expect(mocks.probeTimeouts[0]).toBeLessThanOrEqual(30_000);
     expect(mocks.warn).toHaveBeenCalledWith(
       expect.objectContaining({ incomplete: true }),
       'Remux probe failed'
     );
   });
+
+  it.each([true, false])(
+    'uses MKV headers before scanning packets (complete: %s)',
+    async (complete) => {
+      const manager = new RemuxManager();
+      managers.push(manager);
+      const session = manager.create('u', 'p', undefined, {});
+      const full = {
+        format: { format_name: 'matroska,webm', duration: '7000' },
+        streams: [
+          {
+            index: 0,
+            codec_type: 'video',
+            codec_name: 'hevc',
+            width: 3840,
+            height: 2160,
+          },
+        ],
+      };
+      mocks.probeResponses = [
+        { stdout: JSON.stringify(complete ? full : { ...full, streams: [] }) },
+        { stdout: JSON.stringify(full) },
+      ];
+      await expect(
+        manager.probe('https://example.test/Movie.MKV?via=jellyfin', session.id)
+      ).resolves.toEqual(full);
+      expect(
+        mocks.probeAttempts.map((args) => args.includes('-nofind_stream_info'))
+      ).toEqual(complete ? [true] : [true, false]);
+    }
+  );
 
   it('rejects when the selected audio track lacks stream parameters', async () => {
     const manager = new RemuxManager();
@@ -330,6 +356,7 @@ describe('remux seeking', () => {
     mocks.probeResponses = [
       {
         stdout: JSON.stringify({
+          format: { format_name: 'matroska,webm' },
           streams: [
             { codec_type: 'video', codec_name: 'hevc', width: 64, height: 64 },
           ],

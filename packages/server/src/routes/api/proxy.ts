@@ -638,23 +638,40 @@ router.all(
         source.search = new URL(req.originalUrl, 'http://localhost').search;
         source.searchParams.delete('__aiostreams_remux');
         source.searchParams.delete('__aiostreams_audio_languages');
+        source.searchParams.delete('__aiostreams_start');
+        const requestedStart =
+          resolveRemux && typeof req.query.__aiostreams_start === 'string'
+            ? Number(req.query.__aiostreams_start)
+            : 0;
         let stage: 'probe' | 'start' | 'playlist' = 'probe';
         try {
           const probe = await remuxManager.probe(source.toString(), remux.id);
+          const probeMs = Date.now() - startTime;
           if (remuxManager.shouldRemux(probe, remux.audioLanguages)) {
             stage = 'start';
-            await remuxManager.start(remux, source.toString(), probe);
+            const start =
+              Number.isFinite(requestedStart) &&
+              requestedStart > 0 &&
+              requestedStart < Number(probe.format?.duration)
+                ? requestedStart
+                : 0;
+            await remuxManager.start(remux, source.toString(), probe, start);
             stage = 'playlist';
             await Promise.all([
               remuxManager.file(remux, 'playlist.m3u8'),
               remuxManager.file(remux, 'init.mp4'),
-              remuxManager.file(remux, 'seg_000000.m4s'),
+              remuxManager.readStartOffset(remux, start),
             ]);
+            logger.info(
+              { probeMs, readyMs: Date.now() - startTime, resumed: start > 0 },
+              'Remux first segment ready'
+            );
             if (resolveRemux) {
               res.set('Cache-Control', 'no-store').json({
                 remux: true,
                 duration: remux.duration ?? null,
                 startOffset: remux.startOffset,
+                ...(start > 0 && { requestedStart: start }),
                 audioIndex: remux.audioIndex ?? null,
                 audioTracks:
                   remux.probe?.streams
@@ -750,7 +767,16 @@ router.all(
 
       const upstreamStartTime = Date.now();
       // Our playback route learns which client path this proxy URL served.
-      let currentUrl = playbackUrl;
+      // FFmpeg opens the same file repeatedly (including Range reads on seek).
+      // Reuse only this session's owned playback redirect, not proxy headers.
+      let handoff =
+        isInternalRemux &&
+        isGetRequest &&
+        internalSession.playbackRedirect?.from === playbackUrl
+          ? internalSession.playbackRedirect
+          : undefined;
+      let currentUrl = handoff?.to ?? playbackUrl;
+      let resolvedPlaybackUrl: string | undefined;
 
       let redirectCount = 0;
       let method = req.method as Dispatcher.HttpMethod;
@@ -796,14 +822,33 @@ router.all(
           'Making upstream request'
         );
 
-        upstreamResponse = await request(currentUrl, {
-          method: method,
-          headers: headers,
-          dispatcher: dispatcher,
-          body: isBodyRequest && !bodyDropped ? req : undefined,
-          bodyTimeout: 0,
-          headersTimeout: 0,
-        });
+        try {
+          upstreamResponse = await request(currentUrl, {
+            method: method,
+            headers: headers,
+            dispatcher: dispatcher,
+            body: isBodyRequest && !bodyDropped ? req : undefined,
+            bodyTimeout: 0,
+            headersTimeout: 0,
+          });
+        } catch (error) {
+          if (!handoff || res.destroyed) throw error;
+          if (internalSession?.playbackRedirect === handoff)
+            internalSession.playbackRedirect = undefined;
+          handoff = undefined;
+          currentUrl = playbackUrl;
+          redirectCount = 0;
+          continue;
+        }
+        if (handoff && upstreamResponse.statusCode >= 400) {
+          await upstreamResponse.body.dump();
+          if (internalSession?.playbackRedirect === handoff)
+            internalSession.playbackRedirect = undefined;
+          handoff = undefined;
+          currentUrl = playbackUrl;
+          redirectCount = 0;
+          continue;
+        }
 
         const hop = getRedirectHop(
           upstreamResponse.statusCode,
@@ -814,6 +859,16 @@ router.all(
         if (!hop || redirectCount >= MAX_REDIRECTS) {
           break;
         }
+        if (
+          !redirectCount &&
+          isInternalRemux &&
+          !handoff &&
+          playbackUrl.startsWith(
+            `${appConfig.bootstrap.baseUrl}${PLAYBACK_PATH_PREFIX}`
+          ) &&
+          /^https?:\/\//i.test(hop.location)
+        )
+          resolvedPlaybackUrl = hop.location;
         redirectCount++;
         // Release the pooled connection held by the intermediate response.
         await upstreamResponse.body.dump().catch(() => {});
@@ -838,6 +893,16 @@ router.all(
         return;
       }
       const upstreamDuration = getTimeTakenSincePoint(upstreamStartTime);
+      if (
+        isInternalRemux &&
+        resolvedPlaybackUrl &&
+        [200, 206].includes(upstreamResponse.statusCode)
+      ) {
+        internalSession.playbackRedirect = {
+          from: playbackUrl,
+          to: resolvedPlaybackUrl,
+        };
+      }
 
       // forward upstream response to client
       res.set(sanitiseHeaders(upstreamResponse.headers));

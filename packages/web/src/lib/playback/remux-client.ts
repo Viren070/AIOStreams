@@ -2,6 +2,7 @@ export interface RemuxInfo {
   playlistUrl: string;
   duration: number | null;
   startOffset: number;
+  requestedStart?: number;
   audioIndex?: number | null;
   audioTracks?: {
     index: number;
@@ -45,7 +46,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export async function resolveRemux(
   url: string,
   signal: AbortSignal,
-  audioLanguages: string[] = []
+  audioLanguages: string[] = [],
+  startMs = 0
 ): Promise<RemuxInfo | null> {
   const address = new URL(url);
   if (
@@ -54,6 +56,8 @@ export async function resolveRemux(
   )
     return null;
   address.searchParams.set('__aiostreams_remux', 'resolve');
+  if (Number.isFinite(startMs) && startMs > 0)
+    address.searchParams.set('__aiostreams_start', String(startMs / 1000));
   if (audioLanguages.length)
     address.searchParams.set(
       '__aiostreams_audio_languages',
@@ -92,6 +96,11 @@ export async function resolveRemux(
   return {
     playlistUrl: value.playlistUrl,
     startOffset: value.startOffset,
+    ...(typeof value.requestedStart === 'number' &&
+      value.requestedStart > 0 &&
+      value.requestedStart === startMs / 1000 && {
+        requestedStart: value.requestedStart,
+      }),
     duration: value.duration,
     ...(value.audioIndex !== undefined && { audioIndex: value.audioIndex }),
     ...(value.audioTracks !== undefined && { audioTracks: value.audioTracks }),

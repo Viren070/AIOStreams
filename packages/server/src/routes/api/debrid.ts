@@ -304,6 +304,9 @@ router.get(
         const languages = req.query.__aiostreams_audio_languages;
         if (typeof languages === 'string')
           forwarded.searchParams.set('__aiostreams_audio_languages', languages);
+        const start = req.query.__aiostreams_start;
+        if (typeof start === 'string')
+          forwarded.searchParams.set('__aiostreams_start', start);
         redirect = forwarded.toString();
       } else if (req.query.__aiostreams_remux === 'source') {
         redirect = remuxRedirect(result.url, 'source') ?? result.url;

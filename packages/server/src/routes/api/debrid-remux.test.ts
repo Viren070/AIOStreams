@@ -65,7 +65,7 @@ describe('debrid remux discovery', () => {
   it('redirects discovery to the local proxy and still records playback', async () => {
     mocks.url = 'http://example.test/api/v1/proxy/token/movie.mkv?play=1';
     const response = await fetch(
-      `${base}?__aiostreams_remux=resolve&__aiostreams_audio_languages=eng%2Crus`,
+      `${base}?__aiostreams_remux=resolve&__aiostreams_audio_languages=eng%2Crus&__aiostreams_start=42`,
       {
         redirect: 'manual',
       }
@@ -73,7 +73,7 @@ describe('debrid remux discovery', () => {
 
     expect(response.status).toBe(307);
     expect(response.headers.get('location')).toBe(
-      `${mocks.url}&__aiostreams_remux=resolve&__aiostreams_audio_languages=eng%2Crus`
+      `${mocks.url}&__aiostreams_remux=resolve&__aiostreams_audio_languages=eng%2Crus&__aiostreams_start=42`
     );
     expect(mocks.onPlay).toHaveBeenCalledOnce();
   });

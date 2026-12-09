@@ -823,7 +823,8 @@ export function videoEngine(
                 : resolveRemux(
                     next.url,
                     signal,
-                    audioCodes(next.prefs, next.source)
+                    audioCodes(next.prefs, next.source),
+                    next.startMs
                   )
             ).then(
               (info) => {
@@ -848,9 +849,13 @@ export function videoEngine(
                     remux.duration &&
                     next.startMs / 1000 < remux.duration
                   ) {
-                    queuedSeek = next.startMs / 1000;
-                    void restartRemux();
-                    return;
+                    if (remux.requestedStart === next.startMs / 1000) {
+                      remux.pendingTarget = remux.requestedStart;
+                    } else {
+                      queuedSeek = next.startMs / 1000;
+                      void restartRemux();
+                      return;
+                    }
                   }
                   el.src = info.playlistUrl;
                 } else {
