@@ -49,7 +49,7 @@ import {
   torrentReader,
   usenetReader,
 } from './readers.js';
-import { isSharedKey } from './remote.js';
+import { isMediaInfoKey } from './remote.js';
 import type { MediaInfoRecord } from './record.js';
 
 const logger = createLogger('media-info');
@@ -144,13 +144,13 @@ async function queueQbittorrentProbe(
     path,
     kind: 'torrent',
     reader: 'engine',
-    onStored: async (record, stored) => {
+    onProbed: async (record, probed) => {
       if (decoded.private) return;
       contribute({
         source: { kind: 'torrent', infoHash: decoded.hash },
-        file: stored.file,
+        file: probed.file,
         record,
-        stored,
+        probed,
       });
     },
     open: () => qbittorrentReader(decoded),
@@ -177,7 +177,7 @@ export async function queueUsenetProbe(
     path,
     kind: 'usenet',
     reader: 'engine',
-    onStored: async (record, stored) =>
+    onProbed: async (record, probed) =>
       contribute({
         source: {
           kind: 'nzb',
@@ -186,7 +186,7 @@ export async function queueUsenetProbe(
         },
         file: decoded.filename ?? file,
         record,
-        stored,
+        probed,
         imdbId: decoded.imdbId,
         tmdbId: decoded.tmdbId,
         tvdbId: decoded.tvdbId,
@@ -218,12 +218,12 @@ export async function queueTorrentProbe(
     path,
     kind: 'torrent',
     reader: 'engine',
-    onStored: async (record, stored) =>
+    onProbed: async (record, probed) =>
       contribute({
         source: { kind: 'torrent', infoHash: decoded.hash },
-        file: stored.file,
+        file: probed.file,
         record,
-        stored,
+        probed,
       }),
     open: () => torrentReader(decoded),
   });
@@ -259,13 +259,13 @@ function queueRemoteProbe(probe: RemoteProbe): string | undefined {
     kind: probe.kind,
     reader: 'http',
     dedupeKey: `${releaseKey ?? 'url'}:~${probe.pendingName}`,
-    onStored: async (record, stored) => {
+    onProbed: async (record, probed) => {
       if (probe.source) {
         contribute({
           source: probe.source,
-          file: stored.file,
+          file: probed.file,
           record,
-          stored,
+          probed,
           ...probe.ids,
         });
       }
@@ -413,7 +413,7 @@ export function onProxiedPlay(play: {
 }): void {
   if (!probesOn(play.path)) return;
   if (play.url !== play.from && isOwnHostRedirect(play.from, play.url)) return;
-  const releaseKeys = play.mediaInfo.keys.filter(isSharedKey);
+  const releaseKeys = play.mediaInfo.keys.filter(isMediaInfoKey);
   const [first] = releaseKeys;
   if (!first) return;
   const id = `${first}:${play.mediaInfo.file ?? play.url}`;

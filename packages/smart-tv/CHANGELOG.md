@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.15.0](https://github.com/Viren070/AIOStreams/compare/smart-tv-v0.14.1...smart-tv-v0.15.0) (2026-12-09)
+
+
+### Features
+
+* **web:** add CSS from the community site or an address ([2a2c816](https://github.com/Viren070/AIOStreams/commit/2a2c816f7206d65194518726acd7c8d4ef3785a1))
+* **web:** add Drop show to the menu of next up's episodes ([2a2c816](https://github.com/Viren070/AIOStreams/commit/2a2c816f7206d65194518726acd7c8d4ef3785a1))
+* **web:** link quick filter packs and add packs from the community site ([2a2c816](https://github.com/Viren070/AIOStreams/commit/2a2c816f7206d65194518726acd7c8d4ef3785a1))
+* **web:** merge continue watching and next up by default ([2a2c816](https://github.com/Viren070/AIOStreams/commit/2a2c816f7206d65194518726acd7c8d4ef3785a1))
+
 ## [0.14.1](https://github.com/Viren070/AIOStreams/compare/smart-tv-v0.14.0...smart-tv-v0.14.1) (2026-12-04)
 
 
