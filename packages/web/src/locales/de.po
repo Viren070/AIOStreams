@@ -1751,7 +1751,7 @@ msgstr "Seitenmenü"
 msgid "Drop"
 msgstr "Serie abbrechen"
 
-#: src/app/item/_components/actions.tsx
+#: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
 msgid "Drop show"
 msgstr "Serie nicht weiterverfolgen"
 

@@ -1742,7 +1742,7 @@ msgstr "Utdragspanel"
 msgid "Drop"
 msgstr "Släpp"
 
-#: src/app/item/_components/actions.tsx
+#: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
 msgid "Drop show"
 msgstr "Släpp serien"
 
