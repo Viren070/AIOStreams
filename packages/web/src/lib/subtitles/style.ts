@@ -108,12 +108,19 @@ export const subtitleLine = (
 ) => 97 - height;
 
 /* eslint-disable lingui/no-unlocalized-strings -- CSS values */
-function rgba(hex: string, opacity: number): string {
+function rgba(hex: string, opacity: number, brightness = 100): string {
   const n = parseInt(hex.slice(1), 16);
-  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${opacity / 100})`;
+  const [r, g, b] = [16, 8, 0].map((shift) =>
+    Math.round((((n >> shift) & 255) * brightness) / 100)
+  );
+  return `rgba(${r}, ${g}, ${b}, ${opacity / 100})`;
 }
 
-export function subtitleCss(style: SubtitleStyle): {
+/** `brightness` is a percent. */
+export function subtitleCss(
+  style: SubtitleStyle,
+  brightness = 100
+): {
   color: string;
   backgroundColor: string;
   textShadow: string;
@@ -122,7 +129,7 @@ export function subtitleCss(style: SubtitleStyle): {
   fontFamily?: string;
 } {
   const px = OUTLINE_PX[style.outline];
-  const c = style.outlineColor;
+  const c = rgba(style.outlineColor, 100, brightness);
   const shadows = px
     ? [
         `${-px}px ${-px}px 0 ${c}`,
@@ -136,8 +143,12 @@ export function subtitleCss(style: SubtitleStyle): {
   if (style.shadow) shadows.push(`${offset} ${offset} 0 ${c}`);
   const font = shownFont(style);
   return {
-    color: style.textColor,
-    backgroundColor: rgba(style.backgroundColor, style.backgroundOpacity),
+    color: rgba(style.textColor, 100, brightness),
+    backgroundColor: rgba(
+      style.backgroundColor,
+      style.backgroundOpacity,
+      brightness
+    ),
     textShadow: shadows.join(', ') || 'none',
     fontSize: `${SCALE[style.size] * 100}%`,
     fontWeight: style.bold ? 700 : 500,

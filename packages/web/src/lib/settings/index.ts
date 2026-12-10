@@ -216,6 +216,7 @@ export const SUBTITLE_FONTS = [
 export type SubtitleFont = (typeof SUBTITLE_FONTS)[number];
 export const SUBTITLE_OUTLINES = ['none', 'thin', 'normal', 'thick'] as const;
 export type SubtitleOutline = (typeof SUBTITLE_OUTLINES)[number];
+export const HDR_SUBTITLE_BRIGHTNESSES = [100, 90, 80, 70, 60, 50, 40] as const;
 /** Where mpv's usual line, 3% up, meets the bottom edge. */
 export const SUBTITLE_POSITION_MIN = -3;
 export const SUBTITLE_POSITION_MAX = 30;
@@ -237,6 +238,8 @@ export interface SubtitleStyle {
   overrideStyled: boolean;
   /** Percent of the height to raise subtitles by. */
   position: number;
+  /** Percent of their colours kept over HDR video. */
+  hdrBrightness: number;
 }
 
 const isPercent = (value: number) => value >= 0 && value <= 100;
@@ -352,6 +355,8 @@ const parseFeatured = (raw = 'auto'): Featured =>
       ? []
       : raw.split(',').filter(Boolean).slice(0, MAX_FEATURED);
 
+const onTv = () => document.documentElement.hasAttribute('data-tv');
+
 const subtitleLook = {
   size: syncedChoice<SubtitleSize>('subtitleSize', SUBTITLE_SIZES, 'normal', [
     'aiostreams-web-subtitle-size',
@@ -387,6 +392,12 @@ const subtitleLook = {
     (v) => v >= SUBTITLE_POSITION_MIN && v <= SUBTITLE_POSITION_MAX,
     ['aiostreams-web-subtitle-position']
   ),
+  // TVs draw subtitles over HDR video well above the picture's white.
+  hdrBrightness: device<number>(
+    'aiostreams-web-subtitle-hdr-brightness',
+    () => (onTv() ? 80 : 100),
+    HDR_SUBTITLE_BRIGHTNESSES
+  ),
 };
 
 const segment = record(SEGMENT_TYPES, (type) =>
@@ -394,8 +405,6 @@ const segment = record(SEGMENT_TYPES, (type) =>
     `aiostreams-web-segment-${type.toLowerCase()}`,
   ])
 );
-
-const onTv = () => document.documentElement.hasAttribute('data-tv');
 
 // Off on touch screens, where nothing rests on a card.
 const trailer = record(TRAILER_SPOTS, (spot) =>

@@ -26,6 +26,7 @@ import {
   SUBTITLE_POSITION_MAX,
   SUBTITLE_POSITION_MIN,
   SUBTITLE_SIZES,
+  HDR_SUBTITLE_BRIGHTNESSES,
   type SubtitleFont,
   type SubtitleOutline,
   type SubtitleSize,
@@ -113,6 +114,9 @@ export function SubtitlesSection() {
     settings.subtitle.overrideStyled
   );
   const [position, setPosition] = useSetting(settings.subtitle.position);
+  const [hdrBrightness, setHdrBrightness] = useSetting(
+    settings.subtitle.hdrBrightness
+  );
   const [style] = useSetting(settings.subtitle.style);
   const css = subtitleCss(style);
   const modes = subtitleModes();
@@ -224,6 +228,23 @@ export function SubtitlesSection() {
           value={bold}
           onValueChange={setBold}
         />
+        {/* The desktop app's mpv draws subtitles at the picture's own white. */}
+        {currentHost().name !== 'desktop' && (
+          <DeviceOnly>
+            <Select
+              label={t`Brightness over HDR video`}
+              help={deviceOnly(
+                t`Many TVs show subtitles over HDR video far brighter than the picture, so TVs dim them by default.`
+              )}
+              options={HDR_SUBTITLE_BRIGHTNESSES.map((value) => ({
+                value: String(value),
+                label: t`${value}%`,
+              }))}
+              value={String(hdrBrightness)}
+              onValueChange={(v) => setHdrBrightness(Number(v))}
+            />
+          </DeviceOnly>
+        )}
         <Slider
           label={t`Height: ${position}%`}
           help={t`How far subtitles sit above their usual place near the bottom, or below it down to the edge.`}

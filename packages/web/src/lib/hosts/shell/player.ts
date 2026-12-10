@@ -551,6 +551,7 @@ function subtitleLook(style: SubtitleStyle, height: number) {
     box: style.backgroundOpacity > 0,
     override: style.overrideStyled ? 'force' : 'scale',
     position: 100 - height,
+    hdrBrightness: style.hdrBrightness,
   };
 }
 

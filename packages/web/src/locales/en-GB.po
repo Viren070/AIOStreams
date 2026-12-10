@@ -340,6 +340,10 @@ msgstr "{used} of what was played, kept so it plays again without downloading. C
 msgid "{used} used. Past this, what was used longest ago goes first."
 msgstr "{used} used. Past this, what was used longest ago goes first."
 
+#: src/app/settings/subtitles.tsx
+msgid "{value}%"
+msgstr "{value}%"
+
 #: src/features/party/party-layer.tsx
 msgid "{who} jumped to {to}"
 msgstr "{who} jumped to {to}"
@@ -955,6 +959,10 @@ msgstr "Bottom bar"
 #: src/features/player/gestures.ts
 msgid "Brightness {percent}%"
 msgstr "Brightness {percent}%"
+
+#: src/app/settings/subtitles.tsx
+msgid "Brightness over HDR video"
+msgstr "Brightness over HDR video"
 
 #: src/app/settings/_components/css-items.tsx
 #: src/app/settings/_components/pack-list.tsx
@@ -2720,6 +2728,10 @@ msgstr "Main"
 #: src/app.tsx
 msgid "Manage servers"
 msgstr "Manage servers"
+
+#: src/app/settings/subtitles.tsx
+msgid "Many TVs show subtitles over HDR video far brighter than the picture, so TVs dim them by default."
+msgstr "Many TVs show subtitles over HDR video far brighter than the picture, so TVs dim them by default."
 
 #: src/features/versions/external-prompt.tsx
 msgid "Mark as watched"

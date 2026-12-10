@@ -69,6 +69,8 @@ data class SubtitleLook(
     val forceStyle: Boolean,
     /** Percent of the height from the top where the bottom line sits. */
     val position: Double,
+    /** Percent of their colours subtitles keep over HDR video. */
+    val hdrBrightness: Int,
 )
 
 /**
@@ -233,6 +235,7 @@ object PlayerProtocol {
                 box = look.flag("box") == true,
                 forceStyle = look.text("override") == "force",
                 position = look.number("position") ?: 100.0,
+                hdrBrightness = look.number("hdrBrightness")?.toInt()?.coerceIn(1, 100) ?: 100,
             ),
         )
     }

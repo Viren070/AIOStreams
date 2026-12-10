@@ -1,7 +1,11 @@
 package io.github.viren070.aiostreams.exoplayer.subtitles
 
 import android.graphics.Color
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Paint
 import android.graphics.Typeface
+import android.view.View
 import androidx.annotation.OptIn
 import androidx.media3.common.text.Cue
 import androidx.media3.common.util.UnstableApi
@@ -10,10 +14,16 @@ import androidx.media3.ui.SubtitleView
 import io.github.viren070.aiostreams.exoplayer.subtitles.ass.AssStyle
 import io.github.viren070.aiostreams.playback.SubtitleLook
 
-/** mpv's `sub-*` options, which the page sets for every subtitle. */
+/** mpv's `sub-*` options, which the page sets for every subtitle; [hdr] while the video is. */
 @OptIn(UnstableApi::class)
-internal data class SubtitleStyle(private val look: SubtitleLook = DEFAULT, val forceMargins: Boolean = false) {
+internal data class SubtitleStyle(
+    private val look: SubtitleLook = DEFAULT,
+    val forceMargins: Boolean = false,
+    val hdr: Boolean = false,
+) {
     val scale get() = look.scale
+
+    private val brightness get() = if (hdr) look.hdrBrightness else 100
 
     /** Percent of the screen from the top where unplaced lines sit at the bottom. */
     val position get() = look.position
@@ -54,6 +64,13 @@ internal data class SubtitleStyle(private val look: SubtitleLook = DEFAULT, val 
         view.setApplyEmbeddedStyles(!look.forceStyle)
         view.setApplyEmbeddedFontSizes(!look.forceStyle)
         view.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * scale.toFloat())
+        if (brightness < 100) {
+            val k = brightness / 100f
+            val dim = ColorMatrixColorFilter(ColorMatrix().apply { setScale(k, k, k, 1f) })
+            view.setLayerType(View.LAYER_TYPE_HARDWARE, Paint().apply { colorFilter = dim })
+        } else {
+            view.setLayerType(View.LAYER_TYPE_NONE, null)
+        }
         place(view)
     }
 
@@ -100,6 +117,7 @@ internal data class SubtitleStyle(private val look: SubtitleLook = DEFAULT, val 
         bold = look.bold,
         shadowSize = look.shadowSize,
         fontFile = (look.fontFile?.file ?: look.font?.file)?.takeIf { it.canRead() }?.path,
+        brightness = brightness,
     )
 
     private companion object {
@@ -119,6 +137,7 @@ internal data class SubtitleStyle(private val look: SubtitleLook = DEFAULT, val 
             box = false,
             forceStyle = false,
             position = 100.0,
+            hdrBrightness = 100,
         )
 
         /** mpv writes `#AARRGGBB`, as Android reads it. */
