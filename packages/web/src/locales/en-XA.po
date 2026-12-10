@@ -420,6 +420,14 @@ msgstr ""
 msgid "A day"
 msgstr ""
 
+#: src/features/player/mark-segment.tsx
+msgid "A frame earlier"
+msgstr ""
+
+#: src/features/player/mark-segment.tsx
+msgid "A frame later"
+msgstr ""
+
 #: src/app/settings/cache.tsx
 msgid "A month"
 msgstr ""
@@ -1458,6 +1466,10 @@ msgstr ""
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Couldn't read CSS from that address. Its host has to allow other sites to read the file."
+msgstr ""
+
+#: src/features/player/mark-segment.tsx
+msgid "Couldn't show the frame at {at}"
 msgstr ""
 
 #: src/app/settings/playback.tsx
@@ -2675,6 +2687,10 @@ msgstr ""
 
 #: src/features/party/in-party.tsx
 msgid "Loading"
+msgstr ""
+
+#: src/features/player/mark-segment.tsx
+msgid "Loading frame at {at}…"
 msgstr ""
 
 #: src/app/settings/_components/pack-list.tsx
@@ -4001,6 +4017,10 @@ msgstr ""
 msgid "Preview"
 msgstr ""
 
+#: src/features/player/mark-segment.tsx
+msgid "Preview · {at}"
+msgstr ""
+
 #: src/app/settings/browsing.tsx
 msgid "Preview the card you rest on"
 msgstr ""
@@ -4773,6 +4793,14 @@ msgstr ""
 
 #: src/features/player/options.tsx
 msgid "Show subtitles later"
+msgstr ""
+
+#: src/features/player/mark-segment.tsx
+msgid "Show the frame at the end"
+msgstr ""
+
+#: src/features/player/mark-segment.tsx
+msgid "Show the frame at the start"
 msgstr ""
 
 #: src/app/settings/playback.tsx

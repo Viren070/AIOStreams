@@ -44,6 +44,18 @@ import { copyOf, shownSubtitle, useSubtitleTiming } from './subtitle-timing';
 /** An end of file this far before the duration is a stream that gave out, not the end. */
 const EARLY_END_MS = 30_000;
 
+/** How near the player's own report must land: under a frame, down to 17 fps. */
+const SHOWN_WITHIN_MS = 60;
+/** How long a seek may take to show its frame before it counts as failed. */
+const SHOWN_WAIT_MS = 10_000;
+
+interface FrameWait {
+  ms: number;
+  /** The player itself said it reached `ms`, not just the seek setting the playhead. */
+  reached: boolean;
+  done(shown: boolean): void;
+}
+
 /** Late enough after the start that reading the file's index for thumbnails doesn't slow it. */
 const THUMBNAIL_INDEX_MS = 5_000;
 
@@ -303,12 +315,31 @@ export function usePlayer(
     next: (at) => latest.current.onFailover?.(at) ?? Promise.resolve(false),
   });
 
+  const frameWaits = React.useRef(new Set<FrameWait>());
+  // Two paints after the report, so the frame is on screen, not just decoded.
+  const settleFrameWaits = () => {
+    if (live.current.waiting) return;
+    for (const wait of [...frameWaits.current]) {
+      if (!wait.reached) continue;
+      frameWaits.current.delete(wait);
+      requestAnimationFrame(() => requestAnimationFrame(() => wait.done(true)));
+    }
+  };
+
   handle.current = (event) => {
     switch (event.type) {
       case 'state':
-        return patch(event.state);
+        patch(event.state);
+        return settleFrameWaits();
       case 'position':
-        return playhead.set(event);
+        playhead.set(event);
+        if (event.positionMs !== undefined) {
+          for (const wait of frameWaits.current) {
+            if (Math.abs(event.positionMs - wait.ms) <= SHOWN_WITHIN_MS)
+              wait.reached = true;
+          }
+        }
+        return settleFrameWaits();
       case 'tracks':
         live.current.tracks = event.tracks;
         return setTracks(event.tracks);
@@ -586,6 +617,27 @@ export function usePlayer(
       engine.seek(ms, snapMs);
       playhead.set({ positionMs: ms });
     },
+    seekShown: (ms) =>
+      new Promise<boolean>((resolve) => {
+        const wait: FrameWait = {
+          ms,
+          reached: false,
+          done: (shown) => {
+            clearTimeout(timer);
+            resolve(shown);
+          },
+        };
+        const timer = setTimeout(() => {
+          frameWaits.current.delete(wait);
+          resolve(false);
+        }, SHOWN_WAIT_MS);
+        // A newer seek leaves this one's frame never shown.
+        for (const older of frameWaits.current) older.done(false);
+        frameWaits.current.clear();
+        frameWaits.current.add(wait);
+        engine.seek(ms);
+        playhead.set({ positionMs: ms });
+      }),
     setVolume: (volume) => setVolume(volume),
     toggleMute: () => {
       const { volume, muted } = live.current;

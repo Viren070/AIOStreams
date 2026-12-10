@@ -420,6 +420,14 @@ msgstr "A code is looked up on the relay picked above."
 msgid "A day"
 msgstr "A day"
 
+#: src/features/player/mark-segment.tsx
+msgid "A frame earlier"
+msgstr "A frame earlier"
+
+#: src/features/player/mark-segment.tsx
+msgid "A frame later"
+msgstr "A frame later"
+
 #: src/app/settings/cache.tsx
 msgid "A month"
 msgstr "A month"
@@ -1459,6 +1467,10 @@ msgstr "Couldn't reach {relay}."
 #: src/app/settings/_components/css-items.tsx
 msgid "Couldn't read CSS from that address. Its host has to allow other sites to read the file."
 msgstr "Couldn't read CSS from that address. Its host has to allow other sites to read the file."
+
+#: src/features/player/mark-segment.tsx
+msgid "Couldn't show the frame at {at}"
+msgstr "Couldn't show the frame at {at}"
 
 #: src/app/settings/playback.tsx
 msgid "Countdown"
@@ -2676,6 +2688,10 @@ msgstr "Live TV"
 #: src/features/party/in-party.tsx
 msgid "Loading"
 msgstr "Loading"
+
+#: src/features/player/mark-segment.tsx
+msgid "Loading frame at {at}…"
+msgstr "Loading frame at {at}…"
 
 #: src/app/settings/_components/pack-list.tsx
 #: src/app/settings/streaming.tsx
@@ -4001,6 +4017,10 @@ msgstr "Press Up for playback controls"
 msgid "Preview"
 msgstr "Preview"
 
+#: src/features/player/mark-segment.tsx
+msgid "Preview · {at}"
+msgstr "Preview · {at}"
+
 #: src/app/settings/browsing.tsx
 msgid "Preview the card you rest on"
 msgstr "Preview the card you rest on"
@@ -4774,6 +4794,14 @@ msgstr "Show subtitles earlier"
 #: src/features/player/options.tsx
 msgid "Show subtitles later"
 msgstr "Show subtitles later"
+
+#: src/features/player/mark-segment.tsx
+msgid "Show the frame at the end"
+msgstr "Show the frame at the end"
+
+#: src/features/player/mark-segment.tsx
+msgid "Show the frame at the start"
+msgstr "Show the frame at the start"
 
 #: src/app/settings/playback.tsx
 msgid "Show the prompt"

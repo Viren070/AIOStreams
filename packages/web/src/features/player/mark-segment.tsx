@@ -1,17 +1,151 @@
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import React from 'react';
-import { LuFlagTriangleLeft, LuFlagTriangleRight, LuX } from 'react-icons/lu';
-import { Button } from '@aiostreams/ui/button';
+import {
+  LuEye,
+  LuFlagTriangleLeft,
+  LuFlagTriangleRight,
+  LuStepBack,
+  LuStepForward,
+  LuX,
+} from 'react-icons/lu';
+import { Button, IconButton } from '@aiostreams/ui/button';
 import { cn } from '@aiostreams/ui/core/styling';
+import { LoadingSpinner } from '@aiostreams/ui/loading-spinner';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { focusOn, useAction, usingKeys } from '@/lib/input';
 import { useSession } from '@/lib/jellyfin/session';
 import { useFeature } from '@/lib/jellyfin/server-info';
 import type { AiostreamsUser, BaseItemDto } from '@/lib/jellyfin/types';
+import type { PlayerController } from '@/lib/playback/controller';
 import { parsePreciseClock, preciseClock } from '@/lib/precise-time';
 
 type Mark = 'start' | 'end';
+
+/**
+ * One frame at 24 fps. The server knows no file's frame rate, and this is
+ * finer than the gap between two releases of the same episode anyway.
+ */
+const FRAME_MS = 1000 / 24;
+/** How long a previewed frame stays before playback goes back. */
+const PREVIEW_MS = 3000;
+/** How long a frame that never showed says so before going back. */
+const FAILED_MS = 2000;
+
+interface Preview {
+  ms: number;
+  phase: 'loading' | 'shown' | 'failed';
+}
+
+/** Where a player can't say when its frame is up, half a second stands in. */
+async function seekAndShow(player: PlayerController, ms: number) {
+  if (player.seekShown) return player.seekShown(ms);
+  player.seek(ms);
+  await new Promise((resolve) => setTimeout(resolve, 500));
+  return true;
+}
+
+/**
+ * Shows the frame at a time, paused, for a few seconds, then puts playback
+ * back where it was and as it was. A new frame asked for meanwhile replaces
+ * the shown one and starts the wait over, still returning to the first
+ * place. Playing on during a preview keeps the new place instead.
+ */
+function useFramePreview(player: PlayerController, now: () => number) {
+  const [preview, setPreview] = React.useState<Preview | null>(null);
+  const origin = React.useRef<{ ms: number; playing: boolean } | null>(null);
+  const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
+  // Bumped by each new preview, so an older one's late answer does nothing.
+  const turn = React.useRef(0);
+  const latest = React.useRef(player);
+  latest.current = player;
+
+  const restore = React.useCallback(() => {
+    turn.current++;
+    clearTimeout(timer.current);
+    const back = origin.current;
+    origin.current = null;
+    setPreview(null);
+    if (!back) return;
+    latest.current.seek(back.ms);
+    if (back.playing) latest.current.setPaused(false);
+  }, []);
+
+  const show = React.useCallback(
+    async (ms: number) => {
+      const mine = ++turn.current;
+      clearTimeout(timer.current);
+      const player = latest.current;
+      origin.current ??= { ms: now(), playing: !player.state.paused };
+      player.setPaused(true);
+      setPreview({ ms, phase: 'loading' });
+      // Past the end there is no frame to wait for.
+      const { durationMs } = player.state;
+      const shown =
+        (!durationMs || ms <= durationMs) && (await seekAndShow(player, ms));
+      if (mine !== turn.current) return;
+      setPreview({ ms, phase: shown ? 'shown' : 'failed' });
+      timer.current = setTimeout(restore, shown ? PREVIEW_MS : FAILED_MS);
+    },
+    [now, restore]
+  );
+
+  // Pressing play takes over: playback stays where the preview left it.
+  const { paused } = player.state;
+  const pausedSince = React.useRef(false);
+  React.useEffect(() => {
+    if (!preview) {
+      pausedSince.current = false;
+      return;
+    }
+    if (paused) pausedSince.current = true;
+    else if (pausedSince.current) {
+      turn.current++;
+      clearTimeout(timer.current);
+      origin.current = null;
+      setPreview(null);
+    }
+  }, [paused, preview]);
+
+  // Closing the panel mid-preview goes back at once.
+  React.useEffect(() => restore, [restore]);
+
+  return { preview, show };
+}
+
+/** Over the video while a frame is previewed, so it reads as a look, not a jump. */
+function PreviewVeil({ preview }: { preview: Preview }) {
+  const at = preciseClock(preview.ms);
+  return (
+    <div
+      data-ui="frame-preview"
+      data-phase={preview.phase}
+      className={cn(
+        'pointer-events-none absolute inset-0 z-10 flex items-end justify-center pb-40 transition-colors',
+        preview.phase === 'loading' ? 'bg-black/40' : 'bg-brand-500/10',
+        'ring-4 ring-inset ring-brand-500/50'
+      )}
+    >
+      <div className="flex items-center gap-2 rounded-full bg-black/70 px-4 py-2 text-sm font-medium tabular-nums shadow-lg backdrop-blur">
+        {preview.phase === 'loading' ? (
+          <>
+            <LoadingSpinner className="m-0 size-4" />
+            <Trans>Loading frame at {at}…</Trans>
+          </>
+        ) : preview.phase === 'failed' ? (
+          <span className="text-[--orange]">
+            <Trans>Couldn&apos;t show the frame at {at}</Trans>
+          </span>
+        ) : (
+          <>
+            <LuEye className="size-4" />
+            <Trans>Preview · {at}</Trans>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
 
 /** What the server passes on to IntroDB; `PostCredits` is a movie's scene after its credits. */
 export type MarkableType = 'Intro' | 'Recap' | 'Outro' | 'PostCredits';
@@ -56,10 +190,12 @@ export function useCanMarkSegments(item: BaseItemDto): boolean {
  */
 export function MarkSegment({
   item,
+  player,
   now,
   onClose,
 }: {
   item: BaseItemDto;
+  player: PlayerController;
   /** The playback position at this moment. */
   now(): number;
   onClose(): void;
@@ -93,6 +229,15 @@ export function MarkSegment({
     setDrafts((current) => ({ ...current, [which]: value }));
   };
   const mark = (which: Mark) => edit(which, preciseClock(now()));
+  const { preview, show } = useFramePreview(player, now);
+  const markMs = (which: Mark) => (which === 'start' ? startMs : endMs);
+  // From an empty mark, a step starts at the playhead.
+  const step = (which: Mark, frames: number) => {
+    const from = markMs(which) ?? now();
+    const ms = Math.max(0, Math.round(from + frames * FRAME_MS));
+    edit(which, preciseClock(ms));
+    void show(ms);
+  };
 
   const submit = async () => {
     if (startMs === null || endMs === null || endMs <= startMs || sending)
@@ -132,104 +277,147 @@ export function MarkSegment({
 
   const field = (which: Mark) => (
     <div className="space-y-1.5">
-      <Button
-        data-name={`mark-${which}`}
-        className="w-full"
-        intent={drafts[which] ? 'white' : 'gray-subtle'}
-        rounded
-        leftIcon={
-          which === 'start' ? <LuFlagTriangleRight /> : <LuFlagTriangleLeft />
-        }
-        onClick={() => mark(which)}
-      >
-        {which === 'start' ? <Trans>Start</Trans> : <Trans>End</Trans>}
-      </Button>
-      <TextInput
-        data-name={`${which}-time`}
-        aria-label={which === 'start' ? t`Start time` : t`End time`}
-        className="text-center tabular-nums"
-        placeholder="00:00.000"
-        spellCheck={false}
-        autoComplete="off"
-        value={drafts[which]}
-        onValueChange={(value) => edit(which, value)}
-        error={unreadable(which) ? t`Use mm:ss.mmm or hh:mm:ss.mmm` : undefined}
-      />
+      <div className="flex gap-1.5">
+        <Button
+          data-name={`mark-${which}`}
+          className="min-w-0 flex-1"
+          intent={drafts[which] ? 'white' : 'gray-subtle'}
+          rounded
+          leftIcon={
+            which === 'start' ? <LuFlagTriangleRight /> : <LuFlagTriangleLeft />
+          }
+          onClick={() => mark(which)}
+        >
+          {which === 'start' ? <Trans>Start</Trans> : <Trans>End</Trans>}
+        </Button>
+        <IconButton
+          data-name={`preview-${which}`}
+          aria-label={
+            which === 'start'
+              ? t`Show the frame at the start`
+              : t`Show the frame at the end`
+          }
+          intent="gray-subtle"
+          rounded
+          icon={<LuEye />}
+          disabled={markMs(which) === null}
+          onClick={() => {
+            const ms = markMs(which);
+            if (ms !== null) void show(ms);
+          }}
+        />
+      </div>
+      <div className="flex items-center gap-1">
+        <IconButton
+          data-name={`back-${which}`}
+          aria-label={t`A frame earlier`}
+          intent="gray-subtle"
+          size="sm"
+          rounded
+          icon={<LuStepBack />}
+          onClick={() => step(which, -1)}
+        />
+        <TextInput
+          data-name={`${which}-time`}
+          aria-label={which === 'start' ? t`Start time` : t`End time`}
+          className="text-center tabular-nums"
+          placeholder="00:00.000"
+          spellCheck={false}
+          autoComplete="off"
+          value={drafts[which]}
+          onValueChange={(value) => edit(which, value)}
+          error={
+            unreadable(which) ? t`Use mm:ss.mmm or hh:mm:ss.mmm` : undefined
+          }
+        />
+        <IconButton
+          data-name={`forward-${which}`}
+          aria-label={t`A frame later`}
+          intent="gray-subtle"
+          size="sm"
+          rounded
+          icon={<LuStepForward />}
+          onClick={() => step(which, 1)}
+        />
+      </div>
     </div>
   );
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-20 z-20 flex justify-center px-4">
-      <div
-        ref={panel}
-        data-ui="mark-segment"
-        className="pointer-events-auto w-full max-w-md rounded-2xl border border-white/10 bg-black/80 p-4 shadow-lg backdrop-blur"
-      >
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="font-semibold">
-              <Trans>Mark a segment</Trans>
-            </p>
-            <p
-              className={cn(
-                'text-sm',
-                status?.failed ? 'text-[--orange]' : 'text-gray-300'
-              )}
-            >
-              {status?.text ??
-                t`Tap Start and End at the playhead, or type the times, then send it to IntroDB.`}
-            </p>
-          </div>
-          <button
-            type="button"
-            aria-label={t`Done`}
-            onClick={onClose}
-            className="flex-none rounded-full p-1 text-gray-300 hover:bg-white/10 hover:text-white"
-          >
-            <LuX className="size-5" />
-          </button>
-        </div>
+    <>
+      {preview && <PreviewVeil preview={preview} />}
+      <div className="pointer-events-none absolute inset-x-0 top-20 z-20 flex justify-center px-4">
         <div
-          role="radiogroup"
-          aria-label={t`Segment type`}
-          className="mt-3 flex flex-wrap gap-2"
+          ref={panel}
+          data-ui="mark-segment"
+          className="pointer-events-auto w-full max-w-md rounded-2xl border border-white/10 bg-black/80 p-4 shadow-lg backdrop-blur"
         >
-          {types.map((option) => (
-            <Button
-              key={option}
-              role="radio"
-              aria-checked={type === option}
-              data-name={`type-${option}`}
-              size="sm"
-              rounded
-              intent={type === option ? 'white' : 'gray-subtle'}
-              onClick={() => setType(option)}
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-semibold">
+                <Trans>Mark a segment</Trans>
+              </p>
+              <p
+                className={cn(
+                  'text-sm',
+                  status?.failed ? 'text-[--orange]' : 'text-gray-300'
+                )}
+              >
+                {status?.text ??
+                  t`Tap Start and End at the playhead, or type the times, then send it to IntroDB.`}
+              </p>
+            </div>
+            <button
+              type="button"
+              aria-label={t`Done`}
+              onClick={onClose}
+              className="flex-none rounded-full p-1 text-gray-300 hover:bg-white/10 hover:text-white"
             >
-              {typeLabel(option)}
-            </Button>
-          ))}
+              <LuX className="size-5" />
+            </button>
+          </div>
+          <div
+            role="radiogroup"
+            aria-label={t`Segment type`}
+            className="mt-3 flex flex-wrap gap-2"
+          >
+            {types.map((option) => (
+              <Button
+                key={option}
+                role="radio"
+                aria-checked={type === option}
+                data-name={`type-${option}`}
+                size="sm"
+                rounded
+                intent={type === option ? 'white' : 'gray-subtle'}
+                onClick={() => setType(option)}
+              >
+                {typeLabel(option)}
+              </Button>
+            ))}
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {field('start')}
+            {field('end')}
+          </div>
+          {backwards && (
+            <p className="mt-2 text-xs text-[--orange]">
+              <Trans>The end must come after the start.</Trans>
+            </p>
+          )}
+          <Button
+            data-name="submit-segment"
+            className="mt-3 w-full"
+            intent="primary"
+            rounded
+            disabled={!ready}
+            loading={sending}
+            onClick={() => void submit()}
+          >
+            <Trans>Send to IntroDB</Trans>
+          </Button>
         </div>
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          {field('start')}
-          {field('end')}
-        </div>
-        {backwards && (
-          <p className="mt-2 text-xs text-[--orange]">
-            <Trans>The end must come after the start.</Trans>
-          </p>
-        )}
-        <Button
-          data-name="submit-segment"
-          className="mt-3 w-full"
-          intent="primary"
-          rounded
-          disabled={!ready}
-          loading={sending}
-          onClick={() => void submit()}
-        >
-          <Trans>Send to IntroDB</Trans>
-        </Button>
       </div>
-    </div>
+    </>
   );
 }

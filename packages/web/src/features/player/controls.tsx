@@ -665,6 +665,7 @@ export function PlayerControls({
       {marking && canMark && (
         <MarkSegment
           item={item}
+          player={player}
           now={positionNow}
           onClose={() => setMarking(false)}
         />
