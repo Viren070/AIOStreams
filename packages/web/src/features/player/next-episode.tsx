@@ -482,7 +482,7 @@ export function useUpNextPrompt({
         ref={card}
         data-ui="next-episode-card"
         data-playlist={listed ? '' : undefined}
-        className="fixed bottom-[calc(2rem+env(safe-area-inset-bottom))] end-4 z-20 transition-[bottom] peer-data-[visible]:bottom-24 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-white/10 bg-gray-950 shadow-2xl duration-300 animate-in fade-in-0 slide-in-from-right-4 rtl:slide-in-from-left-4"
+        className="fixed bottom-[calc(2rem+env(safe-area-inset-bottom))] end-4 z-20 transition-[bottom] peer-data-[visible]:bottom-[calc(6rem+var(--next-episode-extra-offset,0rem))] peer-data-[tv-tooltip-room]:[--next-episode-extra-offset:calc(var(--tv-tooltip-gap)+1rem)] w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-white/10 bg-gray-950 shadow-2xl duration-300 animate-in fade-in-0 slide-in-from-right-4 rtl:slide-in-from-left-4"
       >
         {image && (
           <CachedImage

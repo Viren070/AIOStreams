@@ -155,6 +155,7 @@ export function PlayerControls({
   const [channels, setChannels] = React.useState(false);
   const channel = useLiveChannel(item, live);
   const behind = useBehindLive(player);
+  const tvTooltipRoom = tv && !channel;
   const [scrub, setScrub] = React.useState<{
     fromMs: number;
     toMs: number;
@@ -504,6 +505,7 @@ export function PlayerControls({
       item={item}
       paused={state.paused}
       waiting={state.waiting && !state.error}
+      tvTooltipRoom={tvTooltipRoom}
       onPointerType={(type) => setTouch(!tv && type === 'touch')}
       under={<div className="absolute inset-0 touch-none" {...gestures} />}
     >
@@ -662,6 +664,7 @@ export function PlayerControls({
         <SkipSegment
           segment={skipping.segment}
           fresh={skipping.fresh}
+          tvTooltipRoom={tvTooltipRoom}
           onSkip={skipping.skip}
         />
       )}
@@ -720,7 +723,12 @@ export function PlayerControls({
             />
           </>
         )}
-        <div className="flex items-center gap-1">
+        <div
+          className={cn(
+            'flex items-center gap-1',
+            tvTooltipRoom && 'mt-[var(--tv-tooltip-gap)]'
+          )}
+        >
           <div className={cn('hidden items-center gap-1', inBar)}>
             <ControlButton
               name="play"
@@ -824,6 +832,7 @@ function ControlsLayer({
   item,
   paused,
   waiting,
+  tvTooltipRoom,
   onPointerType,
   under,
   children,
@@ -840,6 +849,7 @@ function ControlsLayer({
   item: BaseItemDto;
   paused: boolean;
   waiting: boolean;
+  tvTooltipRoom: boolean;
   onPointerType(type: string): void;
   under: React.ReactNode;
   children: React.ReactNode;
@@ -860,6 +870,7 @@ function ControlsLayer({
         ref={root}
         data-ui="player-controls"
         data-visible={visible || undefined}
+        data-tv-tooltip-room={(visible && tvTooltipRoom) || undefined}
         data-paused={paused || undefined}
         data-waiting={waiting || undefined}
         // The next episode card moves above the bar as its peer.
@@ -894,10 +905,12 @@ function ControlsLayer({
 function SkipSegment({
   segment,
   fresh,
+  tvTooltipRoom,
   onSkip,
 }: {
   segment: Segment;
   fresh: boolean;
+  tvTooltipRoom: boolean;
   onSkip?: () => void;
 }) {
   const visible = useControlsShown();
@@ -909,7 +922,9 @@ function SkipSegment({
       className={cn(
         'absolute end-[max(1rem,env(safe-area-inset-right))] z-20 transition-[bottom,opacity] duration-300 sm:end-[max(2rem,env(safe-area-inset-right))]',
         visible
-          ? 'bottom-[calc(7rem+env(safe-area-inset-bottom))] sm:bottom-[calc(8rem+env(safe-area-inset-bottom))]'
+          ? tvTooltipRoom
+            ? 'bottom-[calc(7rem+env(safe-area-inset-bottom)+var(--tv-tooltip-gap))] sm:bottom-[calc(8rem+env(safe-area-inset-bottom)+var(--tv-tooltip-gap))]'
+            : 'bottom-[calc(7rem+env(safe-area-inset-bottom))] sm:bottom-[calc(8rem+env(safe-area-inset-bottom))]'
           : 'bottom-[calc(2rem+env(safe-area-inset-bottom))]',
         !visible && !fresh && 'pointer-events-none opacity-0'
       )}
