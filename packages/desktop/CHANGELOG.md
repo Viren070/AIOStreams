@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.31.0](https://github.com/Viren070/AIOStreams/compare/desktop-v0.30.0...desktop-v0.31.0) (2026-12-10)
+
+
+### Features
+
+* **web:** add a custom subtitle font file ([ddaa61f](https://github.com/Viren070/AIOStreams/commit/ddaa61f7b4e647999ee9ac82d55aaad28cebe0aa))
+
+
+### Bug Fixes
+
+* **desktop:** default image-subs-hdr-peak to sdr on Windows ([6bfb669](https://github.com/Viren070/AIOStreams/commit/6bfb669c53871686bf7853fde3d88751e9f807e7))
+* **web:** sign in as the primary after the hand-off PIN prompt ([fd17e45](https://github.com/Viren070/AIOStreams/commit/fd17e45707d8051a4a2962e351aedae1261bc767))
+
+
+### Performance Improvements
+
+* update aiostreams-engine to v1.2.8 ([5c2b2ac](https://github.com/Viren070/AIOStreams/commit/5c2b2ac10d754ea0a6ee4a27db75485297a509d4))
+
 ## [0.30.0](https://github.com/Viren070/AIOStreams/compare/desktop-v0.29.1...desktop-v0.30.0) (2026-12-09)
 
 
