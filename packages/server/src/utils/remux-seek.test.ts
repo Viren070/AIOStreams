@@ -255,7 +255,7 @@ describe('remux seeking', () => {
       },
     ];
     await expect(
-      manager.probe('https://example.test/movie', session.id)
+      manager.probe('https://example.test/movie.mp4', session.id)
     ).rejects.toThrow('Incomplete video or audio stream parameters');
     expect(mocks.probeAttempts).toHaveLength(1);
     expect(mocks.probeAttempts[0]).toContain('10M');
@@ -298,6 +298,76 @@ describe('remux seeking', () => {
     }
   );
 
+  it('uses complete Matroska headers for an extensionless proxy URL', async () => {
+    const manager = new RemuxManager();
+    managers.push(manager);
+    const session = manager.create('u', 'p', undefined, {}, ['en']);
+    const result = {
+      format: { format_name: 'matroska,webm', duration: '7000' },
+      streams: [
+        {
+          index: 0,
+          codec_type: 'video',
+          codec_name: 'hevc',
+          width: 3840,
+          height: 2160,
+        },
+        {
+          index: 1,
+          codec_type: 'audio',
+          codec_name: 'ac3',
+          sample_rate: '48000',
+          channels: 6,
+          tags: { language: 'eng' },
+        },
+      ],
+    };
+    mocks.probeResponses = [{ stdout: JSON.stringify(result) }];
+    await expect(
+      manager.probe(
+        'https://example.test/api/v1/proxy/token/?play=1',
+        session.id
+      )
+    ).resolves.toEqual(result);
+    expect(mocks.probeAttempts).toHaveLength(1);
+    expect(mocks.probeAttempts[0]).toContain('-nofind_stream_info');
+  });
+
+  it.each(['incomplete Matroska', 'non-Matroska'])(
+    'falls back to full probing for extensionless %s headers',
+    async (kind) => {
+      const manager = new RemuxManager();
+      managers.push(manager);
+      const session = manager.create('u', 'p', undefined, {});
+      const video = {
+        codec_type: 'video',
+        codec_name: 'h264',
+        width: 64,
+        height: 64,
+      };
+      const full = {
+        format: { format_name: 'mov,mp4,m4a' },
+        streams: [video],
+      };
+      mocks.probeResponses = [
+        {
+          stdout: JSON.stringify(
+            kind === 'incomplete Matroska'
+              ? { format: { format_name: 'matroska' }, streams: [] }
+              : full
+          ),
+        },
+        { stdout: JSON.stringify(full) },
+      ];
+      await expect(
+        manager.probe('https://example.test/stream', session.id)
+      ).resolves.toEqual(full);
+      expect(
+        mocks.probeAttempts.map((args) => args.includes('-nofind_stream_info'))
+      ).toEqual([true, false]);
+    }
+  );
+
   it('rejects when the selected audio track lacks stream parameters', async () => {
     const manager = new RemuxManager();
     managers.push(manager);
@@ -321,7 +391,7 @@ describe('remux seeking', () => {
       },
     ];
     await expect(
-      manager.probe('https://example.test/movie', session.id)
+      manager.probe('https://example.test/movie.mp4', session.id)
     ).rejects.toThrow('Incomplete video or audio stream parameters');
     expect(mocks.probeAttempts).toHaveLength(1);
   });

@@ -578,7 +578,10 @@ export function videoEngine(
             if (ownTracks.length) listTracks();
           });
         };
-        if (readsOwnSubtitles(next.source)) openEmbedded();
+        const resolvingRemux =
+          isRemuxBrowser(navigator.userAgent) &&
+          !(linkType(next.url) === HLS && !el.canPlayType(HLS));
+        if (readsOwnSubtitles(next.source) && !resolvingRemux) openEmbedded();
         let loadedSent = false;
         const loaded = () => {
           if (loadedSent) return;
@@ -816,7 +819,7 @@ export function videoEngine(
             else opened?.destroy();
           });
         else {
-          if (isRemuxBrowser(navigator.userAgent)) {
+          if (resolvingRemux) {
             void (
               next.remux
                 ? Promise.resolve(next.remux)
@@ -859,12 +862,14 @@ export function videoEngine(
                   }
                   el.src = info.playlistUrl;
                 } else {
+                  if (readsOwnSubtitles(next.source)) openEmbedded();
                   el.src = remuxSourceUrl(next.url);
                 }
               },
               (error: unknown) => {
                 if (file !== next || signal.aborted) return;
                 appLog('warn', `player: remux lookup failed: ${String(error)}`);
+                if (readsOwnSubtitles(next.source)) openEmbedded();
                 el.src = remuxSourceUrl(next.url);
               }
             );

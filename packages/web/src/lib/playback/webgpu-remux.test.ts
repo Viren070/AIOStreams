@@ -53,8 +53,6 @@ afterEach(() => {
 describe('WebGPU remux source', () => {
   it.each([
     'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Version/18.0 Mobile Safari/605.1.15',
-    'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 CriOS/130.0 Mobile/15E148 Safari/604.1',
-    'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 FxiOS/130.0 Mobile/15E148 Safari/605.1.15',
   ])(
     'hands remux sessions to the browser without opening the file: %s',
     async (userAgent) => {

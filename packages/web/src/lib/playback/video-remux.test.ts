@@ -100,6 +100,59 @@ describe('Safari remux playback', () => {
     return { el, emit, engine };
   }
 
+  it('does not request remux metadata for Chrome on iPhone', () => {
+    vi.stubGlobal('navigator', {
+      userAgent:
+        'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 CriOS/130.0 Mobile/15E148 Safari/604.1',
+    });
+    vi.stubGlobal('document', { pictureInPictureEnabled: false });
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    const { el, engine } = player();
+    engine.load(file);
+    expect(el.src).toBe(file.url);
+    expect(fetch).not.toHaveBeenCalled();
+    engine.close();
+  });
+
+  it.each([true, false])(
+    'defers embedded subtitle reads until remux lookup completes (remux: %s)',
+    async (remuxed) => {
+      vi.stubGlobal('navigator', { userAgent: safari });
+      vi.stubGlobal('document', { pictureInPictureEnabled: false });
+      let finish!: (response: Response) => void;
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockReturnValue(
+          new Promise<Response>((resolve) => {
+            finish = resolve;
+          })
+        )
+      );
+      const { el, engine } = player();
+      engine.load({ ...file, source: { Container: 'mkv' } });
+      expect(embedded).not.toHaveBeenCalled();
+      const playlistUrl =
+        'http://example.test/api/v1/proxy/remux/id/0/playlist.m3u8';
+      finish(
+        new Response(
+          JSON.stringify(
+            remuxed
+              ? { remux: true, duration: 60, startOffset: 0, playlistUrl }
+              : { remux: false }
+          )
+        )
+      );
+      await vi.waitFor(() =>
+        expect(el.src).toBe(
+          remuxed ? playlistUrl : `${file.url}?__aiostreams_remux=source`
+        )
+      );
+      expect(embedded).toHaveBeenCalledOnce();
+      engine.close();
+    }
+  );
+
   it('uses the original proxy URL when metadata resolution fails', async () => {
     vi.stubGlobal('navigator', { userAgent: safari });
     vi.stubGlobal('document', { pictureInPictureEnabled: false });
@@ -152,8 +205,7 @@ describe('Safari remux playback', () => {
 
   it.each([
     safari,
-    'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 CriOS/130.0 Mobile/15E148 Safari/604.1',
-    'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 FxiOS/130.0 Mobile/15E148 Safari/605.1.15',
+    'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Version/18.0 Mobile Safari/605.1.15',
   ])(
     'assigns the resolved HLS URL without rejecting it as an incompatible file: %s',
     async (userAgent) => {
@@ -819,10 +871,12 @@ describe('Safari remux playback', () => {
         },
       ],
     });
-    expect(embedded).toHaveBeenCalledWith(
-      `${file.url}?__aiostreams_remux=source`,
-      undefined,
-      undefined
+    await vi.waitFor(() =>
+      expect(embedded).toHaveBeenCalledWith(
+        `${file.url}?__aiostreams_remux=source`,
+        undefined,
+        undefined
+      )
     );
     await vi.waitFor(() =>
       expect(emit).toHaveBeenCalledWith(

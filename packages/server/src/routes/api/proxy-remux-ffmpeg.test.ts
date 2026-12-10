@@ -360,6 +360,9 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
       }
       const app = express();
       let onceRead = false;
+      app.get('/fixture/opaque', (_req, res) =>
+        res.sendFile(path.join(dir, 'source.mkv'))
+      );
       app.get('/fixture/once.mkv', (_req, res) => {
         if (onceRead) res.sendStatus(403);
         else res.sendFile(path.join(dir, 'source.mkv'));
@@ -411,6 +414,28 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
       try {
         const probe = await remuxManager.probe(source, playing.id);
         expect(remuxManager.shouldRemux(probe)).toBe(true);
+        await remuxManager.start(playing, source, probe);
+        const segment = await remuxManager.file(playing, 'seg_000000.m4s');
+        expect((await readFile(segment)).includes(Buffer.from('moof'))).toBe(
+          true
+        );
+      } finally {
+        await remuxManager.remove(playing.id);
+      }
+    }, 20_000);
+
+    it('probes and remuxes an extensionless Matroska HTTP source', async () => {
+      const playing = remuxManager.create('fixture', 'fixture', undefined, {});
+      const source = `${base}/fixture/opaque`;
+      try {
+        const probe = await remuxManager.probe(source, playing.id);
+        expect(probe.format?.format_name).toContain('matroska');
+        expect(
+          probe.streams?.some(
+            (stream) =>
+              stream.codec_type === 'video' && stream.codec_name === 'h264'
+          )
+        ).toBe(true);
         await remuxManager.start(playing, source, probe);
         const segment = await remuxManager.file(playing, 'seg_000000.m4s');
         expect((await readFile(segment)).includes(Buffer.from('moof'))).toBe(
@@ -539,6 +564,7 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
           [true, false, safari],
           [false, true, chromeIos],
           [true, false, chromeIos],
+          [true, true, chromeIos],
           [true, true, 'Mozilla/5.0 Chrome/130 Safari/537.36'],
           [true, true, 'Infuse'],
         ] as const) {
@@ -699,10 +725,8 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
 
     it.each([
       'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Version/18.0 Mobile Safari/605.1.15',
-      'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 CriOS/130.0 Mobile/15E148 Safari/604.1',
-      'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 FxiOS/130.0 Mobile/15E148 Safari/605.1.15',
     ])(
-      'sends raw output to iPhone browsers while preserving other proxy clients: %s',
+      'sends raw output to Safari while preserving other proxy clients: %s',
       async (safari) => {
         fixture.direct = true;
         fixture.userEnabled = false;
@@ -727,14 +751,19 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
               `${base}/fixture/source.mkv`
             );
           }
-          const other = await fetch(`${base}/api/v1/proxy/token/movie.mkv`, {
-            headers: { 'User-Agent': 'Infuse' },
-            redirect: 'manual',
-          });
-          expect(other.status).toBe(200);
-          expect(Buffer.from(await other.arrayBuffer())).toEqual(
-            await readFile(path.join(dir, 'source.mkv'))
-          );
+          for (const agent of [
+            'Infuse',
+            'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 CriOS/130.0 Mobile/15E148 Safari/604.1',
+          ]) {
+            const other = await fetch(`${base}/api/v1/proxy/token/movie.mkv`, {
+              headers: { 'User-Agent': agent },
+              redirect: 'manual',
+            });
+            expect(other.status).toBe(200);
+            expect(Buffer.from(await other.arrayBuffer())).toEqual(
+              await readFile(path.join(dir, 'source.mkv'))
+            );
+          }
           expect(probe).not.toHaveBeenCalled();
         } finally {
           fixture.direct = false;
@@ -878,11 +907,7 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
       20_000
     );
 
-    it.each([
-      'Mozilla/5.0 (iPhone) Version/18.0 Mobile Safari/605.1.15',
-      'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 CriOS/130.0 Mobile/15E148 Safari/604.1',
-      'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 FxiOS/130.0 Mobile/15E148 Safari/605.1.15',
-    ])(
+    it.each(['Mozilla/5.0 (iPhone) Version/18.0 Mobile Safari/605.1.15'])(
       'starts the first HLS generation at the resume position: %s',
       async (userAgent) => {
         fixture.longSource = true;

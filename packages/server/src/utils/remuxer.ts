@@ -533,9 +533,10 @@ export class RemuxManager {
     };
     try {
       const languages = this.sessions.get(id)?.audioLanguages;
-      // Matroska's Tracks and Info elements precede the clusters. Don't
-      // decode packets looking for information already present in those headers.
-      if (url.split(/[?#]/, 1)[0].toLowerCase().endsWith('.mkv')) {
+      // Proxy URLs can omit the filename; check their headers too, but only
+      // trust a complete Matroska result before skipping packet analysis.
+      const filename = url.split(/[?#]/, 1)[0].split('/').pop() ?? '';
+      if (!path.extname(filename) || filename.toLowerCase().endsWith('.mkv')) {
         const headers = await read(true);
         if (
           headers.format?.format_name?.split(',').includes('matroska') &&
