@@ -339,6 +339,10 @@ msgstr "{used} από όσα έπαιξαν, αποθηκευμένα για ν�
 msgid "{used} used. Past this, what was used longest ago goes first."
 msgstr "Χρησιμοποιούνται {used}. Όταν ξεπεραστεί αυτό το όριο, αφαιρούνται πρώτα όσα έχουν να χρησιμοποιηθούν περισσότερο καιρό."
 
+#: src/app/settings/subtitles.tsx
+msgid "{value}%"
+msgstr ""
+
 #: src/features/party/party-layer.tsx
 msgid "{who} jumped to {to}"
 msgstr "Μετάβαση στο {to} από: {who}"
@@ -514,6 +518,11 @@ msgstr "Προσθήκη αρχείου…"
 msgid "Add a filter"
 msgstr "Προσθήκη φίλτρου"
 
+#: src/app/settings/subtitles.tsx
+#, fuzzy
+msgid "Add a font"
+msgstr "Προσθήκη φίλτρου"
+
 #: src/app/settings/_components/shortcut-settings.tsx
 msgid "Add a key for {label}"
 msgstr "Προσθήκη πλήκτρου για: {label}"
@@ -580,6 +589,10 @@ msgstr "Διεύθυνση"
 #: src/app/settings/_components/css-items.tsx
 msgid "Address of a CSS file"
 msgstr "Διεύθυνση αρχείου CSS"
+
+#: src/app/settings/subtitles.tsx
+msgid "Adds a .ttf or .otf font of your own to the fonts above."
+msgstr ""
 
 #: src/app/settings/playback.tsx
 msgid "Ads"
@@ -918,6 +931,11 @@ msgstr "Κάτω γραμμή"
 
 #: src/features/player/gestures.ts
 msgid "Brightness {percent}%"
+msgstr "Φωτεινότητα {percent}%"
+
+#: src/app/settings/subtitles.tsx
+#, fuzzy
+msgid "Brightness over HDR video"
 msgstr "Φωτεινότητα {percent}%"
 
 #: src/app/settings/_components/css-items.tsx
@@ -1981,6 +1999,11 @@ msgstr "Ακολουθεί την επιλεγμένη κάρτα, στη γων
 msgid "Font"
 msgstr "Γραμματοσειρά"
 
+#: src/app/settings/subtitles.tsx
+#, fuzzy
+msgid "Font file"
+msgstr "Εισαγωγή αρχείου"
+
 #: src/app/settings/audio.tsx
 msgid "For a receiver on an optical or ARC link, which gets other surround formats as stereo otherwise."
 msgstr "Για ενισχυτή με οπτική σύνδεση ή ARC, όπου οι άλλες μορφές περιβάλλοντος ήχου θα μεταδίδονταν διαφορετικά ως στερεοφωνικές."
@@ -2603,6 +2626,10 @@ msgstr "Κύριο"
 msgid "Manage servers"
 msgstr "Διαχείριση διακομιστών"
 
+#: src/app/settings/subtitles.tsx
+msgid "Many TVs show subtitles over HDR video far brighter than the picture, so TVs dim them by default."
+msgstr ""
+
 #: src/features/versions/external-prompt.tsx
 msgid "Mark as watched"
 msgstr "Το έχω δει"
@@ -3201,6 +3228,11 @@ msgstr "Μία κάθε φορά"
 #: src/app/settings/streaming.tsx
 msgid "One network only"
 msgstr "Μόνο ένα δίκτυο"
+
+#: src/lib/subtitles/font-file.ts
+#, fuzzy
+msgid "Only .ttf and .otf fonts can be added"
+msgstr "Μπορούν να προστεθούν μόνο αρχεία {names}"
 
 #: src/lib/subtitles/files.ts
 msgid "Only {names} files can be added"
@@ -5112,7 +5144,12 @@ msgstr "Αυτή η διεύθυνση επέστρεψε {status}."
 msgid "That did not match. Try again."
 msgstr "Δεν ταιριάζει. Δοκίμασε ξανά."
 
-#: src/lib/subtitles/files.ts
+#: src/lib/subtitles/font-file.ts
+#, fuzzy
+msgid "That file is not a font"
+msgstr "Αυτό το αρχείο είναι πολύ μεγάλο"
+
+#: src/lib/subtitles/files.ts src/lib/subtitles/font-file.ts
 msgid "That file is too big"
 msgstr "Αυτό το αρχείο είναι πολύ μεγάλο"
 
@@ -5474,7 +5511,7 @@ msgstr "Αυτό το πρόγραμμα περιήγησης"
 msgid "this browser cannot play this version. Nothing is converted on the server, so try another version, an external player or the desktop app."
 msgstr "αυτό το πρόγραμμα περιήγησης δεν μπορεί να αναπαράγει αυτή την έκδοση. Δεν γίνεται μετατροπή στον διακομιστή, οπότε δοκίμασε άλλη έκδοση, εξωτερικό πρόγραμμα αναπαραγωγής ή την εφαρμογή υπολογιστή."
 
-#: src/lib/playback/shaders.ts
+#: src/lib/file-store.ts
 msgid "This browser keeps no files for this site."
 msgstr "Το πρόγραμμα περιήγησης δεν έχει αποθηκεύσει αρχεία για αυτόν τον ιστότοπο."
 
@@ -5866,6 +5903,10 @@ msgstr "Στατιστικά χρήσης"
 #: src/app/settings/_components/css-items.tsx
 msgid "Use {name}"
 msgstr "Χρήση του {name}"
+
+#: src/app/settings/subtitles.tsx
+msgid "Use another font"
+msgstr ""
 
 #: src/app/sign-in/page.tsx
 msgid "Use Quick Connect, or the configuration’s password."

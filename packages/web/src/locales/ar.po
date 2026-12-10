@@ -346,6 +346,10 @@ msgstr ""
 msgid "{used} used. Past this, what was used longest ago goes first."
 msgstr "المستخدم {used}. عند تجاوز هذا الحد، يُحذف أقدم ما استُخدم أولًا."
 
+#: src/app/settings/subtitles.tsx
+msgid "{value}%"
+msgstr ""
+
 #: src/features/party/party-layer.tsx
 msgid "{who} jumped to {to}"
 msgstr "انتقل {who} إلى {to}"
@@ -521,6 +525,11 @@ msgstr "إضافة ملف…"
 msgid "Add a filter"
 msgstr "إضافة فلتر"
 
+#: src/app/settings/subtitles.tsx
+#, fuzzy
+msgid "Add a font"
+msgstr "إضافة فلتر"
+
 #: src/app/settings/_components/shortcut-settings.tsx
 msgid "Add a key for {label}"
 msgstr "إضافة مفتاح لـ {label}"
@@ -589,6 +598,10 @@ msgstr "العنوان"
 #, fuzzy
 msgid "Address of a CSS file"
 msgstr "إضافة فلتر"
+
+#: src/app/settings/subtitles.tsx
+msgid "Adds a .ttf or .otf font of your own to the fonts above."
+msgstr ""
 
 #: src/app/settings/playback.tsx
 msgid "Ads"
@@ -927,6 +940,11 @@ msgstr "الشريط السفلي"
 
 #: src/features/player/gestures.ts
 msgid "Brightness {percent}%"
+msgstr "السطوع {percent}%"
+
+#: src/app/settings/subtitles.tsx
+#, fuzzy
+msgid "Brightness over HDR video"
 msgstr "السطوع {percent}%"
 
 #: src/app/settings/_components/css-items.tsx
@@ -2001,6 +2019,11 @@ msgstr "يتتبع البطاقة المحددة، في الزاوية"
 msgid "Font"
 msgstr "الخط"
 
+#: src/app/settings/subtitles.tsx
+#, fuzzy
+msgid "Font file"
+msgstr "استيراد"
+
 #: src/app/settings/audio.tsx
 msgid "For a receiver on an optical or ARC link, which gets other surround formats as stereo otherwise."
 msgstr "لجهاز استقبال على وصلة بصرية أو ARC، يستقبل صيغ الصوت المحيطي الأخرى كستيريو بخلاف ذلك."
@@ -2630,6 +2653,10 @@ msgstr "الرئيسي"
 msgid "Manage servers"
 msgstr "تغيير الخادم"
 
+#: src/app/settings/subtitles.tsx
+msgid "Many TVs show subtitles over HDR video far brighter than the picture, so TVs dim them by default."
+msgstr ""
+
 #: src/features/versions/external-prompt.tsx
 msgid "Mark as watched"
 msgstr "وضع علامة مشاهد"
@@ -3239,6 +3266,11 @@ msgstr ""
 #: src/app/settings/streaming.tsx
 msgid "One network only"
 msgstr ""
+
+#: src/lib/subtitles/font-file.ts
+#, fuzzy
+msgid "Only .ttf and .otf fonts can be added"
+msgstr "يمكن إضافة ملفات {names} فقط"
 
 #: src/lib/subtitles/files.ts
 msgid "Only {names} files can be added"
@@ -5175,7 +5207,12 @@ msgstr "ردّ ذلك العنوان بالرمز {status}."
 msgid "That did not match. Try again."
 msgstr "لم يتطابق ذلك. حاول مرة أخرى."
 
-#: src/lib/subtitles/files.ts
+#: src/lib/subtitles/font-file.ts
+#, fuzzy
+msgid "That file is not a font"
+msgstr "ذلك الملف كبير جدًا"
+
+#: src/lib/subtitles/files.ts src/lib/subtitles/font-file.ts
 msgid "That file is too big"
 msgstr "ذلك الملف كبير جدًا"
 
@@ -5542,7 +5579,7 @@ msgstr "هذا المتصفح"
 msgid "this browser cannot play this version. Nothing is converted on the server, so try another version, an external player or the desktop app."
 msgstr "لا يستطيع هذا المتصفح تشغيل هذه النسخة. لا يُحوَّل شيء على الخادم، فجرّب نسخة أخرى أو مشغّلًا خارجيًا أو تطبيق سطح المكتب."
 
-#: src/lib/playback/shaders.ts
+#: src/lib/file-store.ts
 msgid "This browser keeps no files for this site."
 msgstr "لا يحتفظ هذا المتصفح بأي ملفات لهذا الموقع."
 
@@ -5948,6 +5985,10 @@ msgstr "إحصاءات الاستخدام"
 #, fuzzy
 msgid "Use {name}"
 msgstr "اسم المستخدم"
+
+#: src/app/settings/subtitles.tsx
+msgid "Use another font"
+msgstr ""
 
 #: src/app/sign-in/page.tsx
 msgid "Use Quick Connect, or the configuration’s password."
