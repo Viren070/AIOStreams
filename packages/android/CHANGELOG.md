@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.1](https://github.com/Viren070/AIOStreams/compare/android-v0.20.0...android-v0.20.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **android:** make the AC-3 encoder's packet buffer little-endian ([53b6cd1](https://github.com/Viren070/AIOStreams/commit/53b6cd10e8d707f5eb046d7a21a2570ecfbc51d6)), closes [#2116](https://github.com/Viren070/AIOStreams/issues/2116)
+
 ## [0.20.0](https://github.com/Viren070/AIOStreams/compare/android-v0.19.1...android-v0.20.0) (2026-12-09)
 
 
