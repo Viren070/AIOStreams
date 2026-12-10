@@ -103,8 +103,6 @@ async function mediaSegments(req: Request, res: Response) {
 
 router.get('/MediaSegments/:itemId', jfOptional(mediaSegments));
 
-const SUBMITTABLE = new Set<string>(['Intro', 'Recap', 'Outro', 'PostCredits']);
-
 /**
  * A segment the viewer marked, sent on to IntroDB with the configuration's
  * own key, which never leaves the server. The body is `Type` and `StartMs`
@@ -128,9 +126,9 @@ router.post(
     const type = body.Type;
     const startMs = body.StartMs;
     const endMs = body.EndMs;
+    // The type itself is checked against the item's kind in core.
     if (
       typeof type !== 'string' ||
-      !SUBMITTABLE.has(type) ||
       typeof startMs !== 'number' ||
       typeof endMs !== 'number'
     ) {

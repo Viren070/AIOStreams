@@ -491,20 +491,16 @@ const positive = (value: string | undefined) => {
 };
 
 /**
- * After a submission, waits out any lookup of the same key, which may be
- * about to cache what IntroDB said before it, then drops the entry. The lock
- * hands a waiter the holder's result rather than running it, so the drop
- * comes after, not inside.
+ * Drops the cached answer now, and again once a lookup already running when
+ * the submission landed has written what IntroDB said before it: a lookup
+ * holds its lock at most `timeoutMs * 3`. Not through that lock: it hands a
+ * caller the holder's result, so a stand-in holder would hand real lookups
+ * an empty one.
  */
 async function forgetLookup(key: string, ctx: ProviderContext) {
-  await DistributedLock.getInstance()
-    .withLock(`jellyfin-segments:${key}`, async () => [] as Segment[], {
-      type: requestLockType(),
-      timeout: ctx.timeoutMs * 3,
-      ttl: ctx.timeoutMs * 3,
-    })
-    .catch(() => undefined);
-  await cache.delete(key).catch(() => undefined);
+  const drop = () => cache.delete(key).catch(() => undefined);
+  setTimeout(() => void drop(), ctx.timeoutMs * 3).unref?.();
+  await drop();
 }
 
 /**

@@ -2440,6 +2440,10 @@ msgstr ""
 msgid "Intro"
 msgstr ""
 
+#: src/features/player/mark-segment.tsx
+msgid "IntroDB didn't accept these times."
+msgstr ""
+
 #: src/app/settings/playback.tsx
 msgid "Intros"
 msgstr ""

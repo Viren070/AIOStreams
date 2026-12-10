@@ -258,6 +258,8 @@ describe('submitSegment', () => {
       .intercept({ path: (path) => path.startsWith('/segments?') });
     segments.reply(() => answer(null));
     assert.deepEqual(await segmentsFor(lookup()), []);
+    // Past the window in which that lookup's lock hands out its answer.
+    await new Promise((resolve) => setTimeout(resolve, 2_100));
 
     agent
       .get(BASE)
@@ -269,8 +271,7 @@ describe('submitSegment', () => {
       'idb_test'
     );
 
-    // The lock hands a finished lookup's answer to callers for two seconds.
-    await new Promise((resolve) => setTimeout(resolve, 2_100));
+    // Straight after: neither the cache nor the lock may answer for IntroDB.
     agent
       .get(BASE)
       .intercept({ path: (path) => path.startsWith('/segments?') })

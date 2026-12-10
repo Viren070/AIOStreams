@@ -39,14 +39,6 @@ interface Preview {
   phase: 'loading' | 'shown' | 'failed';
 }
 
-/** Where a player can't say when its frame is up, half a second stands in. */
-async function seekAndShow(player: PlayerController, ms: number) {
-  if (player.seekShown) return player.seekShown(ms);
-  player.seek(ms);
-  await new Promise((resolve) => setTimeout(resolve, 500));
-  return true;
-}
-
 /**
  * Shows the frame at a time, paused, for a few seconds, then puts playback
  * back where it was and as it was. A new frame asked for meanwhile replaces
@@ -54,6 +46,8 @@ async function seekAndShow(player: PlayerController, ms: number) {
  * place. Playing on during a preview keeps the new place instead.
  */
 function useFramePreview(player: PlayerController, now: () => number) {
+  // Shared playback seeks and pauses everyone, so it is not one viewer's to preview on.
+  const available = !!player.seekShown && !player.shared;
   const [preview, setPreview] = React.useState<Preview | null>(null);
   const origin = React.useRef<{ ms: number; playing: boolean } | null>(null);
   const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -62,29 +56,30 @@ function useFramePreview(player: PlayerController, now: () => number) {
   const latest = React.useRef(player);
   latest.current = player;
 
+  // The seek moves the playhead at once, so auto-skips can go after the
+  // next paint; waiting on the player's report would outlast it once
+  // playback has moved on, holding them back.
   const restore = React.useCallback(() => {
     turn.current++;
     clearTimeout(timer.current);
     const back = origin.current;
     origin.current = null;
     setPreview(null);
-    if (!back) {
-      previewingFrame.set(false);
-      return;
+    if (back) {
+      latest.current.seek(back.ms);
+      if (back.playing) latest.current.setPaused(false);
     }
-    const player = latest.current;
-    // Auto-skips wait until playback is back, unless a new preview began.
-    void seekAndShow(player, back.ms).finally(() => {
+    requestAnimationFrame(() => {
       if (!origin.current) previewingFrame.set(false);
     });
-    if (back.playing) player.setPaused(false);
   }, []);
 
   const show = React.useCallback(
     async (ms: number) => {
+      const player = latest.current;
+      if (!player.seekShown || player.shared) return;
       const mine = ++turn.current;
       clearTimeout(timer.current);
-      const player = latest.current;
       origin.current ??= { ms: now(), playing: !player.state.paused };
       previewingFrame.set(true);
       player.setPaused(true);
@@ -92,7 +87,7 @@ function useFramePreview(player: PlayerController, now: () => number) {
       // Past the end there is no frame to wait for.
       const { durationMs } = player.state;
       const shown =
-        (!durationMs || ms <= durationMs) && (await seekAndShow(player, ms));
+        (!durationMs || ms <= durationMs) && (await player.seekShown(ms));
       if (mine !== turn.current) return;
       setPreview({ ms, phase: shown ? 'shown' : 'failed' });
       timer.current = setTimeout(restore, shown ? PREVIEW_MS : FAILED_MS);
@@ -121,7 +116,7 @@ function useFramePreview(player: PlayerController, now: () => number) {
   // Closing the panel mid-preview goes back at once.
   React.useEffect(() => restore, [restore]);
 
-  return { preview, show };
+  return { preview, show, available };
 }
 
 /** Over the video while a frame is previewed, so it reads as a look, not a jump. */
@@ -255,14 +250,14 @@ export function MarkSegment({
     setDrafts((current) => ({ ...current, [which]: value }));
   };
   const mark = (which: Mark) => edit(which, preciseClock(now()));
-  const { preview, show } = useFramePreview(player, now);
+  const { preview, show, available: previews } = useFramePreview(player, now);
   const markMs = (which: Mark) => (which === 'start' ? startMs : endMs);
   // From an empty mark, a step starts at the playhead.
   const step = (which: Mark, frames: number) => {
     const from = markMs(which) ?? now();
     const ms = Math.max(0, Math.round(from + frames * FRAME_MS));
     edit(which, preciseClock(ms));
-    void show(ms);
+    if (previews) void show(ms);
   };
 
   const submit = async () => {
@@ -271,11 +266,18 @@ export function MarkSegment({
     setSending(true);
     setStatus(null);
     try {
-      await client.post(`/AIOStreams/Segments/${item.Id}`, {
-        Type: type,
-        StartMs: startMs,
-        EndMs: endMs,
-      });
+      const sent = await client.post<{ Status?: string | null } | undefined>(
+        `/AIOStreams/Segments/${item.Id}`,
+        { Type: type, StartMs: startMs, EndMs: endMs }
+      );
+      // Kept, so times IntroDB turned down can be adjusted and sent again.
+      if (sent?.Status === 'rejected') {
+        setStatus({
+          text: t`IntroDB didn't accept these times.`,
+          failed: true,
+        });
+        return;
+      }
       setDrafts({ start: '', end: '' });
       setStatus({ text: t`Sent to IntroDB. Thank you!` });
     } catch (e) {
@@ -317,22 +319,24 @@ export function MarkSegment({
         >
           {which === 'start' ? <Trans>Start</Trans> : <Trans>End</Trans>}
         </Button>
-        <IconButton
-          data-name={`preview-${which}`}
-          aria-label={
-            which === 'start'
-              ? t`Show the frame at the start`
-              : t`Show the frame at the end`
-          }
-          intent="gray-subtle"
-          rounded
-          icon={<LuEye />}
-          disabled={sending || markMs(which) === null}
-          onClick={() => {
-            const ms = markMs(which);
-            if (ms !== null) void show(ms);
-          }}
-        />
+        {previews && (
+          <IconButton
+            data-name={`preview-${which}`}
+            aria-label={
+              which === 'start'
+                ? t`Show the frame at the start`
+                : t`Show the frame at the end`
+            }
+            intent="gray-subtle"
+            rounded
+            icon={<LuEye />}
+            disabled={sending || markMs(which) === null}
+            onClick={() => {
+              const ms = markMs(which);
+              if (ms !== null) void show(ms);
+            }}
+          />
+        )}
       </div>
       <div className="flex items-center gap-1">
         <IconButton
