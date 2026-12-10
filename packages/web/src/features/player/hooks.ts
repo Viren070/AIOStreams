@@ -17,6 +17,8 @@ export interface Rest {
   wake(): void;
   /** Input that puts them away until the next. */
   hide(): void;
+  /** Ends their wait once the pointer leaves the window. */
+  leave(): void;
   /** Input that leaves them as they are. */
   stir(): void;
   /** Puts them away after `after`, sooner than their own wait. */
@@ -62,6 +64,10 @@ export function useIdle(ms: number, pinned: () => boolean): Rest {
         brief.current = false;
         shown.set(false);
         stir();
+      },
+      leave() {
+        brief.current = false;
+        putAwayIn(0);
       },
       soon(after: number) {
         brief.current = true;
