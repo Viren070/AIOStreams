@@ -220,7 +220,7 @@ export const FIELD_META: Omit<Record<keyof UserData, FieldMeta>, IgnoredKeys> = 
   tmdbAccessToken: { label: 'TMDB Access Token', group: 'metadata', type: 'scalar', page: 'services', sectionId : 'tmdb', keywords: ['metadata'] },
   tvdbApiKey: { label: 'TVDB API Key', group: 'metadata', type: 'scalar', page: 'services', keywords: ['metadata'] },
   pmdbApiKey: { label: 'PublicMetaDB API Key', group: 'metadata', type: 'scalar', page: 'app', sectionId: 'jellyfin', keywords: ['pmdb', 'publicmetadb', 'skip intro', 'segments'] },
-  introdbApiKey: { label: 'IntroDB API Key', group: 'metadata', type: 'scalar', page: 'app', sectionId: 'jellyfin', keywords: ['introdb', 'skip intro', 'segments', 'submit'] },
+  introdbApiKey: { label: 'IntroDB API Key', group: 'metadata', type: 'scalar', page: 'app', sectionId: 'jellyfin', keywords: ['introdb', 'skip intro', 'segments', 'submit'], ignoreForParentConfig: true },
   rpdbApiKey: { label: 'RPDB API Key', group: 'metadata', type: 'scalar', page: 'catalogs', sectionId: 'posterService', keywords: ['posters'] },
   topPosterApiKey: { label: 'TopPoster API Key', group: 'metadata', type: 'scalar', page: 'catalogs', sectionId: 'posterService' },
   aioratingsApiKey: { label: 'AIOratings API Key', group: 'metadata', type: 'scalar', page: 'catalogs', sectionId: 'posterService', keywords: ['posters'] },

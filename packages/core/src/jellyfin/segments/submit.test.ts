@@ -10,6 +10,7 @@ import {
 import {
   introDbSubmitBody,
   SegmentSubmitError,
+  segmentsFor,
   submitSegment,
 } from '../../index.js';
 import { settingsStore } from '../../config/index.js';
@@ -188,37 +189,98 @@ describe('submitSegment', () => {
   });
 
   test('refuses before sending anything', async () => {
+    // The network is off and nothing intercepts, so a request would end as a 502.
     const refused = async (
       lookup: SegmentLookup,
-      submission: Parameters<typeof submitSegment>[1]
+      submission: Parameters<typeof submitSegment>[1],
+      status: number
     ) =>
       assert.rejects(
         submitSegment(lookup, submission, 'idb_test'),
-        SegmentSubmitError
+        (error: unknown) =>
+          error instanceof SegmentSubmitError && error.status === status
       );
     // A type the kind does not take.
-    await refused(episode(), {
-      type: 'PostCredits',
-      startMs: 0,
-      endMs: 10_000,
-    });
+    await refused(
+      episode(),
+      { type: 'PostCredits', startMs: 0, endMs: 10_000 },
+      400
+    );
     await refused(
       { kind: 'movie', ids: { imdb: 'tt0137523' } },
-      { type: 'Intro', startMs: 0, endMs: 10_000 }
+      { type: 'Intro', startMs: 0, endMs: 10_000 },
+      400
     );
     // An end before the start.
-    await refused(episode(), { type: 'Intro', startMs: 50_000, endMs: 40_000 });
+    await refused(
+      episode(),
+      { type: 'Intro', startMs: 50_000, endMs: 40_000 },
+      400
+    );
     // Before the file starts.
-    await refused(episode(), { type: 'Intro', startMs: -5_000, endMs: 40_000 });
-    // Anime numbering is not IMDb's.
+    await refused(
+      episode(),
+      { type: 'Intro', startMs: -5_000, endMs: 40_000 },
+      400
+    );
+    // Numbered other than IMDb numbers it.
     await refused(
       { kind: 'episode', ids: { kitsu: '1376' }, season: 1, episode: 5 },
-      { type: 'Intro', startMs: 0, endMs: 90_000 }
+      { type: 'Intro', startMs: 0, endMs: 90_000 },
+      422
+    );
+    await refused(
+      { kind: 'episode', ids: { tmdb: '1396' }, season: 1, episode: 5 },
+      { type: 'Intro', startMs: 0, endMs: 90_000 },
+      422
     );
     // Nothing to key it on.
     await refused(
       { kind: 'movie', ids: {} },
-      { type: 'Outro', startMs: 0, endMs: 90_000 }
+      { type: 'Outro', startMs: 0, endMs: 90_000 },
+      422
+    );
+  });
+
+  test('drops the cached lookup, so the next play asks again', async () => {
+    const lookup = (): SegmentLookup => ({
+      kind: 'episode',
+      ids: { imdb: 'tt0000777' },
+      season: 2,
+      episode: 4,
+    });
+    const answer = (intro: unknown) => ({
+      statusCode: 200,
+      data: { intro, recap: null, outro: null, post_credits: null },
+    });
+    const segments = agent
+      .get(BASE)
+      .intercept({ path: (path) => path.startsWith('/segments?') });
+    segments.reply(() => answer(null));
+    assert.deepEqual(await segmentsFor(lookup()), []);
+
+    agent
+      .get(BASE)
+      .intercept({ path: '/submit', method: 'POST' })
+      .reply(200, { ok: true, submission: { id: 'x', status: 'accepted' } });
+    await submitSegment(
+      lookup(),
+      { type: 'Intro', startMs: 5_000, endMs: 65_000 },
+      'idb_test'
+    );
+
+    // The lock hands a finished lookup's answer to callers for two seconds.
+    await new Promise((resolve) => setTimeout(resolve, 2_100));
+    agent
+      .get(BASE)
+      .intercept({ path: (path) => path.startsWith('/segments?') })
+      .reply(() =>
+        answer({ start_ms: 5_000, end_ms: 65_000, submission_count: 1 })
+      );
+    const after = await segmentsFor(lookup());
+    assert.deepEqual(
+      after.map((s) => [s.type, s.startMs, s.endMs]),
+      [['Intro', 5_000, 65_000]]
     );
   });
 });

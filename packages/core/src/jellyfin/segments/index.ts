@@ -106,6 +106,11 @@ export function segmentProviders(): SegmentProviderStatus[] {
   });
 }
 
+/** Marking segments needs no lookups, only skip markers on at all. */
+export function segmentSubmissionsEnabled(): boolean {
+  return appConfig.jellyfin.segments.enabled;
+}
+
 export function segmentsEnabled(): boolean {
   return segmentProviders().length > 0;
 }
@@ -486,10 +491,28 @@ const positive = (value: string | undefined) => {
 };
 
 /**
+ * After a submission, waits out any lookup of the same key, which may be
+ * about to cache what IntroDB said before it, then drops the entry. The lock
+ * hands a waiter the holder's result rather than running it, so the drop
+ * comes after, not inside.
+ */
+async function forgetLookup(key: string, ctx: ProviderContext) {
+  await DistributedLock.getInstance()
+    .withLock(`jellyfin-segments:${key}`, async () => [] as Segment[], {
+      type: requestLockType(),
+      timeout: ctx.timeoutMs * 3,
+      ttl: ctx.timeoutMs * 3,
+    })
+    .catch(() => undefined);
+  await cache.delete(key).catch(() => undefined);
+}
+
+/**
  * Submits a marked segment to IntroDB as the configuration's own account.
- * Episodes keep the numbering they were listed with, which is IMDb's only
- * outside the anime id spaces, so an anime-keyed episode is refused rather
- * than filed under the wrong episode.
+ * Episodes keep the numbering they were listed with, so only one listed
+ * under its IMDb id is sent: an IMDb id found for one listed under another
+ * id (only the anime database supplies one) comes with that id's numbering,
+ * which would file the times under the wrong episode.
  */
 export async function submitSegment(
   lookup: SegmentLookup,
@@ -497,13 +520,10 @@ export async function submitSegment(
   apiKey: string
 ): Promise<IntroDbSubmitResult> {
   const { startMs, endMs } = validSubmission(lookup, submission);
-  if (
-    lookup.kind === 'episode' &&
-    [...ANIME_KEYS].some((key) => lookup.ids[key])
-  ) {
+  if (lookup.kind === 'episode' && !lookup.ids.imdb) {
     throw new SegmentSubmitError(
       422,
-      'IntroDB numbers episodes as IMDb does, and this one is listed with anime numbering'
+      'IntroDB numbers episodes as IMDb does, and this one is listed under another id'
     );
   }
   // Before filling, as the lookups key it.
@@ -534,7 +554,7 @@ export async function submitSegment(
       ctx
     );
     // An accepted submission can move the aggregate, so the next play asks again.
-    await cache.delete(staleKey).catch(() => undefined);
+    await forgetLookup(staleKey, ctx);
     logger.debug(
       { imdbId, type: submission.type, status: result.status },
       'segment submitted to IntroDB'

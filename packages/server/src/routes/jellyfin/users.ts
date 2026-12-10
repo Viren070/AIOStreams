@@ -21,6 +21,7 @@ import {
   type ClientInfo,
   type JellyfinMediaStream,
   isOwner,
+  segmentSubmissionsEnabled,
   ownerOf,
   profileById,
   profilesOf,
@@ -148,7 +149,7 @@ export function userDto(
       owner: isOwner(profile),
       everyone: everyoneUserId(uuid),
       /** The configuration has an IntroDB key to submit marked segments with. */
-      submitSegments: !!userData.introdbApiKey,
+      submitSegments: segmentSubmissionsEnabled() && !!userData.introdbApiKey,
     },
     Policy: opts.forKey
       ? userPolicy({

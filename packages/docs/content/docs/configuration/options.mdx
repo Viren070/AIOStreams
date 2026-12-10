@@ -438,7 +438,7 @@ The [AIOStreams app](/apps) and [Jellyfin apps](/apps/jellyfin) sign in to your 
 
 **Skip intro and credits** finds intro and credits markers, when your instance offers them. Some sources need a PublicMetaDB API key.
 
-With an **IntroDB API key**, the AIOStreams app's player shows a flag button for marking a segment yourself. Tap **Start** and **End** at the playhead, pick intro, recap or credits (credits or after credits for a movie), and send it. The server submits it to [IntroDB](https://introdb.app) as your account, so the key never reaches the app. Episodes from anime catalogs can't be sent, because IntroDB numbers episodes the way IMDb does.
+With an **IntroDB API key**, the AIOStreams app's player shows a flag button for marking a segment yourself. Tap **Start** and **End** at the playhead, pick intro, recap or credits (credits or after credits for a movie), and send it. The server submits it to [IntroDB](https://introdb.app) as your account, so the key never reaches the app. IntroDB numbers episodes the way IMDb does, so an episode can only be sent from a catalog that lists it by its IMDb id; movies can come from any catalog. The key belongs to this configuration alone: a configuration that inherits from a parent never uses the parent's key.
 
 **Jellyfin apps** holds settings for other Jellyfin apps. If you only use the AIOStreams app, leave them as they are.
 

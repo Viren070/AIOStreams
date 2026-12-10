@@ -5,6 +5,7 @@ import {
   msToTicks,
   SegmentSubmitError,
   segmentsEnabled,
+  segmentSubmissionsEnabled,
   segmentsFor,
   submitSegment,
   type Segment,
@@ -117,7 +118,7 @@ router.post(
       return;
     }
     const apiKey = ctx.userData.introdbApiKey;
-    if (!apiKey) {
+    if (!segmentSubmissionsEnabled() || !apiKey) {
       res
         .status(404)
         .json({ Message: 'This configuration has no IntroDB API key' });

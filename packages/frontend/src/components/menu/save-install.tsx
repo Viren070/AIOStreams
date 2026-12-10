@@ -2829,36 +2829,35 @@ export function useSaveInstall({ offerStremio = true } = {}) {
           }
         />
       )}
-      {(userData.jellyfin?.segments ?? true) && (
-        <PasswordInput
-          autoComplete="new-password"
-          label="IntroDB API Key"
-          help={
-            <span>
-              Lets you mark an intro, recap or credits while watching in the
-              AIOStreams app and submit it to IntroDB as your account. The
-              server adds the key, so the app never holds it. Create a key on{' '}
-              <a
-                href="https://introdb.app"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[--brand] hover:underline"
-              >
-                introdb.app
-              </a>
-              .
-            </span>
-          }
-          placeholder="idb_…"
-          value={userData.introdbApiKey}
-          onValueChange={(value) =>
-            setUserData((prev) => ({
-              ...prev,
-              introdbApiKey: value || undefined,
-            }))
-          }
-        />
-      )}
+      {/* Submitting needs no lookups, so the key stays reachable with them off. */}
+      <PasswordInput
+        autoComplete="new-password"
+        label="IntroDB API Key"
+        help={
+          <span>
+            Lets you mark an intro, recap or credits while watching in the
+            AIOStreams app and submit it to IntroDB as your account. The server
+            adds the key, so the app never holds it. Create a key on{' '}
+            <a
+              href="https://introdb.app"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-[--brand] hover:underline"
+            >
+              introdb.app
+            </a>
+            .
+          </span>
+        }
+        placeholder="idb_…"
+        value={userData.introdbApiKey}
+        onValueChange={(value) =>
+          setUserData((prev) => ({
+            ...prev,
+            introdbApiKey: value || undefined,
+          }))
+        }
+      />
     </div>
   ) : null;
 

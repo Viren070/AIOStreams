@@ -1,6 +1,7 @@
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import React from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   LuEye,
   LuFlagTriangleLeft,
@@ -19,6 +20,7 @@ import { useFeature } from '@/lib/jellyfin/server-info';
 import type { AiostreamsUser, BaseItemDto } from '@/lib/jellyfin/types';
 import type { PlayerController } from '@/lib/playback/controller';
 import { parsePreciseClock, preciseClock } from '@/lib/precise-time';
+import { previewingFrame } from './segments';
 
 type Mark = 'start' | 'end';
 
@@ -66,9 +68,16 @@ function useFramePreview(player: PlayerController, now: () => number) {
     const back = origin.current;
     origin.current = null;
     setPreview(null);
-    if (!back) return;
-    latest.current.seek(back.ms);
-    if (back.playing) latest.current.setPaused(false);
+    if (!back) {
+      previewingFrame.set(false);
+      return;
+    }
+    const player = latest.current;
+    // Auto-skips wait until playback is back, unless a new preview began.
+    void seekAndShow(player, back.ms).finally(() => {
+      if (!origin.current) previewingFrame.set(false);
+    });
+    if (back.playing) player.setPaused(false);
   }, []);
 
   const show = React.useCallback(
@@ -77,6 +86,7 @@ function useFramePreview(player: PlayerController, now: () => number) {
       clearTimeout(timer.current);
       const player = latest.current;
       origin.current ??= { ms: now(), playing: !player.state.paused };
+      previewingFrame.set(true);
       player.setPaused(true);
       setPreview({ ms, phase: 'loading' });
       // Past the end there is no frame to wait for.
@@ -104,6 +114,7 @@ function useFramePreview(player: PlayerController, now: () => number) {
       clearTimeout(timer.current);
       origin.current = null;
       setPreview(null);
+      previewingFrame.set(false);
     }
   }, [paused, preview]);
 
@@ -171,15 +182,30 @@ export function markableKind(item: BaseItemDto): 'episode' | 'movie' | null {
   return null;
 }
 
-/** Whether this server and configuration take segments marked in the player. */
+/** How old the answer may be when a player opens before it is asked again. */
+const KEY_CHECK_MS = 30_000;
+
+/**
+ * Whether this server and configuration take segments marked in the player.
+ * The key can be added or removed on the configure page while the app stays
+ * open, so this asks again rather than trusting the user it signed in as.
+ */
 export function useCanMarkSegments(item: BaseItemDto): boolean {
-  const { user } = useSession();
+  const { client, user } = useSession();
   const offered = useFeature('segmentSubmissions');
-  return (
-    offered &&
-    !!(user as AiostreamsUser).aiostreams?.submitSegments &&
-    markableKind(item) !== null
-  );
+  const markable = markableKind(item) !== null;
+  const { data: hasKey } = useQuery({
+    queryKey: ['jf', client.base, user.Id, 'submit-segments'],
+    queryFn: async () =>
+      !!(await client.get<AiostreamsUser>('/Users/Me')).aiostreams
+        ?.submitSegments,
+    enabled: offered && markable,
+    initialData: !!(user as AiostreamsUser).aiostreams?.submitSegments,
+    initialDataUpdatedAt: 0,
+    staleTime: KEY_CHECK_MS,
+    refetchOnWindowFocus: true,
+  });
+  return offered && markable && !!hasKey;
 }
 
 /**
@@ -286,6 +312,7 @@ export function MarkSegment({
           leftIcon={
             which === 'start' ? <LuFlagTriangleRight /> : <LuFlagTriangleLeft />
           }
+          disabled={sending}
           onClick={() => mark(which)}
         >
           {which === 'start' ? <Trans>Start</Trans> : <Trans>End</Trans>}
@@ -300,7 +327,7 @@ export function MarkSegment({
           intent="gray-subtle"
           rounded
           icon={<LuEye />}
-          disabled={markMs(which) === null}
+          disabled={sending || markMs(which) === null}
           onClick={() => {
             const ms = markMs(which);
             if (ms !== null) void show(ms);
@@ -315,6 +342,7 @@ export function MarkSegment({
           size="sm"
           rounded
           icon={<LuStepBack />}
+          disabled={sending}
           onClick={() => step(which, -1)}
         />
         <TextInput
@@ -325,6 +353,7 @@ export function MarkSegment({
           spellCheck={false}
           autoComplete="off"
           value={drafts[which]}
+          disabled={sending}
           onValueChange={(value) => edit(which, value)}
           error={
             unreadable(which) ? t`Use mm:ss.mmm or hh:mm:ss.mmm` : undefined
@@ -337,6 +366,7 @@ export function MarkSegment({
           size="sm"
           rounded
           icon={<LuStepForward />}
+          disabled={sending}
           onClick={() => step(which, 1)}
         />
       </div>
@@ -390,6 +420,7 @@ export function MarkSegment({
                 size="sm"
                 rounded
                 intent={type === option ? 'white' : 'gray-subtle'}
+                disabled={sending}
                 onClick={() => setType(option)}
               >
                 {typeLabel(option)}

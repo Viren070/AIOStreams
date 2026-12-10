@@ -3,6 +3,7 @@ import React from 'react';
 import { ticksToMs } from '@/lib/format';
 import { settings, useSetting, type SegmentType } from '@/lib/settings';
 import { useLatest } from '@/hooks/use-latest';
+import { createLive, useLive } from '@/lib/live-value';
 import type { PlayerController } from '@/lib/playback/controller';
 import type { PlannedSkip } from '@/lib/playback/engine';
 import type { MediaSegmentDto } from '@/lib/jellyfin/types';
@@ -56,6 +57,13 @@ const skippedNotice = (s: Segment) =>
     }) as Record<string, string>
   )[s.type] ?? t`Skipped segment`;
 
+/**
+ * Raised while the segment panel shows a frame and until playback is back
+ * where it was: a look inside a segment must neither jump past it nor use up
+ * its one automatic skip.
+ */
+export const previewingFrame = createLive(false);
+
 export type SegmentSkip = ReturnType<typeof useSegmentSkip>;
 
 /**
@@ -78,6 +86,7 @@ export function useSegmentSkip({
   const segments = React.useMemo(() => segmentsOf(items), [items]);
   const [actions] = useSetting(settings.playback.segmentActions);
   const { started } = player.state;
+  const holding = useLive(previewingFrame);
   const latest = useLatest(player);
   const insideIds = usePlayhead(player.playhead, ({ positionMs }) =>
     segments
@@ -104,12 +113,12 @@ export function useSegmentSkip({
     (s) => actionOf(s) === 'skip' && !skipped.current.has(segmentId(s))
   );
   React.useEffect(() => {
-    if (!autoSkip || !started) return;
+    if (!autoSkip || !started || holding) return;
     skipped.current.add(segmentId(autoSkip));
     if (offeringNext) return;
     latest.current.seek(autoSkip.endMs, SKIP_SNAP_MS);
     showNotice(skippedNotice(autoSkip));
-  }, [autoSkip, started, offeringNext, showNotice, latest]);
+  }, [autoSkip, started, holding, offeringNext, showNotice, latest]);
 
   const [fresh, setFresh] = React.useState(false);
   const offeredId = offered && segmentId(offered);
@@ -126,7 +135,10 @@ export function useSegmentSkip({
     .map((s) => ({
       startMs: s.startMs,
       endMs: s.endMs,
-      auto: actionOf(s) === 'skip' && !skipped.current.has(segmentId(s)),
+      auto:
+        !holding &&
+        actionOf(s) === 'skip' &&
+        !skipped.current.has(segmentId(s)),
     }));
   const latestPlanned = useLatest(planned);
   const plannedKey = planned
