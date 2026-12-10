@@ -9,6 +9,7 @@ import {
   type SubtitleSize,
   type SubtitleStyle,
 } from '@/lib/settings';
+import { fontFileFamily } from './font-file';
 
 const SCALE: Record<SubtitleSize, number> = {
   tiny: 0.65,
@@ -63,9 +64,16 @@ export const MPV_OUTLINE: Record<SubtitleOutline, number> = {
   thick: 3,
 };
 
+/** A font file only on a device that keeps one. */
+export const shownFont = (style: SubtitleStyle): SubtitleFont =>
+  style.font === 'file' && !style.fontFile ? 'default' : style.font;
+
 /** The desktop app's fonts first, then the Android app's names for them. */
 /* eslint-disable lingui/no-unlocalized-strings -- CSS font families */
-const FONT_FAMILIES: Record<Exclude<SubtitleFont, 'default'>, string> = {
+const FONT_FAMILIES: Record<
+  Exclude<SubtitleFont, 'default' | 'file'>,
+  string
+> = {
   'sans-serif': 'sans-serif',
   serif: 'serif',
   monospace: 'Consolas, Menlo, monospace',
@@ -126,6 +134,7 @@ export function subtitleCss(style: SubtitleStyle): {
   // A text shadow starts from the letters, so it clears the outline as mpv's does.
   const offset = `calc(${px}px + 0.08em)`;
   if (style.shadow) shadows.push(`${offset} ${offset} 0 ${c}`);
+  const font = shownFont(style);
   return {
     color: style.textColor,
     backgroundColor: rgba(style.backgroundColor, style.backgroundOpacity),
@@ -133,7 +142,11 @@ export function subtitleCss(style: SubtitleStyle): {
     fontSize: `${SCALE[style.size] * 100}%`,
     fontWeight: style.bold ? 700 : 500,
     fontFamily:
-      style.font === 'default' ? undefined : FONT_FAMILIES[style.font],
+      font === 'default'
+        ? undefined
+        : font === 'file'
+          ? fontFileFamily()
+          : FONT_FAMILIES[font],
   };
 }
 /* eslint-enable lingui/no-unlocalized-strings */

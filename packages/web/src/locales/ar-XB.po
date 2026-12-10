@@ -520,6 +520,10 @@ msgstr ""
 msgid "Add a filter"
 msgstr ""
 
+#: src/app/settings/subtitles.tsx
+msgid "Add a font"
+msgstr ""
+
 #: src/app/settings/_components/shortcut-settings.tsx
 msgid "Add a key for {label}"
 msgstr ""
@@ -588,6 +592,10 @@ msgstr ""
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Address of a CSS file"
+msgstr ""
+
+#: src/app/settings/subtitles.tsx
+msgid "Adds a .ttf or .otf font of your own to the fonts above."
 msgstr ""
 
 #: src/app/settings/playback.tsx
@@ -2068,6 +2076,10 @@ msgstr ""
 msgid "Font"
 msgstr ""
 
+#: src/app/settings/subtitles.tsx
+msgid "Font file"
+msgstr ""
+
 #: src/app/settings/audio.tsx
 msgid "For a receiver on an optical or ARC link, which gets other surround formats as stereo otherwise."
 msgstr ""
@@ -3337,6 +3349,10 @@ msgstr ""
 
 #: src/app/settings/streaming.tsx
 msgid "One network only"
+msgstr ""
+
+#: src/lib/subtitles/font-file.ts
+msgid "Only .ttf and .otf fonts can be added"
 msgstr ""
 
 #: src/lib/subtitles/files.ts
@@ -5322,7 +5338,12 @@ msgstr ""
 msgid "That did not match. Try again."
 msgstr ""
 
+#: src/lib/subtitles/font-file.ts
+msgid "That file is not a font"
+msgstr ""
+
 #: src/lib/subtitles/files.ts
+#: src/lib/subtitles/font-file.ts
 msgid "That file is too big"
 msgstr ""
 
@@ -5684,7 +5705,7 @@ msgstr ""
 msgid "this browser cannot play this version. Nothing is converted on the server, so try another version, an external player or the desktop app."
 msgstr ""
 
-#: src/lib/playback/shaders.ts
+#: src/lib/file-store.ts
 msgid "This browser keeps no files for this site."
 msgstr ""
 
@@ -6089,6 +6110,10 @@ msgstr ""
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Use {name}"
+msgstr ""
+
+#: src/app/settings/subtitles.tsx
+msgid "Use another font"
 msgstr ""
 
 #: src/app/sign-in/page.tsx

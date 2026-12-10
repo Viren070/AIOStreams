@@ -202,7 +202,7 @@ export const SUBTITLE_SIZES = [
   'huge',
 ] as const;
 export type SubtitleSize = (typeof SUBTITLE_SIZES)[number];
-/** `default` keeps the player's own font. */
+/** `default` keeps the player's own font; `file` is the font file a device keeps. */
 export const SUBTITLE_FONTS = [
   'default',
   'sans-serif',
@@ -211,6 +211,7 @@ export const SUBTITLE_FONTS = [
   'serif-monospace',
   'casual',
   'cursive',
+  'file',
 ] as const;
 export type SubtitleFont = (typeof SUBTITLE_FONTS)[number];
 export const SUBTITLE_OUTLINES = ['none', 'thin', 'normal', 'thick'] as const;
@@ -222,6 +223,8 @@ export const SUBTITLE_POSITION_MAX = 30;
 export interface SubtitleStyle {
   size: SubtitleSize;
   font: SubtitleFont;
+  /** The name of this device's font file; empty without one. */
+  fontFile: string;
   bold: boolean;
   textColor: string;
   outline: SubtitleOutline;
@@ -354,6 +357,7 @@ const subtitleLook = {
     'aiostreams-web-subtitle-size',
   ]),
   font: syncedChoice<SubtitleFont>('subtitleFont', SUBTITLE_FONTS, 'default'),
+  fontFile: local(device<string>('aiostreams-web-subtitle-font-file', '')),
   bold: syncedFlag('subtitleBold', false, ['aiostreams-web-subtitle-bold']),
   textColor: syncedColor('subtitleColor', '#ffffff', [
     'aiostreams-web-subtitle-text-color',

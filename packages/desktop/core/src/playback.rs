@@ -161,6 +161,9 @@ pub struct SubtitleLook {
     #[serde(default)]
     pub shadow_size: f64,
     pub font: Option<Font>,
+    /// The name libass knows the `subtitle-font` file by.
+    #[serde(default)]
+    pub font_file: Option<String>,
     pub back_color: String,
     #[serde(rename = "box")]
     pub boxed: bool,
@@ -585,8 +588,10 @@ pub fn style(style: &Style, own_font: &str) -> Result<Vec<(&'static str, String)
         ("sub-shadow-color", s.outline_color.clone()),
         (
             "sub-font",
-            s.font
-                .map_or_else(|| own_font.into(), |f| f.family().into()),
+            s.font_file
+                .clone()
+                .or_else(|| s.font.map(|f| f.family().into()))
+                .unwrap_or_else(|| own_font.into()),
         ),
         ("sub-back-color", s.back_color.clone()),
         (

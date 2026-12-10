@@ -38,7 +38,9 @@ internal data class SubtitleStyle(private val look: SubtitleLook = DEFAULT, val 
             look.outlineSize > 0 -> CaptionStyleCompat.EDGE_TYPE_OUTLINE
             else -> CaptionStyleCompat.EDGE_TYPE_NONE
         }
-        val family = look.font?.let { Typeface.create(it.id, Typeface.NORMAL) } ?: Typeface.DEFAULT
+        val family = look.fontFile?.let { runCatching { Typeface.createFromFile(it.file) }.getOrNull() }
+            ?: look.font?.let { Typeface.create(it.id, Typeface.NORMAL) }
+            ?: Typeface.DEFAULT
         view.setStyle(
             CaptionStyleCompat(
                 color,
@@ -97,7 +99,7 @@ internal data class SubtitleStyle(private val look: SubtitleLook = DEFAULT, val 
         borderStyle = if (look.box) 4 else 1,
         bold = look.bold,
         shadowSize = look.shadowSize,
-        fontFile = look.font?.file?.takeIf { it.canRead() }?.path,
+        fontFile = (look.fontFile?.file ?: look.font?.file)?.takeIf { it.canRead() }?.path,
     )
 
     private companion object {
@@ -112,6 +114,7 @@ internal data class SubtitleStyle(private val look: SubtitleLook = DEFAULT, val 
             outlineSize = 1.65,
             shadowSize = 0.0,
             font = null,
+            fontFile = null,
             backColor = "#00000000",
             box = false,
             forceStyle = false,

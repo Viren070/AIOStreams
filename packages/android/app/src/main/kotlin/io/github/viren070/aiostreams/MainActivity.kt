@@ -20,6 +20,7 @@ import android.provider.MediaStore
 import android.provider.Settings
 import android.text.format.DateFormat
 import android.text.format.Formatter
+import android.util.Base64
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
@@ -173,6 +174,7 @@ class MainActivity : ComponentActivity() {
             requested = requests::get,
             leftRequested = ::leftRequested,
             subtitles = File(cacheDir, "subtitles"),
+            fontFile = { MpvEngine.subtitleFont(this, it) },
             beforeLoad = { playback.beforeLoad(player) },
             fallBack = { playback.fallBack(player) },
             frameRate = frameRates::match,
@@ -357,6 +359,10 @@ class MainActivity : ComponentActivity() {
                 (playback.engine as? MpvEngine)?.reloadShaders()
                 sendMpvShaders()
             }
+            "subtitle-font" -> keepSubtitleFont(
+                message["name"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                message["data"]?.jsonPrimitive?.contentOrNull,
+            )
             "diagnostics" -> {
                 val web = message["web"]?.jsonPrimitive?.contentOrNull
                 val server = message["server"]?.jsonPrimitive?.contentOrNull
@@ -434,6 +440,26 @@ class MainActivity : ComponentActivity() {
                 val note = getString(if (saved.isSuccess) R.string.file_saved else R.string.file_not_saved, name)
                 Toast.makeText(this, note, Toast.LENGTH_LONG).show()
             }
+        }.start()
+    }
+
+    private fun keepSubtitleFont(name: String, data: String?) {
+        Thread {
+            val kept = runCatching {
+                val bytes = data?.let { Base64.decode(it, Base64.DEFAULT) }
+                require((bytes?.size ?: 0) <= MAX_FONT_BYTES) { "$name is too big" }
+                MpvEngine.keepSubtitleFont(this, name, bytes)
+            }
+            kept.exceptionOrNull()?.let { AppLog.w("subtitle-font", "keeping $name", it) }
+            val answer = buildJsonObject {
+                if (kept.isSuccess) {
+                    put("type", "subtitle-font")
+                } else {
+                    put("type", "error")
+                    put("message", "subtitle font: ${kept.exceptionOrNull()?.message}")
+                }
+            }
+            runOnUiThread { bridge.send(answer) }
         }.start()
     }
 
@@ -683,5 +709,6 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val MAX_PAGE_TEXT = 4000
+        const val MAX_FONT_BYTES = 20 shl 20
     }
 }
