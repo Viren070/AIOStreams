@@ -55,6 +55,11 @@ function useFramePreview(player: PlayerController, now: () => number) {
   const turn = React.useRef(0);
   const latest = React.useRef(player);
   latest.current = player;
+  // What this panel holds the auto-skip hold as.
+  const [owner] = React.useState(() => ({}));
+  const letGo = React.useCallback(() => {
+    if (previewingFrame.get() === owner) previewingFrame.set(null);
+  }, [owner]);
 
   // The seek moves the playhead at once, so auto-skips can go after the
   // next paint; waiting on the player's report would outlast it once
@@ -70,9 +75,9 @@ function useFramePreview(player: PlayerController, now: () => number) {
       if (back.playing) latest.current.setPaused(false);
     }
     requestAnimationFrame(() => {
-      if (!origin.current) previewingFrame.set(false);
+      if (!origin.current) letGo();
     });
-  }, []);
+  }, [letGo]);
 
   const show = React.useCallback(
     async (ms: number) => {
@@ -81,7 +86,7 @@ function useFramePreview(player: PlayerController, now: () => number) {
       const mine = ++turn.current;
       clearTimeout(timer.current);
       origin.current ??= { ms: now(), playing: !player.state.paused };
-      previewingFrame.set(true);
+      previewingFrame.set(owner);
       player.setPaused(true);
       setPreview({ ms, phase: 'loading' });
       // Past the end there is no frame to wait for.
@@ -92,7 +97,7 @@ function useFramePreview(player: PlayerController, now: () => number) {
       setPreview({ ms, phase: shown ? 'shown' : 'failed' });
       timer.current = setTimeout(restore, shown ? PREVIEW_MS : FAILED_MS);
     },
-    [now, restore]
+    [now, restore, owner]
   );
 
   // Pressing play takes over: playback stays where the preview left it.
@@ -109,9 +114,9 @@ function useFramePreview(player: PlayerController, now: () => number) {
       clearTimeout(timer.current);
       origin.current = null;
       setPreview(null);
-      previewingFrame.set(false);
+      letGo();
     }
-  }, [paused, preview]);
+  }, [paused, preview, letGo]);
 
   // Closing the panel mid-preview goes back at once.
   React.useEffect(() => restore, [restore]);

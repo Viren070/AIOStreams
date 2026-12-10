@@ -115,8 +115,14 @@ router.post(
       res.status(403).json({ Message: 'Not available to API keys' });
       return;
     }
+    if (!segmentSubmissionsEnabled()) {
+      res
+        .status(404)
+        .json({ Message: 'Skip markers are turned off on this server' });
+      return;
+    }
     const apiKey = ctx.userData.introdbApiKey;
-    if (!segmentSubmissionsEnabled() || !apiKey) {
+    if (!apiKey) {
       res
         .status(404)
         .json({ Message: 'This configuration has no IntroDB API key' });

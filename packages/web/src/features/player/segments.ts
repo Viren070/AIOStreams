@@ -58,11 +58,12 @@ const skippedNotice = (s: Segment) =>
   )[s.type] ?? t`Skipped segment`;
 
 /**
- * Raised while the segment panel shows a frame and until playback is back
+ * Held by the segment panel that shows a frame, until playback is back
  * where it was: a look inside a segment must neither jump past it nor use up
- * its one automatic skip.
+ * its one automatic skip. Each panel holds it as itself, so a closing one
+ * never lets go of a newer one's hold.
  */
-export const previewingFrame = createLive(false);
+export const previewingFrame = createLive<object | null>(null);
 
 export type SegmentSkip = ReturnType<typeof useSegmentSkip>;
 
@@ -86,7 +87,7 @@ export function useSegmentSkip({
   const segments = React.useMemo(() => segmentsOf(items), [items]);
   const [actions] = useSetting(settings.playback.segmentActions);
   const { started } = player.state;
-  const holding = useLive(previewingFrame);
+  const holding = useLive(previewingFrame) !== null;
   const latest = useLatest(player);
   const insideIds = usePlayhead(player.playhead, ({ positionMs }) =>
     segments
