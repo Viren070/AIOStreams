@@ -1841,6 +1841,10 @@ msgstr "Edit"
 msgid "End"
 msgstr "End"
 
+#: src/features/player/mark-segment.tsx
+msgid "End time"
+msgstr "End time"
+
 #: src/features/player/controls.tsx
 msgid "Ends at {endsAt}"
 msgstr "Ends at {endsAt}"
@@ -5072,6 +5076,10 @@ msgstr "Start on"
 msgid "Start the next after"
 msgstr "Start the next after"
 
+#: src/features/player/mark-segment.tsx
+msgid "Start time"
+msgstr "Start time"
+
 #: src/lib/streams/index.ts
 msgid "Starting"
 msgstr "Starting"
@@ -5338,8 +5346,8 @@ msgid "Taken down from the community site"
 msgstr "Taken down from the community site"
 
 #: src/features/player/mark-segment.tsx
-msgid "Tap Start where it begins and End where it ends, then send it to IntroDB."
-msgstr "Tap Start where it begins and End where it ends, then send it to IntroDB."
+msgid "Tap Start and End at the playhead, or type the times, then send it to IntroDB."
+msgstr "Tap Start and End at the playhead, or type the times, then send it to IntroDB."
 
 #: src/features/player/lock.tsx
 msgid "Tap to unlock"
@@ -5489,6 +5497,10 @@ msgstr "The default for every profile. A profile that changes it keeps its own."
 #: src/app/settings/account.tsx
 msgid "The device is signed in"
 msgstr "The device is signed in"
+
+#: src/features/player/mark-segment.tsx
+msgid "The end must come after the start."
+msgstr "The end must come after the start."
 
 #: src/app/settings/_components/css-items.tsx
 msgid "The file at this address changed since you added it."
@@ -6130,6 +6142,10 @@ msgstr "Usage statistics"
 #: src/app/settings/_components/css-items.tsx
 msgid "Use {name}"
 msgstr "Use {name}"
+
+#: src/features/player/mark-segment.tsx
+msgid "Use mm:ss.mmm or hh:mm:ss.mmm"
+msgstr "Use mm:ss.mmm or hh:mm:ss.mmm"
 
 #: src/app/sign-in/page.tsx
 msgid "Use Quick Connect, or the configuration’s password."

@@ -1841,6 +1841,10 @@ msgstr ""
 msgid "End"
 msgstr ""
 
+#: src/features/player/mark-segment.tsx
+msgid "End time"
+msgstr ""
+
 #: src/features/player/controls.tsx
 msgid "Ends at {endsAt}"
 msgstr ""
@@ -5072,6 +5076,10 @@ msgstr ""
 msgid "Start the next after"
 msgstr ""
 
+#: src/features/player/mark-segment.tsx
+msgid "Start time"
+msgstr ""
+
 #: src/lib/streams/index.ts
 msgid "Starting"
 msgstr ""
@@ -5338,7 +5346,7 @@ msgid "Taken down from the community site"
 msgstr ""
 
 #: src/features/player/mark-segment.tsx
-msgid "Tap Start where it begins and End where it ends, then send it to IntroDB."
+msgid "Tap Start and End at the playhead, or type the times, then send it to IntroDB."
 msgstr ""
 
 #: src/features/player/lock.tsx
@@ -5488,6 +5496,10 @@ msgstr ""
 
 #: src/app/settings/account.tsx
 msgid "The device is signed in"
+msgstr ""
+
+#: src/features/player/mark-segment.tsx
+msgid "The end must come after the start."
 msgstr ""
 
 #: src/app/settings/_components/css-items.tsx
@@ -6129,6 +6141,10 @@ msgstr ""
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Use {name}"
+msgstr ""
+
+#: src/features/player/mark-segment.tsx
+msgid "Use mm:ss.mmm or hh:mm:ss.mmm"
 msgstr ""
 
 #: src/app/sign-in/page.tsx

@@ -4,11 +4,14 @@ import React from 'react';
 import { LuFlagTriangleLeft, LuFlagTriangleRight, LuX } from 'react-icons/lu';
 import { Button } from '@aiostreams/ui/button';
 import { cn } from '@aiostreams/ui/core/styling';
-import { clock } from '@/lib/format';
+import { TextInput } from '@aiostreams/ui/text-input';
 import { focusOn, useAction, usingKeys } from '@/lib/input';
 import { useSession } from '@/lib/jellyfin/session';
 import { useFeature } from '@/lib/jellyfin/server-info';
 import type { AiostreamsUser, BaseItemDto } from '@/lib/jellyfin/types';
+import { parsePreciseClock, preciseClock } from '@/lib/precise-time';
+
+type Mark = 'start' | 'end';
 
 /** What the server passes on to IntroDB; `PostCredits` is a movie's scene after its credits. */
 export type MarkableType = 'Intro' | 'Recap' | 'Outro' | 'PostCredits';
@@ -48,7 +51,8 @@ export function useCanMarkSegments(item: BaseItemDto): boolean {
 /**
  * Two taps at the playhead, one where the segment starts and one where it
  * ends, then a type, sent to IntroDB by the server with the configuration's
- * own key.
+ * own key. Each mark is also a field, to the millisecond, so a tap can be
+ * nudged or a time typed outright.
  */
 export function MarkSegment({
   item,
@@ -64,8 +68,11 @@ export function MarkSegment({
   const kind = markableKind(item) ?? 'episode';
   const types = TYPES[kind];
   const [type, setType] = React.useState<MarkableType>(types[0]);
-  const [startMs, setStartMs] = React.useState<number | null>(null);
-  const [endMs, setEndMs] = React.useState<number | null>(null);
+  // The fields are the marks: a tap writes the playhead into one.
+  const [drafts, setDrafts] = React.useState<Record<Mark, string>>({
+    start: '',
+    end: '',
+  });
   const [sending, setSending] = React.useState(false);
   const [status, setStatus] = React.useState<{
     text: string;
@@ -73,19 +80,19 @@ export function MarkSegment({
   } | null>(null);
   useAction('back', onClose);
 
-  const ready = startMs !== null && endMs !== null && endMs > startMs;
+  const startMs = parsePreciseClock(drafts.start);
+  const endMs = parsePreciseClock(drafts.end);
+  const unreadable = (which: Mark) =>
+    drafts[which].trim() !== '' &&
+    (which === 'start' ? startMs : endMs) === null;
+  const backwards = startMs !== null && endMs !== null && endMs <= startMs;
+  const ready = startMs !== null && endMs !== null && !backwards;
 
-  const mark = (which: 'start' | 'end') => {
-    const at = now();
+  const edit = (which: Mark, value: string) => {
     setStatus(null);
-    if (which === 'start') {
-      setStartMs(at);
-      if (endMs !== null && endMs <= at) setEndMs(null);
-    } else {
-      setEndMs(at);
-      if (startMs !== null && startMs >= at) setStartMs(null);
-    }
+    setDrafts((current) => ({ ...current, [which]: value }));
   };
+  const mark = (which: Mark) => edit(which, preciseClock(now()));
 
   const submit = async () => {
     if (startMs === null || endMs === null || endMs <= startMs || sending)
@@ -95,11 +102,10 @@ export function MarkSegment({
     try {
       await client.post(`/AIOStreams/Segments/${item.Id}`, {
         Type: type,
-        StartMs: Math.round(startMs),
-        EndMs: Math.round(endMs),
+        StartMs: startMs,
+        EndMs: endMs,
       });
-      setStartMs(null);
-      setEndMs(null);
+      setDrafts({ start: '', end: '' });
       setStatus({ text: t`Sent to IntroDB. Thank you!` });
     } catch (e) {
       setStatus({
@@ -124,7 +130,33 @@ export function MarkSegment({
     return () => clearTimeout(timer);
   }, []);
 
-  const marked = (ms: number | null) => (ms === null ? '–' : clock(ms));
+  const field = (which: Mark) => (
+    <div className="space-y-1.5">
+      <Button
+        data-name={`mark-${which}`}
+        className="w-full"
+        intent={drafts[which] ? 'white' : 'gray-subtle'}
+        rounded
+        leftIcon={
+          which === 'start' ? <LuFlagTriangleRight /> : <LuFlagTriangleLeft />
+        }
+        onClick={() => mark(which)}
+      >
+        {which === 'start' ? <Trans>Start</Trans> : <Trans>End</Trans>}
+      </Button>
+      <TextInput
+        data-name={`${which}-time`}
+        aria-label={which === 'start' ? t`Start time` : t`End time`}
+        className="text-center tabular-nums"
+        placeholder="00:00.000"
+        spellCheck={false}
+        autoComplete="off"
+        value={drafts[which]}
+        onValueChange={(value) => edit(which, value)}
+        error={unreadable(which) ? t`Use mm:ss.mmm or hh:mm:ss.mmm` : undefined}
+      />
+    </div>
+  );
 
   return (
     <div className="pointer-events-none absolute inset-x-0 top-20 z-20 flex justify-center px-4">
@@ -145,7 +177,7 @@ export function MarkSegment({
               )}
             >
               {status?.text ??
-                t`Tap Start where it begins and End where it ends, then send it to IntroDB.`}
+                t`Tap Start and End at the playhead, or type the times, then send it to IntroDB.`}
             </p>
           </div>
           <button
@@ -178,31 +210,14 @@ export function MarkSegment({
           ))}
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <Button
-            data-name="mark-start"
-            intent={startMs !== null ? 'white' : 'gray-subtle'}
-            rounded
-            leftIcon={<LuFlagTriangleRight />}
-            onClick={() => mark('start')}
-          >
-            <Trans>Start</Trans>
-            <span className="ms-2 tabular-nums opacity-70">
-              {marked(startMs)}
-            </span>
-          </Button>
-          <Button
-            data-name="mark-end"
-            intent={endMs !== null ? 'white' : 'gray-subtle'}
-            rounded
-            leftIcon={<LuFlagTriangleLeft />}
-            onClick={() => mark('end')}
-          >
-            <Trans>End</Trans>
-            <span className="ms-2 tabular-nums opacity-70">
-              {marked(endMs)}
-            </span>
-          </Button>
+          {field('start')}
+          {field('end')}
         </div>
+        {backwards && (
+          <p className="mt-2 text-xs text-[--orange]">
+            <Trans>The end must come after the start.</Trans>
+          </p>
+        )}
         <Button
           data-name="submit-segment"
           className="mt-3 w-full"
