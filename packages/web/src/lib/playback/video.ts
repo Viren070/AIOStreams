@@ -154,8 +154,9 @@ export function videoEngine(
 ): EngineFactory {
   return (emit) => {
     let file: EngineFile | null = null;
-    // Where the loading file opens: a seek before its metadata moves it there.
-    let startMs = 0;
+    // Where the loading file opens, until its `loadedmetadata` has run: a seek
+    // before then moves it there, since that handler would undo the seek.
+    let startMs: number | null = null;
     let subtitles: ServerSubtitle[] = [];
     let elements: HTMLTrackElement[] = [];
     let files: FileTrack[] = [];
@@ -379,6 +380,7 @@ export function videoEngine(
         const handlers: Record<string, () => void> = {
           loadedmetadata: () => {
             if (startMs) el.currentTime = startMs / 1000;
+            startMs = null;
             set({ durationMs: el.duration * 1000 || 0 });
             listTracks();
             loaded();
@@ -478,7 +480,7 @@ export function videoEngine(
       seek(ms) {
         const el = video.current;
         if (!el) return;
-        if (el.readyState < HTMLMediaElement.HAVE_METADATA) startMs = ms;
+        if (startMs !== null) startMs = ms;
         el.currentTime = ms / 1000;
       },
       setVolume(volume, muted) {
