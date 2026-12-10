@@ -139,6 +139,8 @@ class MpvEngine(private val context: Context) : Engine {
             "osc" to "no",
             "osd-bar" to "no",
             "ytdl" to "no",
+            // mpv's default caps picture subtitles over HDR video at 1000 nits, far above its white.
+            "image-subs-hdr-peak" to "sdr",
         )
         mpv = MPV(context) { for ((name, value) in options) it.setOptionString(name, value) }
         // MPV leaves mpv paused, and idling only until its first file ends.
