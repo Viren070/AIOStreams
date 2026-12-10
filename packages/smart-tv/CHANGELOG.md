@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.16.0](https://github.com/Viren070/AIOStreams/compare/smart-tv-v0.15.0...smart-tv-v0.16.0) (2026-12-10)
+
+
+### Features
+
+* **web:** add a subtitle brightness setting for HDR video ([14744b4](https://github.com/Viren070/AIOStreams/commit/14744b4204bd10c51adad4fe61ef64467f5f6774))
+
+
+### Bug Fixes
+
+* **web:** sign in as the primary after the hand-off PIN prompt ([14744b4](https://github.com/Viren070/AIOStreams/commit/14744b4204bd10c51adad4fe61ef64467f5f6774))
+
 ## [0.15.0](https://github.com/Viren070/AIOStreams/compare/smart-tv-v0.14.1...smart-tv-v0.15.0) (2026-12-09)
 
 
