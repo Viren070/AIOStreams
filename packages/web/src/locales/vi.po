@@ -9,20 +9,21 @@ msgstr ""
 "Last-Translator: Douglee <abacus215@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Vietnamese <https://hosted.weblate.org/projects/aiostreams/web-app/vi/>\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
-"PO-Revision-Date: 2026-12-09 23:59+0000\n"
+"PO-Revision-Date: 2026-12-10 16:00+0000\n"
 
 #: src/features/party/in-party.tsx
 msgid "(you)"
-msgstr ""
+msgstr "(bạn)"
 
 #. placeholder {0}: badges.length
 #: src/app/settings/_components/version-settings.tsx
 msgid "{0, plural, one {# badge of your own} other {# badges of your own}}"
-msgstr ""
+msgstr "{0, plural, one {# nhãn mà bạn có} other {# nhãn mà bạn có}}"
 
 #: src/app/sign-in/page.tsx
+#, fuzzy
 msgid "{address} did not answer. Check that it is running, then try again."
-msgstr ""
+msgstr "{address} đã không phản hồi. Kiểm tra lại xem {address} có đang vận hành không, sau đó thử lại lần nữa."
 
 #: src/features/live-tv/live-reminders.tsx
 msgid "{at} on {channelName}"
@@ -30,7 +31,7 @@ msgstr ""
 
 #: src/app/history/page.tsx
 msgid "{cleared, plural, one {Removed # title from the history} other {Removed # titles from the history}}"
-msgstr ""
+msgstr "{cleared, plural, one {Đã xoá # tựa phim khỏi lịch sử xem} other {Đã xoá # tựa phim khỏi lịch sử xem}}"
 
 #: src/lib/streams/index.ts
 msgid "{connected} connected, {sending} sending, {known} known"
@@ -38,7 +39,7 @@ msgstr ""
 
 #: src/app/settings/playback.tsx
 msgid "{count, plural, one {# minute} other {# minutes}}"
-msgstr ""
+msgstr "{count, plural, one {# phút} other {# phút}}"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{count, plural, one {# pack} other {# packs}}"
@@ -50,27 +51,27 @@ msgstr ""
 
 #: src/features/playlists/playlists.tsx
 msgid "{count, plural, one {# title} other {# titles}}"
-msgstr ""
+msgstr "{count, plural, one {# tựa phim} other {# tựa phim}}"
 
 #: src/features/party/not-in-party.tsx
 msgid "{count, plural, one {# watching · on {on}} other {# watching · on {on}}}"
-msgstr ""
+msgstr "{count, plural, one {# người đang xem · trên {on}} other {# người đang xem · trên {on}}}"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{count, plural, one {Added # badge} other {Added # badges}}"
-msgstr ""
+msgstr "{count, plural, one {Đã thêm # nhãn} other {Đã thêm # nhãn}}"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{count, plural, one {Added # quick filter} other {Added # quick filters}}"
-msgstr ""
+msgstr "{count, plural, one {Đã thêm # bộ lọc nhanh} other {Đã thêm # bộ lọc nhanh}}"
 
 #: src/lib/downloads/index.ts
 msgid "{count, plural, one {Download added} other {# downloads added}}"
-msgstr ""
+msgstr "{count, plural, one {Tập tin tải về đã được thêm} other {# tập tin tải về đã được thêm}}"
 
 #: src/app/item/_components/trailers.tsx
 msgid "{count, plural, one {Trailer} other {Trailers}}"
-msgstr ""
+msgstr "{count, plural, one {Trailer phim} other {Trailer phim}}"
 
 #: src/lib/streams/index.ts
 msgid "{down} ({downloaded} in all)"
@@ -133,17 +134,17 @@ msgstr ""
 
 #: src/features/party/not-in-party.tsx
 msgid "{host}'s party"
-msgstr ""
+msgstr "Party cùng xem phim của {host}"
 
 #. Hours, as in 2h
 #: src/lib/format.ts
 msgid "{hours}h"
-msgstr ""
+msgstr "{hours} tiếng"
 
 #. Hours and minutes, as in 1h 15m
 #: src/lib/format.ts
 msgid "{hours}h {rest}m"
-msgstr ""
+msgstr "{hours} tiếng {rest} phút"
 
 #: src/lib/streams/index.ts
 msgid "{inFlight} of {most} articles on the way"
@@ -210,12 +211,14 @@ msgid "{name} airs {day} ({until}). Play it anyway?"
 msgstr ""
 
 #: src/features/party/party-host.tsx
+#, fuzzy
 msgid "{name} joined the party"
-msgstr ""
+msgstr "{name} đã tham gia party cùng xem phim"
 
 #: src/features/party/party-host.tsx
+#, fuzzy
 msgid "{name} left the party"
-msgstr ""
+msgstr "{name} đã rời khỏi party cùng xem phim"
 
 #: src/app/settings/_components/css-items.tsx
 #: src/components/shell/theme-styles.tsx
@@ -252,11 +255,11 @@ msgstr ""
 
 #: src/lib/party/party.ts
 msgid "{relay} didn't answer."
-msgstr ""
+msgstr "{relay} đã không phản hồi."
 
 #: src/app/history/page.tsx
 msgid "{removed, plural, one {Removed # from the history} other {Removed # from the history}}"
-msgstr ""
+msgstr "{removed, plural, one {Đã xoá # mục khỏi lịch sử xem} other {Đã xoá # mục khỏi lịch sử xem}}"
 
 #: src/features/party/not-in-party.tsx
 msgid "{rest, plural, one {# more} other {# more}}"
@@ -310,19 +313,20 @@ msgstr ""
 
 #: src/app/history/page.tsx
 msgid "{time} watched"
-msgstr ""
+msgstr "Đã xem được {time}"
 
 #: src/lib/party/follow.ts
 msgid "{title} isn't on your server."
-msgstr ""
+msgstr "{title} không có trên máy chủ của bạn."
 
 #: src/app/discover/page.tsx
 msgid "{total, plural, one {# title} other {# titles}}"
-msgstr ""
+msgstr "{total, plural, one {# tựa phim} other {# tựa phim}}"
 
 #: src/app/item/_components/seasons.tsx
+#, fuzzy
 msgid "{unairedCount, plural, one {# unaired} other {# unaired}}"
-msgstr ""
+msgstr "{unairedCount, plural, one {Còn # tập chưa phát sóng} other {Còn # tập chưa phát sóng}}"
 
 #: src/features/player/options.tsx
 msgid "{unread, plural, one {Watch party, # new message} other {Watch party, # new messages}}"
@@ -391,27 +395,30 @@ msgstr ""
 
 #: src/lib/input/actions.ts
 msgid "0 to 9"
-msgstr ""
+msgstr "0 tới 9"
 
 #: src/lib/input/actions.ts
+#, fuzzy
 msgid "1 jumps a tenth of the way in, 5 halfway and 0 back to the start."
-msgstr ""
+msgstr "Chọn 1 để tua nhanh đến 1 phần 10 phim, chọn 5 để tua đến giữa phim, chọn 0 để quay đến lúc đầu."
 
 #: src/app/settings/interface.tsx
+#, fuzzy
 msgid "12-hour ({twelve})"
-msgstr ""
+msgstr "Chế độ 12 giờ ({twelve})"
 
 #: src/app/settings/interface.tsx
+#, fuzzy
 msgid "24-hour ({twentyFour})"
-msgstr ""
+msgstr "Chế độ 24 giờ ({twentyFour})"
 
 #: src/app/settings/audio.tsx
 msgid "5.1 surround"
-msgstr ""
+msgstr "Âm thanh vòm (surround) 5.1"
 
 #: src/app/settings/audio.tsx
 msgid "7.1 surround"
-msgstr ""
+msgstr "Âm thanh vòm (surround) 7.1"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "A badge shows on each version whose text matches its pattern: the name and description your formatter writes, the file name, and the tags read from it."
@@ -435,19 +442,22 @@ msgstr ""
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "A regular expression. Case never matters."
-msgstr ""
+msgstr "Biểu thức chính quy (regular expression), bất kể chữ hoa hay thường."
 
 #: src/features/party/not-in-party.tsx
+#, fuzzy
 msgid "A relay someone else runs, for people on other servers."
-msgstr ""
+msgstr "Máy chủ trung gian (relay) mà một người khác đang vận hành, cho người sử dụng ở các máy chủ khác."
 
 #: src/components/shell/input-setup.tsx
+#, fuzzy
 msgid "A remote's or gamepad's buttons work too."
-msgstr ""
+msgstr "Các nút bấm trên máy điều khiển tivi hoặc thiết bị tay cầm chơi game cũng có thể sử dụng."
 
 #: src/app/settings/playback.tsx
+#, fuzzy
 msgid "A set time before the end."
-msgstr ""
+msgstr "Thời gian được thiết lập trước khi kết thúc."
 
 #: src/app/settings/player.tsx
 msgid "A small window with the player in it: subtitles, controls and the seek bar. The browser adds a bar of its own at the top."
