@@ -132,17 +132,22 @@ export interface IntroDbSubmission {
 
 export interface IntroDbSubmitResult {
   id: string | null;
-  status: 'pending' | 'accepted' | 'rejected' | null;
+  /** `pending`, `accepted` or `rejected`, as IntroDB says. */
+  status: string | null;
 }
 
-/** IntroDB's own refusal, with its status and the reason it gave. */
-export class IntroDbSubmitError extends Error {
+/**
+ * A submission refused before or by IntroDB, with the reason. From here
+ * `status` is IntroDB's; `submitSegment` maps it to what the app is answered
+ * with, never a 401: that would read as the app's own session ending.
+ */
+export class SegmentSubmitError extends Error {
   constructor(
     readonly status: number,
     message: string
   ) {
     super(message);
-    this.name = 'IntroDbSubmitError';
+    this.name = 'SegmentSubmitError';
   }
 }
 
@@ -151,8 +156,6 @@ interface IntroDbSubmitResponse {
   error?: string;
   submission?: { id?: string; status?: string } | null;
 }
-
-const STATUSES = new Set(['pending', 'accepted', 'rejected']);
 
 /** The body `POST /submit` takes: seconds, and season/episode only for an episode. */
 export function introDbSubmitBody(
@@ -207,18 +210,14 @@ export async function submitToIntroDb(
     .json()
     .catch(() => null)) as IntroDbSubmitResponse | null;
   if (!response.ok) {
-    throw new IntroDbSubmitError(
+    throw new SegmentSubmitError(
       response.status,
       (typeof body?.error === 'string' && body.error) ||
         `IntroDB answered ${response.status}`
     );
   }
-  const status = body?.submission?.status;
   return {
     id: body?.submission?.id ?? null,
-    status:
-      status && STATUSES.has(status)
-        ? (status as IntroDbSubmitResult['status'])
-        : null,
+    status: body?.submission?.status ?? null,
   };
 }

@@ -10,6 +10,7 @@ import {
   LuStepForward,
   LuX,
 } from 'react-icons/lu';
+import type { SubmittableSegmentType } from '@aiostreams/core';
 import { Button, IconButton } from '@aiostreams/ui/button';
 import { cn } from '@aiostreams/ui/core/styling';
 import { LoadingSpinner } from '@aiostreams/ui/loading-spinner';
@@ -165,16 +166,13 @@ function PreviewVeil({ preview }: { preview: Preview }) {
   );
 }
 
-/** What the server passes on to IntroDB; `PostCredits` is a movie's scene after its credits. */
-export type MarkableType = 'Intro' | 'Recap' | 'Outro' | 'PostCredits';
-
 /** IntroDB takes these for each kind; it has no intro or recap for a movie. */
-const TYPES: Record<'episode' | 'movie', MarkableType[]> = {
+const TYPES: Record<'episode' | 'movie', SubmittableSegmentType[]> = {
   episode: ['Intro', 'Recap', 'Outro'],
   movie: ['Outro', 'PostCredits'],
 };
 
-const typeLabel = (type: MarkableType) =>
+const typeLabel = (type: SubmittableSegmentType) =>
   ({
     Intro: t`Intro`,
     Recap: t`Recap`,
@@ -236,7 +234,7 @@ export function MarkSegment({
   const { client } = useSession();
   const kind = markableKind(item) ?? 'episode';
   const types = TYPES[kind];
-  const [type, setType] = React.useState<MarkableType>(types[0]);
+  const [type, setType] = React.useState<SubmittableSegmentType>(types[0]);
   // The fields are the marks: a tap writes the playhead into one.
   const [drafts, setDrafts] = React.useState<Record<Mark, string>>({
     start: '',
@@ -251,9 +249,9 @@ export function MarkSegment({
 
   const startMs = parsePreciseClock(drafts.start);
   const endMs = parsePreciseClock(drafts.end);
+  const markMs = (which: Mark) => (which === 'start' ? startMs : endMs);
   const unreadable = (which: Mark) =>
-    drafts[which].trim() !== '' &&
-    (which === 'start' ? startMs : endMs) === null;
+    drafts[which].trim() !== '' && markMs(which) === null;
   const backwards = startMs !== null && endMs !== null && endMs <= startMs;
   const ready = startMs !== null && endMs !== null && !backwards;
 
@@ -263,7 +261,6 @@ export function MarkSegment({
   };
   const mark = (which: Mark) => edit(which, preciseClock(now()));
   const { preview, show, available: previews } = useFramePreview(player, now);
-  const markMs = (which: Mark) => (which === 'start' ? startMs : endMs);
   // From an empty mark, a step starts at the playhead.
   const step = (which: Mark, frames: number) => {
     const from = markMs(which) ?? now();

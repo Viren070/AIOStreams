@@ -13,7 +13,7 @@ import { createLogger } from '../../logging/logger.js';
 import type { ContentDescriptor } from '../types.js';
 import { SEGMENT_PROVIDER_REGISTRY } from './providers/index.js';
 import {
-  IntroDbSubmitError,
+  SegmentSubmitError,
   submitToIntroDb,
   type IntroDbSegmentType,
   type IntroDbSubmitResult,
@@ -32,10 +32,7 @@ import type {
 
 export * from './types.js';
 export { SEGMENT_PROVIDER_REGISTRY } from './providers/index.js';
-export {
-  introDbSubmitBody,
-  type IntroDbSubmitResult,
-} from './providers/introdb.js';
+export { SegmentSubmitError } from './providers/introdb.js';
 
 const logger = createLogger('jellyfin');
 
@@ -448,7 +445,7 @@ export async function segmentsFor(
 }
 
 /** What IntroDB takes for each kind: movies have credits and a scene after them. */
-export const SUBMITTABLE_SEGMENT_TYPES: Record<
+const SUBMITTABLE_SEGMENT_TYPES: Record<
   SegmentLookup['kind'],
   readonly SubmittableSegmentType[]
 > = {
@@ -462,20 +459,6 @@ const INTRODB_TYPES: Record<SubmittableSegmentType, IntroDbSegmentType> = {
   Outro: 'outro',
   PostCredits: 'post-credits',
 };
-
-/**
- * A submission refused before or by IntroDB. `status` is what the app is
- * answered with, never a 401: that would read as its own session ending.
- */
-export class SegmentSubmitError extends Error {
-  constructor(
-    readonly status: number,
-    message: string
-  ) {
-    super(message);
-    this.name = 'SegmentSubmitError';
-  }
-}
 
 function validSubmission(
   lookup: SegmentLookup,
@@ -569,7 +552,7 @@ export async function submitSegment(
     );
     return result;
   } catch (error) {
-    if (error instanceof IntroDbSubmitError) {
+    if (error instanceof SegmentSubmitError) {
       if (error.status === 401 || error.status === 403)
         throw new SegmentSubmitError(
           422,

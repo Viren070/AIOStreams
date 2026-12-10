@@ -315,31 +315,32 @@ export function usePlayer(
     next: (at) => latest.current.onFailover?.(at) ?? Promise.resolve(false),
   });
 
-  const frameWaits = React.useRef(new Set<FrameWait>());
+  // The latest `seekShown`; a newer one settles it as never shown.
+  const frameWait = React.useRef<FrameWait | null>(null);
   // Two paints after the report, so the frame is on screen, not just decoded.
-  const settleFrameWaits = () => {
-    if (live.current.waiting) return;
-    for (const wait of [...frameWaits.current]) {
-      if (!wait.reached) continue;
-      frameWaits.current.delete(wait);
-      requestAnimationFrame(() => requestAnimationFrame(() => wait.done(true)));
-    }
+  const settleFrameWait = () => {
+    const wait = frameWait.current;
+    if (!wait?.reached || live.current.waiting) return;
+    frameWait.current = null;
+    requestAnimationFrame(() => requestAnimationFrame(() => wait.done(true)));
   };
 
   handle.current = (event) => {
     switch (event.type) {
       case 'state':
         patch(event.state);
-        return settleFrameWaits();
-      case 'position':
+        return settleFrameWait();
+      case 'position': {
         playhead.set(event);
-        if (event.positionMs !== undefined) {
-          for (const wait of frameWaits.current) {
-            if (Math.abs(event.positionMs - wait.ms) <= SHOWN_WITHIN_MS)
-              wait.reached = true;
-          }
-        }
-        return settleFrameWaits();
+        const wait = frameWait.current;
+        if (
+          wait &&
+          event.positionMs !== undefined &&
+          Math.abs(event.positionMs - wait.ms) <= SHOWN_WITHIN_MS
+        )
+          wait.reached = true;
+        return settleFrameWait();
+      }
       case 'tracks':
         live.current.tracks = event.tracks;
         return setTracks(event.tracks);
@@ -628,13 +629,11 @@ export function usePlayer(
           },
         };
         const timer = setTimeout(() => {
-          frameWaits.current.delete(wait);
+          if (frameWait.current === wait) frameWait.current = null;
           resolve(false);
         }, SHOWN_WAIT_MS);
-        // A newer seek leaves this one's frame never shown.
-        for (const older of frameWaits.current) older.done(false);
-        frameWaits.current.clear();
-        frameWaits.current.add(wait);
+        frameWait.current?.done(false);
+        frameWait.current = wait;
         engine.seek(ms);
         playhead.set({ positionMs: ms });
       }),

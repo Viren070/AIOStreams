@@ -7,12 +7,8 @@ import {
   type Dispatcher,
 } from 'undici';
 // The barrel first, as the server loads it: the providers import it back.
-import {
-  introDbSubmitBody,
-  SegmentSubmitError,
-  segmentsFor,
-  submitSegment,
-} from '../../index.js';
+import { SegmentSubmitError, segmentsFor, submitSegment } from '../../index.js';
+import { introDbSubmitBody } from './providers/introdb.js';
 import { settingsStore } from '../../config/index.js';
 import { SettingsRepository } from '../../db/repositories/settings.js';
 import type { SegmentLookup } from './types.js';
