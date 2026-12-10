@@ -608,6 +608,8 @@ function useReporting(
   React.useEffect(() => {
     reporter.current?.progress('SubtitleTrackChange');
   }, [subtitle]);
+
+  return React.useCallback(() => reporter.current?.finish(), []);
 }
 
 function Failure({
@@ -1031,6 +1033,7 @@ function Player({
         : undefined,
     [playlistItemId, playForParty, queued]
   );
+  const finish = useReporting(player, { item, source, playSessionId });
   const next = useUpNextPrompt({
     item,
     source,
@@ -1039,6 +1042,7 @@ function Player({
     onBack: stop,
     group,
     playlist,
+    finish,
   });
   connect(next);
   const switchVersion = useSwitchVersion(item, source, player, next.playlist);
@@ -1069,7 +1073,6 @@ function Player({
     player: controls,
     offeringNext: !!next.element,
   });
-  useReporting(player, { item, source, playSessionId });
   const act = useNowPlaying(item, player, {
     onStop: stop,
     onNext: next.next ? next.playNext : undefined,
