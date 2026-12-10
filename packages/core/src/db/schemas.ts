@@ -1049,6 +1049,7 @@ export const UserDataSchema = z.object({
   tmdbApiKey: z.string().optional(),
   tvdbApiKey: z.string().optional(),
   pmdbApiKey: z.string().optional(),
+  introdbApiKey: z.string().optional(),
   yearMatching: z
     .object({
       enabled: z.boolean().optional(),
@@ -1961,6 +1962,8 @@ const StatusResponseSchema = z.object({
         playWait: z.number().optional(),
         segments: z.object({
           enabled: z.boolean(),
+          /** Segments can be submitted to IntroDB, which needs no lookup provider. */
+          submissions: z.boolean().optional(),
           /** In the operator's order; `configuration` needs the configuration's own key. */
           providers: z.array(
             z.object({

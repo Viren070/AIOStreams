@@ -357,7 +357,13 @@ export function usePartyPlayer(
   }, [follower, player.state]);
 
   if (!playlistItemId) return player;
-  const own = { ...player, setRate: undefined, queueNext: undefined };
+  // A frame preview is one viewer's look; the group's seek and pause would move everyone.
+  const own = {
+    ...player,
+    setRate: undefined,
+    queueNext: undefined,
+    seekShown: undefined,
+  };
   if (state?.status !== 'live') return { ...own, shared: true };
   const groupPlaying = state?.timeline?.playing ?? !player.state.paused;
   return {

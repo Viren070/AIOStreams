@@ -1854,6 +1854,8 @@ export function useSaveInstall({ offerStremio = true } = {}) {
   const jellyfinVersionCap = jellyfin?.maxVersions ?? 25;
   const jellyfinAppVersionCap = jellyfin?.maxAppVersions ?? 500;
   const jellyfinSegmentsAvailable = jellyfin?.segments.enabled ?? false;
+  // Submitting needs no lookup provider, only skip markers on for the instance.
+  const jellyfinSubmissionsAvailable = jellyfin?.segments.submissions ?? false;
   const jellyfinSegmentProviders = jellyfin?.segments.providers ?? [];
   const jellyfinPmdbKey =
     jellyfinSegmentProviders.find((p) => p.id === 'pmdb')?.key ?? null;
@@ -2716,121 +2718,159 @@ export function useSaveInstall({ offerStremio = true } = {}) {
       />
     </div>
   );
-  const jellyfinMarkers = jellyfinSegmentsAvailable ? (
-    <div className="space-y-3">
-      <Switch
-        label="Skip intro and credits"
-        help="Offers your client markers so it can show a skip button."
-        moreHelp="Timestamps come from community databases and are submitted against one release of an episode, so on a differently cut copy a marker can be a few seconds out. Whether your client skips automatically or asks first is a setting inside that client, not here."
-        side="right"
-        value={userData.jellyfin?.segments ?? true}
-        defaultValue={true}
-        onValueChange={(value) =>
-          setUserData((prev) => ({
-            ...prev,
-            jellyfin: { ...prev.jellyfin, segments: value },
-          }))
-        }
-      />
-      {(userData.jellyfin?.segments ?? true) && (
-        <CheckboxGroup
-          label="Markers to offer"
-          help="Turning off credits keeps the next-episode countdown some clients build from it."
-          options={[
-            { value: 'Intro', label: 'Intro' },
-            { value: 'Recap', label: 'Recap' },
-            { value: 'Outro', label: 'Credits' },
-          ]}
-          value={userData.jellyfin?.segmentTypes ?? ['Intro', 'Recap', 'Outro']}
-          onValueChange={(value) =>
-            setUserData((prev) => ({
-              ...prev,
-              jellyfin: {
-                ...prev.jellyfin,
-                segmentTypes: value as NonNullable<
-                  UserData['jellyfin']
-                >['segmentTypes'],
-              },
-            }))
-          }
-        />
-      )}
-      {(userData.jellyfin?.segments ?? true) &&
-        jellyfinSegmentProviders.length > 0 && (
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-white">Sources</p>
-            <ul className="space-y-1">
-              {jellyfinSegmentProviders.map((provider) => {
-                const ownKey = provider.id === 'pmdb' && !!userData.pmdbApiKey;
-                const missingKey = provider.key === 'configuration' && !ownKey;
-                return (
-                  <li
-                    key={provider.id}
-                    className="flex items-center justify-between gap-3 text-xs"
-                  >
-                    <span className="truncate text-gray-300">
-                      {provider.name}
-                    </span>
-                    <span
-                      className={
-                        missingKey
-                          ? 'shrink-0 text-[--orange]'
-                          : 'shrink-0 text-gray-500'
-                      }
-                    >
-                      {missingKey
-                        ? 'Needs your key'
-                        : ownKey
-                          ? 'Using your key'
-                          : 'Included'}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-            <p className="text-xs text-gray-500">
-              Asked in this order; the first with a marker for a type supplies
-              it.
-            </p>
-          </div>
+  const jellyfinMarkers =
+    jellyfinSegmentsAvailable || jellyfinSubmissionsAvailable ? (
+      <div className="space-y-3">
+        {jellyfinSegmentsAvailable && (
+          <Switch
+            label="Skip intro and credits"
+            help="Offers your client markers so it can show a skip button."
+            moreHelp="Timestamps come from community databases and are submitted against one release of an episode, so on a differently cut copy a marker can be a few seconds out. Whether your client skips automatically or asks first is a setting inside that client, not here."
+            side="right"
+            value={userData.jellyfin?.segments ?? true}
+            defaultValue={true}
+            onValueChange={(value) =>
+              setUserData((prev) => ({
+                ...prev,
+                jellyfin: { ...prev.jellyfin, segments: value },
+              }))
+            }
+          />
         )}
-      {(userData.jellyfin?.segments ?? true) && jellyfinPmdbKey && (
-        <PasswordInput
-          autoComplete="new-password"
-          label="PublicMetaDB API Key"
-          help={
-            <span>
-              {jellyfinPmdbKey === 'instance'
-                ? 'This instance already asks PublicMetaDB for markers; your own key makes those lookups as your account instead. '
-                : 'Adds markers from PublicMetaDB, which also covers movies. '}
-              Create a key under Settings → API on{' '}
-              <a
-                href="https://publicmetadb.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[--brand] hover:underline"
-              >
-                publicmetadb.com
-              </a>
-              .
-            </span>
-          }
-          placeholder={
-            jellyfinPmdbKey === 'instance'
-              ? 'Provided by this instance (enter your own to override)'
-              : 'Enter your PublicMetaDB API key'
-          }
-          value={userData.pmdbApiKey}
-          onValueChange={(value) =>
-            setUserData((prev) => ({
-              ...prev,
-              pmdbApiKey: value || undefined,
-            }))
-          }
-        />
-      )}
-    </div>
-  ) : null;
+        {jellyfinSegmentsAvailable && (userData.jellyfin?.segments ?? true) && (
+          <CheckboxGroup
+            label="Markers to offer"
+            help="Turning off credits keeps the next-episode countdown some clients build from it."
+            options={[
+              { value: 'Intro', label: 'Intro' },
+              { value: 'Recap', label: 'Recap' },
+              { value: 'Outro', label: 'Credits' },
+            ]}
+            value={
+              userData.jellyfin?.segmentTypes ?? ['Intro', 'Recap', 'Outro']
+            }
+            onValueChange={(value) =>
+              setUserData((prev) => ({
+                ...prev,
+                jellyfin: {
+                  ...prev.jellyfin,
+                  segmentTypes: value as NonNullable<
+                    UserData['jellyfin']
+                  >['segmentTypes'],
+                },
+              }))
+            }
+          />
+        )}
+        {(userData.jellyfin?.segments ?? true) &&
+          jellyfinSegmentProviders.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-white">Sources</p>
+              <ul className="space-y-1">
+                {jellyfinSegmentProviders.map((provider) => {
+                  const ownKey =
+                    provider.id === 'pmdb' && !!userData.pmdbApiKey;
+                  const missingKey =
+                    provider.key === 'configuration' && !ownKey;
+                  return (
+                    <li
+                      key={provider.id}
+                      className="flex items-center justify-between gap-3 text-xs"
+                    >
+                      <span className="truncate text-gray-300">
+                        {provider.name}
+                      </span>
+                      <span
+                        className={
+                          missingKey
+                            ? 'shrink-0 text-[--orange]'
+                            : 'shrink-0 text-gray-500'
+                        }
+                      >
+                        {missingKey
+                          ? 'Needs your key'
+                          : ownKey
+                            ? 'Using your key'
+                            : 'Included'}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="text-xs text-gray-500">
+                Asked in this order; the first with a marker for a type supplies
+                it.
+              </p>
+            </div>
+          )}
+        {(userData.jellyfin?.segments ?? true) && jellyfinPmdbKey && (
+          <PasswordInput
+            autoComplete="new-password"
+            label="PublicMetaDB API Key"
+            help={
+              <span>
+                {jellyfinPmdbKey === 'instance'
+                  ? 'This instance already asks PublicMetaDB for markers; your own key makes those lookups as your account instead. '
+                  : 'Adds markers from PublicMetaDB, which also covers movies. '}
+                Create a key under Settings → API on{' '}
+                <a
+                  href="https://publicmetadb.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[--brand] hover:underline"
+                >
+                  publicmetadb.com
+                </a>
+                .
+              </span>
+            }
+            placeholder={
+              jellyfinPmdbKey === 'instance'
+                ? 'Provided by this instance (enter your own to override)'
+                : 'Enter your PublicMetaDB API key'
+            }
+            value={userData.pmdbApiKey}
+            onValueChange={(value) =>
+              setUserData((prev) => ({
+                ...prev,
+                pmdbApiKey: value || undefined,
+              }))
+            }
+          />
+        )}
+        {/* Submitting needs no lookups, so the key stays reachable with them off. */}
+        {jellyfinSubmissionsAvailable && (
+          <PasswordInput
+            autoComplete="new-password"
+            label="IntroDB API Key"
+            help={
+              <span>
+                Lets you mark an intro, recap or credits while watching in the
+                AIOStreams app and submit it to IntroDB as your account. The
+                server adds the key, so the app never holds it. Create a key on{' '}
+                <a
+                  href="https://introdb.app"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[--brand] hover:underline"
+                >
+                  introdb.app
+                </a>
+                .
+              </span>
+            }
+            placeholder="idb_…"
+            value={userData.introdbApiKey}
+            onValueChange={(value) =>
+              setUserData((prev) => ({
+                ...prev,
+                introdbApiKey: value || undefined,
+              }))
+            }
+          />
+        )}
+      </div>
+    ) : null;
 
   const installProps: InstallProps = {
     encodedManifest,

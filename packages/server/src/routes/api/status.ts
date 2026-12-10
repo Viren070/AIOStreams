@@ -7,6 +7,7 @@ import {
   probesOn,
   segmentProviders,
   segmentsEnabled,
+  segmentSubmissionsEnabled,
   SelAccess,
   UserRepository,
 } from '@aiostreams/core';
@@ -77,6 +78,7 @@ const statusInfo = async (): Promise<StatusResponse> => {
           : undefined,
         segments: {
           enabled: segmentsEnabled(),
+          submissions: segmentSubmissionsEnabled(),
           providers: segmentProviders(),
         },
       },

@@ -102,6 +102,11 @@ export interface PlayerController {
   togglePlay(): void;
   setPaused(paused: boolean): void;
   seek(ms: number, snapMs?: number): void;
+  /**
+   * Seeks, then settles true once the player itself reports that position,
+   * done seeking, and the page has painted since; false if it never does.
+   */
+  seekShown?: (ms: number) => Promise<boolean>;
   setVolume(volume: number): void;
   toggleMute(): void;
   /** Missing where the player plays at one speed. */

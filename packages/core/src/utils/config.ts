@@ -1556,10 +1556,12 @@ const BRANDING_FIELDS: (keyof UserData)[] = [
 // Personal fields are never inherited — always use the child's own values.
 // Includes per-user identity and per-instance state that has no meaning across configs.
 // Variants reference this config's own instanceIds and saved formatter names,
-// so a parent's would target fields the child lacks.
+// so a parent's would target fields the child lacks. An IntroDB key submits as
+// its owner's account, so a child must never send under its parent's.
 // prettier-ignore
 const PERSONAL_FIELDS: (keyof UserData)[] = [
   'appliedTemplates', 'appliedFormatters', 'variants', 'healthChecks', 'profiles',
+  'introdbApiKey',
 ];
 
 /**

@@ -55,6 +55,8 @@ const FEATURES = {
   parties: 1,
   /** CORS lets the `X-AIOStreams-*` headers through. */
   clientHints: 1,
+  /** `POST /AIOStreams/Segments/{id}`, for a user whose `aiostreams.submitSegments` is set. */
+  segmentSubmissions: 1,
 } as const;
 
 export async function publicInfo(req: Request) {
