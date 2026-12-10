@@ -344,6 +344,10 @@ msgstr "{used} מהנתונים שכבר נוגנו נשמרים לניגון ח
 msgid "{used} used. Past this, what was used longest ago goes first."
 msgstr "{used} בשימוש. מעבר לכך, יימחקו תחילה הפריטים שלא היו בשימוש במשך הזמן הרב ביותר."
 
+#: src/app/settings/subtitles.tsx
+msgid "{value}%"
+msgstr ""
+
 #: src/features/party/party-layer.tsx
 msgid "{who} jumped to {to}"
 msgstr "{who} דילג/ה אל {to}"
@@ -519,6 +523,11 @@ msgstr "הוספת קובץ…"
 msgid "Add a filter"
 msgstr "הוספת מסנן"
 
+#: src/app/settings/subtitles.tsx
+#, fuzzy
+msgid "Add a font"
+msgstr "הוספת מסנן"
+
 #: src/app/settings/_components/shortcut-settings.tsx
 msgid "Add a key for {label}"
 msgstr "הוספת מקש עבור {label}"
@@ -586,6 +595,10 @@ msgstr "כתובת"
 #, fuzzy
 msgid "Address of a CSS file"
 msgstr "הוספת מסנן"
+
+#: src/app/settings/subtitles.tsx
+msgid "Adds a .ttf or .otf font of your own to the fonts above."
+msgstr ""
 
 #: src/app/settings/playback.tsx
 msgid "Ads"
@@ -924,6 +937,11 @@ msgstr "סרגל תחתון"
 
 #: src/features/player/gestures.ts
 msgid "Brightness {percent}%"
+msgstr "בהירות {percent}%"
+
+#: src/app/settings/subtitles.tsx
+#, fuzzy
+msgid "Brightness over HDR video"
 msgstr "בהירות {percent}%"
 
 #: src/app/settings/_components/css-items.tsx
@@ -1988,6 +2006,11 @@ msgstr "מעקב אחר הכרטיס שנבחר, בפינה"
 msgid "Font"
 msgstr "גופן"
 
+#: src/app/settings/subtitles.tsx
+#, fuzzy
+msgid "Font file"
+msgstr "ייבוא קובץ"
+
 #: src/app/settings/audio.tsx
 msgid "For a receiver on an optical or ARC link, which gets other surround formats as stereo otherwise."
 msgstr "למקלט בחיבור אופטי או ARC, שאחרת יקבל פורמטים אחרים של צליל היקפי כסטריאו."
@@ -2611,6 +2634,10 @@ msgstr "ראשי"
 msgid "Manage servers"
 msgstr "ניהול שרתים"
 
+#: src/app/settings/subtitles.tsx
+msgid "Many TVs show subtitles over HDR video far brighter than the picture, so TVs dim them by default."
+msgstr ""
+
 #: src/features/versions/external-prompt.tsx
 msgid "Mark as watched"
 msgstr "סימון כנצפה"
@@ -3209,6 +3236,11 @@ msgstr "גרסה אחת בכל פעם"
 #: src/app/settings/streaming.tsx
 msgid "One network only"
 msgstr "רשת אחת בלבד"
+
+#: src/lib/subtitles/font-file.ts
+#, fuzzy
+msgid "Only .ttf and .otf fonts can be added"
+msgstr "אפשר להוסיף רק קובצי {names}"
 
 #: src/lib/subtitles/files.ts
 msgid "Only {names} files can be added"
@@ -5121,7 +5153,12 @@ msgstr "הכתובת החזירה {status}."
 msgid "That did not match. Try again."
 msgstr "לא נמצאה התאמה. יש לנסות שוב."
 
-#: src/lib/subtitles/files.ts
+#: src/lib/subtitles/font-file.ts
+#, fuzzy
+msgid "That file is not a font"
+msgstr "הקובץ גדול מדי"
+
+#: src/lib/subtitles/files.ts src/lib/subtitles/font-file.ts
 msgid "That file is too big"
 msgstr "הקובץ גדול מדי"
 
@@ -5485,7 +5522,7 @@ msgstr "הדפדפן הזה"
 msgid "this browser cannot play this version. Nothing is converted on the server, so try another version, an external player or the desktop app."
 msgstr "הדפדפן הזה אינו יכול לנגן את הגרסה הזאת. לא מתבצעת המרה בשרת, ולכן כדאי לנסות גרסה אחרת, נגן חיצוני או את אפליקציית המחשב."
 
-#: src/lib/playback/shaders.ts
+#: src/lib/file-store.ts
 msgid "This browser keeps no files for this site."
 msgstr "הדפדפן הזה אינו שומר קבצים לאתר הזה."
 
@@ -5879,6 +5916,10 @@ msgstr "נתוני שימוש"
 #, fuzzy
 msgid "Use {name}"
 msgstr "שם משתמש"
+
+#: src/app/settings/subtitles.tsx
+msgid "Use another font"
+msgstr ""
 
 #: src/app/sign-in/page.tsx
 msgid "Use Quick Connect, or the configuration’s password."

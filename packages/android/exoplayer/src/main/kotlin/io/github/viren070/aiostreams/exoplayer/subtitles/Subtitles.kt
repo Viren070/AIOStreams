@@ -128,8 +128,11 @@ internal class Subtitles(
         started = true
     }
 
-    fun setStyle(look: SubtitleLook, forceMargins: Boolean) {
-        val next = SubtitleStyle(look, forceMargins)
+    fun setStyle(look: SubtitleLook, forceMargins: Boolean) = restyle(SubtitleStyle(look, forceMargins, style.hdr))
+
+    fun setHdr(hdr: Boolean) = restyle(style.copy(hdr = hdr))
+
+    private fun restyle(next: SubtitleStyle) {
         if (next == style) return
         val moved = next.looksLike(style)
         style = next

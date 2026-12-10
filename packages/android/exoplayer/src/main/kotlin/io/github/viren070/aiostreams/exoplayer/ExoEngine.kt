@@ -349,12 +349,14 @@ class ExoEngine(private val context: Context) : Engine {
         val metrics = context.resources.displayMetrics
         return when {
             tunneling -> "tunneled"
-            dolbyVision != null || ColorInfo.isTransferHdr(format.colorInfo) -> "HDR"
+            isHdr(format) -> "HDR"
             format.height >= tooSlowHeight -> "too slow here"
             format.height * UpscaleNetwork.MIN_SCALE > min(metrics.widthPixels, metrics.heightPixels) -> "as large as the screen"
             else -> null
         }
     }
+
+    private fun isHdr(format: Format) = dolbyVision != null || ColorInfo.isTransferHdr(format.colorInfo)
 
     private fun routeVideo() {
         val format = player.videoFormat
@@ -795,6 +797,7 @@ class ExoEngine(private val context: Context) : Engine {
             decoderReuseEvaluation: DecoderReuseEvaluation?,
         ) {
             if (format.frameRate > 0) listener?.onVideo(frameRate = format.frameRate.toDouble())
+            subtitles.setHdr(isHdr(format))
             routeVideo()
             upscaler?.setFrameRate(format.frameRate.coerceAtLeast(0f))
         }

@@ -4,10 +4,16 @@ import { Select } from '@aiostreams/ui/select';
 import { Switch } from '@aiostreams/ui/switch';
 import { Slider } from '@aiostreams/ui/slider';
 import {
+  shownFont,
   subtitleCss,
   subtitleLine,
   subtitleSizeLabel,
 } from '@/lib/subtitles/style';
+import {
+  addFontFile,
+  FONT_FILE_TYPES,
+  removeFontFile,
+} from '@/lib/subtitles/font-file';
 import { subtitleTypes, type SubtitleType } from '@/lib/subtitles/tracks';
 import {
   subtitleLanguages,
@@ -20,6 +26,7 @@ import {
   SUBTITLE_POSITION_MAX,
   SUBTITLE_POSITION_MIN,
   SUBTITLE_SIZES,
+  HDR_SUBTITLE_BRIGHTNESSES,
   type SubtitleFont,
   type SubtitleOutline,
   type SubtitleSize,
@@ -27,7 +34,13 @@ import {
 import { ColorInput } from '@aiostreams/ui/color-input';
 import { currentHost } from '@/lib/hosts';
 import { SettingsCard } from './_components/settings-card';
-import { languageOptions, LanguageList } from './_components/common';
+import {
+  DeviceOnly,
+  deviceOnly,
+  FilesRow,
+  languageOptions,
+  LanguageList,
+} from './_components/common';
 
 const subtitleModes = (): {
   value: SubtitleMode;
@@ -57,7 +70,9 @@ const subtitleModes = (): {
   { value: 'None', label: t`Off`, help: t`Starts without subtitles.` },
 ];
 
-const fontOptions = (): { value: SubtitleFont; label: string }[] => [
+const fontOptions = (
+  fontFile: string
+): { value: SubtitleFont; label: string }[] => [
   { value: 'default', label: t`Default` },
   { value: 'sans-serif', label: t`Sans serif` },
   { value: 'serif', label: t`Serif` },
@@ -65,6 +80,7 @@ const fontOptions = (): { value: SubtitleFont; label: string }[] => [
   { value: 'serif-monospace', label: t`Typewriter` },
   { value: 'casual', label: t`Casual` },
   { value: 'cursive', label: t`Cursive` },
+  ...(fontFile ? [{ value: 'file' as const, label: fontFile }] : []),
 ];
 
 const subtitleTypeOptions = (): { value: SubtitleType; label: string }[] => [
@@ -79,7 +95,8 @@ export function SubtitlesSection() {
   const mode: SubtitleMode = prefs.SubtitleMode ?? 'Default';
   const subtitleLists = Array.isArray(prefs.SubtitleLanguages);
   const [size, setSize] = useSetting(settings.subtitle.size);
-  const [font, setFont] = useSetting(settings.subtitle.font);
+  const [, setFont] = useSetting(settings.subtitle.font);
+  const [fontFile] = useSetting(settings.subtitle.fontFile);
   const [bold, setBold] = useSetting(settings.subtitle.bold);
   const [textColor, setTextColor] = useSetting(settings.subtitle.textColor);
   const [outline, setOutline] = useSetting(settings.subtitle.outline);
@@ -97,6 +114,9 @@ export function SubtitlesSection() {
     settings.subtitle.overrideStyled
   );
   const [position, setPosition] = useSetting(settings.subtitle.position);
+  const [hdrBrightness, setHdrBrightness] = useSetting(
+    settings.subtitle.hdrBrightness
+  );
   const [style] = useSetting(settings.subtitle.style);
   const css = subtitleCss(style);
   const modes = subtitleModes();
@@ -179,10 +199,23 @@ export function SubtitlesSection() {
         />
         <Select
           label={t`Font`}
-          options={fontOptions()}
-          value={font}
+          options={fontOptions(fontFile)}
+          value={shownFont(style)}
           onValueChange={(v) => setFont(v as SubtitleFont)}
         />
+        <DeviceOnly>
+          <FilesRow
+            label={t`Font file`}
+            help={deviceOnly(
+              t`Adds a .ttf or .otf font of your own to the fonts above.`
+            )}
+            accept={FONT_FILE_TYPES.join(',')}
+            addLabel={fontFile ? t`Use another font` : t`Add a font`}
+            names={fontFile ? [fontFile] : []}
+            add={(file) => addFontFile(file, currentHost().subtitleFont)}
+            remove={() => removeFontFile(currentHost().subtitleFont)}
+          />
+        </DeviceOnly>
         <ColorInput
           picker={!currentHost().tv}
           label={t`Colour`}
@@ -195,6 +228,23 @@ export function SubtitlesSection() {
           value={bold}
           onValueChange={setBold}
         />
+        {/* The desktop app's mpv draws subtitles at the picture's own white. */}
+        {currentHost().name !== 'desktop' && (
+          <DeviceOnly>
+            <Select
+              label={t`Brightness over HDR video`}
+              help={deviceOnly(
+                t`Many TVs show subtitles over HDR video far brighter than the picture, so TVs dim them by default.`
+              )}
+              options={HDR_SUBTITLE_BRIGHTNESSES.map((value) => ({
+                value: String(value),
+                label: t`${value}%`,
+              }))}
+              value={String(hdrBrightness)}
+              onValueChange={(v) => setHdrBrightness(Number(v))}
+            />
+          </DeviceOnly>
+        )}
         <Slider
           label={t`Height: ${position}%`}
           help={t`How far subtitles sit above their usual place near the bottom, or below it down to the edge.`}

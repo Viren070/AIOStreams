@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-09 13:02+0000\n"
+"PO-Revision-Date: 2026-12-10 16:00+0000\n"
 "Last-Translator: Prokyro <prokyro@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/aiostreams/web-app/pt_BR/>\n"
 "Language: pt-BR\n"
@@ -316,7 +316,7 @@ msgstr "{total, plural, one {# título} other {# títulos}}"
 
 #: src/app/item/_components/seasons.tsx
 msgid "{unairedCount, plural, one {# unaired} other {# unaired}}"
-msgstr "{unairedCount, plural, one {# ainda não estreou} other {# ainda não estrearam}}"
+msgstr "{unairedCount, plural, one {# não lançado} other {# não lançados}}"
 
 #: src/features/player/options.tsx
 msgid "{unread, plural, one {Watch party, # new message} other {Watch party, # new messages}}"
@@ -338,6 +338,10 @@ msgstr "{used} de conteúdo já reproduzido, salvo para assistir novamente sem p
 #: src/app/settings/cache.tsx
 msgid "{used} used. Past this, what was used longest ago goes first."
 msgstr "{used} utilizados. Acima desse limite, o que foi usado há mais tempo é removido primeiro."
+
+#: src/app/settings/subtitles.tsx
+msgid "{value}%"
+msgstr ""
 
 #: src/features/party/party-layer.tsx
 msgid "{who} jumped to {to}"
@@ -514,6 +518,11 @@ msgstr "Adicionar um arquivo…"
 msgid "Add a filter"
 msgstr "Adicionar um filtro"
 
+#: src/app/settings/subtitles.tsx
+#, fuzzy
+msgid "Add a font"
+msgstr "Adicionar um filtro"
+
 #: src/app/settings/_components/shortcut-settings.tsx
 msgid "Add a key for {label}"
 msgstr "Adicionar atalho para {label}"
@@ -580,6 +589,10 @@ msgstr "Endereço"
 #: src/app/settings/_components/css-items.tsx
 msgid "Address of a CSS file"
 msgstr "Endereço do arquivo CSS"
+
+#: src/app/settings/subtitles.tsx
+msgid "Adds a .ttf or .otf font of your own to the fonts above."
+msgstr ""
 
 #: src/app/settings/playback.tsx
 msgid "Ads"
@@ -674,15 +687,15 @@ msgstr "Reprodutor nativo do Android, que consome menos bateria: a tela exibe o 
 
 #: src/app/settings/player.tsx src/lib/input/actions.ts
 msgid "Anime upscaling"
-msgstr "Melhoria de imagem para animes"
+msgstr "Upscaling para animes"
 
 #: src/features/player/keys.ts
 msgid "Anime upscaling: off"
-msgstr "Melhoria de imagem para animes: desativada"
+msgstr "Upscaling para animes: desativado"
 
 #: src/features/player/keys.ts
 msgid "Anime upscaling: on"
-msgstr "Melhoria de imagem para animes: ativada"
+msgstr "Upscaling para animes: ativado"
 
 #: src/features/party/not-in-party.tsx
 msgid "Another relay"
@@ -918,6 +931,11 @@ msgstr "Barra inferior"
 
 #: src/features/player/gestures.ts
 msgid "Brightness {percent}%"
+msgstr "Brilho {percent}%"
+
+#: src/app/settings/subtitles.tsx
+#, fuzzy
+msgid "Brightness over HDR video"
 msgstr "Brilho {percent}%"
 
 #: src/app/settings/_components/css-items.tsx
@@ -1820,7 +1838,7 @@ msgstr "Ao terminar um episódio, não oferecer o próximo."
 
 #: src/app/settings/browsing.tsx
 msgid "Episodes that haven't aired yet show as unaired, ask before playing, and are passed over when playing on or downloading a season. Turn off if their air dates are often wrong."
-msgstr "Os episódios que ainda não estrearam são marcados como \"Ainda não estreou\". O app pede confirmação antes de reproduzi-los e eles ficam de fora da sequência de reprodução e dos downloads de uma temporada. Desative esta opção se as datas de estreia costumam estar erradas."
+msgstr "Sinaliza episódios ainda não lançados, pede confirmação para reproduzi-los e os pula na reprodução contínua ou ao baixar uma temporada. Desative se as datas de lançamento estiverem erradas com frequência."
 
 #: src/lib/input/keys.ts
 msgid "Esc"
@@ -1980,6 +1998,11 @@ msgstr "Acompanha o cartão selecionado no canto"
 #: src/app/settings/subtitles.tsx
 msgid "Font"
 msgstr "Fonte"
+
+#: src/app/settings/subtitles.tsx
+#, fuzzy
+msgid "Font file"
+msgstr "Importar arquivo"
 
 #: src/app/settings/audio.tsx
 msgid "For a receiver on an optical or ARC link, which gets other surround formats as stereo otherwise."
@@ -2603,13 +2626,17 @@ msgstr "Principal"
 msgid "Manage servers"
 msgstr "Gerenciar servidores"
 
+#: src/app/settings/subtitles.tsx
+msgid "Many TVs show subtitles over HDR video far brighter than the picture, so TVs dim them by default."
+msgstr ""
+
 #: src/features/versions/external-prompt.tsx
 msgid "Mark as watched"
 msgstr "Marcar como assistido"
 
 #: src/app/settings/browsing.tsx
 msgid "Mark unaired episodes"
-msgstr "Marcar episódios que ainda não estrearam"
+msgstr "Sinalizar episódios ainda não lançados"
 
 #: src/app/history/page.tsx src/app/item/_components/actions.tsx
 #: src/components/media/item-menu.tsx
@@ -2998,7 +3025,7 @@ msgstr "Velocidade normal"
 
 #: src/features/versions/unaired-question.tsx
 msgid "Not aired yet"
-msgstr "Ainda não estreou"
+msgstr "Ainda não lançado"
 
 #: src/lib/hosts/shell/index.ts
 msgid "Not checked yet."
@@ -3201,6 +3228,11 @@ msgstr "Uma por vez"
 #: src/app/settings/streaming.tsx
 msgid "One network only"
 msgstr "Apenas uma rede"
+
+#: src/lib/subtitles/font-file.ts
+#, fuzzy
+msgid "Only .ttf and .otf fonts can be added"
+msgstr "Só podem ser adicionados arquivos {names}"
 
 #: src/lib/subtitles/files.ts
 msgid "Only {names} files can be added"
@@ -5112,7 +5144,12 @@ msgstr "Aquele endereço respondeu {status}."
 msgid "That did not match. Try again."
 msgstr "Não correspondeu. Tente novamente."
 
-#: src/lib/subtitles/files.ts
+#: src/lib/subtitles/font-file.ts
+#, fuzzy
+msgid "That file is not a font"
+msgstr "Aquele arquivo é grande demais"
+
+#: src/lib/subtitles/files.ts src/lib/subtitles/font-file.ts
 msgid "That file is too big"
 msgstr "Aquele arquivo é grande demais"
 
@@ -5474,7 +5511,7 @@ msgstr "Este navegador"
 msgid "this browser cannot play this version. Nothing is converted on the server, so try another version, an external player or the desktop app."
 msgstr "este navegador não consegue reproduzir esta versão. Nada é convertido no servidor, então tente outra versão, um player externo ou o aplicativo para desktop."
 
-#: src/lib/playback/shaders.ts
+#: src/lib/file-store.ts
 msgid "This browser keeps no files for this site."
 msgstr "Este navegador não salva arquivos deste site."
 
@@ -5765,7 +5802,7 @@ msgstr "Máquina de escrever"
 
 #: src/components/media/episodes.tsx src/lib/format.ts
 msgid "Unaired"
-msgstr "Não estreou"
+msgstr "Não lançado"
 
 #: src/app/settings/browsing.tsx
 msgid "Under posters"
@@ -5866,6 +5903,10 @@ msgstr "Estatísticas de uso"
 #: src/app/settings/_components/css-items.tsx
 msgid "Use {name}"
 msgstr "Usar {name}"
+
+#: src/app/settings/subtitles.tsx
+msgid "Use another font"
+msgstr ""
 
 #: src/app/sign-in/page.tsx
 msgid "Use Quick Connect, or the configuration’s password."

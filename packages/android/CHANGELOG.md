@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.21.0](https://github.com/Viren070/AIOStreams/compare/android-v0.20.1...android-v0.21.0) (2026-12-10)
+
+
+### Features
+
+* **web:** add a custom subtitle font file ([ddaa61f](https://github.com/Viren070/AIOStreams/commit/ddaa61f7b4e647999ee9ac82d55aaad28cebe0aa))
+* **web:** add a subtitle brightness setting for HDR video ([5fc7627](https://github.com/Viren070/AIOStreams/commit/5fc76276f70c47d3bf0fe8967f63f465994d8e65))
+
+
+### Bug Fixes
+
+* **web:** sign in as the primary after the hand-off PIN prompt ([b328128](https://github.com/Viren070/AIOStreams/commit/b3281283adf79f859f01e657782dd055501c38f4))
+
+
+### Performance Improvements
+
+* update aiostreams-engine to v1.2.8 ([5c2b2ac](https://github.com/Viren070/AIOStreams/commit/5c2b2ac10d754ea0a6ee4a27db75485297a509d4))
+
 ## [0.20.1](https://github.com/Viren070/AIOStreams/compare/android-v0.20.0...android-v0.20.1) (2026-12-09)
 
 

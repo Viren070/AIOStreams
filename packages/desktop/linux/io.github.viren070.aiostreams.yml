@@ -143,8 +143,8 @@ modules:
     sources:
       - type: git
         url: https://github.com/AIOStreams/mpv.git
-        tag: aiostreams-20261116
-        commit: aeb726b441fd36b1ad4c2d34699e9e2ac0bb8a5f
+        tag: aiostreams-20261210
+        commit: b0d9d2701638838e32d25d2d46473c838545623c
 
   - name: aiostreams-desktop
     buildsystem: simple

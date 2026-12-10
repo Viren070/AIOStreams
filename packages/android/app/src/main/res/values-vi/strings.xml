@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's own words outside the web app, in British English. Weblate adds the values-* copies. --><resources>
+    <plurals name="downloading_items">
+        <item quantity="one">Đang tải %d danh mục</item>
+    </plurals>
+    <string name="file_not_saved">Không lưu %1$s được</string>
+    <string name="channel_downloads">Các tập tin đã tải về</string>
+    <string name="channel_updates">Các bản cập nhật</string>
+    <string name="updated_to">Đã cập nhật đến bản %1$s</string>
+    <string name="tap_to_open">Nhấn vào để mở</string>
+    <string name="update_no_build">Không có bản nào phù hợp cho bộ xử lý của thiết bị này</string>
+    <string name="update_damaged">Tập tin tải về đã bị hỏng</string>
+    <string name="update_install_failed">Lắp đặt thất bại: %1$s</string>
+    <string name="download_folder_title">Chọn chỗ lưu lại các tập tin tải về</string>
+    <string name="download_folder_free">Còn dư %1$s · %2$s</string>
+    <string name="file_saved">Đã lưu lại %1$s trong thư mục Downloads</string>
+    <string name="webview_too_old">Phiên bản WebView của thiết bị này quá cũ và không tương thích với ứng dụng này: phiên bản hiện giờ là %1$s, trong khi ứng dụng cần phiên bản %2$d hoặc mới hơn.</string>
+    <string name="webview_update">Cập nhật phiên bản mới nhất của Android System WebView, hoặc cả hệ thống, sau đó mở ứng dụng lại.</string>
+    <string name="update_feed_answered">Nguồn dữ liệu phản hồi %1$d</string>
+    <string name="webview_version_unknown">không xác định</string>
+</resources>

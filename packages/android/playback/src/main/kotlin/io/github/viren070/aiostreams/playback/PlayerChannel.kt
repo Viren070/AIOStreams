@@ -39,6 +39,8 @@ class PlayerChannel(
     private val leftRequested: (request: VideoRequest, outcome: VideoOutcome, closed: Boolean) -> Unit = { _, _, _ -> },
     /** Where subtitle files the page adds are written. */
     private val subtitles: File,
+    /** Where the font file a style names is kept. */
+    private val fontFile: (String) -> File,
     /** Picks the engine for the file about to load. */
     private val beforeLoad: () -> Unit = {},
     /** Hands a file the engine can't decode to another engine; false when there is none. */
@@ -163,7 +165,7 @@ class PlayerChannel(
                     reject(IllegalArgumentException("only http(s) subtitles and downloads load"))
                 }
             }
-            "player-style" -> PlayerProtocol.style(message)
+            "player-style" -> PlayerProtocol.style(message, fontFile)
                 .onSuccess {
                     style = it
                     engine.setStyle(it)

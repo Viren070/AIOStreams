@@ -1,4 +1,4 @@
 # The libs AAR the app ships: a release of github.com/AIOStreams/libs, which pins every source
 # it builds, and the AAR's SHA-256.
-url=https://github.com/AIOStreams/libs/releases/download/20261130-702388e/libs-android.aar
-sha256=04fb7bbff0713074732ea995d854f2ce3deea12814911adb968f2d2a673f494e
+url=https://github.com/AIOStreams/libs/releases/download/20261210-46d78a1/libs-android.aar
+sha256=8f365be9cd4a8a1d90a2950daa74acb419620946865eebd75b782a494f977fb7

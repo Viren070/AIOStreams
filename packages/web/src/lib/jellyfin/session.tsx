@@ -334,12 +334,11 @@ export function useSessionPhase(base: string, askAll?: () => void) {
                 },
               ],
               choose: async (_id, pin) => {
-                const signedIn = await configSessionToken<AuthenticationResult>(
-                  { pin: pin ?? '' }
-                );
-                await enter(
-                  anonymous.withToken(signedIn.AccessToken!),
-                  signedIn
+                adopt(
+                  anonymous,
+                  await configSessionToken<AuthenticationResult>({
+                    pin: pin ?? '',
+                  })
                 );
               },
             });
@@ -359,7 +358,7 @@ export function useSessionPhase(base: string, askAll?: () => void) {
     return () => {
       cancelled = true;
     };
-  }, [base, enter, pick, askWho, attempt]);
+  }, [base, adopt, enter, pick, askWho, attempt]);
 
   const signIn = React.useCallback(
     async (username: string, password: string) => {
