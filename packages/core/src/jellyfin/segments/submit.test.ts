@@ -79,6 +79,11 @@ describe('submitSegment', () => {
   });
   after(() => setGlobalDispatcher(previous));
 
+  const answer = (intro: unknown) => ({
+    statusCode: 200,
+    data: { intro, recap: null, outro: null, post_credits: null },
+  });
+
   const episode = (): SegmentLookup => ({
     kind: 'episode',
     ids: { imdb: 'tt0903747' },
@@ -249,10 +254,6 @@ describe('submitSegment', () => {
       season: 2,
       episode: 4,
     });
-    const answer = (intro: unknown) => ({
-      statusCode: 200,
-      data: { intro, recap: null, outro: null, post_credits: null },
-    });
     const segments = agent
       .get(BASE)
       .intercept({ path: (path) => path.startsWith('/segments?') });
@@ -272,6 +273,52 @@ describe('submitSegment', () => {
     );
 
     // Straight after: neither the cache nor the lock may answer for IntroDB.
+    agent
+      .get(BASE)
+      .intercept({ path: (path) => path.startsWith('/segments?') })
+      .reply(() =>
+        answer({ start_ms: 5_000, end_ms: 65_000, submission_count: 1 })
+      );
+    const after = await segmentsFor(lookup());
+    assert.deepEqual(
+      after.map((s) => [s.type, s.startMs, s.endMs]),
+      [['Intro', 5_000, 65_000]]
+    );
+  });
+
+  test('a lookup running across a submission keeps none of its answer', async () => {
+    const lookup = (): SegmentLookup => ({
+      kind: 'episode',
+      ids: { imdb: 'tt0000888' },
+      season: 1,
+      episode: 1,
+    });
+    let fetching = () => {};
+    const fetched = new Promise<void>((resolve) => (fetching = resolve));
+    agent
+      .get(BASE)
+      .intercept({ path: (path) => path.startsWith('/segments?') })
+      .reply(() => {
+        fetching();
+        return answer(null);
+      })
+      .delay(200);
+    const running = segmentsFor(lookup());
+    await fetched;
+
+    agent
+      .get(BASE)
+      .intercept({ path: '/submit', method: 'POST' })
+      .reply(200, { ok: true, submission: { id: 'y', status: 'accepted' } });
+    await submitSegment(
+      lookup(),
+      { type: 'Intro', startMs: 5_000, endMs: 65_000 },
+      'idb_test'
+    );
+    assert.deepEqual(await running, []);
+    // Past the window in which that lookup's lock hands out its answer.
+    await new Promise((resolve) => setTimeout(resolve, 2_100));
+
     agent
       .get(BASE)
       .intercept({ path: (path) => path.startsWith('/segments?') })

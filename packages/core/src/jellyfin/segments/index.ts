@@ -53,6 +53,12 @@ const ID_TYPES: [SegmentIdKey, IdType][] = [
 const ANIME_KEYS = new Set<SegmentIdKey>(['mal', 'kitsu', 'anilist', 'anidb']);
 
 const cache = Cache.getInstance<string, Segment[]>('jellyfin-segments', 40_000);
+/** Per cache entry, changed by each submission to it; outlasts any lookup. */
+const generations = Cache.getInstance<string, string>(
+  'jellyfin-segments-gen',
+  10_000
+);
+const GENERATION_TTL_S = 3600;
 
 /** Below this a client will not offer a skip anyway, so it is noise. */
 const MIN_SEGMENT_MS = 1000;
@@ -377,10 +383,12 @@ export async function segmentsFor(
       const provider = SEGMENT_PROVIDER_REGISTRY[id];
       const ctx = contextFor(id, credentials);
       const key = keys.get(id)!;
+      const generation = () => generations.get(key).catch(() => undefined);
       try {
         const { result } = await DistributedLock.getInstance().withLock(
           `jellyfin-segments:${key}`,
           async () => {
+            const before = await generation();
             const segments = provider.supports(lookup, ctx)
               ? await provider.fetch(lookup, ctx)
               : [];
@@ -394,6 +402,10 @@ export async function segmentsFor(
                 segments.length ? settings.ttl : settings.negativeTtl
               )
               .catch(() => undefined);
+            // Written, then checked: a submission since makes this answer stale,
+            // and whichever of its two steps comes after the write removes it.
+            if ((await generation()) !== before)
+              await cache.delete(key).catch(() => undefined);
             return segments;
           },
           {
@@ -491,16 +503,16 @@ const positive = (value: string | undefined) => {
 };
 
 /**
- * Drops the cached answer now, and again once a lookup already running when
- * the submission landed has written what IntroDB said before it: a lookup
- * holds its lock at most `timeoutMs * 3`. Not through that lock: it hands a
- * caller the holder's result, so a stand-in holder would hand real lookups
- * an empty one.
+ * Drops the cached answer, after marking it stale for a lookup already
+ * running, which then drops its own write. Not through the lookup lock: it
+ * hands a caller the holder's result, so a stand-in holder would hand real
+ * lookups an empty one.
  */
-async function forgetLookup(key: string, ctx: ProviderContext) {
-  const drop = () => cache.delete(key).catch(() => undefined);
-  setTimeout(() => void drop(), ctx.timeoutMs * 3).unref?.();
-  await drop();
+async function forgetLookup(key: string) {
+  await generations
+    .set(key, crypto.randomUUID(), GENERATION_TTL_S)
+    .catch(() => undefined);
+  await cache.delete(key).catch(() => undefined);
 }
 
 /**
@@ -550,7 +562,7 @@ export async function submitSegment(
       ctx
     );
     // An accepted submission can move the aggregate, so the next play asks again.
-    await forgetLookup(staleKey, ctx);
+    await forgetLookup(staleKey);
     logger.debug(
       { imdbId, type: submission.type, status: result.status },
       'segment submitted to IntroDB'
