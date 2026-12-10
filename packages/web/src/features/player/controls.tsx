@@ -152,6 +152,11 @@ export function PlayerControls({
   const [byEar, setByEar] = React.useState(false);
   const [marking, setMarking] = React.useState(false);
   const canMark = useCanMarkSegments(item) && !live && steps !== 'trailer';
+  // The panel goes with eligibility (a key removed, a live stream), and so
+  // must its hold on the controls.
+  React.useEffect(() => {
+    if (!canMark) setMarking(false);
+  }, [canMark]);
   const [episodes, setEpisodes] = React.useState(false);
   const [chapters, setChapters] = React.useState(false);
   const [listing, setListing] = React.useState(false);

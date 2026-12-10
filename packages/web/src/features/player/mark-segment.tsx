@@ -49,16 +49,8 @@ function useFramePreview(player: PlayerController, now: () => number) {
   // Shared playback seeks and pauses everyone, so it is not one viewer's to preview on.
   const available = !!player.seekShown && !player.shared;
   const [preview, setPreview] = React.useState<Preview | null>(null);
-  /**
-   * Where and how to go back, and through which controller: the one the
-   * preview began on, which was this viewer's own, so a party going live
-   * meanwhile never carries the return to everyone.
-   */
-  const origin = React.useRef<{
-    ms: number;
-    playing: boolean;
-    player: PlayerController;
-  } | null>(null);
+  /** Where and how to go back. */
+  const origin = React.useRef<{ ms: number; playing: boolean } | null>(null);
   const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
   // Bumped by each new preview, so an older one's late answer does nothing.
   const turn = React.useRef(0);
@@ -79,9 +71,15 @@ function useFramePreview(player: PlayerController, now: () => number) {
     const back = origin.current;
     origin.current = null;
     setPreview(null);
-    if (back) {
-      back.player.seek(back.ms);
-      if (back.playing) back.player.setPaused(false);
+    // Through the player as it is now, so a replacement engine (after a
+    // fallback) is the one that goes back. Once a party has bound, the
+    // group's place and pause rule: the party moves this player there,
+    // and a local seek or resume would be read as the viewer's and sent
+    // to everyone.
+    const player = latest.current;
+    if (back && !player.shared) {
+      player.seek(back.ms);
+      if (back.playing) player.setPaused(false);
     }
     requestAnimationFrame(() => {
       if (!origin.current) letGo();
@@ -94,11 +92,7 @@ function useFramePreview(player: PlayerController, now: () => number) {
       if (!player.seekShown || player.shared) return;
       const mine = ++turn.current;
       clearTimeout(timer.current);
-      origin.current ??= {
-        ms: now(),
-        playing: !player.state.paused,
-        player,
-      };
+      origin.current ??= { ms: now(), playing: !player.state.paused };
       previewingFrame.set(owner);
       player.setPaused(true);
       setPreview({ ms, phase: 'loading' });
