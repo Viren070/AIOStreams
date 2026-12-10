@@ -221,6 +221,10 @@ msgstr "{name} was taken down from the community site, so it's off"
 msgid "{network} (not connected)"
 msgstr "{network} (not connected)"
 
+#: src/lib/media-labels.ts
+msgid "{number}. {title}"
+msgstr "{number}. {title}"
+
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "{off} off"
 msgstr "{off} off"
@@ -492,6 +496,14 @@ msgstr "Account"
 msgid "Account and server"
 msgstr "Account and server"
 
+#: src/lib/media-labels.ts
+msgid "Action"
+msgstr "Action"
+
+#: src/lib/media-labels.ts
+msgid "Action & Adventure"
+msgstr "Action & Adventure"
+
 #: src/app/history/page.tsx
 msgid "Actions"
 msgstr "Actions"
@@ -610,6 +622,10 @@ msgstr "Ads"
 msgid "Advanced"
 msgstr "Advanced"
 
+#: src/lib/media-labels.ts
+msgid "Adventure"
+msgstr "Adventure"
+
 #: src/lib/streams/index.ts
 msgid "Ahead"
 msgstr "Ahead"
@@ -697,6 +713,14 @@ msgstr "Android app"
 #: src/app/settings/player.tsx
 msgid "Android's own player, which uses less battery: the screen shows the video as the device decodes it, at the video's frame rate. Plays video the device can decode. Styled subtitles look as they do in mpv."
 msgstr "Android's own player, which uses less battery: the screen shows the video as the device decodes it, at the video's frame rate. Plays video the device can decode. Styled subtitles look as they do in mpv."
+
+#: src/lib/media-labels.ts
+msgid "Animation"
+msgstr "Animation"
+
+#: src/lib/media-labels.ts
+msgid "Anime"
+msgstr "Anime"
 
 #: src/app/settings/player.tsx
 #: src/lib/input/actions.ts
@@ -895,6 +919,10 @@ msgstr "Below zero plays the sound earlier, as for wireless headphones that lag 
 #: src/lib/input/actions.ts
 msgid "Bigger subtitles"
 msgstr "Bigger subtitles"
+
+#: src/lib/media-labels.ts
+msgid "Biography"
+msgstr "Biography"
 
 #: src/lib/streams/index.ts
 msgid "Bitrate"
@@ -1221,6 +1249,10 @@ msgstr "Colours, glass and custom CSS"
 msgid "Combine movie and show results"
 msgstr "Combine movie and show results"
 
+#: src/lib/media-labels.ts
+msgid "Comedy"
+msgstr "Comedy"
+
 #: src/app/settings/audio.tsx
 #: src/lib/playback/controller.ts
 msgid "Commentary"
@@ -1293,6 +1325,10 @@ msgstr "Continue"
 #: src/features/player/next-episode.tsx
 msgid "Continue watching"
 msgstr "Continue watching"
+
+#: src/lib/media-labels.ts
+msgid "Continuing"
+msgstr "Continuing"
 
 #: src/app/settings/player.tsx
 msgid "Controls"
@@ -1513,6 +1549,10 @@ msgstr "Credits that end an episode are left to the next episode prompt when it 
 msgid "Crew"
 msgstr "Crew"
 
+#: src/lib/media-labels.ts
+msgid "Crime"
+msgstr "Crime"
+
 #: src/app/settings/theme.tsx
 msgid "Crimson"
 msgstr "Crimson"
@@ -1709,6 +1749,10 @@ msgstr "Docked"
 msgid "Docked keeps it in a column of its own. Floating hovers it over the page, a little in from the edge. Corner button shrinks it to the current page's button in the top corner, which opens into the whole menu."
 msgstr "Docked keeps it in a column of its own. Floating hovers it over the page, a little in from the edge. Corner button shrinks it to the current page's button in the top corner, which opens into the whole menu."
 
+#: src/lib/media-labels.ts
+msgid "Documentary"
+msgstr "Documentary"
+
 #: src/app/settings/about.tsx
 msgid "Documentation"
 msgstr "Documentation"
@@ -1813,6 +1857,10 @@ msgstr "Downloads at once"
 msgid "Downloads wait for Wi-Fi or another unmetered network rather than use mobile data."
 msgstr "Downloads wait for Wi-Fi or another unmetered network rather than use mobile data."
 
+#: src/lib/media-labels.ts
+msgid "Drama"
+msgstr "Drama"
+
 #: src/app/settings/player.tsx
 msgid "Draw subtitles on the graphics card"
 msgstr "Draw subtitles on the graphics card"
@@ -1846,6 +1894,10 @@ msgstr "Each filter shows as a pill above the version list. Its search is words 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Edit"
 msgstr "Edit"
+
+#: src/lib/media-labels.ts
+msgid "Ended"
+msgstr "Ended"
 
 #: src/features/player/controls.tsx
 msgid "Ends at {endsAt}"
@@ -1887,8 +1939,8 @@ msgstr "Enter this code under Quick Connect in an app already signed in, or appr
 msgid "Enter your password."
 msgstr "Enter your password."
 
-#: src/components/media/episodes.tsx
 #: src/features/player/pause-screen.tsx
+#: src/lib/media-labels.ts
 msgid "Episode {number}"
 msgstr "Episode {number}"
 
@@ -1970,6 +2022,14 @@ msgstr "Fade"
 #: src/lib/streams/index.ts
 msgid "Failed"
 msgstr "Failed"
+
+#: src/lib/media-labels.ts
+msgid "Family"
+msgstr "Family"
+
+#: src/lib/media-labels.ts
+msgid "Fantasy"
+msgstr "Fantasy"
 
 #: src/features/remote/remote-sheet.tsx
 #: src/lib/input/keys.ts
@@ -2140,6 +2200,10 @@ msgstr "Full"
 msgid "Full screen"
 msgstr "Full screen"
 
+#: src/lib/media-labels.ts
+msgid "Game Show"
+msgstr "Game Show"
+
 #: src/lib/input/actions.ts
 msgid "General"
 msgstr "General"
@@ -2283,6 +2347,10 @@ msgstr "Hide episodes"
 msgid "Hide QR code"
 msgstr "Hide QR code"
 
+#: src/lib/media-labels.ts
+msgid "History"
+msgstr "History"
+
 #. Holding the next key down, as in Hold + Enter
 #: src/lib/input/keys.ts
 msgid "Hold"
@@ -2311,6 +2379,10 @@ msgstr "Home, posters, trailers and episodes"
 #: src/app/settings/theme.tsx
 msgid "Home, search and catalogs"
 msgstr "Home, search and catalogs"
+
+#: src/lib/media-labels.ts
+msgid "Horror"
+msgstr "Horror"
 
 #: src/features/party/in-party.tsx
 msgid "Host"
@@ -2540,6 +2612,10 @@ msgstr "Keyboard shortcuts"
 #: src/app/settings/page.tsx
 msgid "Keys, remotes and gamepads"
 msgstr "Keys, remotes and gamepads"
+
+#: src/lib/media-labels.ts
+msgid "Kids"
+msgstr "Kids"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Label"
@@ -2904,6 +2980,14 @@ msgstr "mpv inside this window, with this app's controls and playback settings. 
 msgid "mpv.conf, input.conf, scripts and shaders in this folder apply to the built-in mpv."
 msgstr "mpv.conf, input.conf, scripts and shaders in this folder apply to the built-in mpv."
 
+#: src/lib/media-labels.ts
+msgid "Music"
+msgstr "Music"
+
+#: src/lib/media-labels.ts
+msgid "Musical"
+msgstr "Musical"
+
 #: src/features/player/picture-in-picture.tsx
 #: src/features/player/volume.tsx
 #: src/lib/input/actions.ts
@@ -2913,6 +2997,10 @@ msgstr "Mute"
 #: src/lib/input/keys.ts
 msgid "Mute key"
 msgstr "Mute key"
+
+#: src/lib/media-labels.ts
+msgid "Mystery"
+msgstr "Mystery"
 
 #: src/app/settings/_components/version-settings.tsx
 #: src/components/media/sort-picker.tsx
@@ -2947,6 +3035,10 @@ msgstr "New code"
 #: src/features/playlists/playlists.tsx
 msgid "New playlist"
 msgstr "New playlist"
+
+#: src/lib/media-labels.ts
+msgid "News"
+msgstr "News"
 
 #: src/features/player/controls.tsx
 #: src/features/remote/remote-sheet.tsx
@@ -4163,6 +4255,10 @@ msgstr "Reading the release…"
 msgid "Reads and decodes the file itself and draws it on the graphics card, so it also plays formats this browser can't, such as HEVC, Dolby Vision, AC-3, E-AC-3, TrueHD and DTS. A version it can't play goes to this browser's own player."
 msgstr "Reads and decodes the file itself and draws it on the graphics card, so it also plays formats this browser can't, such as HEVC, Dolby Vision, AC-3, E-AC-3, TrueHD and DTS. A version it can't play goes to this browser's own player."
 
+#: src/lib/media-labels.ts
+msgid "Reality"
+msgstr "Reality"
+
 #: src/lib/format.ts
 msgid "Recap"
 msgstr "Recap"
@@ -4409,6 +4505,10 @@ msgstr "Rewind"
 msgid "Right"
 msgstr "Right"
 
+#: src/lib/media-labels.ts
+msgid "Romance"
+msgstr "Romance"
+
 #: src/app/settings/browsing.tsx
 msgid "Rotates through featured titles"
 msgstr "Rotates through featured titles"
@@ -4529,6 +4629,14 @@ msgstr "Saw"
 msgid "Saw its subtitle"
 msgstr "Saw its subtitle"
 
+#: src/lib/media-labels.ts
+msgid "Sci-Fi & Fantasy"
+msgstr "Sci-Fi & Fantasy"
+
+#: src/lib/media-labels.ts
+msgid "Science Fiction"
+msgstr "Science Fiction"
+
 #: src/app/item/_components/trailer.tsx
 msgid "Scroll up for playback controls"
 msgstr "Scroll up for playback controls"
@@ -4581,8 +4689,13 @@ msgid "Searching"
 msgstr "Searching"
 
 #: src/features/player/pause-screen.tsx
+#: src/lib/media-labels.ts
 msgid "Season {season}"
 msgstr "Season {season}"
+
+#: src/app/item/_components/seasons.tsx
+msgid "Seasons"
+msgstr "Seasons"
 
 #: src/components/media/item-menu.tsx
 msgid "See the download"
@@ -4721,6 +4834,10 @@ msgstr "Sharpens the lines and cleans up the compression in anime as it plays, m
 #: src/lib/input/keys.ts
 msgid "Shift"
 msgstr "Shift"
+
+#: src/lib/media-labels.ts
+msgid "Short"
+msgstr "Short"
 
 #: src/app/settings/page.tsx
 msgid "Shortcuts"
@@ -4989,6 +5106,10 @@ msgstr "Small labels on each version for what it has, from packs you link or bad
 msgid "Smaller subtitles"
 msgstr "Smaller subtitles"
 
+#: src/lib/media-labels.ts
+msgid "Soap"
+msgstr "Soap"
+
 #: src/app/settings/theme.tsx
 msgid "Solid"
 msgstr "Solid"
@@ -5033,6 +5154,7 @@ msgid "Space to use"
 msgstr "Space to use"
 
 #: src/features/player/pause-screen.tsx
+#: src/lib/media-labels.ts
 msgid "Specials"
 msgstr "Specials"
 
@@ -5047,6 +5169,10 @@ msgstr "Speed {shown}×"
 #: src/lib/input/actions.ts
 msgid "Speed up while held"
 msgstr "Speed up while held"
+
+#: src/lib/media-labels.ts
+msgid "Sport"
+msgstr "Sport"
 
 #: src/app/settings/apps.tsx
 msgid "Stable"
@@ -5328,6 +5454,10 @@ msgstr "Table"
 #: src/app/settings/_components/css-items.tsx
 msgid "Taken down from the community site"
 msgstr "Taken down from the community site"
+
+#: src/lib/media-labels.ts
+msgid "Talk"
+msgstr "Talk"
 
 #: src/features/player/lock.tsx
 msgid "Tap to unlock"
@@ -5858,6 +5988,10 @@ msgstr "Those were too far apart to be one line. Try another line."
 msgid "Three days"
 msgstr "Three days"
 
+#: src/lib/media-labels.ts
+msgid "Thriller"
+msgstr "Thriller"
+
 #: src/app/settings/interface.tsx
 msgid "Time format"
 msgstr "Time format"
@@ -6004,6 +6138,10 @@ msgstr "Turning one off also clears it."
 #: src/lib/input/actions.ts
 msgid "Turns it on or off for what is playing."
 msgstr "Turns it on or off for what is playing."
+
+#: src/lib/media-labels.ts
+msgid "TV Movie"
+msgstr "TV Movie"
 
 #: src/app/settings/cache.tsx
 msgid "Two weeks"
@@ -6312,6 +6450,14 @@ msgstr "Waiting for approval…"
 msgid "Waiting for peers to send…"
 msgstr "Waiting for peers to send…"
 
+#: src/lib/media-labels.ts
+msgid "War"
+msgstr "War"
+
+#: src/lib/media-labels.ts
+msgid "War & Politics"
+msgstr "War & Politics"
+
 #: src/lib/streams/index.ts
 msgid "Wasted"
 msgstr "Wasted"
@@ -6382,6 +6528,10 @@ msgstr "Watching {name}, {at} in"
 #: src/app/settings/about.tsx
 msgid "Web app"
 msgstr "Web app"
+
+#: src/lib/media-labels.ts
+msgid "Western"
+msgstr "Western"
 
 #: src/components/send-report.tsx
 msgid "What happened"

@@ -227,6 +227,10 @@ msgstr ""
 msgid "{network} (not connected)"
 msgstr "{network} (אין חיבור)"
 
+#: src/lib/media-labels.ts
+msgid "{number}. {title}"
+msgstr "פרק {number}: {title}"
+
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "{off} off"
 msgstr "{off} כבויים"
@@ -495,6 +499,14 @@ msgstr "חשבון"
 msgid "Account and server"
 msgstr "חשבון ושרת"
 
+#: src/lib/media-labels.ts
+msgid "Action"
+msgstr "אקשן"
+
+#: src/lib/media-labels.ts
+msgid "Action & Adventure"
+msgstr "אקשן והרפתקאות"
+
 #: src/app/history/page.tsx
 msgid "Actions"
 msgstr "פעולות"
@@ -608,6 +620,10 @@ msgstr "פרסומות"
 msgid "Advanced"
 msgstr "הגדרות מתקדמות"
 
+#: src/lib/media-labels.ts
+msgid "Adventure"
+msgstr "הרפתקאות"
+
 #: src/lib/streams/index.ts
 msgid "Ahead"
 msgstr "נתונים שנטענו מראש"
@@ -690,6 +706,14 @@ msgstr "אפליקציית Android"
 #: src/app/settings/player.tsx
 msgid "Android's own player, which uses less battery: the screen shows the video as the device decodes it, at the video's frame rate. Plays video the device can decode. Styled subtitles look as they do in mpv."
 msgstr "הנגן המובנה של Android צורך פחות סוללה ומציג את הווידאו בקצב הפריימים המקורי שלו. הוא מנגן פורמטים שהמכשיר מסוגל לפענח. כתוביות מעוצבות נראות כמו ב-mpv."
+
+#: src/lib/media-labels.ts
+msgid "Animation"
+msgstr "אנימציה"
+
+#: src/lib/media-labels.ts
+msgid "Anime"
+msgstr "אנימה"
 
 #: src/app/settings/player.tsx src/lib/input/actions.ts
 msgid "Anime upscaling"
@@ -874,6 +898,10 @@ msgstr "ערך שלילי מקדים את השמע, למשל באוזניות א
 #: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Bigger subtitles"
 msgstr "הגדלת כתוביות"
+
+#: src/lib/media-labels.ts
+msgid "Biography"
+msgstr "ביוגרפיה"
 
 #: src/lib/streams/index.ts
 msgid "Bitrate"
@@ -1179,6 +1207,10 @@ msgstr "צבעים, אפקט זכוכית ו-CSS מותאם אישית"
 msgid "Combine movie and show results"
 msgstr "איחוד תוצאות החיפוש לסרטים ולסדרות"
 
+#: src/lib/media-labels.ts
+msgid "Comedy"
+msgstr "קומדיה"
+
 #: src/app/settings/audio.tsx src/lib/playback/controller.ts
 msgid "Commentary"
 msgstr "פרשנות"
@@ -1248,6 +1280,10 @@ msgstr "המשך"
 #: src/features/player/next-episode.tsx
 msgid "Continue watching"
 msgstr "המשך צפייה"
+
+#: src/lib/media-labels.ts
+msgid "Continuing"
+msgstr "מתמשכת"
 
 #: src/app/settings/player.tsx
 msgid "Controls"
@@ -1463,6 +1499,10 @@ msgstr "אם מופיעה הצעה לפרק הבא, היא מטפלת גם בד�
 msgid "Crew"
 msgstr "צוות הפקה"
 
+#: src/lib/media-labels.ts
+msgid "Crime"
+msgstr "פשע"
+
 #: src/app/settings/theme.tsx
 msgid "Crimson"
 msgstr "ארגמן"
@@ -1651,6 +1691,10 @@ msgstr "מעוגן"
 msgid "Docked keeps it in a column of its own. Floating hovers it over the page, a little in from the edge. Corner button shrinks it to the current page's button in the top corner, which opens into the whole menu."
 msgstr "במצב מעוגן התפריט מופיע בעמודה משלו. במצב צף הוא מרחף מעל הדף, במרחק קטן מהקצה. כפתור בפינה מצמצם אותו לכפתור הדף הנוכחי בפינה העליונה, שנפתח לתפריט המלא."
 
+#: src/lib/media-labels.ts
+msgid "Documentary"
+msgstr "תיעודי"
+
 #: src/app/settings/about.tsx
 msgid "Documentation"
 msgstr "תיעוד"
@@ -1748,6 +1792,10 @@ msgstr "הורדות במקביל"
 msgid "Downloads wait for Wi-Fi or another unmetered network rather than use mobile data."
 msgstr "הורדות ימתינו לחיבור Wi-Fi או לרשת ללא הגבלת נתונים, כדי לחסוך שימוש בחבילת הגלישה."
 
+#: src/lib/media-labels.ts
+msgid "Drama"
+msgstr "דרמה"
+
 #: src/app/settings/player.tsx
 msgid "Draw subtitles on the graphics card"
 msgstr "עיבוד כתוביות בכרטיס הגרפי"
@@ -1780,6 +1828,10 @@ msgstr "כל מסנן מוצג כתגית מעל רשימת הגרסאות. הח
 #: src/app/settings/_components/version-settings.tsx
 msgid "Edit"
 msgstr "עריכה"
+
+#: src/lib/media-labels.ts
+msgid "Ended"
+msgstr "הסתיימה"
 
 #: src/features/player/controls.tsx
 msgid "Ends at {endsAt}"
@@ -1821,7 +1873,8 @@ msgstr "יש להזין את הקוד הזה תחת חיבור מהיר באפל
 msgid "Enter your password."
 msgstr "יש להזין את הסיסמה שלך."
 
-#: src/components/media/episodes.tsx src/features/player/pause-screen.tsx
+#: src/features/player/pause-screen.tsx
+#: src/lib/media-labels.ts
 msgid "Episode {number}"
 msgstr "פרק {number}"
 
@@ -1898,6 +1951,14 @@ msgstr "עמעום"
 #: src/app/downloads/page.tsx src/lib/streams/index.ts
 msgid "Failed"
 msgstr "נכשל"
+
+#: src/lib/media-labels.ts
+msgid "Family"
+msgstr "משפחה"
+
+#: src/lib/media-labels.ts
+msgid "Fantasy"
+msgstr "פנטזיה"
 
 #: src/features/remote/remote-sheet.tsx src/lib/input/keys.ts
 msgid "Fast forward"
@@ -2061,6 +2122,10 @@ msgstr "מלא"
 msgid "Full screen"
 msgstr "מסך מלא"
 
+#: src/lib/media-labels.ts
+msgid "Game Show"
+msgstr "שעשועון"
+
 #: src/lib/input/actions.ts
 msgid "General"
 msgstr "כללי"
@@ -2201,6 +2266,10 @@ msgstr "הסתרת פרקים"
 msgid "Hide QR code"
 msgstr "הסתרת קוד QR"
 
+#: src/lib/media-labels.ts
+msgid "History"
+msgstr "היסטוריה"
+
 #. Holding the next key down, as in Hold + Enter
 #: src/lib/input/keys.ts
 msgid "Hold"
@@ -2227,6 +2296,10 @@ msgstr "דף הבית, כרזות, קדימונים ופרקים"
 #: src/app/settings/theme.tsx
 msgid "Home, search and catalogs"
 msgstr "דף הבית, חיפוש וקטלוגים"
+
+#: src/lib/media-labels.ts
+msgid "Horror"
+msgstr "אימה"
 
 #: src/features/party/in-party.tsx
 msgid "Host"
@@ -2452,6 +2525,10 @@ msgstr "קיצורי מקשים"
 #: src/app/settings/page.tsx
 msgid "Keys, remotes and gamepads"
 msgstr "מקשים, שלטים ובקרי משחק"
+
+#: src/lib/media-labels.ts
+msgid "Kids"
+msgstr "ילדים"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Label"
@@ -2801,6 +2878,14 @@ msgstr "mpv בתוך החלון הזה, עם הפקדים והגדרות הני�
 msgid "mpv.conf, input.conf, scripts and shaders in this folder apply to the built-in mpv."
 msgstr "הקבצים mpv.conf ו-input.conf, הסקריפטים והמצללים שבתיקייה הזאת חלים על mpv המובנה."
 
+#: src/lib/media-labels.ts
+msgid "Music"
+msgstr "מוזיקה"
+
+#: src/lib/media-labels.ts
+msgid "Musical"
+msgstr "מחזמר"
+
 #: src/features/player/picture-in-picture.tsx src/features/player/volume.tsx
 #: src/lib/input/actions.ts
 msgid "Mute"
@@ -2809,6 +2894,10 @@ msgstr "השתקה"
 #: src/lib/input/keys.ts
 msgid "Mute key"
 msgstr "מקש השתקה"
+
+#: src/lib/media-labels.ts
+msgid "Mystery"
+msgstr "מסתורין"
 
 #: src/app/settings/_components/version-settings.tsx
 #: src/components/media/sort-picker.tsx src/features/playlists/playlists.tsx
@@ -2842,6 +2931,10 @@ msgstr "קוד חדש"
 #: src/features/playlists/playlists.tsx
 msgid "New playlist"
 msgstr "רשימת צפייה חדשה"
+
+#: src/lib/media-labels.ts
+msgid "News"
+msgstr "חדשות"
 
 #: src/features/player/controls.tsx src/features/remote/remote-sheet.tsx
 #: src/lib/i18n.ts
@@ -4005,6 +4098,10 @@ msgstr "קוראים את פרטי ההפצה…"
 msgid "Reads and decodes the file itself and draws it on the graphics card, so it also plays formats this browser can't, such as HEVC, Dolby Vision, AC-3, E-AC-3, TrueHD and DTS. A version it can't play goes to this browser's own player."
 msgstr "הנגן קורא ומפענח את הקובץ בעצמו ומציג את הווידאו באמצעות הכרטיס הגרפי. כך אפשר לנגן גם פורמטים שהדפדפן אינו תומך בהם, כמו HEVC, ‏Dolby Vision, ‏AC-3, ‏E-AC-3, ‏TrueHD ו-DTS. אם גרסה אינה נתמכת, הנגן המובנה של הדפדפן ינסה להפעיל אותה."
 
+#: src/lib/media-labels.ts
+msgid "Reality"
+msgstr "ריאליטי"
+
 #: src/lib/format.ts
 msgid "Recap"
 msgstr "תקציר הפרקים הקודמים"
@@ -4242,6 +4339,10 @@ msgstr "הרצה לאחור"
 msgid "Right"
 msgstr "ימין"
 
+#: src/lib/media-labels.ts
+msgid "Romance"
+msgstr "רומנטיקה"
+
 #: src/app/settings/browsing.tsx
 msgid "Rotates through featured titles"
 msgstr "הצגת הכותרים המומלצים בזה אחר זה"
@@ -4361,6 +4462,14 @@ msgstr "ראיתי"
 msgid "Saw its subtitle"
 msgstr "ראיתי את הכתובית"
 
+#: src/lib/media-labels.ts
+msgid "Sci-Fi & Fantasy"
+msgstr "מדע בדיוני ופנטזיה"
+
+#: src/lib/media-labels.ts
+msgid "Science Fiction"
+msgstr "מדע בדיוני"
+
 #: src/app/item/_components/trailer.tsx
 msgid "Scroll up for playback controls"
 msgstr "יש לגלול למעלה להצגת פקדי הניגון"
@@ -4410,8 +4519,13 @@ msgid "Searching"
 msgstr "מתבצע חיפוש"
 
 #: src/features/player/pause-screen.tsx
+#: src/lib/media-labels.ts
 msgid "Season {season}"
 msgstr "עונה {season}"
+
+#: src/app/item/_components/seasons.tsx
+msgid "Seasons"
+msgstr "עונות"
 
 #: src/components/media/item-menu.tsx
 msgid "See the download"
@@ -4544,6 +4658,10 @@ msgstr "חידוד קווים וניקוי פגמי דחיסה באנימה בז
 #: src/lib/input/keys.ts
 msgid "Shift"
 msgstr "Shift"
+
+#: src/lib/media-labels.ts
+msgid "Short"
+msgstr "סרט קצר"
 
 #: src/app/settings/page.tsx
 msgid "Shortcuts"
@@ -4804,6 +4922,10 @@ msgstr "תוויות קטנות בכל גרסה המתארות את תוכנה, 
 msgid "Smaller subtitles"
 msgstr "הקטנת כתוביות"
 
+#: src/lib/media-labels.ts
+msgid "Soap"
+msgstr "אופרת סבון"
+
 #: src/app/settings/theme.tsx
 msgid "Solid"
 msgstr "אחיד"
@@ -4846,6 +4968,7 @@ msgid "Space to use"
 msgstr "נפח אחסון"
 
 #: src/features/player/pause-screen.tsx
+#: src/lib/media-labels.ts
 msgid "Specials"
 msgstr "פרקים מיוחדים"
 
@@ -4860,6 +4983,10 @@ msgstr "מהירות {shown}×"
 #: src/lib/input/actions.ts
 msgid "Speed up while held"
 msgstr "האצה בעת לחיצה ממושכת"
+
+#: src/lib/media-labels.ts
+msgid "Sport"
+msgstr "ספורט"
 
 #: src/app/settings/apps.tsx
 msgid "Stable"
@@ -5131,6 +5258,10 @@ msgstr "טבלה"
 #: src/app/settings/_components/css-items.tsx
 msgid "Taken down from the community site"
 msgstr ""
+
+#: src/lib/media-labels.ts
+msgid "Talk"
+msgstr "תוכנית אירוח"
 
 #: src/features/player/lock.tsx
 msgid "Tap to unlock"
@@ -5662,6 +5793,10 @@ msgstr "הזמנים רחוקים מדי מכדי להתאים לאותה שור
 msgid "Three days"
 msgstr "שלושה ימים"
 
+#: src/lib/media-labels.ts
+msgid "Thriller"
+msgstr "מתח"
+
 #: src/app/settings/interface.tsx
 msgid "Time format"
 msgstr "תבנית שעה"
@@ -5798,6 +5933,10 @@ msgstr "כיבוי אפשרות ימחק גם את הנתונים שהיא שמ�
 #: src/lib/input/actions.ts
 msgid "Turns it on or off for what is playing."
 msgstr "הפעלה או כיבוי עבור התוכן המתנגן."
+
+#: src/lib/media-labels.ts
+msgid "TV Movie"
+msgstr "סרט טלוויזיה"
 
 #: src/app/settings/cache.tsx
 msgid "Two weeks"
@@ -6103,6 +6242,14 @@ msgstr "בהמתנה לאישור…"
 msgid "Waiting for peers to send…"
 msgstr "ממתינים לקבלת נתונים מהעמיתים…"
 
+#: src/lib/media-labels.ts
+msgid "War"
+msgstr "מלחמה"
+
+#: src/lib/media-labels.ts
+msgid "War & Politics"
+msgstr "מלחמה ופוליטיקה"
+
 #: src/lib/streams/index.ts
 msgid "Wasted"
 msgstr "שיעור הנתונים שלא נוצלו"
@@ -6167,6 +6314,10 @@ msgstr "בצפייה ב-{name}, במיקום {at}"
 #: src/app/settings/about.tsx
 msgid "Web app"
 msgstr "אפליקציית אינטרנט"
+
+#: src/lib/media-labels.ts
+msgid "Western"
+msgstr "מערבון"
 
 #: src/components/send-report.tsx
 msgid "What happened"

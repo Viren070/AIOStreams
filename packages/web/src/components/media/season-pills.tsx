@@ -13,6 +13,7 @@ import { cn } from '@aiostreams/ui/core/styling';
 import { currentHost } from '@/lib/hosts';
 import { scrolled, scrollToStart, startOf } from '@/lib/direction';
 import { tab, tabList } from '@/lib/input';
+import { seasonTitle } from '@/lib/media-labels';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { ItemMenu } from './item-menu';
 
@@ -38,7 +39,7 @@ export function SeasonPills({
         {...tab(s.Id === selected, () => onSelect(s.Id!))}
         onClick={() => onSelect(s.Id!)}
       >
-        {s.Name}
+        {seasonTitle(s)}
       </Button>
     </ItemMenu>
   ));
