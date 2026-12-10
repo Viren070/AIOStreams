@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-09 13:02+0000\n"
+"PO-Revision-Date: 2026-12-10 16:00+0000\n"
 "Last-Translator: Prokyro <prokyro@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/aiostreams/web-app/pt_BR/>\n"
 "Language: pt-BR\n"
@@ -316,7 +316,7 @@ msgstr "{total, plural, one {# título} other {# títulos}}"
 
 #: src/app/item/_components/seasons.tsx
 msgid "{unairedCount, plural, one {# unaired} other {# unaired}}"
-msgstr "{unairedCount, plural, one {# ainda não estreou} other {# ainda não estrearam}}"
+msgstr "{unairedCount, plural, one {# não lançado} other {# não lançados}}"
 
 #: src/features/player/options.tsx
 msgid "{unread, plural, one {Watch party, # new message} other {Watch party, # new messages}}"
@@ -674,15 +674,15 @@ msgstr "Reprodutor nativo do Android, que consome menos bateria: a tela exibe o 
 
 #: src/app/settings/player.tsx src/lib/input/actions.ts
 msgid "Anime upscaling"
-msgstr "Melhoria de imagem para animes"
+msgstr "Upscaling para animes"
 
 #: src/features/player/keys.ts
 msgid "Anime upscaling: off"
-msgstr "Melhoria de imagem para animes: desativada"
+msgstr "Upscaling para animes: desativado"
 
 #: src/features/player/keys.ts
 msgid "Anime upscaling: on"
-msgstr "Melhoria de imagem para animes: ativada"
+msgstr "Upscaling para animes: ativado"
 
 #: src/features/party/not-in-party.tsx
 msgid "Another relay"
@@ -1820,7 +1820,7 @@ msgstr "Ao terminar um episódio, não oferecer o próximo."
 
 #: src/app/settings/browsing.tsx
 msgid "Episodes that haven't aired yet show as unaired, ask before playing, and are passed over when playing on or downloading a season. Turn off if their air dates are often wrong."
-msgstr "Os episódios que ainda não estrearam são marcados como \"Ainda não estreou\". O app pede confirmação antes de reproduzi-los e eles ficam de fora da sequência de reprodução e dos downloads de uma temporada. Desative esta opção se as datas de estreia costumam estar erradas."
+msgstr "Sinaliza episódios ainda não lançados, pede confirmação para reproduzi-los e os pula na reprodução contínua ou ao baixar uma temporada. Desative se as datas de lançamento estiverem erradas com frequência."
 
 #: src/lib/input/keys.ts
 msgid "Esc"
@@ -2609,7 +2609,7 @@ msgstr "Marcar como assistido"
 
 #: src/app/settings/browsing.tsx
 msgid "Mark unaired episodes"
-msgstr "Marcar episódios que ainda não estrearam"
+msgstr "Sinalizar episódios ainda não lançados"
 
 #: src/app/history/page.tsx src/app/item/_components/actions.tsx
 #: src/components/media/item-menu.tsx
@@ -2998,7 +2998,7 @@ msgstr "Velocidade normal"
 
 #: src/features/versions/unaired-question.tsx
 msgid "Not aired yet"
-msgstr "Ainda não estreou"
+msgstr "Ainda não lançado"
 
 #: src/lib/hosts/shell/index.ts
 msgid "Not checked yet."
@@ -5765,7 +5765,7 @@ msgstr "Máquina de escrever"
 
 #: src/components/media/episodes.tsx src/lib/format.ts
 msgid "Unaired"
-msgstr "Não estreou"
+msgstr "Não lançado"
 
 #: src/app/settings/browsing.tsx
 msgid "Under posters"
