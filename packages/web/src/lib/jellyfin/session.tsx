@@ -313,6 +313,7 @@ export function useSessionPhase(base: string, askAll?: () => void) {
     proof: JellyfinClient;
     auth: AuthenticationResult;
     configuration?: ConfigurationEntry;
+    isCurrent: () => boolean;
   } | null>(null);
 
   /** Takes the only user or the last one used, and asks otherwise. */
@@ -320,8 +321,8 @@ export function useSessionPhase(base: string, askAll?: () => void) {
     async (
       proof: JellyfinClient,
       signedIn: AuthenticationResult,
-      configuration?: ConfigurationEntry,
-      isCurrent?: () => boolean
+      configuration: ConfigurationEntry | undefined,
+      isCurrent: () => boolean
     ) => {
       const preferredUser = configuration?.preferredUser;
       const viewerId = signedIn.User?.Id;
@@ -333,11 +334,16 @@ export function useSessionPhase(base: string, askAll?: () => void) {
         (users) => ({ users }),
         (error: unknown) => ({ error })
       );
-      if (isCurrent && !isCurrent()) return;
+      if (!isCurrent()) return;
       const launch = isHostedLaunch() || !!preferredUser;
       if ('error' in picker) {
         if ((launch || configuration) && isTransientAuthError(picker.error)) {
-          pendingEntry.current = { proof, auth: signedIn, configuration };
+          pendingEntry.current = {
+            proof,
+            auth: signedIn,
+            configuration,
+            isCurrent,
+          };
           setPhase({ kind: 'unreachable' });
           return;
         }
@@ -435,8 +441,8 @@ export function useSessionPhase(base: string, askAll?: () => void) {
         const { configuration } = pending;
         const isCurrent = configuration
           ? () => stillCurrent(configuration.expectedToken)
-          : undefined;
-        if (isCurrent && !isCurrent()) return;
+          : pending.isCurrent;
+        if (!isCurrent()) return;
         return enter(pending.proof, pending.auth, configuration, isCurrent);
       }
       let preferredUser: string | undefined;
@@ -589,18 +595,30 @@ export function useSessionPhase(base: string, askAll?: () => void) {
 
   const signIn = React.useCallback(
     async (username: string, password: string) => {
+      const storedToken = readCredentials(base)?.token;
+      const wasSignedOut = signedOut(base);
+      const isCurrent = () => {
+        if (
+          readCredentials(base)?.token === storedToken &&
+          signedOut(base) === wasSignedOut
+        )
+          return true;
+        retry();
+        return false;
+      };
       const auth = await new JellyfinClient(base).post<AuthenticationResult>(
         '/Users/AuthenticateByName',
         { Username: username, Pw: password }
       );
+      if (!isCurrent()) return;
       const proof = new JellyfinClient(base, auth.AccessToken ?? null);
       // A name that carries or is a user signs in as that user.
       const named =
         username.toLowerCase() === (auth.User?.Name ?? '').toLowerCase();
       if (username.includes('/') || named) adopt(proof, auth);
-      else await enter(proof, auth);
+      else await enter(proof, auth, undefined, isCurrent);
     },
-    [adopt, base, enter]
+    [adopt, base, enter, retry]
   );
 
   /** Signs in as the user the approving app chose. */
