@@ -346,6 +346,10 @@ msgstr ""
 msgid "{used} used. Past this, what was used longest ago goes first."
 msgstr "{used} belegt. Wird diese Grenze überschritten, werden die am längsten nicht verwendeten Inhalte zuerst gelöscht."
 
+#: src/app/settings/subtitles.tsx
+msgid "{value}%"
+msgstr ""
+
 #: src/features/party/party-layer.tsx
 msgid "{who} jumped to {to}"
 msgstr "{who} ist zu {to} gesprungen"
@@ -521,6 +525,11 @@ msgstr "Datei hinzufügen…"
 msgid "Add a filter"
 msgstr "Filter hinzufügen"
 
+#: src/app/settings/subtitles.tsx
+#, fuzzy
+msgid "Add a font"
+msgstr "Filter hinzufügen"
+
 #: src/app/settings/_components/shortcut-settings.tsx
 msgid "Add a key for {label}"
 msgstr "Taste für \"{label}\" zuweisen"
@@ -589,6 +598,10 @@ msgstr "Adresse"
 #, fuzzy
 msgid "Address of a CSS file"
 msgstr "Filter hinzufügen"
+
+#: src/app/settings/subtitles.tsx
+msgid "Adds a .ttf or .otf font of your own to the fonts above."
+msgstr ""
 
 #: src/app/settings/playback.tsx
 msgid "Ads"
@@ -927,6 +940,11 @@ msgstr "Untere Leiste"
 
 #: src/features/player/gestures.ts
 msgid "Brightness {percent}%"
+msgstr "Helligkeit: {percent}%"
+
+#: src/app/settings/subtitles.tsx
+#, fuzzy
+msgid "Brightness over HDR video"
 msgstr "Helligkeit: {percent}%"
 
 #: src/app/settings/_components/css-items.tsx
@@ -1998,6 +2016,11 @@ msgstr "Folgt der ausgewählten Kachel (Eck-Vorschau)"
 msgid "Font"
 msgstr "Schriftart"
 
+#: src/app/settings/subtitles.tsx
+#, fuzzy
+msgid "Font file"
+msgstr "Importieren"
+
 #: src/app/settings/audio.tsx
 msgid "For a receiver on an optical or ARC link, which gets other surround formats as stereo otherwise."
 msgstr "Für AV-Receiver über optisches Kabel oder ARC, die andere Surround-Formate sonst nur als Stereo empfangen."
@@ -2624,6 +2647,10 @@ msgstr "Hauptspur"
 msgid "Manage servers"
 msgstr "Server wechseln"
 
+#: src/app/settings/subtitles.tsx
+msgid "Many TVs show subtitles over HDR video far brighter than the picture, so TVs dim them by default."
+msgstr ""
+
 #: src/features/versions/external-prompt.tsx
 msgid "Mark as watched"
 msgstr "Als gesehen markieren"
@@ -3230,6 +3257,11 @@ msgstr ""
 #: src/app/settings/streaming.tsx
 msgid "One network only"
 msgstr ""
+
+#: src/lib/subtitles/font-file.ts
+#, fuzzy
+msgid "Only .ttf and .otf fonts can be added"
+msgstr "Es können nur Dateien vom Typ {names} hinzugefügt werden"
 
 #: src/lib/subtitles/files.ts
 msgid "Only {names} files can be added"
@@ -5161,7 +5193,12 @@ msgstr "Diese Adresse hat mit {status} geantwortet."
 msgid "That did not match. Try again."
 msgstr "Das stimmt nicht überein. Versuche es erneut."
 
-#: src/lib/subtitles/files.ts
+#: src/lib/subtitles/font-file.ts
+#, fuzzy
+msgid "That file is not a font"
+msgstr "Diese Datei ist zu groß"
+
+#: src/lib/subtitles/files.ts src/lib/subtitles/font-file.ts
 msgid "That file is too big"
 msgstr "Diese Datei ist zu groß"
 
@@ -5527,7 +5564,7 @@ msgstr "Dieser Browser"
 msgid "this browser cannot play this version. Nothing is converted on the server, so try another version, an external player or the desktop app."
 msgstr "dieser Browser kann diese Version nicht abspielen. Auf dem Server wird nichts umgewandelt. Versuche eine andere Version, einen externen Player oder die Desktop-App."
 
-#: src/lib/playback/shaders.ts
+#: src/lib/file-store.ts
 msgid "This browser keeps no files for this site."
 msgstr "Dieser Browser speichert keine Dateien für diese Website."
 
@@ -5931,6 +5968,10 @@ msgstr "Nutzungsstatistiken"
 #, fuzzy
 msgid "Use {name}"
 msgstr "Benutzername"
+
+#: src/app/settings/subtitles.tsx
+msgid "Use another font"
+msgstr ""
 
 #: src/app/sign-in/page.tsx
 msgid "Use Quick Connect, or the configuration’s password."
