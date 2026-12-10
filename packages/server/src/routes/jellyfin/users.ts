@@ -110,7 +110,7 @@ export function userPolicy(
   };
 }
 
-type Faced = Pick<UserData, 'addonName'>;
+type Faced = Pick<UserData, 'addonName' | 'introdbApiKey'>;
 
 export function profileName(userData: Faced, profile: Profile): string {
   return profile.name || userData.addonName || serverName();
@@ -147,6 +147,8 @@ export function userDto(
       profile: profile.id,
       owner: isOwner(profile),
       everyone: everyoneUserId(uuid),
+      /** The configuration has an IntroDB key to submit marked segments with. */
+      submitSegments: !!userData.introdbApiKey,
     },
     Policy: opts.forKey
       ? userPolicy({

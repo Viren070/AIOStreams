@@ -34,6 +34,7 @@ const TOP_LEVEL_SECRETS = [
   'tmdbApiKey',
   'tvdbApiKey',
   'pmdbApiKey',
+  'introdbApiKey',
   'rpdbApiKey',
   'topPosterApiKey',
   'aioratingsApiKey',

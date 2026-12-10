@@ -1049,6 +1049,7 @@ export const UserDataSchema = z.object({
   tmdbApiKey: z.string().optional(),
   tvdbApiKey: z.string().optional(),
   pmdbApiKey: z.string().optional(),
+  introdbApiKey: z.string().optional(),
   yearMatching: z
     .object({
       enabled: z.boolean().optional(),

@@ -598,6 +598,10 @@ msgstr "Ads"
 msgid "Advanced"
 msgstr "Advanced"
 
+#: src/features/player/mark-segment.tsx
+msgid "After credits"
+msgstr "After credits"
+
 #: src/lib/streams/index.ts
 msgid "Ahead"
 msgstr "Ahead"
@@ -1481,6 +1485,7 @@ msgid "Creator"
 msgstr "Creator"
 
 #: src/app/settings/playback.tsx
+#: src/features/player/mark-segment.tsx
 msgid "Credits"
 msgstr "Credits"
 
@@ -1721,6 +1726,7 @@ msgstr "Donate to Me"
 #: src/app/settings/_components/reaction-setting.tsx
 #: src/app/settings/_components/version-settings.tsx
 #: src/components/send-report.tsx
+#: src/features/player/mark-segment.tsx
 #: src/features/player/subtitle-sync.tsx
 #: src/features/playlists/playlists.tsx
 msgid "Done"
@@ -1830,6 +1836,10 @@ msgstr "Each filter shows as a pill above the version list. Its search is words 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Edit"
 msgstr "Edit"
+
+#: src/features/player/mark-segment.tsx
+msgid "End"
+msgstr "End"
 
 #: src/features/player/controls.tsx
 msgid "Ends at {endsAt}"
@@ -2410,6 +2420,10 @@ msgstr "Install catalog addons from Addons → Marketplace. For one that isn't l
 msgid "Interface"
 msgstr "Interface"
 
+#: src/features/player/mark-segment.tsx
+msgid "Intro"
+msgstr "Intro"
+
 #: src/app/settings/playback.tsx
 msgid "Intros"
 msgstr "Intros"
@@ -2708,6 +2722,11 @@ msgstr "Main"
 #: src/app.tsx
 msgid "Manage servers"
 msgstr "Manage servers"
+
+#: src/features/player/mark-segment.tsx
+#: src/features/player/options.tsx
+msgid "Mark a segment"
+msgstr "Mark a segment"
 
 #: src/features/versions/external-prompt.tsx
 msgid "Mark as watched"
@@ -4135,6 +4154,7 @@ msgstr "Reading the release…"
 msgid "Reads and decodes the file itself and draws it on the graphics card, so it also plays formats this browser can't, such as HEVC, Dolby Vision, AC-3, E-AC-3, TrueHD and DTS. A version it can't play goes to this browser's own player."
 msgstr "Reads and decodes the file itself and draws it on the graphics card, so it also plays formats this browser can't, such as HEVC, Dolby Vision, AC-3, E-AC-3, TrueHD and DTS. A version it can't play goes to this browser's own player."
 
+#: src/features/player/mark-segment.tsx
 #: src/lib/format.ts
 msgid "Recap"
 msgstr "Recap"
@@ -4576,6 +4596,10 @@ msgstr "Seek"
 msgid "Seek bar previews"
 msgstr "Seek bar previews"
 
+#: src/features/player/mark-segment.tsx
+msgid "Segment type"
+msgstr "Segment type"
+
 #: src/app/history/page.tsx
 #: src/lib/i18n.ts
 #: src/lib/input/actions.ts
@@ -4599,6 +4623,10 @@ msgstr "Send a report"
 #: src/components/shell/crash-report.tsx
 msgid "Send report"
 msgstr "Send report"
+
+#: src/features/player/mark-segment.tsx
+msgid "Send to IntroDB"
+msgstr "Send to IntroDB"
 
 #: src/app/settings/about.tsx
 msgid "Send usage statistics"
@@ -4631,6 +4659,10 @@ msgstr "Sends this device's details and the app's recent log to the server, with
 #: src/app/settings/streaming.tsx
 msgid "Sends this device's torrent and usenet traffic through a VPN. While the VPN isn't up, that traffic stops rather than leaving another way. Versions that play from a link go straight to the player and don't use it."
 msgstr "Sends this device's torrent and usenet traffic through a VPN. While the VPN isn't up, that traffic stops rather than leaving another way. Versions that play from a link go straight to the player and don't use it."
+
+#: src/features/player/mark-segment.tsx
+msgid "Sent to IntroDB. Thank you!"
+msgstr "Sent to IntroDB. Thank you!"
 
 #: src/app/settings/streaming.tsx
 msgid "Sent when this device downloads a release's NZB. Some indexers only answer download programs they know."
@@ -5024,6 +5056,10 @@ msgstr "Speed up while held"
 msgid "Stable"
 msgstr "Stable"
 
+#: src/features/player/mark-segment.tsx
+msgid "Start"
+msgstr "Start"
+
 #: src/features/party/not-in-party.tsx
 msgid "Start a party"
 msgstr "Start a party"
@@ -5300,6 +5336,10 @@ msgstr "Table"
 #: src/app/settings/_components/css-items.tsx
 msgid "Taken down from the community site"
 msgstr "Taken down from the community site"
+
+#: src/features/player/mark-segment.tsx
+msgid "Tap Start where it begins and End where it ends, then send it to IntroDB."
+msgstr "Tap Start where it begins and End where it ends, then send it to IntroDB."
 
 #: src/features/player/lock.tsx
 msgid "Tap to unlock"

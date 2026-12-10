@@ -12,6 +12,12 @@ import { IdParser, type IdType } from '../../utils/id-parser.js';
 import { createLogger } from '../../logging/logger.js';
 import type { ContentDescriptor } from '../types.js';
 import { SEGMENT_PROVIDER_REGISTRY } from './providers/index.js';
+import {
+  IntroDbSubmitError,
+  submitToIntroDb,
+  type IntroDbSegmentType,
+  type IntroDbSubmitResult,
+} from './providers/introdb.js';
 import type {
   ProviderContext,
   Segment,
@@ -19,11 +25,17 @@ import type {
   SegmentIdKey,
   SegmentLookup,
   SegmentProviderStatus,
+  SegmentSubmission,
   SegmentType,
+  SubmittableSegmentType,
 } from './types.js';
 
 export * from './types.js';
 export { SEGMENT_PROVIDER_REGISTRY } from './providers/index.js';
+export {
+  introDbSubmitBody,
+  type IntroDbSubmitResult,
+} from './providers/introdb.js';
 
 const logger = createLogger('jellyfin');
 
@@ -416,4 +428,138 @@ export async function segmentsFor(
   }
 
   return merge(results, providers, lookup.runtimeMs);
+}
+
+/** What IntroDB takes for each kind: movies have credits and a scene after them. */
+export const SUBMITTABLE_SEGMENT_TYPES: Record<
+  SegmentLookup['kind'],
+  readonly SubmittableSegmentType[]
+> = {
+  episode: ['Intro', 'Recap', 'Outro'],
+  movie: ['Outro', 'PostCredits'],
+};
+
+const INTRODB_TYPES: Record<SubmittableSegmentType, IntroDbSegmentType> = {
+  Intro: 'intro',
+  Recap: 'recap',
+  Outro: 'outro',
+  PostCredits: 'post-credits',
+};
+
+/**
+ * A submission refused before or by IntroDB. `status` is what the app is
+ * answered with, never a 401: that would read as its own session ending.
+ */
+export class SegmentSubmitError extends Error {
+  constructor(
+    readonly status: number,
+    message: string
+  ) {
+    super(message);
+    this.name = 'SegmentSubmitError';
+  }
+}
+
+function validSubmission(
+  lookup: SegmentLookup,
+  submission: SegmentSubmission
+): { startMs: number; endMs: number } {
+  if (!SUBMITTABLE_SEGMENT_TYPES[lookup.kind].includes(submission.type)) {
+    throw new SegmentSubmitError(
+      400,
+      `${lookup.kind === 'movie' ? 'A movie' : 'An episode'} takes ${SUBMITTABLE_SEGMENT_TYPES[lookup.kind].join(', ')}`
+    );
+  }
+  // Marked at the playhead, so in the file; a runtime here is the catalog's.
+  const startMs = Math.round(submission.startMs);
+  const endMs = Math.round(submission.endMs);
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || startMs < 0)
+    throw new SegmentSubmitError(400, 'The start and end must be times');
+  if (endMs - startMs < MIN_SEGMENT_MS)
+    throw new SegmentSubmitError(400, 'The end must come after the start');
+  return { startMs, endMs };
+}
+
+const positive = (value: string | undefined) => {
+  const n = Number(value);
+  return Number.isInteger(n) && n > 0 ? n : undefined;
+};
+
+/**
+ * Submits a marked segment to IntroDB as the configuration's own account.
+ * Episodes keep the numbering they were listed with, which is IMDb's only
+ * outside the anime id spaces, so an anime-keyed episode is refused rather
+ * than filed under the wrong episode.
+ */
+export async function submitSegment(
+  lookup: SegmentLookup,
+  submission: SegmentSubmission,
+  apiKey: string
+): Promise<IntroDbSubmitResult> {
+  const { startMs, endMs } = validSubmission(lookup, submission);
+  if (
+    lookup.kind === 'episode' &&
+    [...ANIME_KEYS].some((key) => lookup.ids[key])
+  ) {
+    throw new SegmentSubmitError(
+      422,
+      'IntroDB numbers episodes as IMDb does, and this one is listed with anime numbering'
+    );
+  }
+  // Before filling, as the lookups key it.
+  const staleKey = cacheKey('introdb', lookup);
+  await fillIds(lookup, ['introdb']);
+  const imdbId = lookup.ids.imdb;
+  if (!imdbId || !/^tt\d{7,8}$/.test(imdbId)) {
+    throw new SegmentSubmitError(
+      422,
+      'IntroDB needs an IMDb id, and none is known for this title'
+    );
+  }
+
+  const ctx = contextFor('introdb');
+  try {
+    const result = await submitToIntroDb(
+      {
+        type: INTRODB_TYPES[submission.type],
+        imdbId,
+        season: lookup.kind === 'episode' ? lookup.season : undefined,
+        episode: lookup.kind === 'episode' ? lookup.episode : undefined,
+        startMs,
+        endMs,
+        tmdbId: positive(lookup.ids.tmdb),
+        tvdbId: positive(lookup.ids.tvdb),
+      },
+      apiKey,
+      ctx
+    );
+    // An accepted submission can move the aggregate, so the next play asks again.
+    await cache.delete(staleKey).catch(() => undefined);
+    logger.debug(
+      { imdbId, type: submission.type, status: result.status },
+      'segment submitted to IntroDB'
+    );
+    return result;
+  } catch (error) {
+    if (error instanceof IntroDbSubmitError) {
+      if (error.status === 401 || error.status === 403)
+        throw new SegmentSubmitError(
+          422,
+          'IntroDB refused the API key in this configuration'
+        );
+      if (error.status === 400 || error.status === 404)
+        throw new SegmentSubmitError(422, error.message);
+      if (error.status === 429)
+        throw new SegmentSubmitError(
+          429,
+          'This segment was already submitted for this title in the last five minutes'
+        );
+      throw new SegmentSubmitError(502, error.message);
+    }
+    logger.debug(
+      { err: error instanceof Error ? error.message : String(error) },
+      'IntroDB submission failed'
+    );
+    throw new SegmentSubmitError(502, 'IntroDB could not be reached');
+  }
 }

@@ -113,3 +113,112 @@ export const introDbProvider: SegmentProvider = {
     return out;
   },
 };
+
+/** What IntroDB's `POST /submit` takes as `segment_type`. */
+export type IntroDbSegmentType = 'intro' | 'recap' | 'outro' | 'post-credits';
+
+export interface IntroDbSubmission {
+  type: IntroDbSegmentType;
+  imdbId: string;
+  /** Absent for a movie. */
+  season?: number;
+  episode?: number;
+  startMs: number;
+  endMs: number;
+  /** Series ids for an episode, the movie's for a movie; optional hints. */
+  tmdbId?: number;
+  tvdbId?: number;
+}
+
+export interface IntroDbSubmitResult {
+  id: string | null;
+  status: 'pending' | 'accepted' | 'rejected' | null;
+}
+
+/** IntroDB's own refusal, with its status and the reason it gave. */
+export class IntroDbSubmitError extends Error {
+  constructor(
+    readonly status: number,
+    message: string
+  ) {
+    super(message);
+    this.name = 'IntroDbSubmitError';
+  }
+}
+
+interface IntroDbSubmitResponse {
+  ok?: boolean;
+  error?: string;
+  submission?: { id?: string; status?: string } | null;
+}
+
+const STATUSES = new Set(['pending', 'accepted', 'rejected']);
+
+/** The body `POST /submit` takes: seconds, and season/episode only for an episode. */
+export function introDbSubmitBody(
+  submission: IntroDbSubmission
+): Record<string, unknown> {
+  const movie = submission.season == null || submission.episode == null;
+  const body: Record<string, unknown> = {
+    segment_type: submission.type,
+    imdb_id: submission.imdbId,
+    start_sec: Math.round(submission.startMs) / 1000,
+    end_sec: Math.round(submission.endMs) / 1000,
+  };
+  if (movie) {
+    body.is_movie = true;
+  } else {
+    body.season = submission.season;
+    body.episode = submission.episode;
+  }
+  if (submission.tmdbId) body.tmdb_id = submission.tmdbId;
+  if (submission.tvdbId) body.tvdb_id = submission.tvdbId;
+  return body;
+}
+
+/**
+ * Submits as the key's account. IntroDB answers 400 with its reason for a
+ * payload it rejects (a length out of range, an episode it does not know),
+ * 401 for a bad key and 429 for a second submission of the same segment
+ * within five minutes.
+ */
+export async function submitToIntroDb(
+  submission: IntroDbSubmission,
+  apiKey: string,
+  ctx: Pick<ProviderContext, 'baseUrl' | 'timeoutMs'>
+): Promise<IntroDbSubmitResult> {
+  const response = await makeRequest(
+    `${ctx.baseUrl.replace(/\/+$/, '')}/submit`,
+    {
+      method: 'POST',
+      timeout: ctx.timeoutMs,
+      // Its 429 is per segment and episode, not a limit on the key or host.
+      ignoreCooldown: true,
+      headers: {
+        accept: 'application/json',
+        'content-type': 'application/json',
+        'user-agent': appConfig.http.defaultUserAgent,
+        'x-api-key': apiKey,
+      },
+      body: JSON.stringify(introDbSubmitBody(submission)),
+    }
+  );
+  const body = (await response
+    .json()
+    .catch(() => null)) as IntroDbSubmitResponse | null;
+  if (!response.ok) {
+    throw new IntroDbSubmitError(
+      response.status,
+      (typeof body?.error === 'string' && body.error) ||
+        `IntroDB answered ${response.status}`
+    );
+  }
+  const status = body?.submission?.status;
+  return {
+    id: body?.submission?.id ?? null,
+    status:
+      status && STATUSES.has(status)
+        ? (status as IntroDbSubmitResult['status'])
+        : null,
+  };
+}

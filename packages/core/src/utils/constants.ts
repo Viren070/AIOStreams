@@ -1040,7 +1040,8 @@ const TOP_LEVEL_OPTION_DETAILS: Record<
   | 'openposterdbUrl'
   | 'openposterdbParameters'
   | 'customPosterUrl'
-  | 'pmdbApiKey',
+  | 'pmdbApiKey'
+  | 'introdbApiKey',
   {
     name: string;
     description: string;
@@ -1118,6 +1119,12 @@ const TOP_LEVEL_OPTION_DETAILS: Record<
     type: 'password',
     description:
       'Create one under Settings → API on [PublicMetaDB](https://publicmetadb.com). Used for skip intro and credits markers in the Jellyfin API.',
+  },
+  introdbApiKey: {
+    name: 'IntroDB API Key',
+    type: 'password',
+    description:
+      'Your key from [IntroDB](https://introdb.app) (it starts with `idb_`). Lets the AIOStreams app submit intro, recap and credits timestamps to IntroDB as your account; the server adds it, so the app never holds it.',
   },
 };
 
