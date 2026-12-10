@@ -49,7 +49,16 @@ function useFramePreview(player: PlayerController, now: () => number) {
   // Shared playback seeks and pauses everyone, so it is not one viewer's to preview on.
   const available = !!player.seekShown && !player.shared;
   const [preview, setPreview] = React.useState<Preview | null>(null);
-  const origin = React.useRef<{ ms: number; playing: boolean } | null>(null);
+  /**
+   * Where and how to go back, and through which controller: the one the
+   * preview began on, which was this viewer's own, so a party going live
+   * meanwhile never carries the return to everyone.
+   */
+  const origin = React.useRef<{
+    ms: number;
+    playing: boolean;
+    player: PlayerController;
+  } | null>(null);
   const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
   // Bumped by each new preview, so an older one's late answer does nothing.
   const turn = React.useRef(0);
@@ -71,8 +80,8 @@ function useFramePreview(player: PlayerController, now: () => number) {
     origin.current = null;
     setPreview(null);
     if (back) {
-      latest.current.seek(back.ms);
-      if (back.playing) latest.current.setPaused(false);
+      back.player.seek(back.ms);
+      if (back.playing) back.player.setPaused(false);
     }
     requestAnimationFrame(() => {
       if (!origin.current) letGo();
@@ -85,7 +94,11 @@ function useFramePreview(player: PlayerController, now: () => number) {
       if (!player.seekShown || player.shared) return;
       const mine = ++turn.current;
       clearTimeout(timer.current);
-      origin.current ??= { ms: now(), playing: !player.state.paused };
+      origin.current ??= {
+        ms: now(),
+        playing: !player.state.paused,
+        player,
+      };
       previewingFrame.set(owner);
       player.setPaused(true);
       setPreview({ ms, phase: 'loading' });
