@@ -56,6 +56,7 @@ import { compileQuery, versionText } from '@/lib/versions';
 import { matchBadges } from '@/lib/badges';
 import { CachedImage } from '@/components/cached-image';
 import { BadgeChip, useBadges } from './version-badges';
+import { useQuickFilters } from './quick-filters';
 
 export interface Request {
   item: BaseItemDto;
@@ -114,7 +115,7 @@ export function Versions({
   const download = request.download;
   const [startMs, setStartMs] = React.useState(request.startMs);
   const [filter, setFilter] = React.useState('');
-  const [quickFilters] = useSetting(settings.playback.quickFilters);
+  const quickFilters = useQuickFilters();
   const [quickName, setQuickName] = React.useState<string | null>(null);
   const badges = useBadges();
   const sources = React.useMemo(

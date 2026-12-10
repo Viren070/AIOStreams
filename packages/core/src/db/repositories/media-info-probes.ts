@@ -7,14 +7,20 @@ import { LIST_COUNT_CAP } from './media-info.js';
 export type ProbePath = MediaInfoProbePath;
 export type ProbeKind = 'usenet' | 'torrent';
 export type ProbeReader = 'engine' | 'http' | 'api';
-/** `applied` read a file with no trusted key: used once, not stored. */
-export type ProbeOutcome =
-  | 'stored'
-  | 'applied'
-  | 'empty'
-  | 'failed'
-  | 'timeout'
-  | 'cancelled';
+/**
+ * `sent` went to the community site only; `applied` read a file with no
+ * trusted key: used once, not stored.
+ */
+export const PROBE_OUTCOMES = [
+  'stored',
+  'sent',
+  'applied',
+  'empty',
+  'failed',
+  'timeout',
+  'cancelled',
+] as const;
+export type ProbeOutcome = (typeof PROBE_OUTCOMES)[number];
 
 export interface ProbeAttempt {
   id: string;
@@ -150,7 +156,7 @@ export class MediaInfoProbeRepository {
     const [row] = await getDb().query<{ ms: number | string }>(
       sql`SELECT finished_at - started_at AS ms FROM media_info_probes
            WHERE finished_at >= ${from} AND started_at IS NOT NULL
-             AND outcome IN ('stored', 'applied')
+             AND outcome IN ('stored', 'sent', 'applied')
            ORDER BY ms LIMIT 1 OFFSET ${index}`
     );
     return row ? Number(row.ms) : null;
@@ -160,7 +166,7 @@ export class MediaInfoProbeRepository {
     const rows = await getDb().query<{ ms: number | string }>(
       sql`SELECT finished_at - started_at AS ms FROM media_info_probes
            WHERE finished_at >= ${from} AND started_at IS NOT NULL
-             AND outcome IN ('stored', 'applied')
+             AND outcome IN ('stored', 'sent', 'applied')
            ORDER BY finished_at DESC LIMIT ${limit}`
     );
     return rows.map((r) => Number(r.ms));

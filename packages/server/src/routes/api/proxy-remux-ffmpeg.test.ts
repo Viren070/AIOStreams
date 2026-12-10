@@ -31,6 +31,7 @@ const fixture = vi.hoisted(() => ({
   retryRequests: 0,
   ownedResolves: 0,
   expireFirst: false,
+  sourceHeaders: {} as Record<string, string | string[] | undefined>,
 }));
 
 vi.mock('node:os', async (importOriginal) => {
@@ -372,6 +373,10 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
         }
         res.sendFile(path.join(dir, 'source.mkv'));
       });
+      app.use('/fixture', (req, _res, next) => {
+        fixture.sourceHeaders = { ...req.headers };
+        next();
+      });
       app.use('/fixture', express.static(dir));
       app.use('/api/v1/debrid', debridRouter);
       app.use('/api/v1/proxy', router);
@@ -633,6 +638,28 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
         fixture.longSource = false;
         await remuxManager.remove(active.id);
       }
+    });
+
+    it('strips credential, forwarding and internal-remux headers from proxy requests', async () => {
+      const response = await fetch(`${base}/api/v1/proxy/token/movie.mkv`, {
+        method: 'HEAD',
+        headers: {
+          'User-Agent': 'Infuse',
+          Cookie: 'session=fixture',
+          Referer: 'https://player.example/',
+          'X-Forwarded-Proto': 'https',
+          'X-AIOStreams-Remux-Internal': 'untrusted',
+          'X-Fixture': 'preserved',
+        },
+      });
+      expect(response.status).toBe(200);
+      expect(fixture.sourceHeaders).not.toHaveProperty('cookie');
+      expect(fixture.sourceHeaders).not.toHaveProperty('referer');
+      expect(fixture.sourceHeaders).not.toHaveProperty('x-forwarded-proto');
+      expect(fixture.sourceHeaders).not.toHaveProperty(
+        'x-aiostreams-remux-internal'
+      );
+      expect(fixture.sourceHeaders['x-fixture']).toBe('preserved');
     });
 
     it('redirects non-Safari clients directly in Safari-only mode', async () => {

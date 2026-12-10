@@ -28,10 +28,6 @@ import {
   UsenetProvidersPage,
   MediaInfoPage,
   ReportsPage,
-  CommunityLayout,
-  CommunityPendingPage,
-  CommunityPublishedPage,
-  CommunityBlocksPage,
   DashboardPageList,
 } from './routes/dashboard-pages';
 import { slideDashboardPages } from './app/dashboard/phone-slide';
@@ -246,38 +242,6 @@ const dashboardStreamsBansRoute = createRoute({
   component: StreamsBansPage,
 });
 
-const dashboardCommunityRoute = createRoute({
-  getParentRoute: () => dashboardRoute,
-  path: 'community',
-  component: CommunityLayout,
-});
-
-const dashboardCommunityIndexRoute = createRoute({
-  getParentRoute: () => dashboardCommunityRoute,
-  path: '/',
-  beforeLoad: () => {
-    throw redirect({ to: '/dashboard/community/pending' });
-  },
-});
-
-const dashboardCommunityPendingRoute = createRoute({
-  getParentRoute: () => dashboardCommunityRoute,
-  path: 'pending',
-  component: CommunityPendingPage,
-});
-
-const dashboardCommunityPublishedRoute = createRoute({
-  getParentRoute: () => dashboardCommunityRoute,
-  path: 'published',
-  component: CommunityPublishedPage,
-});
-
-const dashboardCommunityBlocksRoute = createRoute({
-  getParentRoute: () => dashboardCommunityRoute,
-  path: 'blocks',
-  component: CommunityBlocksPage,
-});
-
 const dashboardUsersRoute = createRoute({
   getParentRoute: () => dashboardRoute,
   path: 'users',
@@ -477,12 +441,6 @@ const routeTree = rootRoute.addChildren([
     ...movedToEngineRoutes,
     dashboardMediaInfoRoute,
     dashboardReportsRoute,
-    dashboardCommunityRoute.addChildren([
-      dashboardCommunityIndexRoute,
-      dashboardCommunityPendingRoute,
-      dashboardCommunityPublishedRoute,
-      dashboardCommunityBlocksRoute,
-    ]),
   ]),
 ]);
 

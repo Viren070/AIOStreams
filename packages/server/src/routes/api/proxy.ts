@@ -105,8 +105,12 @@ function totalFromContentRange(header: string | string[] | undefined): number {
 
 function copyHeaders(headers: Record<string, string | string[] | undefined>) {
   const exclude = new Set([
-    // Host header
+    // Host headers
     'host',
+    'x-forwarded-host',
+    'x-forwarded-port',
+    'x-forwarded-proto',
+    'forwarded',
     // IP headers
     'x-client-ip',
     'x-forwarded-for',
@@ -122,6 +126,9 @@ function copyHeaders(headers: Record<string, string | string[] | undefined>) {
     'cf-pseudo-ipv4',
     'x-forwarded-proto',
     'x-aiostreams-remux-internal',
+    // Credentials
+    'cookie',
+    'referer',
 
     ...HOP_BY_HOP,
   ]);

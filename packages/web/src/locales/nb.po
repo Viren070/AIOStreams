@@ -15,6 +15,12 @@ msgstr ""
 msgid "(you)"
 msgstr "(deg)"
 
+#. placeholder {0}: badges.length
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "{0, plural, one {# badge of your own} other {# badges of your own}}"
+msgstr "{badgeCount, plural, one {# eget merke} other {# egne merker}}"
+
 #: src/app/sign-in/page.tsx
 msgid "{address} did not answer. Check that it is running, then try again."
 msgstr "{address} svarte ikke. Sjekk at den kjører, prøv igjen."
@@ -22,10 +28,6 @@ msgstr "{address} svarte ikke. Sjekk at den kjører, prøv igjen."
 #: src/features/live-tv/live-reminders.tsx
 msgid "{at} on {channelName}"
 msgstr "{at} på {channelName}"
-
-#: src/app/settings/_components/version-settings.tsx
-msgid "{badgeCount, plural, one {# badge of your own} other {# badges of your own}}"
-msgstr "{badgeCount, plural, one {# eget merke} other {# egne merker}}"
 
 #: src/app/history/page.tsx
 msgid "{cleared, plural, one {Removed # title from the history} other {Removed # titles from the history}}"
@@ -35,13 +37,14 @@ msgstr "{cleared, plural, one {Fjernet # tittel fra historikken} other {Fjernet 
 msgid "{connected} connected, {sending} sending, {known} known"
 msgstr ""
 
-#: src/app/settings/_components/version-settings.tsx
-msgid "{count, plural, one {# badge} other {# badges}}"
-msgstr "{count, plural, one {# merke} other {# merker}}"
-
 #: src/app/settings/playback.tsx
 msgid "{count, plural, one {# minute} other {# minutes}}"
 msgstr "{count, plural, one {# minutt} other {# minutter}}"
+
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "{count, plural, one {# pack} other {# packs}}"
+msgstr "{packCount, plural, one {# pakke} other {# pakker}}"
 
 #: src/app/settings/_components/common.tsx
 msgid "{count, plural, one {# second} other {# seconds}}"
@@ -181,9 +184,24 @@ msgstr "{movieCount, plural, one {# film} other {# filmer}}"
 msgid "{movies} and {episodes} watched"
 msgstr "{movies} og {episodes} sett"
 
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "{n, plural, one {# badge} other {# badges}}"
+msgstr "{count, plural, one {# merke} other {# merker}}"
+
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "{n, plural, one {# quick filter} other {# quick filters}}"
+msgstr "{count, plural, one {La til # hurtigfilter} other {La til # hurtigfiltre}}"
+
 #: src/app/settings/playback.tsx
 msgid "{n, plural, one {After # episode} other {After # episodes}}"
 msgstr "{n, plural, one {Etter # episode} other {Etter # episoder}}"
+
+#: src/features/community/browser.tsx
+#, fuzzy
+msgid "{name} added"
+msgstr "Dato lagt til"
 
 #: src/features/versions/unaired-question.tsx
 msgid "{name} airs {day} ({until}). Download it anyway?"
@@ -201,6 +219,11 @@ msgstr "{name} ble med i festen"
 msgid "{name} left the party"
 msgstr "{name} forlot festen"
 
+#: src/app/settings/_components/css-items.tsx
+#: src/components/shell/theme-styles.tsx
+msgid "{name} was taken down from the community site, so it's off"
+msgstr ""
+
 #: src/app/settings/streaming.tsx
 msgid "{network} (not connected)"
 msgstr ""
@@ -214,8 +237,8 @@ msgid "{others, plural, one {Pick the version to download. The other episode get
 msgstr "{others, plural, one {Velg versjonen som skal lastes ned. Den andre episoden får samme utgivelse der den finnes.} other {Velg versjonen som skal lastes ned. De # andre episodene får samme utgivelse der den finnes.}}"
 
 #: src/app/settings/_components/version-settings.tsx
-msgid "{packCount, plural, one {# pack} other {# packs}}"
-msgstr "{packCount, plural, one {# pakke} other {# pakker}}"
+msgid "{own}, plus {packs}"
+msgstr ""
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{packs} and {own}"
@@ -269,6 +292,14 @@ msgstr ""
 #: src/features/player/keys.ts
 msgid "{shown}×"
 msgstr "{shown}×"
+
+#: src/app/settings/_components/css-items.tsx
+msgid "{source} · the file changed"
+msgstr ""
+
+#: src/app/settings/_components/css-items.tsx
+msgid "{source} · version {next} is out"
+msgstr ""
 
 #: src/features/player/controls.tsx src/features/player/picture-in-picture.tsx
 msgid "{stepSeconds, plural, one {Back # second} other {Back # seconds}}"
@@ -399,6 +430,10 @@ msgstr "En dag"
 msgid "A month"
 msgstr "En måned"
 
+#: src/app/settings/_components/css-items.tsx
+msgid "A new major version can change how it looks a lot."
+msgstr ""
+
 #: src/app/settings/_components/version-settings.tsx
 msgid "A regular expression. Case never matters."
 msgstr "Et regulært uttrykk. Store og små bokstaver spiller ingen rolle."
@@ -468,8 +503,9 @@ msgstr "Handlinger"
 msgid "Activity"
 msgstr "Aktivitet"
 
-#: src/app/settings/_components/version-settings.tsx
-#: src/app/settings/streaming.tsx
+#: src/app/settings/_components/css-items.tsx
+#: src/app/settings/_components/pack-list.tsx src/app/settings/streaming.tsx
+#: src/features/community/browser.tsx
 msgid "Add"
 msgstr "Legg til"
 
@@ -528,6 +564,10 @@ msgstr "Legg til i spilleliste"
 msgid "Add to this playlist"
 msgstr "Legg til i denne spillelisten"
 
+#: src/features/community/browser.tsx
+msgid "Added"
+msgstr ""
+
 #: src/features/player/controls.tsx
 msgid "Added {name}"
 msgstr "La til {name}"
@@ -543,6 +583,11 @@ msgstr ""
 #: src/app/settings/about.tsx
 msgid "Address"
 msgstr "Adresse"
+
+#: src/app/settings/_components/css-items.tsx
+#, fuzzy
+msgid "Address of a CSS file"
+msgstr "Legg til et filter"
 
 #: src/app/settings/playback.tsx
 msgid "Ads"
@@ -666,6 +711,10 @@ msgstr "Appspråk"
 #: src/app/settings/apps.tsx
 msgid "App settings"
 msgstr "Appinnstillinger"
+
+#: src/app/settings/_components/css-items.tsx
+msgid "Applied in this order, under your own CSS. Updates wait until you apply them."
+msgstr ""
 
 #: src/app/settings/theme.tsx
 msgid "Applied on top of the theme. Parts of the app carry a <0>data-ui</0> attribute to style them by, such as <1>[data-ui=\"progress-bar\"]</1>. If it ever hides the page, add <2>?safe</2> to the address to turn it off. See the <3>guide</3> for every selector and examples."
@@ -795,6 +844,10 @@ msgstr "Backspace"
 msgid "Badges"
 msgstr "Merker"
 
+#: src/app/settings/_components/version-settings.tsx
+msgid "Badges from the community"
+msgstr ""
+
 #: src/app/settings/interface.tsx
 msgid "Bar"
 msgstr "Linje"
@@ -874,6 +927,11 @@ msgstr "Bunnlinje"
 #: src/features/player/gestures.ts
 msgid "Brightness {percent}%"
 msgstr "Lysstyrke {percent} %"
+
+#: src/app/settings/_components/css-items.tsx
+#: src/app/settings/_components/pack-list.tsx
+msgid "Browse the community"
+msgstr ""
 
 #: src/lib/input/keys.ts
 msgid "Browser Home"
@@ -1111,6 +1169,11 @@ msgstr "Kombiner film- og serieresultater"
 msgid "Commentary"
 msgstr "Kommentarspor"
 
+#: src/app/settings/_components/css-items.tsx
+#, fuzzy
+msgid "Community, version {version}"
+msgstr "Laster ned versjon {version} …"
+
 #: src/app/settings/player.tsx
 msgid "Compatibility"
 msgstr "Kompatibilitet"
@@ -1328,6 +1391,14 @@ msgstr "Kunne ikke lagre den innstillingen"
 msgid "Could not start a party"
 msgstr "Kunne ikke starte en fest"
 
+#: src/features/community/browser.tsx
+msgid "Couldn't add it. Try again in a moment."
+msgstr ""
+
+#: src/app/settings/_components/css-items.tsx
+msgid "Couldn't fetch the update. Try again in a moment."
+msgstr ""
+
 #: src/lib/party/follow.ts
 msgid "Couldn't open {title}."
 msgstr "Kunne ikke åpne {title}."
@@ -1335,6 +1406,10 @@ msgstr "Kunne ikke åpne {title}."
 #: src/lib/party/party.ts
 msgid "Couldn't reach {relay}."
 msgstr "Fikk ikke kontakt med {relay}."
+
+#: src/app/settings/_components/css-items.tsx
+msgid "Couldn't read CSS from that address. Its host has to allow other sites to read the file."
+msgstr ""
 
 #: src/app/settings/playback.tsx
 msgid "Countdown"
@@ -1384,6 +1459,14 @@ msgstr "Karmosinrød"
 #: src/features/player/options.tsx
 msgid "Crop"
 msgstr "Beskjær"
+
+#: src/app/settings/_components/css-items.tsx
+msgid "CSS from the community"
+msgstr ""
+
+#: src/app/settings/_components/css-items.tsx
+msgid "CSS from the community or an address"
+msgstr ""
 
 #: src/lib/input/keys.ts
 msgid "Ctrl"
@@ -1667,7 +1750,7 @@ msgstr "Skuff"
 msgid "Drop"
 msgstr "Dropp"
 
-#: src/app/item/_components/actions.tsx
+#: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
 msgid "Drop show"
 msgstr "Dropp serien"
 
@@ -2448,6 +2531,11 @@ msgstr "Lisenser"
 msgid "Link a pack someone shares, in this app's format or the one Fusion and Nuvio use. It stays up to date with its author's changes."
 msgstr "Lenk til en pakke noen deler, i denne appens format eller formatet Fusion og Nuvio bruker. Den holdes oppdatert med forfatterens endringer."
 
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "Link quick filters someone shares. They stay up to date with their author's changes."
+msgstr "Lenk til en pakke noen deler, i denne appens format eller formatet Fusion og Nuvio bruker. Den holdes oppdatert med forfatterens endringer."
+
 #: src/app/settings/theme.tsx
 msgid "Liquid glass"
 msgstr "Flytende glass"
@@ -2486,8 +2574,7 @@ msgstr "Direkte-TV"
 msgid "Loading"
 msgstr "Laster"
 
-#: src/app/settings/_components/version-settings.tsx
-#: src/app/settings/streaming.tsx
+#: src/app/settings/_components/pack-list.tsx src/app/settings/streaming.tsx
 msgid "Loading…"
 msgstr "Laster …"
 
@@ -2951,6 +3038,7 @@ msgstr "ikke funnet"
 msgid "Not found on this computer. Choose where {name} is installed."
 msgstr "Finnes ikke på denne datamaskinen. Velg hvor {name} er installert."
 
+#: src/app/settings/_components/css-items.tsx
 #: src/features/versions/external-prompt.tsx
 msgid "Not now"
 msgstr "Ikke nå"
@@ -2978,6 +3066,10 @@ msgstr "Fant ingenting for «{query}»."
 #: src/app/person/page.tsx
 msgid "Nothing found."
 msgstr "Fant ingenting."
+
+#: src/features/community/browser.tsx
+msgid "Nothing here runs on this version of the app yet."
+msgstr ""
 
 #: src/features/playlists/playlists.tsx
 msgid "Nothing here yet. Add titles from their menu, or from the suggestions below."
@@ -3313,7 +3405,7 @@ msgstr "Utgang"
 msgid "Over the video"
 msgstr "Over videoen"
 
-#: src/app/settings/_components/version-settings.tsx
+#: src/app/settings/_components/pack-list.tsx
 msgid "Pack address"
 msgstr "Pakkeadresse"
 
@@ -3371,8 +3463,9 @@ msgid "Paste badges as JSON to add them to yours, or paste a pack's address to l
 msgstr "Lim inn merker som JSON for å legge dem til dine, eller lim inn adressen til en pakke for å lenke den."
 
 #: src/app/settings/_components/version-settings.tsx
-msgid "Paste quick filters as JSON, or the address of a file with them, to add them to these."
-msgstr "Lim inn hurtigfiltre som JSON, eller adressen til en fil med dem, for å legge dem til disse."
+#, fuzzy
+msgid "Paste quick filters as JSON to add them to yours, or paste a pack's address to link it."
+msgstr "Lim inn merker som JSON for å legge dem til dine, eller lim inn adressen til en pakke for å lenke den."
 
 #: src/app/settings/streaming.tsx
 msgid "Paste the .conf file your VPN service gives out, or import it. It stays on this device."
@@ -3836,6 +3929,10 @@ msgstr "Quick Connect er ikke tilgjengelig: {message}"
 msgid "Quick filters"
 msgstr "Hurtigfiltre"
 
+#: src/app/settings/_components/version-settings.tsx
+msgid "Quick filters from the community"
+msgstr ""
+
 #: src/app/settings/interface.tsx
 msgid "Rail"
 msgstr "Sidelinje"
@@ -4274,7 +4371,8 @@ msgstr "SDH, med lyder beskrevet"
 #: src/app/discover/page.tsx src/app/search/page.tsx
 #: src/app/settings/_components/licenses.tsx
 #: src/app/settings/_components/version-settings.tsx src/app/settings/apps.tsx
-#: src/components/shell/layout.tsx src/lib/input/actions.ts
+#: src/components/shell/layout.tsx src/features/community/browser.tsx
+#: src/lib/input/actions.ts
 msgid "Search"
 msgstr "Søk"
 
@@ -4285,6 +4383,10 @@ msgstr "Søk igjen"
 #: src/app/search/page.tsx
 msgid "Search by voice"
 msgstr "Søk med stemmen"
+
+#: src/features/community/browser.tsx
+msgid "Search names, summaries and authors"
+msgstr ""
 
 #: src/app/settings/page.tsx
 msgid "Search settings"
@@ -4309,6 +4411,10 @@ msgstr "Sesong {season}"
 #: src/components/media/item-menu.tsx
 msgid "See the download"
 msgstr "Se nedlastingen"
+
+#: src/app/settings/_components/css-items.tsx
+msgid "See what changed on the community site"
+msgstr ""
 
 #: src/lib/streams/index.ts
 msgid "Seeds"
@@ -4421,6 +4527,10 @@ msgstr "Skygge"
 #: src/features/party/in-party.tsx
 msgid "Share the invite"
 msgstr "Del invitasjonen"
+
+#: src/features/community/browser.tsx
+msgid "Share yours on the community site"
+msgstr ""
 
 #: src/app/settings/player.tsx
 msgid "Sharpens the lines and cleans up the compression in anime as it plays, most of all in older and lower-resolution shows. It applies to titles marked as anime. With a keyboard, U in the player switches it for what's playing. Uses more power, and turns itself off for a video this device can't keep up with. HDR videos, and videos about as large as the screen, stay as they are."
@@ -5020,6 +5130,10 @@ msgstr "Fanenavn"
 msgid "Table"
 msgstr "Tabell"
 
+#: src/app/settings/_components/css-items.tsx
+msgid "Taken down from the community site"
+msgstr ""
+
 #: src/features/player/lock.tsx
 msgid "Tap to unlock"
 msgstr "Trykk for å låse opp"
@@ -5033,7 +5147,7 @@ msgstr "Trykk når du hører en replikk og når underteksten vises, i hvilken so
 msgid "Text"
 msgstr "Tekst"
 
-#: src/features/versions/version-badges.tsx
+#: src/lib/packs.ts
 msgid "That address answered {status}."
 msgstr "Den adressen svarte {status}."
 
@@ -5149,6 +5263,14 @@ msgstr "Appens spiller og alternativene, som å starte videoer i liggende format
 msgid "The artwork of the title you're on, blurred and darkened, behind these pages. The version list shows it with title pages."
 msgstr "Bildet til tittelen du er på, uskarpt og mørklagt, bak disse sidene. Versjonslisten viser det sammen med tittelsider."
 
+#: src/features/community/browser.tsx
+msgid "The community site didn't answer. Try again in a moment."
+msgstr ""
+
+#: src/lib/packs.ts
+msgid "The community site took this down."
+msgstr ""
+
 #: src/app/settings/_components/settings-card.tsx
 msgid "The default for every device. A device that changes it keeps its own."
 msgstr ""
@@ -5160,6 +5282,10 @@ msgstr ""
 #: src/app/settings/account.tsx
 msgid "The device is signed in"
 msgstr "Enheten er logget inn"
+
+#: src/app/settings/_components/css-items.tsx
+msgid "The file at this address changed since you added it."
+msgstr ""
 
 #: src/lib/party/party.ts
 msgid "The host removed you from the party."
@@ -5344,6 +5470,11 @@ msgstr "Tema"
 msgid "There are no badges this app can read at that address."
 msgstr "Det finnes ingen merker denne appen kan lese på den adressen."
 
+#: src/features/versions/quick-filters.ts
+#, fuzzy
+msgid "There are no quick filters this app can read at that address."
+msgstr "Det finnes ingen merker denne appen kan lese på den adressen."
+
 #: src/router.tsx
 msgid "There is nothing here"
 msgstr "Det er ingenting her"
@@ -5351,6 +5482,11 @@ msgstr "Det er ingenting her"
 #: src/app/settings/_components/version-settings.tsx
 msgid "These come before the packs' badges. Badges that share a group are alternatives: only the first that matches shows."
 msgstr "Disse kommer før pakkenes merker. Merker som deler en gruppe er alternativer: bare det første som samsvarer, vises."
+
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "These come before the packs' filters."
+msgstr "En fast tid før slutten."
 
 #: src/lib/subtitles/delay.ts
 msgid "These subtitles don't match the video's own"
@@ -5746,6 +5882,15 @@ msgstr "Oppdatert."
 msgid "Upcoming"
 msgstr "Kommende"
 
+#: src/app/settings/_components/css-items.tsx
+#, fuzzy
+msgid "Update"
+msgstr "Oppdateringer"
+
+#: src/app/settings/_components/css-items.tsx
+msgid "Update {name} to version {version}?"
+msgstr ""
+
 #: src/components/shell/update-prompt.tsx
 msgid "Update ready"
 msgstr "Oppdatering klar"
@@ -5775,9 +5920,19 @@ msgstr "Spilles nå"
 msgid "Usage statistics"
 msgstr "Bruksstatistikk"
 
+#: src/app/settings/_components/css-items.tsx
+#, fuzzy
+msgid "Use {name}"
+msgstr "Brukernavn"
+
 #: src/app/sign-in/page.tsx
 msgid "Use Quick Connect, or the configuration’s password."
 msgstr "Bruk Quick Connect, eller konfigurasjonens passord."
+
+#: src/app/settings/_components/css-items.tsx
+#, fuzzy
+msgid "Use the changed {name}?"
+msgstr "Ser på {name}"
 
 #: src/app/sign-in/page.tsx
 msgid "Use the configuration’s password."
@@ -6268,6 +6423,11 @@ msgstr "Spilleren din rapporterer ikke tilbake, så merk den som sett når du er
 #: src/features/party/not-in-party.tsx
 msgid "Your player plays in another app, which can't follow a party. Choose the app's own player in settings to watch along."
 msgstr "Spilleren din spiller i en annen app, som ikke kan følge en fest. Velg appens egen spiller i innstillingene for å se sammen."
+
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "Your quick filters"
+msgstr "Hurtigfiltre"
 
 #: src/app/item/_components/rating.tsx
 msgid "Your rating"

@@ -15,6 +15,12 @@ msgstr ""
 msgid "(you)"
 msgstr "(你)"
 
+#. placeholder {0}: badges.length
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "{0, plural, one {# badge of your own} other {# badges of your own}}"
+msgstr "{badgeCount, plural, one {你拥有 # 个标签} other {你拥有 # 个标签}}"
+
 #: src/app/sign-in/page.tsx
 msgid "{address} did not answer. Check that it is running, then try again."
 msgstr "{address} 无响应。请检查其是否正在运行，然后重试。"
@@ -22,10 +28,6 @@ msgstr "{address} 无响应。请检查其是否正在运行，然后重试。"
 #: src/features/live-tv/live-reminders.tsx
 msgid "{at} on {channelName}"
 msgstr ""
-
-#: src/app/settings/_components/version-settings.tsx
-msgid "{badgeCount, plural, one {# badge of your own} other {# badges of your own}}"
-msgstr "{badgeCount, plural, one {你拥有 # 个标签} other {你拥有 # 个标签}}"
 
 #: src/app/history/page.tsx
 msgid "{cleared, plural, one {Removed # title from the history} other {Removed # titles from the history}}"
@@ -35,13 +37,14 @@ msgstr "{cleared, plural, one {已从观看历史中移除 # 部影片} other {�
 msgid "{connected} connected, {sending} sending, {known} known"
 msgstr ""
 
-#: src/app/settings/_components/version-settings.tsx
-msgid "{count, plural, one {# badge} other {# badges}}"
-msgstr "{count, plural, one {# 个标签} other {# 个标签}}"
-
 #: src/app/settings/playback.tsx
 msgid "{count, plural, one {# minute} other {# minutes}}"
 msgstr "{count, plural, one {# 分钟} other {# 分钟}}"
+
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "{count, plural, one {# pack} other {# packs}}"
+msgstr "{packCount, plural, one {# 个合集} other {# 个合集}}"
 
 #: src/app/settings/_components/common.tsx
 msgid "{count, plural, one {# second} other {# seconds}}"
@@ -181,9 +184,24 @@ msgstr "{movieCount, plural, one {# 部电影} other {# 部电影}}"
 msgid "{movies} and {episodes} watched"
 msgstr "已观看 {movies} 部电影和 {episodes} 集剧集"
 
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "{n, plural, one {# badge} other {# badges}}"
+msgstr "{count, plural, one {# 个标签} other {# 个标签}}"
+
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "{n, plural, one {# quick filter} other {# quick filters}}"
+msgstr "{count, plural, one {已添加 # 个快捷筛选条件} other {已添加 # 个快捷筛选条件}}"
+
 #: src/app/settings/playback.tsx
 msgid "{n, plural, one {After # episode} other {After # episodes}}"
 msgstr "{n, plural, one {第 # 集后} other {第 # 集后}}"
+
+#: src/features/community/browser.tsx
+#, fuzzy
+msgid "{name} added"
+msgstr "已观看 {time}"
 
 #: src/features/versions/unaired-question.tsx
 msgid "{name} airs {day} ({until}). Download it anyway?"
@@ -201,6 +219,11 @@ msgstr "{name} 加入了一起观看"
 msgid "{name} left the party"
 msgstr "{name} 离开了一起观看"
 
+#: src/app/settings/_components/css-items.tsx
+#: src/components/shell/theme-styles.tsx
+msgid "{name} was taken down from the community site, so it's off"
+msgstr ""
+
 #: src/app/settings/streaming.tsx
 msgid "{network} (not connected)"
 msgstr ""
@@ -214,8 +237,8 @@ msgid "{others, plural, one {Pick the version to download. The other episode get
 msgstr "{others, plural, one {选择要下载的版本。另一集如有相同版本，也会下载该版本。} other {选择要下载的版本。其他 # 集如有相同版本，也会下载该版本。}}"
 
 #: src/app/settings/_components/version-settings.tsx
-msgid "{packCount, plural, one {# pack} other {# packs}}"
-msgstr "{packCount, plural, one {# 个合集} other {# 个合集}}"
+msgid "{own}, plus {packs}"
+msgstr ""
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{packs} and {own}"
@@ -269,6 +292,14 @@ msgstr ""
 #: src/features/player/keys.ts
 msgid "{shown}×"
 msgstr "{shown}×"
+
+#: src/app/settings/_components/css-items.tsx
+msgid "{source} · the file changed"
+msgstr ""
+
+#: src/app/settings/_components/css-items.tsx
+msgid "{source} · version {next} is out"
+msgstr ""
 
 #: src/features/player/controls.tsx src/features/player/picture-in-picture.tsx
 msgid "{stepSeconds, plural, one {Back # second} other {Back # seconds}}"
@@ -400,6 +431,10 @@ msgstr "一天"
 msgid "A month"
 msgstr "一个月"
 
+#: src/app/settings/_components/css-items.tsx
+msgid "A new major version can change how it looks a lot."
+msgstr ""
+
 #: src/app/settings/_components/version-settings.tsx
 msgid "A regular expression. Case never matters."
 msgstr "正则表达式。不区分大小写。"
@@ -469,8 +504,9 @@ msgstr "操作"
 msgid "Activity"
 msgstr "活动"
 
-#: src/app/settings/_components/version-settings.tsx
-#: src/app/settings/streaming.tsx
+#: src/app/settings/_components/css-items.tsx
+#: src/app/settings/_components/pack-list.tsx src/app/settings/streaming.tsx
+#: src/features/community/browser.tsx
 msgid "Add"
 msgstr "添加"
 
@@ -530,6 +566,10 @@ msgstr "添加到播放列表"
 msgid "Add to this playlist"
 msgstr "添加到此播放列表"
 
+#: src/features/community/browser.tsx
+msgid "Added"
+msgstr ""
+
 #: src/features/player/controls.tsx
 msgid "Added {name}"
 msgstr "已添加 {name}"
@@ -546,6 +586,11 @@ msgstr "请在配置页面设置插件、目录和用户。"
 #: src/app/settings/about.tsx
 msgid "Address"
 msgstr "地址"
+
+#: src/app/settings/_components/css-items.tsx
+#, fuzzy
+msgid "Address of a CSS file"
+msgstr "添加筛选条件"
 
 #: src/app/settings/playback.tsx
 msgid "Ads"
@@ -670,6 +715,10 @@ msgstr "应用语言"
 #: src/app/settings/apps.tsx
 msgid "App settings"
 msgstr "应用设置"
+
+#: src/app/settings/_components/css-items.tsx
+msgid "Applied in this order, under your own CSS. Updates wait until you apply them."
+msgstr ""
 
 #: src/app/settings/theme.tsx
 msgid "Applied on top of the theme. Parts of the app carry a <0>data-ui</0> attribute to style them by, such as <1>[data-ui=\"progress-bar\"]</1>. If it ever hides the page, add <2>?safe</2> to the address to turn it off. See the <3>guide</3> for every selector and examples."
@@ -802,6 +851,10 @@ msgstr "退格键"
 msgid "Badges"
 msgstr "标签"
 
+#: src/app/settings/_components/version-settings.tsx
+msgid "Badges from the community"
+msgstr ""
+
 #: src/app/settings/interface.tsx
 msgid "Bar"
 msgstr "栏"
@@ -881,6 +934,11 @@ msgstr "底部栏"
 #: src/features/player/gestures.ts
 msgid "Brightness {percent}%"
 msgstr "亮度 {percent}%"
+
+#: src/app/settings/_components/css-items.tsx
+#: src/app/settings/_components/pack-list.tsx
+msgid "Browse the community"
+msgstr ""
 
 #: src/lib/input/keys.ts
 msgid "Browser Home"
@@ -1122,6 +1180,11 @@ msgstr "合并电影和剧集的搜索结果"
 msgid "Commentary"
 msgstr "评论音轨"
 
+#: src/app/settings/_components/css-items.tsx
+#, fuzzy
+msgid "Community, version {version}"
+msgstr "正在下载版本 {version}…"
+
 #: src/app/settings/player.tsx
 msgid "Compatibility"
 msgstr "兼容性"
@@ -1340,6 +1403,14 @@ msgstr "无法保存该设置"
 msgid "Could not start a party"
 msgstr "无法开始一起观看"
 
+#: src/features/community/browser.tsx
+msgid "Couldn't add it. Try again in a moment."
+msgstr ""
+
+#: src/app/settings/_components/css-items.tsx
+msgid "Couldn't fetch the update. Try again in a moment."
+msgstr ""
+
 #: src/lib/party/follow.ts
 msgid "Couldn't open {title}."
 msgstr "无法打开《{title}》。"
@@ -1347,6 +1418,10 @@ msgstr "无法打开《{title}》。"
 #: src/lib/party/party.ts
 msgid "Couldn't reach {relay}."
 msgstr "无法连接到 {relay}。"
+
+#: src/app/settings/_components/css-items.tsx
+msgid "Couldn't read CSS from that address. Its host has to allow other sites to read the file."
+msgstr ""
 
 #: src/app/settings/playback.tsx
 msgid "Countdown"
@@ -1396,6 +1471,14 @@ msgstr "深红色"
 #: src/features/player/options.tsx
 msgid "Crop"
 msgstr "裁剪"
+
+#: src/app/settings/_components/css-items.tsx
+msgid "CSS from the community"
+msgstr ""
+
+#: src/app/settings/_components/css-items.tsx
+msgid "CSS from the community or an address"
+msgstr ""
 
 #: src/lib/input/keys.ts
 msgid "Ctrl"
@@ -1684,7 +1767,7 @@ msgstr "抽屉菜单"
 msgid "Drop"
 msgstr "移除剧集"
 
-#: src/app/item/_components/actions.tsx
+#: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
 msgid "Drop show"
 msgstr "移除剧集"
 
@@ -2475,6 +2558,11 @@ msgstr ""
 msgid "Link a pack someone shares, in this app's format or the one Fusion and Nuvio use. It stays up to date with its author's changes."
 msgstr "导入他人分享的配置包，支持本应用格式以及 Fusion 和 Nuvio 使用的格式。作者更新后，配置包也会保持同步。"
 
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "Link quick filters someone shares. They stay up to date with their author's changes."
+msgstr "导入他人分享的配置包，支持本应用格式以及 Fusion 和 Nuvio 使用的格式。作者更新后，配置包也会保持同步。"
+
 #: src/app/settings/theme.tsx
 msgid "Liquid glass"
 msgstr "液态玻璃"
@@ -2513,8 +2601,7 @@ msgstr ""
 msgid "Loading"
 msgstr "正在加载"
 
-#: src/app/settings/_components/version-settings.tsx
-#: src/app/settings/streaming.tsx
+#: src/app/settings/_components/pack-list.tsx src/app/settings/streaming.tsx
 msgid "Loading…"
 msgstr "正在加载…"
 
@@ -2987,6 +3074,7 @@ msgstr "未找到"
 msgid "Not found on this computer. Choose where {name} is installed."
 msgstr "此电脑上未找到。请选择 {name} 的安装位置。"
 
+#: src/app/settings/_components/css-items.tsx
 #: src/features/versions/external-prompt.tsx
 msgid "Not now"
 msgstr "暂不"
@@ -3014,6 +3102,10 @@ msgstr "没有找到与“{query}”相关的内容。"
 #: src/app/person/page.tsx
 msgid "Nothing found."
 msgstr "未找到内容。"
+
+#: src/features/community/browser.tsx
+msgid "Nothing here runs on this version of the app yet."
+msgstr ""
 
 #: src/features/playlists/playlists.tsx
 msgid "Nothing here yet. Add titles from their menu, or from the suggestions below."
@@ -3353,7 +3445,7 @@ msgstr "输出"
 msgid "Over the video"
 msgstr "覆盖在视频上"
 
-#: src/app/settings/_components/version-settings.tsx
+#: src/app/settings/_components/pack-list.tsx
 msgid "Pack address"
 msgstr "配置包地址"
 
@@ -3411,8 +3503,9 @@ msgid "Paste badges as JSON to add them to yours, or paste a pack's address to l
 msgstr "粘贴标签的 JSON 以添加到你的标签中，或粘贴配置包地址以关联配置包。"
 
 #: src/app/settings/_components/version-settings.tsx
-msgid "Paste quick filters as JSON, or the address of a file with them, to add them to these."
-msgstr "粘贴快捷筛选条件的 JSON，或包含这些条件的文件地址，以将其添加到当前列表。"
+#, fuzzy
+msgid "Paste quick filters as JSON to add them to yours, or paste a pack's address to link it."
+msgstr "粘贴标签的 JSON 以添加到你的标签中，或粘贴配置包地址以关联配置包。"
 
 #: src/app/settings/streaming.tsx
 msgid "Paste the .conf file your VPN service gives out, or import it. It stays on this device."
@@ -3887,6 +3980,10 @@ msgstr "快速连接不可用：{message}"
 msgid "Quick filters"
 msgstr "快捷筛选"
 
+#: src/app/settings/_components/version-settings.tsx
+msgid "Quick filters from the community"
+msgstr ""
+
 #: src/app/settings/interface.tsx
 msgid "Rail"
 msgstr "侧栏"
@@ -4329,7 +4426,8 @@ msgstr "SDH 字幕（包含声音描述）"
 #: src/app/discover/page.tsx src/app/search/page.tsx
 #: src/app/settings/_components/licenses.tsx
 #: src/app/settings/_components/version-settings.tsx src/app/settings/apps.tsx
-#: src/components/shell/layout.tsx src/lib/input/actions.ts
+#: src/components/shell/layout.tsx src/features/community/browser.tsx
+#: src/lib/input/actions.ts
 msgid "Search"
 msgstr "搜索"
 
@@ -4340,6 +4438,10 @@ msgstr "再次搜索"
 #: src/app/search/page.tsx
 msgid "Search by voice"
 msgstr "语音搜索"
+
+#: src/features/community/browser.tsx
+msgid "Search names, summaries and authors"
+msgstr ""
 
 #: src/app/settings/page.tsx
 #, fuzzy
@@ -4366,6 +4468,10 @@ msgstr "为整季评分"
 #: src/components/media/item-menu.tsx
 msgid "See the download"
 msgstr "查看下载"
+
+#: src/app/settings/_components/css-items.tsx
+msgid "See what changed on the community site"
+msgstr ""
 
 #: src/lib/streams/index.ts
 msgid "Seeds"
@@ -4481,6 +4587,10 @@ msgstr "阴影"
 #: src/features/party/in-party.tsx
 msgid "Share the invite"
 msgstr "分享邀请"
+
+#: src/features/community/browser.tsx
+msgid "Share yours on the community site"
+msgstr ""
 
 #: src/app/settings/player.tsx
 msgid "Sharpens the lines and cleans up the compression in anime as it plays, most of all in older and lower-resolution shows. It applies to titles marked as anime. With a keyboard, U in the player switches it for what's playing. Uses more power, and turns itself off for a video this device can't keep up with. HDR videos, and videos about as large as the screen, stay as they are."
@@ -5089,6 +5199,10 @@ msgstr "页面名称"
 msgid "Table"
 msgstr "表格"
 
+#: src/app/settings/_components/css-items.tsx
+msgid "Taken down from the community site"
+msgstr ""
+
 #: src/features/player/lock.tsx
 msgid "Tap to unlock"
 msgstr "点击解锁"
@@ -5102,7 +5216,7 @@ msgstr "听到某句台词时点击一次，看到对应字幕时再点击一次
 msgid "Text"
 msgstr "文本"
 
-#: src/features/versions/version-badges.tsx
+#: src/lib/packs.ts
 msgid "That address answered {status}."
 msgstr "该地址返回了 {status}。"
 
@@ -5218,6 +5332,14 @@ msgstr "应用自带的播放器及其选项，例如以横屏启动视频。"
 msgid "The artwork of the title you're on, blurred and darkened, behind these pages. The version list shows it with title pages."
 msgstr ""
 
+#: src/features/community/browser.tsx
+msgid "The community site didn't answer. Try again in a moment."
+msgstr ""
+
+#: src/lib/packs.ts
+msgid "The community site took this down."
+msgstr ""
+
 #: src/app/settings/_components/settings-card.tsx
 msgid "The default for every device. A device that changes it keeps its own."
 msgstr ""
@@ -5228,6 +5350,10 @@ msgstr ""
 
 #: src/app/settings/account.tsx
 msgid "The device is signed in"
+msgstr ""
+
+#: src/app/settings/_components/css-items.tsx
+msgid "The file at this address changed since you added it."
 msgstr ""
 
 #: src/lib/party/party.ts
@@ -5416,6 +5542,11 @@ msgstr "主题"
 msgid "There are no badges this app can read at that address."
 msgstr "该地址中没有本应用可识别的标签。"
 
+#: src/features/versions/quick-filters.ts
+#, fuzzy
+msgid "There are no quick filters this app can read at that address."
+msgstr "该地址中没有本应用可识别的标签。"
+
 #: src/router.tsx
 msgid "There is nothing here"
 msgstr "这里没有内容"
@@ -5423,6 +5554,11 @@ msgstr "这里没有内容"
 #: src/app/settings/_components/version-settings.tsx
 msgid "These come before the packs' badges. Badges that share a group are alternatives: only the first that matches shows."
 msgstr "这些标签会优先于配置包中的标签显示。同组标签互为替代项：只显示第一个匹配的标签。"
+
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "These come before the packs' filters."
+msgstr "在结束前指定的时间。"
 
 #: src/lib/subtitles/delay.ts
 msgid "These subtitles don't match the video's own"
@@ -5823,6 +5959,15 @@ msgstr "已是最新版本。"
 msgid "Upcoming"
 msgstr "即将播出"
 
+#: src/app/settings/_components/css-items.tsx
+#, fuzzy
+msgid "Update"
+msgstr "更新"
+
+#: src/app/settings/_components/css-items.tsx
+msgid "Update {name} to version {version}?"
+msgstr ""
+
 #: src/components/shell/update-prompt.tsx
 msgid "Update ready"
 msgstr "更新已就绪"
@@ -5855,9 +6000,19 @@ msgstr "正在播放"
 msgid "Usage statistics"
 msgstr "统计"
 
+#: src/app/settings/_components/css-items.tsx
+#, fuzzy
+msgid "Use {name}"
+msgstr "用户名"
+
 #: src/app/sign-in/page.tsx
 msgid "Use Quick Connect, or the configuration’s password."
 msgstr "使用「快速连接」，或输入配置密码。"
+
+#: src/app/settings/_components/css-items.tsx
+#, fuzzy
+msgid "Use the changed {name}?"
+msgstr "正在观看 {name}"
 
 #: src/app/sign-in/page.tsx
 msgid "Use the configuration’s password."
@@ -6355,6 +6510,11 @@ msgstr "你的播放器不会反馈播放进度，因此观看完成后请手动
 #: src/features/party/not-in-party.tsx
 msgid "Your player plays in another app, which can't follow a party. Choose the app's own player in settings to watch along."
 msgstr "你正在使用其他应用中的播放器，该播放器无法与一起看房间同步。请在设置中选择应用自带的播放器，以便同步观看。"
+
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "Your quick filters"
+msgstr "快捷筛选"
 
 #: src/app/item/_components/rating.tsx
 msgid "Your rating"

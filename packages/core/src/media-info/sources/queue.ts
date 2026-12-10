@@ -5,6 +5,7 @@ import {
 } from '../../db/repositories/media-info.js';
 import type { MediaInfoBackfillSource } from '../../config/schema/media-info.js';
 import { MEDIA_INFO_VERSION, type MediaInfoRecord } from '../record.js';
+import { share, sharing } from '../community.js';
 
 const logger = createLogger('media-info');
 
@@ -22,6 +23,9 @@ export interface Report {
   size?: number;
   releaseFiles: number;
   title?: string;
+  /** What the source says its report's version is, for the community site. */
+  version?: number;
+  minor?: number;
   record(): MediaInfoRecord | undefined;
 }
 
@@ -40,6 +44,13 @@ let flushing: Promise<void> | undefined;
 
 export function storesFrom(source: MediaInfoBackfillSource): boolean {
   return (appConfig.mediaInfo.backfill as string[]).includes(source);
+}
+
+/** Sources whose reports go to the community site when this instance shares. */
+const SHARED: ReadonlySet<MediaInfoBackfillSource> = new Set(['stremthru']);
+
+export function wantsReports(source: MediaInfoBackfillSource): boolean {
+  return storesFrom(source) || (SHARED.has(source) && sharing());
 }
 
 /** Reports waiting to be stored, and those left for later while busy. */
@@ -114,6 +125,20 @@ async function flush(): Promise<void> {
         remember(key, report.stamp);
         continue;
       }
+      if (SHARED.has(report.origin)) {
+        share({
+          releaseKeys: report.releaseKeys,
+          file: report.file,
+          size: report.size || null,
+          releaseFiles: report.releaseFiles,
+          title: report.title,
+          source: 'stremthru',
+          version: report.version ?? 1,
+          minor: report.minor ?? 0,
+          record: info,
+        });
+      }
+      if (!storesFrom(report.origin)) continue;
       for (const releaseKey of report.releaseKeys) {
         rows.push({
           releaseKey,

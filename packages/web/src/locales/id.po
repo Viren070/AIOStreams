@@ -15,6 +15,12 @@ msgstr ""
 msgid "(you)"
 msgstr "(Anda)"
 
+#. placeholder {0}: badges.length
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "{0, plural, one {# badge of your own} other {# badges of your own}}"
+msgstr "{badgeCount, plural, one {# lencana milik Anda} other {# lencana milik Anda}}"
+
 #: src/app/sign-in/page.tsx
 msgid "{address} did not answer. Check that it is running, then try again."
 msgstr "{address} tidak merespons. Pastikan layanan tersebut berjalan, lalu coba lagi."
@@ -22,10 +28,6 @@ msgstr "{address} tidak merespons. Pastikan layanan tersebut berjalan, lalu coba
 #: src/features/live-tv/live-reminders.tsx
 msgid "{at} on {channelName}"
 msgstr "{at} di {channelName}"
-
-#: src/app/settings/_components/version-settings.tsx
-msgid "{badgeCount, plural, one {# badge of your own} other {# badges of your own}}"
-msgstr "{badgeCount, plural, one {# lencana milik Anda} other {# lencana milik Anda}}"
 
 #: src/app/history/page.tsx
 msgid "{cleared, plural, one {Removed # title from the history} other {Removed # titles from the history}}"
@@ -35,13 +37,14 @@ msgstr "{cleared, plural, one {# judul dihapus dari riwayat} other {# judul diha
 msgid "{connected} connected, {sending} sending, {known} known"
 msgstr ""
 
-#: src/app/settings/_components/version-settings.tsx
-msgid "{count, plural, one {# badge} other {# badges}}"
-msgstr "{count, plural, one {# lencana} other {# lencana}}"
-
 #: src/app/settings/playback.tsx
 msgid "{count, plural, one {# minute} other {# minutes}}"
 msgstr "{count, plural, one {# menit} other {# menit}}"
+
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "{count, plural, one {# pack} other {# packs}}"
+msgstr "{packCount, plural, one {# paket} other {# paket}}"
 
 #: src/app/settings/_components/common.tsx
 msgid "{count, plural, one {# second} other {# seconds}}"
@@ -181,9 +184,24 @@ msgstr "{movieCount, plural, one {# film} other {# film}}"
 msgid "{movies} and {episodes} watched"
 msgstr "{movies} dan {episodes} ditonton"
 
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "{n, plural, one {# badge} other {# badges}}"
+msgstr "{count, plural, one {# lencana} other {# lencana}}"
+
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "{n, plural, one {# quick filter} other {# quick filters}}"
+msgstr "{count, plural, one {# filter cepat ditambahkan} other {# filter cepat ditambahkan}}"
+
 #: src/app/settings/playback.tsx
 msgid "{n, plural, one {After # episode} other {After # episodes}}"
 msgstr "{n, plural, one {Setelah # episode} other {Setelah # episode}}"
+
+#: src/features/community/browser.tsx
+#, fuzzy
+msgid "{name} added"
+msgstr "{time} ditonton"
 
 #: src/features/versions/unaired-question.tsx
 msgid "{name} airs {day} ({until}). Download it anyway?"
@@ -201,6 +219,11 @@ msgstr "{name} bergabung ke sesi nonton bersama"
 msgid "{name} left the party"
 msgstr "{name} meninggalkan sesi nonton bersama"
 
+#: src/app/settings/_components/css-items.tsx
+#: src/components/shell/theme-styles.tsx
+msgid "{name} was taken down from the community site, so it's off"
+msgstr ""
+
 #: src/app/settings/streaming.tsx
 msgid "{network} (not connected)"
 msgstr ""
@@ -214,8 +237,8 @@ msgid "{others, plural, one {Pick the version to download. The other episode get
 msgstr "{others, plural, one {Pilih versi yang akan diunduh. Episode lainnya menggunakan rilis yang sama jika tersedia.} other {Pilih versi yang akan diunduh. # episode lainnya menggunakan rilis yang sama jika tersedia.}}"
 
 #: src/app/settings/_components/version-settings.tsx
-msgid "{packCount, plural, one {# pack} other {# packs}}"
-msgstr "{packCount, plural, one {# paket} other {# paket}}"
+msgid "{own}, plus {packs}"
+msgstr ""
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{packs} and {own}"
@@ -269,6 +292,14 @@ msgstr ""
 #: src/features/player/keys.ts
 msgid "{shown}×"
 msgstr "{shown}×"
+
+#: src/app/settings/_components/css-items.tsx
+msgid "{source} · the file changed"
+msgstr ""
+
+#: src/app/settings/_components/css-items.tsx
+msgid "{source} · version {next} is out"
+msgstr ""
 
 #: src/features/player/controls.tsx src/features/player/picture-in-picture.tsx
 msgid "{stepSeconds, plural, one {Back # second} other {Back # seconds}}"
@@ -399,6 +430,10 @@ msgstr "Satu hari"
 msgid "A month"
 msgstr "Satu bulan"
 
+#: src/app/settings/_components/css-items.tsx
+msgid "A new major version can change how it looks a lot."
+msgstr ""
+
 #: src/app/settings/_components/version-settings.tsx
 msgid "A regular expression. Case never matters."
 msgstr "Ekspresi reguler. Tidak membedakan huruf besar dan kecil."
@@ -468,8 +503,9 @@ msgstr "Tindakan"
 msgid "Activity"
 msgstr "Aktivitas"
 
-#: src/app/settings/_components/version-settings.tsx
-#: src/app/settings/streaming.tsx
+#: src/app/settings/_components/css-items.tsx
+#: src/app/settings/_components/pack-list.tsx src/app/settings/streaming.tsx
+#: src/features/community/browser.tsx
 msgid "Add"
 msgstr "Tambah"
 
@@ -529,6 +565,10 @@ msgstr "Tambahkan ke daftar putar"
 msgid "Add to this playlist"
 msgstr "Tambahkan ke daftar putar ini"
 
+#: src/features/community/browser.tsx
+msgid "Added"
+msgstr ""
+
 #: src/features/player/controls.tsx
 msgid "Added {name}"
 msgstr "{name} ditambahkan"
@@ -545,6 +585,11 @@ msgstr "Add-on, katalog, dan pengguna diatur di halaman konfigurasi."
 #: src/app/settings/about.tsx
 msgid "Address"
 msgstr "Alamat"
+
+#: src/app/settings/_components/css-items.tsx
+#, fuzzy
+msgid "Address of a CSS file"
+msgstr "Tambah filter"
 
 #: src/app/settings/playback.tsx
 msgid "Ads"
@@ -668,6 +713,10 @@ msgstr "Bahasa aplikasi"
 #: src/app/settings/apps.tsx
 msgid "App settings"
 msgstr "Pengaturan aplikasi"
+
+#: src/app/settings/_components/css-items.tsx
+msgid "Applied in this order, under your own CSS. Updates wait until you apply them."
+msgstr ""
 
 #: src/app/settings/theme.tsx
 msgid "Applied on top of the theme. Parts of the app carry a <0>data-ui</0> attribute to style them by, such as <1>[data-ui=\"progress-bar\"]</1>. If it ever hides the page, add <2>?safe</2> to the address to turn it off. See the <3>guide</3> for every selector and examples."
@@ -799,6 +848,10 @@ msgstr "Backspace"
 msgid "Badges"
 msgstr "Lencana"
 
+#: src/app/settings/_components/version-settings.tsx
+msgid "Badges from the community"
+msgstr ""
+
 #: src/app/settings/interface.tsx
 msgid "Bar"
 msgstr "Bilah"
@@ -878,6 +931,11 @@ msgstr "Bilah bawah"
 #: src/features/player/gestures.ts
 msgid "Brightness {percent}%"
 msgstr "Kecerahan {percent}%"
+
+#: src/app/settings/_components/css-items.tsx
+#: src/app/settings/_components/pack-list.tsx
+msgid "Browse the community"
+msgstr ""
 
 #: src/lib/input/keys.ts
 msgid "Browser Home"
@@ -1117,6 +1175,11 @@ msgstr "Gabungkan hasil film dan serial"
 msgid "Commentary"
 msgstr "Komentar"
 
+#: src/app/settings/_components/css-items.tsx
+#, fuzzy
+msgid "Community, version {version}"
+msgstr "Mengunduh versi {version}…"
+
 #: src/app/settings/player.tsx
 msgid "Compatibility"
 msgstr "Kompatibilitas"
@@ -1334,6 +1397,14 @@ msgstr "Tidak dapat menyimpan pengaturan tersebut"
 msgid "Could not start a party"
 msgstr "Tidak dapat memulai sesi nonton bersama"
 
+#: src/features/community/browser.tsx
+msgid "Couldn't add it. Try again in a moment."
+msgstr ""
+
+#: src/app/settings/_components/css-items.tsx
+msgid "Couldn't fetch the update. Try again in a moment."
+msgstr ""
+
 #: src/lib/party/follow.ts
 msgid "Couldn't open {title}."
 msgstr "Tidak dapat membuka {title}."
@@ -1341,6 +1412,10 @@ msgstr "Tidak dapat membuka {title}."
 #: src/lib/party/party.ts
 msgid "Couldn't reach {relay}."
 msgstr "Tidak dapat terhubung ke {relay}."
+
+#: src/app/settings/_components/css-items.tsx
+msgid "Couldn't read CSS from that address. Its host has to allow other sites to read the file."
+msgstr ""
 
 #: src/app/settings/playback.tsx
 msgid "Countdown"
@@ -1390,6 +1465,14 @@ msgstr "Merah kirmizi"
 #: src/features/player/options.tsx
 msgid "Crop"
 msgstr "Pangkas"
+
+#: src/app/settings/_components/css-items.tsx
+msgid "CSS from the community"
+msgstr ""
+
+#: src/app/settings/_components/css-items.tsx
+msgid "CSS from the community or an address"
+msgstr ""
 
 #: src/lib/input/keys.ts
 msgid "Ctrl"
@@ -1675,7 +1758,7 @@ msgstr "Panel geser"
 msgid "Drop"
 msgstr "Lepas"
 
-#: src/app/item/_components/actions.tsx
+#: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
 msgid "Drop show"
 msgstr "Berhenti mengikuti serial"
 
@@ -2462,6 +2545,11 @@ msgstr "Lisensi"
 msgid "Link a pack someone shares, in this app's format or the one Fusion and Nuvio use. It stays up to date with its author's changes."
 msgstr "Tautkan paket yang dibagikan seseorang, dalam format aplikasi ini atau format yang digunakan Fusion dan Nuvio. Paket akan terus diperbarui sesuai perubahan dari pembuatnya."
 
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "Link quick filters someone shares. They stay up to date with their author's changes."
+msgstr "Tautkan paket yang dibagikan seseorang, dalam format aplikasi ini atau format yang digunakan Fusion dan Nuvio. Paket akan terus diperbarui sesuai perubahan dari pembuatnya."
+
 #: src/app/settings/theme.tsx
 msgid "Liquid glass"
 msgstr "Kaca cair"
@@ -2500,8 +2588,7 @@ msgstr "Siaran TV langsung"
 msgid "Loading"
 msgstr "Memuat"
 
-#: src/app/settings/_components/version-settings.tsx
-#: src/app/settings/streaming.tsx
+#: src/app/settings/_components/pack-list.tsx src/app/settings/streaming.tsx
 msgid "Loading…"
 msgstr "Memuat…"
 
@@ -2968,6 +3055,7 @@ msgstr "tidak ditemukan"
 msgid "Not found on this computer. Choose where {name} is installed."
 msgstr "Tidak ditemukan di komputer ini. Pilih lokasi pemasangan {name}."
 
+#: src/app/settings/_components/css-items.tsx
 #: src/features/versions/external-prompt.tsx
 msgid "Not now"
 msgstr "Jangan sekarang"
@@ -2995,6 +3083,10 @@ msgstr "Tidak ditemukan hasil untuk “{query}”."
 #: src/app/person/page.tsx
 msgid "Nothing found."
 msgstr "Tidak ditemukan hasil."
+
+#: src/features/community/browser.tsx
+msgid "Nothing here runs on this version of the app yet."
+msgstr ""
 
 #: src/features/playlists/playlists.tsx
 msgid "Nothing here yet. Add titles from their menu, or from the suggestions below."
@@ -3333,7 +3425,7 @@ msgstr "Keluaran"
 msgid "Over the video"
 msgstr "Di atas video"
 
-#: src/app/settings/_components/version-settings.tsx
+#: src/app/settings/_components/pack-list.tsx
 msgid "Pack address"
 msgstr "Alamat paket"
 
@@ -3391,8 +3483,9 @@ msgid "Paste badges as JSON to add them to yours, or paste a pack's address to l
 msgstr "Tempel lencana dalam format JSON untuk menambahkannya ke lencana Anda, atau tempel alamat paket untuk menautkannya."
 
 #: src/app/settings/_components/version-settings.tsx
-msgid "Paste quick filters as JSON, or the address of a file with them, to add them to these."
-msgstr "Tempel filter cepat dalam format JSON, atau alamat berkas yang memuatnya, untuk menambahkannya ke daftar ini."
+#, fuzzy
+msgid "Paste quick filters as JSON to add them to yours, or paste a pack's address to link it."
+msgstr "Tempel lencana dalam format JSON untuk menambahkannya ke lencana Anda, atau tempel alamat paket untuk menautkannya."
 
 #: src/app/settings/streaming.tsx
 msgid "Paste the .conf file your VPN service gives out, or import it. It stays on this device."
@@ -3862,6 +3955,10 @@ msgstr "Koneksi Cepat tidak tersedia: {message}"
 msgid "Quick filters"
 msgstr "Filter cepat"
 
+#: src/app/settings/_components/version-settings.tsx
+msgid "Quick filters from the community"
+msgstr ""
+
 #: src/app/settings/interface.tsx
 msgid "Rail"
 msgstr "Bilah samping"
@@ -4301,7 +4398,8 @@ msgstr "SDH, dengan deskripsi suara"
 #: src/app/discover/page.tsx src/app/search/page.tsx
 #: src/app/settings/_components/licenses.tsx
 #: src/app/settings/_components/version-settings.tsx src/app/settings/apps.tsx
-#: src/components/shell/layout.tsx src/lib/input/actions.ts
+#: src/components/shell/layout.tsx src/features/community/browser.tsx
+#: src/lib/input/actions.ts
 msgid "Search"
 msgstr "Cari"
 
@@ -4312,6 +4410,10 @@ msgstr "Cari lagi"
 #: src/app/search/page.tsx
 msgid "Search by voice"
 msgstr "Cari dengan suara"
+
+#: src/features/community/browser.tsx
+msgid "Search names, summaries and authors"
+msgstr ""
 
 #: src/app/settings/page.tsx
 #, fuzzy
@@ -4337,6 +4439,10 @@ msgstr "Musim {season}"
 #: src/components/media/item-menu.tsx
 msgid "See the download"
 msgstr "Lihat unduhan"
+
+#: src/app/settings/_components/css-items.tsx
+msgid "See what changed on the community site"
+msgstr ""
 
 #: src/lib/streams/index.ts
 msgid "Seeds"
@@ -4452,6 +4558,10 @@ msgstr "Bayangan"
 #: src/features/party/in-party.tsx
 msgid "Share the invite"
 msgstr "Bagikan undangan"
+
+#: src/features/community/browser.tsx
+msgid "Share yours on the community site"
+msgstr ""
 
 #: src/app/settings/player.tsx
 msgid "Sharpens the lines and cleans up the compression in anime as it plays, most of all in older and lower-resolution shows. It applies to titles marked as anime. With a keyboard, U in the player switches it for what's playing. Uses more power, and turns itself off for a video this device can't keep up with. HDR videos, and videos about as large as the screen, stay as they are."
@@ -5055,6 +5165,10 @@ msgstr "Nama tab"
 msgid "Table"
 msgstr "Tabel"
 
+#: src/app/settings/_components/css-items.tsx
+msgid "Taken down from the community site"
+msgstr ""
+
 #: src/features/player/lock.tsx
 msgid "Tap to unlock"
 msgstr "Ketuk untuk membuka kunci"
@@ -5068,7 +5182,7 @@ msgstr "Ketuk saat Anda mendengar dialog dan saat subtitelnya muncul, dalam urut
 msgid "Text"
 msgstr "Teks"
 
-#: src/features/versions/version-badges.tsx
+#: src/lib/packs.ts
 msgid "That address answered {status}."
 msgstr "Alamat tersebut merespons dengan status {status}."
 
@@ -5184,6 +5298,14 @@ msgstr "Pemutar aplikasi dan opsinya, seperti memulai video dalam orientasi lans
 msgid "The artwork of the title you're on, blurred and darkened, behind these pages. The version list shows it with title pages."
 msgstr ""
 
+#: src/features/community/browser.tsx
+msgid "The community site didn't answer. Try again in a moment."
+msgstr ""
+
+#: src/lib/packs.ts
+msgid "The community site took this down."
+msgstr ""
+
 #: src/app/settings/_components/settings-card.tsx
 msgid "The default for every device. A device that changes it keeps its own."
 msgstr ""
@@ -5194,6 +5316,10 @@ msgstr ""
 
 #: src/app/settings/account.tsx
 msgid "The device is signed in"
+msgstr ""
+
+#: src/app/settings/_components/css-items.tsx
+msgid "The file at this address changed since you added it."
 msgstr ""
 
 #: src/lib/party/party.ts
@@ -5381,6 +5507,11 @@ msgstr "Tema"
 msgid "There are no badges this app can read at that address."
 msgstr "Tidak ada lencana yang dapat dibaca aplikasi ini di alamat tersebut."
 
+#: src/features/versions/quick-filters.ts
+#, fuzzy
+msgid "There are no quick filters this app can read at that address."
+msgstr "Tidak ada lencana yang dapat dibaca aplikasi ini di alamat tersebut."
+
 #: src/router.tsx
 msgid "There is nothing here"
 msgstr "Tidak ada apa pun di sini"
@@ -5388,6 +5519,11 @@ msgstr "Tidak ada apa pun di sini"
 #: src/app/settings/_components/version-settings.tsx
 msgid "These come before the packs' badges. Badges that share a group are alternatives: only the first that matches shows."
 msgstr "Lencana ini didahulukan dari lencana paket. Lencana dalam kelompok yang sama merupakan alternatif: hanya lencana pertama yang cocok yang ditampilkan."
+
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "These come before the packs' filters."
+msgstr "Jangka waktu tertentu sebelum berakhir."
 
 #: src/lib/subtitles/delay.ts
 msgid "These subtitles don't match the video's own"
@@ -5788,6 +5924,15 @@ msgstr "Sudah menggunakan versi terbaru."
 msgid "Upcoming"
 msgstr "Mendatang"
 
+#: src/app/settings/_components/css-items.tsx
+#, fuzzy
+msgid "Update"
+msgstr "Pembaruan"
+
+#: src/app/settings/_components/css-items.tsx
+msgid "Update {name} to version {version}?"
+msgstr ""
+
 #: src/components/shell/update-prompt.tsx
 msgid "Update ready"
 msgstr "Pembaruan siap"
@@ -5820,9 +5965,19 @@ msgstr "Sedang diputar"
 msgid "Usage statistics"
 msgstr "Statistik"
 
+#: src/app/settings/_components/css-items.tsx
+#, fuzzy
+msgid "Use {name}"
+msgstr "Nama pengguna"
+
 #: src/app/sign-in/page.tsx
 msgid "Use Quick Connect, or the configuration’s password."
 msgstr "Gunakan Koneksi Cepat atau kata sandi konfigurasi."
+
+#: src/app/settings/_components/css-items.tsx
+#, fuzzy
+msgid "Use the changed {name}?"
+msgstr "Sedang menonton {name}"
 
 #: src/app/sign-in/page.tsx
 msgid "Use the configuration’s password."
@@ -6317,6 +6472,11 @@ msgstr "Pemutar Anda tidak melaporkan status pemutaran, jadi tandai sebagai suda
 #: src/features/party/not-in-party.tsx
 msgid "Your player plays in another app, which can't follow a party. Choose the app's own player in settings to watch along."
 msgstr "Pemutar Anda memutar video di aplikasi lain yang tidak dapat mengikuti sesi nonton bersama. Pilih pemutar bawaan aplikasi di pengaturan untuk ikut menonton."
+
+#: src/app/settings/_components/version-settings.tsx
+#, fuzzy
+msgid "Your quick filters"
+msgstr "Filter cepat"
 
 #: src/app/item/_components/rating.tsx
 msgid "Your rating"
