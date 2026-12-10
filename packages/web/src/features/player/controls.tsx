@@ -851,6 +851,7 @@ function ControlsLayer({
   React.useLayoutEffect(() => shown.set(visible), [shown, visible]);
   useWindowButtons(visible);
   useFocusInside(root, visible, rest.wake);
+  useWindowLeave(rest.leave);
   useLiftSubtitles(player, bottomBar, visible);
   // A touch on hidden controls leaves them hidden, focus included.
   const quietTouch = React.useRef(false);
@@ -941,6 +942,17 @@ function useWindowButtons(visible: boolean) {
     },
     []
   );
+}
+
+/** Hides the controls when the mouse leaves the window. */
+function useWindowLeave(leave: () => void) {
+  React.useEffect(() => {
+    const onOut = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse' && e.relatedTarget === null) leave();
+    };
+    document.addEventListener('pointerout', onOut);
+    return () => document.removeEventListener('pointerout', onOut);
+  }, [leave]);
 }
 
 /** Hidden controls let go of focus, so the arrow keys seek again. */
