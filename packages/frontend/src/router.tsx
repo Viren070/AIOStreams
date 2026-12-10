@@ -21,17 +21,16 @@ import {
   StreamsHistoryPage,
   StreamsBandwidthPage,
   StreamsBansPage,
-  UsenetLayout,
-  UsenetLibraryPage,
-  UsenetStatsPage,
+  EngineLayout,
+  EngineStatusPage,
+  EngineLibraryPage,
+  ActivityPage,
   UsenetProvidersPage,
   MediaInfoPage,
   ReportsPage,
-  CommunityLayout,
-  CommunityPendingPage,
-  CommunityPublishedPage,
-  CommunityBlocksPage,
+  DashboardPageList,
 } from './routes/dashboard-pages';
+import { slideDashboardPages } from './app/dashboard/phone-slide';
 import { SplashscreenPage } from './routes/splashscreen-page';
 import { ConfigureRoute } from './routes/configure-route';
 import { OAuthCallback } from './routes/oauth-callback';
@@ -162,6 +161,12 @@ const dashboardIndexRoute = createRoute({
   component: DashboardHome,
 });
 
+const dashboardPagesRoute = createRoute({
+  getParentRoute: () => dashboardRoute,
+  path: 'pages',
+  component: DashboardPageList,
+});
+
 const dashboardAnalyticsRoute = createRoute({
   getParentRoute: () => dashboardRoute,
   path: 'analytics',
@@ -237,38 +242,6 @@ const dashboardStreamsBansRoute = createRoute({
   component: StreamsBansPage,
 });
 
-const dashboardCommunityRoute = createRoute({
-  getParentRoute: () => dashboardRoute,
-  path: 'community',
-  component: CommunityLayout,
-});
-
-const dashboardCommunityIndexRoute = createRoute({
-  getParentRoute: () => dashboardCommunityRoute,
-  path: '/',
-  beforeLoad: () => {
-    throw redirect({ to: '/dashboard/community/pending' });
-  },
-});
-
-const dashboardCommunityPendingRoute = createRoute({
-  getParentRoute: () => dashboardCommunityRoute,
-  path: 'pending',
-  component: CommunityPendingPage,
-});
-
-const dashboardCommunityPublishedRoute = createRoute({
-  getParentRoute: () => dashboardCommunityRoute,
-  path: 'published',
-  component: CommunityPublishedPage,
-});
-
-const dashboardCommunityBlocksRoute = createRoute({
-  getParentRoute: () => dashboardCommunityRoute,
-  path: 'blocks',
-  component: CommunityBlocksPage,
-});
-
 const dashboardUsersRoute = createRoute({
   getParentRoute: () => dashboardRoute,
   path: 'users',
@@ -319,33 +292,103 @@ const dashboardBlocklistPublishingRoute = createRoute({
   component: BlocklistPublishingPage,
 });
 
-const dashboardUsenetRoute = createRoute({
+const dashboardEngineRoute = createRoute({
   getParentRoute: () => dashboardRoute,
-  path: 'usenet',
-  component: UsenetLayout,
+  path: 'engine',
+  component: EngineLayout,
 });
 
-// `/dashboard/usenet` → redirect to the default section.
-const dashboardUsenetIndexRoute = createRoute({
-  getParentRoute: () => dashboardUsenetRoute,
+// `/dashboard/engine` → redirect to the default section.
+const dashboardEngineIndexRoute = createRoute({
+  getParentRoute: () => dashboardEngineRoute,
   path: '/',
   beforeLoad: () => {
-    throw redirect({ to: '/dashboard/usenet/library' });
+    throw redirect({ to: '/dashboard/engine/status' });
   },
 });
 
-const dashboardUsenetLibraryRoute = createRoute({
-  getParentRoute: () => dashboardUsenetRoute,
-  path: 'library',
-  component: UsenetLibraryPage,
+const dashboardEngineStatusRoute = createRoute({
+  getParentRoute: () => dashboardEngineRoute,
+  path: 'status',
+  component: EngineStatusPage,
 });
 
-// `?nzb=<hash>` narrows the files to one NZB, as the usenet library links it.
+const LIBRARY_KINDS = ['usenet', 'torrent'] as const;
+const LIBRARY_STATES = [
+  'queued',
+  'active',
+  'ready',
+  'degraded',
+  'failed',
+] as const;
+
+// `?kind=&state=` filter the list, so other pages can link to a slice of it.
+const dashboardEngineLibraryRoute = createRoute({
+  getParentRoute: () => dashboardEngineRoute,
+  path: 'library',
+  validateSearch: (
+    search: Record<string, unknown>
+  ): {
+    kind?: (typeof LIBRARY_KINDS)[number];
+    state?: (typeof LIBRARY_STATES)[number];
+  } => ({
+    kind: LIBRARY_KINDS.find((k) => k === search.kind),
+    state: LIBRARY_STATES.find((s) => s === search.state),
+  }),
+  component: EngineLibraryPage,
+});
+
+const ACTIVITY_ENGINES = ['usenet', 'torrent'] as const;
+
+// `?engine=` opens one engine's view.
+const dashboardEngineActivityRoute = createRoute({
+  getParentRoute: () => dashboardEngineRoute,
+  path: 'activity',
+  validateSearch: (
+    search: Record<string, unknown>
+  ): { engine?: (typeof ACTIVITY_ENGINES)[number] } => ({
+    engine: ACTIVITY_ENGINES.find((e) => e === search.engine),
+  }),
+  component: ActivityPage,
+});
+
+// Provider accounts keep their own page: the editor is a substantial thing in
+// its own right (add / test / speed-test / order), not a settings field.
+const dashboardEngineProvidersRoute = createRoute({
+  getParentRoute: () => dashboardEngineRoute,
+  path: 'providers',
+  component: UsenetProvidersPage,
+});
+
+/** The pages these paths held now live under `/dashboard/engine`. */
+const MOVED_TO_ENGINE: Record<string, string> = {
+  usenet: '/dashboard/engine/library',
+  'usenet/library': '/dashboard/engine/library',
+  'usenet/stats': '/dashboard/engine/activity',
+  'usenet/providers': '/dashboard/engine/providers',
+  torrents: '/dashboard/engine/status',
+};
+
+const movedToEngineRoutes = Object.entries(MOVED_TO_ENGINE).map(([path, to]) =>
+  createRoute({
+    getParentRoute: () => dashboardRoute,
+    path,
+    beforeLoad: () => {
+      throw redirect({ to });
+    },
+  })
+);
+
+// `?nzb=<hash>` or `?torrent=<hash>` narrows the files to one release, as the
+// library links them.
 const dashboardMediaInfoRoute = createRoute({
   getParentRoute: () => dashboardRoute,
   path: 'media-info',
-  validateSearch: (search: Record<string, unknown>): { nzb?: string } => ({
+  validateSearch: (
+    search: Record<string, unknown>
+  ): { nzb?: string; torrent?: string } => ({
     nzb: optionalString(search.nzb),
+    torrent: optionalString(search.torrent),
   }),
   component: MediaInfoPage,
 });
@@ -354,20 +397,6 @@ const dashboardReportsRoute = createRoute({
   getParentRoute: () => dashboardRoute,
   path: 'reports',
   component: ReportsPage,
-});
-
-const dashboardUsenetStatsRoute = createRoute({
-  getParentRoute: () => dashboardUsenetRoute,
-  path: 'stats',
-  component: UsenetStatsPage,
-});
-
-// Provider accounts keep their own page: the editor is a substantial thing in
-// its own right (add / test / speed-test / order), not a settings field.
-const dashboardUsenetProvidersRoute = createRoute({
-  getParentRoute: () => dashboardUsenetRoute,
-  path: 'providers',
-  component: UsenetProvidersPage,
 });
 
 const routeTree = rootRoute.addChildren([
@@ -381,6 +410,7 @@ const routeTree = rootRoute.addChildren([
   partyInviteRoute,
   dashboardRoute.addChildren([
     dashboardIndexRoute,
+    dashboardPagesRoute,
     dashboardAnalyticsRoute,
     dashboardLogsRoute,
     dashboardSystemRoute,
@@ -401,20 +431,16 @@ const routeTree = rootRoute.addChildren([
       dashboardBlocklistEntriesRoute,
       dashboardBlocklistPublishingRoute,
     ]),
-    dashboardUsenetRoute.addChildren([
-      dashboardUsenetIndexRoute,
-      dashboardUsenetLibraryRoute,
-      dashboardUsenetStatsRoute,
-      dashboardUsenetProvidersRoute,
+    dashboardEngineRoute.addChildren([
+      dashboardEngineIndexRoute,
+      dashboardEngineStatusRoute,
+      dashboardEngineLibraryRoute,
+      dashboardEngineActivityRoute,
+      dashboardEngineProvidersRoute,
     ]),
+    ...movedToEngineRoutes,
     dashboardMediaInfoRoute,
     dashboardReportsRoute,
-    dashboardCommunityRoute.addChildren([
-      dashboardCommunityIndexRoute,
-      dashboardCommunityPendingRoute,
-      dashboardCommunityPublishedRoute,
-      dashboardCommunityBlocksRoute,
-    ]),
   ]),
 ]);
 
@@ -423,7 +449,14 @@ export const router = createRouter({
   context: { queryClient },
   trailingSlash: 'never',
   defaultPreload: 'intent',
+  // Back to a list returns to where it was left. The configure page keeps
+  // its own scroll positions, in step with its slides.
+  scrollRestoration: ({ location }) =>
+    location.pathname === '/dashboard' ||
+    location.pathname.startsWith('/dashboard/'),
 });
+
+slideDashboardPages(router);
 
 declare module '@tanstack/react-router' {
   interface Register {

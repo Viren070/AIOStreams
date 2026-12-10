@@ -10,8 +10,10 @@ import { subtitleUrl, textSubtitles } from '@/lib/subtitles/tracks';
 import { SUBTITLE_LIFT_MS, subtitleHeight } from '@/lib/subtitles/style';
 import type { MediaStream } from '@/lib/jellyfin/types';
 import { appLog } from '@/lib/hosts/shell/bridge';
+import { streamRows } from '@/lib/streams';
 import { useLatest } from '@/hooks/use-latest';
 import type { Chapter } from './chapters';
+import { useFailover } from './failover';
 import { useLiveRecovery } from './live-recovery';
 import {
   initialState,
@@ -99,6 +101,7 @@ const serverTrack = (s: ServerSubtitle): Track => ({
 });
 
 const STATS_MS = 1000;
+const STREAM_PAGE = 'stream';
 
 /**
  * One set of controls over an engine, with what every player shares. Each of
@@ -189,7 +192,7 @@ export function usePlayer(
     paused: opts.startPaused,
     item: opts.item,
     source,
-    prefs: opts.prefs ?? {},
+    prefs: opts.prefs,
     subtitles: servers,
     subtitleDelayMs: live.current.subtitleDelayMs,
     volume: engine.ownVolume
@@ -257,7 +260,7 @@ export function usePlayer(
       tracks,
       latestServers.current,
       { audio, subtitle: shown },
-      latest.current.prefs ?? {},
+      latest.current.prefs,
       latest.current.source,
       !!engine.picksTracks
     );
@@ -276,6 +279,29 @@ export function usePlayer(
   React.useEffect(() => {
     if (laterSubtitles?.length) addLater.current();
   }, [laterSubtitles, addLater]);
+
+  const failover = useFailover(!liveSource, startMs, state, {
+    positionMs: () => playhead.positionMs,
+    load: (at) => {
+      restart();
+      engine.load(latestFile.current(at));
+    },
+    failed: (error, retry) => {
+      patch({ error });
+      setRetry({
+        label: retry.label,
+        run: () => {
+          restart();
+          retry.run();
+        },
+      });
+    },
+    cleared: () => {
+      patch({ error: null });
+      setRetry(undefined);
+    },
+    next: (at) => latest.current.onFailover?.(at) ?? Promise.resolve(false),
+  });
 
   handle.current = (event) => {
     switch (event.type) {
@@ -303,20 +329,17 @@ export function usePlayer(
         const at = playhead.positionMs;
         if (live.current.durationMs - at <= EARLY_END_MS)
           return latest.current.onEnded();
-        patch({
-          error: t({
+        const resumeAt = clock(at);
+        return failover.failed(
+          t({
             comment: 'Follows "Playback failed:"',
             message: 'the stream ended early',
           }),
-        });
-        const resumeAt = clock(at);
-        return setRetry({
-          label: t`Resume from ${resumeAt}`,
-          run: () => {
-            restart();
-            engine.load(latestFile.current(at));
-          },
-        });
+          {
+            label: t`Resume from ${resumeAt}`,
+            run: () => engine.load(latestFile.current(at)),
+          }
+        );
       }
       case 'failed': {
         if (recovery && event.unsupported && !recovery.played)
@@ -324,17 +347,7 @@ export function usePlayer(
         // Another engine's offer comes first for a source that never played here.
         if (recovery && (!event.retry || recovery.played))
           return recovery.dropped(`failed: ${event.error}`);
-        patch({ error: event.error });
-        const again = event.retry;
-        return setRetry(
-          again && {
-            label: again.label,
-            run: () => {
-              restart();
-              again.run();
-            },
-          }
-        );
+        return failover.failed(event.error, event.retry);
       }
       case 'unplayable': {
         if (!chain[engineAt.current + 1]) return patch({ error: event.reason });
@@ -466,7 +479,15 @@ export function usePlayer(
     patch({ muted });
   }, [engine, muted, patch]);
 
+  const { stream } = opts;
   React.useEffect(() => {
+    if (statsPage === STREAM_PAGE && stream) {
+      const stop = stream.stats((s) => statsRows.set(streamRows(s)));
+      return () => {
+        stop();
+        statsRows.set(undefined);
+      };
+    }
     const read = engine.stats?.read;
     if (!statsPage || !read) return;
     let stopped = false;
@@ -482,7 +503,7 @@ export function usePlayer(
       clearInterval(timer);
       statsRows.set(undefined);
     };
-  }, [engine, statsPage, statsRows]);
+  }, [engine, statsPage, statsRows, stream]);
 
   const [thumbnailsOn] = useSetting(settings.controls.thumbnails);
   const { pictures } = opts;
@@ -595,11 +616,14 @@ export function usePlayer(
     },
     setFrame: engine.setFrame && ((frame) => engine.setFrame!(frame)),
     chapters: chapters?.length ? chapters : opts.chapters,
-    stats: stats && {
-      pages: stats.pages,
+    stats: (stats || stream) && {
+      pages: [
+        ...(stats?.pages ?? []),
+        ...(stream ? [{ id: STREAM_PAGE, label: t`Stream engine` }] : []),
+      ],
       page: statsPage,
       show: (page) => {
-        stats.draw?.(page);
+        stats?.draw?.(page === STREAM_PAGE ? null : page);
         setStatsPage(page);
       },
       rows: statsRows,

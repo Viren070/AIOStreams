@@ -1,7 +1,11 @@
+import { HEADER_PRESETS } from '@aiostreams/core/src/utils/http/header-presets';
 import { storage } from '@/lib/storage';
 import { CACHE_CATEGORIES } from '@/lib/cache/store';
 import { appBridge } from '@/lib/hosts/shell/bridge';
-import { readQuickFilters, type QuickFilter } from '@/lib/versions';
+import {
+  readQuickFilterSettings,
+  type QuickFilterSettings,
+} from '@/lib/versions';
 import { readBadgeSettings, type BadgeSettings } from '@/lib/badges';
 import {
   type Setting,
@@ -128,6 +132,36 @@ export function settingsSnapshot(): Record<string, unknown> {
 
 export const MAX_CUSTOM_CSS = 20_000;
 
+export const MAX_CSS_ITEMS = 20;
+
+/**
+ * CSS from the community site or an address, applied before your own. Every
+ * device loads the exact CSS by its hash, so only its reference is synced.
+ */
+export interface CssItem {
+  kind: 'community' | 'url';
+  /** The community item's id, or the address. */
+  ref: string;
+  name: string;
+  /** The community version applied. */
+  version?: string;
+  hash: string;
+  on: boolean;
+}
+
+function isCssItem(value: unknown): value is CssItem {
+  const v = value as Partial<CssItem> | null;
+  return (
+    !!v &&
+    (v.kind === 'community' || v.kind === 'url') &&
+    typeof v.ref === 'string' &&
+    typeof v.name === 'string' &&
+    typeof v.hash === 'string' &&
+    typeof v.on === 'boolean' &&
+    (v.version === undefined || typeof v.version === 'string')
+  );
+}
+
 export const CUSTOM_CSS_OFF = new URLSearchParams(window.location.search).has(
   'safe'
 );
@@ -160,9 +194,15 @@ export type SegmentType = (typeof SEGMENT_TYPES)[number];
 export const SEGMENT_ACTIONS = ['ask', 'skip', 'none'] as const;
 export type SegmentAction = (typeof SEGMENT_ACTIONS)[number];
 
-export const SUBTITLE_SIZES = ['small', 'normal', 'large', 'huge'] as const;
+export const SUBTITLE_SIZES = [
+  'tiny',
+  'small',
+  'normal',
+  'large',
+  'huge',
+] as const;
 export type SubtitleSize = (typeof SUBTITLE_SIZES)[number];
-/** `default` keeps the player's own font. */
+/** `default` keeps the player's own font; `file` is the font file a device keeps. */
 export const SUBTITLE_FONTS = [
   'default',
   'sans-serif',
@@ -171,10 +211,12 @@ export const SUBTITLE_FONTS = [
   'serif-monospace',
   'casual',
   'cursive',
+  'file',
 ] as const;
 export type SubtitleFont = (typeof SUBTITLE_FONTS)[number];
 export const SUBTITLE_OUTLINES = ['none', 'thin', 'normal', 'thick'] as const;
 export type SubtitleOutline = (typeof SUBTITLE_OUTLINES)[number];
+export const HDR_SUBTITLE_BRIGHTNESSES = [100, 90, 80, 70, 60, 50, 40] as const;
 /** Where mpv's usual line, 3% up, meets the bottom edge. */
 export const SUBTITLE_POSITION_MIN = -3;
 export const SUBTITLE_POSITION_MAX = 30;
@@ -182,6 +224,8 @@ export const SUBTITLE_POSITION_MAX = 30;
 export interface SubtitleStyle {
   size: SubtitleSize;
   font: SubtitleFont;
+  /** The name of this device's font file; empty without one. */
+  fontFile: string;
   bold: boolean;
   textColor: string;
   outline: SubtitleOutline;
@@ -194,6 +238,8 @@ export interface SubtitleStyle {
   overrideStyled: boolean;
   /** Percent of the height to raise subtitles by. */
   position: number;
+  /** Percent of their colours kept over HDR video. */
+  hdrBrightness: number;
 }
 
 const isPercent = (value: number) => value >= 0 && value <= 100;
@@ -229,6 +275,23 @@ export const PARTY_REACTIONS = ['👍', '😂', '😮', '😢', '❤️', '🔥'
 
 export const CACHE_SIZES = ['auto', '128', '256', '512', '1000'] as const;
 export type CacheSize = (typeof CACHE_SIZES)[number];
+
+export const onPhone = () =>
+  appBridge()?.platform === 'android' && !appBridge()?.tv;
+
+export const P2P_UPLOADS = [
+  0, 250_000, 1_000_000, 2_000_000, 5_000_000, 10_000_000, -1,
+] as const;
+export const ENGINE_CACHES = [
+  0, 1_000_000_000, 2_000_000_000, 5_000_000_000, 10_000_000_000,
+  20_000_000_000, 50_000_000_000,
+] as const;
+/** A common download program's, which indexers that check the agent know. */
+export const NZB_USER_AGENT = HEADER_PRESETS.sabnzbd['User-Agent'];
+export const VPN_KINDS = ['off', 'wireguard', 'network'] as const;
+export type VpnKind = (typeof VPN_KINDS)[number];
+export const FAILOVER_STAGGERS = [2, 4, 6, 10, 15] as const;
+export const FAILOVER_GRACES = [0, 1, 2, 3, 5] as const;
 
 /** The most a stream may take in bits per second, which a server converts down to; 0 is the file as it is. */
 export const QUALITIES = [
@@ -292,11 +355,14 @@ const parseFeatured = (raw = 'auto'): Featured =>
       ? []
       : raw.split(',').filter(Boolean).slice(0, MAX_FEATURED);
 
+const onTv = () => document.documentElement.hasAttribute('data-tv');
+
 const subtitleLook = {
   size: syncedChoice<SubtitleSize>('subtitleSize', SUBTITLE_SIZES, 'normal', [
     'aiostreams-web-subtitle-size',
   ]),
   font: syncedChoice<SubtitleFont>('subtitleFont', SUBTITLE_FONTS, 'default'),
+  fontFile: local(device<string>('aiostreams-web-subtitle-font-file', '')),
   bold: syncedFlag('subtitleBold', false, ['aiostreams-web-subtitle-bold']),
   textColor: syncedColor('subtitleColor', '#ffffff', [
     'aiostreams-web-subtitle-text-color',
@@ -326,6 +392,12 @@ const subtitleLook = {
     (v) => v >= SUBTITLE_POSITION_MIN && v <= SUBTITLE_POSITION_MAX,
     ['aiostreams-web-subtitle-position']
   ),
+  // TVs draw subtitles over HDR video well above the picture's white.
+  hdrBrightness: device<number>(
+    'aiostreams-web-subtitle-hdr-brightness',
+    () => (onTv() ? 80 : 100),
+    HDR_SUBTITLE_BRIGHTNESSES
+  ),
 };
 
 const segment = record(SEGMENT_TYPES, (type) =>
@@ -333,8 +405,6 @@ const segment = record(SEGMENT_TYPES, (type) =>
     `aiostreams-web-segment-${type.toLowerCase()}`,
   ])
 );
-
-const onTv = () => document.documentElement.hasAttribute('data-tv');
 
 // Off on touch screens, where nothing rests on a card.
 const trailer = record(TRAILER_SPOTS, (spot) =>
@@ -414,7 +484,7 @@ export const settings = {
         return lines.length ? lines.join(',') : 'none';
       }
     ),
-    mergeNextUp: syncedFlag('mergeNextUp'),
+    mergeNextUp: syncedFlag('mergeNextUp', true),
     combineSearch: syncedFlag('combineSearch'),
     blurSpoilers: syncedFlag('blurSpoilers'),
     heroMode: syncedChoice<HeroMode>('heroMode', HERO_MODES, 'rotate'),
@@ -510,6 +580,18 @@ export const settings = {
       (value) => (value.trim() ? value.slice(0, MAX_CUSTOM_CSS) : undefined)
     ),
     serverCss: syncedFlag('serverCss', true),
+    cssItems: synced<CssItem[]>(
+      'cssItems',
+      (raw) => {
+        try {
+          const list: unknown = raw && JSON.parse(raw);
+          if (Array.isArray(list))
+            return list.filter(isCssItem).slice(0, MAX_CSS_ITEMS);
+        } catch {}
+        return [];
+      },
+      (value) => (value.length ? JSON.stringify(value) : undefined)
+    ),
     /** What the navigation bars and glass panels sit on. */
     glassSurface: device<GlassSurface>(
       'aiostreams-web-theme-glass-surface',
@@ -522,13 +604,13 @@ export const settings = {
     ),
     artBackground: synced<ArtPage[]>(
       'artBackground',
-      (raw = 'item') =>
+      (raw = '1') =>
         raw === '1'
           ? [...ART_PAGES]
           : ART_PAGES.filter((page) => raw.split(',').includes(page)),
       (value) => {
         const pages = ART_PAGES.filter((page) => value.includes(page));
-        if (pages.join() === 'item') return undefined;
+        if (pages.length === ART_PAGES.length) return undefined;
         return pages.length ? pages.join(',') : 'none';
       }
     ),
@@ -544,10 +626,13 @@ export const settings = {
     ]),
     segment,
     segmentActions: group(segment),
-    quickFilters: synced<QuickFilter[]>(
+    quickFilters: synced<QuickFilterSettings>(
       'versionFilters',
-      readQuickFilters,
-      (value) => (value.length ? JSON.stringify(value) : undefined)
+      readQuickFilterSettings,
+      (value) =>
+        value.links.length || value.filters.length
+          ? JSON.stringify(value)
+          : undefined
     ),
     badges: synced<BadgeSettings>(
       'versionBadges',
@@ -658,6 +743,52 @@ export const settings = {
         MINI_CORNERS
       )
     ),
+  },
+  p2p: {
+    /** Torrent versions play through the app's own engine. */
+    enabled: local(device<boolean>('aiostreams-web-p2p', false)),
+    /** Bytes a second sent to peers; -1 has no cap. */
+    upload: device<number>(
+      'aiostreams-web-p2p-upload',
+      () => (appBridge()?.tv ? 0 : onPhone() ? 250_000 : 2_000_000),
+      P2P_UPLOADS
+    ),
+    incoming: local(device<boolean>('aiostreams-web-p2p-incoming', false)),
+  },
+  usenet: {
+    /** Usenet versions play through the app's own engine. */
+    enabled: device<boolean>('aiostreams-web-usenet', true),
+    /** Sent when fetching a release's NZB; empty sends the default. */
+    userAgent: device<string>(
+      'aiostreams-web-usenet-user-agent',
+      NZB_USER_AGENT
+    ),
+  },
+  engine: {
+    /** Bytes of what was played kept on disk, torrent and usenet versions together. */
+    cache: device<number>(
+      'aiostreams-web-engine-cache',
+      () => (onPhone() ? 2_000_000_000 : 5_000_000_000),
+      ENGINE_CACHES
+    ),
+    vpn: local(device<VpnKind>('aiostreams-web-vpn', 'off', VPN_KINDS)),
+    /** A WireGuard `.conf`, private key included, so never synced. */
+    wireguard: local(device<string>('aiostreams-web-vpn-wireguard', '')),
+    /** The network adapter traffic is bound to, such as a VPN app's. */
+    network: local(device<string>('aiostreams-web-vpn-network', '')),
+  },
+  failover: {
+    enabled: device<boolean>('aiostreams-web-failover', true),
+    /** Versions starting at once; 1 tries them in turn. */
+    parallel: device<number>('aiostreams-web-failover-parallel', 1, [1, 2, 3]),
+    /** Seconds a version has before the next starts beside it. */
+    stagger: device<number>(
+      'aiostreams-web-failover-stagger',
+      4,
+      FAILOVER_STAGGERS
+    ),
+    /** Seconds a later version that is ready waits for an earlier one. */
+    grace: device<number>('aiostreams-web-failover-grace', 2, FAILOVER_GRACES),
   },
   video: {
     fit: device<VideoFit>('aiostreams-web-video-fit', 'fit', VIDEO_FITS),

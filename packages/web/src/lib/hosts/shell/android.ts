@@ -5,7 +5,13 @@ import { onSettingsChange, settings, type PlayerEngine } from '@/lib/settings';
 import { backGesture, backPressed } from './back-slide';
 import { appBridge, ask } from './bridge';
 import { shellDownloads } from './downloads';
-import { appEngine, setEngine, shellFeatures } from './player';
+import { shellStreams } from './streams';
+import {
+  appEngine,
+  keepSubtitleFont,
+  setEngine,
+  shellFeatures,
+} from './player';
 import { resolveYouTube } from './youtube';
 
 let fullscreen = false;
@@ -115,6 +121,10 @@ export const saveMpvConfig = (text: string) =>
 export const androidHost: Host = {
   name: 'android-app',
   resolveYouTube,
+  get streams() {
+    const bridge = appBridge();
+    return bridge?.torrents || bridge?.usenet ? shellStreams : undefined;
+  },
   get tv() {
     return appBridge()?.tv === true;
   },
@@ -167,4 +177,5 @@ export const androidHost: Host = {
         value: null,
       }),
   },
+  subtitleFont: keepSubtitleFont,
 };

@@ -20,6 +20,7 @@ import android.provider.MediaStore
 import android.provider.Settings
 import android.text.format.DateFormat
 import android.text.format.Formatter
+import android.util.Base64
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
@@ -47,10 +48,13 @@ import io.github.viren070.aiostreams.bridge.WebApp
 import io.github.viren070.aiostreams.downloads.DownloadChannel
 import io.github.viren070.aiostreams.logs.AppLog
 import io.github.viren070.aiostreams.mpv.MpvEngine
+import io.github.viren070.aiostreams.natives.EngineHost
 import io.github.viren070.aiostreams.playback.Change
 import io.github.viren070.aiostreams.playback.PlayerChannel
 import io.github.viren070.aiostreams.playback.PlayerProtocol
 import io.github.viren070.aiostreams.playback.Sound
+import io.github.viren070.aiostreams.playback.VideoOutcome
+import io.github.viren070.aiostreams.playback.VideoRequest
 import `is`.xyz.mpv.AudioEncoder
 import java.io.File
 import java.util.UUID
@@ -102,6 +106,8 @@ class MainActivity : ComponentActivity() {
     /** `aiostreams://` links, held until the page listens. */
     private val links = ArrayDeque<String>()
     private var linksReady = false
+    /** Videos other apps asked this one to play, by address, until the page is done with them. */
+    private val requests = mutableMapOf<String, VideoRequest>()
     private var picked: ValueCallback<Array<Uri>>? = null
     private val pickFiles = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         picked?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(it.resultCode, it.data))
@@ -165,7 +171,10 @@ class MainActivity : ComponentActivity() {
             playback.engine,
             send = { bridge.send(it) },
             isLocal = queue::isLocal,
+            requested = requests::get,
+            leftRequested = ::leftRequested,
             subtitles = File(cacheDir, "subtitles"),
+            fontFile = { MpvEngine.subtitleFont(this, it) },
             beforeLoad = { playback.beforeLoad(player) },
             fallBack = { playback.fallBack(player) },
             frameRate = frameRates::match,
@@ -183,8 +192,12 @@ class MainActivity : ComponentActivity() {
             miniPlayer = true,
             gamepadButtons = true,
             hours24 = DateFormat.is24HourFormat(this),
+            torrents = true,
+            usenet = true,
         )
         bridge = AppBridge(web, app.origins, identity, ::onMessage)
+        Engines.send = { json -> runOnUiThread { bridge.send(json) } }
+        Engines.start(this)
         updater = Updater(this, ::askForNotifications) { bridge.send(it) }
         pip = PictureInPicture(this, playback.stage)
         focus = AudioFocus(
@@ -194,6 +207,7 @@ class MainActivity : ComponentActivity() {
             expectedDrop = frameRates::relinking,
         )
         player.start()
+        OpenedVideos.playing = player::outcome
         player.session.addListener(object : Player.Listener {
             override fun onEvents(player: Player, events: Player.Events) = onPlayerChanged()
         })
@@ -246,6 +260,7 @@ class MainActivity : ComponentActivity() {
 
     private fun onMessage(type: String, message: JsonObject) {
         if (player.handle(type, message) || downloads.handle(type, message) || updater.handle(type, message)) return
+        if (toEngine(type, message)) return
         when (type) {
             "app-info" -> bridge.send(buildJsonObject {
                 put("type", "app-info")
@@ -253,6 +268,7 @@ class MainActivity : ComponentActivity() {
                 put("platform", "android")
                 put("mpv", playback.engine.property("mpv-version"))
                 put("ffmpeg", playback.engine.property("ffmpeg-version"))
+                put("engine", EngineHost.version())
                 put("player", playback.engine.description)
                 put("ac3Encoder", AudioEncoder.has("ac3"))
             })
@@ -343,6 +359,10 @@ class MainActivity : ComponentActivity() {
                 (playback.engine as? MpvEngine)?.reloadShaders()
                 sendMpvShaders()
             }
+            "subtitle-font" -> keepSubtitleFont(
+                message["name"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                message["data"]?.jsonPrimitive?.contentOrNull,
+            )
             "diagnostics" -> {
                 val web = message["web"]?.jsonPrimitive?.contentOrNull
                 val server = message["server"]?.jsonPrimitive?.contentOrNull
@@ -423,6 +443,26 @@ class MainActivity : ComponentActivity() {
         }.start()
     }
 
+    private fun keepSubtitleFont(name: String, data: String?) {
+        Thread {
+            val kept = runCatching {
+                val bytes = data?.let { Base64.decode(it, Base64.DEFAULT) }
+                require((bytes?.size ?: 0) <= MAX_FONT_BYTES) { "$name is too big" }
+                MpvEngine.keepSubtitleFont(this, name, bytes)
+            }
+            kept.exceptionOrNull()?.let { AppLog.w("subtitle-font", "keeping $name", it) }
+            val answer = buildJsonObject {
+                if (kept.isSuccess) {
+                    put("type", "subtitle-font")
+                } else {
+                    put("type", "error")
+                    put("message", "subtitle font: ${kept.exceptionOrNull()?.message}")
+                }
+            }
+            runOnUiThread { bridge.send(answer) }
+        }.start()
+    }
+
     private fun chooseDownloadFolder() {
         val folders = Downloads.folders(this)
         if (folders.isEmpty()) return
@@ -476,7 +516,28 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun receiveLink(intent: Intent?) {
+        if (intent?.action == OpenVideoActivity.ACTION_PLAY) {
+            OpenVideoActivity.requestOf(this, intent)?.let(::play)
+            return
+        }
         intent?.data?.takeIf { it.scheme == "aiostreams" }?.let { receiveLink(it.toString()) }
+    }
+
+    private fun play(request: VideoRequest) {
+        requests[request.url] = request
+        val link = StringBuilder("aiostreams://open?url=").append(Uri.encode(request.url))
+        request.title?.let { link.append("&name=").append(Uri.encode(it)) }
+        if (request.startMs > 0) link.append("&start=").append(request.startMs)
+        link.append("&request=").append(Uri.encode(request.id))
+        receiveLink(link.toString())
+    }
+
+    private fun leftRequested(request: VideoRequest, outcome: VideoOutcome, closed: Boolean) {
+        requests.remove(request.url, request)
+        OpenedVideos.leave(request.id, outcome)
+        // The asking app shows again, unless another app's video takes over or this one plays on in the mini player.
+        val back = closed && requests.isEmpty() && !mini.framed
+        if (back && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) moveTaskToBack(true)
     }
 
     private fun receiveLink(url: String) {
@@ -555,6 +616,10 @@ class MainActivity : ComponentActivity() {
         notifications.launch(permission)
     }
 
+    private fun toEngine(type: String, message: JsonObject) =
+        (type.startsWith("stream-") || type.startsWith("torrent-") || type.startsWith("engine-")) &&
+        EngineHost.send(message.toString())
+
     /** Kept by the app, as the page's storage goes with the address it loads from. */
     private fun onTv() =
         getSystemService(UiModeManager::class.java).currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
@@ -631,6 +696,7 @@ class MainActivity : ComponentActivity() {
         updater.release()
         voice.release()
         Downloads.queue(this).send = null
+        Engines.send = null
         MediaController.releaseFuture(controller)
         PlaybackService.player = null
         focus.release()
@@ -643,5 +709,6 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val MAX_PAGE_TEXT = 4000
+        const val MAX_FONT_BYTES = 20 shl 20
     }
 }

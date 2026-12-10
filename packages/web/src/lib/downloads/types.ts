@@ -1,4 +1,5 @@
 import type { BaseItemDto, SourceInfo } from '@/lib/jellyfin/types';
+import type { TorrentRef, UsenetRef } from '@/lib/streams';
 
 export type DownloadState =
   | 'finding'
@@ -13,7 +14,12 @@ export type DownloadState =
 
 /** A file for the host to fetch, at a path relative to its downloads folder. */
 export interface HostFile {
+  /** Empty for a file of a torrent or usenet release, which the app's engine fetches. */
   url: string;
+  torrent?: TorrentRef;
+  usenet?: UsenetRef;
+  /** Where the engine asks which of the release's files this is, when it names none. */
+  choose?: string;
   path: string;
   kind: 'video' | 'subtitle' | 'image';
   /** Sent with every request for the file, redirects included. */
@@ -95,4 +101,8 @@ export interface DownloadsHost {
   handsOff?: { open(): void };
   /** Sends a file's `headers`. */
   headers?: boolean;
+  /** Fetches a file's `torrent` with the app's engine. */
+  torrents?: boolean;
+  /** Fetches a file's `usenet` with the app's engine. */
+  usenet?: boolean;
 }

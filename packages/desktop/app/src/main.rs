@@ -16,6 +16,7 @@ use std::sync::{Arc, Mutex};
 
 use aiostreams_desktop_core::bridge::{Inbound, Outbound, PROTOCOL_VERSION, VideoFrame, origin};
 use aiostreams_desktop_core::downloads::{self, Downloads};
+use aiostreams_desktop_core::engine;
 use aiostreams_desktop_core::external::{self, External};
 use aiostreams_desktop_core::playback::{self, PlayerState};
 use aiostreams_desktop_core::player::Player;
@@ -227,6 +228,8 @@ pub struct Paths {
     download_folder: PathBuf,
     /// The upscaling shader, which mpv only reads from a file.
     upscaling_hook: PathBuf,
+    /// The torrent engine's state and disk cache.
+    torrents: PathBuf,
 }
 
 pub struct App {
@@ -332,6 +335,7 @@ fn main() {
         downloads: data_dir.join("downloads.json"),
         download_folder,
         upscaling_hook: data_dir.join("upscaling.glsl"),
+        torrents: data_dir.join("torrents"),
     });
     shell::run(App {
         args,
@@ -469,6 +473,11 @@ pub fn start_downloads(paths: &Paths, emit: impl Fn(Outbound) + Send + 'static) 
     Downloads::start(paths.downloads.clone(), paths.download_folder.clone(), emit)
 }
 
+/// `emit` is called on the torrent worker's thread.
+pub fn start_torrents(paths: &Paths, emit: impl Fn(Outbound) + Send + 'static) {
+    engine::start(paths.torrents.clone(), emit)
+}
+
 const SUBTITLE_TYPES: &[&str] = &["srt", "vtt", "ass", "ssa", "sub", "sup"];
 const MAX_SUBTITLE_BYTES: usize = 10 << 20;
 const MAX_PAGE_TEXT: usize = 4000;
@@ -493,6 +502,26 @@ fn save_subtitle(dir: &Path, name: &str, data: &str) -> Result<PathBuf, String> 
     ));
     std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
     Ok(path)
+}
+
+const MAX_FONT_BYTES: usize = 20 << 20;
+
+/// In mpv's fonts folder, where libass looks for fonts.
+fn keep_font(mpv: &Path, data: Option<&str>) -> Result<(), String> {
+    let dir = mpv.join("fonts");
+    let path = dir.join("subtitle-font");
+    let Some(data) = data else {
+        return match std::fs::remove_file(&path) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
+            _ => Ok(()),
+        };
+    };
+    let bytes = BASE64.decode(data).map_err(|e| e.to_string())?;
+    if bytes.len() > MAX_FONT_BYTES {
+        return Err("too big".into());
+    }
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    std::fs::write(&path, bytes).map_err(|e| e.to_string())
 }
 
 /// Keeps the display on while a file plays.
@@ -555,6 +584,7 @@ pub fn handle(
             };
             if let Some(Err(e)) = done {
                 fail(format!("player-load: {e}"));
+                emit(playback::ended("error", Some(e), None, to_external));
             }
         }
         Inbound::PlayerStop { external: true } => external.stop(),
@@ -690,6 +720,10 @@ pub fn handle(
                 Err(e) => fail(format!("subtitle file {title}: {e}")),
             }
         }
+        Inbound::SubtitleFont { data } => match keep_font(&paths.mpv, data.as_deref()) {
+            Ok(()) => emit(Outbound::SubtitleFont),
+            Err(e) => fail(format!("subtitle font: {e}")),
+        },
         Inbound::ExternalPlayers => emit(external.players()),
         Inbound::ExternalChoose { player } => match external::Kind::parse(&player) {
             Some(kind) => send(UserEvent::ChoosePlayer(kind)),
@@ -730,6 +764,7 @@ pub fn handle(
                 platform: platform::PLATFORM,
                 mpv,
                 ffmpeg,
+                engine: engine::VERSION,
                 ac3_encoder: player.as_ref().is_some_and(Player::ac3_encoder),
                 super_resolution: platform::super_resolution(),
             });
@@ -807,6 +842,7 @@ pub fn handle(
         Inbound::DownloadConfig { concurrent } => {
             downloads.send(downloads::Command::SetConcurrent(concurrent))
         }
+        Inbound::Stream(request) => engine::send(request),
         Inbound::WebError { message } => log::error!(target: "web", "{}", page_text(&message)),
         Inbound::Log { level, message } => {
             log::log!(target: "web", log::Level::from(level), "{}", page_text(&message))

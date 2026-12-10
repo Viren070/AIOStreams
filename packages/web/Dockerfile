@@ -13,8 +13,6 @@ WORKDIR /build
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY patches ./patches
 COPY packages/core/package.json ./packages/core/
-# Core depends on crypto, and a frozen install checks that link.
-COPY packages/crypto/package.json ./packages/crypto/
 COPY packages/ui/package.json ./packages/ui/
 COPY packages/web/package.json ./packages/web/
 

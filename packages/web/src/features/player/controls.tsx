@@ -71,7 +71,7 @@ import { createLive, useLive, type LiveWriter } from '@/lib/live-value';
 
 const IDLE_MS = 5000;
 const BRIEF_IDLE_MS = 1500;
-const NO_SEGMENTS: Segment[] = [];
+export const NO_SEGMENTS: Segment[] = [];
 
 /** Presses closer than this are a held key's repeats. */
 const HELD_GAP_MS = 250;

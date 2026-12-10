@@ -3,6 +3,7 @@ import { createRequire } from 'module';
 import type UserAgentType from 'user-agents';
 import { parseTime } from '../../utils/time.js';
 import { Env } from '../../utils/env.js';
+import { LEGACY_SERVICE_IDS } from '../../utils/constants.js';
 
 const requireCjs = createRequire(import.meta.url);
 let UserAgent: typeof UserAgentType | undefined;
@@ -33,15 +34,13 @@ export const applyUserAgentTemplate = (value: string): string => {
     .replace(/{random}/g, () => randomUserAgent());
 };
 
-/** Resolve function for nullable user-agent strings. */
 export const applyNullableUserAgentTemplate = (
   v: string | null
 ): string | null => (v === null ? null : applyUserAgentTemplate(v));
 
-/** A user-agent string. Stores the raw template; use `applyUserAgentTemplate` as the field `resolve`. */
+/** Stores the raw template; use `applyUserAgentTemplate` as the field's `transform`. */
 export const userAgentString = z.string();
 
-/** Nullable variant of {@link userAgentString}. Use `applyNullableUserAgentTemplate` as the field `resolve`. */
 export const nullableUserAgentString = z.union([z.string(), z.null()]);
 
 const trimTrailingSlash = (value: string) =>
@@ -183,7 +182,13 @@ export const cacheTtlMap = z.union([
  * Empty / missing yields an empty record.
  */
 export const serviceCredentialsMap = z.union([
-  z.record(z.string(), z.record(z.string(), z.string())),
+  z
+    .record(z.string(), z.record(z.string(), z.string()))
+    .transform((map) =>
+      Object.fromEntries(
+        Object.entries(map).map(([id, c]) => [LEGACY_SERVICE_IDS[id] ?? id, c])
+      )
+    ),
   z.string().transform((value, ctx) => {
     const out: Record<string, Record<string, string>> = {};
     if (!value.trim()) return out;
@@ -208,7 +213,8 @@ export const serviceCredentialsMap = z.union([
         });
         return z.NEVER;
       }
-      const sid = lhs.slice(0, dot).trim();
+      const typed = lhs.slice(0, dot).trim();
+      const sid = LEGACY_SERVICE_IDS[typed] ?? typed;
       const cid = lhs.slice(dot + 1).trim();
       if (!sid || !cid) {
         ctx.addIssue({
@@ -303,7 +309,7 @@ export const serviceTimeMap = z.union([
  * `[nzb_grabs]`) describing the kind of request. A value is either a literal
  * user-agent or a `{preset}` reference to a built-in header set (see
  * `header-presets.ts`). Stores raw template values; use
- * `applyUserAgentMapTemplates` as the field `resolve`.
+ * `applyUserAgentMapTemplates` as the field's `transform`.
  */
 export const userAgentMap = z.union([
   z.record(z.string(), z.string()),
@@ -331,7 +337,6 @@ export const userAgentMap = z.union([
   }),
 ]);
 
-/** Resolve function for {@link userAgentMap} fields. */
 export const applyUserAgentMapTemplates = (
   record: Record<string, string>
 ): Record<string, string> => {

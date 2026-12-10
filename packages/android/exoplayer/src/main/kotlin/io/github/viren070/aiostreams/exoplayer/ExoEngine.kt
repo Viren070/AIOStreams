@@ -245,9 +245,9 @@ class ExoEngine(private val context: Context) : Engine {
         updatePolling()
     }
 
-    override fun addSubtitle(url: String, title: String?, language: String?, replace: Int?) = post {
+    override fun addSubtitle(url: String, title: String?, language: String?, replace: Int?, select: Boolean) = post {
         replace?.let(::removeSubtitle)
-        subtitles.externals.find { it.url == url }?.let { return@post selectSubtitle(it.id) }
+        subtitles.externals.find { it.url == url }?.let { if (select) selectSubtitle(it.id); return@post }
         val file = this.url
         loader.execute {
             runCatching {
@@ -256,7 +256,7 @@ class ExoEngine(private val context: Context) : Engine {
                     if (this.url != file) return@post
                     val id = subtitles.nextId(tracks.count("sub"))
                     subtitles.add(ExternalSubtitle(id, url, title, language, script))
-                    selectSubtitle(id)
+                    if (select) selectSubtitle(id) else reportTracks()
                 }
             }.onFailure { AppLog.w(TAG, "couldn't add the subtitle", it) }
         }
@@ -349,12 +349,14 @@ class ExoEngine(private val context: Context) : Engine {
         val metrics = context.resources.displayMetrics
         return when {
             tunneling -> "tunneled"
-            dolbyVision != null || ColorInfo.isTransferHdr(format.colorInfo) -> "HDR"
+            isHdr(format) -> "HDR"
             format.height >= tooSlowHeight -> "too slow here"
             format.height * UpscaleNetwork.MIN_SCALE > min(metrics.widthPixels, metrics.heightPixels) -> "as large as the screen"
             else -> null
         }
     }
+
+    private fun isHdr(format: Format) = dolbyVision != null || ColorInfo.isTransferHdr(format.colorInfo)
 
     private fun routeVideo() {
         val format = player.videoFormat
@@ -795,6 +797,7 @@ class ExoEngine(private val context: Context) : Engine {
             decoderReuseEvaluation: DecoderReuseEvaluation?,
         ) {
             if (format.frameRate > 0) listener?.onVideo(frameRate = format.frameRate.toDouble())
+            subtitles.setHdr(isHdr(format))
             routeVideo()
             upscaler?.setFrameRate(format.frameRate.coerceAtLeast(0f))
         }

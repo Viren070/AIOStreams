@@ -1,8 +1,10 @@
 package io.github.viren070.aiostreams.mpv
 
 import android.app.UiModeManager
+import android.content.ContentResolver
 import android.content.Context
 import android.content.res.Configuration
+import android.net.Uri
 import android.util.Base64
 import android.util.Log
 import android.view.SurfaceHolder
@@ -86,7 +88,7 @@ class MpvEngine(private val context: Context) : Engine {
     private var watchingDrops: ScheduledFuture<*>? = null
     private var statsPage: String? = null
 
-    // The shown subtitle and the file's picture subtitles, which keep their own size.
+    // The shown subtitle and the file's picture subtitles, which never grow.
     @Volatile
     private var shownSubtitle: String? = null
 
@@ -137,6 +139,8 @@ class MpvEngine(private val context: Context) : Engine {
             "osc" to "no",
             "osd-bar" to "no",
             "ytdl" to "no",
+            // mpv's default caps picture subtitles over HDR video at 1000 nits, far above its white.
+            "image-subs-hdr-peak" to "sdr",
         )
         mpv = MPV(context) { for ((name, value) in options) it.setOptionString(name, value) }
         // MPV leaves mpv paused, and idling only until its first file ends.
@@ -167,7 +171,7 @@ class MpvEngine(private val context: Context) : Engine {
 
     /** libass here finds fonts only in mpv's fonts folder. */
     private fun copyFonts() {
-        val fonts = File(dir, "fonts").apply { mkdirs() }
+        val fonts = fontFolder(context).apply { mkdirs() }
         for (file in SubtitleFont.entries.mapNotNull { it.file }) {
             val copy = File(fonts, file.name)
             if (!copy.exists() && file.canRead()) runCatching { file.copyTo(copy) }
@@ -252,7 +256,17 @@ class MpvEngine(private val context: Context) : Engine {
         }
         // A queued file replaces whatever was queued before it.
         if (request.append) mpv.command("playlist-clear")
-        mpv.command("loadfile", request.url, if (request.append) "append" else "replace", "-1", options.joinToString(","))
+        mpv.command("loadfile", playable(request.url), if (request.append) "append" else "replace", "-1", options.joinToString(","))
+    }
+
+    /** mpv can't open a provider's content itself, so it gets the file's descriptor, which it closes. */
+    private fun playable(url: String): String {
+        val uri = Uri.parse(url)
+        if (uri.scheme != ContentResolver.SCHEME_CONTENT) return url
+        return runCatching { context.contentResolver.openFileDescriptor(uri, "r")?.detachFd() }
+            .getOrNull()
+            ?.let { "fdclose://$it" }
+            ?: url
     }
 
     override fun stop() = command("stop")
@@ -270,9 +284,9 @@ class MpvEngine(private val context: Context) : Engine {
     // mpv's keyframe seeks aren't bounded, so it seeks exactly.
     override fun seek(positionMs: Double, snapMs: Double) = command("seek", seconds(positionMs), "absolute")
 
-    override fun addSubtitle(url: String, title: String?, language: String?, replace: Int?) {
+    override fun addSubtitle(url: String, title: String?, language: String?, replace: Int?, select: Boolean) {
         replace?.let { command("sub-remove", it.toString()) }
-        command("sub-add", url, "select", title.orEmpty(), language.orEmpty())
+        command("sub-add", playable(url), if (select) "select" else "auto", title.orEmpty(), language.orEmpty())
     }
 
     // Sets only what changed, so the user's mpv.conf profiles keep what they set since.
@@ -290,14 +304,14 @@ class MpvEngine(private val context: Context) : Engine {
         put("sub-outline-size", s.outlineSize.toString())
         put("sub-shadow-offset", s.shadowSize.toString())
         put("sub-shadow-color", s.outlineColor)
-        put("sub-font", s.font?.family ?: ownFont)
+        put("sub-font", s.fontFile?.name ?: s.font?.family ?: ownFont)
         put("sub-back-color", s.backColor)
         put("sub-border-style", if (s.box) "background-box" else "outline-and-shadow")
         put("sub-ass-override", if (s.forceStyle) "force" else "scale")
         put("sub-pos", s.position.toString())
         if (subtitleScale != s.scale) {
             subtitleScale = s.scale
-            set("sub-scale", if (picture) "1" else s.scale.toString())
+            set("sub-scale", subScale(s.scale))
         }
     }
 
@@ -365,14 +379,15 @@ class MpvEngine(private val context: Context) : Engine {
         statsPage = page
     }
 
-    /** Keeps a picture subtitle at its own size. */
     private fun followSubtitle() {
         val now = shownSubtitle in pictures
         if (now == picture) return
         picture = now
         val scale = subtitleScale ?: return
-        set("sub-scale", if (now) "1" else scale.toString())
+        set("sub-scale", subScale(scale))
     }
+
+    private fun subScale(scale: Double) = (if (picture) minOf(scale, 1.0) else scale).toString()
 
     override fun setDolbyVision(on: Boolean) {
         dolbyVision = on
@@ -699,6 +714,21 @@ class MpvEngine(private val context: Context) : Engine {
             File(shaderFolder(context), File(name).name).delete()
         }
 
+        private fun fontFolder(context: Context) = File(File(context.filesDir, "mpv"), "fonts")
+
+        /** Named for the font: the ExoPlayer engine keeps a font it loaded by its path. */
+        fun subtitleFont(context: Context, name: String) = File(
+            fontFolder(context),
+            SUBTITLE_FONT + name.map { if (it.isLetterOrDigit()) it else '_' }.joinToString("").take(60),
+        )
+
+        fun keepSubtitleFont(context: Context, name: String, bytes: ByteArray?) {
+            fontFolder(context).listFiles { file -> file.name.startsWith(SUBTITLE_FONT) }?.forEach(File::delete)
+            if (bytes == null) return
+            fontFolder(context).mkdirs()
+            subtitleFont(context, name).writeBytes(bytes)
+        }
+
         /** Every certificate Android trusts, the user's own included, as PEM, for TLS outside Android's own. */
         fun trustedRoots(context: Context): String {
             val store = KeyStore.getInstance("AndroidCAStore").apply { load(null) }
@@ -717,6 +747,7 @@ class MpvEngine(private val context: Context) : Engine {
         }
 
         private const val CA_BUNDLE = "cacert.pem"
+        private const val SUBTITLE_FONT = "subtitle-font-"
         private val VERSIONS = listOf("mpv-version", "ffmpeg-version")
 
         private val STATS = listOf("frame-drop-count", "decoder-frame-drop-count", "vo-delayed-frame-count")

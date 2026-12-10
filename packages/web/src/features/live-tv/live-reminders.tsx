@@ -11,7 +11,7 @@ import {
   setReminders,
   type Reminder,
 } from './live-tv';
-import { playbackNow } from '@/lib/playback/session';
+import { playbackNow, titleOf } from '@/lib/playback/session';
 import { clockTime } from '@/lib/format';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { useVersionPicker } from '@/features/versions/version-picker';
@@ -42,7 +42,8 @@ export function ReminderHost() {
       );
       if (kept.length !== current.length) setReminders(userId, kept);
       // Already on that channel, there is nothing to ask.
-      if (ready && playbackNow()?.itemId !== ready.channelId) setDue(ready);
+      if (ready && titleOf(playbackNow())?.itemId !== ready.channelId)
+        setDue(ready);
     };
     check();
     const timer = setInterval(check, CHECK_MS);

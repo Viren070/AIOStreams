@@ -10,7 +10,7 @@ import ProwlarrApi, {
 } from './api.js';
 import { ParsedId } from '../../utils/id-parser.js';
 import { SearchMetadata } from '../base/debrid.js';
-import { Torrent, NZB, UnprocessedTorrent } from '../../debrid/index.js';
+import { Torrent, NZB } from '../../debrid/index.js';
 import {
   extractInfoHashFromMagnet,
   extractTrackersFromMagnet,
@@ -21,7 +21,8 @@ import {
   getTitleLanguagesForUrl,
   proxyNzbs,
 } from '../utils/general.js';
-import { hashNzbUrl } from '../../debrid/utils.js';
+import { hashNzbUrl, prowlarrNzbHash } from '../../debrid/utils.js';
+import { toUnixSeconds, usenetKey } from '../../release-blocklist/index.js';
 
 export const ProwlarrAddonConfigSchema = BaseDebridConfigSchema.extend({
   url: z.string(),
@@ -232,15 +233,13 @@ export class ProwlarrAddon extends BaseDebridAddon<ProwlarrAddonConfig> {
     return allResults.flat();
   }
 
-  protected async _searchTorrents(
-    parsedId: ParsedId
-  ): Promise<UnprocessedTorrent[]> {
+  protected async _searchTorrents(parsedId: ParsedId): Promise<Torrent[]> {
     const metadata = await this.getSearchMetadata();
     const results = await this.performSearch('torrent', parsedId, metadata);
     if (results.length === 0) return [];
 
     const seenTorrents = new Set<string>();
-    const torrents: UnprocessedTorrent[] = [];
+    const torrents: Torrent[] = [];
 
     for (const result of results) {
       const magnetUrl = result.guid?.includes('magnet:')
@@ -287,9 +286,11 @@ export class ProwlarrAddon extends BaseDebridAddon<ProwlarrAddonConfig> {
       if (seenNzbs.has(nzbUrl)) continue;
       seenNzbs.add(nzbUrl);
 
-      const hash = hashNzbUrl(nzbUrl);
+      const hash = result.guid
+        ? prowlarrNzbHash(nzbUrl, result.indexer, result.guid)
+        : hashNzbUrl(nzbUrl);
 
-      nzbs.push({
+      const nzb: NZB = {
         hash,
         nzb: nzbUrl,
         age: result.ageHours >= 0 ? Math.ceil(result.ageHours) : undefined,
@@ -298,7 +299,14 @@ export class ProwlarrAddon extends BaseDebridAddon<ProwlarrAddonConfig> {
         indexer: result.indexer,
         type: 'usenet',
         infoUrl: result.infoUrl,
-      });
+      };
+      const releaseKey = usenetKey(
+        result.size,
+        null,
+        toUnixSeconds(result.publishDate)
+      );
+      if (releaseKey) nzb.releaseKey = releaseKey;
+      nzbs.push(nzb);
     }
     if (this.userData.proxyAuth) {
       await proxyNzbs(nzbs, this.userData.proxyAuth);

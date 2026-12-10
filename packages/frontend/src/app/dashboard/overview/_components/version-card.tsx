@@ -148,7 +148,7 @@ export function VersionCard({ status }: { status: StatusResponse }) {
           </Badge>
         }
       >
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 page-sm:grid-cols-3">
           <Reading
             label="Running"
             value={

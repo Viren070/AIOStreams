@@ -3,6 +3,12 @@ import type { HostEvent } from '@/lib/downloads/types';
 import type { LicenseList } from '@/lib/licenses';
 import type { TimeRange } from '@/lib/playback/playhead';
 import type { Span } from '@/lib/subtitles/align';
+import type {
+  FileChoice,
+  Network,
+  StreamStats,
+  TorrentHealth,
+} from '@/lib/streams';
 import { createLive, useLive } from '@/lib/live-value';
 
 /** A track as the app's player lists it; `url` is where an added one came from. */
@@ -105,6 +111,7 @@ export type ShellMessage =
   | { type: 'player-engine'; name: string }
   | { type: 'mpv-config'; text: string }
   | { type: 'mpv-shaders'; names: string[] }
+  | { type: 'subtitle-font' }
   | {
       type: 'player-stats';
       stats: Record<string, unknown>;
@@ -120,6 +127,8 @@ export type ShellMessage =
       platform: string;
       mpv: string | null;
       ffmpeg: string | null;
+      /** The stream engine's release; missing from older apps. */
+      engine?: string;
       /** The Android app's player and its version. */
       player?: string;
       /** Whether the app can re-encode sound to Dolby Digital. */
@@ -178,6 +187,26 @@ export type ShellMessage =
       bytes: number;
       total: number | null;
       speed: number;
+    }
+  | { type: 'stream-ready'; id: string; url: string }
+  | { type: 'stream-files'; id: string; files: FileChoice[] }
+  | { type: 'stream-problem'; id: string; problem: string }
+  | { type: 'stream-failed'; id: string; reason: string }
+  | { type: 'stream-corrupt'; id: string }
+  | { type: 'stream-stats'; id: string; stats: StreamStats }
+  | {
+      type: 'torrent-scraped';
+      request: string;
+      torrents: Record<string, TorrentHealth>;
+    }
+  | { type: 'engine-cache'; used: number; limit: number }
+  | { type: 'engine-networks'; networks: Network[] }
+  | {
+      type: 'engine-probed';
+      request: string;
+      status: number | null;
+      size: number | null;
+      error: string | null;
     };
 
 /** A press on the system's media controls; positions and offsets are milliseconds. */
@@ -200,6 +229,12 @@ interface ShellBridge {
   pip?: boolean;
   /** The app can draw its video small over the page, with `player-frame`. */
   miniPlayer?: boolean;
+  /** The app streams torrents with its own engine. */
+  torrents?: boolean;
+  /** The app streams usenet releases with its own engine. */
+  usenet?: boolean;
+  /** The app's player opens video files on the device by their path. */
+  files?: boolean;
   /** The app sends a controller's buttons as `gamepad` messages. */
   gamepadButtons?: boolean;
   /** The system's 12- or 24-hour clock, where the app can tell. */

@@ -41,6 +41,7 @@ import { currentHost } from './lib/hosts';
 import { isRtl } from './lib/i18n';
 import { ShellSetup, shellHost, useShellLinks } from './lib/hosts/shell';
 import { parseAppLink } from './lib/app-links';
+import { playInPlace } from './lib/playback/session';
 import { party } from './lib/party/party';
 import { toast } from 'sonner';
 import {
@@ -199,6 +200,7 @@ function Standalone() {
     const link = parseAppLink(raw);
     if (!link) return void toast.error(t`The app cannot open that link`);
     if (link.kind === 'route') return navigate(link.path);
+    if (link.kind === 'open') return playInPlace(link.path);
     if (link.kind === 'party') return party.hold(link.invite);
     if (link.kind === 'remote') {
       const { command, server } = link;

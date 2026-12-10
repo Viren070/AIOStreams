@@ -1,6 +1,8 @@
-import { isProbablyObfuscated } from '../index.js';
-import { extensionForFormat } from '../pool/file-type.js';
-import { MAX_ARCHIVE_PASSWORD } from '../pool/archive/crypto/password.js';
+import { isProbablyObfuscated } from '../nzb/obfuscation.js';
+import { extensionForFormat } from './files.js';
+
+/** Upper bound for any archive password; matches unrar's own MAXPASSWORD. */
+const MAX_ARCHIVE_PASSWORD = 512;
 
 /**
  * The filename component of an archive-inner path. `name` holds the filename

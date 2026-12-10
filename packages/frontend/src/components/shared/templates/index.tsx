@@ -9,20 +9,14 @@ import {
 import { useUserData } from '@/context/userData';
 import { useStatus } from '@/context/status';
 import { useMenu } from '@/context/menu';
-import { useMutation, useQuery } from '@tanstack/react-query';
 import type { Template } from '@aiostreams/core';
-import { APIError, likeCommunityItem } from '@/lib/api';
-import { myCommunityQuery } from '@/lib/queries';
+import { APIError } from '@/lib/api';
+import { communityOf, shareToCommunity } from '@/lib/community';
 import {
+  POPUP_BLOCKED,
   SHARE_TEMPLATE_CONFIRMATION,
-  shareOutcomeMessage,
-  shareTemplateJson,
 } from '@/lib/templates/share';
-import {
-  sanitiseTemplateConfig,
-  templateTags,
-} from '../../../../../core/src/utils/template-sanitise';
-import { MyTemplatesModal } from './my-templates-modal';
+import { templateTags } from '../../../../../core/src/utils/template-sanitise';
 
 import { useValidationModal } from '@/hooks/templates/validationModal';
 import { useTemplateLoader } from '@/hooks/templates/loader';
@@ -52,14 +46,13 @@ export function ConfigTemplatesModal({
   onStartFresh,
   onSignIn,
 }: ConfigTemplatesModalProps) {
-  const { setUserData, userData, uuid, password } = useUserData();
+  const { setUserData, userData, uuid } = useUserData();
   const { status } = useStatus();
   const { setPage } = useMenu();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedSource, setSelectedSource] = useState<string>('all');
-  const [mineOpen, setMineOpen] = useState(false);
   const [pendingDetailId, setPendingDetailId] = useState<string | null>(null);
 
   const deepLinkFetchedRef = React.useRef<string | null>(null);
@@ -164,40 +157,22 @@ export function ConfigTemplatesModal({
 
   const sources = ['all', 'builtin', 'custom', 'external', 'community'];
 
-  const credentials = uuid ? { uuid, password } : null;
-  const communityTemplatesOn = status?.settings.community?.templates !== 'off';
-  const mine = useQuery({
-    ...myCommunityQuery(credentials),
-    enabled: open && !!credentials && communityTemplatesOn,
-  });
+  const community = communityOf(status);
   // Imported JSON is shared verbatim so hand-written inputs and conditionals survive.
-  const shareJson = useMutation({
-    mutationFn: (template: Template) =>
-      shareTemplateJson(credentials!, template, mine.data),
-    onSuccess: ({ item, updated }) => {
-      toast.success(shareOutcomeMessage(item, updated));
-      mine.refetch();
-      void loader.loadTemplates();
-    },
-    onError: (e: any) => toast.error(e?.message ?? 'Failed to share'),
-  });
   const pendingShare = React.useRef<Template | null>(null);
   const shareConfirm = useConfirmationDialog({
     ...SHARE_TEMPLATE_CONFIRMATION,
     onConfirm: () => {
-      if (pendingShare.current) shareJson.mutate(pendingShare.current);
+      const template = pendingShare.current;
+      if (!template || !community) return;
+      const opened = shareToCommunity(community, {
+        kind: 'template',
+        payload: template,
+        name: template.metadata.name,
+        summary: template.metadata.description,
+      });
+      if (!opened) toast.error(POPUP_BLOCKED);
     },
-  });
-  const like = useMutation({
-    mutationFn: (id: string) => likeCommunityItem(credentials!, id),
-    onSuccess: (result, id) => {
-      loader.setCommunityItems((prev) =>
-        prev[id]
-          ? { ...prev, [id]: { ...prev[id], likes: result.likes } }
-          : prev
-      );
-    },
-    onError: (e: any) => toast.error(e?.message ?? 'Failed to like'),
   });
 
   // Position in `featuredTemplateIds`, which the instance owner controls.
@@ -342,28 +317,13 @@ export function ConfigTemplatesModal({
               }}
               totalTemplateCount={loader.templates.length}
               communityItems={loader.communityItems}
-              onLike={credentials ? (id) => like.mutate(id) : undefined}
-              likeDisabledReason={
-                credentials
-                  ? undefined
-                  : 'Create or load your configuration (UUID and password) first; likes are tied to it'
-              }
-              onMineOpen={
-                credentials && communityTemplatesOn
-                  ? () => setMineOpen(true)
-                  : undefined
-              }
+              submitUrl={community ? `${community.base}/submit` : undefined}
               onShare={
-                credentials && communityTemplatesOn
+                community
                   ? (t) => {
                       pendingShare.current = t;
                       shareConfirm.open();
                     }
-                  : undefined
-              }
-              shareDisabledReason={
-                communityTemplatesOn && !credentials
-                  ? 'Create or load your configuration (UUID and password) first; shared templates are tied to it'
                   : undefined
               }
               initialExpandedTemplate={
@@ -589,23 +549,6 @@ export function ConfigTemplatesModal({
 
       <ConfirmationDialog {...importer.confirmDeleteTemplate} />
       <ConfirmationDialog {...shareConfirm} />
-
-      {credentials && (
-        <MyTemplatesModal
-          open={mineOpen}
-          onOpenChange={setMineOpen}
-          credentials={credentials}
-          userData={userData}
-          filterCredentials={(data) =>
-            sanitiseTemplateConfig(
-              data,
-              (type: string) =>
-                status?.settings.presets.find((p) => p.ID === type)?.OPTIONS
-            )
-          }
-          onChanged={() => void loader.loadTemplates()}
-        />
-      )}
     </>
   );
 }

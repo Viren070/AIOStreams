@@ -84,7 +84,7 @@ class StreamNZBStreamParser extends StreamParser {
     const base = super.getService(stream, currentParsedStream);
     return base
       ? { ...base, cached: true }
-      : { id: constants.STREMIO_NNTP_SERVICE, cached: true };
+      : { id: constants.NNTP_SERVICE, cached: true };
   }
 
   protected getStreamType(

@@ -15,6 +15,7 @@ import {
   isFileTooLargeError,
 } from '../../middlewares/upload.js';
 import { wantsXml, sendXmlOrJson } from '../../utils/xml-response.js';
+import { flatParams } from '../../utils/flat-params.js';
 
 const logger = createLogger('server:sabnzbd');
 const router: Router = Router();
@@ -23,23 +24,6 @@ router.use(corsMiddleware);
 
 /** File fields a SABnzbd `addfile` upload may use. */
 const NZB_FIELDS = ['name', 'nzbfile'];
-
-/** Flatten query + parsed form fields into single string values. */
-function flatParams(req: Request): Record<string, string> {
-  const out: Record<string, string> = {};
-  const merge = (src: Record<string, unknown> | undefined) => {
-    for (const [key, value] of Object.entries(src ?? {})) {
-      if (Array.isArray(value)) {
-        if (typeof value[0] === 'string') out[key] = value[0];
-      } else if (typeof value === 'string') {
-        out[key] = value;
-      }
-    }
-  };
-  merge(req.query as Record<string, unknown>);
-  merge(req.body as Record<string, unknown>);
-  return out;
-}
 
 /** Send a SABnzbd payload as JSON or XML per the client's `output`/`o` choice. */
 function send(
@@ -54,7 +38,7 @@ function send(
 // The protocol endpoint lives at `<base>/api`; the bare base is not part of the
 // SABnzbd API, so send a human who opens it in a browser to the usenet library.
 router.get('/', (_req, res) => {
-  res.redirect('/dashboard/usenet/library');
+  res.redirect('/dashboard/engine/library');
 });
 
 /**

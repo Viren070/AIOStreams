@@ -1,7 +1,11 @@
 package io.github.viren070.aiostreams.exoplayer.subtitles
 
 import android.graphics.Color
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.Paint
 import android.graphics.Typeface
+import android.view.View
 import androidx.annotation.OptIn
 import androidx.media3.common.text.Cue
 import androidx.media3.common.util.UnstableApi
@@ -10,10 +14,16 @@ import androidx.media3.ui.SubtitleView
 import io.github.viren070.aiostreams.exoplayer.subtitles.ass.AssStyle
 import io.github.viren070.aiostreams.playback.SubtitleLook
 
-/** mpv's `sub-*` options, which the page sets for every subtitle. */
+/** mpv's `sub-*` options, which the page sets for every subtitle; [hdr] while the video is. */
 @OptIn(UnstableApi::class)
-internal data class SubtitleStyle(private val look: SubtitleLook = DEFAULT, val forceMargins: Boolean = false) {
+internal data class SubtitleStyle(
+    private val look: SubtitleLook = DEFAULT,
+    val forceMargins: Boolean = false,
+    val hdr: Boolean = false,
+) {
     val scale get() = look.scale
+
+    private val brightness get() = if (hdr) look.hdrBrightness else 100
 
     /** Percent of the screen from the top where unplaced lines sit at the bottom. */
     val position get() = look.position
@@ -38,7 +48,9 @@ internal data class SubtitleStyle(private val look: SubtitleLook = DEFAULT, val 
             look.outlineSize > 0 -> CaptionStyleCompat.EDGE_TYPE_OUTLINE
             else -> CaptionStyleCompat.EDGE_TYPE_NONE
         }
-        val family = look.font?.let { Typeface.create(it.id, Typeface.NORMAL) } ?: Typeface.DEFAULT
+        val family = look.fontFile?.let { runCatching { Typeface.createFromFile(it.file) }.getOrNull() }
+            ?: look.font?.let { Typeface.create(it.id, Typeface.NORMAL) }
+            ?: Typeface.DEFAULT
         view.setStyle(
             CaptionStyleCompat(
                 color,
@@ -52,6 +64,13 @@ internal data class SubtitleStyle(private val look: SubtitleLook = DEFAULT, val 
         view.setApplyEmbeddedStyles(!look.forceStyle)
         view.setApplyEmbeddedFontSizes(!look.forceStyle)
         view.setFractionalTextSize(SubtitleView.DEFAULT_TEXT_SIZE_FRACTION * scale.toFloat())
+        if (brightness < 100) {
+            val k = brightness / 100f
+            val dim = ColorMatrixColorFilter(ColorMatrix().apply { setScale(k, k, k, 1f) })
+            view.setLayerType(View.LAYER_TYPE_HARDWARE, Paint().apply { colorFilter = dim })
+        } else {
+            view.setLayerType(View.LAYER_TYPE_NONE, null)
+        }
         place(view)
     }
 
@@ -61,14 +80,29 @@ internal data class SubtitleStyle(private val look: SubtitleLook = DEFAULT, val 
 
     /**
      * A cue as the subtitle view draws it: WebVTT's automatic line arrives as the last line, which the view's
-     * bottom padding never moves, and pictures in the lower half rise by [lift], no higher than the top.
+     * bottom padding never moves, and pictures shrink with the size and in the lower half rise by [lift], no
+     * higher than the top.
      */
     fun placed(cue: Cue): Cue = when {
         cue.verticalType == Cue.TYPE_UNSET && cue.lineType == Cue.LINE_TYPE_NUMBER && cue.line == -1f ->
             cue.buildUpon().setLine(Cue.DIMEN_UNSET, Cue.TYPE_UNSET).build()
-        cue.bitmap != null && lift > 0 && cue.lineType == Cue.LINE_TYPE_FRACTION && cue.line >= 0.5f ->
-            cue.buildUpon().setLine(maxOf(0f, cue.line - lift), Cue.LINE_TYPE_FRACTION).build()
+        cue.bitmap != null && cue.lineType == Cue.LINE_TYPE_FRACTION -> placedPicture(cue)
         else -> cue
+    }
+
+    private fun placedPicture(cue: Cue): Cue {
+        val raise = if (lift > 0 && cue.line >= 0.5f) lift else 0f
+        val sized = cue.size != Cue.DIMEN_UNSET && cue.bitmapHeight != Cue.DIMEN_UNSET && cue.position != Cue.DIMEN_UNSET
+        val shrink = if (sized) minOf(scale, 1.0).toFloat() else 1f
+        if (raise == 0f && shrink == 1f) return cue
+        // Picture cues anchor at their top left.
+        val cut = (1 - shrink) / 2
+        return cue.buildUpon()
+            .setLine(maxOf(0f, cue.line + cue.bitmapHeight * cut - raise), Cue.LINE_TYPE_FRACTION)
+            .setPosition(cue.position + cue.size * cut)
+            .setSize(cue.size * shrink)
+            .setBitmapHeight(cue.bitmapHeight * shrink)
+            .build()
     }
 
     fun assStyle() = AssStyle(
@@ -82,7 +116,8 @@ internal data class SubtitleStyle(private val look: SubtitleLook = DEFAULT, val 
         borderStyle = if (look.box) 4 else 1,
         bold = look.bold,
         shadowSize = look.shadowSize,
-        fontFile = look.font?.file?.takeIf { it.canRead() }?.path,
+        fontFile = (look.fontFile?.file ?: look.font?.file)?.takeIf { it.canRead() }?.path,
+        brightness = brightness,
     )
 
     private companion object {
@@ -97,10 +132,12 @@ internal data class SubtitleStyle(private val look: SubtitleLook = DEFAULT, val 
             outlineSize = 1.65,
             shadowSize = 0.0,
             font = null,
+            fontFile = null,
             backColor = "#00000000",
             box = false,
             forceStyle = false,
             position = 100.0,
+            hdrBrightness = 100,
         )
 
         /** mpv writes `#AARRGGBB`, as Android reads it. */

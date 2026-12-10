@@ -148,23 +148,11 @@ export const rateLimitsSchema = {
     envPrefix: 'LINKED_ACCOUNTS_API',
     label: 'linked accounts API',
   }),
-  communityApi: rateLimit({
-    windowDefault: 60,
-    maxDefault: 60,
-    envPrefix: 'COMMUNITY_API',
-    label: 'community API',
-  }),
   syncApi: rateLimit({
     windowDefault: 60,
     maxDefault: 20,
     envPrefix: 'SYNC_API',
     label: 'sync resolve API',
-  }),
-  mediaInfoApi: rateLimit({
-    windowDefault: 60,
-    maxDefault: 120,
-    envPrefix: 'MEDIA_INFO_API',
-    label: 'media info lookup API',
   }),
   login: rateLimit({
     windowDefault: 300,

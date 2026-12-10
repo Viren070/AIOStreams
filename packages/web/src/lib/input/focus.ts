@@ -644,8 +644,8 @@ function first(root: Element): HTMLElement | null {
 }
 
 function enterAt(box: HTMLElement): HTMLElement | null {
-  const named = box.querySelector<HTMLElement>(box.dataset.navEnter!);
-  return named && canFocus(named) ? named : null;
+  const named = box.querySelectorAll<HTMLElement>(box.dataset.navEnter!);
+  return [...named].find((el) => canFocus(el)) ?? null;
 }
 
 /** How far a box must scroll to show `rect` with some room around it. */
@@ -821,10 +821,11 @@ export function navigationBack(): {
   dir: Direction;
 } | null {
   const nav = document.querySelector<HTMLElement>('[data-nav-back]');
-  const entry = nav?.querySelector<HTMLElement>('[aria-current=page]');
+  // Narrow windows hide some navigations, and bars some of their entries.
+  const entry = [
+    ...(nav?.querySelectorAll<HTMLElement>('[aria-current=page]') ?? []),
+  ].find((el) => el.getClientRects().length);
   if (!nav || !entry || nav.contains(document.activeElement)) return null;
-  // Narrow windows hide some navigations, which can't take focus then.
-  if (!entry.getClientRects().length) return null;
   return { entry, dir: navSide(nav.dataset.navBack)! };
 }
 

@@ -65,16 +65,12 @@ export function withinRecheckWindow(now = new Date()): boolean {
  * ones that get taken down, old ones that survived rarely change.
  */
 export function nextCheckAt(
-  entry: { postedAt?: number; addedAt?: string },
+  entry: { postedAt?: number; addedAt?: number },
   now = Date.now()
 ): number | null {
   if (appConfig.usenet.recheck.scope === 'off') return null;
-  const posted = entry.postedAt
-    ? entry.postedAt * 1000
-    : entry.addedAt
-      ? Date.parse(entry.addedAt)
-      : now;
-  const ageMs = Math.max(0, now - (Number.isNaN(posted) ? now : posted));
+  const posted = entry.postedAt ? entry.postedAt * 1000 : entry.addedAt || now;
+  const ageMs = Math.max(0, now - posted);
   const interval = resolveRecheckTier(appConfig.usenet.recheck.schedule, ageMs);
   if (interval === null) return null;
   return Math.round(now + interval * (1 + (Math.random() * 2 - 1) * JITTER));

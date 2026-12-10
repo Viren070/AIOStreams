@@ -177,6 +177,7 @@ function tokenResult(request: Promise<AuthenticationResult>) {
 interface ConfigurationEntry {
   expectedToken?: string;
   preferredUser?: string;
+  primaryAfterPin?: boolean;
 }
 
 /** The uuid or `/u/<alias>` a picker address names, as a sign-in takes it. */
@@ -352,11 +353,12 @@ export function useSessionPhase(base: string, askAll?: () => void) {
         return;
       }
       const last = storage.get<string>(lastUserKey(base));
-      const target = preferredUser
-        ? users.find((u) => u.user.Id === preferredUser)
-        : users.length === 1
-          ? users[0]
-          : users.find((u) => u.user.Id === last);
+      const target =
+        preferredUser || configuration?.primaryAfterPin
+          ? users.find((u) => u.user.Id === (preferredUser ?? viewerId))
+          : users.length === 1
+            ? users[0]
+            : users.find((u) => u.user.Id === last);
       if (preferredUser && !target) {
         setPhase({ kind: 'signed-out' });
         return;
@@ -547,10 +549,14 @@ export function useSessionPhase(base: string, askAll?: () => void) {
               if (!isCurrent()) return;
               if ('error' in result) throw result.error;
               const signedIn = result.auth;
+              // The hand-off PIN signs in as the primary, unless recovering a
+              // specific expired profile. Hosted links still verify the picker.
+              if (!preferredUser && !isHostedLaunch())
+                return adopt(anonymous, signedIn, signedIn.User?.Id, false);
               await enter(
                 anonymous.withToken(signedIn.AccessToken!),
                 signedIn,
-                configuration,
+                { ...configuration, primaryAfterPin: true },
                 isCurrent
               );
             },
@@ -579,7 +585,7 @@ export function useSessionPhase(base: string, askAll?: () => void) {
     return () => {
       cancelled = true;
     };
-  }, [base, enter, pick, attempt, queryClient, retry]);
+  }, [base, adopt, enter, pick, attempt, queryClient, retry]);
 
   const signIn = React.useCallback(
     async (username: string, password: string) => {
