@@ -55,7 +55,13 @@ export interface StreamHandle {
   /** Report bytes pushed to the client. */
   addBytes(bytes: number): void;
   /** Fill in details only known after the upstream responded. */
-  setInfo(info: { size?: number; filename?: string; start?: number }): void;
+  setInfo(info: {
+    size?: number;
+    filename?: string;
+    start?: number;
+    /** Played as many short requests: keeps its slot across short gaps. */
+    segmented?: boolean;
+  }): void;
   /** Register a readable to destroy when the session is killed. */
   attach(stream: Readable): void;
   /** Register arbitrary teardown to run when the session is killed. */
@@ -70,7 +76,7 @@ export type StreamOpenResult =
 
 /**
  * What a session is doing. `paused` and `idle` both mean no bytes are moving,
- * split by whether the client still holds its request open.
+ * split by whether the session still holds its connection slot.
  */
 export type StreamActivity = 'streaming' | 'paused' | 'idle';
 

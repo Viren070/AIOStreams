@@ -26,11 +26,18 @@ import {
   PLAYBACK_PATH_PREFIX,
   withPlayPath,
   onProxiedPlay,
+  encodeProxyToken,
+  urlFilename,
+  isPlaylistCandidate,
+  decodePlaylistBody,
+  isRewritablePlaylist,
+  rewritePlaylist,
+  MAX_PLAYLIST_BYTES,
 } from '@aiostreams/core';
 import { z } from 'zod';
 import { request, Dispatcher } from 'undici';
 import { pipeline } from 'stream/promises';
-import { Transform } from 'stream';
+import { Readable, Transform } from 'stream';
 import { requireAdmin } from '../../middlewares/auth.js';
 import { corsMiddleware } from '../../middlewares/cors.js';
 import { StaticFiles } from '../../utils/static-errors.js';
@@ -86,15 +93,154 @@ function rangeStart(header: string | undefined): number {
   return match ? Number(match[1]) : 0;
 }
 
+function headerValue(
+  header: string | string[] | undefined
+): string | undefined {
+  return Array.isArray(header) ? header[0] : header;
+}
+
 /**
  * Total size of the resource from a `Content-Range: bytes a-b/total` header.
  * `Content-Length` is the length of the returned range on a 206, so using it
  * would shrink the reported file size on every seek.
  */
 function totalFromContentRange(header: string | string[] | undefined): number {
-  const value = Array.isArray(header) ? header[0] : header;
-  const match = /\/(\d+)\s*$/.exec(value ?? '');
+  const match = /\/(\d+)\s*$/.exec(headerValue(header) ?? '');
   return match ? Number(match[1]) : 0;
+}
+
+/**
+ * Whether an upstream response holds the whole resource: a 200, or a 206 whose
+ * range spans every byte (players like ffmpeg ask for `bytes=0-`).
+ */
+function isWholeBody(
+  statusCode: number,
+  contentRange: string | string[] | undefined
+): boolean {
+  if (statusCode === 200) return true;
+  if (statusCode !== 206) return false;
+  const match = /^bytes 0-(\d+)\/(\d+)\s*$/.exec(
+    headerValue(contentRange) ?? ''
+  );
+  return !!match && Number(match[1]) + 1 === Number(match[2]);
+}
+
+/**
+ * Buffer a likely playlist and decode it. Anything that turns out not to be
+ * one, or is too large to buffer, comes back as a stream of its raw bytes.
+ */
+async function readPlaylist(
+  body: Readable,
+  contentEncoding: string | undefined
+): Promise<{ text: string } | { passthrough: Readable }> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  const it = body[Symbol.asyncIterator]();
+  for (let next = await it.next(); !next.done; next = await it.next()) {
+    chunks.push(next.value);
+    size += next.value.length;
+    if (size > MAX_PLAYLIST_BYTES) {
+      const rest = { [Symbol.asyncIterator]: () => it };
+      const replay = async function* () {
+        yield* chunks;
+        yield* rest;
+      };
+      return { passthrough: Readable.from(replay(), { objectMode: false }) };
+    }
+  }
+  const data = Buffer.concat(chunks);
+  const text = decodePlaylistBody(data, contentEncoding)?.toString('utf8');
+  if (text !== undefined && isRewritablePlaylist(text)) return { text };
+  return { passthrough: Readable.from([data], { objectMode: false }) };
+}
+
+/** Low-latency HLS delivery directives a player adds to playlist reloads. */
+const HLS_DIRECTIVES = ['_HLS_msn', '_HLS_part', '_HLS_skip'];
+
+/**
+ * `url` with the client's delivery directives, replacing any it has of the
+ * same name; its other query pairs are kept as is (signed URLs may depend on
+ * them).
+ */
+function withHlsDirectives(url: string, query: Request['query']): string {
+  const supplied = HLS_DIRECTIVES.filter(
+    (name) => typeof query[name] === 'string'
+  );
+  if (!supplied.length) return url;
+  const target = new URL(url);
+  const pairs = target.search ? target.search.slice(1).split('&') : [];
+  const kept = pairs.filter((pair) => !supplied.includes(pair.split('=')[0]));
+  const directives = supplied.map(
+    (name) => `${name}=${encodeURIComponent(query[name] as string)}`
+  );
+  target.search = [...kept, ...directives].join('&');
+  return target.toString();
+}
+
+const CREDENTIAL_HEADER = /^(authorization|cookie)$/i;
+
+/** Request headers fit for another origin: no `Authorization` or `Cookie`. */
+function withoutCredentials(
+  headers: ProxyData['requestHeaders']
+): ProxyData['requestHeaders'] {
+  return (
+    headers &&
+    Object.fromEntries(
+      Object.entries(headers).filter(([name]) => !CREDENTIAL_HEADER.test(name))
+    )
+  );
+}
+
+/**
+ * Child URLs already minted. Encryption is randomised, so without this every
+ * live refresh would rename every URI.
+ */
+const childUrlCache = new Map<string, string>();
+const CHILD_URL_CACHE_SIZE = 10_000;
+
+/**
+ * Maps a URI inside a rewritten playlist to an encrypted proxy URL carrying
+ * the playlist's auth, request headers and session. Credentials, in headers or
+ * in the URL, only go to the origin of `source`, the URL they came with. The
+ * URL is relative, so it works on whatever host or path prefix the client used.
+ */
+function playlistChildUrls(
+  auth: ProxyAuth,
+  requestHeaders: ProxyData['requestHeaders'],
+  source: URL,
+  parent: string,
+  playlistPath: string
+): (url: string) => string {
+  const foreignHeaders = withoutCredentials(requestHeaders);
+  // Children sit beside the token: one `../` per path segment after it.
+  const prefix = '../'.repeat(playlistPath.split('/').length - 2);
+  return (resolved) => {
+    const target = new URL(resolved);
+    const own = target.origin === source.origin;
+    if (own && !target.username && !target.password) {
+      target.username = source.username;
+      target.password = source.password;
+    }
+    const url = target.toString();
+    const headers = own ? requestHeaders : foreignHeaders;
+    const key = JSON.stringify([auth, parent, headers, url]);
+    let child = childUrlCache.get(key);
+    // Re-inserted on every use, so the oldest entry is the least recently used.
+    if (child !== undefined) {
+      childUrlCache.delete(key);
+    } else {
+      child = `${encodeProxyToken(
+        auth,
+        { url, type: 'stream', requestHeaders: headers, parent },
+        true
+      )}/${encodeURIComponent(urlFilename(url))}`;
+      if (childUrlCache.size >= CHILD_URL_CACHE_SIZE) {
+        childUrlCache.delete(childUrlCache.keys().next().value!);
+      }
+    }
+    childUrlCache.set(key, child);
+    return prefix + child;
+  };
 }
 
 function copyHeaders(headers: Record<string, string | string[] | undefined>) {
@@ -196,12 +342,13 @@ function buildOutboundHeaders(
   clientHeaders: Record<string, string | string[] | undefined>,
   requestHeaders: Record<string, string> | undefined,
   urlObj: URL,
+  withCredentials: boolean,
   context?: 'nzb_grabs'
 ): Record<string, string | string[] | undefined> {
   const headers = Object.fromEntries(
-    Object.entries({ ...clientHeaders, ...requestHeaders }).map(
-      ([key, value]) => [key.toLowerCase(), value]
-    )
+    Object.entries({ ...clientHeaders, ...requestHeaders })
+      .filter(([key]) => withCredentials || !CREDENTIAL_HEADER.test(key))
+      .map(([key, value]) => [key.toLowerCase(), value])
   );
   for (const [name, value] of Object.entries(
     resolveHeaderOverride(urlObj, context)?.headers ?? {}
@@ -364,11 +511,24 @@ router.all(
         return;
       }
 
+      const parent = encrypted ? data.parent : undefined;
+      // Playlist children share their playlist's session.
+      const targetKey = parent ?? proxyTargetKey(data.url);
+
       // Track the connection
       clientIp = req.requestIp || req.ip || req.socket.remoteAddress;
 
       // prepare and execute upstream request
       const clientHeaders = copyHeaders(req.headers);
+      // Children take credentials only from their token, which scopes them.
+      if (parent) {
+        delete clientHeaders.authorization;
+        delete clientHeaders.cookie;
+      }
+      // A partial playlist can't be rewritten, so always fetch it whole.
+      if (req.method === 'GET' && isPlaylistCandidate(data.url)) {
+        delete clientHeaders.range;
+      }
 
       const isBodyRequest =
         req.method === 'POST' || req.method === 'PUT' || req.method === 'PATCH';
@@ -384,12 +544,12 @@ router.all(
           transport: 'proxy',
           username: auth.username,
           clientIp,
-          targetKey: proxyTargetKey(data.url),
+          targetKey,
           filename,
           displayUrl: makeUrlLogSafe(data.url),
           // Where this read starts, so a seek advances the progress bar
           // instead of restarting it.
-          start: rangeStart(req.headers.range),
+          start: parent ? 0 : rangeStart(req.headers.range),
         });
         if (!session.ok) {
           logger.warn(`[${requestId}] Proxy stream refused`, {
@@ -416,15 +576,21 @@ router.all(
         data.url.includes(PLAYBACK_PATH_PREFIX)
           ? withPlayPath(data.url, 'jellyfin')
           : data.url;
+      currentUrl = withHlsDirectives(currentUrl, req.query);
 
       let redirectCount = 0;
       let method = req.method as Dispatcher.HttpMethod;
       // Set once a redirect rewrites the method to GET: the client body was
       // consumed on the first hop and must not be resent or described.
       let bodyDropped = false;
+      // This hop's URL before mapping: what redirects and playlist URIs
+      // resolve against.
+      let publicUrl: string;
+      const sourceOrigin = rewriteRequestUrl(new URL(data.url)).origin;
 
       while (true) {
         const grabContext = data.type === 'nzb' ? 'nzb_grabs' : undefined;
+        publicUrl = currentUrl;
         const urlObj = rewriteRequestUrl(new URL(currentUrl));
         const { dispatcher, useProxy, proxyIndex } = resolveDispatcher(
           urlObj,
@@ -434,6 +600,8 @@ router.all(
           clientHeaders,
           data.requestHeaders,
           urlObj,
+          // Like a browser, keep credentials off redirects to other origins.
+          urlObj.origin === sourceOrigin,
           grabContext
         );
         if (bodyDropped) {
@@ -473,7 +641,7 @@ router.all(
         const hop = getRedirectHop(
           upstreamResponse.statusCode,
           upstreamResponse.headers['location'],
-          currentUrl,
+          publicUrl,
           method
         );
         if (!hop || redirectCount >= MAX_REDIRECTS) {
@@ -504,12 +672,60 @@ router.all(
       }
       const upstreamDuration = getTimeTakenSincePoint(upstreamStartTime);
 
+      // Rewrite HLS playlists so every URI in them comes back through here.
+      let playlist: Buffer | undefined;
+      let passthrough: Readable | undefined;
+      if (
+        req.method === 'GET' &&
+        data.type !== 'nzb' &&
+        isPlaylistCandidate(
+          currentUrl,
+          headerValue(upstreamResponse.headers['content-type'])
+        ) &&
+        isWholeBody(
+          upstreamResponse.statusCode,
+          upstreamResponse.headers['content-range']
+        )
+      ) {
+        // A stalled upstream would hold the response after the client left.
+        const abort = () => upstreamResponse?.body.destroy();
+        res.once('close', abort);
+        if (res.destroyed) abort();
+        const read = await readPlaylist(
+          upstreamResponse.body,
+          headerValue(upstreamResponse.headers['content-encoding'])
+        );
+        if ('text' in read) {
+          const toChildUrl = playlistChildUrls(
+            auth,
+            data.requestHeaders,
+            new URL(data.url),
+            targetKey,
+            req.path
+          );
+          playlist = Buffer.from(
+            rewritePlaylist(read.text, publicUrl, toChildUrl)
+          );
+        } else {
+          passthrough = read.passthrough;
+        }
+      }
+
       // forward upstream response to client
       res.set(sanitiseHeaders(upstreamResponse.headers));
       if (data.responseHeaders) {
         res.set(data.responseHeaders);
       }
-      res.status(upstreamResponse.statusCode);
+      if (playlist) {
+        // These describe upstream's bytes, not the rewritten body.
+        res.removeHeader('content-encoding');
+        res.removeHeader('content-range');
+        res.removeHeader('accept-ranges');
+        res.removeHeader('etag');
+        res.set('Content-Length', String(playlist.length));
+        res.set('Content-Type', 'application/vnd.apple.mpegurl');
+      }
+      res.status(playlist ? 200 : upstreamResponse.statusCode);
 
       logger.debug(`[${requestId}] Serving upstream response`, {
         username: auth.username,
@@ -525,6 +741,7 @@ router.all(
       if (
         encrypted &&
         data.mediaInfo &&
+        !playlist &&
         req.method === 'GET' &&
         upstreamResponse.statusCode < 300 &&
         rangeStart(req.headers.range) === 0 &&
@@ -544,23 +761,36 @@ router.all(
       }
 
       if (session?.ok) {
-        // Content-Range carries the whole file; Content-Length only this range.
-        const declared = Number(upstreamResponse.headers['content-length']);
-        const total =
-          totalFromContentRange(upstreamResponse.headers['content-range']) ||
-          (Number.isFinite(declared) ? declared : 0);
-        session.handle.setInfo({ size: total || undefined });
+        if (playlist || parent) {
+          // Played as many short requests, whose sizes aren't the stream's.
+          session.handle.setInfo({ segmented: true });
+        } else {
+          // Content-Range carries the whole file; Content-Length only this range.
+          const declared = Number(upstreamResponse.headers['content-length']);
+          const total =
+            totalFromContentRange(upstreamResponse.headers['content-range']) ||
+            (Number.isFinite(declared) ? declared : 0);
+          session.handle.setInfo({ size: total || undefined });
+        }
       }
 
-      if (req.method === 'HEAD') {
+      if (playlist) {
+        logger.debug(`[${requestId}] Rewrote playlist`, {
+          username: auth.username,
+          bytes: playlist.length,
+        });
+        if (session?.ok) session.handle.addBytes(playlist.length);
+        res.end(playlist);
+      } else if (req.method === 'HEAD') {
         res.end();
       } else {
+        const body = passthrough ?? upstreamResponse.body;
         // Check if streams are still writable before piping
-        if (upstreamResponse.body.destroyed || res.destroyed) {
+        if (body.destroyed || res.destroyed) {
           logger.debug(
             `[${requestId}] Stream already destroyed, skipping pipe`,
             {
-              upstreamDestroyed: upstreamResponse.body.destroyed,
+              upstreamDestroyed: body.destroyed,
               resDestroyed: res.destroyed,
             }
           );
@@ -572,9 +802,9 @@ router.all(
               cb(null, chunk);
             },
           });
-          await pipeline(upstreamResponse.body, counter, res);
+          await pipeline(body, counter, res);
         } else {
-          await pipeline(upstreamResponse.body, res);
+          await pipeline(body, res);
         }
       }
 
@@ -635,6 +865,16 @@ router.all(
           errorCode,
           durationMs: totalDuration,
         });
+        // Upstream resets look the same; answer if we still can.
+        if (!res.headersSent && !res.destroyed) {
+          next(
+            new APIError(
+              constants.ErrorCode.INTERNAL_SERVER_ERROR,
+              502,
+              'Upstream connection failed'
+            )
+          );
+        }
       }
     } finally {
       // Ends this request only; the session idles out on its own.
