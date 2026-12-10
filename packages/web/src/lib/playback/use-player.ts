@@ -318,11 +318,17 @@ export function usePlayer(
   // The latest `seekShown`; a newer one settles it as never shown.
   const frameWait = React.useRef<FrameWait | null>(null);
   // Two paints after the report, so the frame is on screen, not just decoded.
+  // It stays current until then, so a newer seek can still cancel it.
   const settleFrameWait = () => {
     const wait = frameWait.current;
     if (!wait?.reached || live.current.waiting) return;
-    frameWait.current = null;
-    requestAnimationFrame(() => requestAnimationFrame(() => wait.done(true)));
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        if (frameWait.current !== wait) return;
+        frameWait.current = null;
+        wait.done(true);
+      })
+    );
   };
 
   handle.current = (event) => {

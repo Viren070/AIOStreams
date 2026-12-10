@@ -13,7 +13,7 @@ import {
 import type { SubmittableSegmentType } from '@aiostreams/core';
 import { Button, IconButton } from '@aiostreams/ui/button';
 import { cn } from '@aiostreams/ui/core/styling';
-import { LoadingSpinner } from '@aiostreams/ui/loading-spinner';
+import { Spinner } from '@aiostreams/ui/loading-spinner';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { focusOn, useAction, usingKeys } from '@/lib/input';
 import { useSession } from '@/lib/jellyfin/session';
@@ -148,7 +148,7 @@ function PreviewVeil({ preview }: { preview: Preview }) {
       <div className="flex items-center gap-2 rounded-full bg-black/70 px-4 py-2 text-sm font-medium tabular-nums shadow-lg backdrop-blur">
         {preview.phase === 'loading' ? (
           <>
-            <LoadingSpinner className="m-0 size-4" />
+            <Spinner className="m-0 size-4" />
             <Trans>Loading frame at {at}…</Trans>
           </>
         ) : preview.phase === 'failed' ? (
