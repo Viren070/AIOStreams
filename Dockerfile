@@ -164,12 +164,19 @@ RUN curl -fsSL -o ffmpeg.tar.xz "https://ffmpeg.org/releases/ffmpeg-${FFMPEG_VER
     --disable-programs --enable-ffprobe \
     --disable-avdevice --disable-avfilter --disable-swscale --disable-swresample \
     --disable-x86asm --enable-zlib \
-    --enable-protocol=file,http,tcp \
+    --enable-protocol=file,http,tcp,concat \
     --enable-demuxer=asf,avi,flv,matroska,mov,mpegps,mpegts,ogg \
     --enable-parser=aac,aac_latm,ac3,av1,dca,dvbsub,dvdsub,flac,h264,hevc,mlp,mpeg4video,mpegaudio,mpegvideo,opus,vc1,vorbis,vp8,vp9 \
-    --enable-decoder=aac,aac_latm,ac3,alac,dca,eac3,flac,mlp,mp2,mp3,opus,truehd,vorbis,pcm_bluray,pcm_dvd,pcm_s16le,pcm_s24le,h264,hevc,mpeg2video,mpeg4,vc1,vp8,vp9,ass,ssa,subrip,srt,webvtt,movtext,pgssub,dvdsub,dvbsub \
+    --enable-decoder=aac,aac_latm,ac3,alac,dca,eac3,flac,mlp,mp2,mp3,opus,truehd,vorbis,pcm_bluray,pcm_dvd,pcm_s16le,pcm_s24le,av1,h264,hevc,mpeg2video,mpeg4,vc1,vp8,vp9,ass,ssa,subrip,srt,webvtt,movtext,pgssub,dvdsub,dvbsub \
   && make -j"$(nproc)" ffprobe \
   && strip ffprobe
+
+FROM debian:13-slim AS ffmpeg-runtime
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ffmpeg \
+  && mkdir -p /out \
+  && ldd /usr/bin/ffmpeg | awk '/=> \// {print $3}' | xargs -I{} cp -L "{}" /out/ \
+  && rm -rf /var/lib/apt/lists/*
 
 FROM gcr.io/distroless/nodejs24-debian13 AS production
 
@@ -185,6 +192,9 @@ COPY --from=busybox:1.37.0-uclibc /bin/sh /bin/sh
 COPY --from=mimalloc /usr/local/lib/libmimalloc.so.2 /usr/local/lib/libmimalloc.so.2
 ENV LD_PRELOAD=/usr/local/lib/libmimalloc.so.2
 COPY --from=ffprobe /src/ffprobe /usr/local/bin/ffprobe
+COPY --from=ffmpeg-runtime /usr/bin/ffmpeg /usr/local/bin/ffmpeg
+COPY --from=ffmpeg-runtime /out/ /usr/local/lib/ffmpeg/
+ENV LD_LIBRARY_PATH=/usr/local/lib/ffmpeg
 COPY --from=impersonate /impersonate /usr/local/bin/impersonate
 COPY --from=engine /out/bin/aiostreams-engine /usr/local/bin/aiostreams-engine
 ENV NODE_OPTIONS="--max-semi-space-size=8 --expose-gc"

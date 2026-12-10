@@ -67,6 +67,7 @@ import { useHeldSpeed } from './speed';
 import { SyncByEar, SyncToLine } from './subtitle-sync';
 import { Volume } from './volume';
 import { usePlayhead, type Playhead } from '@/lib/playback/playhead';
+import { clampSeek } from '@/lib/playback/seek-window';
 import { createLive, useLive, type LiveWriter } from '@/lib/live-value';
 
 const IDLE_MS = 5000;
@@ -249,7 +250,6 @@ export function PlayerControls({
       seekBy(deltaMs * steps, false);
       return false;
     }
-    if (!last && !state.paused) togglePlay();
     const fromMs =
       last?.fromMs ??
       (state.paused ? playhead.positionMs : skippedFrom.current);
@@ -257,9 +257,15 @@ export function PlayerControls({
       0,
       (last?.toMs ?? seekingTo ?? playhead.positionMs) + deltaMs * steps
     );
+    const target = clampSeek(
+      state.durationMs ? Math.min(state.durationMs, to) : to,
+      playhead.seekable
+    );
+    if (target === null) return false;
+    if (!last && !state.paused) togglePlay();
     scrubbing.current = {
       fromMs,
-      toMs: state.durationMs ? Math.min(state.durationMs, to) : to,
+      toMs: target,
       resume: last ? last.resume : !state.paused,
     };
     setScrub(scrubbing.current);
@@ -326,9 +332,14 @@ export function PlayerControls({
       const fromMs = scrubbing.current?.fromMs ?? playhead.positionMs;
       const { durationMs } = state;
       const to = Math.max(0, fromMs + deltaMs);
+      const target = clampSeek(
+        durationMs ? Math.min(durationMs, to) : to,
+        playhead.seekable
+      );
+      if (target === null) return;
       scrubbing.current = {
         fromMs,
-        toMs: durationMs ? Math.min(durationMs, to) : to,
+        toMs: target,
       };
       setScrub(scrubbing.current);
     },

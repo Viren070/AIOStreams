@@ -115,6 +115,17 @@ export class BuiltinProxy extends BaseProxy {
         requestHeaders: stream.headers?.request,
         responseHeaders: stream.headers?.response,
         type: stream.type ?? 'stream',
+        remuxForSafari:
+          this.config.remuxForSafari === true &&
+          this.config.sendRemuxedHlsToSafari !== false,
+        remuxOnly:
+          !this.config.enabled &&
+          this.config.remuxForSafari === true &&
+          this.config.sendRemuxedHlsToSafari !== false,
+        directForSafari:
+          this.config.enabled === true &&
+          this.config.remuxForSafari === true &&
+          this.config.sendRemuxedHlsToSafari === false,
         mediaInfo: encrypt ? stream.mediaInfo : undefined,
       });
 

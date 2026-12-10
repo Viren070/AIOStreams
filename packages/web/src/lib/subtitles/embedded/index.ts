@@ -1,4 +1,5 @@
 import { readAll, type ByteReader } from '@/lib/byte-reader';
+import { appLog } from '@/lib/hosts/shell/bridge';
 import type { FetchPastCors } from '@/lib/hosts';
 import type { SourceInfo } from '@/lib/jellyfin/types';
 import type { Span } from '@/lib/subtitles/align';
@@ -143,7 +144,11 @@ export function embeddedSubtitles(
         });
       return opened.subtitles.filter((track) => track.kind);
     })
-    .catch(() => []);
+    .catch((error: unknown) => {
+      if (!closed)
+        appLog('warn', `subtitles: failed to open the file: ${String(error)}`);
+      return [];
+    });
 
   /** `again` sends the events still ahead after a seek back, for a sink that prunes what it passed. One track at a time. */
   const follow = (

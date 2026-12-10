@@ -56,6 +56,14 @@ const secretKey = makeValidator((x) => {
   return x;
 });
 
+const positiveNumber = makeValidator((x) => {
+  const value = Number(x);
+  if (!Number.isFinite(value) || value <= 0) {
+    throw new EnvError('Must be a positive number');
+  }
+  return value;
+});
+
 const commaSeparated = makeExactValidator<string[]>((x) => {
   if (x === '') {
     return [];
@@ -278,5 +286,13 @@ export const Env = cleanEnv(process.env, {
   SYSTEM_LIFECYCLE_ENABLED: bool({
     default: false,
     desc: 'Allow the dashboard System page to restart/stop the AIOStreams process.',
+  }),
+  ENABLE_BUILT_IN_REMUX: bool({
+    default: false,
+    desc: 'Enable the optional Safari remuxer for the built-in proxy.',
+  }),
+  REMUX_MAX_BUFFER_MB: positiveNumber({
+    default: 200,
+    desc: 'Best-effort total remux buffer limit in MiB.',
   }),
 });

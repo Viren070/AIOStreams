@@ -23,6 +23,7 @@ import {
   onPlay,
   FeatureControl,
   testQbittorrent,
+  appConfig,
 } from '@aiostreams/core';
 import { z, ZodError } from 'zod';
 import {
@@ -32,6 +33,7 @@ import {
 import { corsMiddleware } from '../../middlewares/cors.js';
 import { loginRateLimiter } from '../../middlewares/ratelimit.js';
 import { createResponse } from '../../utils/responses.js';
+import { remuxRedirect } from '../../utils/remuxer.js';
 const router: Router = Router();
 const logger = createLogger('server');
 
@@ -62,6 +64,13 @@ router.get(
   ],
   async (req: Request<PlaybackParams>, res: Response, next: NextFunction) => {
     try {
+      if (
+        req.query.__aiostreams_remux === 'resolve' &&
+        !appConfig.bootstrap.enableBuiltInRemux
+      ) {
+        res.set('Cache-Control', 'no-store').json({ remux: false });
+        return;
+      }
       const {
         encryptedStoreAuth,
         fallbackKey,
@@ -185,13 +194,11 @@ router.get(
               signal
             ),
         },
-        ...fallbacks.map(
-          (f): FailoverAttempt => ({
-            label: describeChainItem(f),
-            rank: f.rank,
-            resolve: resolveTarget(f),
-          })
-        ),
+        ...fallbacks.map((f): FailoverAttempt => ({
+          label: describeChainItem(f),
+          rank: f.rank,
+          resolve: resolveTarget(f),
+        })),
       ];
 
       const runCfg = {
@@ -286,7 +293,25 @@ router.get(
       );
 
       res.setHeader('Cache-Control', 'no-store');
-      res.redirect(307, result.url);
+      let redirect = result.url;
+      if (req.query.__aiostreams_remux === 'resolve') {
+        const target = remuxRedirect(result.url, 'resolve');
+        if (!target) {
+          res.set('Cache-Control', 'no-store').json({ remux: false });
+          return;
+        }
+        const forwarded = new URL(target);
+        const languages = req.query.__aiostreams_audio_languages;
+        if (typeof languages === 'string')
+          forwarded.searchParams.set('__aiostreams_audio_languages', languages);
+        const start = req.query.__aiostreams_start;
+        if (typeof start === 'string')
+          forwarded.searchParams.set('__aiostreams_start', start);
+        redirect = forwarded.toString();
+      } else if (req.query.__aiostreams_remux === 'source') {
+        redirect = remuxRedirect(result.url, 'source') ?? result.url;
+      }
+      res.redirect(307, redirect);
 
       const played = resolvedFrom.get(result.url);
       if (played) {

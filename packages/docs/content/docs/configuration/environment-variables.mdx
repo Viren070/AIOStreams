@@ -71,10 +71,12 @@ These configure the logger.
 
 ### Runtime / Build
 
-| Variable                   | Default      | Description                                                             |
-| -------------------------- | ------------ | ----------------------------------------------------------------------- |
-| `NODE_ENV`                 | `production` | `production`, `development`, or `test`.                                 |
-| `SYSTEM_LIFECYCLE_ENABLED` | `false`      | Allow the dashboard System page to restart/stop the AIOStreams process. |
+| Variable                   | Default      | Description                                                                                                                                                  |
+| -------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `NODE_ENV`                 | `production` | `production`, `development`, or `test`.                                                                                                                      |
+| `ENABLE_BUILT_IN_REMUX`    | `false`      | Enable the opt-in built-in proxy Safari remuxer; requires FFmpeg and ffprobe.                                                                                |
+| `REMUX_MAX_BUFFER_MB`      | `200`        | Best-effort total remux output limit in MiB. Per-session limits may be lower based on available memory and storage. Use a filesystem quota for a hard limit. |
+| `SYSTEM_LIFECYCLE_ENABLED` | `false`      | Allow the dashboard System page to restart/stop the AIOStreams process.                                                                                      |
 
 ---
 

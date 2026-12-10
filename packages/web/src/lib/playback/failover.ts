@@ -65,7 +65,10 @@ export interface Failover {
 export function useFailover(
   enabled: boolean,
   startMs: number,
-  state: Pick<PlayerState, 'started' | 'waiting' | 'paused' | 'error'>,
+  state: Pick<
+    PlayerState,
+    'started' | 'waiting' | 'paused' | 'error' | 'remuxSeeking'
+  >,
   actions: Actions
 ): Failover {
   const latest = useLatest({ enabled, state, actions });
@@ -109,8 +112,9 @@ export function useFailover(
     };
   });
 
-  const { started, waiting, paused, error } = state;
-  const stuck = enabled && started && waiting && !paused && !error;
+  const { started, waiting, paused, error, remuxSeeking } = state;
+  const stuck =
+    enabled && started && waiting && !paused && !error && !remuxSeeking;
   React.useEffect(() => {
     if (!stuck) return;
     const timer = setTimeout(() => failover.stall(), STALL_MS);

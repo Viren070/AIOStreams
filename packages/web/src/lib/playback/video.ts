@@ -39,6 +39,16 @@ import {
   ownSubtitleTrack,
   ownTrackLost,
 } from './page-subtitles';
+import { mediaDurationMs } from './media-duration';
+import {
+  isRemuxBrowser,
+  remuxSourceUrl,
+  resolveRemux,
+  seekRemux,
+  type RemuxInfo,
+} from './remux-client';
+import { appLog } from '@/lib/hosts/shell/bridge';
+import { audioCodes } from './track-picks';
 
 /** A cue would show `{\an8}`-style tags as text. */
 const cueText = (text: string) => text.replace(/\{\\[^}]*\}/g, '');
@@ -90,6 +100,7 @@ const browserCannot = () =>
   });
 
 const HLS = 'application/vnd.apple.mpegurl';
+const REMUX_SEEK_TIMEOUT_MS = 60_000;
 
 const LINK_TYPES = new Map([
   ['m3u8', HLS],
@@ -171,12 +182,76 @@ export function videoEngine(
     let stopOwnText = () => {};
     let detach = () => {};
     let hls: { destroy(): void } | null = null;
+    let remux:
+      | (RemuxInfo & {
+          mediaStart?: number;
+          pendingTarget?: number;
+        })
+      | null = null;
+    let requests: AbortController | null = null;
+    let queuedSeek: number | null = null;
+    let queuedAudio: number | undefined;
+    let seeking = false;
+    let seekVersion = 0;
+    let seekRequest: AbortController | null = null;
+    let seekTimer: ReturnType<typeof setTimeout> | undefined;
+    let playbackPaused = false;
+    let reloadingRemux = false;
+    let seekFrame: HTMLCanvasElement | null = null;
+    const clearSeekFrame = () => {
+      seekFrame?.remove();
+      seekFrame = null;
+    };
+    const finishRemuxSeek = () => {
+      clearTimeout(seekTimer);
+      seekTimer = undefined;
+      seekRequest = null;
+      reloadingRemux = false;
+      clearSeekFrame();
+      set({ remuxSeeking: false });
+    };
+    const holdSeekFrame = (el: HTMLVideoElement) => {
+      if (seekFrame || !el.parentElement || !el.videoWidth || !el.videoHeight)
+        return;
+      try {
+        const frame = document.createElement('canvas');
+        frame.width = el.videoWidth;
+        frame.height = el.videoHeight;
+        const context = frame.getContext('2d');
+        if (!context) return;
+        context.drawImage(el, 0, 0);
+        Object.assign(frame.style, {
+          position: 'absolute',
+          inset: '0',
+          width: '100%',
+          height: '100%',
+          objectFit: getComputedStyle(el).objectFit,
+          pointerEvents: 'none',
+        });
+        el.after(frame);
+        seekFrame = frame;
+      } catch (error) {
+        appLog(
+          'warn',
+          `player: could not preserve seek frame: ${String(error)}`
+        );
+      }
+    };
     const dropHls = () => {
       hls?.destroy();
       hls = null;
     };
     // A text track's cues load late, so each one remembers the shift it has.
     const shifted = new WeakMap<TextTrack, number>();
+    const cueTimes = new WeakMap<
+      TextTrackCue,
+      { start: number; end: number }
+    >();
+    const effectiveDelay = () =>
+      delayMs +
+      (remux?.mediaStart === undefined
+        ? 0
+        : (remux.mediaStart - remux.startOffset) * 1000);
     // Browsers disagree on where a cue the file leaves unplaced goes.
     const placed = new WeakSet<VTTCue>();
 
@@ -185,17 +260,31 @@ export function videoEngine(
       ...files.map((f) => f.track),
       ...(ownText ? [ownText.track] : []),
     ];
-    const shiftCues = () => {
+    const shiftCue = (cue: TextTrackCue, previous: number, shift: number) => {
+      let original = cueTimes.get(cue);
+      if (!original) {
+        original = {
+          start: cue.startTime - previous,
+          end: cue.endTime - previous,
+        };
+        cueTimes.set(cue, original);
+      }
+      const end = Math.max(0, original.end + shift);
+      const start = Math.min(end, Math.max(0, original.start + shift));
+      if (end > cue.endTime) cue.endTime = end;
+      cue.startTime = start;
+      cue.endTime = end;
+    };
+    const shiftCues = (force = false) => {
+      const delay = effectiveDelay();
       for (const track of textTracks()) {
         const cues = track.cues;
         if (!cues?.length) continue;
-        const by = (delayMs - (shifted.get(track) ?? 0)) / 1000;
-        if (!by) continue;
-        for (const cue of Array.from(cues)) {
-          cue.startTime += by;
-          cue.endTime += by;
-        }
-        shifted.set(track, delayMs);
+        if (!force && shifted.get(track) === delay) continue;
+        const previous = (shifted.get(track) ?? 0) / 1000;
+        for (const cue of Array.from(cues))
+          shiftCue(cue, previous, delay / 1000);
+        shifted.set(track, delay);
       }
     };
     const placeCue = (vtt: VTTCue) => {
@@ -230,19 +319,18 @@ export function videoEngine(
       const { track } = ownText;
       const stop = reading.read(number, {
         events(events) {
-          const by = (shifted.get(track) ?? 0) / 1000;
           for (const event of events) {
             const text = cueText(event.text);
             if (!text) continue;
-            const cue = new VTTCue(
-              event.startMs / 1000 + by,
-              event.endMs / 1000 + by,
-              text
-            );
+            const start = event.startMs / 1000;
+            const end = event.endMs / 1000;
+            const cue = new VTTCue(start, end, text);
+            cueTimes.set(cue, { start, end });
+            shiftCue(cue, 0, effectiveDelay() / 1000);
             track.addCue(cue);
             placeCue(cue);
           }
-          shiftCues();
+          shifted.set(track, effectiveDelay());
         },
         lost: ownTrackLost,
       });
@@ -255,13 +343,26 @@ export function videoEngine(
       const audio = video.current && audioTracksOf(video.current);
       const audioTracks = audio ? listed(audio) : [];
       const tracks: EngineTrack[] = [
-        ...audioTracks.map((t, i) => ({
-          id: String(i),
-          type: 'audio' as const,
-          label: ownTrackLabel(t.label, t.language, i + 1),
-          lang: t.language,
-          title: t.label,
-        })),
+        ...(remux?.audioTracks
+          ? remux.audioTracks.map((track, i) => ({
+              id: String(track.index),
+              type: 'audio' as const,
+              label: ownTrackLabel(
+                track.title ?? '',
+                track.language ?? '',
+                i + 1
+              ),
+              lang: track.language ?? undefined,
+              title: track.title ?? undefined,
+              codec: track.codec ?? undefined,
+            }))
+          : audioTracks.map((t, i) => ({
+              id: String(i),
+              type: 'audio' as const,
+              label: ownTrackLabel(t.label, t.language, i + 1),
+              lang: t.language,
+              title: t.label,
+            }))),
         ...ownTracks.map(ownSubtitleTrack),
         ...files.map(({ id, label }) => ({
           id,
@@ -272,11 +373,19 @@ export function videoEngine(
       ];
       emit({ type: 'tracks', tracks });
       const on = audioTracks.findIndex((t) => t.enabled);
-      set({ audio: on < 0 ? null : String(on) });
+      set({
+        audio: remux?.audioTracks
+          ? remux.audioIndex == null
+            ? null
+            : String(remux.audioIndex)
+          : on < 0
+            ? null
+            : String(on),
+      });
     };
     const onTrackLoad = () => {
       placeCues();
-      shiftCues();
+      shiftCues(true);
     };
     const setSubtitle = (id: string | null) => {
       const at = subtitles.findIndex((s) => s.id === id);
@@ -288,7 +397,7 @@ export function videoEngine(
         id,
         { own: ownTracks, embedded, server: subtitles },
         el && videoSurface(el),
-        { delayMs, height, scale: sizeScale },
+        { delayMs: effectiveDelay(), height, scale: sizeScale },
         {
           assFailed,
           onAssFail() {
@@ -330,10 +439,120 @@ export function videoEngine(
       ownTracks = [];
     };
 
+    const restartRemux = async () => {
+      if (seeking || !file || !remux || !requests) return;
+      seeking = true;
+      const version = ++seekVersion;
+      const currentFile = file;
+      seekRequest?.abort();
+      clearTimeout(seekTimer);
+      seekRequest = new AbortController();
+      const signal = seekRequest.signal;
+      seekTimer = setTimeout(() => {
+        if (seekVersion !== version || file !== currentFile) return;
+        seekRequest?.abort();
+        seekVersion++;
+        seeking = false;
+        queuedSeek = null;
+        queuedAudio = undefined;
+        finishRemuxSeek();
+        set({ waiting: false });
+        appLog('warn', 'player: remux seek timed out');
+        emit({ type: 'failed', error: browserCannot() });
+      }, REMUX_SEEK_TIMEOUT_MS);
+      try {
+        while (queuedSeek !== null && remux && file === currentFile) {
+          const target = queuedSeek;
+          queuedSeek = null;
+          const audioIndex = queuedAudio;
+          const el = video.current;
+          if (!el) return;
+          holdSeekFrame(el);
+          reloadingRemux = true;
+          set({ waiting: true, remuxSeeking: true });
+          let result: Awaited<ReturnType<typeof seekRemux>>;
+          try {
+            result = await seekRemux(
+              remux.playlistUrl,
+              target,
+              signal,
+              audioIndex
+            );
+          } catch (error) {
+            if (queuedSeek !== null && !signal.aborted && file === currentFile)
+              continue;
+            throw error;
+          }
+          if (file !== currentFile || signal.aborted || !remux) return;
+          if (audioIndex !== undefined) remux.audioIndex = audioIndex;
+          if (queuedSeek !== null) continue;
+          queuedAudio = undefined;
+          remux.playlistUrl = result.playlistUrl;
+          remux.startOffset = result.startOffset;
+          remux.mediaStart = undefined;
+          remux.pendingTarget = target;
+          const paused = playbackPaused;
+          el.autoplay = !paused;
+          el.src = result.playlistUrl;
+          el.load();
+          if (!paused) {
+            void el.play().catch((error: unknown) => {
+              if (
+                signal.aborted ||
+                file !== currentFile ||
+                seekVersion !== version ||
+                playbackPaused ||
+                el.src !== result.playlistUrl
+              )
+                return;
+              finishRemuxSeek();
+              appLog(
+                'warn',
+                `player: remux playback could not resume: ${String(error)}`
+              );
+              emit({ type: 'failed', error: browserCannot() });
+            });
+          }
+        }
+      } catch (error) {
+        if (!signal.aborted && file === currentFile) {
+          finishRemuxSeek();
+          appLog('warn', `player: remux seek failed: ${String(error)}`);
+          emit({ type: 'failed', error: browserCannot() });
+        }
+      } finally {
+        if (seekVersion === version) seeking = false;
+      }
+    };
+
     return {
+      get picksTracks() {
+        return !!remux?.audioTracks;
+      },
       load(next) {
         const el = video.current;
         if (!el) return;
+        requests?.abort();
+        seekRequest?.abort();
+        clearTimeout(seekTimer);
+        seekTimer = undefined;
+        seekRequest = null;
+        requests = new AbortController();
+        const signal = requests.signal;
+        seekVersion++;
+        seeking = false;
+        clearSeekFrame();
+        playbackPaused = !!next.paused;
+        reloadingRemux = false;
+        queuedSeek = null;
+        queuedAudio = undefined;
+        remux = null;
+        set({
+          instantBufferedSeek: false,
+          remuxSeeking: false,
+          subtitleReadyByEngine: false,
+        });
+        emit({ type: 'position', seekable: null });
         detach();
         dropHls();
         removeElements();
@@ -345,9 +564,10 @@ export function videoEngine(
           el.volume = Math.min(1, next.volume.volume);
           el.muted = next.volume.muted;
         }
-        if (readsOwnSubtitles(next.source)) {
+        const openEmbedded = () => {
+          if (embedded) return;
           const opened = embeddedSubtitles(
-            next.url,
+            remuxSourceUrl(next.url),
             next.headers,
             currentHost().fetchFile
           );
@@ -357,52 +577,194 @@ export function videoEngine(
             ownTracks = found;
             if (ownTracks.length) listTracks();
           });
-        }
+        };
+        if (readsOwnSubtitles(next.source)) openEmbedded();
+        let loadedSent = false;
         const loaded = () => {
+          if (loadedSent) return;
           const reading = embedded;
-          if (!reading) return emit({ type: 'loaded' });
+          if (!reading) {
+            loadedSent = true;
+            return emit({ type: 'loaded' });
+          }
           void reading.listed().then(() => {
-            if (embedded === reading) emit({ type: 'loaded' });
+            if (embedded === reading && !loadedSent) {
+              loadedSent = true;
+              emit({ type: 'loaded' });
+            }
           });
         };
         // Each read is a new snapshot, whose ranges may have merged since the last.
-        const buffered = () => {
-          const ranges = el.buffered;
+        const timeRanges = (ranges: TimeRanges) => {
           return Array.from({ length: ranges.length }, (_, i) => ({
             startMs: ranges.start(i) * 1000,
             endMs: ranges.end(i) * 1000,
           }));
         };
+        const fullTimeline = () =>
+          remux && remux.duration !== null && remux.duration > 0 ? remux : null;
+        const updateOrigin = () => {
+          const current = fullTimeline();
+          if (
+            current &&
+            current.mediaStart === undefined &&
+            el.seekable.length
+          ) {
+            current.mediaStart = el.seekable.start(0);
+            shiftCues();
+            layer?.setDelay(effectiveDelay());
+          }
+          return current;
+        };
+        const applyPendingSeek = () => {
+          const current = updateOrigin();
+          if (
+            !current ||
+            current.pendingTarget === undefined ||
+            current.mediaStart === undefined
+          )
+            return;
+          const target =
+            current.mediaStart + current.pendingTarget - current.startOffset;
+          for (let i = 0; i < el.seekable.length; i++) {
+            if (
+              target >= el.seekable.start(i) &&
+              target <= el.seekable.end(i)
+            ) {
+              el.currentTime = target;
+              current.pendingTarget = undefined;
+              break;
+            }
+          }
+        };
+        const position = (includeTime = false) => {
+          const current = updateOrigin();
+          if (seeking || (current && current.mediaStart === undefined)) return;
+          const delta = current ? current.startOffset - current.mediaStart! : 0;
+          emit({
+            type: 'position',
+            ...(includeTime && {
+              positionMs: Math.max(0, (el.currentTime + delta) * 1000),
+            }),
+            buffered: timeRanges(el.buffered).map((range) => ({
+              startMs: Math.max(0, range.startMs + delta * 1000),
+              endMs: Math.max(0, range.endMs + delta * 1000),
+            })),
+            seekable: current
+              ? null
+              : el.duration === Infinity
+                ? timeRanges(el.seekable)
+                : null,
+          });
+        };
         const handlers: Record<string, () => void> = {
           loadedmetadata: () => {
-            if (next.startMs) el.currentTime = next.startMs / 1000;
-            set({ durationMs: el.duration * 1000 || 0 });
+            if (next.startMs && !fullTimeline())
+              el.currentTime = next.startMs / 1000;
+            set({
+              durationMs: mediaDurationMs(
+                fullTimeline()?.duration ?? el.duration
+              ),
+            });
+            applyPendingSeek();
+            position();
             listTracks();
             loaded();
           },
-          durationchange: () => set({ durationMs: el.duration * 1000 || 0 }),
+          durationchange: () => {
+            set({
+              durationMs: mediaDurationMs(
+                fullTimeline()?.duration ?? el.duration
+              ),
+            });
+            applyPendingSeek();
+            position();
+          },
           playing: () => {
             embedded?.setPlaying(true);
-            set({ started: true, paused: false, waiting: false });
-          },
-          pause: () => set({ paused: true }),
-          play: () => set({ paused: false }),
-          waiting: () => set({ waiting: true }),
-          canplay: () => set({ waiting: false }),
-          timeupdate: () => {
-            embedded?.setPosition(el.currentTime * 1000, bufferedAhead(el));
-            emit({
-              type: 'position',
-              positionMs: el.currentTime * 1000,
-              buffered: buffered(),
+            if (!seeking && remux?.pendingTarget === undefined && !el.seeking) {
+              if (reloadingRemux) finishRemuxSeek();
+            }
+            set({
+              started: true,
+              paused: false,
+              waiting: reloadingRemux,
             });
           },
-          progress: () => emit({ type: 'position', buffered: buffered() }),
+          seeked: () => {
+            if (
+              reloadingRemux &&
+              !seeking &&
+              remux?.pendingTarget === undefined
+            ) {
+              finishRemuxSeek();
+              set({ waiting: false });
+            }
+          },
+          loadeddata: () => {
+            if (
+              reloadingRemux &&
+              !seeking &&
+              playbackPaused &&
+              remux?.pendingTarget === undefined &&
+              !el.seeking
+            ) {
+              finishRemuxSeek();
+              set({ waiting: false });
+            }
+          },
+          pause: () => {
+            if (reloadingRemux) return;
+            playbackPaused = true;
+            set({ paused: true });
+          },
+          play: () => {
+            if (reloadingRemux && playbackPaused) {
+              el.pause();
+              return;
+            }
+            playbackPaused = false;
+            set({ paused: false });
+          },
+          waiting: () => set({ waiting: true }),
+          canplay: () => {
+            if (!reloadingRemux) set({ waiting: false });
+          },
+          timeupdate: () => {
+            if (seeking) return;
+            const current = updateOrigin();
+            const offset =
+              current?.mediaStart === undefined
+                ? 0
+                : current.startOffset - current.mediaStart;
+            embedded?.setPosition(
+              (el.currentTime + offset) * 1000,
+              bufferedAhead(el)
+            );
+            applyPendingSeek();
+            position(true);
+          },
+          progress: () => {
+            applyPendingSeek();
+            position();
+          },
           volumechange: () => set({ volume: el.volume, muted: el.muted }),
           ratechange: () => set({ rate: el.playbackRate }),
           ended: () => emit({ type: 'ended' }),
           error: () => {
+            if (reloadingRemux) {
+              seekRequest?.abort();
+              seekVersion++;
+              seeking = false;
+              queuedSeek = null;
+              finishRemuxSeek();
+            }
             // A file the browser can't read may still play as the server converts it.
+            const current = updateOrigin();
+            const offset =
+              current?.mediaStart === undefined
+                ? 0
+                : current.startOffset - current.mediaStart;
             if (
               !next.source.IsInfiniteStream &&
               el.error?.code !== MediaError.MEDIA_ERR_NETWORK
@@ -410,7 +772,9 @@ export function videoEngine(
               return emit({
                 type: 'unplayable',
                 reason: browserCannot(),
-                positionMs: el.currentTime ? el.currentTime * 1000 : undefined,
+                positionMs: el.currentTime
+                  ? Math.max(0, (el.currentTime + offset) * 1000)
+                  : undefined,
               });
             emit({
               type: 'failed',
@@ -451,10 +815,77 @@ export function videoEngine(
             if (file === next) hls = opened;
             else opened?.destroy();
           });
-        else el.src = next.url;
+        else {
+          if (isRemuxBrowser(navigator.userAgent)) {
+            void (
+              next.remux
+                ? Promise.resolve(next.remux)
+                : resolveRemux(
+                    next.url,
+                    signal,
+                    audioCodes(next.prefs, next.source),
+                    next.startMs
+                  )
+            ).then(
+              (info) => {
+                if (file !== next || signal.aborted) return;
+                if (info) {
+                  if (!next.source.IsInfiniteStream) openEmbedded();
+                  const sourceDuration = next.source.RunTimeTicks
+                    ? next.source.RunTimeTicks / 10_000_000
+                    : 0;
+                  remux = {
+                    ...info,
+                    duration:
+                      info.duration ??
+                      (sourceDuration > 0 && Number.isFinite(sourceDuration)
+                        ? sourceDuration
+                        : null),
+                  };
+                  listTracks();
+                  set({ instantBufferedSeek: true });
+                  if (
+                    next.startMs &&
+                    remux.duration &&
+                    next.startMs / 1000 < remux.duration
+                  ) {
+                    if (remux.requestedStart === next.startMs / 1000) {
+                      remux.pendingTarget = remux.requestedStart;
+                    } else {
+                      queuedSeek = next.startMs / 1000;
+                      void restartRemux();
+                      return;
+                    }
+                  }
+                  el.src = info.playlistUrl;
+                } else {
+                  el.src = remuxSourceUrl(next.url);
+                }
+              },
+              (error: unknown) => {
+                if (file !== next || signal.aborted) return;
+                appLog('warn', `player: remux lookup failed: ${String(error)}`);
+                el.src = remuxSourceUrl(next.url);
+              }
+            );
+          } else el.src = next.url;
+        }
       },
       // Browsers keep a closed player in their media controls until its video drops the stream.
       close() {
+        requests?.abort();
+        seekRequest?.abort();
+        clearTimeout(seekTimer);
+        seekTimer = undefined;
+        seekRequest = null;
+        requests = null;
+        seekVersion++;
+        seeking = false;
+        reloadingRemux = false;
+        clearSeekFrame();
+        queuedSeek = null;
+        queuedAudio = undefined;
+        remux = null;
         detach();
         detach = () => {};
         dropHls();
@@ -469,11 +900,38 @@ export function videoEngine(
       setPaused(paused) {
         const el = video.current;
         if (!el) return;
+        playbackPaused = paused;
+        el.autoplay = !paused;
+        if (reloadingRemux) {
+          set({ paused });
+          if (paused) el.pause();
+          else if (!seeking) void el.play().catch(() => {});
+          return;
+        }
         if (paused) el.pause();
         else void el.play().catch(() => {});
       },
       seek(ms) {
-        if (video.current) video.current.currentTime = ms / 1000;
+        const el = video.current;
+        if (!el) return;
+        if (remux?.duration) {
+          const target = ms / 1000;
+          if (remux.mediaStart !== undefined && !seeking && !reloadingRemux) {
+            const local = remux.mediaStart + target - remux.startOffset;
+            for (const ranges of [el.buffered, el.seekable]) {
+              for (let i = 0; i < ranges.length; i++) {
+                if (local >= ranges.start(i) && local <= ranges.end(i)) {
+                  el.currentTime = local;
+                  return;
+                }
+              }
+            }
+          }
+          queuedSeek = Math.max(0, Math.min(target, remux.duration - 0.001));
+          void restartRemux();
+        } else {
+          el.currentTime = ms / 1000;
+        }
       },
       setVolume(volume, muted) {
         const el = video.current;
@@ -482,9 +940,38 @@ export function videoEngine(
         el.muted = muted;
       },
       setRate(rate) {
-        if (video.current) video.current.playbackRate = rate;
+        if (video.current) {
+          video.current.defaultPlaybackRate = rate;
+          video.current.playbackRate = rate;
+        }
       },
       setAudio(id) {
+        if (remux?.audioTracks) {
+          const index = Number(id);
+          if (
+            !Number.isSafeInteger(index) ||
+            !remux.audioTracks.some((track) => track.index === index) ||
+            (remux.audioIndex === index && queuedAudio === undefined)
+          )
+            return;
+          const el = video.current;
+          if (!el) return;
+          const position =
+            remux.pendingTarget ??
+            (remux.mediaStart === undefined
+              ? remux.startOffset
+              : el.currentTime + remux.startOffset - remux.mediaStart);
+          queuedAudio = index;
+          queuedSeek = Math.max(
+            0,
+            remux.duration
+              ? Math.min(position, remux.duration - 0.001)
+              : position
+          );
+          set({ audio: id });
+          void restartRemux();
+          return;
+        }
         const audio = video.current && audioTracksOf(video.current);
         if (!audio) return;
         listed(audio).forEach((t, i) => (t.enabled = String(i) === id));
@@ -504,7 +991,7 @@ export function videoEngine(
       setSubtitleDelay(ms) {
         delayMs = ms;
         shiftCues();
-        layer?.setDelay(ms);
+        layer?.setDelay(effectiveDelay());
       },
       setStyle({ subtitleStyle, fit: nextFit, height: next }) {
         height = next;

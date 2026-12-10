@@ -11,6 +11,7 @@ import {
 import { attachPartyRelay, closePartyRelay } from './party/relay.js';
 import { startNfsShare, stopNfsShare } from './nfs.js';
 import { startFuseMount, stopFuseMount } from './fuse.js';
+import { remuxManager } from './utils/remuxer.js';
 
 import {
   Env,
@@ -562,6 +563,9 @@ async function start() {
 }
 
 async function shutdown() {
+  await remuxManager.close().catch((error: unknown) => {
+    logger.error({ err: error }, 'Remux cleanup failed during shutdown');
+  });
   TaskManager.stopAll();
   stopMetricsHistory();
   await stopFuseMount().catch(() => undefined);

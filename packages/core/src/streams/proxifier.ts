@@ -103,14 +103,55 @@ class Proxifier {
   public async proxify(
     streams: ParsedStream[]
   ): Promise<{ streams: ParsedStream[]; error?: string }> {
-    if (!this.userData.proxy?.enabled) {
+    const configuredProxy = this.userData.proxy;
+    const remuxOnly =
+      !configuredProxy?.enabled &&
+      configuredProxy?.remuxForSafari === true &&
+      configuredProxy.sendRemuxedHlsToSafari !== false &&
+      configuredProxy.id === constants.BUILTIN_SERVICE &&
+      appConfig.bootstrap.enableBuiltInRemux;
+    if (!configuredProxy?.enabled && !remuxOnly) {
       return { streams };
     }
+    if (!configuredProxy) return { streams };
+    const effectiveProxy = remuxOnly
+      ? {
+          ...configuredProxy,
+          enabled: true,
+          url: appConfig.bootstrap.baseUrl,
+          proxiedAddons: undefined,
+          proxiedServices: undefined,
+        }
+      : configuredProxy;
 
     const streamsToProxy: { stream: ParsedStream; index: number }[] = [];
     streams.forEach((stream, index) => {
       if (!stream.url) return;
-      const decision = evaluateProxyStream(stream, this.userData.proxy);
+      if (
+        remuxOnly &&
+        (Object.keys(stream.requestHeaders ?? {}).length > 0 ||
+          Object.keys(stream.responseHeaders ?? {}).length > 0)
+      ) {
+        logger.warn(
+          'Skipping Safari-only remux for a stream requiring proxy headers'
+        );
+        return;
+      }
+      if (remuxOnly) {
+        try {
+          const address = new URL(stream.url);
+          if (address.username || address.password) {
+            logger.warn(
+              'Skipping Safari-only remux for a stream requiring URL credentials'
+            );
+            return;
+          }
+        } catch (error) {
+          logger.warn({ err: error }, 'Invalid stream URL for Safari remux');
+          return;
+        }
+      }
+      const decision = evaluateProxyStream(stream, effectiveProxy);
       if (decision === 'mark-proxied') {
         stream.proxied = true;
       } else if (decision === 'proxy') {
@@ -136,8 +177,8 @@ class Proxifier {
     };
     logger.debug({ count: streamsToProxy.length }, 'proxying streams');
 
-    const proxy = createProxy(this.userData.proxy);
-    const ours = this.userData.proxy.id === constants.BUILTIN_SERVICE;
+    const proxy = createProxy(configuredProxy);
+    const ours = configuredProxy.id === constants.BUILTIN_SERVICE;
 
     const proxiedUrls = streamsToProxy.length
       ? await proxy.generateUrls(
@@ -167,7 +208,7 @@ class Proxifier {
             // request arrived through our proxy and avoid double-proxying a
             // failover-produced URL.
             const owned = url.includes(PLAYBACK_PATH_PREFIX);
-            if (owned) {
+            if (owned && !remuxOnly) {
               url += `${url.includes('?') ? '&' : '?'}${constants.INTERNAL_PROXY_MARKER}=1`;
             }
             // Our playback route probes owned URLs itself.

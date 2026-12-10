@@ -31,6 +31,8 @@ export const bootstrap = {
   buildTime: Env.BUILD_TIME,
   buildCommitTime: Env.BUILD_COMMIT_TIME,
   systemLifecycleEnabled: Env.SYSTEM_LIFECYCLE_ENABLED,
+  enableBuiltInRemux: Env.ENABLE_BUILT_IN_REMUX,
+  remuxMaxBufferMb: Env.REMUX_MAX_BUFFER_MB,
 } as const;
 
 export type BootstrapConfig = typeof bootstrap;

@@ -11,6 +11,7 @@
 import { AIOStreams } from '../main/index.js';
 import { Preset, PresetManager } from '../presets/index.js';
 import { createProxy } from '../proxy/index.js';
+import { BuiltinProxy } from '../proxy/builtin.js';
 import { TMDBMetadata } from '../metadata/tmdb.js';
 import {
   isEncrypted,
@@ -1414,7 +1415,16 @@ async function validateProxy(
     : proxy.proxiedAddons;
   proxy.proxiedServices =
     appConfig.proxy.force.proxiedServices ?? proxy.proxiedServices;
-  if (proxy.enabled) {
+  const remuxOnly =
+    !proxy.enabled &&
+    proxy.remuxForSafari === true &&
+    proxy.sendRemuxedHlsToSafari !== false &&
+    appConfig.bootstrap.enableBuiltInRemux;
+  if (remuxOnly && !proxy.id) proxy.id = constants.BUILTIN_SERVICE;
+  if (remuxOnly && proxy.id !== constants.BUILTIN_SERVICE) {
+    throw new Error('Remux for Safari requires the built-in proxy service');
+  }
+  if (proxy.enabled || remuxOnly) {
     if (!proxy.id) {
       throw new Error('Proxy ID is required');
     }
@@ -1457,6 +1467,13 @@ async function validateProxy(
     }
 
     // use decrypted proxy config for validation.
+    if (remuxOnly) {
+      if (!skipProxyErrors)
+        BuiltinProxy.validateAuth(
+          ensureDecrypted(config).proxy?.credentials ?? ''
+        );
+      return proxy;
+    }
     const ProxyService = createProxy(ensureDecrypted(config).proxy ?? {});
 
     try {

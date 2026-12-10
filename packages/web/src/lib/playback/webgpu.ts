@@ -37,6 +37,7 @@ import {
   toggleDocumentFullscreen,
 } from './fullscreen';
 import { canPlayWithWebGpu } from './player-choice';
+import { isRemuxBrowser, remuxSourceUrl, resolveRemux } from './remux-client';
 import {
   drawSubtitle,
   fetchCues,
@@ -49,6 +50,7 @@ import upscalePass from './aiostreams-upscale.wgsl';
 import { onShadersChange, readShaders } from './shaders';
 import { onUpscalingChange, upscalingOn } from './upscaling';
 import { gpuStatsRows, UPSCALE_PASS, type GpuStats } from './webgpu-stats';
+import { audioCodes } from './track-picks';
 
 interface GpuAudioTrack {
   ordinal: number;
@@ -182,6 +184,7 @@ export function webGpuEngine(
     let subtitles: ServerSubtitle[] = [];
     // So a slow open that a newer load replaced does nothing.
     let opening = 0;
+    let remuxLookup: AbortController | null = null;
     let position = 0;
     let paused = false;
     let size: { width: number; height: number } | null = null;
@@ -402,6 +405,8 @@ export function webGpuEngine(
     /** Keeps the files the user added. */
     const stop = () => {
       opening++;
+      remuxLookup?.abort();
+      remuxLookup = null;
       for (const undo of detach) undo();
       detach = [];
       followText(false);
@@ -478,7 +483,12 @@ export function webGpuEngine(
             paused = false;
             void pip?.video.play().catch(() => {});
             embedded?.setPlaying(true);
-            set({ started: true, paused: false, waiting: false });
+            set({
+              started: true,
+              paused: false,
+              waiting: false,
+              subtitleReadyByEngine: true,
+            });
           } else if (state === 'paused') {
             paused = true;
             if (!revealing) pip?.video.pause();
@@ -508,6 +518,42 @@ export function webGpuEngine(
     };
 
     const open = async (next: EngineFile, load: number) => {
+      if (isRemuxBrowser(navigator.userAgent ?? '')) {
+        const lookup = new AbortController();
+        remuxLookup = lookup;
+        try {
+          const remux = await resolveRemux(
+            next.url,
+            lookup.signal,
+            audioCodes(next.prefs, next.source),
+            next.startMs
+          );
+          if (load !== opening) return;
+          if (remux) {
+            stop();
+            emit({ type: 'unplayable', reason: t`Safari HLS remux`, remux });
+            return;
+          }
+        } catch (error) {
+          if (load !== opening || lookup.signal.aborted) return;
+          appLog('warn', `webgpu: remux lookup failed: ${String(error)}`);
+        } finally {
+          if (remuxLookup === lookup) remuxLookup = null;
+        }
+      }
+      if (readsOwnSubtitles(next.source)) {
+        const reading = embeddedSubtitles(
+          remuxSourceUrl(next.url),
+          next.headers,
+          currentHost().fetchFile
+        );
+        embedded = reading;
+        void reading.subtitles.then((found) => {
+          if (embedded !== reading) return;
+          ownTracks = found;
+          if (ownTracks.length) listTracks();
+        });
+      }
       const module = await loadModule();
       const el = video.current;
       const container = el?.parentElement;
@@ -534,7 +580,7 @@ export function webGpuEngine(
       if (load !== opening) return;
       const asked = paused;
       const result = await opened.open({
-        url: next.url,
+        url: remuxSourceUrl(next.url),
         startMs: next.startMs,
         paused: asked,
         audioOrdinal: null,
@@ -602,19 +648,6 @@ export function webGpuEngine(
           () => clearInterval(drops)
         );
         if (next.paused) set({ paused: true });
-        if (readsOwnSubtitles(next.source)) {
-          const reading = embeddedSubtitles(
-            next.url,
-            next.headers,
-            currentHost().fetchFile
-          );
-          embedded = reading;
-          void reading.subtitles.then((found) => {
-            if (embedded !== reading) return;
-            ownTracks = found;
-            if (ownTracks.length) listTracks();
-          });
-        }
         void open(next, load).catch((error: unknown) => {
           if (load === opening) unplayable(String(error));
         });

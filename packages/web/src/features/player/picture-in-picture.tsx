@@ -14,6 +14,8 @@ import {
 import { LoadingSpinner } from '@aiostreams/ui/loading-spinner';
 import { cn } from '@aiostreams/ui/core/styling';
 import type { PlayerController } from '@/lib/playback/controller';
+import { usePlayhead } from '@/lib/playback/playhead';
+import { seekWindow } from '@/lib/playback/seek-window';
 import { settings, useSetting } from '@/lib/settings';
 import { PlayerAction } from './buttons';
 import { NO_SEGMENTS, PlayerTime, useLiftSubtitles } from './controls';
@@ -52,6 +54,7 @@ export function PictureInPicture({
   const [notice, showNotice] = useNotice();
   const speed = useHeldSpeed(player);
   const { paused, started, waiting, durationMs, muted, volume } = player.state;
+  const seekable = usePlayhead(player.playhead, (head) => head.seekable);
   const loading = !started || (waiting && !paused);
 
   const [awake, setAwake] = React.useState(false);
@@ -186,7 +189,7 @@ export function PictureInPicture({
           )}
         </div>
         <div ref={bottomBar} className="px-3 pb-1.5 [--time:0.75rem]">
-          {!live && durationMs > 0 && (
+          {!live && seekWindow(durationMs, seekable) && (
             <>
               <PlayerTime
                 durationMs={durationMs}

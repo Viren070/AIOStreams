@@ -73,6 +73,12 @@ export function ProxyContent() {
   const selectedProxyDetails = userData.proxy?.id
     ? details[userData.proxy.id]
     : undefined;
+  const safariOutput = !userData.proxy?.remuxForSafari
+    ? 'off'
+    : userData.proxy.sendRemuxedHlsToSafari === false
+      ? 'direct'
+      : 'hls';
+  const needsRemuxProxy = safariOutput === 'hls';
 
   return (
     <div className="space-y-2">
@@ -103,7 +109,9 @@ export function ProxyContent() {
               }));
             }}
             options={proxyOptions}
-            disabled={isIdForced || !userData.proxy?.enabled}
+            disabled={
+              isIdForced || (!userData.proxy?.enabled && !needsRemuxProxy)
+            }
           />
           {selectedProxyDetails && (
             <p className="text-[--muted] text-sm">
@@ -129,6 +137,43 @@ export function ProxyContent() {
             />
             <p className="text-[--muted] text-sm">
               The URL of your hosted proxy service.
+            </p>
+          </div>
+        )}
+
+        {status?.settings.builtInRemuxEnabled && (
+          <div className="space-y-2">
+            <Select
+              label="Safari Stream Output"
+              value={safariOutput}
+              options={[
+                { label: 'Off (default)', value: 'off' },
+                { label: 'Remuxed HLS', value: 'hls' },
+                { label: 'Direct / raw stream', value: 'direct' },
+              ]}
+              disabled={
+                !!userData.proxy?.enabled && userData.proxy?.id !== 'builtin'
+              }
+              onValueChange={(v) => {
+                setUserData((prev) => ({
+                  ...prev,
+                  proxy: {
+                    ...prev.proxy,
+                    remuxForSafari: v !== 'off',
+                    sendRemuxedHlsToSafari: v !== 'direct',
+                  },
+                }));
+              }}
+            />
+            <p className="text-[--muted] text-sm">
+              Off leaves normal proxy behavior unchanged. Remuxed HLS repackages
+              MKV/DTS streams on the fly for Safari without re-encoding video
+              and requires FFmpeg on the host. Select Built-in Proxy and provide
+              its credentials below. Direct / raw stream sends Safari the
+              original stream instead. Some streams require proxy headers and
+              cannot play directly. Playback and audio track support depend on
+              the player. This setting also applies to other WebKit browsers on
+              iPhone, regardless of the player engine.
             </p>
           </div>
         )}
@@ -180,7 +225,10 @@ export function ProxyContent() {
               }));
             }}
             placeholder="Enter proxy credentials"
-            disabled={isCredentialsForced || !userData.proxy?.enabled}
+            disabled={
+              isCredentialsForced ||
+              (!userData.proxy?.enabled && !needsRemuxProxy)
+            }
           />
           {selectedProxyDetails && (
             <p className="text-[--muted] text-sm">
