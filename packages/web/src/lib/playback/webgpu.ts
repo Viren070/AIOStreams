@@ -37,7 +37,7 @@ import {
   toggleDocumentFullscreen,
 } from './fullscreen';
 import { canPlayWithWebGpu } from './player-choice';
-import { isRemuxSafari, remuxSourceUrl, resolveRemux } from './remux-client';
+import { isRemuxBrowser, remuxSourceUrl, resolveRemux } from './remux-client';
 import {
   drawSubtitle,
   fetchCues,
@@ -518,7 +518,7 @@ export function webGpuEngine(
     };
 
     const open = async (next: EngineFile, load: number) => {
-      if (isRemuxSafari(navigator.userAgent ?? '')) {
+      if (isRemuxBrowser(navigator.userAgent ?? '')) {
         const lookup = new AbortController();
         remuxLookup = lookup;
         try {

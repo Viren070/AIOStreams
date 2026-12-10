@@ -150,31 +150,38 @@ describe('Safari remux playback', () => {
     );
   });
 
-  it('assigns the resolved HLS URL without rejecting it as an incompatible file', async () => {
-    vi.stubGlobal('navigator', { userAgent: safari });
-    vi.stubGlobal('document', { pictureInPictureEnabled: false });
-    const playlistUrl =
-      'http://example.test/api/v1/proxy/remux/id/0/playlist.m3u8';
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue(
-        new Response(
-          JSON.stringify({
-            remux: true,
-            duration: 60,
-            startOffset: 0,
-            playlistUrl,
-          })
+  it.each([
+    safari,
+    'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 CriOS/130.0 Mobile/15E148 Safari/604.1',
+    'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 FxiOS/130.0 Mobile/15E148 Safari/605.1.15',
+  ])(
+    'assigns the resolved HLS URL without rejecting it as an incompatible file: %s',
+    async (userAgent) => {
+      vi.stubGlobal('navigator', { userAgent });
+      vi.stubGlobal('document', { pictureInPictureEnabled: false });
+      const playlistUrl =
+        'http://example.test/api/v1/proxy/remux/id/0/playlist.m3u8';
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(
+          new Response(
+            JSON.stringify({
+              remux: true,
+              duration: 60,
+              startOffset: 0,
+              playlistUrl,
+            })
+          )
         )
-      )
-    );
-    const { el, emit, engine } = player();
-    engine.load(file);
-    await vi.waitFor(() => expect(el.src).toBe(playlistUrl));
-    expect(emit).not.toHaveBeenCalledWith(
-      expect.objectContaining({ type: 'failed' })
-    );
-  });
+      );
+      const { el, emit, engine } = player();
+      engine.load(file);
+      await vi.waitFor(() => expect(el.src).toBe(playlistUrl));
+      expect(emit).not.toHaveBeenCalledWith(
+        expect.objectContaining({ type: 'failed' })
+      );
+    }
+  );
 
   it('uses a WebGPU handoff without creating a second remux session', async () => {
     vi.stubGlobal('navigator', { userAgent: safari });

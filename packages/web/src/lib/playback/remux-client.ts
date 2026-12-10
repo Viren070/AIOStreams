@@ -12,7 +12,8 @@ export interface RemuxInfo {
   }[];
 }
 
-export function isRemuxSafari(agent: string): boolean {
+export function isRemuxBrowser(agent: string): boolean {
+  if (/iPhone/.test(agent) && /AppleWebKit\//.test(agent)) return true;
   return (
     /Version\/[\d.]+.*Safari\//.test(agent) &&
     /(?:Macintosh|iPhone|iPad|iPod)/.test(agent) &&

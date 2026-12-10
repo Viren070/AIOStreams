@@ -1,10 +1,35 @@
 /* eslint-disable lingui/no-unlocalized-strings */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { remuxSourceUrl, resolveRemux, seekRemux } from './remux-client';
+import {
+  isRemuxBrowser,
+  remuxSourceUrl,
+  resolveRemux,
+  seekRemux,
+} from './remux-client';
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('remux client', () => {
+  it.each([
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1',
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 CriOS/130.0 Mobile/15E148 Safari/604.1',
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 FxiOS/130.0 Mobile/15E148 Safari/605.1.15',
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 EdgiOS/130.0 Mobile/15E148 Safari/605.1.15',
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148',
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15',
+  ])('allows remux lookup for iPhone browsers and Safari: %s', (agent) => {
+    expect(isRemuxBrowser(agent)).toBe(true);
+  });
+
+  it.each([
+    'Mozilla/5.0 (Macintosh) Chrome/130.0 Safari/537.36',
+    'Mozilla/5.0 (Android) AppleWebKit/537.36 Chrome/130.0 Mobile Safari/537.36',
+    'Infuse/8.0 (iPhone)',
+    '',
+  ])('keeps other clients on their existing playback path: %s', (agent) => {
+    expect(isRemuxBrowser(agent)).toBe(false);
+  });
+
   it('marks original proxy and debrid addresses for subtitle byte reads', () => {
     vi.spyOn(URL, 'canParse').mockImplementation(() => {
       throw new Error('URL.canParse is unavailable');

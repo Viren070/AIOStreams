@@ -527,14 +527,18 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
       }
     }, 20_000);
 
-    it('requires both settings and Safari before probing', async () => {
+    it('requires both settings and an eligible browser before probing', async () => {
       const safari =
         'Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15';
+      const chromeIos =
+        'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 CriOS/130.0 Mobile/15E148 Safari/604.1';
       const probe = vi.spyOn(remuxManager, 'probe');
       try {
         for (const [enabled, userEnabled, agent] of [
           [false, true, safari],
           [true, false, safari],
+          [false, true, chromeIos],
+          [true, false, chromeIos],
           [true, true, 'Mozilla/5.0 Chrome/130 Safari/537.36'],
           [true, true, 'Infuse'],
         ] as const) {
@@ -693,44 +697,52 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
       }
     });
 
-    it('sends raw output to Safari while preserving proxying for other clients', async () => {
-      fixture.direct = true;
-      fixture.userEnabled = false;
-      const probe = vi.spyOn(remuxManager, 'probe');
-      const safari =
-        'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Version/18.0 Mobile Safari/605.1.15';
-      try {
-        const discovery = await fetch(
-          `${base}/api/v1/proxy/token/movie.mkv?__aiostreams_remux=resolve`,
-          { headers: { 'User-Agent': safari } }
-        );
-        expect(await discovery.json()).toEqual({ remux: false });
-        for (const method of ['GET', 'HEAD']) {
-          const response = await fetch(`${base}/api/v1/proxy/token/movie.mkv`, {
-            method,
-            headers: { 'User-Agent': safari },
+    it.each([
+      'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Version/18.0 Mobile Safari/605.1.15',
+      'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 CriOS/130.0 Mobile/15E148 Safari/604.1',
+      'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 FxiOS/130.0 Mobile/15E148 Safari/605.1.15',
+    ])(
+      'sends raw output to iPhone browsers while preserving other proxy clients: %s',
+      async (safari) => {
+        fixture.direct = true;
+        fixture.userEnabled = false;
+        const probe = vi.spyOn(remuxManager, 'probe');
+        try {
+          const discovery = await fetch(
+            `${base}/api/v1/proxy/token/movie.mkv?__aiostreams_remux=resolve`,
+            { headers: { 'User-Agent': safari } }
+          );
+          expect(await discovery.json()).toEqual({ remux: false });
+          for (const method of ['GET', 'HEAD']) {
+            const response = await fetch(
+              `${base}/api/v1/proxy/token/movie.mkv`,
+              {
+                method,
+                headers: { 'User-Agent': safari },
+                redirect: 'manual',
+              }
+            );
+            expect(response.status).toBe(302);
+            expect(response.headers.get('location')).toBe(
+              `${base}/fixture/source.mkv`
+            );
+          }
+          const other = await fetch(`${base}/api/v1/proxy/token/movie.mkv`, {
+            headers: { 'User-Agent': 'Infuse' },
             redirect: 'manual',
           });
-          expect(response.status).toBe(302);
-          expect(response.headers.get('location')).toBe(
-            `${base}/fixture/source.mkv`
+          expect(other.status).toBe(200);
+          expect(Buffer.from(await other.arrayBuffer())).toEqual(
+            await readFile(path.join(dir, 'source.mkv'))
           );
+          expect(probe).not.toHaveBeenCalled();
+        } finally {
+          fixture.direct = false;
+          fixture.userEnabled = true;
+          probe.mockRestore();
         }
-        const other = await fetch(`${base}/api/v1/proxy/token/movie.mkv`, {
-          headers: { 'User-Agent': 'Infuse' },
-          redirect: 'manual',
-        });
-        expect(other.status).toBe(200);
-        expect(Buffer.from(await other.arrayBuffer())).toEqual(
-          await readFile(path.join(dir, 'source.mkv'))
-        );
-        expect(probe).not.toHaveBeenCalled();
-      } finally {
-        fixture.direct = false;
-        fixture.userEnabled = true;
-        probe.mockRestore();
       }
-    });
+    );
 
     it('rejects direct Safari playback when proxy headers are required', async () => {
       fixture.direct = true;
@@ -866,43 +878,50 @@ describe.skipIf(!process.env.AIOSTREAMS_TEST_FFMPEG)(
       20_000
     );
 
-    it('starts the first HLS generation at the resume position', async () => {
-      fixture.longSource = true;
-      fixture.owned = true;
-      fixture.ownedResolves = 0;
-      const start = vi.spyOn(remuxManager, 'start');
-      let id: string | undefined;
-      try {
-        const response = await fetch(
-          `${base}/api/v1/proxy/token/movie.mkv?__aiostreams_remux=resolve&__aiostreams_start=7.5`,
-          {
-            headers: {
-              'User-Agent':
-                'Mozilla/5.0 (iPhone) Version/18.0 Mobile Safari/605.1.15',
-            },
-          }
-        );
-        const result = z
-          .object({
-            remux: z.literal(true),
-            playlistUrl: z.string(),
-            requestedStart: z.number(),
-            startOffset: z.number(),
-          })
-          .parse(await response.json());
-        id = new URL(result.playlistUrl).pathname.split('/').at(-3);
-        expect(result.requestedStart).toBe(7.5);
-        expect(result.startOffset).toBeGreaterThan(0);
-        expect(result.startOffset).toBeLessThanOrEqual(7.5);
-        expect(start).toHaveBeenCalledTimes(1);
-        expect(fixture.ownedResolves).toBe(1);
-      } finally {
-        fixture.longSource = false;
-        fixture.owned = false;
-        start.mockRestore();
-        if (id) await remuxManager.remove(id);
-      }
-    }, 20_000);
+    it.each([
+      'Mozilla/5.0 (iPhone) Version/18.0 Mobile Safari/605.1.15',
+      'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 CriOS/130.0 Mobile/15E148 Safari/604.1',
+      'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 FxiOS/130.0 Mobile/15E148 Safari/605.1.15',
+    ])(
+      'starts the first HLS generation at the resume position: %s',
+      async (userAgent) => {
+        fixture.longSource = true;
+        fixture.owned = true;
+        fixture.ownedResolves = 0;
+        const start = vi.spyOn(remuxManager, 'start');
+        let id: string | undefined;
+        try {
+          const response = await fetch(
+            `${base}/api/v1/proxy/token/movie.mkv?__aiostreams_remux=resolve&__aiostreams_start=7.5`,
+            {
+              headers: {
+                'User-Agent': userAgent,
+              },
+            }
+          );
+          const result = z
+            .object({
+              remux: z.literal(true),
+              playlistUrl: z.string(),
+              requestedStart: z.number(),
+              startOffset: z.number(),
+            })
+            .parse(await response.json());
+          id = new URL(result.playlistUrl).pathname.split('/').at(-3);
+          expect(result.requestedStart).toBe(7.5);
+          expect(result.startOffset).toBeGreaterThan(0);
+          expect(result.startOffset).toBeLessThanOrEqual(7.5);
+          expect(start).toHaveBeenCalledTimes(1);
+          expect(fixture.ownedResolves).toBe(1);
+        } finally {
+          fixture.longSource = false;
+          fixture.owned = false;
+          start.mockRestore();
+          if (id) await remuxManager.remove(id);
+        }
+      },
+      20_000
+    );
 
     it('serves original MKV range bytes for Safari embedded-subtitle reads', async () => {
       const probe = vi.spyOn(remuxManager, 'probe');

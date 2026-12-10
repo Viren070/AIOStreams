@@ -51,57 +51,64 @@ afterEach(() => {
 });
 
 describe('WebGPU remux source', () => {
-  it('hands Safari remux sessions to the browser without opening the file', async () => {
-    class Container {}
-    vi.stubGlobal('HTMLDivElement', Container);
-    vi.stubGlobal('cancelAnimationFrame', vi.fn());
-    vi.stubGlobal('document', { pictureInPictureEnabled: false });
-    vi.stubGlobal('navigator', {
-      userAgent:
-        'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Version/18.0 Mobile Safari/605.1.15',
-    });
-    const remux = {
-      playlistUrl: 'http://example.test/api/v1/proxy/remux/id/0/playlist.m3u8',
-      duration: 7200,
-      startOffset: 30,
-      requestedStart: 31,
-    };
-    const fetch = vi
-      .fn()
-      .mockResolvedValue(
-        new Response(JSON.stringify({ remux: true, ...remux }))
-      );
-    vi.stubGlobal('fetch', fetch);
-    const emit = vi.fn();
-    const engine = webGpuEngine({
-      current: { parentElement: new Container() } as HTMLVideoElement,
-    })(emit, {});
-    try {
-      engine.load({
-        url: 'http://example.test/api/v1/proxy/token/movie.mkv',
-        startMs: 31_000,
-        item: {},
-        source: {},
-        prefs: {},
-        subtitles: [],
-        subtitleDelayMs: 0,
-        volume: null,
+  it.each([
+    'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Version/18.0 Mobile Safari/605.1.15',
+    'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 CriOS/130.0 Mobile/15E148 Safari/604.1',
+    'Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 FxiOS/130.0 Mobile/15E148 Safari/605.1.15',
+  ])(
+    'hands remux sessions to the browser without opening the file: %s',
+    async (userAgent) => {
+      class Container {}
+      vi.stubGlobal('HTMLDivElement', Container);
+      vi.stubGlobal('cancelAnimationFrame', vi.fn());
+      vi.stubGlobal('document', { pictureInPictureEnabled: false });
+      vi.stubGlobal('navigator', {
+        userAgent,
       });
-      await vi.waitFor(() =>
-        expect(emit).toHaveBeenCalledWith(
-          expect.objectContaining({ type: 'unplayable', remux })
-        )
-      );
-      expect(fetch).toHaveBeenCalledTimes(1);
-      expect(
-        fetch.mock.calls[0][0].searchParams.get('__aiostreams_start')
-      ).toBe('31');
-      expect(mocks.open).not.toHaveBeenCalled();
-      expect(mocks.embedded).not.toHaveBeenCalled();
-    } finally {
-      engine.close();
+      const remux = {
+        playlistUrl:
+          'http://example.test/api/v1/proxy/remux/id/0/playlist.m3u8',
+        duration: 7200,
+        startOffset: 30,
+        requestedStart: 31,
+      };
+      const fetch = vi
+        .fn()
+        .mockResolvedValue(
+          new Response(JSON.stringify({ remux: true, ...remux }))
+        );
+      vi.stubGlobal('fetch', fetch);
+      const emit = vi.fn();
+      const engine = webGpuEngine({
+        current: { parentElement: new Container() } as HTMLVideoElement,
+      })(emit, {});
+      try {
+        engine.load({
+          url: 'http://example.test/api/v1/proxy/token/movie.mkv',
+          startMs: 31_000,
+          item: {},
+          source: {},
+          prefs: {},
+          subtitles: [],
+          subtitleDelayMs: 0,
+          volume: null,
+        });
+        await vi.waitFor(() =>
+          expect(emit).toHaveBeenCalledWith(
+            expect.objectContaining({ type: 'unplayable', remux })
+          )
+        );
+        expect(fetch).toHaveBeenCalledTimes(1);
+        expect(
+          fetch.mock.calls[0][0].searchParams.get('__aiostreams_start')
+        ).toBe('31');
+        expect(mocks.open).not.toHaveBeenCalled();
+        expect(mocks.embedded).not.toHaveBeenCalled();
+      } finally {
+        engine.close();
+      }
     }
-  });
+  );
 
   it('opens the original file for both video and embedded subtitles', async () => {
     class Container {}

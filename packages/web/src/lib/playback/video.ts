@@ -41,7 +41,7 @@ import {
 } from './page-subtitles';
 import { mediaDurationMs } from './media-duration';
 import {
-  isRemuxSafari,
+  isRemuxBrowser,
   remuxSourceUrl,
   resolveRemux,
   seekRemux,
@@ -816,7 +816,7 @@ export function videoEngine(
             else opened?.destroy();
           });
         else {
-          if (isRemuxSafari(navigator.userAgent)) {
+          if (isRemuxBrowser(navigator.userAgent)) {
             void (
               next.remux
                 ? Promise.resolve(next.remux)

@@ -1,4 +1,5 @@
-export function isSafariBrowser(userAgent: string): boolean {
+export function isRemuxBrowser(userAgent: string): boolean {
+  if (/iPhone/.test(userAgent) && /AppleWebKit\//.test(userAgent)) return true;
   return (
     /Version\/[\d.]+.*Safari\//.test(userAgent) &&
     /(?:Macintosh|iPhone|iPad|iPod)/.test(userAgent) &&

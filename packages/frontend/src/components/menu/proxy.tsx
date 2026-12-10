@@ -172,7 +172,8 @@ export function ProxyContent() {
               its credentials below. Direct / raw stream sends Safari the
               original stream instead. Some streams require proxy headers and
               cannot play directly. Playback and audio track support depend on
-              the player. This setting applies regardless of the player engine.
+              the player. This setting also applies to other WebKit browsers on
+              iPhone, regardless of the player engine.
             </p>
           </div>
         )}

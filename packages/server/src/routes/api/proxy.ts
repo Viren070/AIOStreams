@@ -39,7 +39,7 @@ import {
   remuxManager,
   RemuxPlaylistNotReadyError,
 } from '../../utils/remuxer.js';
-import { isSafariBrowser } from '../../utils/safari-user-agent.js';
+import { isRemuxBrowser } from '../../utils/safari-user-agent.js';
 
 const logger = createLogger('server');
 const router: Router = Router();
@@ -575,7 +575,7 @@ router.all(
         appConfig.bootstrap.enableBuiltInRemux &&
         data.directForSafari &&
         !isInternalRemux &&
-        isSafariBrowser(userAgent) &&
+        isRemuxBrowser(userAgent) &&
         (req.method === 'GET' || req.method === 'HEAD')
       ) {
         if (resolveRemux) {
@@ -607,7 +607,7 @@ router.all(
         req.query.__aiostreams_remux !== 'source' &&
         isGetRequest &&
         (!req.headers.range || /^bytes=0-/.test(req.headers.range.trim())) &&
-        isSafariBrowser(userAgent);
+        isRemuxBrowser(userAgent);
       if (resolveRemux && !remuxEligible) {
         res.set('Cache-Control', 'no-store').json({ remux: false });
         return;
