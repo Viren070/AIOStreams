@@ -189,6 +189,32 @@ describe('submitSegment', () => {
     );
   });
 
+  test('never follows a redirect with the key', async () => {
+    const elsewhere = 'https://elsewhere.example';
+    agent
+      .get(BASE)
+      .intercept({ path: '/submit', method: 'POST' })
+      .reply(307, '', { headers: { location: `${elsewhere}/submit` } });
+    let followed = false;
+    agent
+      .get(elsewhere)
+      .intercept({ path: '/submit', method: 'POST' })
+      .reply(() => {
+        followed = true;
+        return { statusCode: 200, data: { ok: true } };
+      });
+    await assert.rejects(
+      submitSegment(
+        episode(),
+        { type: 'Intro', startMs: 0, endMs: 10_000 },
+        'idb_test'
+      ),
+      (error: unknown) =>
+        error instanceof SegmentSubmitError && error.status === 502
+    );
+    assert.equal(followed, false);
+  });
+
   test('refuses before sending anything', async () => {
     // The network is off and nothing intercepts, so a request would end as a 502.
     const refused = async (

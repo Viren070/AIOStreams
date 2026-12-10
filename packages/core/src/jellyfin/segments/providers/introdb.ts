@@ -197,6 +197,8 @@ export async function submitToIntroDb(
       timeout: ctx.timeoutMs,
       // Its 429 is per segment and episode, not a limit on the key or host.
       ignoreCooldown: true,
+      // A redirect fails rather than carry the key to wherever it points.
+      redirect: 'manual',
       headers: {
         accept: 'application/json',
         'content-type': 'application/json',
