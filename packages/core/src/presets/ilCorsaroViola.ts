@@ -187,7 +187,6 @@ export class IlCorsaroViolaPreset extends Preset {
 
     const mediaTypes: string[] = options.mediaTypes || [];
     const config: Record<string, any> = {
-      tmdb_key: userData.tmdbApiKey || appConfig.metadata.tmdb.apiKey || '',
       aiostreams_mode: true,
       anime_enabled: mediaTypes.length === 0 || mediaTypes.includes('anime'),
     };
