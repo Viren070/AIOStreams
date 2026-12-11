@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.39.1](https://github.com/Viren070/AIOStreams/compare/v2.39.0...v2.39.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **builtins:** apply .torrent lookups to private trackers' results ([d21c964](https://github.com/Viren070/AIOStreams/commit/d21c964b448ab1624171988f478bea7c0799b7ed))
+
+
+### Performance Improvements
+
+* update aiostreams-engine to v1.2.8 ([5c2b2ac](https://github.com/Viren070/AIOStreams/commit/5c2b2ac10d754ea0a6ee4a27db75485297a509d4))
+* update aiostreams-engine to v1.2.9 ([3c17e08](https://github.com/Viren070/AIOStreams/commit/3c17e08fb8c8d28d17bb68ec544897b9c072c5e7))
+
 ## [2.39.0](https://github.com/Viren070/AIOStreams/compare/v2.38.1...v2.39.0) (2026-12-09)
 
 
