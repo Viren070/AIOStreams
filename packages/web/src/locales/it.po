@@ -1,14 +1,14 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-09 23:59+0000\n"
+"PO-Revision-Date: 2026-12-12 09:57+0000\n"
 "Last-Translator: Nicola Bortoletto <translate@nicolabortoletto.com>\n"
 "Language-Team: Italian <https://hosted.weblate.org/projects/aiostreams/web-app/it/>\n"
 "Language: it\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"X-Generator: Weblate 2026.12.2.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
 
 #: src/features/party/in-party.tsx
@@ -341,7 +341,7 @@ msgstr "{used} utilizzati. Superato questo limite, quelli utilizzati meno di rec
 
 #: src/app/settings/subtitles.tsx
 msgid "{value}%"
-msgstr ""
+msgstr "{value}%"
 
 #: src/features/party/party-layer.tsx
 msgid "{who} jumped to {to}"
@@ -519,9 +519,8 @@ msgid "Add a filter"
 msgstr "Aggiungi un filtro"
 
 #: src/app/settings/subtitles.tsx
-#, fuzzy
 msgid "Add a font"
-msgstr "Aggiungi un filtro"
+msgstr "Aggiungi un font"
 
 #: src/app/settings/_components/shortcut-settings.tsx
 msgid "Add a key for {label}"
@@ -592,7 +591,7 @@ msgstr "Indirizzo di un file CSS"
 
 #: src/app/settings/subtitles.tsx
 msgid "Adds a .ttf or .otf font of your own to the fonts above."
-msgstr ""
+msgstr "Aggiunge ai font qui sopra un tuo font .ttf o .otf."
 
 #: src/app/settings/playback.tsx
 msgid "Ads"
@@ -934,9 +933,8 @@ msgid "Brightness {percent}%"
 msgstr "Luminosità {percent}%"
 
 #: src/app/settings/subtitles.tsx
-#, fuzzy
 msgid "Brightness over HDR video"
-msgstr "Luminosità {percent}%"
+msgstr "Luminosità sui video HDR"
 
 #: src/app/settings/_components/css-items.tsx
 #: src/app/settings/_components/pack-list.tsx
@@ -2000,9 +1998,8 @@ msgid "Font"
 msgstr "Font"
 
 #: src/app/settings/subtitles.tsx
-#, fuzzy
 msgid "Font file"
-msgstr "Importa un file"
+msgstr "File del font"
 
 #: src/app/settings/audio.tsx
 msgid "For a receiver on an optical or ARC link, which gets other surround formats as stereo otherwise."
@@ -2628,7 +2625,7 @@ msgstr "Gestisci i server"
 
 #: src/app/settings/subtitles.tsx
 msgid "Many TVs show subtitles over HDR video far brighter than the picture, so TVs dim them by default."
-msgstr ""
+msgstr "Molti TV mostrano i sottotitoli sui video HDR molto più luminosi dell'immagine, perciò li attenuano per impostazione predefinita."
 
 #: src/features/versions/external-prompt.tsx
 msgid "Mark as watched"
@@ -3230,9 +3227,8 @@ msgid "One network only"
 msgstr "Solo una rete"
 
 #: src/lib/subtitles/font-file.ts
-#, fuzzy
 msgid "Only .ttf and .otf fonts can be added"
-msgstr "Possono essere aggiunti solo i file {names}"
+msgstr "È possibile aggiungere solo font .ttf e .otf"
 
 #: src/lib/subtitles/files.ts
 msgid "Only {names} files can be added"
@@ -5145,9 +5141,8 @@ msgid "That did not match. Try again."
 msgstr "Non corrisponde. Riprova."
 
 #: src/lib/subtitles/font-file.ts
-#, fuzzy
 msgid "That file is not a font"
-msgstr "Il file è troppo grande"
+msgstr "Questo file non è un font"
 
 #: src/lib/subtitles/files.ts src/lib/subtitles/font-file.ts
 msgid "That file is too big"
@@ -5906,7 +5901,7 @@ msgstr "Utilizza {name}"
 
 #: src/app/settings/subtitles.tsx
 msgid "Use another font"
-msgstr ""
+msgstr "Utilizza un altro font"
 
 #: src/app/sign-in/page.tsx
 msgid "Use Quick Connect, or the configuration’s password."
