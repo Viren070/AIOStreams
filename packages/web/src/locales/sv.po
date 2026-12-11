@@ -812,6 +812,10 @@ msgstr "Ljud: {label}"
 msgid "Auto-play the first version"
 msgstr "Spela upp den första versionen automatiskt"
 
+#: src/app/settings/playback.tsx
+msgid "Auto-play when only one version is available"
+msgstr ""
+
 #: src/app/settings/audio.tsx src/app/settings/browsing.tsx
 #: src/app/settings/interface.tsx src/app/settings/player.tsx
 msgid "Automatic"
@@ -5790,6 +5794,10 @@ msgstr "Aktivera Spela upp torrentversioner i inställningarna för att spela up
 #: src/app/settings/audio.tsx
 msgid "Turn other surround sound into Dolby Digital"
 msgstr "Konvertera andra surroundformat till Dolby Digital"
+
+#: src/app/settings/playback.tsx
+msgid "Turn this off to review the details and select the version before playback starts."
+msgstr ""
 
 #: src/app/settings/cache.tsx
 msgid "Turning one off also clears it."
