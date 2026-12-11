@@ -7,16 +7,13 @@ import { playableSources } from '@/lib/playback/sources';
 import { closePlayback, playbackNow, titleOf } from '@/lib/playback/session';
 import { requiredHeaders } from '@/lib/playback/stream';
 import { requestItem } from '@/lib/jellyfin/queries';
+import { fetchAllEpisodes } from '@/lib/jellyfin/episode-pages';
 import { requestPlaybackInfo } from '@/lib/jellyfin/playback-info';
 import { textSubtitles } from '@/lib/subtitles/tracks';
 import { useSession } from '@/lib/jellyfin/session';
 import { onSettingsChange, settings } from '@/lib/settings';
 import { pickable } from '@/lib/format';
-import type {
-  BaseItemDto,
-  BaseItemDtoQueryResult,
-  SourceInfo,
-} from '@/lib/jellyfin/types';
+import type { BaseItemDto, SourceInfo } from '@/lib/jellyfin/types';
 import { useLatest } from '@/hooks/use-latest';
 import { hostJob, versionDetails } from './files';
 import {
@@ -298,10 +295,10 @@ export function useEpisodesToDownload() {
       seriesId: string,
       opts: { seasonId?: string; unwatched?: boolean } = {}
     ): Promise<BaseItemDto[]> => {
-      const { Items = [] } = await client.get<BaseItemDtoQueryResult>(
-        `/Shows/${seriesId}/Episodes`,
-        { userId: user.Id, SeasonId: opts.seasonId }
-      );
+      const { Items = [] } = await fetchAllEpisodes(client, seriesId, {
+        userId: user.Id,
+        SeasonId: opts.seasonId,
+      });
       return Items.filter(
         (e) => pickable(e) && (!opts.unwatched || !e.UserData?.Played)
       );
