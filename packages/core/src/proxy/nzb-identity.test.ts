@@ -63,7 +63,7 @@ describe('dedup/cached matching ignores the sealed wrapper', () => {
     assert.equal(hashNzbUrl(url), hashNzbUrl(NZB_URL));
     assert.deepEqual(canonicalNzbHash(url), canonicalNzbHash(NZB_URL));
     // The newznab t=get shape is recognised through the wrapper.
-    assert.equal(canonicalNzbHash(url).known, true);
+    assert.equal(canonicalNzbHash(url).stable, true);
   });
 
   it('hashNzbUrl(url, false) and sentNzbHash are stable per NZB', async () => {
