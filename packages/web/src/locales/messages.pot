@@ -497,6 +497,7 @@ msgstr ""
 
 #: src/app/history/page.tsx
 #: src/app/home/page.tsx
+#: src/app/settings/_components/navigation-items.tsx
 #: src/app/settings/apps.tsx
 #: src/app/settings/cache.tsx
 #: src/app/settings/interface.tsx
@@ -1012,6 +1013,7 @@ msgstr ""
 
 #: src/app/calendar/page.tsx
 #: src/app/home/page.tsx
+#: src/app/settings/_components/navigation-items.tsx
 #: src/app/settings/apps.tsx
 #: src/app/settings/interface.tsx
 #: src/components/shell/layout.tsx
@@ -1155,6 +1157,10 @@ msgstr ""
 
 #: src/components/media/item-menu.tsx
 msgid "Choose a version"
+msgstr ""
+
+#: src/app/settings/_components/navigation-items.tsx
+msgid "Choose which pages appear in the navigation and use the arrows to change their order. Applies to every navigation style on this device. Some pages appear only when available."
 msgstr ""
 
 #: src/app/settings/cache.tsx
@@ -1685,6 +1691,7 @@ msgid "Discord refused the status: {message}"
 msgstr ""
 
 #: src/app/discover/page.tsx
+#: src/app/settings/_components/navigation-items.tsx
 #: src/app/settings/apps.tsx
 #: src/app/settings/interface.tsx
 #: src/components/shell/layout.tsx
@@ -1797,6 +1804,7 @@ msgid "Downloading, {percent}%"
 msgstr ""
 
 #: src/app/downloads/page.tsx
+#: src/app/settings/_components/navigation-items.tsx
 #: src/app/settings/interface.tsx
 #: src/app/settings/page.tsx
 #: src/components/shell/layout.tsx
@@ -1986,6 +1994,7 @@ msgstr ""
 
 #: src/app/discover/page.tsx
 #: src/app/favourites/page.tsx
+#: src/app/settings/_components/navigation-items.tsx
 #: src/app/settings/apps.tsx
 #: src/app/settings/interface.tsx
 #: src/components/shell/layout.tsx
@@ -2291,6 +2300,7 @@ msgstr ""
 msgid "Hold to speed up"
 msgstr ""
 
+#: src/app/settings/_components/navigation-items.tsx
 #: src/app/settings/apps.tsx
 #: src/app/settings/browsing.tsx
 #: src/app/settings/interface.tsx
@@ -2309,6 +2319,10 @@ msgstr ""
 
 #: src/app/settings/theme.tsx
 msgid "Home, search and catalogs"
+msgstr ""
+
+#: src/app/settings/_components/navigation-items.tsx
+msgid "Home, Settings and the profile menu are always available. Settings and the profile menu keep their positions."
 msgstr ""
 
 #: src/features/party/in-party.tsx
@@ -2667,6 +2681,7 @@ msgstr ""
 
 #: src/app/home/page.tsx
 #: src/app/live-tv/page.tsx
+#: src/app/settings/_components/navigation-items.tsx
 #: src/app/settings/browsing.tsx
 #: src/app/settings/interface.tsx
 #: src/components/shell/layout.tsx
@@ -2775,6 +2790,10 @@ msgstr ""
 msgid "Medium"
 msgstr ""
 
+#: src/app/settings/_components/navigation-items.tsx
+msgid "Menu items"
+msgstr ""
+
 #: src/lib/input/keys.ts
 msgid "Menu key"
 msgstr ""
@@ -2849,10 +2868,12 @@ msgid "More like this"
 msgstr ""
 
 #: src/app/settings/_components/common.tsx
+#: src/app/settings/_components/navigation-items.tsx
 msgid "Move {name} down"
 msgstr ""
 
 #: src/app/settings/_components/common.tsx
+#: src/app/settings/_components/navigation-items.tsx
 msgid "Move {name} up"
 msgstr ""
 
@@ -3943,6 +3964,7 @@ msgstr ""
 msgid "Playlist"
 msgstr ""
 
+#: src/app/settings/_components/navigation-items.tsx
 #: src/components/shell/layout.tsx
 #: src/features/playlists/playlists.tsx
 msgid "Playlists"
@@ -4347,6 +4369,10 @@ msgstr ""
 msgid "Reset history"
 msgstr ""
 
+#: src/app/settings/_components/navigation-items.tsx
+msgid "Reset menu items"
+msgstr ""
+
 #: src/app/settings/theme.tsx
 msgid "Reset theme"
 msgstr ""
@@ -4543,6 +4569,7 @@ msgstr ""
 #: src/app/discover/page.tsx
 #: src/app/search/page.tsx
 #: src/app/settings/_components/licenses.tsx
+#: src/app/settings/_components/navigation-items.tsx
 #: src/app/settings/_components/version-settings.tsx
 #: src/app/settings/apps.tsx
 #: src/components/shell/layout.tsx
@@ -6340,6 +6367,7 @@ msgid "Watch party"
 msgstr ""
 
 #: src/app/item/_components/actions.tsx
+#: src/app/settings/_components/navigation-items.tsx
 #: src/components/shell/layout.tsx
 #: src/features/party/in-party.tsx
 #: src/features/party/party-sheet.tsx

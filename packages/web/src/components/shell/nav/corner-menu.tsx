@@ -31,6 +31,7 @@ export function CornerMenu({
   const [size, setSize] = React.useState({ width: 0, height: 0, shift: 0 });
   const shown =
     [...items, ...footerItems].find((item) => item.isCurrent) ?? items[0];
+  const order = items.map((item) => item.id).join();
   React.useLayoutEffect(() => {
     const el = list.current;
     if (!el) return;
@@ -47,7 +48,7 @@ export function CornerMenu({
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [shown?.id]);
+  }, [shown?.id, order]);
   const label = cn('transition-opacity duration-300', !open && 'opacity-0');
   const divider = <div className="mx-3 my-1 h-px flex-none bg-white/10" />;
   const account = (
