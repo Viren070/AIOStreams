@@ -1,4 +1,5 @@
 ﻿import { BaseProxy, ProxyStream } from './base.js';
+import { sealProxyToken } from './token.js';
 import {
   appConfig,
   createLogger,
@@ -8,7 +9,6 @@ import {
   encryptString,
   Cache,
   getSimpleTextHash,
-  toUrlSafeBase64,
   constants,
   checkAuthToken,
   Permission,
@@ -118,14 +118,17 @@ export class BuiltinProxy extends BaseProxy {
         mediaInfo: encrypt ? stream.mediaInfo : undefined,
       });
 
+      if (!encrypt) {
+        // Same stream, same URL: remote services identify an NZB by its URL's hash.
+        return `${appConfig.bootstrap.baseUrl}${constants.BUILTIN_PROXY_PATH_PREFIX}${sealProxyToken(authData, streamData)}/${encodeURIComponent(stream.filename ?? '')}`;
+      }
+
       if (encrypt) {
         const { success, data, error } = encryptString(authData);
         if (!success) {
           throw new Error(`Failed to encrypt auth data: ${error}`);
         }
         authData = data;
-      } else {
-        authData = toUrlSafeBase64(authData);
       }
       if (encrypt) {
         const { success, data, error } = encryptString(streamData);
@@ -133,11 +136,9 @@ export class BuiltinProxy extends BaseProxy {
           throw new Error(`Failed to encrypt stream data: ${error}`);
         }
         streamData = data;
-      } else {
-        streamData = toUrlSafeBase64(streamData);
       }
 
-      return `${appConfig.bootstrap.baseUrl}${constants.BUILTIN_PROXY_PATH_PREFIX}${encrypt ? 'e' : 'u'}.${authData}.${streamData}/${encodeURIComponent(stream.filename ?? '')}`;
+      return `${appConfig.bootstrap.baseUrl}${constants.BUILTIN_PROXY_PATH_PREFIX}e.${authData}.${streamData}/${encodeURIComponent(stream.filename ?? '')}`;
     });
   }
 }
