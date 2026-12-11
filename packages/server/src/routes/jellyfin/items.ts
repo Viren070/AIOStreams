@@ -53,6 +53,7 @@ import {
   rememberedShowEpisodes,
   showEpisodesOf,
   withPlayedCounts,
+  withCustomRatings,
   isMemoFresh,
   resolveByItem,
   resolveByMediaSource,
@@ -373,7 +374,13 @@ export async function itemsFromPreviews(
   } = {}
 ): Promise<JellyfinItem[]> {
   const evidence = await ctx.leafEvidence();
-  const items = previews.map((p) =>
+  // Lists read rating sources from the cache only, so they never wait on them.
+  const rated = await Promise.all(
+    previews.map((p) =>
+      withCustomRatings(ctx.userData.customRatingSources, p, false)
+    )
+  );
+  const items = rated.map((p) =>
     buildContentItem(ctx.build, p, {
       parentId: opts.parentId,
       boxset: isBoxsetEntry(p, opts.catalog),
@@ -614,6 +621,8 @@ export async function itemFromDescriptor(
     playstate?: WatchStateRow;
     /** Without user data, which a list attaches for all its items at once. */
     bare?: boolean;
+    /** Fetch missing custom ratings now, as a title being opened shows them. */
+    waitRatings?: boolean;
   } = {}
 ): Promise<JellyfinItem | null> {
   switch (d.k) {
@@ -678,7 +687,11 @@ export async function itemFromDescriptor(
         if (child) return child;
       }
       const base = meta
-        ? { ...meta, id: d.i, type: d.t }
+        ? await withCustomRatings(
+            ctx.userData.customRatingSources,
+            { ...meta, id: d.i, type: d.t },
+            !!opts.waitRatings
+          )
         : ({
             id: d.i,
             type: d.t,
@@ -1072,7 +1085,7 @@ export async function detailItem(
     resolve?: boolean;
   } = {}
 ): Promise<JellyfinItem | null> {
-  const item = await itemFromDescriptor(ctx, d);
+  const item = await itemFromDescriptor(ctx, d, { waitRatings: true });
   if (!item) return null;
   const playable = item.Type === 'Movie' || item.Type === 'Episode';
   if (!playable) return item;

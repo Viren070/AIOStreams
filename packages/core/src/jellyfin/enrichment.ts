@@ -36,9 +36,13 @@ const SCORE_SCALES = {
 };
 
 export interface Score {
-  source: keyof typeof SCORE_SCALES;
+  /** A known source, or a user's rating source as a slug of its name. */
+  source: string;
   value: number;
   scale: number;
+  /** A user's rating source carries its own name and icon. */
+  name?: string;
+  icon?: string;
 }
 
 export interface SeasonDetails {
@@ -319,22 +323,30 @@ export function statusFrom(meta: AnyMeta): 'Continuing' | 'Ended' | undefined {
   return undefined;
 }
 
-/** Known sources only, each once, as the apps have nothing to name another by. */
+/** Known sources and named ones, each once, as the apps have nothing to name another by. */
 function scoresFrom(list: unknown): Score[] {
   const out: Score[] = [];
   for (const entry of Array.isArray(list) ? list : []) {
     const source = isObject(entry) ? str(entry.source) : undefined;
-    if (
-      !source ||
-      !Object.hasOwn(SCORE_SCALES, source) ||
-      out.some((s) => s.source === source)
-    )
+    const name = isObject(entry) ? str(entry.name) : undefined;
+    const known = source && Object.hasOwn(SCORE_SCALES, source);
+    if (!source || (!known && !name) || out.some((s) => s.source === source))
       continue;
-    const known = source as Score['source'];
-    const scale = num(entry.scale) ?? SCORE_SCALES[known];
+    const scale =
+      num(entry.scale) ??
+      (known ? SCORE_SCALES[source as keyof typeof SCORE_SCALES] : 10);
     const value =
       scale > 0 ? upTo(scale, entry.value ?? entry.score) : undefined;
-    if (value !== undefined) out.push({ source: known, value, scale });
+    // A known source keeps its own look.
+    const icon = known ? undefined : str(entry.icon);
+    if (value !== undefined)
+      out.push({
+        source,
+        value,
+        scale,
+        ...(!known && { name }),
+        ...(icon && /^(https:\/\/|data:image\/)/i.test(icon) && { icon }),
+      });
   }
   return out;
 }
@@ -469,10 +481,17 @@ export function readEnrichment(input: MetaPreview | Meta): Enrichment {
   const extras = isObject(meta.app_extras) ? meta.app_extras : {};
   const stability = isObject(meta._stability) ? meta._stability : {};
   const country = str(meta.country);
-  const declaredRatings = scoresFrom(meta.ratings);
-  const ratings = declaredRatings.length
-    ? declaredRatings
-    : scoresFrom(extras.ratings);
+  const ratings = scoresFrom(
+    [meta.ratings, extras.ratings].flatMap((l) => (Array.isArray(l) ? l : []))
+  );
+  // The apps show CommunityRating only without a list, so it joins the list.
+  const imdb = upTo(10, imdbRatingOf(input));
+  if (ratings.length && imdb && !ratings.some((s) => s.source === 'imdb'))
+    ratings.unshift({ source: 'imdb', value: imdb, scale: 10 });
+  // The same for CriticRating, which the apps show as Tomatoes.
+  const critic = upTo(100, meta.criticRating);
+  if (ratings.length && critic && !ratings.some((s) => s.source === 'tomatoes'))
+    ratings.push({ source: 'tomatoes', value: critic, scale: 100 });
   // Whole first, as ISO names hold commas ("Korea, Republic of").
   const countries = meta.countries?.length
     ? meta.countries
