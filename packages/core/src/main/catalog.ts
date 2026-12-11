@@ -448,8 +448,10 @@ export async function getMergedCatalog(
   ctx: AIOStreamsContext,
   type: string,
   id: string,
-  extras?: string
+  extras?: string,
+  options: { preserveErrors?: boolean } = {}
 ): Promise<AIOStreamsResponse<MetaPreview[]>> {
+  const preserveErrors = options.preserveErrors ?? false;
   const start = Date.now();
   const mergedCatalog = ctx.userData.mergedCatalogs?.find((mc) => mc.id === id);
 
@@ -743,6 +745,21 @@ export async function getMergedCatalog(
     };
   }
 
+  const partialFailure = nonSkippedResults.some((result) => !result.success);
+  if (preserveErrors && partialFailure) {
+    return {
+      success: false,
+      data: [],
+      errors: [
+        {
+          title: `Some sources failed for merged catalog ${mergedCatalog.name}`,
+          description:
+            'Unable to fetch every source catalog. Please try again later.',
+        },
+      ],
+    };
+  }
+
   const itemsBySource: MetaPreview[][] = [];
   for (const { encodedCatalogId, items, fetched, skipped } of fetchResults) {
     if (skipped) continue;
@@ -806,12 +823,14 @@ export async function getCatalog(
   ctx: AIOStreamsContext,
   type: string,
   id: string,
-  extras?: string
+  extras?: string,
+  options: { preserveErrors?: boolean } = {}
 ): Promise<AIOStreamsResponse<MetaPreview[]>> {
+  const preserveErrors = options.preserveErrors ?? false;
   logger.debug({ type, id, extras }, 'handling catalog request');
 
   if (id.startsWith('aiostreams.merged.')) {
-    return getMergedCatalog(ctx, type, id, extras);
+    return getMergedCatalog(ctx, type, id, extras, options);
   }
 
   const addonInstanceId = id.split('.', 2)[0];
@@ -828,7 +847,7 @@ export async function getCatalog(
   );
 
   if (!result.success) {
-    if (extras && extras.includes('skip')) {
+    if (!preserveErrors && extras && extras.includes('skip')) {
       return { success: true, data: [], errors: [] };
     }
     return {
