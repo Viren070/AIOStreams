@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.31.1](https://github.com/Viren070/AIOStreams/compare/desktop-v0.31.0...desktop-v0.31.1) (2026-12-11)
+
+
+### Performance Improvements
+
+* update aiostreams-engine to v1.2.9 ([3c17e08](https://github.com/Viren070/AIOStreams/commit/3c17e08fb8c8d28d17bb68ec544897b9c072c5e7))
+
 ## [0.31.0](https://github.com/Viren070/AIOStreams/compare/desktop-v0.30.0...desktop-v0.31.0) (2026-12-10)
 
 
