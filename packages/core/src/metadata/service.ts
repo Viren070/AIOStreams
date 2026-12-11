@@ -1,6 +1,7 @@
 ﻿import { DistributedLock } from '../utils/distributed-lock.js';
 import {
   deduplicateTitles,
+  mergeEpisodeTitles,
   Metadata,
   MetadataTitle,
   TitleConflict,
@@ -768,20 +769,11 @@ export class MetadataService {
 
               // TMDB first so its language tags survive dedup; skyhook (en)
               // before TVDB (untagged) so the English tag is kept when present.
-              const names: MetadataTitle[] = [];
-              for (const ep of [tmdbEp, skyhookEp, tvdbEp]) {
-                if (!ep || !agreesWithRequest(ep.airDate)) continue;
-                for (const title of ep.titles) {
-                  if (
-                    !names.some(
-                      (name) =>
-                        name.title.toLowerCase() === title.title.toLowerCase()
-                    )
-                  ) {
-                    names.push(title);
-                  }
-                }
-              }
+              const names = mergeEpisodeTitles(
+                [tmdbEp, skyhookEp, tvdbEp]
+                  .filter((ep) => ep && agreesWithRequest(ep.airDate))
+                  .map((ep) => ep!.titles)
+              );
               if (names.length) episodeTitles = deduplicateTitles(names);
             }
 
