@@ -175,6 +175,7 @@ Each catalog has these modifications:
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Shuffle**                      | Shuffles each page separately. **Persist shuffle for** keeps one order for up to 24 hours; 0 reshuffles every time. Not applied to search. |
 | **Reverse**                      | Reverses the order. Ignored while Shuffle is on, and not applied to search.                                                                |
+| **Library Sort**                 | Lets Jellyfin apps sort this library by name or date added. Date added is the catalog's own order, so it expects newest first.             |
 | **Poster service**               | Uses your [poster service](#posters) for this catalog. Only items that already have a poster get one.                                      |
 | **Discover Only**                | Hides the catalog from the home screen; it only shows in Discover.                                                                         |
 | **Show on Home**                 | Shows a catalog on the home screen when the addon would only show it in Discover. Only for catalogs whose only requirement is a genre.     |
