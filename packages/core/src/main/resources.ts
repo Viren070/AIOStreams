@@ -25,6 +25,10 @@ import type { ContributionIds } from '../media-info/contribute.js';
 import type { ServiceWrapServiceTiming } from './serviceWrapper.js';
 import type { PrecomputeSubTimings } from '../streams/precomputer.js';
 import { StreamSelector } from '../parser/streamExpression.js';
+import {
+  addEmbeddedSubtitleTracks,
+  prewarmEmbeddedSubtitles,
+} from '../embedded-subs/index.js';
 import type {
   ParsedMeta,
   ParsedStream,
@@ -511,6 +515,14 @@ export async function processStreams(
     finalStreams = streamsWithExternalDownloads;
   }
 
+  if (ctx.userData.embeddedSubtitles) {
+    finalStreams = addEmbeddedSubtitleTracks(
+      finalStreams,
+      ctx.userData,
+      appConfig.bootstrap.baseUrl
+    );
+  }
+
   return {
     streams: finalStreams,
     errors,
@@ -585,6 +597,9 @@ async function precacheNextEpisode(
   }
 
   const nextStreams = nextStreamsResponse.data.streams;
+  if (ctx.userData.embeddedSubtitles) {
+    prewarmEmbeddedSubtitles(nextStreams, ctx.userData);
+  }
 
   let selectedStreams: ParsedStream[] = [];
   const selector =
@@ -966,6 +981,10 @@ export async function getStreams(
         });
       }
     }
+  }
+
+  if (ctx.userData.embeddedSubtitles && !preCaching) {
+    prewarmEmbeddedSubtitles(finalStreams, ctx.userData);
   }
 
   statistics.push(
