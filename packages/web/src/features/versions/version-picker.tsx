@@ -228,8 +228,8 @@ export function VersionPickerProvider({
         setTimeout(() => toast.dismiss(notice));
       }
     };
-    // A title with one version plays it. A list that should come at once, kept
-    // or of a server's own files, is waited for so it shows no list at all.
+    // With single-version auto-play on, wait briefly for a cached list or a
+    // server's own files so the picker doesn't flash before playback starts.
     const listOrPlay = async (
       item: BaseItemDto,
       startMs: number,
@@ -306,7 +306,8 @@ export function VersionPickerProvider({
             latest.current.straight(item, startMs) !== !!opts?.held
           )
             void playStraight(item, startMs, { version, replace, playlist });
-          else if (opts?.held) setRequest({ item, startMs, replace, playlist });
+          else if (opts?.held || !settings.playback.autoPlaySingle.read())
+            setRequest({ item, startMs, replace, playlist });
           else void listOrPlay(item, startMs, { replace, playlist });
         });
       },
