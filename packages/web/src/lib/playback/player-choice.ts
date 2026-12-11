@@ -170,12 +170,49 @@ export interface PlaySupport {
   usenet: boolean;
 }
 
+interface AdapterNavigator extends Navigator {
+  gpu?: { requestAdapter(): Promise<unknown | null> };
+}
+
+/** Whether the GPU adapter answered, once asked: null until it has. */
+let adapter: boolean | null = null;
+let asked: Promise<boolean> | undefined;
+
+/**
+ * Whether the GPU adapter the engine draws with is there, asked for at most
+ * once. A browser can carry the API and still have no adapter to give, as a
+ * TV's does, and only the adapter says the engine can draw.
+ */
+export function webGpuAdapter(): Promise<boolean> {
+  asked ??= new Promise<boolean>((answer) => {
+    // One that never answers would leave every ask waiting forever.
+    const late = setTimeout(() => answer(false), 5_000);
+    Promise.resolve((navigator as AdapterNavigator).gpu?.requestAdapter())
+      .then(
+        (found) => !!found,
+        () => false
+      )
+      .then((found) => {
+        clearTimeout(late);
+        answer(found);
+      });
+  }).then((found) => {
+    adapter = found;
+    return found;
+  });
+  return asked;
+}
+
 /** Each version is still checked as it opens. */
-export const canPlayWithWebGpu = () =>
-  isSecureContext &&
-  'gpu' in navigator &&
-  typeof VideoDecoder === 'function' &&
-  typeof AudioWorkletNode === 'function';
+export const canPlayWithWebGpu = () => {
+  void webGpuAdapter();
+  return (
+    isSecureContext &&
+    (adapter ?? 'gpu' in navigator) &&
+    typeof VideoDecoder === 'function' &&
+    typeof AudioWorkletNode === 'function'
+  );
+};
 
 /** A browser's default too, wherever WebGPU can play. */
 export const playsWithWebGpu = () =>
