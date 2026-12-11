@@ -50,7 +50,7 @@ import {
   storedUserConfiguration,
   userConfiguration,
 } from './preferences.js';
-import { pickSource } from './playback.js';
+import { pickSource, sessionMsid } from './playback.js';
 import { serverName } from './system.js';
 import { sessionIdOf } from './session-sockets.js';
 import { controllableDevices, type RemoteDevice } from './remote.js';
@@ -645,7 +645,9 @@ async function playingStreams(
   // The first version offered carries the item's id.
   const record = pickSource(
     memo,
-    row.mediaSourceId === memo.itemId ? undefined : row.mediaSourceId
+    row.mediaSourceId === memo.itemId
+      ? sessionMsid(memo, pointer)
+      : row.mediaSourceId
   );
   return record
     ? buildMediaStreams(record, {

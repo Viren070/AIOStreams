@@ -4,17 +4,21 @@ import {
   checkInWatchSession,
   closeWatchSession,
   encodeItemId,
+  filtersByDevice,
   getWatchStateProvider,
   watchIdentityFor,
   openWatchSession,
   playedThrough,
   resolveByItem,
+  resolveByClient,
+  resolveByPlaySession,
   descriptorOf,
   sessionKeyFor,
   TICKS_PER_MS,
   type ContentDescriptor,
   type ContentRef,
   type JellyfinItem,
+  type PlaybackMemo,
   type PlayingTracks,
   type SessionContext,
   type WatchEvent,
@@ -43,7 +47,7 @@ import {
   reportPlayback,
   reportRating,
 } from './handoff.js';
-import { pickSource } from './playback.js';
+import { pickSource, sessionMsid } from './playback.js';
 
 const router: Router = Router({ mergeParams: true });
 
@@ -107,19 +111,48 @@ function snapshotOf(item: JellyfinItem | null): WatchSnapshot | undefined {
   };
 }
 
+/** What a report says about which version is playing. */
+interface Reported {
+  mediaSourceId?: string;
+  playSessionId?: string;
+  tracks?: PlayingTracks;
+}
+
+/**
+ * The version a report is about. The item's id, or none, means the first one
+ * offered, which a device profile can make differ from the memo's first.
+ */
+async function reportedSource(
+  ctx: JellyfinRequestContext,
+  memo: PlaybackMemo,
+  itemId: string,
+  { mediaSourceId, playSessionId, tracks }: Reported
+) {
+  if (!filtersByDevice(ctx.userData.deviceCapabilities))
+    return pickSource(
+      memo,
+      mediaSourceId === itemId ? undefined : mediaSourceId
+    );
+  // Progress reports name their version with the tracks.
+  const named = mediaSourceId ?? tracks?.mediaSourceId;
+  if (named && named !== itemId) return pickSource(memo, named);
+  const session = playSessionId
+    ? await resolveByPlaySession(playSessionId)
+    : await resolveByClient(ctx.token, itemId);
+  return pickSource(memo, sessionMsid(memo, session));
+}
+
 /** A channel has no position worth keeping, so live playback writes no history. */
 async function playingLive(
   ctx: JellyfinRequestContext,
   d: ContentDescriptor,
   itemId: string,
-  mediaSourceId: string | undefined
+  reported: Reported
 ): Promise<boolean> {
   const memo = await resolveByItem(ctx.uuid, ctx.scope(), itemId).catch(
     () => null
   );
-  const source =
-    memo &&
-    pickSource(memo, mediaSourceId === itemId ? undefined : mediaSourceId);
+  const source = memo && (await reportedSource(ctx, memo, itemId, reported));
   if (source) return !!source.live;
   // The memo expires under a channel left on, and misses versions from a newer list.
   return (
@@ -135,15 +168,11 @@ async function durationFor(
   d: ContentDescriptor,
   itemId: string,
   item: JellyfinItem | null,
-  mediaSourceId: string | undefined
+  reported: Reported
 ) {
   const memo = await resolveByItem(ctx.uuid, ctx.scope(), itemId);
   if (memo) {
-    // The first source carries the item's id rather than its own.
-    const source = pickSource(
-      memo,
-      mediaSourceId === itemId ? undefined : mediaSourceId
-    );
+    const source = await reportedSource(ctx, memo, itemId, reported);
     if (source?.durationMs && !source.live) return source.durationMs;
     if (memo.runtimeMs) return memo.runtimeMs;
   }
@@ -204,6 +233,8 @@ async function record(
     mediaSourceId?: string;
     tracks?: PlayingTracks;
     durationMs?: number;
+    /** A stop's play session, which finds the version but not the session. */
+    stoppedPlaySessionId?: string;
   } = {}
 ): Promise<void> {
   // Before any await, so a tick still in flight when a stop is written is older.
@@ -215,7 +246,12 @@ async function record(
   if (!d || (d.k !== 'movie' && d.k !== 'episode')) return;
   const itemId = programme ? encodeItemId(d) : rawId;
   const { tracks } = opts;
-  if (programme || (await playingLive(ctx, d, itemId, opts.mediaSourceId))) {
+  const reported: Reported = {
+    mediaSourceId: opts.mediaSourceId,
+    playSessionId: opts.playSessionId ?? opts.stoppedPlaySessionId,
+    tracks,
+  };
+  if (programme || (await playingLive(ctx, d, itemId, reported))) {
     // The session still tracks what is on; only the history is skipped.
     const session = sessionOf(ctx, opts.playSessionId);
     if (type === 'start')
@@ -258,8 +294,7 @@ async function record(
   // one meta call on start and stop, none on the 5-10 s progress ticks
   const item = await itemFromDescriptor(ctx, d).catch(() => null);
   const durationMs =
-    opts.durationMs ??
-    (await durationFor(ctx, d, itemId, item, opts.mediaSourceId));
+    opts.durationMs ?? (await durationFor(ctx, d, itemId, item, reported));
   const event: WatchEvent = {
     type,
     identity,
@@ -418,6 +453,7 @@ router.post(
         'stop',
         ticksToMs(bodyOf(req).PositionTicks ?? qs(req, 'PositionTicks')),
         {
+          stoppedPlaySessionId: playSessionIdOf(req),
           mediaSourceId: mediaSourceIdOf(req),
           durationMs: measuredRuntimeOf(req),
         }
@@ -431,6 +467,7 @@ router.delete(
     const id = idFrom(req);
     if (id)
       await record(ctx, id, 'stop', ticksToMs(qs(req, 'PositionTicks')), {
+        stoppedPlaySessionId: playSessionIdOf(req),
         mediaSourceId: mediaSourceIdOf(req),
       });
     res.status(204).end();
