@@ -46,6 +46,7 @@ import {
   isLeafEntry,
   isUnairedVideo,
   itemKeyFor,
+  pendingMediaSource,
   placeholderMediaSource,
   offeredSources,
   playableSources,
@@ -1054,8 +1055,8 @@ export function placeholderSources(
     return [placeholderMediaSource(itemId, 'No streams found', path)];
   }
   return [
-    placeholderMediaSource(itemId, 'Streams resolve on play', path),
-    placeholderMediaSource(rememberMarker(ctx, itemId), 'Load versions', path),
+    pendingMediaSource(itemId, 'Streams resolve on play', path),
+    pendingMediaSource(rememberMarker(ctx, itemId), 'Load versions', path),
   ];
 }
 
