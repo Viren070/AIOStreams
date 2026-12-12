@@ -190,6 +190,8 @@ export interface AnimeEntryMappings {
 
 /** Public anime entry returned by {@link AnimeDatabase.getEntryById}. */
 export interface AnimeEntry {
+  /** Synonyms that cannot identify a direct MAL/Kitsu episode on their own. */
+  sharedEpisodeAliases?: string[];
   mappings?: AnimeEntryMappings;
   type: AnimeType;
   imdb?: {

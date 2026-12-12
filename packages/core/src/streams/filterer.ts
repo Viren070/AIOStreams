@@ -1,3 +1,4 @@
+import { bareEpisodeAlias } from '../parser/bare-episode-alias.js';
 import { ParsedStream, UserData } from '../db/schemas.js';
 import {
   createLogger,
@@ -920,18 +921,23 @@ class StreamFilterer {
         return true;
       }
 
-      if (!streamTitle || !stream.filename) {
-        // only filter out movies without a year as series results usually don't include a year
+      const animeEntryBareEpisodeAlias = getAnimeEntryBareEpisodeAlias(stream);
+
+      if ((!streamTitle || !stream.filename) && !animeEntryBareEpisodeAlias) {
         return false;
       }
 
-      streamTitle = preprocessTitle(
-        streamTitle,
-        [stream.filename, stream.folderName],
-        requestedTitleStrings
-      );
+      if (streamTitle) {
+        streamTitle = preprocessTitle(
+          streamTitle,
+          [stream.filename, stream.folderName],
+          requestedTitleStrings
+        );
+      }
 
-      const normalisedStreamTitle = normaliseTitle(streamTitle);
+      const normalisedStreamTitle = normaliseTitle(
+        animeEntryBareEpisodeAlias ?? streamTitle!
+      );
 
       // Single-pass match that also returns the language of the best matching title
       let result: { matched: boolean; language?: string };
@@ -1141,6 +1147,18 @@ class StreamFilterer {
       return overlaps(requestedYearRange[0], requestedYearRange[1]);
     };
 
+    const getAnimeEntryBareEpisodeAlias = (stream: ParsedStream) => {
+      const { animeEntry, animeEpisode } = context;
+      if (!isAnime || !animeEntry || animeEpisode === undefined)
+        return undefined;
+      return bareEpisodeAlias(
+        [animeEntry.title, ...(animeEntry.synonyms ?? [])],
+        animeEpisode,
+        stream.filename,
+        stream.folderName
+      );
+    };
+
     const performSeasonEpisodeMatch = (stream: ParsedStream) => {
       const seasonEpisodeMatchingOptions = this.userData.seasonEpisodeMatching;
       if (
@@ -1198,16 +1216,38 @@ class StreamFilterer {
 
       // if the requested content is series and no season or episode info is present, filter out if strict is true
       if (type === 'series' && seasonEpisodeMatchingOptions.strict) {
+        // A shared synonym plus a local number can describe several parts.
+        // A specific batch folder or an explicit season supplies extra evidence.
+        const shared = context.animeEntry?.sharedEpisodeAliases;
+        if (!stream.parsedFile?.seasons?.length && shared?.length) {
+          const alias = getAnimeEntryBareEpisodeAlias(stream);
+          if (
+            alias &&
+            shared.includes(alias) &&
+            ![
+              context.animeEntry?.title,
+              ...(context.animeEntry?.synonyms ?? []),
+            ].some(
+              (title) =>
+                title &&
+                !shared.includes(title) &&
+                stream.folderName &&
+                normaliseTitle(title) === normaliseTitle(stream.folderName)
+            )
+          )
+            return false;
+        }
         if (
           !stream.parsedFile?.seasons?.length &&
-          !stream.parsedFile?.episodes?.length
+          !stream.parsedFile?.episodes?.length &&
+          !getAnimeEntryBareEpisodeAlias(stream)
         ) {
           return false;
         }
 
         if (
-          !stream.parsedFile.seasons?.length &&
-          stream.parsedFile.episodes?.length
+          !stream.parsedFile?.seasons?.length &&
+          stream.parsedFile?.episodes?.length
         ) {
           // assume season is 1 when empty and episode is present in strict mode.
           seasons = [1];
