@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.32.0](https://github.com/Viren070/AIOStreams/compare/desktop-v0.31.0...desktop-v0.32.0) (2026-12-12)
+
+
+### Bug Fixes
+
+* **android:** keep the swiped brightness until the playback closes ([1f714a1](https://github.com/Viren070/AIOStreams/commit/1f714a141042db55df15908be091a70103edf3d8))
+* **web:** report the stop at the end when moving on past the prompt ([1f714a1](https://github.com/Viren070/AIOStreams/commit/1f714a141042db55df15908be091a70103edf3d8))
+* **web:** use the season pills' carousel for the quick filter row ([1f714a1](https://github.com/Viren070/AIOStreams/commit/1f714a141042db55df15908be091a70103edf3d8))
+
+
+### Performance Improvements
+
+* update aiostreams-engine to v1.2.9 ([3c17e08](https://github.com/Viren070/AIOStreams/commit/3c17e08fb8c8d28d17bb68ec544897b9c072c5e7))
+
+
+### Miscellaneous Chores
+
+* **l10n:** update Vietnamese translation ([1f714a1](https://github.com/Viren070/AIOStreams/commit/1f714a141042db55df15908be091a70103edf3d8))
+
 ## [0.31.0](https://github.com/Viren070/AIOStreams/compare/desktop-v0.30.0...desktop-v0.31.0) (2026-12-10)
 
 
