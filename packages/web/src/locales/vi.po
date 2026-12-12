@@ -1,14 +1,14 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-10 16:00+0000\n"
+"PO-Revision-Date: 2026-12-12 09:57+0000\n"
 "Last-Translator: Douglee <abacus215@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Vietnamese <https://hosted.weblate.org/projects/aiostreams/web-app/vi/>\n"
 "Language: vi\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"X-Generator: Weblate 2026.12.2.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
 #: src/features/party/in-party.tsx
@@ -18,7 +18,7 @@ msgstr "(bạn)"
 #. placeholder {0}: badges.length
 #: src/app/settings/_components/version-settings.tsx
 msgid "{0, plural, one {# badge of your own} other {# badges of your own}}"
-msgstr "{0, plural, one {# nhãn mà bạn có} other {# nhãn mà bạn có}}"
+msgstr "{0, plural, one {# nhãn phim mà bạn có} other {# nhãn phim mà bạn có}}"
 
 #: src/app/sign-in/page.tsx
 #, fuzzy
@@ -59,7 +59,7 @@ msgstr "{count, plural, one {# người đang xem · trên {on}} other {# ngư�
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{count, plural, one {Added # badge} other {Added # badges}}"
-msgstr "{count, plural, one {Đã thêm # nhãn} other {Đã thêm # nhãn}}"
+msgstr "{count, plural, one {Đã thêm # nhãn phim} other {Đã thêm # nhãn phim}}"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{count, plural, one {Added # quick filter} other {Added # quick filters}}"
@@ -95,8 +95,9 @@ msgid "{episodeCount, plural, one {# episode} other {# episodes}}"
 msgstr ""
 
 #: src/app/history/page.tsx
+#, fuzzy
 msgid "{favorites, plural, one {# favourite} other {# favourites}}"
-msgstr ""
+msgstr "{favorites, plural, one {# tựa ưa thích} other {# tựa ưa thích}}"
 
 #: src/lib/streams/index.ts
 msgid "{firstByteMs} ms"
@@ -109,27 +110,31 @@ msgstr "{folder}. Các tập tin tải mới sẽ vào đây; các tập tin đ�
 
 #: src/features/versions/version-list.tsx
 msgid "{found, plural, one {# version} other {# versions}}"
-msgstr ""
+msgstr "{found, plural, one {# phiên bản} other {# phiên bản}}"
 
 #: src/features/versions/version-list.tsx
 msgid "{found, plural, one {Filter # version} other {Filter # versions}}"
-msgstr ""
+msgstr "{found, plural, one {Lọc # phiên bản} other {Lọc # phiên bản}}"
 
 #: src/app/downloads/page.tsx
+#, fuzzy
 msgid "{got} of {size}"
-msgstr ""
+msgstr "{got} / {size}"
 
 #: src/lib/playback/quality.ts
+#, fuzzy
 msgid "{height}, {mbps} Mbps"
-msgstr ""
+msgstr "{height}, {mbps} Mbps"
 
 #: src/features/player/options.tsx
+#, fuzzy
 msgid "{height}%"
-msgstr ""
+msgstr "{height}%"
 
 #: src/app/settings/cache.tsx
+#, fuzzy
 msgid "{help} {bytes}."
-msgstr ""
+msgstr "{help} {bytes}."
 
 #: src/features/party/not-in-party.tsx
 msgid "{host}'s party"
@@ -160,32 +165,32 @@ msgstr ""
 #: src/app/downloads/page.tsx src/app/live-tv/_components/channel-details.tsx
 #: src/components/media/card-preview.tsx src/components/media/episodes.tsx
 msgid "{left} left"
-msgstr ""
+msgstr "Còn {left}"
 
 #: src/features/party/not-in-party.tsx
 msgid "{members, plural, one {# watching} other {# watching}}"
-msgstr ""
+msgstr "{members, plural, one {# người đang xem} other {# người đang xem}}"
 
 #. Minutes, as in 45m
 #: src/lib/format.ts
 msgid "{minutes}m"
-msgstr ""
+msgstr "{minutes} phút"
 
 #: src/app/history/page.tsx
 msgid "{movieCount, plural, one {# movie watched} other {# movies watched}}"
-msgstr ""
+msgstr "{movieCount, plural, one {Đã xem # bộ phim} other {Đã xem # bộ phim}}"
 
 #: src/app/history/page.tsx
 msgid "{movieCount, plural, one {# movie} other {# movies}}"
-msgstr ""
+msgstr "{movieCount, plural, one {# bộ phim} other {# bộ phim}}"
 
 #: src/app/history/page.tsx
 msgid "{movies} and {episodes} watched"
-msgstr ""
+msgstr "Đã xem {movies} và {episodes}"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{n, plural, one {# badge} other {# badges}}"
-msgstr ""
+msgstr "{n, plural, one {# nhãn phim} other {# nhãn phim}}"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{n, plural, one {# quick filter} other {# quick filters}}"
@@ -220,35 +225,38 @@ msgstr "{name} đã rời khỏi party cùng xem phim"
 #: src/app/settings/_components/css-items.tsx
 #: src/components/shell/theme-styles.tsx
 msgid "{name} was taken down from the community site, so it's off"
-msgstr ""
+msgstr "{name} bị gỡ xuống khỏi trang cộng đồng, nên đã không còn nữa"
 
 #: src/app/settings/streaming.tsx
 msgid "{network} (not connected)"
-msgstr ""
+msgstr "{network} (chưa kết nối)"
 
 #: src/app/settings/_components/gesture-settings.tsx
+#, fuzzy
 msgid "{off} off"
-msgstr ""
+msgstr "{off} đang tắt"
 
 #: src/features/versions/version-list.tsx
 msgid "{others, plural, one {Pick the version to download. The other episode gets the same release where it has it.} other {Pick the version to download. The other # episodes get the same release where they have it.}}"
-msgstr ""
+msgstr "{others, plural, one {Chọn phiên bản muốn tải về. Tập phim kia sẽ nhận được cùng phiên bản phát hành nếu có.} other {Chọn phiên bản muốn tải về. # tập phim kia sẽ nhận được cùng phiên bản phát hành nếu có.}}"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{own}, plus {packs}"
-msgstr ""
+msgstr "{own}, cộng với {packs}"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{packs} and {own}"
-msgstr ""
+msgstr "{packs} và {own}"
 
 #: src/app/settings/player.tsx
+#, fuzzy
 msgid "{r}×"
-msgstr ""
+msgstr "{r}×"
 
 #: src/lib/streams/index.ts
+#, fuzzy
 msgid "{ready}/{allowed} connected, {articles} articles, {missing} missing, first byte {firstByte}"
-msgstr ""
+msgstr "{ready}/{allowed} đã liên kết, {articles} article, {missing} còn thiếu, byte đầu {firstByte}"
 
 #: src/lib/party/party.ts
 msgid "{relay} didn't answer."
@@ -259,52 +267,55 @@ msgid "{removed, plural, one {Removed # from the history} other {Removed # from 
 msgstr "{removed, plural, one {Đã xoá # mục khỏi lịch sử xem} other {Đã xoá # mục khỏi lịch sử xem}}"
 
 #: src/features/party/not-in-party.tsx
+#, fuzzy
 msgid "{rest, plural, one {# more} other {# more}}"
-msgstr ""
+msgstr "{rest, plural, one {Còn # mục nữa} other {Còn # mục nữa}}"
 
 #: src/app/settings/player.tsx
+#, fuzzy
 msgid "{s}%"
-msgstr ""
+msgstr "{s}%"
 
 #: src/lib/streams/index.ts
 msgid "{seconds} s ({bytes})"
-msgstr ""
+msgstr "{seconds} giây ({bytes})"
 
 #: src/features/party/in-party.tsx
 msgid "{seconds}s ahead"
-msgstr ""
+msgstr "Đang đi trước {seconds} giây"
 
 #: src/features/party/in-party.tsx
 msgid "{seconds}s behind"
-msgstr ""
+msgstr "Đang đi sau {seconds} giây"
 
 #: src/app/history/page.tsx
 msgid "{selected, plural, one {# selected} other {# selected}}"
-msgstr ""
+msgstr "{selected, plural, one {# đã chọn} other {# đã chọn}}"
 
 #: src/lib/streams/index.ts
 msgid "{sending} working, {connected} open, {known} allowed"
-msgstr ""
+msgstr "{sending} đang hoạt động, {connected} đang mở, {known} được cho phép"
 
 #: src/features/player/keys.ts
+#, fuzzy
 msgid "{shown}×"
-msgstr ""
+msgstr "{shown}×"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "{source} · the file changed"
-msgstr ""
+msgstr "{source} · tập tin đã được thay đổi"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "{source} · version {next} is out"
-msgstr ""
+msgstr "{source} · phiên bản {next} đã được phát hành"
 
 #: src/features/player/controls.tsx src/features/player/picture-in-picture.tsx
 msgid "{stepSeconds, plural, one {Back # second} other {Back # seconds}}"
-msgstr ""
+msgstr "{stepSeconds, plural, one {Lùi sau # giây} other {Lùi sau # giây}}"
 
 #: src/features/player/controls.tsx src/features/player/picture-in-picture.tsx
 msgid "{stepSeconds, plural, one {Forward # second} other {Forward # seconds}}"
-msgstr ""
+msgstr "{stepSeconds, plural, one {Tua nhanh # giây} other {Tua nhanh # giây}}"
 
 #: src/app/history/page.tsx
 msgid "{time} watched"
@@ -325,7 +336,7 @@ msgstr "{unairedCount, plural, one {Còn # tập chưa phát sóng} other {Còn 
 
 #: src/features/player/options.tsx
 msgid "{unread, plural, one {Watch party, # new message} other {Watch party, # new messages}}"
-msgstr ""
+msgstr "{unread, plural, one {Party cùng xem, # tin nhắn mới} other {Party cùng xem, # tin nhắn mới}}"
 
 #: src/lib/streams/index.ts
 msgid "{up} ({uploaded} in all)"
@@ -334,7 +345,7 @@ msgstr ""
 #. Each {name} is written in the player link as it is here.
 #: src/app/settings/player.tsx
 msgid "{url} is the stream address, {encodedUrl} the same address URL-encoded, {scheme} its scheme, {filename} the file's name, {subtitles} each external subtitle (its parameter repeats per file), {title} the title with the episode, {position} the second to start at ({positionMs} in milliseconds), and {returnUrl} a link back here for a player that reports where it stopped. Values other than {url} are URL-encoded. After intent://, {url} goes without its scheme."
-msgstr ""
+msgstr "{url} là địa chỉ luồng phát, {encodedUrl} là địa chỉ đó sau khi được mã hóa URL, {scheme} là giao thức/lược đồ (scheme) của liên kết, {filename} là tên tập tin, {subtitles} là từng phụ đề rời (tham số sẽ lặp lại theo từng tập tin), {title} là tựa phim kèm theo tập phim, {position} là mốc giây bắt đầu phát ({positionMs} tính theo mili giây), và {returnUrl} là đường dẫn quay về đây cho trình phát hỗ trợ lưu lại vị trí đã dừng. Mọi biến ngoài {url} đều được mã hóa URL. Riêng sau intent://, {url} sẽ bỏ phần scheme đi."
 
 #: src/app/settings/streaming.tsx
 msgid "{used} of what was played, kept so it plays again without downloading. Clearing waits until nothing is playing."
@@ -345,8 +356,9 @@ msgid "{used} used. Past this, what was used longest ago goes first."
 msgstr ""
 
 #: src/app/settings/subtitles.tsx
+#, fuzzy
 msgid "{value}%"
-msgstr ""
+msgstr "{value}%"
 
 #: src/features/party/party-layer.tsx
 msgid "{who} jumped to {to}"
@@ -421,7 +433,7 @@ msgstr "Âm thanh vòm (surround) 7.1"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "A badge shows on each version whose text matches its pattern: the name and description your formatter writes, the file name, and the tags read from it."
-msgstr ""
+msgstr "Nhãn phim sẽ hiện trên từng phiên bản có nội dung khớp với mẫu đã đặt: bao gồm tên và mô tả do bộ định dạng tạo ra, tên tập tin, cùng các nhãn trích xuất từ tập tin đó."
 
 #: src/features/party/not-in-party.tsx
 msgid "A code is looked up on the relay picked above."
@@ -429,15 +441,15 @@ msgstr ""
 
 #: src/app/settings/cache.tsx
 msgid "A day"
-msgstr ""
+msgstr "Một ngày"
 
 #: src/app/settings/cache.tsx
 msgid "A month"
-msgstr ""
+msgstr "Một tháng"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "A new major version can change how it looks a lot."
-msgstr ""
+msgstr "Phiên bản chính mới có thể thay đổi giao diện một cách đáng kể."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "A regular expression. Case never matters."
@@ -460,35 +472,35 @@ msgstr "Thời gian được thiết lập trước khi kết thúc."
 
 #: src/app/settings/player.tsx
 msgid "A small window with the player in it: subtitles, controls and the seek bar. The browser adds a bar of its own at the top."
-msgstr ""
+msgstr "Cửa sổ nhỏ hiển thị trình phát cùng phụ đề, nút điều khiển và thanh tua. Trình duyệt sẽ tự thêm một thanh riêng ở phía trên."
 
 #: src/app/settings/audio.tsx
 msgid "A track the version marks as its default plays even when another is in one of your languages. Turn this off for your languages to always win."
-msgstr ""
+msgstr "Track được phiên bản đặt làm mặc định vẫn sẽ phát ngay cả khi có track khác thuộc ngôn ngữ của bạn. Tắt lựa chọn này để ngôn ngữ của bạn luôn được ưu tiên."
 
 #: src/app/settings/audio.tsx
 msgid "A version plays the first of these it has, otherwise its own default. Original language is the one the title was made in."
-msgstr ""
+msgstr "Phiên bản sẽ phát ngôn ngữ đầu tiên trong danh sách này, hoặc nếu không sẽ phát ngôn ngữ mặc định của riêng nó. Ngôn ngữ gốc là ngôn ngữ mà tựa phim được sản xuất ra."
 
 #: src/app/settings/starting.tsx
 msgid "A version that stops partway or stalls is opened again once. When that fails too, or a version doesn't load at all, the next one in the list plays from the same point."
-msgstr ""
+msgstr "Nếu phiên bản bị dừng giữa chừng hoặc đứng hình, hệ thống sẽ thử mở lại một lần. Nếu vẫn không được, hoặc phiên bản không tải được ngay từ đầu, phiên bản kế tiếp trong danh sách sẽ tự phát tiếp từ đúng vị trí đó."
 
 #: src/app/settings/cache.tsx
 msgid "A week"
-msgstr ""
+msgstr "Một tuần"
 
 #: src/app/settings/page.tsx
 msgid "About"
-msgstr ""
+msgstr "Về"
 
 #: src/app/settings/theme.tsx
 msgid "Accent"
-msgstr ""
+msgstr "Sắc thái"
 
 #: src/app/settings/streaming.tsx
 msgid "Accept incoming connections"
-msgstr ""
+msgstr "Chấp nhận kết nối đầu vào"
 
 #: src/app/settings/page.tsx src/components/shell/layout.tsx
 #: src/components/shell/nav/mobile-nav.tsx
