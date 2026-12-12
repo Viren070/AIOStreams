@@ -293,6 +293,8 @@ function collectLibraryFiles(
     }
     const innerCount = f.inner.length;
     for (const inner of f.inner) {
+      // Keep archive indices stable between full and playback-only imports.
+      const index = innerSeq++;
       if (
         opts.eligibleOnly &&
         (!inner.streamable ||
@@ -309,7 +311,7 @@ function collectLibraryFiles(
           inner.format ?? undefined
         ),
         size: inner.size,
-        index: innerSeq++,
+        index,
         path: inner.path,
         category: inner.category,
         streamable: inner.streamable,
@@ -883,10 +885,19 @@ async function forgetRelease(nzbHash: string): Promise<void> {
     );
 }
 
+/** Fold basename separators without dropping hashes, groups or numeric punctuation. */
+function normalisePlaybackBasename(filename: string): string {
+  return baseName(filename.replace(/\\/g, '/'))
+    .toLowerCase()
+    .replace(/(?<!\d)\.|\.(?!\d)/g, ' ')
+    .replace(/[_\s]+/g, ' ')
+    .trim();
+}
+
 /**
- * Pick the file to play. Honours an explicit `fileIndex`, short-circuits a
- * single-file NZB, and otherwise defers to the shared metadata-aware
- * {@link selectFileInTorrentOrNZB} scorer.
+ * Pick the file to play. Preserve a resolved `fileIndex` or `index`, then a
+ * unique clicked-basename match. Packs and ambiguous names defer to the shared
+ * metadata-aware {@link selectFileInTorrentOrNZB} scorer.
  */
 export async function selectStreamFile(
   playbackInfo: PlaybackInfo & { type: 'usenet' },
@@ -898,9 +909,36 @@ export async function selectStreamFile(
     const match = files.find((f) => f.index === playbackInfo.fileIndex);
     if (match) return match;
   }
+  let archiveMatch: DebridFile | undefined;
+  // Builtins carry the selected file in `index`; -1 means the NZB had not
+  // been inspected yet, so only a real resolved-file index is authoritative.
+  if (
+    playbackInfo.index !== undefined &&
+    Number.isInteger(playbackInfo.index) &&
+    playbackInfo.index >= 0
+  ) {
+    const match = files.find((f) => f.index === playbackInfo.index);
+    if (match) {
+      // Older archive indices could shift on reimport. Prefer a unique
+      // clicked name in that case, while preserving explicit file overrides.
+      if (!match.path || playbackInfo.fileIndex !== undefined) return match;
+      archiveMatch = match;
+    }
+  }
   if (files.length === 1) return files[0];
 
   const title = playbackInfo.filename ?? filename;
+  const clickedBasename = normalisePlaybackBasename(title);
+  if (clickedBasename) {
+    const matches = files.filter(
+      (f) => f.name && normalisePlaybackBasename(f.name) === clickedBasename
+    );
+    // An unseen NZB can be named after one inner video even when the parser
+    // cannot extract its episode. Never guess between duplicate basenames.
+    if (matches.length === 1) return matches[0];
+  }
+  if (archiveMatch) return archiveMatch;
+
   const totalSize = files.reduce((s, f) => s + f.size, 0);
   const parsedFiles = await parseFileNames(selectableFileNames(title, files));
 
@@ -923,8 +961,7 @@ export async function selectStreamFile(
     nzbInfo,
     debridDownload,
     parsedFiles,
-    playbackInfo.metadata,
-    { chosenIndex: playbackInfo.fileIndex }
+    playbackInfo.metadata
   );
 }
 
