@@ -5,7 +5,7 @@ import { Torrent, NZB } from '../../debrid/index.js';
 import { extractTrackersFromMagnet } from '../utils/debrid.js';
 import {
   BaseNabApi,
-  Capabilities,
+  TorznabSearchResultItem,
   extractTorznabInfoHash,
 } from '../base/nab/api.js';
 import {
@@ -42,6 +42,19 @@ export class TorznabAddon extends BaseNabAddon<NabAddonConfig, TorznabApi> {
     );
   }
 
+  private getTorrentSource(result: TorznabSearchResultItem) {
+    const infoHash = extractTorznabInfoHash(result);
+    const downloadUrl = result.enclosure.find(
+      (e) => e.type === 'application/x-bittorrent' && !e.url.includes('magnet:')
+    )?.url;
+    return { infoHash, downloadUrl };
+  }
+
+  protected resultIdentity(result: TorznabSearchResultItem) {
+    const { infoHash, downloadUrl } = this.getTorrentSource(result);
+    return infoHash ?? downloadUrl;
+  }
+
   protected async _searchTorrents(parsedId: ParsedId): Promise<Torrent[]> {
     const metadata = await this.getSearchMetadata();
     const { results, meta } = await this.performSearch(parsedId, metadata);
@@ -50,11 +63,7 @@ export class TorznabAddon extends BaseNabAddon<NabAddonConfig, TorznabApi> {
     const torrents: Torrent[] = [];
 
     for (const result of results) {
-      const infoHash = extractTorznabInfoHash(result);
-      const downloadUrl = result.enclosure.find(
-        (e: any) =>
-          e.type === 'application/x-bittorrent' && !e.url.includes('magnet:')
-      )?.url;
+      const { infoHash, downloadUrl } = this.getTorrentSource(result);
 
       if (!infoHash && !downloadUrl) continue;
       if (seenTorrents.has(infoHash ?? downloadUrl!)) continue;
