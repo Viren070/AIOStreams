@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.17.0](https://github.com/Viren070/AIOStreams/compare/smart-tv-v0.16.0...smart-tv-v0.17.0) (2026-12-12)
+
+
+### Bug Fixes
+
+* **android:** keep the swiped brightness until the playback closes ([46feeab](https://github.com/Viren070/AIOStreams/commit/46feeabdf374faf92d7459d74365ae07ab3f852f))
+* **web:** report the stop at the end when moving on past the prompt ([46feeab](https://github.com/Viren070/AIOStreams/commit/46feeabdf374faf92d7459d74365ae07ab3f852f))
+* **web:** use the season pills' carousel for the quick filter row ([46feeab](https://github.com/Viren070/AIOStreams/commit/46feeabdf374faf92d7459d74365ae07ab3f852f))
+
+
+### Miscellaneous Chores
+
+* **l10n:** update Vietnamese translation ([46feeab](https://github.com/Viren070/AIOStreams/commit/46feeabdf374faf92d7459d74365ae07ab3f852f))
+
 ## [0.16.0](https://github.com/Viren070/AIOStreams/compare/smart-tv-v0.15.0...smart-tv-v0.16.0) (2026-12-10)
 
 
