@@ -3,9 +3,15 @@
  */
 import type { ParsedId } from '../utils/id-parser.js';
 import { createLogger } from '../logging/logger.js';
-import { AnimeSeason, type AnimeEntry } from './types.js';
+import { AnimeSeason, type AnimeEntry, type TmdbHints } from './types.js';
 
 const logger = createLogger('anime-database:enrich');
+
+/** Legacy records can identify a TV mapping by its season coordinates. */
+export function isTvTmdbMapping(mapping: TmdbHints | undefined): boolean {
+  if (mapping?.type !== undefined) return mapping.type === 'tv';
+  return mapping?.seasonNumber != null || mapping?.seasonId != null;
+}
 
 /** Id types whose episode numbers count within the anime entry. */
 const ENTRY_EPISODE_ID_TYPES = ['malId', 'kitsuId', 'anilistId', 'anidbId'];

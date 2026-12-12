@@ -86,7 +86,8 @@ export interface TvdbHints {
 }
 
 export interface TmdbHints {
-  type?: 'movie' | 'tv';
+  /** Null marks a replacement ID whose type was omitted by its source. */
+  type?: 'movie' | 'tv' | null;
   seasonNumber?: number | null;
   seasonId?: number | null;
   fromEpisode?: number | null;
@@ -190,6 +191,8 @@ export interface AnimeEntryMappings {
 
 /** Public anime entry returned by {@link AnimeDatabase.getEntryById}. */
 export interface AnimeEntry {
+  /** Entry titles not shared with other candidates for an external show ID. */
+  localEpisodeTitles?: string[];
   mappings?: AnimeEntryMappings;
   type: AnimeType;
   imdb?: {
@@ -208,6 +211,7 @@ export interface AnimeEntry {
     seasonNumber?: number | null;
   } | null;
   tmdb: {
+    type?: TmdbHints['type'];
     seasonNumber: number | null;
     seasonId: number | null;
     fromEpisode?: number | null;
