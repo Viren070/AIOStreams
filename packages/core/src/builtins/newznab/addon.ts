@@ -140,9 +140,11 @@ export class NewznabAddon extends BaseNabAddon<NewznabAddonConfig, NewznabApi> {
     return [];
   }
 
-  private getEnclosure(result: any) {
-    return result.enclosure?.find((e: any) =>
-      e.type?.toLowerCase().includes('nzb')
-    );
+  protected resultIdentity(result: SearchResultItem<'newznab'>) {
+    return this.getEnclosure(result)?.url;
+  }
+
+  private getEnclosure(result: SearchResultItem<'newznab'>) {
+    return result.enclosure?.find((e) => e.type?.toLowerCase().includes('nzb'));
   }
 }
