@@ -352,6 +352,7 @@ async function buildMetadata(
       : undefined,
     absoluteEpisode: contextMetadata.absoluteEpisode,
     relativeAbsoluteEpisode: contextMetadata.relativeAbsoluteEpisode,
+    localEpisodeTitles: contextMetadata.localEpisodeTitles,
     seasonYear: contextMetadata.seasonYear,
   };
 }

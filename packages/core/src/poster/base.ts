@@ -3,6 +3,7 @@ import { Cache } from '../utils/cache.js';
 import { makeRequest } from '../utils/http/index.js';
 import { IdParser } from '../utils/id-parser.js';
 import { AnimeDatabase } from '../anime-database/index.js';
+import { isTvTmdbMapping } from '../anime-database/enrich.js';
 
 export type ParsedPosterId = {
   idType: 'tmdb' | 'imdb' | 'tvdb';
@@ -84,7 +85,10 @@ export abstract class BasePosterService {
     // Fallback: try AnimeDatabase mapping
     const entry = await AnimeDatabase.getInstance().getEntryById(
       parsedId.type,
-      parsedId.value
+      parsedId.value,
+      undefined,
+      undefined,
+      type
     );
     if (!entry) return null;
 
@@ -100,7 +104,10 @@ export abstract class BasePosterService {
           }
           break;
         case 'tmdb':
-          if (entry.mappings?.themoviedbId) {
+          if (
+            entry.mappings?.themoviedbId &&
+            !(type === 'movie' && isTvTmdbMapping(entry.tmdb))
+          ) {
             return {
               idType: 'tmdb',
               idValue: `${type}-${entry.mappings.themoviedbId}`,

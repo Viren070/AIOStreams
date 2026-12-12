@@ -39,6 +39,11 @@ import {
 import { SceneMappingDataset } from './scene-mappings.js';
 import { resolveCrossProviderIds } from './id-resolution.js';
 import { SkyhookMetadata } from './skyhook.js';
+import {
+  hasExternalEpisodeCoordinates,
+  mapExternalEpisodeToTmdb,
+  mapExternalEpisodeToTvdb,
+} from '../anime-database/episode-coordinates.js';
 
 const logger = createLogger('metadata-service');
 
@@ -66,10 +71,17 @@ export class MetadataService {
     id: ParsedId,
     type: (typeof TYPES)[number]
   ): Promise<Metadata> {
+    // Older entries cache show-level dates and aliases chosen before external
+    // episode translation. Keep them separate from the corrected metadata.
+    const episodeCacheVersion =
+      type === 'series' && hasExternalEpisodeCoordinates(id)
+        ? ':external-episode-v1'
+        : '';
+    const movieCacheVersion = type === 'movie' ? ':movie-tmdb-v1' : '';
     return withRetry(
       async () => {
         const { result } = await this.lock.withLock(
-          `metadata:${id.mediaType}:${id.type}:${id.value}:${id.season ?? ''}:${id.episode ?? ''}${this.config.tmdbAccessToken || this.config.tmdbApiKey ? ':tmdb' : ''}${this.config.tvdbApiKey ? ':tvdb' : ''}`,
+          `metadata:${id.mediaType}:${id.type}:${id.value}:${id.season ?? ''}:${id.episode ?? ''}${this.config.tmdbAccessToken || this.config.tmdbApiKey ? ':tmdb' : ''}${this.config.tvdbApiKey ? ':tvdb' : ''}${episodeCacheVersion}${movieCacheVersion}`,
           async () => {
             const start = Date.now();
             // fill order is irrelevant; merge.ts decides what wins
@@ -81,7 +93,8 @@ export class MetadataService {
               id.type,
               id.value,
               id.season ? Number(id.season) : undefined,
-              id.episode ? Number(id.episode) : undefined
+              id.episode ? Number(id.episode) : undefined,
+              type
             );
 
             const { imdbId, tmdbId, tvdbId } = resolveCrossProviderIds(
@@ -105,8 +118,10 @@ export class MetadataService {
               };
             }
 
-            // ids already known without asking a provider
-            contributions.request = { tmdbId, tvdbId };
+            const expectedMovieImdbId =
+              type === 'movie' && animeEntry && id.type !== 'themoviedbId'
+                ? imdbId
+                : undefined;
 
             const tmdbAvailable = !!(
               this.config.tmdbAccessToken ||
@@ -117,6 +132,13 @@ export class MetadataService {
             const tvdbAvailable = !!(
               this.config.tvdbApiKey || appConfig.metadata.tvdb.apiKey
             );
+
+            // With TMDB available, publish an inferred anime movie ID only
+            // after its metadata has passed the IMDb identity check.
+            contributions.request = {
+              tmdbId: tmdbAvailable && expectedMovieImdbId ? undefined : tmdbId,
+              tvdbId,
+            };
 
             // Setup parallel API requests
             const promises = [];
@@ -131,10 +153,30 @@ export class MetadataService {
             if (parsedIdForTmdb && tmdbAvailable) {
               promises.push(
                 (async () => {
-                  return new TMDBMetadata({
+                  const tmdb = new TMDBMetadata({
                     accessToken: this.config.tmdbAccessToken,
                     apiKey: this.config.tmdbApiKey,
-                  }).getMetadata(parsedIdForTmdb);
+                  });
+                  try {
+                    return await tmdb.getMetadata(
+                      parsedIdForTmdb,
+                      expectedMovieImdbId
+                    );
+                  } catch (error) {
+                    if (
+                      !expectedMovieImdbId ||
+                      parsedIdForTmdb.type !== 'themoviedbId'
+                    ) {
+                      throw error;
+                    }
+                    const byImdb = IdParser.parse(expectedMovieImdbId, 'movie');
+                    if (!byImdb) throw error;
+                    logger.debug(
+                      { id: id.fullId, tmdbId },
+                      'Retrying inferred TMDB movie through IMDb'
+                    );
+                    return tmdb.getMetadata(byImdb, expectedMovieImdbId);
+                  }
                 })()
               );
             } else {
@@ -471,6 +513,7 @@ export class MetadataService {
 
             // anime entries partition and renumber seasons
             const mapEpisodeForTmdb = () =>
+              (animeEntry && mapExternalEpisodeToTmdb(id, animeEntry)) ||
               getTmdbEpisode(id, animeEntry, merged.seasons ?? []);
 
             if (
@@ -573,12 +616,20 @@ export class MetadataService {
             let episodeReleased: string | undefined;
             let tvdbSeason: number | undefined;
             let tvdbEpisode: number | undefined;
+            let animeEpisodeAirDate: string | undefined;
             let episodeYear: number | undefined;
             let seasonYear: number | undefined;
             if (type === 'series' && id.season && id.episode) {
               const seasonNumber =
                 episodeFacts?.resolvedSeasonNumber ?? Number(id.season);
               const episodeNumber = Number(id.episode);
+              // A valid date for the same raw numbers can belong to another cour.
+              const mappedTvdb = animeEntry
+                ? mapExternalEpisodeToTvdb(id, animeEntry)
+                : undefined;
+              const tvdbSeasonNumber = mappedTvdb?.seasonNumber ?? seasonNumber;
+              const tvdbEpisodeNumber =
+                mappedTvdb?.episodeNumber ?? episodeNumber;
               const yearOf = (date?: string | null) => {
                 if (!date) return undefined;
                 const year = new Date(date).getFullYear();
@@ -603,7 +654,10 @@ export class MetadataService {
                   tvdbAvailable && merged.tvdbId
                     ? new TVDBMetadata({
                         apiKey: this.config.tvdbApiKey,
-                      }).getSeasonEpisodes(Number(merged.tvdbId), seasonNumber)
+                      }).getSeasonEpisodes(
+                        Number(merged.tvdbId),
+                        tvdbSeasonNumber
+                      )
                     : Promise.resolve(undefined),
                   merged.tvdbId
                     ? new SkyhookMetadata().getShow(Number(merged.tvdbId))
@@ -620,11 +674,10 @@ export class MetadataService {
                     }
                   : undefined;
               let tvdbEp:
-                | { airDate?: string; titles: MetadataTitle[] }
-                | undefined;
+                { airDate?: string; titles: MetadataTitle[] } | undefined;
               if (tvdbEpisodes.status === 'fulfilled' && tvdbEpisodes.value) {
                 const match = tvdbEpisodes.value.find(
-                  (e) => e.number === episodeNumber
+                  (e) => e.number === tvdbEpisodeNumber
                 );
                 if (match) {
                   tvdbEp = {
@@ -640,16 +693,15 @@ export class MetadataService {
                 }
               }
               let skyhookEp:
-                | { airDate?: string; titles: MetadataTitle[] }
-                | undefined;
+                { airDate?: string; titles: MetadataTitle[] } | undefined;
               if (skyhookShow.status === 'fulfilled' && skyhookShow.value) {
                 for (const episode of skyhookShow.value.episodes ?? []) {
-                  if (episode.seasonNumber !== seasonNumber) continue;
+                  if (episode.seasonNumber !== tvdbSeasonNumber) continue;
                   const year = yearOf(episode.airDate);
                   if (year && (seasonYear === undefined || year < seasonYear)) {
                     seasonYear = year;
                   }
-                  if (episode.episodeNumber !== episodeNumber) continue;
+                  if (episode.episodeNumber !== tvdbEpisodeNumber) continue;
                   skyhookEp = {
                     airDate: episode.airDate ?? undefined,
                     titles: episode.title
@@ -681,13 +733,41 @@ export class MetadataService {
               const referenceAirDate =
                 // the request's own provider is authoritative
                 (id.type === 'themoviedbId' ? tmdbEp?.airDate : undefined) ??
-                (id.type === 'thetvdbId' ? tvdbEp?.airDate : undefined) ??
+                (id.type === 'thetvdbId'
+                  ? (tvdbEp?.airDate ??
+                    (animeEntry ? skyhookEp?.airDate : undefined))
+                  : undefined) ??
                 // imdb requests are numbered by cinemeta
                 cinemetaReleased ??
                 // always fallback to tvdb/skyhook first, then tmdb.
                 tvdbEp?.airDate ??
                 skyhookEp?.airDate ??
                 tmdbEp?.airDate;
+              // These episode lookups already resolved a date in the request's
+              // numbering scheme. Retain it even if TMDB has no episode yet.
+              if (
+                animeEntry &&
+                hasExternalEpisodeCoordinates(id) &&
+                referenceAirDate
+              ) {
+                // Validate the source calendar date before parsing: Date can
+                // otherwise roll impossible dates into the following month.
+                // Provider datetimes retain their existing UTC conversion.
+                const datePart = referenceAirDate.slice(0, 10);
+                const supportedFormat =
+                  /^\d{4}-\d{2}-\d{2}(?:T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d))?$/.test(
+                    referenceAirDate
+                  );
+                const date = new Date(referenceAirDate);
+                if (
+                  supportedFormat &&
+                  !Number.isNaN(Date.parse(datePart)) &&
+                  new Date(datePart).toISOString().slice(0, 10) === datePart &&
+                  !Number.isNaN(date.getTime())
+                ) {
+                  animeEpisodeAirDate = date.toISOString().slice(0, 10);
+                }
+              }
               const agreesWithRequest = (airDate?: string) => {
                 if (!referenceAirDate || !airDate) return true;
                 const ref = new Date(referenceAirDate).getTime();
@@ -868,7 +948,8 @@ export class MetadataService {
               lastAiredDate: merged.lastAiredDate,
               isDateBased: episodeFacts?.isDateBased || undefined,
               episodeAirDates: episodeFacts?.episodeAirDates,
-              episodeAirDate: episodeFacts?.episodeAirDates?.[0],
+              episodeAirDate:
+                animeEpisodeAirDate ?? episodeFacts?.episodeAirDates?.[0],
               episodeReleased,
               tvdbSeason,
               tvdbEpisode,
