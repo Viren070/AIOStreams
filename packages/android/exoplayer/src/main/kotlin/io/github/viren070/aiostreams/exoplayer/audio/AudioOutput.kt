@@ -35,6 +35,10 @@ internal class AudioOutput {
 
     fun decodesForSpeed(format: Format) = output.decodesForSpeed(format)
 
+    /** TrueHD passed through and packed here, which Amlogic won't take through a tunnel. */
+    fun packsTrueHd(format: Format) =
+        MatOutput.PACKS && format.sampleMimeType == MimeTypes.AUDIO_TRUEHD && MimeTypes.AUDIO_TRUEHD in output.passthrough
+
     fun setSettings(settings: PlayerSettings) {
         output.setSpdif(settings.passthrough)
         output.delayUs = (settings.audioDelayMs * 1000).toLong()
