@@ -23,6 +23,7 @@ import {
   type SubtitleLayer,
 } from '@/lib/subtitles/surface';
 import { ownTrackLabel } from './controller';
+import { webGpuAdapter } from './player-choice';
 import type {
   EngineFactory,
   EngineFile,
@@ -508,6 +509,9 @@ export function webGpuEngine(
     };
 
     const open = async (next: EngineFile, load: number) => {
+      // The API can be there with no adapter behind it, as a TV's browser
+      // has: asking keeps the engine from fetching a file it cannot draw.
+      if (!(await webGpuAdapter())) return unplayable('engine-unavailable');
       const module = await loadModule();
       const el = video.current;
       const container = el?.parentElement;
