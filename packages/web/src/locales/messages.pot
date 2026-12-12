@@ -423,6 +423,14 @@ msgstr ""
 msgid "A day"
 msgstr ""
 
+#: src/features/player/mark-segment.tsx
+msgid "A frame earlier"
+msgstr ""
+
+#: src/features/player/mark-segment.tsx
+msgid "A frame later"
+msgstr ""
+
 #: src/app/settings/cache.tsx
 msgid "A month"
 msgstr ""
@@ -607,6 +615,10 @@ msgstr ""
 
 #: src/app/settings/_components/advanced.tsx
 msgid "Advanced"
+msgstr ""
+
+#: src/features/player/mark-segment.tsx
+msgid "After credits"
 msgstr ""
 
 #: src/lib/streams/index.ts
@@ -1471,6 +1483,10 @@ msgstr ""
 msgid "Couldn't read CSS from that address. Its host has to allow other sites to read the file."
 msgstr ""
 
+#: src/features/player/mark-segment.tsx
+msgid "Couldn't show the frame at {at}"
+msgstr ""
+
 #: src/app/settings/playback.tsx
 msgid "Countdown"
 msgstr ""
@@ -1496,6 +1512,7 @@ msgid "Creator"
 msgstr ""
 
 #: src/app/settings/playback.tsx
+#: src/features/player/mark-segment.tsx
 msgid "Credits"
 msgstr ""
 
@@ -1736,6 +1753,7 @@ msgstr ""
 #: src/app/settings/_components/reaction-setting.tsx
 #: src/app/settings/_components/version-settings.tsx
 #: src/components/send-report.tsx
+#: src/features/player/mark-segment.tsx
 #: src/features/player/subtitle-sync.tsx
 #: src/features/playlists/playlists.tsx
 msgid "Done"
@@ -1844,6 +1862,14 @@ msgstr ""
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Edit"
+msgstr ""
+
+#: src/features/player/mark-segment.tsx
+msgid "End"
+msgstr ""
+
+#: src/features/player/mark-segment.tsx
+msgid "End time"
 msgstr ""
 
 #: src/features/player/controls.tsx
@@ -2429,6 +2455,14 @@ msgstr ""
 msgid "Interface"
 msgstr ""
 
+#: src/features/player/mark-segment.tsx
+msgid "Intro"
+msgstr ""
+
+#: src/features/player/mark-segment.tsx
+msgid "IntroDB didn't accept these times."
+msgstr ""
+
 #: src/app/settings/playback.tsx
 msgid "Intros"
 msgstr ""
@@ -2678,6 +2712,10 @@ msgstr ""
 msgid "Loading"
 msgstr ""
 
+#: src/features/player/mark-segment.tsx
+msgid "Loading frame at {at}…"
+msgstr ""
+
 #: src/app/settings/_components/pack-list.tsx
 #: src/app/settings/streaming.tsx
 msgid "Loading…"
@@ -2730,6 +2768,11 @@ msgstr ""
 
 #: src/app/settings/subtitles.tsx
 msgid "Many TVs show subtitles over HDR video far brighter than the picture, so TVs dim them by default."
+msgstr ""
+
+#: src/features/player/mark-segment.tsx
+#: src/features/player/options.tsx
+msgid "Mark a segment"
 msgstr ""
 
 #: src/features/versions/external-prompt.tsx
@@ -4005,6 +4048,10 @@ msgstr ""
 msgid "Preview"
 msgstr ""
 
+#: src/features/player/mark-segment.tsx
+msgid "Preview · {at}"
+msgstr ""
+
 #: src/app/settings/browsing.tsx
 msgid "Preview the card you rest on"
 msgstr ""
@@ -4162,6 +4209,7 @@ msgstr ""
 msgid "Reads and decodes the file itself and draws it on the graphics card, so it also plays formats this browser can't, such as HEVC, Dolby Vision, AC-3, E-AC-3, TrueHD and DTS. A version it can't play goes to this browser's own player."
 msgstr ""
 
+#: src/features/player/mark-segment.tsx
 #: src/lib/format.ts
 msgid "Recap"
 msgstr ""
@@ -4603,6 +4651,10 @@ msgstr ""
 msgid "Seek bar previews"
 msgstr ""
 
+#: src/features/player/mark-segment.tsx
+msgid "Segment type"
+msgstr ""
+
 #: src/app/history/page.tsx
 #: src/lib/i18n.ts
 #: src/lib/input/actions.ts
@@ -4625,6 +4677,10 @@ msgstr ""
 #: src/app/settings/apps.tsx
 #: src/components/shell/crash-report.tsx
 msgid "Send report"
+msgstr ""
+
+#: src/features/player/mark-segment.tsx
+msgid "Send to IntroDB"
 msgstr ""
 
 #: src/app/settings/about.tsx
@@ -4657,6 +4713,10 @@ msgstr ""
 
 #: src/app/settings/streaming.tsx
 msgid "Sends this device's torrent and usenet traffic through a VPN. While the VPN isn't up, that traffic stops rather than leaving another way. Versions that play from a link go straight to the player and don't use it."
+msgstr ""
+
+#: src/features/player/mark-segment.tsx
+msgid "Sent to IntroDB. Thank you!"
 msgstr ""
 
 #: src/app/settings/streaming.tsx
@@ -4764,6 +4824,14 @@ msgstr ""
 
 #: src/features/player/options.tsx
 msgid "Show subtitles later"
+msgstr ""
+
+#: src/features/player/mark-segment.tsx
+msgid "Show the frame at the end"
+msgstr ""
+
+#: src/features/player/mark-segment.tsx
+msgid "Show the frame at the start"
 msgstr ""
 
 #: src/app/settings/playback.tsx
@@ -5051,6 +5119,10 @@ msgstr ""
 msgid "Stable"
 msgstr ""
 
+#: src/features/player/mark-segment.tsx
+msgid "Start"
+msgstr ""
+
 #: src/features/party/not-in-party.tsx
 msgid "Start a party"
 msgstr ""
@@ -5061,6 +5133,10 @@ msgstr ""
 
 #: src/app/settings/starting.tsx
 msgid "Start the next after"
+msgstr ""
+
+#: src/features/player/mark-segment.tsx
+msgid "Start time"
 msgstr ""
 
 #: src/lib/streams/index.ts
@@ -5328,6 +5404,10 @@ msgstr ""
 msgid "Taken down from the community site"
 msgstr ""
 
+#: src/features/player/mark-segment.tsx
+msgid "Tap Start and End at the playhead, or type the times, then send it to IntroDB."
+msgstr ""
+
 #: src/features/player/lock.tsx
 msgid "Tap to unlock"
 msgstr ""
@@ -5480,6 +5560,10 @@ msgstr ""
 
 #: src/app/settings/account.tsx
 msgid "The device is signed in"
+msgstr ""
+
+#: src/features/player/mark-segment.tsx
+msgid "The end must come after the start."
 msgstr ""
 
 #: src/app/settings/_components/css-items.tsx
@@ -6125,6 +6209,10 @@ msgstr ""
 
 #: src/app/settings/subtitles.tsx
 msgid "Use another font"
+msgstr ""
+
+#: src/features/player/mark-segment.tsx
+msgid "Use mm:ss.mmm or hh:mm:ss.mmm"
 msgstr ""
 
 #: src/app/sign-in/page.tsx

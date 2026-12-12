@@ -65,6 +65,7 @@ import { SeekBar } from './seek-bar';
 import { skipLabel, type Segment, type SegmentSkip } from './segments';
 import { useHeldSpeed } from './speed';
 import { SyncByEar, SyncToLine } from './subtitle-sync';
+import { MarkSegment, useCanMarkSegments } from './mark-segment';
 import { Volume } from './volume';
 import { usePlayhead, type Playhead } from '@/lib/playback/playhead';
 import { createLive, useLive, type LiveWriter } from '@/lib/live-value';
@@ -149,6 +150,13 @@ export function PlayerControls({
     resume: boolean;
   } | null>(null);
   const [byEar, setByEar] = React.useState(false);
+  const [marking, setMarking] = React.useState(false);
+  const canMark = useCanMarkSegments(item) && !live && steps !== 'trailer';
+  // The panel goes with eligibility (a key removed, a live stream), and so
+  // must its hold on the controls.
+  React.useEffect(() => {
+    if (!canMark) setMarking(false);
+  }, [canMark]);
   const [episodes, setEpisodes] = React.useState(false);
   const [chapters, setChapters] = React.useState(false);
   const [listing, setListing] = React.useState(false);
@@ -168,6 +176,7 @@ export function PlayerControls({
     menus > 0 ||
     picking !== null ||
     byEar ||
+    marking ||
     episodes ||
     chapters ||
     listing ||
@@ -658,6 +667,15 @@ export function PlayerControls({
         />
       )}
 
+      {marking && canMark && (
+        <MarkSegment
+          item={item}
+          player={player}
+          now={positionNow}
+          onClose={() => setMarking(false)}
+        />
+      )}
+
       {skipping?.segment && !locked && (
         <SkipSegment
           segment={skipping.segment}
@@ -750,6 +768,11 @@ export function PlayerControls({
             onAddFile={() => fileInput.current?.click()}
             onSyncByEar={() => setByEar(true)}
             onSyncToLine={pickLine}
+            onMarkSegment={
+              canMark && !player.external
+                ? () => setMarking((open) => !open)
+                : undefined
+            }
             onParty={onParty}
             quality={quality}
             notice={showNotice}

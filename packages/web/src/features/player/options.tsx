@@ -13,6 +13,7 @@ import {
   LuCrop,
   LuEar,
   LuFilePlus,
+  LuFlag,
   LuGalleryVerticalEnd,
   LuGauge,
   LuLayers,
@@ -572,6 +573,7 @@ export function OptionButtons({
   onAddFile,
   onSyncByEar,
   onSyncToLine,
+  onMarkSegment,
   onParty,
   quality,
   notice,
@@ -587,6 +589,8 @@ export function OptionButtons({
   onAddFile(): void;
   onSyncByEar(): void;
   onSyncToLine(): void;
+  /** Opens the panel that marks a segment for IntroDB. */
+  onMarkSegment?: () => void;
   quality?: Quality;
   notice(text: string): void;
 }) {
@@ -761,6 +765,15 @@ export function OptionButtons({
           }
           {...menuState('quality')}
         />
+      )}
+      {onMarkSegment && (
+        <ControlButton
+          name="mark-segment"
+          label={t`Mark a segment`}
+          onClick={onMarkSegment}
+        >
+          <LuFlag />
+        </ControlButton>
       )}
       {player.fit && <FitButton notice={notice} />}
       {onParty && (

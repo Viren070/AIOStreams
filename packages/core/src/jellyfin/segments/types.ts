@@ -11,15 +11,19 @@ export interface Segment {
   provider: SegmentProviderId;
 }
 
+/** What a viewer can mark and submit; `PostCredits` is a movie's scene after its credits. */
+export type SubmittableSegmentType =
+  'Intro' | 'Recap' | 'Outro' | 'PostCredits';
+
+export interface SegmentSubmission {
+  type: SubmittableSegmentType;
+  startMs: number;
+  endMs: number;
+}
+
 /** Every id space a provider might key on. Keys are Stremio's spellings. */
 export type SegmentIdKey =
-  | 'imdb'
-  | 'tmdb'
-  | 'tvdb'
-  | 'mal'
-  | 'kitsu'
-  | 'anilist'
-  | 'anidb';
+  'imdb' | 'tmdb' | 'tvdb' | 'mal' | 'kitsu' | 'anilist' | 'anidb';
 
 export interface SegmentLookup {
   kind: 'movie' | 'episode';

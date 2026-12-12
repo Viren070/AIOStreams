@@ -154,6 +154,9 @@ export function videoEngine(
 ): EngineFactory {
   return (emit) => {
     let file: EngineFile | null = null;
+    // Where the loading file opens, until its `loadedmetadata` has run: a seek
+    // before then moves it there, since that handler would undo the seek.
+    let startMs: number | null = null;
     let subtitles: ServerSubtitle[] = [];
     let elements: HTMLTrackElement[] = [];
     let files: FileTrack[] = [];
@@ -338,6 +341,7 @@ export function videoEngine(
         dropHls();
         removeElements();
         file = next;
+        startMs = next.startMs;
         subtitles = next.subtitles;
         delayMs = next.subtitleDelayMs;
         elements = subtitles.map((s) => trackElement(el, s));
@@ -375,7 +379,8 @@ export function videoEngine(
         };
         const handlers: Record<string, () => void> = {
           loadedmetadata: () => {
-            if (next.startMs) el.currentTime = next.startMs / 1000;
+            if (startMs) el.currentTime = startMs / 1000;
+            startMs = null;
             set({ durationMs: el.duration * 1000 || 0 });
             listTracks();
             loaded();
@@ -473,7 +478,10 @@ export function videoEngine(
         else void el.play().catch(() => {});
       },
       seek(ms) {
-        if (video.current) video.current.currentTime = ms / 1000;
+        const el = video.current;
+        if (!el) return;
+        if (startMs !== null) startMs = ms;
+        el.currentTime = ms / 1000;
       },
       setVolume(volume, muted) {
         const el = video.current;

@@ -3,13 +3,17 @@ import { createHash } from 'crypto';
 import {
   lookupFor,
   msToTicks,
+  SegmentSubmitError,
   segmentsEnabled,
+  segmentSubmissionsEnabled,
   segmentsFor,
+  submitSegment,
   type Segment,
   type SegmentType,
+  type SubmittableSegmentType,
   type UserData,
 } from '@aiostreams/core';
-import { jfOptional, param } from './context.js';
+import { bodyOf, jf, jfOptional, param } from './context.js';
 import { locate } from './playback.js';
 
 const router: Router = Router({ mergeParams: true });
@@ -98,5 +102,71 @@ async function mediaSegments(req: Request, res: Response) {
 }
 
 router.get('/MediaSegments/:itemId', jfOptional(mediaSegments));
+
+/**
+ * A segment the viewer marked, sent on to IntroDB with the configuration's
+ * own key, which never leaves the server. The body is `Type` and `StartMs`
+ * and `EndMs` in the file's time.
+ */
+router.post(
+  '/AIOStreams/Segments/:itemId',
+  jf(async (req, res, ctx) => {
+    if (ctx.apiKey) {
+      res.status(403).json({ Message: 'Not available to API keys' });
+      return;
+    }
+    if (!segmentSubmissionsEnabled()) {
+      res
+        .status(404)
+        .json({ Message: 'Skip markers are turned off on this server' });
+      return;
+    }
+    const apiKey = ctx.userData.introdbApiKey;
+    if (!apiKey) {
+      res
+        .status(404)
+        .json({ Message: 'This configuration has no IntroDB API key' });
+      return;
+    }
+    const body = bodyOf(req);
+    const type = body.Type;
+    const startMs = body.StartMs;
+    const endMs = body.EndMs;
+    // The type itself is checked against the item's kind in core.
+    if (
+      typeof type !== 'string' ||
+      typeof startMs !== 'number' ||
+      typeof endMs !== 'number'
+    ) {
+      res
+        .status(400)
+        .json({ Message: 'A segment needs a Type, StartMs and EndMs' });
+      return;
+    }
+    const loc = await locate(req, param(req, 'itemId'));
+    if (!loc) {
+      res.status(404).json({ Message: 'Item not found' });
+      return;
+    }
+    const lookup = lookupFor(loc.descriptor);
+    if (!lookup) {
+      res
+        .status(400)
+        .json({ Message: 'Only movies and episodes take segments' });
+      return;
+    }
+    try {
+      const result = await submitSegment(
+        lookup,
+        { type: type as SubmittableSegmentType, startMs, endMs },
+        apiKey
+      );
+      res.json({ Id: result.id, Status: result.status });
+    } catch (error) {
+      if (!(error instanceof SegmentSubmitError)) throw error;
+      res.status(error.status).json({ Message: error.message });
+    }
+  })
+);
 
 export default router;

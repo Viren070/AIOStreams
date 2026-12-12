@@ -47,6 +47,8 @@ export type AiostreamsUser = UserDto & {
     /** Manages the other profiles' settings and everyone's. */
     owner?: boolean;
     everyone?: string;
+    /** Its configuration has an IntroDB key, so segments marked in the player can be sent. */
+    submitSegments?: boolean;
   };
 };
 
