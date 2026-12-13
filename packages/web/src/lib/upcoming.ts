@@ -2,11 +2,28 @@ import type { BaseItemDto } from '@/lib/jellyfin/types';
 
 type Items = readonly BaseItemDto[] | null | undefined;
 
+/** An unplayed movie can leave Upcoming without ever appearing in Resume. */
+export function isReleasedMovie(item: BaseItemDto, now = Date.now()) {
+  return (
+    item.Type === 'Movie' &&
+    item.LocationType !== 'Virtual' &&
+    item.PlayAccess !== 'None' &&
+    !item.IsPlaceHolder &&
+    Date.parse(item.PremiereDate ?? '') <= now
+  );
+}
+
 /** A different episode can hide an Upcoming card without making it playable. */
-export function releasedUpcoming(id: string, resume: Items, nextUp: Items) {
+export function releasedUpcoming(
+  id: string,
+  resume: Items,
+  nextUp: Items,
+  details?: BaseItemDto
+) {
   return (
     resume?.find((item) => item.Id === id) ??
-    nextUp?.find((item) => item.Id === id)
+    nextUp?.find((item) => item.Id === id) ??
+    (details?.Id === id && isReleasedMovie(details) ? details : undefined)
   );
 }
 

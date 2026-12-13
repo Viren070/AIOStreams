@@ -967,26 +967,6 @@ function FollowBackdrop({
   );
 }
 
-/** Fills in what a row leaves out, such as the overview. */
-function FollowDetails({ item, availability }: FollowTarget) {
-  const details = useItem(item.Id ?? '');
-  // The detail query can still describe a virtual episode after its release.
-  const shown =
-    availability === 'released'
-      ? { ...details.data, ...item, LocationType: item.LocationType }
-      : (details.data ?? item);
-  return (
-    <HeroDetails
-      item={shown}
-      upcoming={availability === 'upcoming'}
-      // Three lines kept, so the title does not jump as details arrive.
-      overviewClass="line-clamp-3 h-[3lh] sm:text-base"
-      // On a TV it shows the card with focus, which Select already opens.
-      actions={!currentHost().tv}
-    />
-  );
-}
-
 /** Each user's last pick, so coming back to home keeps it until the app closes. */
 const lastPicks = new Map<string, FollowTarget>();
 
@@ -1004,7 +984,7 @@ export function FollowHero({
 }: {
   /** Candidates until a card is picked; the first with a backdrop is shown. */
   items: BaseItemDto[];
-  findPlayable: (id: string) => BaseItemDto | undefined;
+  findPlayable: (id: string, details?: BaseItemDto) => BaseItemDto | undefined;
   loading: boolean;
   corner?: boolean;
   children: React.ReactNode;
@@ -1012,9 +992,15 @@ export function FollowHero({
   const { client, user } = useSession();
   const userKey = `${client.base}:${user.Id}`;
   const [picked, setPicked] = React.useState(() => lastPicks.get(userKey));
+  const item =
+    picked?.item ?? items.find((i) => backdropSrc(client, i)) ?? items[0];
+  const details = useItem(item?.Id ?? '');
   // A refresh can replace the selected card without another focus event.
   if (picked?.availability && picked.item.Id) {
-    const current = findPlayable(picked.item.Id);
+    const current = findPlayable(
+      picked.item.Id,
+      details.isSuccess && !details.isFetching ? details.data : undefined
+    );
     if (
       current &&
       (picked.availability === 'upcoming' || picked.item !== current)
@@ -1078,8 +1064,15 @@ export function FollowHero({
       root.removeAttribute('data-in-rows');
     };
   }, [scroller]);
-  const item =
-    picked?.item ?? items.find((i) => backdropSrc(client, i)) ?? items[0];
+  // The detail query can still describe a virtual episode after its release.
+  const shown =
+    picked?.availability === 'released'
+      ? {
+          ...details.data,
+          ...picked.item,
+          LocationType: picked.item.LocationType,
+        }
+      : (details.data ?? item);
   useArtBackground(item);
   const trailer = useHeroTrailer(resting, true);
 
@@ -1109,8 +1102,15 @@ export function FollowHero({
               corner && 'lg:max-w-[40vw]'
             )}
           >
-            {item ? (
-              <FollowDetails item={item} availability={picked?.availability} />
+            {shown ? (
+              <HeroDetails
+                item={shown}
+                upcoming={picked?.availability === 'upcoming'}
+                // Three lines kept, so the title does not jump as details arrive.
+                overviewClass="line-clamp-3 h-[3lh] sm:text-base"
+                // On a TV it shows the card with focus, which Select already opens.
+                actions={!currentHost().tv}
+              />
             ) : loading ? (
               <HeroTextSkeleton />
             ) : null}

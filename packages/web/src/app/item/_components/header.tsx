@@ -43,7 +43,6 @@ import {
 } from '@/features/versions/version-picker';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { useHold } from '@/hooks/use-hold';
-import { useSearchParam } from '@/hooks/use-search-param';
 import { focusDialog, useDialogStart } from '@/lib/input';
 import { CachedImage } from '@/components/cached-image';
 import { trailersOf } from '@/lib/playback/trailers';
@@ -136,11 +135,13 @@ export function Header({
   item,
   season,
   hero,
+  skipPreload,
 }: {
   item: BaseItemDto;
   season?: BaseItemDto;
   /** The page has art across its top. */
   hero: boolean;
+  skipPreload: boolean;
 }) {
   const { client } = useSession();
   const picker = useVersionPicker();
@@ -182,8 +183,7 @@ export function Header({
       : item.Type === 'Movie'
         ? item
         : undefined;
-  const [upcoming] = useSearchParam('upcoming');
-  usePreloadVersions(upcoming === '1' ? undefined : target);
+  usePreloadVersions(skipPreload ? undefined : target);
   const resumeMs = ticksToMs(target?.UserData?.PlaybackPositionTicks);
   const code =
     target?.Type === 'Episode'

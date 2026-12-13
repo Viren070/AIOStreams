@@ -35,9 +35,10 @@ function airsLine(
 
 export function Details({ item }: { item: BaseItemDto }) {
   const airs = airsLine(item.AirDays, item.AirTime);
-  const released = item.PremiereDate
+  const premiere = Date.parse(item.PremiereDate ?? '');
+  const released = Number.isFinite(premiere)
     ? dateFormat({ day: 'numeric', month: 'long', year: 'numeric' }).format(
-        new Date(item.PremiereDate)
+        premiere
       )
     : null;
   const rows: [string, string, React.ReactNode][] = (

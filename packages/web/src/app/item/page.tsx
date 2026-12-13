@@ -13,6 +13,8 @@ import {
 import { useArtBackground } from '@/lib/artwork/background';
 import { lacksDetails } from '@/lib/format';
 import { itemPath, navigate } from '@/lib/paths';
+import { isReleasedMovie } from '@/lib/upcoming';
+import { useSearchParam } from '@/hooks/use-search-param';
 import { PAGE_TOP, PageMessage } from '@/components/shell/page';
 import { NoDetails } from './_components/no-details';
 import { CastAndCrew } from '@/components/media/people';
@@ -46,6 +48,12 @@ export function ItemPage({
   const { client } = useSession();
   const item = useItem(itemId, { page: true });
   const data = item.data;
+  const [upcoming] = useSearchParam('upcoming');
+  // A saved Upcoming link can outlive the premiere. Wait for the movie's details.
+  const skipPreload =
+    upcoming === '1' &&
+    data?.Type === 'Movie' &&
+    (item.isPlaceholderData || item.isFetching || !isReleasedMovie(data));
   useShowAhead(itemId, data?.Type === 'Series', seasonId);
   useArtBackground(data);
   const [season, setSeason] = React.useState<BaseItemDto>();
@@ -129,7 +137,12 @@ export function ItemPage({
           <HeaderSkeleton />
         ) : (
           <ItemTrailerContext.Provider value={trailer.context}>
-            <Header item={data} season={season} hero={hero} />
+            <Header
+              item={data}
+              season={season}
+              hero={hero}
+              skipPreload={skipPreload}
+            />
             {data.Type === 'Series' && (
               <Seasons
                 series={data}

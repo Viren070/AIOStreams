@@ -56,7 +56,7 @@ import { NoCatalogs } from '@/components/media/no-catalogs';
 import { FILL_WINDOW, PAGE_TOP } from '@/components/shell/page';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { currentHost } from '@/lib/hosts';
-import { homeUpcoming, releasedUpcoming } from './upcoming';
+import { homeUpcoming, releasedUpcoming } from '@/lib/upcoming';
 
 const HERO_ITEMS = 8;
 const HERO_MAX = 10;
@@ -245,8 +245,8 @@ export function HomePage() {
     return (
       <FollowHero
         items={heroItems.length ? heroItems : continueItems}
-        findPlayable={(id) =>
-          releasedUpcoming(id, resume.data?.Items, nextUp.data?.Items)
+        findPlayable={(id, details) =>
+          releasedUpcoming(id, resume.data?.Items, nextUp.data?.Items, details)
         }
         loading={heroLoading}
         corner={heroMode === 'corner'}
