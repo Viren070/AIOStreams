@@ -1,3 +1,4 @@
+import 'zod/compile';
 import app from './app.js';
 import {
   attachJellyfinWebSocket,
