@@ -139,7 +139,7 @@ internal class Subtitles(
         ass.setStyle(next)
         val view = view ?: return
         if (moved) next.place(view) else next.applyTo(view)
-        if (shownCues.isNotEmpty()) view.setCues(shownCues.map(next::placed))
+        if (shownCues.isNotEmpty()) view.setCues(next.placed(shownCues))
     }
 
     fun stageLaidOut(width: Int, height: Int, video: Rect) = setStage(stage.copy(width = width, height = height, video = video))
@@ -205,7 +205,7 @@ internal class Subtitles(
     fun onCues(cues: List<Cue>) {
         if (text != null || external != null) return
         shownCues = cues
-        view?.setCues(cues.map(style::placed))
+        view?.setCues(style.placed(cues))
     }
 
     fun trim(positionUs: Long) = texts.trim(positionUs)
@@ -231,7 +231,7 @@ internal class Subtitles(
         val cues = text?.cuesAt(frameUs - delayUs) ?: return
         if (cues == shownCues) return
         shownCues = cues
-        view?.setCues(cues.map(style::placed))
+        view?.setCues(style.placed(cues))
     }
 
     private fun fontsMayLoad(bytes: Long) =
