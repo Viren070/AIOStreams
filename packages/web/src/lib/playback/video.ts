@@ -154,6 +154,8 @@ export function videoEngine(
 ): EngineFactory {
   return (emit) => {
     let file: EngineFile | null = null;
+    // React empties the ref before a page that leaves closes its player.
+    let element: HTMLVideoElement | null = null;
     let subtitles: ServerSubtitle[] = [];
     let elements: HTMLTrackElement[] = [];
     let files: FileTrack[] = [];
@@ -337,6 +339,7 @@ export function videoEngine(
         detach();
         dropHls();
         removeElements();
+        element = el;
         file = next;
         subtitles = next.subtitles;
         delayMs = next.subtitleDelayMs;
@@ -460,7 +463,8 @@ export function videoEngine(
         dropHls();
         removeElements();
         file = null;
-        const el = video.current;
+        const el = element;
+        element = null;
         if (!el) return;
         el.pause();
         el.removeAttribute('src');
