@@ -46,6 +46,7 @@ import {
 } from '@/lib/playback/start';
 import type { EngineStream } from '@/lib/streams';
 import { PlaybackReporter } from '@/lib/playback/reporter';
+import { usePlaybackBrightness } from '@/lib/playback/brightness';
 import { currentHost } from '@/lib/hosts';
 import { appBridge, appLog } from '@/lib/hosts/shell/bridge';
 import { useFeature } from '@/lib/jellyfin/server-info';
@@ -401,6 +402,8 @@ export function useSessionPage(mini: boolean) {
   usePlayerPage(!mini);
   const host = currentHost();
   usePlayerFullscreen((!host.player || !!host.fullscreen) && !mini);
+  const pip = useAppPip();
+  usePlaybackBrightness(!mini && !pip);
   // Unless the next player's page took over.
   React.useEffect(
     () => () => {
@@ -605,6 +608,8 @@ function useReporting(
   React.useEffect(() => {
     reporter.current?.progress('SubtitleTrackChange');
   }, [subtitle]);
+
+  return React.useCallback(() => reporter.current?.finish(), []);
 }
 
 function Failure({
@@ -732,8 +737,8 @@ function windowSize(source: SourceInfo): { width: number; height: number } {
 }
 
 /** Sized from the video's height, as a cue is by default; Firefox reads a percentage against the page font. */
-function cueCss(style: SubtitleStyle): string {
-  const css = subtitleCss(style);
+function cueCss(style: SubtitleStyle, brightness: number): string {
+  const css = subtitleCss(style, brightness);
   return `video::cue {
     font-size: calc(${subtitleScale(style)} * 5vh);
     font-weight: ${css.fontWeight};
@@ -748,16 +753,18 @@ function cueCss(style: SubtitleStyle): string {
 function SubtitleText({
   text,
   style,
+  brightness,
   lift,
   framed,
 }: {
   text: string;
   style: SubtitleStyle;
+  brightness: number;
   lift: number;
   framed?: boolean;
 }) {
   const { fontWeight, fontFamily, color, backgroundColor, textShadow } =
-    subtitleCss(style);
+    subtitleCss(style, brightness);
   const raise = subtitleHeight(style, lift) - subtitleHeight(style);
   const unit = framed ? 'cqh' : 'vh';
   return (
@@ -1026,6 +1033,7 @@ function Player({
         : undefined,
     [playlistItemId, playForParty, queued]
   );
+  const finish = useReporting(player, { item, source, playSessionId });
   const next = useUpNextPrompt({
     item,
     source,
@@ -1034,6 +1042,7 @@ function Player({
     onBack: stop,
     group,
     playlist,
+    finish,
   });
   connect(next);
   const switchVersion = useSwitchVersion(item, source, player, next.playlist);
@@ -1064,7 +1073,6 @@ function Player({
     player: controls,
     offeringNext: !!next.element,
   });
-  useReporting(player, { item, source, playSessionId });
   const act = useNowPlaying(item, player, {
     onStop: stop,
     onNext: next.next ? next.playNext : undefined,
@@ -1186,6 +1194,11 @@ export function PlayerSurface({
   const [subtitleStyle] = useSetting(settings.subtitle.style);
   const [fit] = useSetting(settings.video.fit);
   const live = !!source.IsInfiniteStream;
+  const brightness = source.MediaStreams?.some(
+    (s) => s.Type === 'Video' && s.VideoRange === 'HDR'
+  )
+    ? subtitleStyle.hdrBrightness
+    : 100;
   const pip = useAppPip();
   useFullWindowFor(needsPage);
   const [place, setPlace] = React.useState<MiniVideoPlace | null>(null);
@@ -1253,12 +1266,15 @@ export function PlayerSurface({
   // The same element either way, as a new video would start the file again.
   return (
     <div data-page="player" className={mini ? 'contents' : 'fixed inset-0'}>
+      {brightness < 100 && (
+        <style>{`canvas[data-ui=subtitles] { filter: brightness(${brightness}%); }`}</style>
+      )}
       {video && (
         <>
           <div ref={slot} className="contents" />
           {createPortal(
             <>
-              <style>{cueCss(subtitleStyle)}</style>
+              <style>{cueCss(subtitleStyle, brightness)}</style>
               {/* The engine's canvas and the subtitle layers sit here with the video, and move with it. */}
               <div
                 data-ui="video-frame"
@@ -1287,6 +1303,7 @@ export function PlayerSurface({
                   framed
                   text={player.subtitleText}
                   style={subtitleStyle}
+                  brightness={brightness}
                   lift={mini ? undefined : player.subtitleLift}
                 />
               </div>
@@ -1320,6 +1337,7 @@ export function PlayerSurface({
             <PageSubtitle
               text={player.subtitleText}
               style={subtitleStyle}
+              brightness={brightness}
               lift={player.subtitleLift}
             />
           )}

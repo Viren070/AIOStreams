@@ -70,6 +70,7 @@ import io.github.viren070.aiostreams.playback.Skip
 import io.github.viren070.aiostreams.playback.Sound
 import io.github.viren070.aiostreams.playback.Style
 import io.github.viren070.aiostreams.playback.UpscaleNetwork
+import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -316,6 +317,7 @@ class ExoEngine(private val context: Context) : Engine {
         loader.execute {
             Upscaler(
                 UpscaleNetwork.load(),
+                CrashGuard(File(context.filesDir, "upscaler-setup")),
                 onReady = { ready ->
                     main.post {
                         when {
@@ -349,12 +351,14 @@ class ExoEngine(private val context: Context) : Engine {
         val metrics = context.resources.displayMetrics
         return when {
             tunneling -> "tunneled"
-            dolbyVision != null || ColorInfo.isTransferHdr(format.colorInfo) -> "HDR"
+            isHdr(format) -> "HDR"
             format.height >= tooSlowHeight -> "too slow here"
             format.height * UpscaleNetwork.MIN_SCALE > min(metrics.widthPixels, metrics.heightPixels) -> "as large as the screen"
             else -> null
         }
     }
+
+    private fun isHdr(format: Format) = dolbyVision != null || ColorInfo.isTransferHdr(format.colorInfo)
 
     private fun routeVideo() {
         val format = player.videoFormat
@@ -795,6 +799,7 @@ class ExoEngine(private val context: Context) : Engine {
             decoderReuseEvaluation: DecoderReuseEvaluation?,
         ) {
             if (format.frameRate > 0) listener?.onVideo(frameRate = format.frameRate.toDouble())
+            subtitles.setHdr(isHdr(format))
             routeVideo()
             upscaler?.setFrameRate(format.frameRate.coerceAtLeast(0f))
         }

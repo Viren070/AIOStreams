@@ -340,6 +340,10 @@ msgstr "{used} of what was played, kept so it plays again without downloading. C
 msgid "{used} used. Past this, what was used longest ago goes first."
 msgstr "{used} used. Past this, what was used longest ago goes first."
 
+#: src/app/settings/subtitles.tsx
+msgid "{value}%"
+msgstr "{value}%"
+
 #: src/features/party/party-layer.tsx
 msgid "{who} jumped to {to}"
 msgstr "{who} jumped to {to}"
@@ -520,6 +524,10 @@ msgstr "Add a file…"
 msgid "Add a filter"
 msgstr "Add a filter"
 
+#: src/app/settings/subtitles.tsx
+msgid "Add a font"
+msgstr "Add a font"
+
 #: src/app/settings/_components/shortcut-settings.tsx
 msgid "Add a key for {label}"
 msgstr "Add a key for {label}"
@@ -589,6 +597,10 @@ msgstr "Address"
 #: src/app/settings/_components/css-items.tsx
 msgid "Address of a CSS file"
 msgstr "Address of a CSS file"
+
+#: src/app/settings/subtitles.tsx
+msgid "Adds a .ttf or .otf font of your own to the fonts above."
+msgstr "Adds a .ttf or .otf font of your own to the fonts above."
 
 #: src/app/settings/playback.tsx
 msgid "Ads"
@@ -947,6 +959,10 @@ msgstr "Bottom bar"
 #: src/features/player/gestures.ts
 msgid "Brightness {percent}%"
 msgstr "Brightness {percent}%"
+
+#: src/app/settings/subtitles.tsx
+msgid "Brightness over HDR video"
+msgstr "Brightness over HDR video"
 
 #: src/app/settings/_components/css-items.tsx
 #: src/app/settings/_components/pack-list.tsx
@@ -2068,6 +2084,10 @@ msgstr "Follows the selected card, in the corner"
 msgid "Font"
 msgstr "Font"
 
+#: src/app/settings/subtitles.tsx
+msgid "Font file"
+msgstr "Font file"
+
 #: src/app/settings/audio.tsx
 msgid "For a receiver on an optical or ARC link, which gets other surround formats as stereo otherwise."
 msgstr "For a receiver on an optical or ARC link, which gets other surround formats as stereo otherwise."
@@ -2709,6 +2729,10 @@ msgstr "Main"
 msgid "Manage servers"
 msgstr "Manage servers"
 
+#: src/app/settings/subtitles.tsx
+msgid "Many TVs show subtitles over HDR video far brighter than the picture, so TVs dim them by default."
+msgstr "Many TVs show subtitles over HDR video far brighter than the picture, so TVs dim them by default."
+
 #: src/features/versions/external-prompt.tsx
 msgid "Mark as watched"
 msgstr "Mark as watched"
@@ -3338,6 +3362,10 @@ msgstr "One at a time"
 #: src/app/settings/streaming.tsx
 msgid "One network only"
 msgstr "One network only"
+
+#: src/lib/subtitles/font-file.ts
+msgid "Only .ttf and .otf fonts can be added"
+msgstr "Only .ttf and .otf fonts can be added"
 
 #: src/lib/subtitles/files.ts
 msgid "Only {names} files can be added"
@@ -5322,7 +5350,12 @@ msgstr "That address answered {status}."
 msgid "That did not match. Try again."
 msgstr "That did not match. Try again."
 
+#: src/lib/subtitles/font-file.ts
+msgid "That file is not a font"
+msgstr "That file is not a font"
+
 #: src/lib/subtitles/files.ts
+#: src/lib/subtitles/font-file.ts
 msgid "That file is too big"
 msgstr "That file is too big"
 
@@ -5684,7 +5717,7 @@ msgstr "This browser"
 msgid "this browser cannot play this version. Nothing is converted on the server, so try another version, an external player or the desktop app."
 msgstr "this browser cannot play this version. Nothing is converted on the server, so try another version, an external player or the desktop app."
 
-#: src/lib/playback/shaders.ts
+#: src/lib/file-store.ts
 msgid "This browser keeps no files for this site."
 msgstr "This browser keeps no files for this site."
 
@@ -6090,6 +6123,10 @@ msgstr "Usage statistics"
 #: src/app/settings/_components/css-items.tsx
 msgid "Use {name}"
 msgstr "Use {name}"
+
+#: src/app/settings/subtitles.tsx
+msgid "Use another font"
+msgstr "Use another font"
 
 #: src/app/sign-in/page.tsx
 msgid "Use Quick Connect, or the configuration’s password."

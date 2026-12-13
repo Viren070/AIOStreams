@@ -347,6 +347,10 @@ msgstr ""
 msgid "{used} used. Past this, what was used longest ago goes first."
 msgstr "已使用 {used}。超过此限制后，最久未使用的项目会优先移除。"
 
+#: src/app/settings/subtitles.tsx
+msgid "{value}%"
+msgstr ""
+
 #: src/features/party/party-layer.tsx
 msgid "{who} jumped to {to}"
 msgstr "{who} 跳转到了 {to}"
@@ -522,6 +526,11 @@ msgstr "添加文件…"
 msgid "Add a filter"
 msgstr "添加筛选条件"
 
+#: src/app/settings/subtitles.tsx
+#, fuzzy
+msgid "Add a font"
+msgstr "添加筛选条件"
+
 #: src/app/settings/_components/shortcut-settings.tsx
 msgid "Add a key for {label}"
 msgstr "为 {label} 添加按键"
@@ -591,6 +600,10 @@ msgstr "地址"
 #, fuzzy
 msgid "Address of a CSS file"
 msgstr "添加筛选条件"
+
+#: src/app/settings/subtitles.tsx
+msgid "Adds a .ttf or .otf font of your own to the fonts above."
+msgstr ""
 
 #: src/app/settings/playback.tsx
 msgid "Ads"
@@ -933,6 +946,11 @@ msgstr "底部栏"
 
 #: src/features/player/gestures.ts
 msgid "Brightness {percent}%"
+msgstr "亮度 {percent}%"
+
+#: src/app/settings/subtitles.tsx
+#, fuzzy
+msgid "Brightness over HDR video"
 msgstr "亮度 {percent}%"
 
 #: src/app/settings/_components/css-items.tsx
@@ -2018,6 +2036,11 @@ msgstr "在角落跟随当前选中的卡片"
 msgid "Font"
 msgstr "字体"
 
+#: src/app/settings/subtitles.tsx
+#, fuzzy
+msgid "Font file"
+msgstr "导入"
+
 #: src/app/settings/audio.tsx
 msgid "For a receiver on an optical or ARC link, which gets other surround formats as stereo otherwise."
 msgstr "适用于通过光纤或 ARC 连接的接收设备，否则其他环绕声格式可能会以立体声输出。"
@@ -2650,6 +2673,10 @@ msgstr "主要"
 msgid "Manage servers"
 msgstr "更改服务器"
 
+#: src/app/settings/subtitles.tsx
+msgid "Many TVs show subtitles over HDR video far brighter than the picture, so TVs dim them by default."
+msgstr ""
+
 #: src/features/versions/external-prompt.tsx
 msgid "Mark as watched"
 msgstr "标记为已观看"
@@ -3265,6 +3292,11 @@ msgstr ""
 #: src/app/settings/streaming.tsx
 msgid "One network only"
 msgstr ""
+
+#: src/lib/subtitles/font-file.ts
+#, fuzzy
+msgid "Only .ttf and .otf fonts can be added"
+msgstr "只能添加 {names} 文件"
 
 #: src/lib/subtitles/files.ts
 msgid "Only {names} files can be added"
@@ -5224,7 +5256,12 @@ msgstr "该地址返回了 {status}。"
 msgid "That did not match. Try again."
 msgstr "不匹配，请重试。"
 
-#: src/lib/subtitles/files.ts
+#: src/lib/subtitles/font-file.ts
+#, fuzzy
+msgid "That file is not a font"
+msgstr "文件过大"
+
+#: src/lib/subtitles/files.ts src/lib/subtitles/font-file.ts
 msgid "That file is too big"
 msgstr "文件过大"
 
@@ -5594,7 +5631,7 @@ msgstr "此服务器"
 msgid "this browser cannot play this version. Nothing is converted on the server, so try another version, an external player or the desktop app."
 msgstr "此浏览器无法播放该版本。服务器不会转换视频格式，请尝试其他版本、外部播放器或桌面应用。"
 
-#: src/lib/playback/shaders.ts
+#: src/lib/file-store.ts
 msgid "This browser keeps no files for this site."
 msgstr ""
 
@@ -6004,6 +6041,10 @@ msgstr "统计"
 #, fuzzy
 msgid "Use {name}"
 msgstr "用户名"
+
+#: src/app/settings/subtitles.tsx
+msgid "Use another font"
+msgstr ""
 
 #: src/app/sign-in/page.tsx
 msgid "Use Quick Connect, or the configuration’s password."

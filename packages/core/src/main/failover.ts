@@ -392,8 +392,8 @@ function runParallel(
     }
 
     // Accept a winner. Abort every OTHER attempt — a loser's signal firing is how
-    // each service cleans up a discarded resolve (removeMagnet, drop the auto
-    // library entry); the winner's signal must never fire.
+    // each service cleans up a discarded resolve (removeMagnet); the winner's
+    // signal must never fire.
     function finishWin(b: { index: number; url: string }) {
       if (settled) return;
       settled = true;

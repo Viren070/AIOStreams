@@ -5,6 +5,10 @@ export interface ByteReader {
   stream?(start: number, length: number): AsyncIterable<Uint8Array>;
 }
 
+export const memoryReader = (bytes: Uint8Array): ByteReader => ({
+  read: async (start, length) => bytes.subarray(start, start + length),
+});
+
 /** Reads of the first bytes come from `start`. */
 export function withStart(reader: ByteReader, start: Uint8Array): ByteReader {
   return {

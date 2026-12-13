@@ -346,6 +346,10 @@ msgstr ""
 msgid "{used} used. Past this, what was used longest ago goes first."
 msgstr "{used} digunakan. Setelah batas ini terlampaui, yang paling lama tidak digunakan akan dihapus terlebih dahulu."
 
+#: src/app/settings/subtitles.tsx
+msgid "{value}%"
+msgstr ""
+
 #: src/features/party/party-layer.tsx
 msgid "{who} jumped to {to}"
 msgstr "{who} melompat ke {to}"
@@ -521,6 +525,11 @@ msgstr "Tambah berkas…"
 msgid "Add a filter"
 msgstr "Tambah filter"
 
+#: src/app/settings/subtitles.tsx
+#, fuzzy
+msgid "Add a font"
+msgstr "Tambah filter"
+
 #: src/app/settings/_components/shortcut-settings.tsx
 msgid "Add a key for {label}"
 msgstr "Tambah tombol untuk {label}"
@@ -590,6 +599,10 @@ msgstr "Alamat"
 #, fuzzy
 msgid "Address of a CSS file"
 msgstr "Tambah filter"
+
+#: src/app/settings/subtitles.tsx
+msgid "Adds a .ttf or .otf font of your own to the fonts above."
+msgstr ""
 
 #: src/app/settings/playback.tsx
 msgid "Ads"
@@ -930,6 +943,11 @@ msgstr "Bilah bawah"
 
 #: src/features/player/gestures.ts
 msgid "Brightness {percent}%"
+msgstr "Kecerahan {percent}%"
+
+#: src/app/settings/subtitles.tsx
+#, fuzzy
+msgid "Brightness over HDR video"
 msgstr "Kecerahan {percent}%"
 
 #: src/app/settings/_components/css-items.tsx
@@ -2007,6 +2025,11 @@ msgstr "Mengikuti kartu yang dipilih, di sudut"
 msgid "Font"
 msgstr "Font"
 
+#: src/app/settings/subtitles.tsx
+#, fuzzy
+msgid "Font file"
+msgstr "Impor"
+
 #: src/app/settings/audio.tsx
 msgid "For a receiver on an optical or ARC link, which gets other surround formats as stereo otherwise."
 msgstr "Untuk penerima audio dengan koneksi optik atau ARC, yang tanpa opsi ini hanya menerima format surround lainnya sebagai stereo."
@@ -2637,6 +2660,10 @@ msgstr "Utama"
 msgid "Manage servers"
 msgstr "Ganti server"
 
+#: src/app/settings/subtitles.tsx
+msgid "Many TVs show subtitles over HDR video far brighter than the picture, so TVs dim them by default."
+msgstr ""
+
 #: src/features/versions/external-prompt.tsx
 msgid "Mark as watched"
 msgstr "Tandai sebagai sudah ditonton"
@@ -3246,6 +3273,11 @@ msgstr ""
 #: src/app/settings/streaming.tsx
 msgid "One network only"
 msgstr ""
+
+#: src/lib/subtitles/font-file.ts
+#, fuzzy
+msgid "Only .ttf and .otf fonts can be added"
+msgstr "Hanya berkas {names} yang dapat ditambahkan"
 
 #: src/lib/subtitles/files.ts
 msgid "Only {names} files can be added"
@@ -5190,7 +5222,12 @@ msgstr "Alamat tersebut merespons dengan status {status}."
 msgid "That did not match. Try again."
 msgstr "Tidak cocok. Coba lagi."
 
-#: src/lib/subtitles/files.ts
+#: src/lib/subtitles/font-file.ts
+#, fuzzy
+msgid "That file is not a font"
+msgstr "Berkas tersebut terlalu besar"
+
+#: src/lib/subtitles/files.ts src/lib/subtitles/font-file.ts
 msgid "That file is too big"
 msgstr "Berkas tersebut terlalu besar"
 
@@ -5559,7 +5596,7 @@ msgstr "Server ini"
 msgid "this browser cannot play this version. Nothing is converted on the server, so try another version, an external player or the desktop app."
 msgstr "browser ini tidak dapat memutar versi ini. Tidak ada konversi yang dilakukan di server, jadi coba versi lain, pemutar eksternal, atau aplikasi desktop."
 
-#: src/lib/playback/shaders.ts
+#: src/lib/file-store.ts
 #, fuzzy
 msgid "This browser keeps no files for this site."
 msgstr "Server ini tidak memiliki detail untuk {id}."
@@ -5969,6 +6006,10 @@ msgstr "Statistik"
 #, fuzzy
 msgid "Use {name}"
 msgstr "Nama pengguna"
+
+#: src/app/settings/subtitles.tsx
+msgid "Use another font"
+msgstr ""
 
 #: src/app/sign-in/page.tsx
 msgid "Use Quick Connect, or the configuration’s password."

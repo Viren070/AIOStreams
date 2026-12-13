@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.39.1](https://github.com/Viren070/AIOStreams/compare/v2.39.0...v2.39.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* **builtins:** apply .torrent lookups to private trackers' results ([d21c964](https://github.com/Viren070/AIOStreams/commit/d21c964b448ab1624171988f478bea7c0799b7ed))
+* **debrid:** keep qBittorrent's first and last pieces ahead of the played file ([41618b0](https://github.com/Viren070/AIOStreams/commit/41618b026ae5f73fcdba0001772fd8187b953e34)), closes [#2135](https://github.com/Viren070/AIOStreams/issues/2135)
+* **usenet:** finish the import of a resolve that lost its failover race ([98e4313](https://github.com/Viren070/AIOStreams/commit/98e43133bdd64c6738ea808aee219d71e0fbb5f1))
+
+
+### Performance Improvements
+
+* update aiostreams-engine to v1.2.8 ([5c2b2ac](https://github.com/Viren070/AIOStreams/commit/5c2b2ac10d754ea0a6ee4a27db75485297a509d4))
+* update aiostreams-engine to v1.2.9 ([3c17e08](https://github.com/Viren070/AIOStreams/commit/3c17e08fb8c8d28d17bb68ec544897b9c072c5e7))
+
 ## [2.39.0](https://github.com/Viren070/AIOStreams/compare/v2.38.1...v2.39.0) (2026-12-09)
 
 

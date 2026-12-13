@@ -74,6 +74,7 @@ export const MediaProbeVersionSchema = z
     has_chapters: (chapters?.length ?? 0) > 0,
   }));
 export type MediaProbeVersion = z.infer<typeof MediaProbeVersionSchema>;
+const MediaProbeVersionsSchema = z.array(MediaProbeVersionSchema);
 
 const probeCache = Cache.getInstance<string, MediaProbeVersion[]>(
   'remuxdb:versions'
@@ -181,7 +182,7 @@ async function _fetchFromApi(
     if (!response.ok) {
       throw new Error(`returned ${response.status}`);
     }
-    return z.array(MediaProbeVersionSchema).parse(await response.json());
+    return MediaProbeVersionsSchema.parse(await response.json());
   } catch (error) {
     logger.warn(`remuxdb lookup failed for ${imdbId}: ${error}`);
     return null;

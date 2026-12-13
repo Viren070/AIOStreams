@@ -504,6 +504,26 @@ fn save_subtitle(dir: &Path, name: &str, data: &str) -> Result<PathBuf, String> 
     Ok(path)
 }
 
+const MAX_FONT_BYTES: usize = 20 << 20;
+
+/// In mpv's fonts folder, where libass looks for fonts.
+fn keep_font(mpv: &Path, data: Option<&str>) -> Result<(), String> {
+    let dir = mpv.join("fonts");
+    let path = dir.join("subtitle-font");
+    let Some(data) = data else {
+        return match std::fs::remove_file(&path) {
+            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
+            _ => Ok(()),
+        };
+    };
+    let bytes = BASE64.decode(data).map_err(|e| e.to_string())?;
+    if bytes.len() > MAX_FONT_BYTES {
+        return Err("too big".into());
+    }
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    std::fs::write(&path, bytes).map_err(|e| e.to_string())
+}
+
 /// Keeps the display on while a file plays.
 struct Awake {
     paused: bool,
@@ -700,6 +720,10 @@ pub fn handle(
                 Err(e) => fail(format!("subtitle file {title}: {e}")),
             }
         }
+        Inbound::SubtitleFont { data } => match keep_font(&paths.mpv, data.as_deref()) {
+            Ok(()) => emit(Outbound::SubtitleFont),
+            Err(e) => fail(format!("subtitle font: {e}")),
+        },
         Inbound::ExternalPlayers => emit(external.players()),
         Inbound::ExternalChoose { player } => match external::Kind::parse(&player) {
             Some(kind) => send(UserEvent::ChoosePlayer(kind)),

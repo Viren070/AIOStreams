@@ -48,6 +48,7 @@ export function toWireMediaInfo(record: MediaInfoRecord): MediaInfo {
           bit_depth: video.bitDepth,
           dv_profile: video.dvProfile,
           dv_compatibility_id: video.dvCompatibilityId,
+          dv_level: video.dvLevel,
         }
       : undefined,
     audio: audio.map((t) => ({

@@ -392,7 +392,7 @@ export const builtinsSchema = {
       default: 'background',
       label: '.torrent lookups',
       description:
-        "When the `.torrent` of an indexer result that came without an info hash is fetched to find it. **search** waits for them before answering. **background** answers at once, showing those results as not cached, and fetches them for the next search. **play** fetches one only when it's played. A private tracker's results are only fetched when played, and a link that failed is left alone for a while. Each indexer addon can choose its own.",
+        "When the `.torrent` of an indexer result that came without an info hash is fetched to find it. **search** waits for them before answering. **background** answers at once, showing those results as not cached, and fetches them for the next search. **play** fetches one only when it's played. A link that failed is left alone for a while. Each indexer addon can choose its own.",
       env: ['BUILTIN_TORRENT_LOOKUP', 'BUILTIN_GET_TORRENT_LAZILY'],
       requiresRestart: false,
       secret: false,

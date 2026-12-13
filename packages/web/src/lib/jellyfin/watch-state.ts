@@ -24,10 +24,26 @@ export function useRefreshWatchState() {
     });
 }
 
+function useRefreshEdited() {
+  const queryClient = useQueryClient();
+  const key = useKey();
+  const refreshAll = useRefreshAll();
+  return (itemId: string) => {
+    const all = refreshAll();
+    const details = {
+      queryKey: [...key, 'item', itemId],
+      type: 'active',
+    } as const;
+    return queryClient.getQueryCache().find(details)
+      ? queryClient.refetchQueries(details, { cancelRefetch: false })
+      : all;
+  };
+}
+
 /** Marks as another user when the item is in that user's history. */
 export function useSetPlayed() {
   const { clientFor, user } = useSession();
-  const refresh = useRefreshAll();
+  const refresh = useRefreshEdited();
   return useMutation({
     mutationFn: async (v: {
       itemId: string;
@@ -41,7 +57,7 @@ export function useSetPlayed() {
         ? client.post(path, undefined, { userId })
         : client.delete(path, { userId });
     },
-    onSettled: refresh,
+    onSettled: (_data, _error, v) => refresh(v.itemId),
   });
 }
 
@@ -125,7 +141,7 @@ export const offersFavourite = (type: BaseItemDto['Type'], favorite: boolean) =>
 
 export function useSetFavorite() {
   const { client, user } = useSession();
-  const refresh = useRefreshAll();
+  const refresh = useRefreshEdited();
   return useMutation({
     mutationFn: (v: { itemId: string; favorite: boolean }) => {
       const path = `/UserFavoriteItems/${v.itemId}`;
@@ -133,13 +149,13 @@ export function useSetFavorite() {
         ? client.post(path, undefined, { userId: user.Id })
         : client.delete(path, { userId: user.Id });
     },
-    onSettled: refresh,
+    onSettled: (_data, _error, v) => refresh(v.itemId),
   });
 }
 
 export function useSetDropped() {
   const { client, user } = useSession();
-  const refresh = useRefreshAll();
+  const refresh = useRefreshEdited();
   return useMutation({
     // A like undrops, where clearing the rating would clear a numeric one too.
     mutationFn: (v: { itemId: string; dropped: boolean }) =>
@@ -147,14 +163,14 @@ export function useSetDropped() {
         userId: user.Id,
         Likes: !v.dropped,
       }),
-    onSettled: refresh,
+    onSettled: (_data, _error, v) => refresh(v.itemId),
   });
 }
 
 /** From 0 to 10; `null` clears it. */
 export function useSetRating() {
   const { client, user } = useSession();
-  const refresh = useRefreshAll();
+  const refresh = useRefreshEdited();
   return useMutation({
     mutationFn: (v: { itemId: string; rating: number | null }) =>
       v.rating == null
@@ -164,7 +180,7 @@ export function useSetRating() {
             { Rating: v.rating },
             { userId: user.Id }
           ),
-    onSettled: refresh,
+    onSettled: (_data, _error, v) => refresh(v.itemId),
   });
 }
 

@@ -6,7 +6,12 @@ import { backGesture, backPressed } from './back-slide';
 import { appBridge, ask } from './bridge';
 import { shellDownloads } from './downloads';
 import { shellStreams } from './streams';
-import { appEngine, setEngine, shellFeatures } from './player';
+import {
+  appEngine,
+  keepSubtitleFont,
+  setEngine,
+  shellFeatures,
+} from './player';
 import { resolveYouTube } from './youtube';
 
 let fullscreen = false;
@@ -172,4 +177,5 @@ export const androidHost: Host = {
         value: null,
       }),
   },
+  subtitleFont: keepSubtitleFont,
 };

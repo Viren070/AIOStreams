@@ -146,6 +146,13 @@ export class XtreamAddon {
   async getStreams(type: string, id: string): Promise<Stream[]> {
     const ref = this.parse(id);
     if (type !== 'tv' || !ref) return [];
+    const { authorization } = this.client;
+    const proxied = authorization
+      ? {
+          notWebReady: true,
+          proxyHeaders: { request: { Authorization: authorization } },
+        }
+      : undefined;
     const lineup = await lineupOf(this.client);
     const index = indexOfStream(lineup, ref.streamId);
     if (index < 0) return [];
@@ -164,7 +171,7 @@ export class XtreamAddon {
             ),
             name: 'Xtream',
             description: 'Catch-up',
-            behaviorHints: { notWebReady: true },
+            behaviorHints: { notWebReady: true, ...proxied },
           },
         ];
       // Without an archive, a programme on now plays live.
@@ -177,7 +184,8 @@ export class XtreamAddon {
         url: this.client.liveUrl(ref.streamId, format),
         name: 'Xtream',
         description: format === 'm3u8' ? 'HLS' : 'MPEG-TS',
-        ...(format === 'ts' && { behaviorHints: { notWebReady: true } }),
+        behaviorHints:
+          format === 'ts' ? { notWebReady: true, ...proxied } : proxied,
       }));
   }
 

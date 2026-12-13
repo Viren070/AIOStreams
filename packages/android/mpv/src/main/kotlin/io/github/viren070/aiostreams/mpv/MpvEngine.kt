@@ -139,6 +139,8 @@ class MpvEngine(private val context: Context) : Engine {
             "osc" to "no",
             "osd-bar" to "no",
             "ytdl" to "no",
+            // mpv's default caps picture subtitles over HDR video at 1000 nits, far above its white.
+            "image-subs-hdr-peak" to "sdr",
         )
         mpv = MPV(context) { for ((name, value) in options) it.setOptionString(name, value) }
         // MPV leaves mpv paused, and idling only until its first file ends.
@@ -169,7 +171,7 @@ class MpvEngine(private val context: Context) : Engine {
 
     /** libass here finds fonts only in mpv's fonts folder. */
     private fun copyFonts() {
-        val fonts = File(dir, "fonts").apply { mkdirs() }
+        val fonts = fontFolder(context).apply { mkdirs() }
         for (file in SubtitleFont.entries.mapNotNull { it.file }) {
             val copy = File(fonts, file.name)
             if (!copy.exists() && file.canRead()) runCatching { file.copyTo(copy) }
@@ -302,7 +304,7 @@ class MpvEngine(private val context: Context) : Engine {
         put("sub-outline-size", s.outlineSize.toString())
         put("sub-shadow-offset", s.shadowSize.toString())
         put("sub-shadow-color", s.outlineColor)
-        put("sub-font", s.font?.family ?: ownFont)
+        put("sub-font", s.fontFile?.name ?: s.font?.family ?: ownFont)
         put("sub-back-color", s.backColor)
         put("sub-border-style", if (s.box) "background-box" else "outline-and-shadow")
         put("sub-ass-override", if (s.forceStyle) "force" else "scale")
@@ -712,6 +714,21 @@ class MpvEngine(private val context: Context) : Engine {
             File(shaderFolder(context), File(name).name).delete()
         }
 
+        private fun fontFolder(context: Context) = File(File(context.filesDir, "mpv"), "fonts")
+
+        /** Named for the font: the ExoPlayer engine keeps a font it loaded by its path. */
+        fun subtitleFont(context: Context, name: String) = File(
+            fontFolder(context),
+            SUBTITLE_FONT + name.map { if (it.isLetterOrDigit()) it else '_' }.joinToString("").take(60),
+        )
+
+        fun keepSubtitleFont(context: Context, name: String, bytes: ByteArray?) {
+            fontFolder(context).listFiles { file -> file.name.startsWith(SUBTITLE_FONT) }?.forEach(File::delete)
+            if (bytes == null) return
+            fontFolder(context).mkdirs()
+            subtitleFont(context, name).writeBytes(bytes)
+        }
+
         /** Every certificate Android trusts, the user's own included, as PEM, for TLS outside Android's own. */
         fun trustedRoots(context: Context): String {
             val store = KeyStore.getInstance("AndroidCAStore").apply { load(null) }
@@ -730,6 +747,7 @@ class MpvEngine(private val context: Context) : Engine {
         }
 
         private const val CA_BUNDLE = "cacert.pem"
+        private const val SUBTITLE_FONT = "subtitle-font-"
         private val VERSIONS = listOf("mpv-version", "ffmpeg-version")
 
         private val STATS = listOf("frame-drop-count", "decoder-frame-drop-count", "vo-delayed-frame-count")

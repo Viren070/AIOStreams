@@ -127,6 +127,10 @@ export interface Host {
   saveFile?(name: string, type: string, text: string): void;
   /** Replaces what the system's row of what to watch next shows from this app. */
   watchNext?(items: WatchNextItem[]): void;
+  /** The app's player keeps its own copy of the font file subtitles draw in; null drops it. */
+  subtitleFont?(
+    file: { name: string; data: ArrayBuffer } | null
+  ): Promise<void>;
 }
 
 const browserHost: Host = { name: 'browser', keepAwake: keepScreenOn };

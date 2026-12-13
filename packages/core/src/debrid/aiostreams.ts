@@ -335,6 +335,7 @@ export class NativeService
       existing?.files.length ? toDebridFiles(existing.files) : undefined,
       signal
     );
+    signal?.throwIfAborted();
 
     // The import (or rekey) may have just revealed a degraded entry.
     const entryStatus = status ?? existing?.status;
