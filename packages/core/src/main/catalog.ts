@@ -30,7 +30,7 @@ const logger = createLogger('core');
 const DISCOVER_LINK =
   /^stremio:\/\/\/discover\/([^/]+)\/([^/]+)\/([^?]+)(\?.*)?$/;
 
-export function convertDiscoverDeepLinks(
+function convertDiscoverDeepLinks(
   ctx: Pick<AIOStreamsContext, 'addons' | 'manifests' | 'manifestUrl'>,
   items: Meta['links']
 ): Meta['links'] {
@@ -49,7 +49,10 @@ export function convertDiscoverDeepLinks(
         decodeURIComponent(catalogId)
       );
       if (addon) {
-        link.url = `stremio:///discover/${encodeURIComponent(ctx.manifestUrl)}/${type}/${addon.instanceId}.${catalogId}${query}`;
+        return {
+          ...link,
+          url: `stremio:///discover/${encodeURIComponent(ctx.manifestUrl)}/${type}/${addon.instanceId}.${catalogId}${query}`,
+        };
       }
     } catch {}
     return link;
@@ -244,20 +247,22 @@ export function getCatalogExtras(
 }
 
 /**
- * Applies poster modifications to catalog items.
+ * Applies poster modifications to copies of the items, as requests for other
+ * users can hold the same ones.
  */
-export async function applyPosterModifications(
+export async function applyPosterModifications<T extends MetaPreview>(
   ctx: AIOStreamsContext,
-  items: MetaPreview[],
+  items: T[],
   type: string,
   applyPosterService: boolean = true
-): Promise<MetaPreview[]> {
+): Promise<T[]> {
   const posterApi = applyPosterService
     ? createPosterService(ctx.userData)
     : null;
 
   return Promise.all(
-    items.map(async (item) => {
+    items.map(async (original) => {
+      const item = { ...original };
       if (posterApi && item.poster) {
         let posterUrl = item.poster;
         if (posterApi.isPosterFromThisService(posterUrl)) {

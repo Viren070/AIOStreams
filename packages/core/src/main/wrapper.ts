@@ -510,20 +510,20 @@ export class Wrapper {
     if (hit.fromCache && !meta.videos?.some((v) => v.streams?.length)) {
       return meta as ParsedMeta;
     }
-    // parse streams in meta.videos.streams if present
     const parser = new (this.preset.getParser())(this.addon);
-    if (meta.videos) {
-      meta.videos = meta.videos.map((video) => {
-        const parsedStreams = video.streams
-          ?.map((stream) => parser.parse(stream))
-          .filter((stream) => ('skip' in stream ? !stream.skip : true));
-        if (parsedStreams) {
-          video.streams = parsedStreams as ParsedStream[];
-        }
-        return video;
-      });
-    }
-    return ParsedMetaSchema.parse(meta);
+    return ParsedMetaSchema.parse({
+      ...meta,
+      videos: meta.videos?.map((video) =>
+        video.streams
+          ? {
+              ...video,
+              streams: video.streams
+                .map((stream) => parser.parse(stream))
+                .filter((stream) => ('skip' in stream ? !stream.skip : true)),
+            }
+          : video
+      ),
+    });
   }
 
   async getSubtitles(
