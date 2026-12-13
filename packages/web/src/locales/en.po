@@ -2702,6 +2702,10 @@ msgstr "Menus, lists, fields and cards over the artwork sit on the glass surface
 msgid "Merge continue watching and next up"
 msgstr "Merge continue watching and next up"
 
+#: src/app/settings/browsing.tsx
+msgid "Merge continue watching and upcoming"
+msgstr "Merge continue watching and upcoming"
+
 #: src/features/party/chat.tsx
 msgid "Message"
 msgstr "Message"
@@ -4631,6 +4635,10 @@ msgstr "Show time left"
 #: src/features/player/controls.tsx
 msgid "Show time played"
 msgstr "Show time played"
+
+#: src/app/settings/browsing.tsx
+msgid "Show upcoming episodes and movies at the beginning of the continue watching row while keeping their release dates visible."
+msgstr "Show upcoming episodes and movies at the beginning of the continue watching row while keeping their release dates visible."
 
 #: src/components/shell/unreachable.tsx
 msgid "Showing saved pages"

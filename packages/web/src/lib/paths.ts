@@ -66,7 +66,8 @@ export const to = {
 
 /** An episode has no page of its own; it opens its show at its season. */
 export function itemPath(
-  item: Pick<BaseItemDto, 'Id' | 'Type' | 'SeriesId' | 'SeasonId'>
+  item: Pick<BaseItemDto, 'Id' | 'Type' | 'SeriesId' | 'SeasonId'>,
+  { upcoming = false } = {}
 ): string {
   if (item.Type === 'Episode' && item.SeriesId) {
     const params = new URLSearchParams();
@@ -74,7 +75,10 @@ export function itemPath(
     if (item.Id) params.set('episode', item.Id);
     return `${to.item(item.SeriesId)}?${params}`;
   }
-  return to.item(item.Id!);
+  // Only a movie's page would preload versions for the upcoming title itself.
+  return (
+    to.item(item.Id!) + (upcoming && item.Type === 'Movie' ? '?upcoming=1' : '')
+  );
 }
 
 /** The item's page, opening on its version list. */

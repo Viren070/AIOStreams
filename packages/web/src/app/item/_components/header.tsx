@@ -43,6 +43,7 @@ import {
 } from '@/features/versions/version-picker';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { useHold } from '@/hooks/use-hold';
+import { useSearchParam } from '@/hooks/use-search-param';
 import { focusDialog, useDialogStart } from '@/lib/input';
 import { CachedImage } from '@/components/cached-image';
 import { trailersOf } from '@/lib/playback/trailers';
@@ -181,7 +182,8 @@ export function Header({
       : item.Type === 'Movie'
         ? item
         : undefined;
-  usePreloadVersions(target);
+  const [upcoming] = useSearchParam('upcoming');
+  usePreloadVersions(upcoming === '1' ? undefined : target);
   const resumeMs = ticksToMs(target?.UserData?.PlaybackPositionTicks);
   const code =
     target?.Type === 'Episode'

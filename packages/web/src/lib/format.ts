@@ -263,7 +263,7 @@ export function untilLabel(iso: string): string {
 
 export function airedLabel(item: BaseItemDto): string {
   const date = item.PremiereDate;
-  if (!date) return '';
+  if (!date || !Number.isFinite(Date.parse(date))) return '';
   if (!isUnaired(item)) return shortDate(date);
   const day = dayLabel(date);
   const until = untilLabel(date);

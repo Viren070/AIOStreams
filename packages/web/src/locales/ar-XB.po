@@ -2788,6 +2788,10 @@ msgstr ""
 msgid "Merge continue watching and next up"
 msgstr ""
 
+#: src/app/settings/browsing.tsx
+msgid "Merge continue watching and upcoming"
+msgstr ""
+
 #: src/features/party/chat.tsx
 msgid "Message"
 msgstr ""
@@ -4781,6 +4785,10 @@ msgstr ""
 
 #: src/features/player/controls.tsx
 msgid "Show time played"
+msgstr ""
+
+#: src/app/settings/browsing.tsx
+msgid "Show upcoming episodes and movies at the beginning of the continue watching row while keeping their release dates visible."
 msgstr ""
 
 #: src/components/shell/unreachable.tsx

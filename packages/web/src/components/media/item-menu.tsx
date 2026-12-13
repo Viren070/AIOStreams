@@ -139,6 +139,8 @@ interface MenuTarget {
   /** Opens the item's details, from a card that has them. */
   onDetails?: () => void;
   offerDrop?: boolean;
+  /** Upcoming cards open details even if the server advertises a playable file. */
+  upcoming?: boolean;
 }
 
 interface Point {
@@ -208,7 +210,7 @@ export function ItemMenu({
   children,
   ...target
 }: MenuTarget & { children: React.ReactNode }) {
-  const heroTarget = useHeroTarget(target.item);
+  const heroTarget = useHeroTarget(target.item, target.upcoming);
   const preview = useCardPreview(target.item);
   const art = useArtTarget(target.item);
   const open = React.useContext(OpenMenu);
@@ -269,14 +271,20 @@ export function ItemMenu({
   );
 }
 
-function ItemMenuContent({ item, onPage, onDetails, offerDrop }: MenuTarget) {
+function ItemMenuContent({
+  item,
+  onPage,
+  onDetails,
+  offerDrop,
+  upcoming,
+}: MenuTarget) {
   const setPlayed = useSetPlayed();
   const setPlayedUpTo = useSetPlayedUpTo();
   const clearResume = useClearResume();
   const setFavorite = useSetFavorite();
   const setDropped = useSetDropped();
   const canDrop = useFeature('dropped');
-  const playable = canPlay(item);
+  const playable = !upcoming && canPlay(item);
   // A channel keeps no watch state, and has no page or download of its own.
   const channel = item.Type === 'TvChannel';
   const played = !!item.UserData?.Played;
@@ -327,7 +335,7 @@ function ItemMenuContent({ item, onPage, onDetails, offerDrop }: MenuTarget) {
       {!onPage && !channel && (
         <ContextMenuItem
           data-name="open"
-          onSelect={() => navigate(itemPath(item))}
+          onSelect={() => navigate(itemPath(item, { upcoming }))}
         >
           {item.Type === 'Episode' ? (
             <>
