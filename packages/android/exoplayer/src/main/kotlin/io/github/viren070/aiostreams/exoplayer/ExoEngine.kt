@@ -70,6 +70,7 @@ import io.github.viren070.aiostreams.playback.Skip
 import io.github.viren070.aiostreams.playback.Sound
 import io.github.viren070.aiostreams.playback.Style
 import io.github.viren070.aiostreams.playback.UpscaleNetwork
+import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -316,6 +317,7 @@ class ExoEngine(private val context: Context) : Engine {
         loader.execute {
             Upscaler(
                 UpscaleNetwork.load(),
+                CrashGuard(File(context.filesDir, "upscaler-setup")),
                 onReady = { ready ->
                     main.post {
                         when {
