@@ -12,6 +12,7 @@ import {
 } from '../utils/index.js';
 import { config as appConfig } from '../config/index.js';
 import FileParser from './file.js';
+import { parseTorrentTitleCached } from './title.js';
 import {
   parseAgeString,
   parseDuration,
@@ -26,6 +27,8 @@ import {
 } from './merge.js';
 
 const logger = createLogger('parser');
+
+const DEFAULT_INDEXER_EMOJIS = ['🌐', '⚙️', '🔗', '🔎', '🔍', '☁️'];
 
 let serviceRegexes: { id: ServiceId; regex: RegExp }[] | undefined;
 
@@ -75,7 +78,7 @@ class StreamParser {
   }
 
   protected get indexerEmojis(): string[] {
-    return ['🌐', '⚙️', '🔗', '🔎', '🔍', '☁️'];
+    return DEFAULT_INDEXER_EMOJIS;
   }
 
   protected get indexerRegex(): RegExp | undefined {
@@ -306,7 +309,7 @@ class StreamParser {
       .splice(0, 5);
 
     for (const line of potentialFilenames) {
-      const parsed = FileParser.parse(line);
+      const parsed = parseTorrentTitleCached(line);
       if (parsed.year || parsed.seasons?.length || parsed.episodes?.length) {
         filename = line;
         break;

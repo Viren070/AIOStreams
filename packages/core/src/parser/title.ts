@@ -1,17 +1,33 @@
 import { parseTorrentTitle, ParsedResult } from '@aiostreams/release-parser';
 import { DEFAULT_REPOST_SUFFIXES } from '../utils/constants.js';
+import { evictOldest, makeRoom } from '../utils/lru.js';
 
 // Sized to cover the working set of a busy request without retaining much:
 // entries are small objects and the hit rate comes from repetition, not volume.
-const MAX_ENTRIES = 10_000;
+let maxEntries = 10_000;
 
 const cache = new Map<string, ParsedResult>();
+const maxEntriesListeners = new Set<(limit: number) => void>();
 
 let repostSuffixPattern = compileRepostSuffixes(DEFAULT_REPOST_SUFFIXES);
 
 /** The SPA also loads this module, so the server pushes its config in here. */
 export function setRepostSuffixes(suffixes: readonly string[]): void {
   repostSuffixPattern = compileRepostSuffixes(suffixes);
+}
+
+export function setParsedTitleCacheMaxEntries(limit: number): void {
+  if (!Number.isFinite(limit)) return;
+  maxEntries = Math.max(1, Math.floor(limit));
+  evictOldest(cache, cache.size - maxEntries);
+  for (const listener of maxEntriesListeners) listener(maxEntries);
+}
+
+/** For caches sized from this limit, so they shrink along with it. */
+export function onParsedTitleCacheMaxEntriesChange(
+  listener: (limit: number) => void
+): void {
+  maxEntriesListeners.add(listener);
 }
 
 function compileRepostSuffixes(
@@ -62,12 +78,7 @@ export function parseTorrentTitleCached(title: string): ParsedResult {
 
   const parsed = parseTorrentTitle(name);
 
-  if (cache.size >= MAX_ENTRIES) {
-    const oldest = cache.keys().next().value;
-    if (oldest !== undefined) {
-      cache.delete(oldest);
-    }
-  }
+  makeRoom(cache, maxEntries);
   cache.set(name, parsed);
   return parsed;
 }
@@ -75,4 +86,8 @@ export function parseTorrentTitleCached(title: string): ParsedResult {
 /** Entry count, for cache reporting. */
 export function parsedTitleCacheSize(): number {
   return cache.size;
+}
+
+export function parsedTitleCacheMaxEntries(): number {
+  return maxEntries;
 }

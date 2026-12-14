@@ -1,7 +1,10 @@
 import { bootstrap, BootstrapConfig } from './bootstrap.js';
 import { TaskManager } from '../tasks/index.js';
 import { setLogLevel, setLogFormat } from '../logging/logger.js';
-import { setRepostSuffixes } from '../parser/title.js';
+import {
+  setParsedTitleCacheMaxEntries,
+  setRepostSuffixes,
+} from '../parser/title.js';
 import {
   SettingsStore,
   type SettingsChangeEvent,
@@ -131,6 +134,9 @@ export async function initialiseConfig(): Promise<void> {
   await settingsStore.initialise();
   applyLoggingConfig();
   setRepostSuffixes(settingsStore.current.resources.repostSuffixes);
+  setParsedTitleCacheMaxEntries(
+    settingsStore.current.resources.cache.parsedTitleMaxEntries
+  );
   // Also covers another replica's edit: `settings-sync` below reloads the store,
   // which emits here.
   settingsStore.subscribe(({ changed }) => {
@@ -139,6 +145,11 @@ export async function initialiseConfig(): Promise<void> {
     }
     if (changed.has('resources.repostSuffixes')) {
       setRepostSuffixes(settingsStore.current.resources.repostSuffixes);
+    }
+    if (changed.has('resources.cache.parsedTitleMaxEntries')) {
+      setParsedTitleCacheMaxEntries(
+        settingsStore.current.resources.cache.parsedTitleMaxEntries
+      );
     }
   });
 
