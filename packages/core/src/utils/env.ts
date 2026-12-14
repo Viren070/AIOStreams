@@ -90,6 +90,14 @@ const readonly = makeValidator((x) => {
   return x;
 });
 
+const positiveInt = makeValidator((x) => {
+  const value = Number(x);
+  if (!Number.isSafeInteger(value) || value < 1) {
+    throw new EnvError('Value must be a positive integer');
+  }
+  return value;
+});
+
 const proxyAuth = makeValidator((x) => {
   if (typeof x !== 'string') {
     throw new EnvError('Proxy auth must be a string');
@@ -242,6 +250,10 @@ export const Env = cleanEnv(process.env, {
   REDIS_TIMEOUT: num({
     default: 5000,
     desc: 'Redis timeout for the addon',
+  }),
+  REDIS_MGET_BATCH_SIZE: positiveInt({
+    default: 100,
+    desc: 'Maximum number of cache keys per Redis MGET',
   }),
   DATABASE_POOL_SIZE: num({
     default: 10,

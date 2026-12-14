@@ -30,14 +30,15 @@ const ZSTD_MAGIC = 0xfd2fb528;
 const isCompressed = (raw: Buffer): boolean =>
   raw.length >= 4 && raw.readUInt32LE(0) === ZSTD_MAGIC;
 
-async function encodeValue(value: unknown): Promise<string | Buffer> {
+function encodeValue(value: unknown): string | Promise<Buffer> {
   const json = JSON.stringify(value);
   return json.length < COMPRESS_THRESHOLD
     ? json
     : compress(Buffer.from(json, 'utf8'));
 }
 
-async function decodeValue<V>(raw: Buffer): Promise<V> {
+async function decodeValue<V>(raw: Buffer | string): Promise<V> {
+  if (typeof raw === 'string') return JSON.parse(raw) as V;
   const json = isCompressed(raw) ? await decompress(raw) : raw;
   return JSON.parse(json.toString('utf8')) as V;
 }
@@ -259,6 +260,214 @@ export class MemoryCacheBackend<K, V> implements CacheBackend<K, V> {
   }
 }
 
+const FLUSH_INTERVAL = 2000;
+const SQL_BATCH_SIZE = 500;
+
+interface BufferedWrite<T> {
+  value: T;
+  expiresAt: number;
+  forceWrite?: boolean;
+  bytes: number;
+  attempts: number;
+}
+
+/** Batches writes to a shared store, one drain at a time. */
+class WriteBuffer<T extends string | Buffer> {
+  private pending = new Map<string, BufferedWrite<T>>();
+  private active = new Map<string, BufferedWrite<T>>();
+  private bytes = 0;
+  private flushing: Promise<void> | null = null;
+  private queued: Promise<void> | null = null;
+  private queuedPrefixes: Set<string> | undefined = new Set();
+  private queuedKeys = new Set<string>();
+  private retryAfter = 0;
+  private dropped = 0;
+  private static readonly MAX_BYTES = 32 * 1024 * 1024;
+
+  constructor(
+    private readonly name: string,
+    private readonly maxRetriesQueued: number,
+    private readonly write: (
+      batch: Map<string, BufferedWrite<T>>
+    ) => Promise<boolean>
+  ) {}
+
+  set(
+    key: string,
+    value: T,
+    valueBytes: number,
+    ttl: number,
+    forceWrite?: boolean
+  ): Promise<void> | void {
+    const bytes = valueBytes + Buffer.byteLength(key);
+    const old = this.pending.get(key);
+    if (old) this.bytes -= old.bytes;
+    const item = {
+      value,
+      expiresAt: Math.round(Date.now() + ttl * 1000),
+      forceWrite,
+      attempts: 0,
+      bytes,
+    };
+    if (!this.append(key, item)) {
+      // Its bytes are already deducted, and the old value must not be flushed.
+      if (old) this.pending.delete(key);
+      // The buffer may be full during retry backoff; drain it to fit the write.
+      const draining =
+        forceWrite && !this.flushing && this.pending.size
+          ? this.flush()
+          : undefined;
+      if (draining && this.append(key, item)) return this.flush();
+      if (this.dropped++ === 0)
+        logger.warn(
+          { cache: this.name, bytes },
+          'cache write buffer full, dropping writes'
+        );
+      return draining;
+    }
+    if (forceWrite) return this.flush();
+    if (
+      !this.queued &&
+      Date.now() >= this.retryAfter &&
+      (this.pending.size >= 100 || this.bytes >= WriteBuffer.MAX_BYTES / 2)
+    ) {
+      void this.flush();
+    }
+  }
+
+  /** Readable buffered write; skips forced writes and failed retries. */
+  get(key: string): BufferedWrite<T> | undefined {
+    const item = this.pending.get(key) ?? this.active.get(key);
+    if (
+      !item ||
+      item.forceWrite ||
+      item.attempts ||
+      item.expiresAt <= Date.now()
+    )
+      return;
+    return item;
+  }
+
+  private append(key: string, item: BufferedWrite<T>): boolean {
+    if (
+      (this.pending.size >= 16_384 && !this.pending.has(key)) ||
+      this.bytes + item.bytes > WriteBuffer.MAX_BYTES
+    )
+      return false;
+    this.pending.set(key, item);
+    this.bytes += item.bytes;
+    return true;
+  }
+
+  /** Flushes the key's buffered write; false if it is queued for retry. */
+  async flushKey(key: string): Promise<boolean> {
+    if (this.pending.has(key)) await this.flush([], new Set([key]));
+    else if (this.active.has(key)) await this.flushing;
+    return !this.pending.has(key) && !this.active.has(key);
+  }
+
+  flush(
+    prefixes?: readonly string[],
+    keys?: ReadonlySet<string>
+  ): Promise<void> {
+    if (!this.pending.size) return this.flushing ?? Promise.resolve();
+    if (this.flushing) {
+      // Merge into the follow-up; an untargeted flush makes it a full drain.
+      if (!prefixes) this.queuedPrefixes = undefined;
+      else for (const prefix of prefixes) this.queuedPrefixes?.add(prefix);
+      if (keys) for (const key of keys) this.queuedKeys.add(key);
+      return (this.queued ??= this.flushing.then(() => {
+        const next = this.queuedPrefixes;
+        const nextKeys = this.queuedKeys;
+        this.queuedPrefixes = new Set();
+        this.queuedKeys = new Set();
+        this.queued = null;
+        return this.flush(next && [...next], nextKeys);
+      }));
+    }
+    if (prefixes) {
+      const candidates = prefixes.length ? this.pending.keys() : (keys ?? []);
+      for (const key of candidates) {
+        if (
+          !keys?.has(key) &&
+          !prefixes.some((prefix) => key.startsWith(prefix))
+        )
+          continue;
+        const item = this.pending.get(key);
+        if (!item) continue;
+        this.pending.delete(key);
+        this.bytes -= item.bytes;
+        this.active.set(key, item);
+      }
+      if (!this.active.size) return Promise.resolve();
+    } else {
+      this.active = this.pending;
+      this.pending = new Map();
+      this.bytes = 0;
+    }
+    this.dropped = 0;
+    this.flushing = this.drain().finally(() => {
+      this.active.clear();
+      this.flushing = null;
+    });
+    return this.flushing;
+  }
+
+  private async drain(): Promise<void> {
+    try {
+      if (await this.write(this.active)) return;
+    } catch (err) {
+      logger.error({ err, cache: this.name }, 'failed to flush cache writes');
+    }
+    // Only unwritten keys are left in active; a newer pending value wins.
+    this.retryAfter = Date.now() + FLUSH_INTERVAL;
+    let dropped = 0;
+    for (const [key, item] of this.active) {
+      if (this.pending.has(key) || item.expiresAt <= Date.now()) continue;
+      if (
+        ++item.attempts >= 3 ||
+        this.pending.size >= this.maxRetriesQueued ||
+        !this.append(key, item)
+      )
+        dropped++;
+    }
+    if (dropped)
+      logger.warn(
+        { cache: this.name, dropped },
+        'dropped cache writes after failed flushes'
+      );
+  }
+
+  async delete(key: string): Promise<boolean> {
+    const item = this.pending.get(key);
+    if (item) {
+      this.bytes -= item.bytes;
+      this.pending.delete(key);
+    }
+    const writing = this.active.delete(key);
+    // Order the backing-store delete after a write already sent to the DB.
+    if (writing) await this.flushing;
+    return !!item || writing;
+  }
+
+  async clear(prefix: string): Promise<void> {
+    for (const [key, item] of this.pending) {
+      if (key.startsWith(prefix)) {
+        this.pending.delete(key);
+        this.bytes -= item.bytes;
+      }
+    }
+    let writing = false;
+    for (const key of this.active.keys()) {
+      if (key.startsWith(prefix)) {
+        this.active.delete(key);
+        writing = true;
+      }
+    }
+    if (writing) await this.flushing;
+  }
+}
+
 // Redis cache implementation with timeout handling
 export class RedisCacheBackend<K, V> implements CacheBackend<K, V> {
   private client: RedisClientType;
@@ -268,21 +477,15 @@ export class RedisCacheBackend<K, V> implements CacheBackend<K, V> {
   private maxSize: number;
   private timeout: number;
 
-  private static writeBuffer: Map<
-    string,
-    { value: string | Buffer; ttl: number; attempts?: number }
-  > = new Map();
+  private static readonly writes = new WriteBuffer<string | Buffer>(
+    'redis',
+    1000,
+    (batch) => RedisCacheBackend.drainWriteBuffer(batch)
+  );
   private static flushInterval: NodeJS.Timeout | null = null;
-  /** The flush in progress, so a `forceWrite` can wait for it rather than skip. */
-  private static flushing: Promise<void> | null = null;
-  private static batchSize: number = 100;
-  private static flushIntervalTime: number = 2000;
-  private static retryAfter: number = 0;
-  private static maxFlushAttempts: number = 3;
-  private static maxBufferedWrites: number = 1000;
-  private static maxBufferedBytes: number = 32 * 1024 * 1024;
   private static clientRef: RedisClientType | null = null;
   private static timeoutRef: number = REDIS_TIMEOUT;
+  private static readonly encoding = new Map<string, Promise<void>>();
 
   constructor(
     redisClient: RedisClientType,
@@ -309,11 +512,18 @@ export class RedisCacheBackend<K, V> implements CacheBackend<K, V> {
     return `${REDIS_PREFIX}${this.prefix}${String(key)}`;
   }
 
+  private static async flushKey(key: string): Promise<boolean> {
+    const encoding = this.encoding.get(key);
+    if (encoding) await encoding;
+    return this.writes.flushKey(key);
+  }
+
   private static startFlushInterval() {
     if (RedisCacheBackend.flushInterval !== null) return;
     RedisCacheBackend.flushInterval = setInterval(() => {
-      void RedisCacheBackend.flushWriteBuffer().catch(() => undefined);
-    }, RedisCacheBackend.flushIntervalTime);
+      void RedisCacheBackend.writes.flush();
+    }, FLUSH_INTERVAL);
+    RedisCacheBackend.flushInterval.unref();
   }
 
   async get(
@@ -321,6 +531,12 @@ export class RedisCacheBackend<K, V> implements CacheBackend<K, V> {
     updateTTL: boolean | number = false
   ): Promise<V | undefined> {
     const redisKey = this.getKey(key);
+    if (typeof updateTTL === 'number' && updateTTL > 0) {
+      if (!(await RedisCacheBackend.flushKey(redisKey))) return undefined;
+    } else {
+      const buffered = RedisCacheBackend.writes.get(redisKey);
+      if (buffered) return decodeValue<V>(buffered.value);
+    }
 
     return withTimeout(
       async () => {
@@ -346,26 +562,62 @@ export class RedisCacheBackend<K, V> implements CacheBackend<K, V> {
 
   async getMany(keys: K[]): Promise<(V | undefined)[]> {
     if (keys.length === 0) return [];
-    return withTimeout<(V | undefined)[]>(
-      async () => {
-        const raws = (await this.bufferClient.mGet(
-          keys.map((key) => this.getKey(key))
-        )) as (Buffer | null)[];
-        return Promise.all(
-          raws.map((raw) =>
-            raw && raw.length > 0
-              ? decodeValue<V>(raw).catch(() => undefined)
-              : undefined
-          )
-        );
-      },
-      keys.map(() => undefined),
-      {
-        timeout: this.timeout,
-        shouldProceed: () => this.client.isOpen,
-        getContext: () => `getting ${keys.length} keys from Redis`,
+    // Chunks bound each reply and its decompression. They share one deadline,
+    // and a late chunk is never copied into the returned array.
+    const deadline = Date.now() + this.timeout;
+    const size = appConfig.bootstrap.redisMgetBatchSize;
+    const results = new Array<V | undefined>(keys.length).fill(undefined);
+    const missing: number[] = [];
+    const remote: string[] = [];
+    const local: Promise<void>[] = [];
+    for (let i = 0; i < keys.length; i++) {
+      const key = this.getKey(keys[i]);
+      const item = RedisCacheBackend.writes.get(key);
+      if (!item) {
+        missing.push(i);
+        remote.push(key);
+        continue;
       }
-    );
+      local.push(
+        decodeValue<V>(item.value)
+          .then((value) => {
+            results[i] = value;
+          })
+          .catch(() => undefined)
+      );
+      if (local.length === size) {
+        await Promise.all(local);
+        local.length = 0;
+      }
+    }
+    if (local.length) await Promise.all(local);
+    for (let offset = 0; offset < remote.length; offset += size) {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0 || !this.client.isOpen) break;
+      const batch = remote.slice(offset, offset + size);
+      const values = await withTimeout(
+        async () => {
+          const raws = (await this.bufferClient.mGet(
+            batch
+          )) as (Buffer | null)[];
+          return Promise.all(
+            raws.map((raw) =>
+              raw?.length
+                ? decodeValue<V>(raw).catch(() => undefined)
+                : undefined
+            )
+          );
+        },
+        undefined,
+        {
+          timeout: remaining,
+          getContext: () => `getting ${batch.length} keys from Redis`,
+        }
+      );
+      if (!values) break;
+      values.forEach((value, i) => (results[missing[offset + i]] = value));
+    }
+    return results;
   }
 
   async set(
@@ -376,62 +628,66 @@ export class RedisCacheBackend<K, V> implements CacheBackend<K, V> {
   ): Promise<void> {
     if (ttl === 0) return;
     const redisKey = this.getKey(key);
-    const payload = await encodeValue(value);
-    if (isOversized(payloadBytes(payload), this.prefix, String(key))) return;
-    RedisCacheBackend.writeBuffer.set(redisKey, {
-      value: payload,
-      ttl,
-    });
-
-    // Checked before the batch size, or a write that has to be readable now
-    // is downgraded to a fire-and-forget flush.
-    if (forceWrite) {
-      await RedisCacheBackend.flushWriteBuffer();
-    } else if (
-      RedisCacheBackend.writeBuffer.size >= RedisCacheBackend.batchSize &&
-      (Date.now() >= RedisCacheBackend.retryAfter ||
-        RedisCacheBackend.writeBuffer.size >=
-          RedisCacheBackend.maxBufferedWrites)
-    ) {
-      void RedisCacheBackend.flushWriteBuffer().catch(() => undefined);
-    }
-  }
-
-  /**
-   * Serialises flushes; a caller arriving during one waits, then takes its own
-   * turn, so a `forceWrite` is never left sitting in the buffer.
-   */
-  private static async flushWriteBuffer(): Promise<void> {
-    while (RedisCacheBackend.flushing) {
-      await RedisCacheBackend.flushing.catch(() => undefined);
-    }
-    if (RedisCacheBackend.writeBuffer.size === 0) return;
-    const run = RedisCacheBackend.drainWriteBuffer();
-    RedisCacheBackend.flushing = run;
-    try {
-      await run;
-    } finally {
-      RedisCacheBackend.flushing = null;
-    }
-  }
-
-  private static async drainWriteBuffer(): Promise<void> {
-    const bufferToFlush = new Map(RedisCacheBackend.writeBuffer);
-    RedisCacheBackend.writeBuffer.clear();
-
-    if (!RedisCacheBackend.clientRef) {
-      logger.error(
-        'Cannot flush Redis write buffer - no client reference available'
+    const enqueue = (payload: string | Buffer) => {
+      const bytes = payloadBytes(payload);
+      if (isOversized(bytes, this.prefix, String(key))) return;
+      return RedisCacheBackend.writes.set(
+        redisKey,
+        payload,
+        bytes,
+        ttl,
+        forceWrite
       );
-      return;
+    };
+    const payload = encodeValue(value);
+    const { encoding } = RedisCacheBackend;
+    if (typeof payload === 'string') {
+      encoding.delete(redisKey);
+      return enqueue(payload);
     }
+    // Flushes wait for pending compressions; a superseded one is discarded.
+    const pending: Promise<void> = payload
+      .then((data) => {
+        const latest = encoding.get(redisKey);
+        return latest === pending ? enqueue(data) : latest;
+      })
+      .catch((err) =>
+        logger.warn({ err }, 'failed to compress Redis cache value')
+      );
+    encoding.set(redisKey, pending);
+    try {
+      await pending;
+    } finally {
+      if (encoding.get(redisKey) === pending) encoding.delete(redisKey);
+    }
+  }
+
+  static async flushPrefixes(names?: string[]): Promise<void> {
+    const prefixes = names?.map((name) => REDIS_PREFIX + name);
+    const pending: Promise<void>[] = [];
+    for (const [key, job] of this.encoding) {
+      if (!prefixes || prefixes.some((prefix) => key.startsWith(prefix)))
+        pending.push(job);
+    }
+    if (pending.length) await Promise.all(pending);
+    await this.writes.flush(prefixes);
+  }
+
+  private static async drainWriteBuffer(
+    bufferToFlush: Map<string, BufferedWrite<string | Buffer>>
+  ): Promise<boolean> {
+    if (!RedisCacheBackend.clientRef) return false;
 
     const start = Date.now();
 
-    const pipeline = RedisCacheBackend.clientRef.multi();
+    let pipeline: ReturnType<RedisClientType['multi']> | undefined;
     for (const [key, item] of bufferToFlush.entries()) {
-      pipeline.set(key, item.value, { EX: item.ttl });
+      const ttl = item.expiresAt - start;
+      if (ttl <= 0) continue;
+      pipeline ??= RedisCacheBackend.clientRef.multi();
+      pipeline.set(key, item.value, { PX: ttl });
     }
+    if (!pipeline) return true;
 
     const flushed = await withTimeout(
       async () => {
@@ -445,53 +701,20 @@ export class RedisCacheBackend<K, V> implements CacheBackend<K, V> {
         getContext: () => 'flushing Redis write buffer',
       }
     );
-    if (!flushed) {
-      RedisCacheBackend.requeue(bufferToFlush);
-      return;
+    if (flushed) {
+      logger.debug('Flushed Redis write buffer', {
+        items: bufferToFlush.size,
+        timeTaken: getTimeTakenSincePoint(start),
+      });
     }
-    logger.debug('Flushed Redis write buffer', {
-      items: bufferToFlush.size,
-      timeTaken: getTimeTakenSincePoint(start),
-    });
-  }
-
-  /** Size-triggered flushes wait for the interval, or retries burn out at once. */
-  private static requeue(batch: typeof RedisCacheBackend.writeBuffer): void {
-    RedisCacheBackend.retryAfter =
-      Date.now() + RedisCacheBackend.flushIntervalTime;
-    let bytes = 0;
-    for (const item of RedisCacheBackend.writeBuffer.values()) {
-      bytes += payloadBytes(item.value);
-    }
-    let dropped = 0;
-    for (const [key, item] of batch) {
-      if (RedisCacheBackend.writeBuffer.has(key)) continue;
-      const attempts = (item.attempts ?? 0) + 1;
-      const size = payloadBytes(item.value);
-      if (
-        attempts >= RedisCacheBackend.maxFlushAttempts ||
-        RedisCacheBackend.writeBuffer.size >=
-          RedisCacheBackend.maxBufferedWrites ||
-        bytes + size > RedisCacheBackend.maxBufferedBytes
-      ) {
-        dropped++;
-        continue;
-      }
-      RedisCacheBackend.writeBuffer.set(key, { ...item, attempts });
-      bytes += size;
-    }
-    if (dropped > 0) {
-      logger.warn(
-        { dropped },
-        'dropped redis cache writes after failed flushes'
-      );
-    }
+    return flushed;
   }
 
   async update(key: K, value: V): Promise<void> {
     const redisKey = this.getKey(key);
     const payload = await encodeValue(value);
     if (isOversized(payloadBytes(payload), this.prefix, String(key))) return;
+    if (!(await RedisCacheBackend.flushKey(redisKey))) return;
 
     await withTimeout(
       async () => {
@@ -516,7 +739,9 @@ export class RedisCacheBackend<K, V> implements CacheBackend<K, V> {
 
   async delete(key: K): Promise<boolean> {
     const redisKey = this.getKey(key);
-    const wasBuffered = RedisCacheBackend.writeBuffer.delete(redisKey);
+    const encoding = RedisCacheBackend.encoding.delete(redisKey);
+    const wasBuffered =
+      (await RedisCacheBackend.writes.delete(redisKey)) || encoding;
 
     return withTimeout<boolean>(
       async () => {
@@ -533,6 +758,11 @@ export class RedisCacheBackend<K, V> implements CacheBackend<K, V> {
   }
 
   async clear(): Promise<void> {
+    const prefix = `${REDIS_PREFIX}${this.prefix}`;
+    for (const key of RedisCacheBackend.encoding.keys()) {
+      if (key.startsWith(prefix)) RedisCacheBackend.encoding.delete(key);
+    }
+    await RedisCacheBackend.writes.clear(prefix);
     await withTimeout(
       async () => {
         // Delete all keys with this cache's prefix. Must include the global
@@ -571,6 +801,9 @@ export class RedisCacheBackend<K, V> implements CacheBackend<K, V> {
   }
 
   async getTTL(key: K): Promise<number> {
+    const buffered = RedisCacheBackend.writes.get(this.getKey(key));
+    if (buffered)
+      return Math.max(0, Math.floor((buffered.expiresAt - Date.now()) / 1000));
     return withTimeout(
       async () => {
         const ttl = await this.client.ttl(this.getKey(key));
@@ -592,26 +825,23 @@ export class RedisCacheBackend<K, V> implements CacheBackend<K, V> {
   }
 
   async flush(): Promise<void> {
-    await RedisCacheBackend.flushWriteBuffer();
+    await RedisCacheBackend.flushPrefixes();
   }
 }
 
 // SQL cache implementation
 export class SQLCacheBackend<K, V> implements CacheBackend<K, V> {
   private prefix: string;
-  static maintenanceStarted: boolean = false;
 
-  private static writeBuffer: Map<string, { value: any; ttl: number }> =
-    new Map();
+  private static readonly writes = new WriteBuffer<string>(
+    'sql',
+    16_384,
+    (batch) => SQLCacheBackend.drainWriteBuffer(batch)
+  );
   private static flushInterval: NodeJS.Timeout | null = null;
-  /** The flush in progress; see the Redis backend. */
-  private static flushing: Promise<void> | null = null;
-  private static batchSize: number = 100;
-  private static flushIntervalTime: number = 2000;
 
   constructor(prefix: string = '', _: number) {
     this.prefix = prefix;
-    this.startMaintenance();
     SQLCacheBackend.startFlushInterval();
   }
 
@@ -622,152 +852,183 @@ export class SQLCacheBackend<K, V> implements CacheBackend<K, V> {
   private static startFlushInterval() {
     if (SQLCacheBackend.flushInterval !== null) return;
     SQLCacheBackend.flushInterval = setInterval(() => {
-      void SQLCacheBackend.flushWriteBuffer().catch(() => undefined);
-    }, SQLCacheBackend.flushIntervalTime);
-  }
-
-  /** See the Redis equivalent. */
-  private static async flushWriteBuffer(): Promise<void> {
-    while (SQLCacheBackend.flushing) {
-      await SQLCacheBackend.flushing.catch(() => undefined);
-    }
-    if (SQLCacheBackend.writeBuffer.size === 0) return;
-    const run = SQLCacheBackend.drainWriteBuffer();
-    SQLCacheBackend.flushing = run;
-    try {
-      await run;
-    } finally {
-      SQLCacheBackend.flushing = null;
-    }
+      void SQLCacheBackend.writes
+        .flush()
+        .then(() => SQLCacheBackend.checkSize())
+        .catch((err) => logger.error({ err }, 'SQL cache size check failed'));
+    }, FLUSH_INTERVAL);
+    SQLCacheBackend.flushInterval.unref();
+    setInterval(
+      () => {
+        void SQLCacheBackend.clearExpired().catch((err) =>
+          logger.error({ err }, 'SQL cache expiry cleanup failed')
+        );
+      },
+      60 * 60 * 1000
+    ).unref();
   }
 
   private static sizeEstimate: { rows: number; at: number } | null = null;
-  private static readonly SIZE_RECHECK_MS = 5 * 60_000;
+  private static writesSinceCheck = 0;
+  private static checking = false;
+  private static trimming = false;
+  // PostgreSQL retains every victim's row lock until the transaction ends.
+  private static readonly PG_DELETE_LIMIT = 5000;
+  private static readonly SIZE_RECHECK_MS = 30_000;
 
-  private static async drainWriteBuffer(): Promise<void> {
-    const bufferToFlush = new Map(SQLCacheBackend.writeBuffer);
-    SQLCacheBackend.writeBuffer.clear();
+  static flushPrefixes(prefixes: string[]): Promise<void> {
+    return this.writes.flush(prefixes);
+  }
 
-    let db: DbDriver;
-    try {
-      db = getDb();
-    } catch (err) {
-      // DB not yet ready — put items back and bail.
-      for (const [key, value] of bufferToFlush.entries()) {
-        SQLCacheBackend.writeBuffer.set(key, value);
-      }
-      return;
-    }
-
+  private static async drainWriteBuffer(
+    bufferToFlush: Map<string, BufferedWrite<string>>
+  ): Promise<boolean> {
+    const db = getDb();
     const start = Date.now();
-
-    try {
-      const cap = appConfig.resources.cache.sqlMaxSize;
-      const known = SQLCacheBackend.sizeEstimate;
-      const trusted =
-        known !== null &&
-        Date.now() - known.at < SQLCacheBackend.SIZE_RECHECK_MS &&
-        known.rows + bufferToFlush.size < cap * 0.9;
-      let currentSize = trusted
-        ? known.rows
-        : await db.count(sql`SELECT COUNT(*) AS count FROM cache`);
-      if (!trusted)
-        SQLCacheBackend.sizeEstimate = { rows: currentSize, at: Date.now() };
-      let overflow = currentSize + bufferToFlush.size - cap;
-      if (overflow > 0) {
-        SQLCacheBackend.sizeEstimate = null;
-        const removed = await SQLCacheBackend.flushStaleEntries(db);
-        logger.debug(
-          `Removed ${removed} stale entries from SQL cache during flush.`
-        );
-        currentSize -= removed;
-        overflow -= removed;
+    // Use the same lock order across replicas, independently of locale.
+    const keys = [...bufferToFlush.keys()].sort();
+    for (let i = 0; i < keys.length; i += SQL_BATCH_SIZE) {
+      if (i > 0 && db.dialect === 'sqlite') {
+        await new Promise((resolve) => setImmediate(resolve));
       }
-
-      if (overflow > 0) {
-        logger.debug(`Cache overflow detected. Evicting ${overflow} items.`);
-        const limit = Math.ceil(overflow);
-        // Works identically on SQLite and Postgres.
-        await db.exec(
-          sql`DELETE FROM cache WHERE key IN (
-                SELECT key FROM cache ORDER BY last_accessed ASC LIMIT ${limit}
-              )`
-        );
-      }
-
-      if (bufferToFlush.size === 0) return;
-
-      // Build a multi-row VALUES list and upsert. `ON CONFLICT ... DO
-      // UPDATE` with `EXCLUDED` works identically on SQLite (3.24+) and
-      // Postgres, so one query handles both dialects.
+      const chunk = keys.slice(i, i + SQL_BATCH_SIZE);
       const values: unknown[] = [];
       const placeholders: string[] = [];
-      const now = Date.now();
-      for (const [key, item] of bufferToFlush.entries()) {
-        const serialised = JSON.stringify(item.value);
-        if (isOversized(Buffer.byteLength(serialised, 'utf8'), 'sql', key))
-          continue;
+      for (const key of chunk) {
+        const item = bufferToFlush.get(key);
+        if (!item || item.expiresAt <= Date.now()) continue;
         placeholders.push('(?, ?, ?)');
-        values.push(key, serialised, now + item.ttl * 1000);
+        values.push(key, item.value, item.expiresAt);
       }
-      if (placeholders.length === 0) return;
-      const valuesClause = placeholders.join(', ');
+      if (!placeholders.length) continue;
 
       await db.exec(
-        `INSERT INTO cache (key, value, expires_at) VALUES ${valuesClause}
+        `INSERT INTO cache (key, value, expires_at) VALUES ${placeholders.join(', ')}
            ON CONFLICT (key) DO UPDATE
              SET value = EXCLUDED.value,
                  expires_at = EXCLUDED.expires_at,
                  last_accessed = CURRENT_TIMESTAMP`,
         values
       );
-      if (SQLCacheBackend.sizeEstimate)
-        SQLCacheBackend.sizeEstimate.rows += placeholders.length;
-
-      logger.debug('Flushed SQL write buffer', {
-        items: bufferToFlush.size,
-        timeTaken: getTimeTakenSincePoint(start),
-      });
-    } catch (err) {
-      logger.error(`Error flushing SQL cache write buffer: ${err}`);
-      for (const [key, value] of bufferToFlush.entries()) {
-        this.writeBuffer.set(key, value);
-      }
+      for (const key of chunk) bufferToFlush.delete(key);
+      SQLCacheBackend.writesSinceCheck += placeholders.length;
     }
+    logger.debug('Flushed SQL write buffer', {
+      items: keys.length,
+      timeTaken: getTimeTakenSincePoint(start),
+    });
+    return true;
   }
 
-  private static async flushStaleEntries(db: DbDriver): Promise<number> {
-    try {
-      const result = await db.exec(
-        sql`DELETE FROM cache WHERE expires_at < ${Date.now()}`
+  /** Run the count and deletes on the same pinned connection as the lock. */
+  private static async withEvictionLock(
+    run: (db: DbDriver) => Promise<number>
+  ): Promise<number | undefined> {
+    const db = getDb();
+    if (db.dialect === 'sqlite') return run(db);
+    return db.tx(async (tx) => {
+      const { locked } = await tx.one<{ locked: boolean }>(
+        sql`SELECT pg_try_advisory_xact_lock(hashtext('aiostreams:cache-evict')) AS locked`
       );
-      return result.rowCount;
-    } catch {
-      return 0;
+      return locked ? run(tx) : undefined;
+    });
+  }
+
+  private static async deleteBatches(
+    db: DbDriver,
+    expiredOnly: boolean,
+    limit: number
+  ): Promise<number> {
+    const victims = expiredOnly
+      ? sql`WHERE expires_at < ${Date.now()} ORDER BY expires_at`
+      : sql`ORDER BY last_accessed, key`;
+    const lock =
+      db.dialect === 'postgres' ? sql`FOR UPDATE SKIP LOCKED` : sql``;
+    let deleted = 0;
+    while (deleted < limit) {
+      const batch = Math.min(limit - deleted, 1000);
+      const { rowCount } = await db.exec(
+        sql`DELETE FROM cache WHERE key IN (
+          SELECT key FROM cache ${victims} LIMIT ${batch} ${lock}
+        )`
+      );
+      deleted += rowCount;
+      if (rowCount < batch) break;
+      if (db.dialect === 'sqlite')
+        await new Promise((resolve) => setImmediate(resolve));
+    }
+    return deleted;
+  }
+
+  static async clearExpired(): Promise<number> {
+    let deleted = 0;
+    for (;;) {
+      // Release the lock between passes so other replicas can take a turn.
+      const count = await this.withEvictionLock((db) =>
+        this.deleteBatches(db, true, this.PG_DELETE_LIMIT)
+      );
+      if (count === undefined) return deleted;
+      deleted += count;
+      if (count < this.PG_DELETE_LIMIT) return deleted;
     }
   }
 
-  private startMaintenance() {
-    if (SQLCacheBackend.maintenanceStarted) return;
-    logger.debug('Starting SQL cache maintenance');
-    SQLCacheBackend.maintenanceStarted = true;
-    setInterval(
-      () => {
-        try {
-          const db = getDb();
-          SQLCacheBackend.flushStaleEntries(db)
-            .then((removed) =>
-              logger.debug(`${removed} stale entries removed from SQL cache`)
-            )
-            .catch((err) => {
-              logger.error(`Error during SQL cache maintenance: ${err}`);
-            });
-        } catch {
-          // DB not yet initialised — skip this tick.
-        }
-      },
-      1 * 60 * 60 * 1000 // hourly
-    );
+  // Upserts only bound growth from above, so evict by a recount, not by the
+  // write count. Recount periodically too, to see other replicas' writes.
+  private static async checkSize(): Promise<void> {
+    const written = this.writesSinceCheck;
+    if ((!written && !this.trimming) || this.checking) return;
+    const cap = appConfig.resources.cache.sqlMaxSize;
+    const known = this.sizeEstimate;
+    if (
+      !this.trimming &&
+      known &&
+      Date.now() - known.at < this.SIZE_RECHECK_MS &&
+      (known.rows + written <= cap || written < cap * 0.15)
+    )
+      return;
+
+    this.checking = true;
+    try {
+      let resume = false;
+      const rows = await this.withEvictionLock(async (db) => {
+        const count = await db.count(sql`SELECT COUNT(*) AS count FROM cache`);
+        const target = Math.max(1, Math.floor(cap * 0.85));
+        if (count <= (this.trimming ? target : cap)) return count;
+        const limit =
+          db.dialect === 'postgres'
+            ? Math.min(count - target, this.PG_DELETE_LIMIT)
+            : count - target;
+        const expired = await this.deleteBatches(db, true, limit);
+        const evicted = await this.deleteBatches(db, false, limit - expired);
+        const remaining = count - expired - evicted;
+        // Continue next tick unless locked rows kept this pass under its limit.
+        resume = remaining > target && expired + evicted === limit;
+        return remaining;
+      });
+      if (rows === undefined) return;
+      this.trimming = resume;
+      this.sizeEstimate = { rows, at: Date.now() };
+      // Keep writes that arrived during the check, or retry skipped locks.
+      if (rows <= cap) this.writesSinceCheck -= written;
+    } finally {
+      this.checking = false;
+    }
+  }
+
+  private async touch(keys: string[]): Promise<void> {
+    const db = this.db;
+    const lock =
+      db.dialect === 'postgres' ? sql`FOR UPDATE SKIP LOCKED` : sql``;
+    keys.sort();
+    for (let i = 0; i < keys.length; i += SQL_BATCH_SIZE) {
+      const batch = keys.slice(i, i + SQL_BATCH_SIZE);
+      await db.exec(sql`UPDATE cache SET last_accessed = CURRENT_TIMESTAMP WHERE key IN (
+        SELECT key FROM cache WHERE key IN (${join(batch.map((key) => sql`${key}`))})
+          AND last_accessed < ${db.intervalAgo(1, 'minutes')}
+        ORDER BY key ${lock}
+      )`);
+    }
   }
 
   private getKey(key: K): string {
@@ -779,34 +1040,33 @@ export class SQLCacheBackend<K, V> implements CacheBackend<K, V> {
     updateTTL: boolean | number = false
   ): Promise<V | undefined> {
     const sqlKey = this.getKey(key);
-    const now = Date.now();
 
     try {
+      if (typeof updateTTL === 'number' && updateTTL > 0) {
+        if (!(await SQLCacheBackend.writes.flushKey(sqlKey))) return undefined;
+      } else {
+        const buffered = SQLCacheBackend.writes.get(sqlKey);
+        if (buffered) return JSON.parse(buffered.value) as V;
+      }
+      const now = Date.now();
       const row = await this.db.maybeOne<{
         value: string;
-        expires_at: number | string;
-      }>(sql`SELECT value, expires_at FROM cache WHERE key = ${sqlKey}`);
+        touch: boolean | number;
+      }>(sql`SELECT value, last_accessed < ${this.db.intervalAgo(1, 'minutes')} AS touch
+             FROM cache WHERE key = ${sqlKey} AND expires_at >= ${now}`);
 
       if (!row) return undefined;
-
-      const expiresAt = Number(row.expires_at);
-      if (now > expiresAt) {
-        await this.db.exec(sql`DELETE FROM cache WHERE key = ${sqlKey}`);
-        return undefined;
-      }
 
       // The stored row carries no TTL, so only a supplied one can move this.
       if (typeof updateTTL === 'number' && updateTTL > 0) {
         await this.db.exec(
           sql`UPDATE cache
-              SET expires_at = ${now + updateTTL * 1000},
+              SET expires_at = ${Math.round(now + updateTTL * 1000)},
                   last_accessed = CURRENT_TIMESTAMP
               WHERE key = ${sqlKey}`
         );
-      } else {
-        await this.db.exec(
-          sql`UPDATE cache SET last_accessed = CURRENT_TIMESTAMP WHERE key = ${sqlKey}`
-        );
+      } else if (row.touch) {
+        await this.touch([sqlKey]);
       }
 
       return JSON.parse(row.value) as V;
@@ -819,39 +1079,38 @@ export class SQLCacheBackend<K, V> implements CacheBackend<K, V> {
   async getMany(keys: K[]): Promise<(V | undefined)[]> {
     if (keys.length === 0) return [];
     const sqlKeys = keys.map((key) => this.getKey(key));
-    const inList = (list: string[]) => join(list.map((key) => sql`${key}`));
-    const now = Date.now();
-
+    const found = new Map<string, V>();
     try {
-      const rows = await this.db.query<{
-        key: string;
-        value: string;
-        expires_at: number | string;
-      }>(
-        sql`SELECT key, value, expires_at FROM cache WHERE key IN (${inList(sqlKeys)})`
-      );
-
-      const found = new Map<string, V>();
-      const expired: string[] = [];
-      for (const row of rows) {
-        if (now > Number(row.expires_at)) expired.push(row.key);
-        else found.set(row.key, JSON.parse(row.value) as V);
-      }
-      if (expired.length > 0) {
-        await this.db.exec(
-          sql`DELETE FROM cache WHERE key IN (${inList(expired)})`
+      const missing = sqlKeys.filter((key) => {
+        const item = SQLCacheBackend.writes.get(key);
+        if (!item) return true;
+        found.set(key, JSON.parse(item.value) as V);
+        return false;
+      });
+      if (!missing.length) return sqlKeys.map((key) => found.get(key));
+      const touches: string[] = [];
+      // Chunked to stay below the bind-parameter limit.
+      for (let i = 0; i < missing.length; i += SQL_BATCH_SIZE) {
+        const chunk = missing.slice(i, i + SQL_BATCH_SIZE);
+        const rows = await this.db.query<{
+          key: string;
+          value: string;
+          touch: boolean | number;
+        }>(
+          sql`SELECT key, value, last_accessed < ${this.db.intervalAgo(1, 'minutes')} AS touch
+              FROM cache WHERE key IN (${join(chunk.map((key) => sql`${key}`))})
+                AND expires_at >= ${Date.now()}`
         );
+        for (const row of rows) {
+          found.set(row.key, JSON.parse(row.value) as V);
+          if (row.touch) touches.push(row.key);
+        }
       }
-      if (found.size > 0) {
-        await this.db.exec(
-          sql`UPDATE cache SET last_accessed = CURRENT_TIMESTAMP WHERE key IN (${inList([...found.keys()])})`
-        );
-      }
-      return sqlKeys.map((key) => found.get(key));
+      if (touches.length) await this.touch(touches);
     } catch (err) {
       logger.error(`Error getting ${keys.length} keys from SQL cache: ${err}`);
-      return keys.map(() => undefined);
     }
+    return sqlKeys.map((key) => found.get(key));
   }
 
   async set(
@@ -863,22 +1122,27 @@ export class SQLCacheBackend<K, V> implements CacheBackend<K, V> {
     if (ttl === 0) return;
 
     const sqlKey = this.getKey(key);
-    SQLCacheBackend.writeBuffer.set(sqlKey, {
-      value: structuredClone(value),
-      ttl,
-    });
-
-    if (forceWrite) {
-      await SQLCacheBackend.flushWriteBuffer();
-    } else if (SQLCacheBackend.writeBuffer.size >= SQLCacheBackend.batchSize) {
-      void SQLCacheBackend.flushWriteBuffer().catch(() => undefined);
+    let json: string | undefined;
+    try {
+      json = JSON.stringify(value);
+    } catch (err) {
+      logger.warn(
+        { err, cache: this.prefix },
+        'cannot serialise SQL cache value'
+      );
+      return;
     }
+    if (json === undefined) return;
+    const bytes = payloadBytes(json);
+    if (isOversized(bytes, this.prefix, String(key))) return;
+    return SQLCacheBackend.writes.set(sqlKey, json, bytes, ttl, forceWrite);
   }
 
   async update(key: K, value: V): Promise<void> {
     const sqlKey = this.getKey(key);
 
     try {
+      if (!(await SQLCacheBackend.writes.flushKey(sqlKey))) return;
       const row = await this.db.maybeOne<{ expires_at: number | string }>(
         sql`SELECT expires_at FROM cache WHERE key = ${sqlKey}`
       );
@@ -902,7 +1166,7 @@ export class SQLCacheBackend<K, V> implements CacheBackend<K, V> {
 
   async delete(key: K): Promise<boolean> {
     const sqlKey = this.getKey(key);
-    const wasBuffered = SQLCacheBackend.writeBuffer.delete(sqlKey);
+    const wasBuffered = await SQLCacheBackend.writes.delete(sqlKey);
 
     try {
       const result = await this.db.exec(
@@ -916,6 +1180,7 @@ export class SQLCacheBackend<K, V> implements CacheBackend<K, V> {
   }
 
   async clear(): Promise<void> {
+    await SQLCacheBackend.writes.clear(this.prefix);
     try {
       if (this.prefix) {
         await this.db.exec(
@@ -932,6 +1197,9 @@ export class SQLCacheBackend<K, V> implements CacheBackend<K, V> {
   async getTTL(key: K): Promise<number> {
     const sqlKey = this.getKey(key);
     const now = Date.now();
+    const buffered = SQLCacheBackend.writes.get(sqlKey);
+    if (buffered)
+      return Math.max(0, Math.floor((buffered.expiresAt - now) / 1000));
 
     try {
       const row = await this.db.maybeOne<{ expires_at: number | string }>(
@@ -954,7 +1222,7 @@ export class SQLCacheBackend<K, V> implements CacheBackend<K, V> {
   }
 
   async flush(): Promise<void> {
-    await SQLCacheBackend.flushWriteBuffer();
+    await SQLCacheBackend.writes.flush();
   }
 }
 

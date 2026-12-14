@@ -313,11 +313,7 @@ export class Cache<K, V> {
   /** Delete expired SQL cache rows (memory/redis expire on their own). */
   public static async clearExpired(): Promise<number> {
     try {
-      const db = getDb();
-      const res = await db.exec(
-        sql`DELETE FROM cache WHERE expires_at < ${Date.now()}`
-      );
-      return res.rowCount ?? 0;
+      return await SQLCacheBackend.clearExpired();
     } catch {
       return 0;
     }
@@ -405,6 +401,24 @@ export class Cache<K, V> {
 
   async flush(): Promise<void> {
     return this.backend.flush();
+  }
+
+  /** Persist related cache prefixes together without draining unrelated writes. */
+  static async flushPending(
+    ...caches: (Cache<any, any> | undefined)[]
+  ): Promise<void> {
+    const sqlPrefixes: string[] = [];
+    const redisPrefixes: string[] = [];
+    for (const cache of caches) {
+      if (cache?.backend instanceof SQLCacheBackend)
+        sqlPrefixes.push(`${cache.name}:`);
+      if (cache?.backend instanceof RedisCacheBackend)
+        redisPrefixes.push(`${cache.name}:`);
+    }
+    await Promise.all([
+      sqlPrefixes.length && SQLCacheBackend.flushPrefixes(sqlPrefixes),
+      redisPrefixes.length && RedisCacheBackend.flushPrefixes(redisPrefixes),
+    ]);
   }
 
   /**

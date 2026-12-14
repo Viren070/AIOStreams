@@ -1,6 +1,7 @@
 import { Addon, ParsedStream, UserData } from '../db/schemas.js';
 import {
   constants,
+  Cache,
   createLogger,
   appConfig,
   getSimpleTextHash,
@@ -211,8 +212,7 @@ export async function resolveServiceWrappedStreams(
   await metadataStore().set(
     metadataId,
     metadataToStore,
-    appConfig.builtins.debrid.playbackLinkValidity,
-    true
+    appConfig.builtins.debrid.playbackLinkValidity
   );
 
   // Map original ParsedStreams by infoHash for result attribution
@@ -578,7 +578,7 @@ async function buildDebridStreams(
     }
   }
 
-  await fileInfoStore()?.flush();
+  await Cache.flushPending(metadataStore(), fileInfoStore());
 
   return debridStreams;
 }
