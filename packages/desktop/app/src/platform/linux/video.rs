@@ -854,6 +854,17 @@ impl FrameRenderer {
         }
     }
 
+    /// Retires active slots and frees any no longer held by GTK/Wayland.
+    /// Returns `true` when retired slots are still awaiting GTK release.
+    pub fn release_idle(&mut self) -> bool {
+        self.retire_all();
+        self.context.make_current();
+        if let Some(procs) = gl_procs() {
+            self.gc_retired(procs);
+        }
+        !self.retired.is_empty()
+    }
+
     /// Renders one frame from `render` at `(width, height)` into a free FBO slot and returns
     /// the resulting `GdkTexture` (explicit-modifier DMA-BUF preferred, GL texture fallback).
     pub fn draw(
@@ -867,7 +878,10 @@ impl FrameRenderer {
             return None;
         }
         self.context.make_current();
-        let procs = gl_procs()?;
+        let Some(procs) = gl_procs() else {
+            render.skip();
+            return None;
+        };
 
         let want_hdr = self.hdr && self.fbo_16f_supported;
         if self
@@ -886,7 +900,7 @@ impl FrameRenderer {
         {
             Some(i) => i,
             None if self.slots.len() < MAX_SLOTS => {
-                let slot = Slot::create(
+                let Some(slot) = Slot::create(
                     self.gbm.as_ref(),
                     procs,
                     display,
@@ -894,9 +908,19 @@ impl FrameRenderer {
                     height,
                     want_hdr,
                     self.dmabuf_enabled,
-                )?;
+                ) else {
+                    render.skip();
+                    return None;
+                };
                 if want_hdr && !slot.hdr {
+                    // Driver cannot render into an HDR FBO: notify HDR negotiation to switch
+                    // mpv back to SDR and skip this PQ frame rather than tagging PQ as sRGB.
                     self.fbo_16f_supported = false;
+                    self.hdr = false;
+                    self.slots.push(slot);
+                    hdr::disable_hdr_surface();
+                    render.skip();
+                    return None;
                 }
                 self.slots.push(slot);
                 self.slots.len() - 1

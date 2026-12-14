@@ -665,8 +665,24 @@ pub fn player_idle(idle: bool) {
                     picture.set_paintable(None::<&gdk::Paintable>);
                 }
             }
+            reclaim_idle_frames(frames, loads);
         });
     });
+}
+
+fn reclaim_idle_frames(frames: Frames, loads: u64) {
+    if !IDLE.load(Ordering::SeqCst) || LOADS.load(Ordering::SeqCst) != loads {
+        return;
+    }
+    let pending = frames
+        .borrow_mut()
+        .as_mut()
+        .is_some_and(video::FrameRenderer::release_idle);
+    if pending {
+        glib::timeout_add_local_once(Duration::from_secs(1), move || {
+            reclaim_idle_frames(frames, loads);
+        });
+    }
 }
 
 pub fn mpv_options(_video: &VideoSurface) -> Vec<(&'static str, String)> {

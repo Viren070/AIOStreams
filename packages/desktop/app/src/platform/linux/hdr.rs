@@ -1114,6 +1114,8 @@ struct State {
     wayland: Option<Box<WaylandFeedback>>,
     display: DisplayHdr,
     video_hdr: bool,
+    /// Set when the GPU cannot allocate an HDR (16F/10-bit) render target.
+    surface_hdr_unsupported: bool,
     applied: Option<Applied>,
     /// True when the user's mpv.conf sets target-peak.
     own_peak: bool,
@@ -1193,7 +1195,21 @@ pub fn shutdown() {
         s.mpv = None;
         s.on_mode = None;
         s.applied = None;
+        s.surface_hdr_unsupported = false;
     });
+}
+
+/// Called if the offscreen surface cannot allocate an HDR framebuffer, switching mpv back to SDR.
+pub fn disable_hdr_surface() {
+    let first = STATE.with_borrow_mut(|s| {
+        let changed = !s.surface_hdr_unsupported;
+        s.surface_hdr_unsupported = true;
+        changed
+    });
+    if first {
+        // Defer outside `FrameRenderer::draw` to avoid re-entrantly borrowing `FRAMES`.
+        glib::idle_add_once(apply);
+    }
 }
 
 /// Called from mpv's event thread whenever the video's transfer/primaries change.
@@ -1231,7 +1247,7 @@ fn apply() {
         return;
     }
     let mode_changed = STATE.with_borrow_mut(|s| {
-        let want_hdr = s.video_hdr && s.display.active;
+        let want_hdr = s.video_hdr && s.display.active && !s.surface_hdr_unsupported;
         if want_hdr {
             s.switch_on()
         } else {
@@ -1249,33 +1265,38 @@ fn apply() {
 
 impl State {
     fn switch_on(&mut self) -> Option<bool> {
+        let prev_peak = self.applied.as_ref().and_then(|a| a.target_peak);
         let target_peak = (!self.own_peak)
             .then_some(self.display.peak_nits)
             .flatten()
-            .map(
-                |peak| match self.applied.as_ref().and_then(|a| a.target_peak) {
-                    // Avoid rebuilding shaders on minor luminance drifts.
-                    Some(old) if peak.abs_diff(old) * 20 < old => old,
-                    _ => peak,
-                },
-            );
+            .map(|peak| match prev_peak {
+                // Avoid rebuilding shaders on minor luminance drifts.
+                Some(old) if peak.abs_diff(old) * 20 < old => old,
+                _ => peak,
+            });
         let want = Applied { target_peak };
         if self.applied.as_ref() == Some(&want) {
             return None;
         }
         let mpv = self.mpv.clone()?;
         let was_on = self.applied.is_some();
+        let mut ok = true;
         if !was_on {
             for (name, value) in [
                 ("target-prim", "bt.2020"),
                 ("target-trc", "pq"),
                 ("icc-profile", ""),
             ] {
-                set_async(&mpv, name, value);
+                ok &= set_async(&mpv, name, value);
             }
         }
         if let Some(peak) = want.target_peak {
-            set_async(&mpv, "target-peak", &peak.to_string());
+            ok &= set_async(&mpv, "target-peak", &peak.to_string());
+        } else if !self.own_peak && prev_peak.is_some() {
+            ok &= set_async(&mpv, "target-peak", "auto");
+        }
+        if !ok {
+            return None;
         }
         log::info!(
             "hdr on target-prim=bt.2020 target-trc=pq target-peak={}",
@@ -1289,24 +1310,32 @@ impl State {
     }
 
     fn switch_off(&mut self) -> Option<bool> {
-        self.applied.take()?;
+        self.applied.as_ref()?;
         let mpv = self.mpv.clone()?;
-        set_async(&mpv, "target-prim", "auto");
-        set_async(&mpv, "target-trc", "auto");
+        let mut ok = set_async(&mpv, "target-prim", "auto");
+        ok &= set_async(&mpv, "target-trc", "auto");
         if !self.own_icc.is_empty() {
-            set_async(&mpv, "icc-profile", &self.own_icc);
+            ok &= set_async(&mpv, "icc-profile", &self.own_icc);
         }
         if !self.own_peak {
-            set_async(&mpv, "target-peak", "auto");
+            ok &= set_async(&mpv, "target-peak", "auto");
         }
+        if !ok {
+            return None;
+        }
+        self.applied = None;
         log::info!("hdr off");
         Some(false)
     }
 }
 
-fn set_async(mpv: &Mpv, name: &str, value: &str) {
-    if let Err(e) = mpv.set_property_async(name, value) {
-        log::warn!("mpv {name}={value}: {e}");
+fn set_async(mpv: &Mpv, name: &str, value: &str) -> bool {
+    match mpv.set_property_async(name, value) {
+        Ok(()) => true,
+        Err(e) => {
+            log::warn!("mpv {name}={value}: {e}");
+            false
+        }
     }
 }
 
