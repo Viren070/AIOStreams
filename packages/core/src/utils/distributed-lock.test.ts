@@ -332,6 +332,44 @@ describe('DistributedLock Redis backend', () => {
     assert.match(legacy.error.message, /Timed out waiting for redis lock/);
     assert.equal(legacy.value, undefined);
   });
+
+  test('a caller after the lease expires runs instead of joining a hung run', async () => {
+    const cluster = fakeRedisCluster();
+    const lock = cluster.replica();
+    const hung = gated('A');
+    const first = lock.withLock('lease-key', hung.task, {
+      type: 'redis',
+      ttl: 20,
+    });
+
+    await new Promise((r) => setTimeout(r, 30));
+    cluster.kv.clear();
+    const second = await lock.withLock('lease-key', async () => 'B', {
+      type: 'redis',
+      ttl: 20,
+    });
+    assert.deepEqual(second, { result: 'B', cached: false });
+
+    hung.open();
+    assert.deepEqual(await first, { result: 'A', cached: false });
+  });
+
+  test('a joiner is rejected when the shared result cannot be cloned', async () => {
+    const cluster = fakeRedisCluster();
+    const lock = cluster.replica();
+    let deep: Record<string, unknown> = {};
+    for (let i = 0; i < 20_000; i++) deep = { next: deep };
+    const run = gated(deep);
+    const holder = lock.withLock('clone-key', run.task, { type: 'redis' });
+    const joiner = lock.withLock('clone-key', run.task, {
+      type: 'redis',
+      timeout: 1000,
+    });
+
+    run.open();
+    await holder;
+    await assert.rejects(joiner, RangeError);
+  });
 });
 
 describe('DistributedLock memory backend', () => {

@@ -54,6 +54,8 @@ interface RedisWaitState {
 
 interface RedisInflightEntry extends RedisWaitState {
   promise: Promise<LockResult<unknown>>;
+  /** After this the lease may have expired, so new callers try to acquire it. */
+  sharedUntil: number;
 }
 
 function lockTimeoutError(key: string): Error {
@@ -311,7 +313,7 @@ export class DistributedLock {
     const { timeout = 30 * Time.Second, ttl = Time.Minute } = options;
 
     const existing = this.redisInflight.get(key);
-    if (existing) {
+    if (existing && Date.now() < existing.sharedUntil) {
       return this.joinRedisInflight<T>(key, existing, timeout);
     }
 
@@ -319,6 +321,7 @@ export class DistributedLock {
       maxDeadline: Date.now() + timeout,
       activeWaiters: 1,
     };
+    const sharedUntil = Date.now() + ttl;
 
     let isLocalHolder = false;
     let disarmTimeout: (() => void) | undefined;
@@ -337,6 +340,7 @@ export class DistributedLock {
           onBecomeHolder
         );
       } finally {
+        // A caller after the lease expired may have replaced this entry.
         if (this.redisInflight.get(key) === state) {
           this.redisInflight.delete(key);
         }
@@ -345,7 +349,10 @@ export class DistributedLock {
 
     // Every local caller may have timed out by the time this rejects.
     promise.catch(() => undefined);
-    const entry: RedisInflightEntry = Object.assign(state, { promise });
+    const entry: RedisInflightEntry = Object.assign(state, {
+      promise,
+      sharedUntil,
+    });
     this.redisInflight.set(key, entry);
 
     const wait = this.followRedisInflight(
@@ -407,7 +414,11 @@ export class DistributedLock {
           if (settled) return;
           settled = true;
           clearTimeout(timer);
-          resolve(toResult(res));
+          try {
+            resolve(toResult(res));
+          } catch (err) {
+            reject(err);
+          }
         },
         (err) => {
           if (settled) return;
