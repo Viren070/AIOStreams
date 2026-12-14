@@ -275,6 +275,8 @@ interface BufferedWrite<T> {
 class WriteBuffer<T extends string | Buffer> {
   private pending = new Map<string, BufferedWrite<T>>();
   private active = new Map<string, BufferedWrite<T>>();
+  /** Forced writes waiting for a drain; a later write or delete cancels one. */
+  private deferred = new Map<string, BufferedWrite<T>>();
   private bytes = 0;
   private flushing: Promise<void> | null = null;
   private queued: Promise<void> | null = null;
@@ -300,6 +302,7 @@ class WriteBuffer<T extends string | Buffer> {
     forceWrite?: boolean
   ): Promise<void> | void {
     const bytes = valueBytes + Buffer.byteLength(key);
+    this.deferred.delete(key);
     const old = this.pending.get(key);
     if (old) this.bytes -= old.bytes;
     const item = {
@@ -350,12 +353,20 @@ class WriteBuffer<T extends string | Buffer> {
     key: string,
     item: BufferedWrite<T>
   ): Promise<void> {
-    while (this.flushing) await this.flushing;
-    // A newer write to the key may have arrived meanwhile; it wins.
-    if (!this.pending.has(key) && !this.append(key, item)) {
-      if (this.pending.size) void this.flush();
-      if (!this.append(key, item)) return this.warnDropped(item.bytes);
+    this.deferred.set(key, item);
+    for (;;) {
+      while (this.flushing) await this.flushing;
+      if (this.deferred.get(key) !== item) return;
+      if (this.append(key, item)) break;
+      if (!this.pending.size) {
+        this.deferred.delete(key);
+        return this.warnDropped(item.bytes);
+      }
+      // Nothing is draining, so this moves everything else out of pending.
+      void this.flush();
+      if (this.append(key, item)) break;
     }
+    this.deferred.delete(key);
     return this.flush();
   }
 
@@ -458,6 +469,7 @@ class WriteBuffer<T extends string | Buffer> {
   }
 
   async delete(key: string): Promise<boolean> {
+    const deferred = this.deferred.delete(key);
     const item = this.pending.get(key);
     if (item) {
       this.bytes -= item.bytes;
@@ -466,10 +478,13 @@ class WriteBuffer<T extends string | Buffer> {
     const writing = this.active.delete(key);
     // Order the backing-store delete after a write already sent to the DB.
     if (writing) await this.flushing;
-    return !!item || writing;
+    return deferred || !!item || writing;
   }
 
   async clear(prefix: string): Promise<void> {
+    for (const key of this.deferred.keys()) {
+      if (key.startsWith(prefix)) this.deferred.delete(key);
+    }
     for (const [key, item] of this.pending) {
       if (key.startsWith(prefix)) {
         this.pending.delete(key);

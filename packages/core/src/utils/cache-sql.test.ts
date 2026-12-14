@@ -87,7 +87,7 @@ describe('SQL cache write buffer', () => {
     assert.equal(await getDb().count('SELECT COUNT(*) FROM cache'), 2);
   });
 
-  it('a forced write waits for a running drain when the buffer is full', async (t) => {
+  it('forced writes wait for a running drain when the buffer is full', async (t) => {
     const { maxValueBytes } = config.resources.cache;
     Object.assign(config.resources.cache, { maxValueBytes: 0 });
     t.after(() => Object.assign(config.resources.cache, { maxValueBytes }));
@@ -102,13 +102,25 @@ describe('SQL cache write buffer', () => {
     await cache.set('draining', 1, 60);
     const draining = cache.flush();
     await cache.set('queued', large, 60);
-    const forced = cache.set('forced', large, 60, true);
+    const forced = [
+      cache.set('forced', large, 60, true),
+      cache.set('replaced', `old${large}`, 60, true),
+      cache.set('replaced', `new${large}`, 60, true),
+      cache.set('deleted', large, 60, true),
+    ];
+    const deleting = cache.delete('deleted');
     gate.resolve();
-    await Promise.all([draining, forced]);
+    await Promise.all([draining, deleting, ...forced]);
     t.mock.restoreAll();
     assert.deepEqual(
-      await db.query(`SELECT key FROM cache WHERE key = 'test:forced'`),
-      [{ key: 'test:forced' }]
+      await db.query(
+        `SELECT key, substr(value, 1, 4) AS head FROM cache
+         WHERE key NOT IN ('test:draining', 'test:queued') ORDER BY key`
+      ),
+      [
+        { key: 'test:forced', head: '"xxx' },
+        { key: 'test:replaced', head: '"new' },
+      ]
     );
   });
 
