@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { createLogger } from '../../logging/logger.js';
 import { config as appConfig, subscribeToConfig } from '../../config/index.js';
 import { TaskManager } from '../../tasks/index.js';
@@ -15,6 +16,19 @@ import type {
 const logger = createLogger('sync');
 
 const DAY_SECONDS = 86400;
+
+// Held per request rather than per config, which validation copies.
+type SyncRequest = { lists?: Map<string, Promise<unknown[]>> };
+const syncRequest = new AsyncLocalStorage<SyncRequest>();
+
+export function withSyncRequest<T>(run: (release: () => void) => T): T {
+  const request: SyncRequest = { lists: new Map() };
+  // Timers started during the request inherit this store; release drops the map.
+  return syncRequest.run(request, run, () => {
+    request.lists?.clear();
+    request.lists = undefined;
+  });
+}
 
 export interface SyncServiceConfig<T> extends SyncFetcherConfig {
   kind: SyncKind;
@@ -101,9 +115,19 @@ export class SyncService<T extends Record<string, any>> {
   }
 
   public fetch(url: string, vouched: boolean): Promise<T[]> {
-    return this.fetcher.fetch(url, {
+    const lists = syncRequest.getStore()?.lists;
+    const key = `${this.config.kind}:${vouched ? 'vouched' : 'user'}:${url}`;
+    const existing = lists?.get(key);
+    if (existing) return existing as Promise<T[]>;
+
+    const pending = this.fetcher.fetch(url, {
       ttl: vouched ? this.vouchedTtl : this.userTtl,
     });
+    if (lists) {
+      lists.set(key, pending);
+      void pending.catch(() => lists.delete(key));
+    }
+    return pending;
   }
 
   public async fetchSettled(
