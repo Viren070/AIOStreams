@@ -1117,6 +1117,8 @@ struct State {
     /// Set when the GPU cannot allocate an HDR (16F/10-bit) render target.
     surface_hdr_unsupported: bool,
     applied: Option<Applied>,
+    /// Set when a previous property batch partially failed so the next transition resends all managed properties.
+    dirty: bool,
     /// True when the user's mpv.conf sets target-peak.
     own_peak: bool,
     /// Original icc-profile from mpv.conf, restored when leaving HDR.
@@ -1195,6 +1197,7 @@ pub fn shutdown() {
         s.mpv = None;
         s.on_mode = None;
         s.applied = None;
+        s.dirty = false;
         s.surface_hdr_unsupported = false;
     });
 }
@@ -1275,13 +1278,13 @@ impl State {
                 _ => peak,
             });
         let want = Applied { target_peak };
-        if self.applied.as_ref() == Some(&want) {
+        if !self.dirty && self.applied.as_ref() == Some(&want) {
             return None;
         }
         let mpv = self.mpv.clone()?;
         let was_on = self.applied.is_some();
         let mut ok = true;
-        if !was_on {
+        if !was_on || self.dirty {
             for (name, value) in [
                 ("target-prim", "bt.2020"),
                 ("target-trc", "pq"),
@@ -1292,12 +1295,14 @@ impl State {
         }
         if let Some(peak) = want.target_peak {
             ok &= set_async(&mpv, "target-peak", &peak.to_string());
-        } else if !self.own_peak && prev_peak.is_some() {
+        } else if !self.own_peak && (prev_peak.is_some() || self.dirty) {
             ok &= set_async(&mpv, "target-peak", "auto");
         }
         if !ok {
+            self.dirty = true;
             return None;
         }
+        self.dirty = false;
         log::info!(
             "hdr on target-prim=bt.2020 target-trc=pq target-peak={}",
             target_peak.map_or_else(
@@ -1310,7 +1315,9 @@ impl State {
     }
 
     fn switch_off(&mut self) -> Option<bool> {
-        self.applied.as_ref()?;
+        if !self.dirty && self.applied.is_none() {
+            return None;
+        }
         let mpv = self.mpv.clone()?;
         let mut ok = set_async(&mpv, "target-prim", "auto");
         ok &= set_async(&mpv, "target-trc", "auto");
@@ -1321,11 +1328,13 @@ impl State {
             ok &= set_async(&mpv, "target-peak", "auto");
         }
         if !ok {
+            self.dirty = true;
             return None;
         }
-        self.applied = None;
+        self.dirty = false;
+        let was_on = self.applied.take().is_some();
         log::info!("hdr off");
-        Some(false)
+        was_on.then_some(false)
     }
 }
 
