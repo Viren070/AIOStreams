@@ -26,6 +26,9 @@ const STICK_ON = 0.55;
 const STICK_OFF = 0.35;
 const RIGHT_STICK = 0.35;
 const RIGHT_SCROLL_PX_PER_SEC = 900;
+const AXIS_CENTER_INIT = 0.35;
+const AXIS_CENTER_RECOVER = 0.25;
+const AXIS_SETTLE_MS = 150;
 const REPEAT_AFTER_MS = 400;
 const REPEAT_MS = 110;
 
@@ -91,22 +94,44 @@ const gamepads = () =>
 
 /**
  * Outside the standard mapping (common on Linux/WebKitGTK evdev pads), trigger
- * axes can rest at -1. Snapshot resting axes once per pad index and ignore any
- * axis that rests far from center.
+ * axes can rest at -1 while a stick may also be held at an extreme when polling
+ * starts. Axes seen near center confirm immediately; axes seen at an extreme
+ * stay muted until they rest near center for `AXIS_SETTLE_MS`, so a held stick
+ * recovers on release without reconnecting while a resting trigger stays muted.
  */
-const restingAxes = new Map<number, readonly number[]>();
+interface AxisCalibration {
+  center: number | null;
+  nearCenterSince: number | null;
+}
 
-function axisValue(pad: Gamepad, index: number): number {
+const axisCalibration = new Map<number, Map<number, AxisCalibration>>();
+
+function axisValue(pad: Gamepad, index: number, now: number): number {
   const raw = pad.axes[index] ?? 0;
   if (pad.mapping === 'standard') return raw;
-  let rest = restingAxes.get(pad.index);
-  if (!rest) {
-    rest = [...pad.axes];
-    restingAxes.set(pad.index, rest);
+  let perPad = axisCalibration.get(pad.index);
+  if (!perPad) {
+    perPad = new Map();
+    axisCalibration.set(pad.index, perPad);
   }
-  const base = rest[index] ?? 0;
-  if (Math.abs(base) > 0.5) return 0;
-  return raw - base;
+  let cal = perPad.get(index);
+  if (!cal) {
+    cal =
+      Math.abs(raw) <= AXIS_CENTER_INIT
+        ? { center: raw, nearCenterSince: null }
+        : { center: null, nearCenterSince: null };
+    perPad.set(index, cal);
+  }
+  if (cal.center === null) {
+    if (Math.abs(raw) <= AXIS_CENTER_RECOVER) {
+      if (cal.nearCenterSince === null) cal.nearCenterSince = now;
+      else if (now - cal.nearCenterSince >= AXIS_SETTLE_MS) cal.center = raw;
+    } else {
+      cal.nearCenterSince = null;
+    }
+    return 0;
+  }
+  return raw - cal.center;
 }
 
 /**
@@ -125,7 +150,10 @@ function stickDirection(
   return y < 0 ? 'ArrowUp' : 'ArrowDown';
 }
 
-function readPads(stickState: Map<number, Cardinal | null>): {
+function readPads(
+  stickState: Map<number, Cardinal | null>,
+  now: number
+): {
   down: Set<string>;
   scrollY: number;
 } {
@@ -137,14 +165,14 @@ function readPads(stickState: Map<number, Cardinal | null>): {
     pad.buttons.forEach((button, i) => {
       if (button.pressed && BUTTONS[i]) down.add(BUTTONS[i]);
     });
-    const lx = axisValue(pad, 0);
-    const ly = axisValue(pad, 1);
+    const lx = axisValue(pad, 0, now);
+    const ly = axisValue(pad, 1, now);
     const dir = stickDirection(lx, ly, stickState.get(pad.index) ?? null);
     stickState.set(pad.index, dir);
     if (dir) down.add(dir);
 
-    const rx = axisValue(pad, 2);
-    const ry = axisValue(pad, 3);
+    const rx = axisValue(pad, 2, now);
+    const ry = axisValue(pad, 3, now);
     if (Math.abs(ry) >= RIGHT_STICK && Math.abs(ry) >= Math.abs(rx)) {
       const strength = (Math.abs(ry) - RIGHT_STICK) / (1 - RIGHT_STICK);
       scrollY += Math.sign(ry) * strength * strength;
@@ -153,7 +181,7 @@ function readPads(stickState: Map<number, Cardinal | null>): {
   for (const idx of stickState.keys()) {
     if (!activeIndices.has(idx)) {
       stickState.delete(idx);
-      restingAxes.delete(idx);
+      axisCalibration.delete(idx);
     }
   }
   return { down, scrollY };
@@ -216,7 +244,7 @@ function pollGamepads(): () => void {
       stickState.clear();
       return state.letGo(true);
     }
-    const { down, scrollY } = readPads(stickState);
+    const { down, scrollY } = readPads(stickState, now);
     state.update(down, now);
     if (scrollY && dt > 0) {
       if (scrollByAmount(scrollY * RIGHT_SCROLL_PX_PER_SEC * dt))
@@ -232,7 +260,7 @@ function pollGamepads(): () => void {
   };
   const stop = (e?: GamepadEvent) => {
     if (e?.gamepad) {
-      restingAxes.delete(e.gamepad.index);
+      axisCalibration.delete(e.gamepad.index);
       stickState.delete(e.gamepad.index);
     }
     if (connected()) return;

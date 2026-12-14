@@ -814,13 +814,28 @@ export function scrollStep(dir: 'up' | 'down'): void {
     glideBy(document.documentElement, 0, dy);
 }
 
+const OPEN_PICKER =
+  '[role=menu][data-state=open], [role=listbox][data-state=open]';
+
+/** The topmost open picker (menu/select), else the topmost open dialog, else the page. */
+function scrollScope(): Element {
+  const pickers: Element[] = [];
+  for (const child of document.body.children) {
+    if (child.id === 'root') continue;
+    if (child.matches(OPEN_PICKER)) pickers.push(child);
+    pickers.push(...child.querySelectorAll(OPEN_PICKER));
+  }
+  return pickers.at(-1) ?? scope();
+}
+
 /**
- * Smoothly scrolls the active scroller (or open dialog's scroller, or page)
- * by `dy` pixels. Returns true if a scrollable container moved.
+ * Smoothly scrolls the active scroller (topmost open picker, active modal's
+ * inner or outer scroll wrapper, or the page) by `dy` pixels. Returns true if
+ * a scrollable container moved.
  */
 export function scrollByAmount(dy: number): boolean {
   if (!dy) return false;
-  const root = scope();
+  const root = scrollScope();
   const canScroll = (box: Element) =>
     /auto|scroll/.test(getComputedStyle(box).overflowY) &&
     (dy < 0
@@ -845,6 +860,19 @@ export function scrollByAmount(dy: number): boolean {
     for (const el of root.querySelectorAll<HTMLElement>('*')) {
       if (el.scrollHeight > el.clientHeight + 1 && canScroll(el)) {
         el.scrollTop += dy;
+        return true;
+      }
+    }
+    // Modal puts its `overflow-y-auto` scroll wrapper outside DialogPrimitive.Content;
+    // walk up inside the portal while keeping the page (`body`/`#root`) excluded.
+    for (
+      let box = root.parentElement;
+      box && box !== document.body && box !== document.documentElement;
+      box = box.parentElement
+    ) {
+      if (box.id === 'root') break;
+      if (canScroll(box)) {
+        box.scrollTop += dy;
         return true;
       }
     }

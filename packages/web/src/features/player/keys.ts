@@ -50,6 +50,8 @@ interface PlayerKeys {
   live?: boolean;
   /** Whether the controls show, which Back hides first on a TV. */
   visible(): boolean;
+  /** Whether `hide()` can dismiss the controls on desktop gamepad Back; defaults to `visible()`. */
+  canHide?: () => boolean;
   wake(): void;
   stir?: () => void;
   glancing(): boolean;
@@ -320,8 +322,10 @@ export function usePlayerKeys(keys: PlayerKeys): void {
           el.blur();
           k().hide();
         } else if (
-          (currentHost().tv || input.startsWith('Gamepad')) &&
-          k().visible()
+          currentHost().tv
+            ? k().visible()
+            : input.startsWith('Gamepad') &&
+              (k().canHide ? k().canHide!() : k().visible())
         )
           k().hide();
         else if (!currentHost().back?.(input)) k().onBack();
