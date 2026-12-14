@@ -88,6 +88,10 @@ export function restartApp(): void {
   appBridge()?.send({ type: 'restart' });
 }
 
+export function closeApp(): void {
+  appBridge()?.send({ type: 'close' });
+}
+
 export const desktopHost: Host = {
   name: 'desktop',
   device: () => ({ name: appBridge()?.device }),
@@ -111,8 +115,9 @@ export const desktopHost: Host = {
         appBridge()?.send({ type: 'download-open', id: id ?? null }),
     },
   },
-  back: () => {
-    if (!windowFullscreen) return false;
+  back: (input) => {
+    // Keep full screen when navigating back with a controller/remote; Escape still leaves it.
+    if (!windowFullscreen || (input && input !== 'Escape')) return false;
     appBridge()?.send({ type: 'fullscreen', value: false });
     return true;
   },

@@ -759,6 +759,10 @@ msgstr ""
 msgid "Are you still watching?"
 msgstr ""
 
+#: src/components/shell/input-setup.tsx
+msgid "Are you sure you want to close the app?"
+msgstr ""
+
 #: src/lib/i18n.ts
 msgid "Are you sure you want to continue?"
 msgstr ""
@@ -1037,6 +1041,7 @@ msgstr ""
 #: src/app/settings/_components/version-settings.tsx
 #: src/app/settings/streaming.tsx
 #: src/components/send-report.tsx
+#: src/components/shell/input-setup.tsx
 #: src/features/playlists/playlists.tsx
 #: src/lib/i18n.ts
 msgid "Cancel"
@@ -4090,6 +4095,14 @@ msgstr ""
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Quick filters from the community"
+msgstr ""
+
+#: src/components/shell/input-setup.tsx
+msgid "Quit"
+msgstr ""
+
+#: src/components/shell/input-setup.tsx
+msgid "Quit AIOStreams?"
 msgstr ""
 
 #: src/app/settings/interface.tsx

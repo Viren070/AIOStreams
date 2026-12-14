@@ -324,7 +324,7 @@ export function usePlayerKeys(keys: PlayerKeys): void {
           k().visible()
         )
           k().hide();
-        else if (!currentHost().back?.()) k().onBack();
+        else if (!currentHost().back?.(input)) k().onBack();
       })
     );
     return () => stops.forEach((stop) => stop());

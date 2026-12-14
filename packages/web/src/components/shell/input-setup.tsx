@@ -5,9 +5,11 @@ import type { AnyRouter } from '@tanstack/react-router';
 import { Button } from '@aiostreams/ui/button';
 import { Modal } from '@aiostreams/ui/modal';
 import { currentHost } from '@/lib/hosts';
+import { closeApp } from '@/lib/hosts/shell/desktop';
 import {
   actionText,
   activate,
+  focusDialog,
   groupActions,
   groupLabel,
   isTextField,
@@ -22,6 +24,8 @@ import {
   startGamepads,
   startInput,
   startSubmitButtons,
+  useDialogStart,
+  useRestoreFocus,
   usingGamepad,
   type ActionGroup,
   type Direction,
@@ -30,22 +34,34 @@ import { navigate, to } from '@/lib/paths';
 import { settings, useSetting } from '@/lib/settings';
 import { KeyCaps } from '@/components/key-caps';
 
-interface History {
-  canGoBack(): boolean;
-  back(): void;
-}
-
-/** Back where no page takes it: into a TV's navigation, out of a field, out of full screen, then a page back. */
-function back(history: History): boolean {
+/** Back where no page takes it: out of full screen on Esc, into navigation, out of a field, a page back, or quit prompt on desktop Home. */
+function back(
+  router: AnyRouter,
+  input: string,
+  confirmQuit: () => void
+): boolean {
+  const host = currentHost();
+  // On desktop, Escape leaves full screen before jumping to navigation.
+  if (host.name === 'desktop' && input === 'Escape' && host.back?.(input))
+    return true;
   if (toNavigation()) return true;
   const el = document.activeElement;
   if (isTextField(el)) {
     el.blur();
     return true;
   }
-  const host = currentHost();
-  if (host.back?.()) return true;
-  if (history.canGoBack()) history.back();
+  if (host.back?.(input)) return true;
+  const atRoot =
+    router.state.location.pathname === '/' || !router.history.canGoBack();
+  if (
+    host.name === 'desktop' &&
+    atRoot &&
+    (input.startsWith('Gamepad') || input === 'Back' || usingGamepad())
+  ) {
+    confirmQuit();
+    return true;
+  }
+  if (router.history.canGoBack()) router.history.back();
   else if (host.exit) host.exit();
   else return false;
   return true;
@@ -73,9 +89,9 @@ function step(dir: Direction): boolean {
 /** Keys, the wheel and gamepads, and what they do on every screen. */
 export function InputSetup({ router }: { router: AnyRouter }) {
   const [help, setHelp] = React.useState(false);
+  const [quit, setQuit] = React.useState(false);
   React.useEffect(() => {
     const fallback = { fallback: true };
-    const { history } = router;
     const stops = [
       startInput(),
       startGamepads(),
@@ -87,12 +103,66 @@ export function InputSetup({ router }: { router: AnyRouter }) {
       onAction('nav.right', () => step('right'), fallback),
       onAction('nav.select', () => activate(), fallback),
       onAction('nav.menu', openMenu, fallback),
-      onAction('back', () => back(history), fallback),
+      onAction(
+        'back',
+        (input) => back(router, input, () => setQuit(true)),
+        fallback
+      ),
       onAction('help', () => setHelp(true), fallback),
     ];
     return () => stops.forEach((stop) => stop());
   }, [router]);
-  return <ShortcutsHelp open={help} onOpenChange={setHelp} />;
+  return (
+    <>
+      <ShortcutsHelp open={help} onOpenChange={setHelp} />
+      <QuitConfirm open={quit} onOpenChange={setQuit} />
+    </>
+  );
+}
+
+function QuitConfirm({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange(open: boolean): void;
+}) {
+  const body = React.useRef<HTMLDivElement>(null);
+  const restore = useRestoreFocus(open);
+  useDialogStart(body, open);
+  return (
+    <Modal
+      open={open}
+      onOpenChange={onOpenChange}
+      onOpenAutoFocus={focusDialog}
+      onCloseAutoFocus={restore}
+      title={t`Quit AIOStreams?`}
+      description={t`Are you sure you want to close the app?`}
+      contentClass="max-w-sm"
+      footer={
+        <div ref={body} className="flex w-full justify-end gap-2">
+          <Button
+            intent="gray-outline"
+            rounded
+            onClick={() => onOpenChange(false)}
+          >
+            <Trans>Cancel</Trans>
+          </Button>
+          <Button
+            data-nav-start
+            intent="alert"
+            rounded
+            onClick={() => {
+              onOpenChange(false);
+              closeApp();
+            }}
+          >
+            <Trans>Quit</Trans>
+          </Button>
+        </div>
+      }
+    />
+  );
 }
 
 const GROUPS: ActionGroup[] = [
