@@ -75,6 +75,18 @@ describe('SQL cache write buffer', () => {
     assert.equal(await db.count('SELECT COUNT(*) FROM cache'), 3);
   });
 
+  it('drains a full buffer during retry backoff instead of dropping the write', async (t) => {
+    const { maxValueBytes } = config.resources.cache;
+    Object.assign(config.resources.cache, { maxValueBytes: 0 });
+    t.after(() => Object.assign(config.resources.cache, { maxValueBytes }));
+    SQLCacheBackend['writes']['retryAfter'] = Date.now() + 60_000;
+    const large = 'x'.repeat(17 * 1024 * 1024);
+    await cache.set('first', large, 60);
+    await cache.set('second', large, 60);
+    await cache.flush();
+    assert.equal(await getDb().count('SELECT COUNT(*) FROM cache'), 2);
+  });
+
   it('writes in chunks and a failed chunk never overwrites newer changes', async (t) => {
     const db = getDb();
     const exec = db.exec.bind(db);
@@ -184,5 +196,24 @@ describe('SQL cache size cap', () => {
     await SQLCacheBackend['checkSize']();
     assert.equal(rows, 34_000);
     assert.deepEqual(deleted, [5000, 501]);
+  });
+
+  it('reports the rows already removed when expiry cleanup fails partway', async (t) => {
+    const db = getDb();
+    await db.exec('DELETE FROM cache');
+    const rows = Array.from({ length: 1500 }, (_, i) => `('old:${i}', '0', 1)`);
+    await db.exec(
+      `INSERT INTO cache (key, value, expires_at) VALUES ${rows.join(',')}`
+    );
+    const exec = db.exec.bind(db);
+    let deletes = 0;
+    t.mock.method(db, 'exec', (query: SqlInput) => {
+      if (text(query).startsWith('DELETE') && ++deletes > 1)
+        throw new Error('database is locked');
+      return exec(query);
+    });
+    assert.equal(await SQLCacheBackend.clearExpired(), 1000);
+    t.mock.restoreAll();
+    assert.equal(await db.count('SELECT COUNT(*) FROM cache'), 500);
   });
 });

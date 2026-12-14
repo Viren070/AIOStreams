@@ -313,17 +313,17 @@ class WriteBuffer<T extends string | Buffer> {
       // Its bytes are already deducted, and the old value must not be flushed.
       if (old) this.pending.delete(key);
       // The buffer may be full during retry backoff; drain it to fit the write.
+      // Writes are only dropped while a drain is running and still full.
       const draining =
-        forceWrite && !this.flushing && this.pending.size
-          ? this.flush()
-          : undefined;
-      if (draining && this.append(key, item)) return this.flush();
+        !this.flushing && this.pending.size ? this.flush() : undefined;
+      if (draining && this.append(key, item))
+        return forceWrite ? this.flush() : undefined;
       if (this.dropped++ === 0)
         logger.warn(
           { cache: this.name, bytes },
           'cache write buffer full, dropping writes'
         );
-      return draining;
+      return forceWrite ? draining : undefined;
     }
     if (forceWrite) return this.flush();
     if (
@@ -569,7 +569,25 @@ export class RedisCacheBackend<K, V> implements CacheBackend<K, V> {
     const results = new Array<V | undefined>(keys.length).fill(undefined);
     const missing: number[] = [];
     const remote: string[] = [];
-    const local: Promise<void>[] = [];
+    type Decoded = [index: number, value: V | undefined];
+    let local: Promise<Decoded>[] = [];
+    // Buffered values decode under the same deadline as the remote reads.
+    const settleLocal = async (): Promise<boolean> => {
+      const batch = local;
+      local = [];
+      const remaining = deadline - Date.now();
+      const decoded =
+        remaining > 0
+          ? await withTimeout(() => Promise.all(batch), undefined, {
+              timeout: remaining,
+              getContext: () =>
+                `decoding ${batch.length} buffered Redis values`,
+            })
+          : undefined;
+      if (!decoded) return false;
+      for (const [i, value] of decoded) results[i] = value;
+      return true;
+    };
     for (let i = 0; i < keys.length; i++) {
       const key = this.getKey(keys[i]);
       const item = RedisCacheBackend.writes.get(key);
@@ -579,18 +597,14 @@ export class RedisCacheBackend<K, V> implements CacheBackend<K, V> {
         continue;
       }
       local.push(
-        decodeValue<V>(item.value)
-          .then((value) => {
-            results[i] = value;
-          })
-          .catch(() => undefined)
+        decodeValue<V>(item.value).then(
+          (value): Decoded => [i, value],
+          (): Decoded => [i, undefined]
+        )
       );
-      if (local.length === size) {
-        await Promise.all(local);
-        local.length = 0;
-      }
+      if (local.length === size && !(await settleLocal())) return results;
     }
-    if (local.length) await Promise.all(local);
+    if (local.length && !(await settleLocal())) return results;
     for (let offset = 0; offset < remote.length; offset += size) {
       const remaining = deadline - Date.now();
       if (remaining <= 0 || !this.client.isOpen) break;
@@ -961,15 +975,24 @@ export class SQLCacheBackend<K, V> implements CacheBackend<K, V> {
   }
 
   static async clearExpired(): Promise<number> {
+    // A Postgres pass is one transaction; SQLite commits every batch, so it
+    // takes one batch per pass to count only what was committed.
+    const limit = getDb().dialect === 'sqlite' ? 1000 : this.PG_DELETE_LIMIT;
     let deleted = 0;
-    for (;;) {
-      // Release the lock between passes so other replicas can take a turn.
-      const count = await this.withEvictionLock((db) =>
-        this.deleteBatches(db, true, this.PG_DELETE_LIMIT)
-      );
-      if (count === undefined) return deleted;
-      deleted += count;
-      if (count < this.PG_DELETE_LIMIT) return deleted;
+    try {
+      for (;;) {
+        // Release the lock between passes so other replicas can take a turn.
+        const count = await this.withEvictionLock((db) =>
+          this.deleteBatches(db, true, limit)
+        );
+        if (count === undefined) return deleted;
+        deleted += count;
+        if (count < limit) return deleted;
+      }
+    } catch (err) {
+      if (!deleted) throw err;
+      logger.error({ err, deleted }, 'SQL cache expiry cleanup stopped early');
+      return deleted;
     }
   }
 
