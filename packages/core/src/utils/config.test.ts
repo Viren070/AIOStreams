@@ -1,8 +1,12 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 // Load the core entry point first; config.ts and the services import each other.
-import '../index.js';
-import { validateOption, type Option } from './config.js';
+import { constants, SettingsRepository, settingsStore } from '../index.js';
+import {
+  validateConfigAndInitialise,
+  validateOption,
+  type Option,
+} from './config.js';
 import { encryptString } from './crypto.js';
 
 // getEnvironmentServiceDetails() hands DEFAULT_SERVICE_CREDENTIALS and
@@ -13,6 +17,30 @@ const url = 'http://altmount:8080';
 
 const option = (type: 'string' | 'password' | 'url', extra = {}): Option =>
   ({ id: 'url', name: 'URL', type, required: true, ...extra }) as Option;
+
+it('keeps disabled credentials encrypted in the returned engine', async (t) => {
+  t.mock.method(SettingsRepository, 'getAll', async () => []);
+  t.mock.method(SettingsRepository, 'getVersion', async () => 0);
+  await settingsStore.initialise();
+  const apiKey = encrypted('disabled service key');
+  const { config, engine } = await validateConfigAndInitialise(
+    {
+      formatter: { id: constants.FORMATTERS[0] },
+      presets: [],
+      sortCriteria: { global: [] },
+      services: [
+        {
+          id: constants.TORBOX_SERVICE,
+          enabled: false,
+          credentials: { apiKey },
+        },
+      ],
+    },
+    { decryptValues: true, skipErrorsFromAddonsOrProxies: true }
+  );
+  assert.equal(engine.getUserData(), config);
+  assert.equal(config.services?.[0].credentials.apiKey, apiKey);
+});
 
 describe('validateOption', () => {
   for (const type of ['string', 'password', 'url'] as const) {

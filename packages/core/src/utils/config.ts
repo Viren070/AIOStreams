@@ -9,6 +9,7 @@
   PresetMetadata,
 } from '../db/schemas.js';
 import { AIOStreams } from '../main/index.js';
+import type { AIOStreamsOptions } from '../main/types.js';
 import { Preset, PresetManager } from '../presets/index.js';
 import { createProxy } from '../proxy/index.js';
 import { TMDBMetadata } from '../metadata/tmdb.js';
@@ -143,6 +144,31 @@ export async function validateConfig(
   data: any,
   options?: ValidateConfigOptions
 ): Promise<UserData> {
+  const { config, engineOptions } = await validateConfigFields(data, options);
+  await new AIOStreams(ensureDecrypted(config), engineOptions).initialise();
+  return config;
+}
+
+/** Like validateConfig, but also returns the initialised engine. */
+export async function validateConfigAndInitialise(
+  data: any,
+  options?: ValidateConfigOptions
+): Promise<{
+  config: UserData;
+  engine: AIOStreams;
+  options: AIOStreamsOptions;
+}> {
+  const { config, engineOptions } = await validateConfigFields(data, options);
+  // Only check that credentials decrypt: presets must see the route's config.
+  ensureDecrypted({ services: config.services, proxy: config.proxy });
+  const engine = await new AIOStreams(config, engineOptions).initialise();
+  return { config, engine, options: engineOptions };
+}
+
+async function validateConfigFields(
+  data: any,
+  options?: ValidateConfigOptions
+) {
   const {
     success,
     data: config,
@@ -508,13 +534,12 @@ export async function validateConfig(
 
   await validateRegexes(config, options?.skipErrorsFromAddonsOrProxies);
 
-  await new AIOStreams(ensureDecrypted(config), {
+  const engineOptions = {
     skipFailedAddons: options?.skipErrorsFromAddonsOrProxies ?? false,
     increasedManifestTimeout: options?.increasedManifestTimeout ?? false,
     bypassManifestCache: options?.bypassManifestCache ?? false,
-  }).initialise();
-
-  return config;
+  };
+  return { config, engineOptions };
 }
 
 function removeInvalidPresetReferences(config: UserData) {
@@ -1112,8 +1137,10 @@ function validateSyncedPlaceholders(config: UserData) {
   }
 }
 
-function ensureDecrypted(config: UserData): UserData {
-  const decryptedConfig: UserData = structuredClone(config);
+function ensureDecrypted<T extends Pick<UserData, 'services' | 'proxy'>>(
+  config: T
+): T {
+  const decryptedConfig = structuredClone(config);
 
   // Helper function to decrypt a value if needed
   const tryDecrypt = (value: any, context: string) => {
