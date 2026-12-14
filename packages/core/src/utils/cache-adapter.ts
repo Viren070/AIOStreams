@@ -312,17 +312,15 @@ class WriteBuffer<T extends string | Buffer> {
     if (!this.append(key, item)) {
       // Its bytes are already deducted, and the old value must not be flushed.
       if (old) this.pending.delete(key);
+      // A forced write waits for the running drain instead of being dropped.
+      if (forceWrite && this.flushing) return this.admitAfterDrain(key, item);
       // The buffer may be full during retry backoff; drain it to fit the write.
-      // Writes are only dropped while a drain is running and still full.
+      // Other writes are only dropped while a drain is running and still full.
       const draining =
         !this.flushing && this.pending.size ? this.flush() : undefined;
       if (draining && this.append(key, item))
         return forceWrite ? this.flush() : undefined;
-      if (this.dropped++ === 0)
-        logger.warn(
-          { cache: this.name, bytes },
-          'cache write buffer full, dropping writes'
-        );
+      this.warnDropped(bytes);
       return forceWrite ? draining : undefined;
     }
     if (forceWrite) return this.flush();
@@ -346,6 +344,27 @@ class WriteBuffer<T extends string | Buffer> {
     )
       return;
     return item;
+  }
+
+  private async admitAfterDrain(
+    key: string,
+    item: BufferedWrite<T>
+  ): Promise<void> {
+    while (this.flushing) await this.flushing;
+    // A newer write to the key may have arrived meanwhile; it wins.
+    if (!this.pending.has(key) && !this.append(key, item)) {
+      if (this.pending.size) void this.flush();
+      if (!this.append(key, item)) return this.warnDropped(item.bytes);
+    }
+    return this.flush();
+  }
+
+  private warnDropped(bytes: number): void {
+    if (this.dropped++ === 0)
+      logger.warn(
+        { cache: this.name, bytes },
+        'cache write buffer full, dropping writes'
+      );
   }
 
   private append(key: string, item: BufferedWrite<T>): boolean {

@@ -87,6 +87,31 @@ describe('SQL cache write buffer', () => {
     assert.equal(await getDb().count('SELECT COUNT(*) FROM cache'), 2);
   });
 
+  it('a forced write waits for a running drain when the buffer is full', async (t) => {
+    const { maxValueBytes } = config.resources.cache;
+    Object.assign(config.resources.cache, { maxValueBytes: 0 });
+    t.after(() => Object.assign(config.resources.cache, { maxValueBytes }));
+    const db = getDb();
+    const exec = db.exec.bind(db);
+    const gate = Promise.withResolvers<void>();
+    t.mock.method(db, 'exec', async (...args: Parameters<typeof exec>) => {
+      await gate.promise;
+      return exec(...args);
+    });
+    const large = 'x'.repeat(17 * 1024 * 1024);
+    await cache.set('draining', 1, 60);
+    const draining = cache.flush();
+    await cache.set('queued', large, 60);
+    const forced = cache.set('forced', large, 60, true);
+    gate.resolve();
+    await Promise.all([draining, forced]);
+    t.mock.restoreAll();
+    assert.deepEqual(
+      await db.query(`SELECT key FROM cache WHERE key = 'test:forced'`),
+      [{ key: 'test:forced' }]
+    );
+  });
+
   it('writes in chunks and a failed chunk never overwrites newer changes', async (t) => {
     const db = getDb();
     const exec = db.exec.bind(db);
