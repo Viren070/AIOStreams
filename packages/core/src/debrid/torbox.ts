@@ -29,6 +29,7 @@ import {
   DebridFailureCache,
   convertStatusCodeToError,
 } from './base.js';
+import { BackgroundRefresh } from './background-refresh.js';
 
 const logger = createLogger('debrid:torbox');
 
@@ -255,16 +256,18 @@ export class TorboxDebridService
     }
     const cachedResults: DebridDownload[] = [];
     const hashesToCheck: string[] = [];
-    for (const { hash } of nzbs as { hash: string }[]) {
-      const cacheKey = getSimpleTextHash(hash);
-      const cached =
-        await TorboxDebridService.instantAvailabilityCache.get(cacheKey);
-      if (cached) {
-        cachedResults.push(cached);
+    const hashes = (nzbs as { hash: string }[]).map(({ hash }) => hash);
+    const cached = await TorboxDebridService.instantAvailabilityCache.getMany(
+      hashes.map((hash) => getSimpleTextHash(hash))
+    );
+    hashes.forEach((hash, i) => {
+      const hit = cached[i];
+      if (hit) {
+        cachedResults.push(hit);
       } else {
         hashesToCheck.push(hash);
       }
-    }
+    });
 
     if (hashesToCheck.length > 0) {
       let newResults: DebridDownload[] = [];
@@ -317,11 +320,18 @@ export class TorboxDebridService
         newResults
           .filter((item) => item.hash)
           .forEach((item) => {
-            TorboxDebridService.instantAvailabilityCache.set(
-              getSimpleTextHash(item.hash!),
-              item,
-              appConfig.builtins.debrid.instantAvailabilityCacheTtl
-            );
+            TorboxDebridService.instantAvailabilityCache
+              .set(
+                getSimpleTextHash(item.hash!),
+                item,
+                appConfig.builtins.debrid.instantAvailabilityCacheTtl
+              )
+              .catch((err) => {
+                logger.error(
+                  `Failed to cache TorBox NZB availability for ${item.hash}:`,
+                  err
+                );
+              });
           });
       } catch (error: any) {
         throw convertTorBoxError(error);
@@ -369,6 +379,7 @@ export class TorboxDebridService
   private static libraryCache = Cache.getInstance<string, DebridDownload[]>(
     'tb:library'
   );
+  private static libraryRefresh = new BackgroundRefresh();
 
   private async _fetchNzbList(id?: string): Promise<DebridDownload[]> {
     let nzbInfo;
@@ -481,7 +492,10 @@ export class TorboxDebridService
         await TorboxDebridService.libraryCache.getTTL(cacheKey);
       if (remainingTTL !== null && remainingTTL > 0) {
         const age = appConfig.builtins.debrid.libraryCacheTtl - remainingTTL;
-        if (age > appConfig.builtins.debrid.libraryStaleThreshold) {
+        if (
+          age > appConfig.builtins.debrid.libraryStaleThreshold &&
+          TorboxDebridService.libraryRefresh.shouldStart(cacheKey)
+        ) {
           logger.debug(
             `Library cache for TorBox usenet is stale (age: ${age}s), triggering background refresh`
           );
@@ -595,14 +609,8 @@ export class TorboxDebridService
     limit: number,
     maxItems: number
   ): Promise<void> {
-    const lockKey = `tb:library:usenet:refresh:${cacheKey}`;
-    await DistributedLock.getInstance().withLock(
-      lockKey,
-      async () => {
-        await TorboxDebridService.libraryCache.delete(cacheKey);
-        return this.fetchAndCacheNzbs(cacheKey, limit, maxItems);
-      },
-      { type: 'memory', timeout: 1000 }
+    await TorboxDebridService.libraryRefresh.run(cacheKey, () =>
+      this.fetchAndCacheNzbs(cacheKey, limit, maxItems)
     );
   }
 
@@ -811,7 +819,14 @@ export class TorboxDebridService
 
     if (usenetDownload.status !== 'downloaded') {
       // temporarily cache the null value for 1m
-      TorboxDebridService.playbackLinkCache.set(cacheKey, null, 60);
+      TorboxDebridService.playbackLinkCache
+        .set(cacheKey, null, 60)
+        .catch((err) =>
+          logger.debug(
+            `Failed to cache pending TorBox playback link for ${hash}:`,
+            err
+          )
+        );
       if (!cacheAndPlay) {
         return undefined;
       }
