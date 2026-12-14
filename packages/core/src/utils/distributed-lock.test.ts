@@ -1,6 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  DistributedLock,
   registerLockErrorClass,
   resolveErrorCtor,
   flattenError,
@@ -156,5 +157,226 @@ describe('distributed-lock error serialization', () => {
     const wire = stringifyLockResult({ value });
     const revived = parseLockResult<{ value: typeof value }>(wire);
     assert.deepEqual(revived.value, value);
+  });
+});
+
+function fakeRedisCluster() {
+  const kv = new Map<string, { value: string; ex?: number }>();
+  const channels = new Map<string, Set<(msg: string) => void>>();
+  const subscribers = (channel: string) =>
+    channels.get(channel) ?? channels.set(channel, new Set()).get(channel)!;
+  const cluster = {
+    kv,
+    gets: [] as string[],
+    released: [] as number[],
+    published: [] as string[],
+    subscribes: 0,
+    beforeGet: undefined as ((key: string) => Promise<void>) | undefined,
+    replica: () =>
+      Object.assign(new (DistributedLock as any)(), {
+        redis,
+        subRedis,
+        initialised: true,
+      }) as DistributedLock,
+  };
+  const redis = {
+    async set(
+      key: string,
+      value: string,
+      opts?: { NX?: boolean; EX?: number }
+    ) {
+      if (opts?.NX && kv.has(key)) return null;
+      kv.set(key, { value, ex: opts?.EX });
+      return 'OK';
+    },
+    async get(key: string) {
+      cluster.gets.push(key);
+      await cluster.beforeGet?.(key);
+      return kv.get(key)?.value ?? null;
+    },
+    async eval(_: string, opts: { keys: string[]; arguments: string[] }) {
+      const [key] = opts.keys;
+      const deleted = kv.get(key)?.value === opts.arguments[0] ? 1 : 0;
+      if (deleted) kv.delete(key);
+      cluster.released.push(deleted);
+      return deleted;
+    },
+    pubSubNumSub: async (channel: string) => ({
+      [channel]: subscribers(channel).size,
+    }),
+    async publish(channel: string, message: string) {
+      cluster.published.push(message);
+      const listeners = [...subscribers(channel)];
+      for (const listener of listeners) listener(message);
+      return listeners.length;
+    },
+  };
+  const subRedis = {
+    async subscribe(channel: string, listener: (msg: string) => void) {
+      cluster.subscribes++;
+      subscribers(channel).add(listener);
+    },
+    async unsubscribe(channel: string, listener: (msg: string) => void) {
+      subscribers(channel).delete(listener);
+    },
+  };
+  return cluster;
+}
+
+/** A task that returns `value` once `open` is called. */
+function gated<T>(value: T) {
+  const gate = Promise.withResolvers<void>();
+  return {
+    open: () => gate.resolve(),
+    task: async () => {
+      await gate.promise;
+      return value;
+    },
+  };
+}
+
+describe('DistributedLock Redis backend', () => {
+  test('release does not delete a lock taken over by another owner', async () => {
+    const cluster = fakeRedisCluster();
+    const res = await cluster.replica().withLock(
+      'owner-key',
+      async () => {
+        // Another replica takes over after TTL expiry.
+        for (const k of cluster.kv.keys()) {
+          cluster.kv.set(k, { value: 'other-owner' });
+        }
+        return 'done';
+      },
+      { type: 'redis' }
+    );
+    assert.deepEqual(res, { result: 'done', cached: false });
+    assert.deepEqual(cluster.released, [0]);
+    assert.deepEqual(
+      [...cluster.kv.values()].map((v) => v.value),
+      ['other-owner']
+    );
+  });
+
+  test('a waiter that receives the result does not also run fn', async () => {
+    const cluster = fakeRedisCluster();
+    const a = gated('A');
+    const holder = cluster.replica().withLock('race-key', a.task, {
+      type: 'redis',
+    });
+
+    // Hold the waiter's double-check GET until the holder has published.
+    const getHit = Promise.withResolvers<void>();
+    const unblockGet = Promise.withResolvers<void>();
+    cluster.beforeGet = async (k) => {
+      if (!k.endsWith('race-key')) return;
+      getHit.resolve();
+      await unblockGet.promise;
+    };
+    let waiterRuns = 0;
+    const waiter = cluster.replica().withLock(
+      'race-key',
+      async () => {
+        waiterRuns++;
+        return 'B';
+      },
+      { type: 'redis' }
+    );
+
+    await getHit.promise;
+    a.open();
+    await holder;
+    unblockGet.resolve();
+    assert.deepEqual(await waiter, { result: 'A', cached: true });
+    await new Promise((r) => setImmediate(r));
+    assert.equal(waiterRuns, 0);
+  });
+
+  test('waiters share one subscription and read a large result once', async () => {
+    const cluster = fakeRedisCluster();
+    const payload = { blob: 'z'.repeat(5 * 1024) };
+    const a = gated(payload);
+    const holder = cluster.replica().withLock('large-key', a.task, {
+      type: 'redis',
+    });
+    const replicaB = cluster.replica();
+    const waiters = Array.from({ length: 3 }, () =>
+      replicaB.withLock<typeof payload>(
+        'large-key',
+        async () => {
+          throw new Error('waiter should not run fn');
+        },
+        { type: 'redis' }
+      )
+    );
+
+    await new Promise((r) => setTimeout(r, 15));
+    a.open();
+    const [resA, ...resB] = await Promise.all([holder, ...waiters]);
+    assert.deepEqual(resA, { result: payload, cached: false });
+    for (const r of resB)
+      assert.deepEqual(r, { result: payload, cached: true });
+    resB[0].result.blob = 'changed';
+    assert.equal(resB[1].result.blob, payload.blob);
+
+    assert.equal(cluster.subscribes, 1);
+    assert.equal(cluster.published.length, 1);
+    const message = cluster.published[0];
+    assert.ok(message.length < 512);
+    const resultKey = JSON.parse(message).__lockResultKey;
+    assert.equal(cluster.kv.get(resultKey)?.ex, 10);
+    assert.equal(cluster.gets.filter((k) => k === resultKey).length, 1);
+
+    // Older replicas read the pointer as a lock timeout.
+    const legacy = parseLockResult<{ error?: Error; value?: unknown }>(message);
+    assert.ok(legacy.error instanceof Error);
+    assert.match(legacy.error.message, /Timed out waiting for redis lock/);
+    assert.equal(legacy.value, undefined);
+  });
+});
+
+describe('DistributedLock memory backend', () => {
+  test('delayed cleanup does not delete a newer lock holder', async (t) => {
+    const lock = new (DistributedLock as any)() as DistributedLock;
+    (lock as any).initialised = true;
+    const cleanups: Array<() => void> = [];
+    const realSetTimeout = globalThis.setTimeout;
+    t.mock.method(globalThis, 'setTimeout', (fn: () => void, ms: number) => {
+      if (ms !== 2000) return realSetTimeout(fn, ms);
+      cleanups.push(fn);
+      return { unref() {} };
+    });
+
+    const first = gated('first');
+    const p1 = lock.withLock('mem-overlap', first.task, {
+      type: 'memory',
+      ttl: 10,
+    });
+    await new Promise((r) => realSetTimeout(r, 25));
+    const second = gated('second');
+    const p2 = lock.withLock('mem-overlap', second.task, {
+      type: 'memory',
+      ttl: 60_000,
+    });
+    first.open();
+    assert.deepEqual(await p1, { result: 'first', cached: false });
+    assert.equal(cleanups.length, 1);
+    // Holder 1's cleanup fires while holder 2 still runs.
+    cleanups[0]();
+
+    let thirdRan = false;
+    const p3 = lock.withLock(
+      'mem-overlap',
+      async () => {
+        thirdRan = true;
+        return 'third';
+      },
+      { type: 'memory', timeout: 1000 }
+    );
+    second.open();
+    assert.deepEqual(await Promise.all([p2, p3]), [
+      { result: 'second', cached: false },
+      { result: 'second', cached: true },
+    ]);
+    assert.equal(thirdRan, false);
   });
 });

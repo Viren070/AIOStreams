@@ -9,6 +9,7 @@ import {
   registerLockErrorClass,
   resolveErrorCtor,
 } from './lock-error-registry.js';
+import { randomUUID } from 'crypto';
 import fs from 'fs/promises';
 import path from 'path';
 
@@ -16,6 +17,15 @@ export { registerLockErrorClass, resolveErrorCtor };
 
 const logger = createLogger('distributed-lock');
 const lockPrefix = `${REDIS_PREFIX}lock:`;
+
+// Larger results are stored under a side key and only a pointer is published.
+const INLINE_PUBLISH_THRESHOLD_BYTES = 4096;
+// Waiters read the side key within milliseconds of the publish.
+const RESULT_KEY_TTL_SECONDS = 10;
+const MEMORY_SWEEP_INTERVAL_MS = 30 * Time.Second;
+
+const RELEASE_LOCK_LUA =
+  'if redis.call("GET", KEYS[1]) == ARGV[1] then return redis.call("DEL", KEYS[1]) else return 0 end';
 
 export interface LockOptions {
   timeout?: number;
@@ -33,6 +43,49 @@ export interface LockResult<T> {
 interface StoredResult<T> {
   value?: T;
   error?: Error;
+}
+
+interface RedisWaitState {
+  maxDeadline: number;
+  activeWaiters: number;
+  rescheduleTimeout?: () => void;
+  cancelRemoteWait?: () => void;
+}
+
+interface RedisInflightEntry extends RedisWaitState {
+  promise: Promise<LockResult<unknown>>;
+}
+
+function lockTimeoutError(key: string): Error {
+  return new Error(`Timed out waiting for redis lock on key: ${key}`);
+}
+
+/**
+ * Deep-clones a result for same-process joiners. structuredClone alone would
+ * turn custom Error classes into plain Errors and Buffers into Uint8Arrays.
+ */
+function cloneLockValue<T>(value: T, seen?: WeakMap<object, unknown>): T {
+  if (value === null || typeof value !== 'object' || value instanceof Error) {
+    return value;
+  }
+  if (Buffer.isBuffer(value)) return Buffer.from(value) as T;
+  if (seen?.has(value)) return seen.get(value) as T;
+  const proto = Object.getPrototypeOf(value);
+  if (!Array.isArray(value) && proto !== Object.prototype && proto !== null) {
+    try {
+      return structuredClone(value);
+    } catch {
+      return value;
+    }
+  }
+  const isArray = Array.isArray(value);
+  const out = isArray ? new Array(value.length) : Object.create(proto);
+  (seen ??= new WeakMap()).set(value, out);
+  // keys() visits holes as undefined, like the leader's own reads.
+  for (const key of isArray ? value.keys() : Object.keys(value)) {
+    out[key] = cloneLockValue((value as Record<string, unknown>)[key], seen);
+  }
+  return out;
 }
 
 const warnedUnregisteredClasses = new Set<string>();
@@ -123,12 +176,17 @@ export class DistributedLock {
   private initialised = false;
   private initialisePromise: Promise<void> | null = null;
 
+  // Same-process callers share one Redis acquire, wait and decode per key.
+  private redisInflight = new Map<string, RedisInflightEntry>();
+
   // In-memory lock storage
+  private lastMemorySweep = 0;
   private memoryLocks: Map<
     string,
     {
       owner: string;
       expiresAt: number;
+      hasResult?: boolean;
       result?: any;
       error?: Error;
       waiters: Array<{
@@ -211,13 +269,165 @@ export class DistributedLock {
     }
   }
 
+  private async publishResult<T>(
+    redisKey: string,
+    owner: string,
+    doneChannel: string,
+    storedResult: StoredResult<T>
+  ): Promise<void> {
+    const serialized = stringifyLockResult(storedResult);
+    if (
+      Buffer.byteLength(serialized, 'utf8') > INLINE_PUBLISH_THRESHOLD_BYTES
+    ) {
+      const resultKey = `${redisKey}:result:${owner}`;
+      try {
+        await this.redis!.set(resultKey, serialized, {
+          EX: RESULT_KEY_TTL_SECONDS,
+        });
+        // Older replicas ignore __lockResultKey; this error makes them treat
+        // the message as a lock timeout, not an empty result.
+        await this.redis!.publish(
+          doneChannel,
+          JSON.stringify({
+            error: flattenError(lockTimeoutError(redisKey)),
+            __lockResultKey: resultKey,
+          })
+        );
+        return;
+      } catch (err: any) {
+        logger.warn(
+          `Failed to offload large lock result for key ${redisKey}, falling back to inline publish: ${err.message}`
+        );
+      }
+    }
+    await this.redis!.publish(doneChannel, serialized);
+  }
+
   private async withRedisLock<T>(
     key: string,
     fn: () => Promise<T>,
     options: LockOptions
   ): Promise<LockResult<T>> {
     const { timeout = 30 * Time.Second, ttl = Time.Minute } = options;
-    const owner = Math.random().toString(36).substring(2);
+
+    const existing = this.redisInflight.get(key);
+    if (existing) {
+      return this.joinRedisInflight<T>(key, existing, timeout);
+    }
+
+    const state: RedisWaitState = {
+      maxDeadline: Date.now() + timeout,
+      activeWaiters: 1,
+    };
+
+    let isLocalHolder = false;
+    let disarmTimeout: (() => void) | undefined;
+    const onBecomeHolder = () => {
+      isLocalHolder = true;
+      disarmTimeout?.();
+    };
+
+    const promise = (async (): Promise<LockResult<T>> => {
+      try {
+        return await this.executeRedisLock<T>(
+          key,
+          fn,
+          ttl,
+          state,
+          onBecomeHolder
+        );
+      } finally {
+        if (this.redisInflight.get(key) === state) {
+          this.redisInflight.delete(key);
+        }
+      }
+    })();
+
+    // Every local caller may have timed out by the time this rejects.
+    promise.catch(() => undefined);
+    const entry: RedisInflightEntry = Object.assign(state, { promise });
+    this.redisInflight.set(key, entry);
+
+    const wait = this.followRedisInflight(
+      key,
+      entry,
+      timeout,
+      (res) => res as LockResult<T>
+    );
+    disarmTimeout = wait.disarmTimeout;
+    if (isLocalHolder) disarmTimeout();
+    return wait.promise;
+  }
+
+  private joinRedisInflight<T>(
+    key: string,
+    entry: RedisInflightEntry,
+    timeout: number
+  ): Promise<LockResult<T>> {
+    entry.activeWaiters += 1;
+    const deadline = Date.now() + timeout;
+    if (deadline > entry.maxDeadline) {
+      entry.maxDeadline = deadline;
+      entry.rescheduleTimeout?.();
+    }
+
+    return this.followRedisInflight(key, entry, timeout, (res) => ({
+      result: cloneLockValue(res.result) as T,
+      cached: true,
+    })).promise;
+  }
+
+  /**
+   * Settles one local caller with the shared run, or times it out on its own.
+   * The last caller to time out also stops the remote wait.
+   */
+  private followRedisInflight<T>(
+    key: string,
+    entry: RedisInflightEntry,
+    timeout: number,
+    toResult: (res: LockResult<unknown>) => LockResult<T>
+  ): { promise: Promise<LockResult<T>>; disarmTimeout: () => void } {
+    let settled = false;
+    let timer: NodeJS.Timeout | undefined;
+    const promise = new Promise<LockResult<T>>((resolve, reject) => {
+      timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        entry.activeWaiters = Math.max(0, entry.activeWaiters - 1);
+        if (entry.activeWaiters === 0) {
+          entry.cancelRemoteWait?.();
+        }
+        const error = lockTimeoutError(key);
+        logger.error(error.message);
+        reject(error);
+      }, timeout);
+
+      entry.promise.then(
+        (res) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(toResult(res));
+        },
+        (err) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          reject(err);
+        }
+      );
+    });
+    return { promise, disarmTimeout: () => clearTimeout(timer) };
+  }
+
+  private async executeRedisLock<T>(
+    key: string,
+    fn: () => Promise<T>,
+    ttl: number,
+    entry: RedisWaitState,
+    onBecomeHolder: () => void
+  ): Promise<LockResult<T>> {
+    const owner = randomUUID();
     const redisKey = `${lockPrefix}${key}`;
     const doneChannel = `${redisKey}:done`;
 
@@ -230,99 +440,197 @@ export class DistributedLock {
     };
 
     const release = async () => {
-      if ((await this.redis!.get(redisKey)) === owner) {
-        logger.debug(`Releasing redis lock for key: ${key}`);
-        await this.redis!.del(redisKey);
+      try {
+        const released = await this.redis!.eval(RELEASE_LOCK_LUA, {
+          keys: [redisKey],
+          arguments: [owner],
+        });
+        if (released) {
+          logger.debug(`Releasing redis lock for key: ${key}`);
+        }
+      } catch (err: any) {
+        logger.warn(
+          `Failed to release redis lock for key ${key}: ${err.message}`
+        );
       }
     };
 
     if (await acquireLock()) {
+      if (entry.activeWaiters === 0) {
+        await release();
+        throw lockTimeoutError(key);
+      }
+      onBecomeHolder();
       logger.debug(`Redis lock acquired for key: ${key}`);
       let result: T;
       try {
         result = await fn();
       } catch (e: any) {
         await release();
-        const errorResult: StoredResult<T> = { error: e };
-        await this.redis!.publish(
-          doneChannel,
-          stringifyLockResult(errorResult)
-        );
+        try {
+          if (await this.hasWaiters(doneChannel)) {
+            const errorResult: StoredResult<T> = { error: e };
+            await this.publishResult(redisKey, owner, doneChannel, errorResult);
+          }
+        } catch (pubErr: any) {
+          logger.warn(
+            `Failed to publish error result for key ${key}: ${pubErr.message}`
+          );
+        }
         throw e;
       }
       await release();
       // Serialising the result is the expensive part, and with nothing waiting it is thrown away.
-      if (await this.hasWaiters(doneChannel)) {
-        const storedResult: StoredResult<T> = { value: result };
-        await this.redis!.publish(
-          doneChannel,
-          stringifyLockResult(storedResult)
+      try {
+        if (await this.hasWaiters(doneChannel)) {
+          const storedResult: StoredResult<T> = { value: result };
+          await this.publishResult(redisKey, owner, doneChannel, storedResult);
+        }
+      } catch (pubErr: any) {
+        logger.warn(
+          `Failed to publish lock result for key ${key}: ${pubErr.message}`
         );
       }
       return { result, cached: false };
     }
 
+    if (entry.activeWaiters === 0) {
+      throw lockTimeoutError(key);
+    }
+
     // Waiter logic
     return new Promise((resolve, reject) => {
-      let timeoutId: NodeJS.Timeout;
+      let settled = false;
+      let subscribed = false;
+      let timeoutId: NodeJS.Timeout | undefined;
 
       const cleanup = () => {
-        clearTimeout(timeoutId);
-        // Only this waiter's listener: others in this process may share the channel.
-        this.subRedis!.unsubscribe(doneChannel, subscriber).catch((e) =>
-          logger.error(`Error during unsubscribe: ${e.message}`)
-        );
-      };
-
-      const subscriber = (message: string) => {
-        cleanup();
-        const storedResult: StoredResult<T> = parseLockResult(message);
-        if (storedResult.error) {
-          logger.warn(
-            `Received error result for key: ${key} from lock holder.`
+        if (timeoutId !== undefined) {
+          clearTimeout(timeoutId);
+          timeoutId = undefined;
+        }
+        if (subscribed) {
+          subscribed = false;
+          // Only this waiter's listener: others in this process may share the channel.
+          this.subRedis!.unsubscribe(doneChannel, subscriber).catch((e) =>
+            logger.error(`Error during unsubscribe: ${e.message}`)
           );
-          reject(storedResult.error);
-        } else {
-          logger.debug(`Received cached result for key: ${key} via pub/sub.`);
-          resolve({ result: storedResult.value!, cached: true });
         }
       };
 
-      const onTimeout = () => {
+      const failTimeout = () => {
+        if (settled) return;
+        settled = true;
         cleanup();
-        const errorMessage = `Timed out waiting for redis lock on key: ${key}`;
-        logger.error(errorMessage);
-        reject(new Error(errorMessage));
+        const error = lockTimeoutError(key);
+        logger.error(error.message);
+        reject(error);
+      };
+
+      const cancelRemoteWait = () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        reject(lockTimeoutError(key));
+      };
+
+      const scheduleTimeout = () => {
+        if (settled) return;
+        if (timeoutId !== undefined) {
+          clearTimeout(timeoutId);
+        }
+        const remaining = Math.max(0, entry.maxDeadline - Date.now());
+        timeoutId = setTimeout(failTimeout, remaining);
+      };
+
+      entry.rescheduleTimeout = scheduleTimeout;
+      entry.cancelRemoteWait = cancelRemoteWait;
+
+      const subscriber = (message: string) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+
+        void (async () => {
+          try {
+            const parsed = parseLockResult<
+              StoredResult<T> & { __lockResultKey?: string }
+            >(message);
+            let storedResult: StoredResult<T>;
+            if (
+              parsed &&
+              typeof parsed === 'object' &&
+              typeof parsed.__lockResultKey === 'string'
+            ) {
+              const payload = await this.redis!.get(parsed.__lockResultKey);
+              if (payload === null) {
+                reject(
+                  new Error(`Lock result expired or missing for key: ${key}`)
+                );
+                return;
+              }
+              storedResult = parseLockResult<StoredResult<T>>(payload);
+            } else {
+              storedResult = parsed;
+            }
+
+            if (storedResult.error) {
+              logger.warn(
+                `Received error result for key: ${key} from lock holder.`
+              );
+              reject(storedResult.error);
+            } else {
+              logger.debug(
+                `Received cached result for key: ${key} via pub/sub.`
+              );
+              resolve({ result: storedResult.value!, cached: true });
+            }
+          } catch (err) {
+            reject(err instanceof Error ? err : new Error(String(err)));
+          }
+        })();
       };
 
       this.subRedis!.subscribe(doneChannel, subscriber)
         .then(() => {
-          timeoutId = setTimeout(onTimeout, timeout);
+          subscribed = true;
+          if (settled) {
+            cleanup();
+            return;
+          }
+          scheduleTimeout();
           // Double-check the lock's existence to handle race conditions.
           this.redis!.get(redisKey)
             .then((lockValue) => {
+              if (settled) return;
               if (lockValue === null) {
                 /*
                  * The holder finished between the failed acquire and the
                  * subscription, so nothing was published to wait for. Running
                  * it here duplicates one request; failing loses the addon.
                  */
+                settled = true;
+                cleanup();
+                onBecomeHolder();
                 logger.debug(
                   `Lock for key ${key} was released before subscription completed; running it here.`
                 );
-                cleanup();
-                fn().then(
-                  (result) => resolve({ result, cached: false }),
-                  reject
-                );
+                Promise.resolve()
+                  .then(fn)
+                  .then((result) => resolve({ result, cached: false }), reject);
               }
             })
             .catch((err) => {
+              if (settled) return;
+              settled = true;
               cleanup();
               reject(err);
             });
         })
         .catch((err) => {
+          if (settled) return;
+          settled = true;
+          cleanup();
           reject(err);
         });
     });
@@ -338,9 +646,12 @@ export class DistributedLock {
 
     // Clean up expired locks
     const now = Date.now();
-    for (const [lockKey, lock] of this.memoryLocks.entries()) {
-      if (lock.expiresAt < now) {
-        this.memoryLocks.delete(lockKey);
+    if (now - this.lastMemorySweep >= MEMORY_SWEEP_INTERVAL_MS) {
+      this.lastMemorySweep = now;
+      for (const [lockKey, lock] of this.memoryLocks.entries()) {
+        if (lock.expiresAt < now) {
+          this.memoryLocks.delete(lockKey);
+        }
       }
     }
 
@@ -353,6 +664,7 @@ export class DistributedLock {
       const lock: {
         owner: string;
         expiresAt: number;
+        hasResult?: boolean;
         result?: T;
         error?: Error;
         waiters: Array<{
@@ -370,6 +682,7 @@ export class DistributedLock {
       try {
         result = await fn();
         lock.result = result;
+        lock.hasResult = true;
         lock.waiters.forEach(({ resolve }) =>
           resolve({ result, cached: true })
         );
@@ -382,10 +695,13 @@ export class DistributedLock {
 
         throw e;
       } finally {
-        setTimeout(() => {
-          logger.debug(`Releasing memory lock for key: ${key}`);
-          this.memoryLocks.delete(key);
+        const cleanupTimer = setTimeout(() => {
+          if (this.memoryLocks.get(key) === lock) {
+            logger.debug(`Releasing memory lock for key: ${key}`);
+            this.memoryLocks.delete(key);
+          }
         }, 2000);
+        cleanupTimer.unref();
       }
 
       return { result, cached: false };
@@ -398,14 +714,11 @@ export class DistributedLock {
         logger.error(errorMessage);
 
         // Remove this waiter from the list
-        const lock = this.memoryLocks.get(key);
-        if (lock) {
-          const waiterIndex = lock.waiters.findIndex(
-            (w) => w.resolve === waiterResolve
-          );
-          if (waiterIndex > -1) {
-            lock.waiters.splice(waiterIndex, 1);
-          }
+        const waiterIndex = existingLock.waiters.findIndex(
+          (w) => w.resolve === waiterResolve
+        );
+        if (waiterIndex > -1) {
+          existingLock.waiters.splice(waiterIndex, 1);
         }
 
         reject(new Error(errorMessage));
@@ -427,7 +740,7 @@ export class DistributedLock {
         reject(error);
       };
 
-      if (existingLock.result !== undefined) {
+      if (existingLock.hasResult) {
         waiterResolve({ result: existingLock.result, cached: true });
       } else if (existingLock.error) {
         waiterReject(existingLock.error);
@@ -619,12 +932,13 @@ export class DistributedLock {
         throw e;
       } finally {
         // Delay release so waiters have time to read the result.
-        setTimeout(() => {
+        const cleanupTimer = setTimeout(() => {
           logger.debug(`Releasing SQL lock for key: ${key}`);
           db.exec(
             sql`DELETE FROM distributed_locks WHERE key = ${key} AND owner = ${owner}`
           ).catch(() => undefined);
         }, 2000);
+        cleanupTimer.unref();
       }
       return { result, cached: false };
     }
@@ -654,6 +968,7 @@ export class DistributedLock {
     if (this.subRedis) {
       await this.subRedis.quit();
     }
+    this.redisInflight.clear();
     this.initialised = false;
     this.initialisePromise = null;
   }
