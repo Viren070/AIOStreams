@@ -85,25 +85,17 @@ class StreamSorter {
       );
 
       // sort the 2 lists separately, and put them after the other, depending on the direction of cached
-      const cachedSorted = cachedStreams.slice().sort((a, b) => {
-        const aKey = this.dynamicSortKey(a, cachedSortCriteria, type);
-        const bKey = this.dynamicSortKey(b, cachedSortCriteria, type);
-        for (let i = 0; i < aKey.length; i++) {
-          if (aKey[i] < bKey[i]) return -1;
-          if (aKey[i] > bKey[i]) return 1;
-        }
-        return 0;
-      });
+      const cachedSorted = this.sortByCriteria(
+        cachedStreams,
+        cachedSortCriteria,
+        type
+      );
 
-      const uncachedSorted = uncachedStreams.slice().sort((a, b) => {
-        const aKey = this.dynamicSortKey(a, uncachedSortCriteria, type);
-        const bKey = this.dynamicSortKey(b, uncachedSortCriteria, type);
-        for (let i = 0; i < aKey.length; i++) {
-          if (aKey[i] < bKey[i]) return -1;
-          if (aKey[i] > bKey[i]) return 1;
-        }
-        return 0;
-      });
+      const uncachedSorted = this.sortByCriteria(
+        uncachedStreams,
+        uncachedSortCriteria,
+        type
+      );
 
       if (primarySortCriteria[0].direction === 'desc') {
         sortedStreams = [...cachedSorted, ...uncachedSorted];
@@ -112,16 +104,7 @@ class StreamSorter {
       }
     } else {
       logger.debug({ criteria: primarySortCriteria }, 'using sort criteria');
-      sortedStreams = streams.slice().sort((a, b) => {
-        const aKey = this.dynamicSortKey(a, primarySortCriteria, type);
-        const bKey = this.dynamicSortKey(b, primarySortCriteria, type);
-
-        for (let i = 0; i < aKey.length; i++) {
-          if (aKey[i] < bKey[i]) return -1;
-          if (aKey[i] > bKey[i]) return 1;
-        }
-        return 0;
-      });
+      sortedStreams = this.sortByCriteria(streams, primarySortCriteria, type);
     }
 
     const pinnedParts = [];
@@ -141,6 +124,28 @@ class StreamSorter {
       'sort complete'
     );
     return [...pinnedToTopStreams, ...sortedStreams, ...pinnedToBottomStreams];
+  }
+
+  /** Sorts a copy of `streams`, building each stream's key once. */
+  private sortByCriteria(
+    streams: ParsedStream[],
+    sortCriteria: SortCriterion[],
+    type: string
+  ): ParsedStream[] {
+    const decorated = streams.map((stream) => ({
+      stream,
+      key: this.dynamicSortKey(stream, sortCriteria, type),
+    }));
+    decorated.sort((a, b) => {
+      const aKey = a.key;
+      const bKey = b.key;
+      for (let i = 0; i < aKey.length; i++) {
+        if (aKey[i] < bKey[i]) return -1;
+        if (aKey[i] > bKey[i]) return 1;
+      }
+      return 0;
+    });
+    return decorated.map(({ stream }) => stream);
   }
 
   private dynamicSortKey(
