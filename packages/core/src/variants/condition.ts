@@ -35,14 +35,11 @@ export class VariantConditionEvaluator extends StreamExpressionEngine {
     super();
     this.setupHealthFunction(resources.health);
 
-    const consts = this.parser.consts;
-    consts.userAgent = (context.userAgent ?? '').slice(
-      0,
-      MAX_USER_AGENT_LENGTH
-    );
-    consts.resource = context.resource;
-    consts.type = context.type ?? '';
-    consts.id = context.id ?? '';
+    const vars = this.vars;
+    vars.userAgent = (context.userAgent ?? '').slice(0, MAX_USER_AGENT_LENGTH);
+    vars.resource = context.resource ?? '';
+    vars.type = context.type ?? '';
+    vars.id = context.id ?? '';
 
     const functions = this.parser.functions;
     functions.query = (name: string) => context.query[String(name)] ?? '';

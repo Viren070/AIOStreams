@@ -1,4 +1,10 @@
-﻿import { Parser } from 'expr-eval-fork';
+﻿import * as exprEval from 'expr-eval-fork';
+import {
+  Parser,
+  type Expression,
+  type ParserOptions,
+  type Values,
+} from 'expr-eval-fork';
 import {
   ParsedStream,
   ParsedStreams,
@@ -15,92 +21,138 @@ import { ExpressionContext } from '../streams/context.js';
 import { formRegexFromKeywordsSync } from '../utils/regex.js';
 import { ObjectFilter, compileObjectFilter } from '../utils/object-filter.js';
 import { describedTracks } from '../utils/media-info.js';
+import { makeRoom } from '../utils/lru.js';
 
 const logger = createLogger('stream-expression');
+
+// only allow comparison and logical operators
+const PARSER_OPTIONS: ParserOptions = {
+  operators: {
+    comparison: true,
+    logical: true,
+    add: true,
+    concatenate: false,
+    conditional: true,
+    divide: true,
+    factorial: false,
+    multiply: true,
+    power: false,
+    remainder: false,
+    subtract: true,
+    sin: false,
+    cos: false,
+    tan: false,
+    asin: false,
+    acos: false,
+    atan: false,
+    sinh: false,
+    cosh: false,
+    tanh: false,
+    asinh: false,
+    acosh: false,
+    atanh: false,
+    sqrt: true,
+    log: false,
+    ln: false,
+    lg: false,
+    log10: false,
+    abs: false,
+    ceil: true,
+    floor: true,
+    round: true,
+    trunc: true,
+    exp: false,
+    length: false,
+    in: true,
+    random: true,
+    min: false,
+    max: false,
+    assignment: false,
+    fndef: false,
+    cbrt: false,
+    expm1: false,
+    log1p: false,
+    sign: false,
+    log2: false,
+  },
+};
+
+const MAX_PARSED_EXPRESSIONS = 2_000;
+/**
+ * Parsed tokens shared by every engine. Request values are passed to `evaluate`
+ * as variables, not consts, because expr-eval copies consts into the tokens.
+ */
+const parsedExpressions = new Map<string, unknown>();
+const sharedParser = new Parser(PARSER_OPTIONS);
+const DEFAULT_CONSTS = Object.entries(sharedParser.consts);
+
+/** True when `consts` holds exactly the shared parser's names and values. */
+function hasDefaultConsts(consts: Record<string, unknown>): boolean {
+  return (
+    Object.keys(consts).length === DEFAULT_CONSTS.length &&
+    DEFAULT_CONSTS.every(
+      ([name, value]) => Object.hasOwn(consts, name) && consts[name] === value
+    )
+  );
+}
+
+// Exported at runtime, but the typings only describe the interface.
+const ExpressionCtor = (
+  exprEval as unknown as {
+    Expression: new (tokens: unknown, parser: Parser) => Expression;
+  }
+).Expression;
+
+function parseShared(condition: string): unknown {
+  const cached = parsedExpressions.get(condition);
+  if (cached !== undefined) {
+    parsedExpressions.delete(condition);
+    parsedExpressions.set(condition, cached);
+    return cached;
+  }
+  const { tokens } = sharedParser.parse(condition) as Expression & {
+    tokens: unknown;
+  };
+  makeRoom(parsedExpressions, MAX_PARSED_EXPRESSIONS);
+  parsedExpressions.set(condition, tokens);
+  return tokens;
+}
 
 export abstract class StreamExpressionEngine {
   protected parser: Parser;
   protected _pinInstructions: Map<string, 'top' | 'bottom'> = new Map();
+  /** Request values for `evaluate`. expr-eval rejects `undefined` ones. */
+  protected vars: Record<string, unknown> = {};
 
   constructor() {
-    // only allow comparison and logical operators
-    this.parser = new Parser({
-      operators: {
-        comparison: true,
-        logical: true,
-        add: true,
-        concatenate: false,
-        conditional: true,
-        divide: true,
-        factorial: false,
-        multiply: true,
-        power: false,
-        remainder: false,
-        subtract: true,
-        sin: false,
-        cos: false,
-        tan: false,
-        asin: false,
-        acos: false,
-        atan: false,
-        sinh: false,
-        cosh: false,
-        tanh: false,
-        asinh: false,
-        acosh: false,
-        atanh: false,
-        sqrt: true,
-        log: false,
-        ln: false,
-        lg: false,
-        log10: false,
-        abs: false,
-        ceil: true,
-        floor: true,
-        round: true,
-        trunc: true,
-        exp: false,
-        length: false,
-        in: true,
-        random: true,
-        min: false,
-        max: false,
-        assignment: false,
-        fndef: false,
-        cbrt: false,
-        expm1: false,
-        log1p: false,
-        sign: false,
-        log2: false,
-      },
-    });
+    this.parser = new Parser(PARSER_OPTIONS);
 
     this.setupParserFunctions();
   }
 
   protected setupExpressionContextConstants(context: ExpressionContext) {
     this.setupHealthFunction(context.health);
-    this.parser.consts.queryType = context.queryType ?? '';
-    this.parser.consts.isAnime = context.isAnime ?? false;
-    this.parser.consts.season = context.season ?? -1;
-    this.parser.consts.episode = context.episode ?? -1;
-    this.parser.consts.genres = context.genres ?? [];
-    this.parser.consts.title = context.title ?? '';
-    this.parser.consts.year = context.year ?? 0;
-    this.parser.consts.yearEnd = context.yearEnd ?? 0;
-    this.parser.consts.daysSinceRelease = context.daysSinceRelease ?? -1;
-    this.parser.consts.runtime = context.runtime ?? 0;
-    this.parser.consts.absoluteEpisode = context.absoluteEpisode ?? -1;
-    this.parser.consts.originalLanguage = context.originalLanguage ?? '';
-    this.parser.consts.hasSeaDex = context.hasSeaDex ?? false;
-    this.parser.consts.hasNextEpisode = context.hasNextEpisode ?? false;
-    this.parser.consts.daysUntilNextEpisode =
-      context.daysUntilNextEpisode ?? -1;
-    this.parser.consts.daysSinceFirstAired = context.daysSinceFirstAired ?? -1;
-    this.parser.consts.daysSinceLastAired = context.daysSinceLastAired ?? -1;
-    this.parser.consts.latestSeason = context.latestSeason ?? -1;
-    this.parser.consts.ongoingSeason =
-      context.hasNextEpisode && context.season === context.latestSeason;
+    this.vars.queryType = context.queryType ?? '';
+    this.vars.isAnime = context.isAnime ?? false;
+    this.vars.season = context.season ?? -1;
+    this.vars.episode = context.episode ?? -1;
+    this.vars.genres = context.genres ?? [];
+    this.vars.title = context.title ?? '';
+    this.vars.year = context.year ?? 0;
+    this.vars.yearEnd = context.yearEnd ?? 0;
+    this.vars.daysSinceRelease = context.daysSinceRelease ?? -1;
+    this.vars.runtime = context.runtime ?? 0;
+    this.vars.absoluteEpisode = context.absoluteEpisode ?? -1;
+    this.vars.originalLanguage = context.originalLanguage ?? '';
+    this.vars.hasSeaDex = context.hasSeaDex ?? false;
+    this.vars.hasNextEpisode = context.hasNextEpisode ?? false;
+    this.vars.daysUntilNextEpisode = context.daysUntilNextEpisode ?? -1;
+    this.vars.daysSinceFirstAired = context.daysSinceFirstAired ?? -1;
+    this.vars.daysSinceLastAired = context.daysSinceLastAired ?? -1;
+    this.vars.latestSeason = context.latestSeason ?? -1;
+    this.vars.ongoingSeason = !!(
+      context.hasNextEpisode && context.season === context.latestSeason
+    );
   }
 
   public getPinInstructions(): Map<string, 'top' | 'bottom'> {
@@ -664,10 +716,11 @@ export abstract class StreamExpressionEngine {
         throw new Error('You must provide one or more resolution strings');
       }
 
+      const wanted = resolutions.map((r) => r.toLowerCase());
       return streams.filter((stream) =>
-        resolutions
-          .map((r) => r.toLowerCase())
-          .includes(stream.parsedFile?.resolution?.toLowerCase() || 'unknown')
+        wanted.includes(
+          stream.parsedFile?.resolution?.toLowerCase() || 'unknown'
+        )
       );
     };
 
@@ -683,10 +736,9 @@ export abstract class StreamExpressionEngine {
       ) {
         throw new Error('You must provide one or more quality strings');
       }
+      const wanted = qualities.map((q) => q.toLowerCase());
       return streams.filter((stream) =>
-        qualities
-          .map((q) => q.toLowerCase())
-          .includes(stream.parsedFile?.quality?.toLowerCase() || 'unknown')
+        wanted.includes(stream.parsedFile?.quality?.toLowerCase() || 'unknown')
       );
     };
 
@@ -702,10 +754,9 @@ export abstract class StreamExpressionEngine {
       ) {
         throw new Error('You must provide one or more encode strings');
       }
+      const wanted = encodes.map((encode) => encode.toLowerCase());
       return streams.filter((stream) =>
-        encodes
-          .map((encode) => encode.toLowerCase())
-          .includes(stream.parsedFile?.encode?.toLowerCase() || 'unknown')
+        wanted.includes(stream.parsedFile?.encode?.toLowerCase() || 'unknown')
       );
     };
 
@@ -721,8 +772,9 @@ export abstract class StreamExpressionEngine {
       ) {
         throw new Error('You must provide one or more type string parameters');
       }
+      const wanted = types.map((t) => t.toLowerCase());
       return streams.filter((stream) =>
-        types.map((t) => t.toLowerCase()).includes(stream.type.toLowerCase())
+        wanted.includes(stream.type.toLowerCase())
       );
     };
 
@@ -740,13 +792,12 @@ export abstract class StreamExpressionEngine {
           'You must provide one or more visual tag string parameters'
         );
       }
+      const wanted = visualTags.map((vt) => vt.toLowerCase());
       return streams.filter((stream) =>
         (stream.parsedFile?.visualTags.length
           ? stream.parsedFile.visualTags
           : ['Unknown']
-        ).some((v) =>
-          visualTags.map((vt) => vt.toLowerCase()).includes(v.toLowerCase())
-        )
+        ).some((v) => wanted.includes(v.toLowerCase()))
       );
     };
 
@@ -792,18 +843,15 @@ export abstract class StreamExpressionEngine {
           'You must provide one or more audio tag string parameters'
         );
       }
-      return streams.filter((stream) =>
-        audioTags
-          .map((a) => a.toLowerCase())
-          .some((a) =>
-            (stream.parsedFile?.audioTags.length
-              ? stream.parsedFile.audioTags
-              : ['Unknown']
-            )
-              .map((at) => at.toLowerCase())
-              .includes(a)
-          )
-      );
+      const wanted = audioTags.map((a) => a.toLowerCase());
+      return streams.filter((stream) => {
+        const have = (
+          stream.parsedFile?.audioTags.length
+            ? stream.parsedFile.audioTags
+            : ['Unknown']
+        ).map((at) => at.toLowerCase());
+        return wanted.some((a) => have.includes(a));
+      });
     };
 
     this.parser.functions.audioChannels = function (
@@ -820,18 +868,15 @@ export abstract class StreamExpressionEngine {
           'You must provide one or more audio channel string parameters'
         );
       }
-      return streams.filter((stream) =>
-        audioChannels
-          .map((a) => a.toLowerCase())
-          .some((a) =>
-            (stream.parsedFile?.audioChannels.length
-              ? stream.parsedFile.audioChannels
-              : ['Unknown']
-            )
-              ?.map((ac) => ac.toLowerCase())
-              .includes(a)
-          )
-      );
+      const wanted = audioChannels.map((a) => a.toLowerCase());
+      return streams.filter((stream) => {
+        const have = (
+          stream.parsedFile?.audioChannels.length
+            ? stream.parsedFile.audioChannels
+            : ['Unknown']
+        ).map((ac) => ac.toLowerCase());
+        return wanted.some((a) => have.includes(a));
+      });
     };
 
     this.parser.functions.language = function (
@@ -848,18 +893,15 @@ export abstract class StreamExpressionEngine {
           'You must provide one or more language string parameters'
         );
       }
-      return streams.filter((stream) =>
-        languages
-          .map((l) => l.toLowerCase())
-          .some((l) =>
-            (stream.parsedFile?.languages.length
-              ? stream.parsedFile.languages
-              : ['Unknown']
-            )
-              ?.map((lang) => lang.toLowerCase())
-              .includes(l)
-          )
-      );
+      const wanted = languages.map((l) => l.toLowerCase());
+      return streams.filter((stream) => {
+        const have = (
+          stream.parsedFile?.languages.length
+            ? stream.parsedFile.languages
+            : ['Unknown']
+        ).map((lang) => lang.toLowerCase());
+        return wanted.some((l) => have.includes(l));
+      });
     };
 
     this.parser.functions.subtitle = function (
@@ -876,18 +918,15 @@ export abstract class StreamExpressionEngine {
           'You must provide one or more subtitle string parameters'
         );
       }
-      return streams.filter((stream) =>
-        subtitles
-          .map((s) => s.toLowerCase())
-          .some((s) =>
-            (stream.parsedFile?.subtitles?.length
-              ? stream.parsedFile.subtitles
-              : ['Unknown']
-            )
-              ?.map((sub) => sub.toLowerCase())
-              .includes(s)
-          )
-      );
+      const wanted = subtitles.map((s) => s.toLowerCase());
+      return streams.filter((stream) => {
+        const have = (
+          stream.parsedFile?.subtitles?.length
+            ? stream.parsedFile.subtitles
+            : ['Unknown']
+        ).map((sub) => sub.toLowerCase());
+        return wanted.some((s) => have.includes(s));
+      });
     };
 
     this.parser.functions.subtitles = this.parser.functions.subtitle;
@@ -977,12 +1016,11 @@ export abstract class StreamExpressionEngine {
           'You must provide one or more mediaInfoQuality strings'
         );
       }
+      const wanted = qualities.map((q) => q.toLowerCase());
       return streams.filter((stream) =>
-        qualities
-          .map((q) => q.toLowerCase())
-          .includes(
-            stream.parsedFile?.mediaInfoQuality?.toLowerCase() || 'unknown'
-          )
+        wanted.includes(
+          stream.parsedFile?.mediaInfoQuality?.toLowerCase() || 'unknown'
+        )
       );
     };
 
@@ -1655,33 +1693,36 @@ export abstract class StreamExpressionEngine {
     };
   }
 
-  protected async evaluateCondition(condition: string): Promise<any> {
-    return new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => {
-        reject(new Error('Condition parsing timed out'));
-      }, 1);
+  /** Uses the shared parse unless this parser tokenises differently. */
+  private parseCondition(condition: string): Expression {
+    const parser = this.parser as Parser & { options?: unknown };
+    if (parser.options !== PARSER_OPTIONS || !hasDefaultConsts(parser.consts)) {
+      return parser.parse(condition);
+    }
+    return new ExpressionCtor(parseShared(condition), parser);
+  }
 
-      const start = Date.now();
-      try {
-        const result = this.parser.evaluate(condition);
-        clearTimeout(timeout);
-        const elapsed = Date.now() - start;
-        logger.silly(
-          `Expression evaluated in ${elapsed}ms: "${condition.length > 100 ? condition.substring(0, 100) + '...' : condition}"`
-        );
-        resolve(result);
-      } catch (error) {
-        clearTimeout(timeout);
-        const elapsed = Date.now() - start;
-        logger.debug(
-          `Expression failed after ${elapsed}ms: "${condition.length > 100 ? condition.substring(0, 100) + '...' : condition}"`
-        );
-        if (error instanceof Error) {
-          error.message = `Expression could not be evaluated: ${error.message}`;
-        }
-        reject(error);
+  protected async evaluateCondition(condition: string): Promise<any> {
+    const start = Date.now();
+    try {
+      const result = this.parseCondition(condition).evaluate(
+        this.vars as Values
+      );
+      const elapsed = Date.now() - start;
+      logger.silly(
+        `Expression evaluated in ${elapsed}ms: "${condition.length > 100 ? condition.substring(0, 100) + '...' : condition}"`
+      );
+      return result;
+    } catch (error) {
+      const elapsed = Date.now() - start;
+      logger.debug(
+        `Expression failed after ${elapsed}ms: "${condition.length > 100 ? condition.substring(0, 100) + '...' : condition}"`
+      );
+      if (error instanceof Error) {
+        error.message = `Expression could not be evaluated: ${error.message}`;
       }
-    });
+      throw error;
+    }
   }
 
   protected createTestStream(
@@ -1773,11 +1814,11 @@ export class ExitConditionEvaluator extends StreamExpressionEngine {
   ) {
     super();
     this.setupHealthFunction(health);
-    this.parser.consts.totalStreams = this.totalStreams;
-    this.parser.consts.totalTimeTaken = this.totalTimeTaken;
-    this.parser.consts.queryType = this.queryType;
-    this.parser.consts.queriedAddons = this.queriedAddons;
-    this.parser.consts.allAddons = this.allAddons;
+    this.vars.totalStreams = this.totalStreams;
+    this.vars.totalTimeTaken = this.totalTimeTaken;
+    this.vars.queryType = this.queryType;
+    this.vars.queriedAddons = this.queriedAddons;
+    this.vars.allAddons = this.allAddons;
   }
 
   async evaluate(condition: string) {
@@ -1819,12 +1860,12 @@ export class GroupConditionEvaluator extends StreamExpressionEngine {
     this.previousGroupTimeTaken = previousGroupTimeTaken;
     this.totalTimeTaken = totalTimeTaken;
 
-    // Set up constants for this specific parser
-    this.parser.consts.previousStreams = this.previousStreams;
-    this.parser.consts.totalStreams = this.totalStreams;
-    this.parser.consts.queryType = queryType;
-    this.parser.consts.previousGroupTimeTaken = this.previousGroupTimeTaken;
-    this.parser.consts.totalTimeTaken = this.totalTimeTaken;
+    // Set up the variables for this specific evaluator
+    this.vars.previousStreams = this.previousStreams;
+    this.vars.totalStreams = this.totalStreams;
+    this.vars.queryType = queryType;
+    this.vars.previousGroupTimeTaken = this.previousGroupTimeTaken;
+    this.vars.totalTimeTaken = this.totalTimeTaken;
   }
 
   async evaluate(condition: string) {
@@ -1854,8 +1895,8 @@ export class StreamSelector extends StreamExpressionEngine {
     streams: ParsedStream[],
     condition: string
   ): Promise<ParsedStream[]> {
-    // Set the streams constant for this filter operation
-    this.parser.consts.streams = streams;
+    // Set the streams variable for this filter operation
+    this.vars.streams = streams;
     let selectedStreams: ParsedStream[] = [];
 
     selectedStreams = await this.evaluateCondition(condition);
