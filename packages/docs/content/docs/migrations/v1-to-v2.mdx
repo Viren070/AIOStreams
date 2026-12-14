@@ -60,7 +60,7 @@ Mount `/app/data` inside the container to a persistent location on the host:
           - ./data:/app/data # ← required
         # Health check is now built-in; remove or update:
         # healthcheck:
-        #   test: wget -qO- http://localhost:3000/api/v1/status
+        #   test: wget -qO- http://localhost:3000/api/v1/health/live
         #   interval: 1m
         #   timeout: 10s
         #   retries: 5
@@ -68,15 +68,14 @@ Mount `/app/data` inside the container to a persistent location on the host:
   </Tab>
 </Tabs>
 
-### Health check endpoint
+### Health check endpoints
 
-The old `/health` endpoint is **removed**. If you need a custom health check, use the new status endpoint:
+The old `/health` endpoint was removed. The Docker image includes a liveness check, so you can remove your custom Docker health check.
 
-```
-http://<host>:<port>/api/v1/status
-```
+If you configure probes yourself, choose the endpoint that matches what the probe controls.
 
-The Docker image includes a built-in health check; removing your custom one is the simplest option.
+- Use `/api/v1/health/live` for **liveness**. It returns HTTP 200 when the server responds, even if the database is busy. Use this endpoint for automatic restarts.
+- Use `/api/v1/health` for **readiness**. It checks database access and returns HTTP 503 if the check fails or times out. Use this endpoint to decide whether a load balancer should route traffic to the instance.
 
 ### Migration steps
 
