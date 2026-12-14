@@ -20,6 +20,7 @@ const PARAM_NEXT_FRAME_INFO: c_int = 11;
 const PARAM_BLOCK_FOR_TARGET_TIME: c_int = 12;
 const PARAM_SKIP_RENDERING: c_int = 13;
 const PARAM_DRM_DISPLAY_V2: c_int = 16;
+const PARAM_RENDERER: c_int = 23;
 
 const UPDATE_FRAME: u64 = 1;
 const FRAME_INFO_PRESENT: u64 = 1;
@@ -135,36 +136,58 @@ impl RenderContext {
                 free: mpv.symbol("mpv_render_context_free")?,
             }
         };
+        let make_params = |renderer: Option<&std::ffi::CStr>,
+                           init: &mut OpenGlInitParams,
+                           advanced: &mut c_int,
+                           drm: &mut Option<DrmParams>| {
+            let mut params = vec![
+                Param {
+                    kind: PARAM_API_TYPE,
+                    data: c"opengl".as_ptr() as *mut c_void,
+                },
+                Param {
+                    kind: PARAM_OPENGL_INIT_PARAMS,
+                    data: (init as *mut OpenGlInitParams).cast(),
+                },
+                Param {
+                    kind: PARAM_ADVANCED_CONTROL,
+                    data: (advanced as *mut c_int).cast(),
+                },
+            ];
+            if let Some(renderer) = renderer {
+                params.push(Param {
+                    kind: PARAM_RENDERER,
+                    data: renderer.as_ptr() as *mut c_void,
+                });
+            }
+            match display {
+                Some(NativeDisplay::X11(d)) => params.push(Param {
+                    kind: PARAM_X11_DISPLAY,
+                    data: d,
+                }),
+                Some(NativeDisplay::Wayland(d)) => params.push(Param {
+                    kind: PARAM_WL_DISPLAY,
+                    data: d,
+                }),
+                None => {}
+            }
+            if let Some(drm) = drm {
+                params.push(Param {
+                    kind: PARAM_DRM_DISPLAY_V2,
+                    data: (drm as *mut DrmParams).cast(),
+                });
+            }
+            params.push(Param {
+                kind: PARAM_INVALID,
+                data: ptr::null_mut(),
+            });
+            params
+        };
         let mut init = OpenGlInitParams {
             get_proc_address,
             get_proc_address_ctx,
         };
         let mut advanced: c_int = advanced.into();
-        let mut params = vec![
-            Param {
-                kind: PARAM_API_TYPE,
-                data: c"opengl".as_ptr() as *mut c_void,
-            },
-            Param {
-                kind: PARAM_OPENGL_INIT_PARAMS,
-                data: (&raw mut init).cast(),
-            },
-            Param {
-                kind: PARAM_ADVANCED_CONTROL,
-                data: (&raw mut advanced).cast(),
-            },
-        ];
-        match display {
-            Some(NativeDisplay::X11(d)) => params.push(Param {
-                kind: PARAM_X11_DISPLAY,
-                data: d,
-            }),
-            Some(NativeDisplay::Wayland(d)) => params.push(Param {
-                kind: PARAM_WL_DISPLAY,
-                data: d,
-            }),
-            None => {}
-        }
         let mut drm = render_node.map(|render_fd| DrmParams {
             fd: -1,
             crtc_id: -1,
@@ -172,19 +195,28 @@ impl RenderContext {
             atomic_request_ptr: ptr::null_mut(),
             render_fd,
         });
-        if let Some(drm) = &mut drm {
-            params.push(Param {
-                kind: PARAM_DRM_DISPLAY_V2,
-                data: (drm as *mut DrmParams).cast(),
-            });
-        }
-        params.push(Param {
-            kind: PARAM_INVALID,
-            data: ptr::null_mut(),
-        });
+        let has_renderer_param = unsafe {
+            mpv.symbol::<unsafe extern "C" fn() -> u64>("mpv_client_api_version")
+                .is_ok_and(|f| f() >= ((2 << 16) | 7))
+        };
         let mut ctx: Context = ptr::null_mut();
-        // SAFETY: a parameter list ending in INVALID, and a handle mpv.new initialised.
-        let code = unsafe { (api.create)(&mut ctx, mpv.handle(), params.as_mut_ptr()) };
+        // Prefer libmpv's gpu-next renderer (client API >= 2.7 / mpv PR #18845), falling back
+        // to the default renderer if it cannot initialise or on older libmpv builds.
+        let mut code = -1;
+        if has_renderer_param {
+            let mut params = make_params(Some(c"gpu-next"), &mut init, &mut advanced, &mut drm);
+            // SAFETY: a parameter list ending in INVALID, and a handle mpv.new initialised.
+            code = unsafe { (api.create)(&mut ctx, mpv.handle(), params.as_mut_ptr()) };
+            if code >= 0 {
+                log::info!("mpv render context using gpu-next");
+            }
+        }
+        if code < 0 {
+            ctx = ptr::null_mut();
+            let mut fallback = make_params(None, &mut init, &mut advanced, &mut drm);
+            // SAFETY: a parameter list ending in INVALID, and a handle mpv.new initialised.
+            code = unsafe { (api.create)(&mut ctx, mpv.handle(), fallback.as_mut_ptr()) };
+        }
         if code < 0 {
             return Err(format!("mpv render context: {}", mpv.error(code)));
         }
@@ -241,12 +273,43 @@ impl RenderContext {
     /// Draws, then waits for the frame's display time.
     pub fn render(&self, fbo: i32, width: i32, height: i32, flip_y: bool) {
         self.update();
-        self.draw_frame(fbo, width, height, flip_y, true);
+        let target = OpenGlFbo {
+            fbo,
+            w: width,
+            h: height,
+            internal_format: 0,
+        };
+        self.draw_frame(target, self.depth, flip_y, true);
     }
 
     /// Draws without waiting for the frame's display time.
     pub fn draw(&self, fbo: i32, width: i32, height: i32, flip_y: bool) {
-        self.draw_frame(fbo, width, height, flip_y, false);
+        let target = OpenGlFbo {
+            fbo,
+            w: width,
+            h: height,
+            internal_format: 0,
+        };
+        self.draw_frame(target, self.depth, flip_y, false);
+    }
+
+    /// Draws into an explicit FBO format and channel depth without waiting for the display time.
+    pub fn draw_fbo(
+        &self,
+        fbo: i32,
+        width: i32,
+        height: i32,
+        internal_format: i32,
+        depth: i32,
+        flip_y: bool,
+    ) {
+        let target = OpenGlFbo {
+            fbo,
+            w: width,
+            h: height,
+            internal_format,
+        };
+        self.draw_frame(target, depth, flip_y, false);
     }
 
     /// Takes the next frame without drawing it, for when there is nowhere to show it.
@@ -274,16 +337,9 @@ impl RenderContext {
         }
     }
 
-    fn draw_frame(&self, fbo: i32, width: i32, height: i32, flip_y: bool, wait: bool) {
-        let mut target = OpenGlFbo {
-            fbo,
-            w: width,
-            h: height,
-            internal_format: 0,
-        };
+    fn draw_frame(&self, mut target: OpenGlFbo, mut depth: i32, flip_y: bool, wait: bool) {
         let mut flip: c_int = flip_y.into();
         let mut block: c_int = wait.into();
-        let mut depth: c_int = self.depth;
         let mut params = [
             Param {
                 kind: PARAM_OPENGL_FBO,
