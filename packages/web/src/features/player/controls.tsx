@@ -357,11 +357,7 @@ export function PlayerControls({
     ready,
     live,
     visible: shown.get,
-    canHide: () =>
-      !player.external &&
-      !busy &&
-      shown.get() &&
-      !(state.paused && !pauseScreenFits),
+    canHide: () => !player.external && !busy && shown.get(),
     wake,
     stir: rest.stir,
     glancing: () => brief.current,
