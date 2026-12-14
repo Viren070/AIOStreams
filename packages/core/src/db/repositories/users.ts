@@ -38,6 +38,8 @@ interface UserRow {
   [k: string]: unknown;
 }
 
+type ConfigRow = UserRow & { touch_due: boolean | number };
+
 function dbError(err: unknown, fallback = constants.ErrorCode.DATABASE_ERROR) {
   if (err instanceof constants.APIError) return err;
   return new APIError(fallback);
@@ -61,6 +63,11 @@ const CONFIG_KEY_CACHE_TTL = 24 * 60 * 60;
 const configKeyCache = Cache.getInstance<string, string>('config-key', 50000);
 /** Sign-ins with the same password share one check and derivation, which run on the libuv pool. */
 const derivingConfigKeys = new Map<string, Promise<Buffer>>();
+
+// Concurrent requests can read the same stale timestamp; one update is enough.
+const recentTouches = new Map<string, number>();
+const MAX_RECENT_TOUCHES = 4096;
+const TOUCH_WINDOW_MS = 60_000;
 
 let trustedUuidsSource: string | null | undefined;
 let trustedUuidPatterns: RegExp[] = [];
@@ -200,8 +207,26 @@ export class UserRepository {
     uuid: string,
     password: string
   ): Promise<UserData | null> {
+    return this.loadUser(uuid, password);
+  }
+
+  /** Tells a missing user apart from a password that does not decrypt. */
+  static async getUserForRequest(uuid: string, encryptedPassword: string) {
+    const row = await this.selectUser(uuid);
+    if (!row) return { status: 'missing' } as const;
+    const password = decryptString(encryptedPassword);
+    if (!password.success) return { status: 'invalid-password' } as const;
+    const userData = await this.loadUser(uuid, password.data, row);
+    return { status: 'ok', userData } as const;
+  }
+
+  private static async loadUser(
+    uuid: string,
+    password: string,
+    row?: ConfigRow
+  ) {
     try {
-      let config = await this.loadRawUser(uuid, password);
+      let config = await this.loadRawUser(uuid, password, row);
 
       if (config.parentConfig?.uuid) {
         try {
@@ -234,14 +259,48 @@ export class UserRepository {
     }
   }
 
+  private static async selectUser(uuid: string) {
+    // Compare on the database clock; the drivers return timestamps differently.
+    try {
+      const db = getDb();
+      return await db.maybeOne<ConfigRow>(
+        sql`SELECT config, config_salt, password_hash,
+                   (accessed_at IS NULL OR accessed_at < ${db.intervalAgo(1, 'hours')}) AS touch_due
+              FROM users WHERE uuid = ${uuid}`
+      );
+    } catch (error) {
+      logger.error(`Error retrieving user ${uuid}: ${error}`);
+      throw dbError(error);
+    }
+  }
+
+  private static async touchUser(uuid: string): Promise<void> {
+    const now = Date.now();
+    if ((recentTouches.get(uuid) ?? 0) > now) return;
+    recentTouches.delete(uuid);
+    if (recentTouches.size >= MAX_RECENT_TOUCHES) {
+      recentTouches.delete(recentTouches.keys().next().value!);
+    }
+    recentTouches.set(uuid, now + TOUCH_WINDOW_MS);
+    const db = getDb();
+    try {
+      await db.exec(
+        sql`UPDATE users SET accessed_at = CURRENT_TIMESTAMP
+             WHERE uuid = ${uuid}
+               AND (accessed_at IS NULL OR accessed_at < ${db.intervalAgo(1, 'hours')})`
+      );
+    } catch (error) {
+      recentTouches.delete(uuid);
+      throw error;
+    }
+  }
+
   private static async loadRawUser(
     uuid: string,
-    password: string
+    password: string,
+    selected?: ConfigRow
   ): Promise<UserData> {
-    const db = getDb();
-    const row = await db.maybeOne<UserRow>(
-      sql`SELECT config, config_salt, password_hash FROM users WHERE uuid = ${uuid}`
-    );
+    const row = selected ?? (await this.selectUser(uuid));
 
     if (!row || !row.config) {
       throw new APIError(constants.ErrorCode.USER_INVALID_DETAILS);
@@ -249,11 +308,7 @@ export class UserRepository {
 
     const key = await this.resolveConfigKey(uuid, password, row);
 
-    await db.exec(
-      sql`UPDATE users SET accessed_at = CURRENT_TIMESTAMP
-           WHERE uuid = ${uuid}
-             AND (accessed_at IS NULL OR accessed_at < ${db.intervalAgo(1, 'hours')})`
-    );
+    if (row.touch_due) await this.touchUser(uuid);
 
     const decryptedConfig = this.decryptConfigWithKey(row.config, key);
 
