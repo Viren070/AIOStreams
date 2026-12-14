@@ -194,7 +194,7 @@ export function usePlayerKeys(keys: PlayerKeys): void {
     const actions: Partial<
       Record<ActionId, (input: string, repeat: boolean) => Outcome>
     > = {
-      'player.controls': () => {
+      'player.controls': (input) => {
         if (keyboardFocus()) return false;
         if (k().endScrub(true)) return;
         if (
@@ -203,8 +203,13 @@ export function usePlayerKeys(keys: PlayerKeys): void {
           )
         )
           return call(k().skipSegment);
-        // Play then takes the next press.
-        if (k().visible() || (k().live && !player().state.paused))
+        // Play then takes the next press; on a gamepad, A wakes and focuses the controls
+        // (since X / Menu already handle quiet play/pause).
+        if (
+          k().visible() ||
+          input.startsWith('Gamepad') ||
+          (k().live && !player().state.paused)
+        )
           return focusControls();
         return playKey(() => k().togglePlay());
       },
@@ -308,13 +313,17 @@ export function usePlayerKeys(keys: PlayerKeys): void {
       )
     );
     stops.push(
-      onAction('back', () => {
+      onAction('back', (input) => {
         if (k().endScrub(false)) return;
         const el = keyboardFocus();
         if (el && k().root.current?.contains(el)) {
           el.blur();
           k().hide();
-        } else if (currentHost().tv && k().visible()) k().hide();
+        } else if (
+          (currentHost().tv || input.startsWith('Gamepad')) &&
+          k().visible()
+        )
+          k().hide();
         else if (!currentHost().back?.()) k().onBack();
       })
     );

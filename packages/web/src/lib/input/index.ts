@@ -24,12 +24,14 @@ export {
   runAction,
   startInput,
   useAction,
+  usingGamepad,
   usingKeys,
   type ActionHandler,
 } from './dispatch';
 export {
   activate,
   focusOn,
+  isFocusVisible,
   isTextField,
   keyboardFocus,
   move,
@@ -38,6 +40,7 @@ export {
   navWait,
   navigationBack,
   openMenu,
+  scrollByAmount,
   scrollStep,
   type Direction,
 } from './focus';

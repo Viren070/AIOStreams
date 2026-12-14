@@ -11,6 +11,7 @@ import {
 } from '@/lib/artwork/drawn';
 import { canShrink, shrinkArtwork } from '@/lib/artwork/shrink';
 import { currentHost } from '@/lib/hosts';
+import { isFocusVisible } from '@/lib/input';
 import { drawnRatio } from '@/lib/artwork/urls';
 import { settings, useSetting } from '@/lib/settings';
 import { CachedImage } from '@/components/cached-image';
@@ -427,7 +428,7 @@ export function PosterCard(props: PosterCardProps) {
         onPointerEnter: () => setActive(true),
         onPointerLeave: () => setActive(false),
         onFocus: (e: React.FocusEvent<HTMLAnchorElement>) =>
-          setActive(e.currentTarget.matches(':focus-visible')),
+          setActive(isFocusVisible(e.currentTarget)),
         onBlur: () => setActive(false),
       })}
     >

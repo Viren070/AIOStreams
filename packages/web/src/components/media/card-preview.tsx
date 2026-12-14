@@ -10,6 +10,7 @@ import { currentHost } from '@/lib/hosts';
 import { appBridge } from '@/lib/hosts/shell/bridge';
 import { settings, useSetting } from '@/lib/settings';
 import { pageRtl } from '@/lib/direction';
+import { isFocusVisible } from '@/lib/input';
 import { easeLayers, GLIDE_MS } from '@/lib/input/glide';
 import {
   backdropUrls,
@@ -78,7 +79,7 @@ export function useCardPreview(item: BaseItemDto) {
     },
     onPointerLeave: previews.leave,
     onFocus: (e: React.FocusEvent<HTMLElement>) => {
-      if ((e.target as Element).matches(':focus-visible'))
+      if (isFocusVisible(e.target as Element))
         previews.rest({ item, card: e.currentTarget, byFocus: true });
     },
     onBlur: previews.blur,

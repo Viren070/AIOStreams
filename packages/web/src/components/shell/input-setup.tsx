@@ -22,6 +22,7 @@ import {
   startGamepads,
   startInput,
   startSubmitButtons,
+  usingGamepad,
   type ActionGroup,
   type Direction,
 } from '@/lib/input';
@@ -58,11 +59,13 @@ function toNavigation(): boolean {
 
 /**
  * A TV's web view moves focus by its own rules on an arrow the page leaves, so
- * a TV keeps them all, scrolling a step where nothing lies that way.
+ * a TV keeps them all, scrolling a step where nothing lies that way. Gamepad
+ * arrows are synthetic events that never trigger native browser scrolling, so
+ * they scroll a step here on desktop too.
  */
 function step(dir: Direction): boolean {
   if (move(dir)) return true;
-  if (!currentHost().tv) return false;
+  if (!currentHost().tv && !usingGamepad()) return false;
   if (dir === 'up' || dir === 'down') scrollStep(dir);
   return true;
 }
