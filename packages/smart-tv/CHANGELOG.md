@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.17.1](https://github.com/Viren070/AIOStreams/compare/smart-tv-v0.17.0...smart-tv-v0.17.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **web:** leave the WebGPU engine out on TVs ([d3aa874](https://github.com/Viren070/AIOStreams/commit/d3aa87456576f5249fbc5657e166af3dcd5c6a3b))
+* **web:** read only gamepads in the standard mapping ([d3aa874](https://github.com/Viren070/AIOStreams/commit/d3aa87456576f5249fbc5657e166af3dcd5c6a3b))
+* **web:** turn off the player buttons' tooltips on TVs ([d3aa874](https://github.com/Viren070/AIOStreams/commit/d3aa87456576f5249fbc5657e166af3dcd5c6a3b))
+* **web:** unload the page's video when its player closes with the page ([d3aa874](https://github.com/Viren070/AIOStreams/commit/d3aa87456576f5249fbc5657e166af3dcd5c6a3b))
+* **web:** wait a second before searching for what is typed ([d3aa874](https://github.com/Viren070/AIOStreams/commit/d3aa87456576f5249fbc5657e166af3dcd5c6a3b))
+* **web:** wait only for the title's own refetch after an edit ([d3aa874](https://github.com/Viren070/AIOStreams/commit/d3aa87456576f5249fbc5657e166af3dcd5c6a3b))
+
 ## [0.17.0](https://github.com/Viren070/AIOStreams/compare/smart-tv-v0.16.0...smart-tv-v0.17.0) (2026-12-12)
 
 
