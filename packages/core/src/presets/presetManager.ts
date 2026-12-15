@@ -89,6 +89,7 @@ import { DavexPreset } from './davex.js';
 import { HdHubPreset } from './hdhub.js';
 import { PenguPlayPreset } from './penguplay.js';
 import { BaguettioPreset } from './baguettio.js';
+import { ScrapistPreset } from './scrapist.js';
 import { Preset } from './index.js';
 
 let PRESET_LIST: string[] = [
@@ -129,6 +130,7 @@ let PRESET_LIST: string[] = [
   'baguettio',
   'fkstream',
   'debridio',
+  'scrapist',
   'torbox',
   'torbox-search',
   'easynews-search',
@@ -259,6 +261,8 @@ export class PresetManager {
         return FlixStreamsPreset;
       case 'penguplay':
         return PenguPlayPreset;
+      case 'scrapist':
+        return ScrapistPreset;
       case 'anime-kitsu':
         return AnimeKitsuPreset;
       case 'cinemeta':
