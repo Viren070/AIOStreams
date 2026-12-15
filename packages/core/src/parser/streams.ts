@@ -27,6 +27,14 @@ import {
 
 const logger = createLogger('parser');
 
+/** An addon answered with a stream saying it is rate limiting us. */
+export class AddonRateLimitedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AddonRateLimitedError';
+  }
+}
+
 let serviceRegexes: { id: ServiceId; regex: RegExp }[] | undefined;
 
 function getServiceRegexes(): { id: ServiceId; regex: RegExp }[] {
@@ -44,7 +52,8 @@ function getServiceRegexes(): { id: ServiceId; regex: RegExp }[] {
 
 class StreamParser {
   private count = 0;
-  get errorRegexes(): { pattern: RegExp; message: string }[] | undefined {
+  get errorRegexes():
+    { pattern: RegExp; message: string; rateLimited?: boolean }[] | undefined {
     return [
       {
         pattern: /invalid\s+\w+\s+(account|apikey|token)/i,
@@ -53,6 +62,7 @@ class StreamParser {
       {
         pattern: /public\s+rate[-\s]?limit\s+exceeded/i,
         message: 'Public rate limit exceeded',
+        rateLimited: true,
       },
     ];
   }
@@ -265,7 +275,9 @@ class StreamParser {
     }
     for (const errorRegex of this.errorRegexes) {
       if (errorRegex.pattern.test(stream.description || stream.title || '')) {
-        throw new Error(errorRegex.message);
+        throw errorRegex.rateLimited
+          ? new AddonRateLimitedError(errorRegex.message)
+          : new Error(errorRegex.message);
       }
     }
   }
