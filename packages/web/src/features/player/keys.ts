@@ -197,8 +197,8 @@ export function usePlayerKeys(keys: PlayerKeys): void {
       Record<ActionId, (input: string, repeat: boolean) => Outcome>
     > = {
       'player.controls': (input) => {
-        if (keyboardFocus()) return false;
         if (k().endScrub(true)) return;
+        if (keyboardFocus()) return false;
         if (
           k().root.current?.querySelector(
             '[data-ui=skip-segment][data-visible]'
