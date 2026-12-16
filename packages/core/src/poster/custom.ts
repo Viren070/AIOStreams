@@ -94,75 +94,91 @@ export class CustomPoster extends BasePosterService {
     throw new Error('CustomPoster builds URLs in resolvePosterUrl');
   }
 
-  /** The item's own ID plus anime and IMDb/TMDB/TVDB mappings. */
-  private async collectIds(
-    type: string,
-    id: string
-  ): Promise<Partial<Record<IdType, string>>> {
-    const parsed = IdParser.parse(id, type);
-    if (!parsed) return {};
-    const ids: Partial<Record<IdType, string>> = {
-      [parsed.type]: String(parsed.value),
-    };
-
-    const entry = await AnimeDatabase.getInstance().getEntryById(
-      parsed.type,
-      parsed.value
-    );
-    for (const [key, value] of Object.entries(entry?.mappings ?? {})) {
-      const idType = key as IdType;
-      if (value == null || ids[idType]) continue;
-      // Anime mappings give movies their series' TVDB ID.
-      if (idType === 'thetvdbId' && type === 'movie') continue;
-      ids[idType] = String(value);
-    }
-
-    // In-memory lookups, never a request.
-    if (type === 'movie' || type === 'series') {
-      const mappings = IdMappingDataset.getInstance();
-      ids.imdbId ??=
-        mappings.imdbIdFor(type, 'tmdb', Number(ids.themoviedbId)) ??
-        mappings.imdbIdFor(type, 'tvdb', Number(ids.thetvdbId));
-      if (ids.imdbId) {
-        const { tmdbId, tvdbId } = mappings.resolve(type, {
-          imdbId: ids.imdbId,
-          tmdbId: Number(ids.themoviedbId) || undefined,
-          tvdbId: Number(ids.thetvdbId) || undefined,
-        });
-        if (tmdbId) ids.themoviedbId = String(tmdbId);
-        if (tvdbId) ids.thetvdbId = String(tvdbId);
-      }
-    }
-    return ids;
-  }
-
   protected override async resolvePosterUrl(
     type: string,
     id: string
   ): Promise<string | null> {
-    const ids = await this.collectIds(type, id);
-    const values = new Map<string, string | undefined>([
-      ['id', id],
-      ['type', type],
-      ['shape', 'poster'],
-    ]);
-    for (const [name, idType] of Object.entries(ID_PLACEHOLDERS)) {
-      values.set(name, ids[idType]);
-    }
-
-    let missingRequired = false;
-    const url = this.apiKey.replace(
-      PLACEHOLDER_REGEX,
-      (_match, names: string, optional?: string) => {
-        const value = names
-          .split('|')
-          .map((n) => values.get(n))
-          .find(Boolean);
-        if (value) return encodeURIComponent(value);
-        if (!optional) missingRequired = true;
-        return '';
-      }
-    );
-    return missingRequired ? null : url;
+    const values = await placeholderValues(type, id);
+    values.set('shape', 'poster');
+    return fillTemplate(this.apiKey, values);
   }
+}
+
+/** The item's own ID plus anime and IMDb/TMDB/TVDB mappings. */
+async function collectIds(
+  type: string,
+  id: string
+): Promise<Partial<Record<IdType, string>>> {
+  const parsed = IdParser.parse(id, type);
+  if (!parsed) return {};
+  const ids: Partial<Record<IdType, string>> = {
+    [parsed.type]: String(parsed.value),
+  };
+
+  const entry = await AnimeDatabase.getInstance().getEntryById(
+    parsed.type,
+    parsed.value
+  );
+  for (const [key, value] of Object.entries(entry?.mappings ?? {})) {
+    const idType = key as IdType;
+    if (value == null || ids[idType]) continue;
+    // Anime mappings give movies their series' TVDB ID.
+    if (idType === 'thetvdbId' && type === 'movie') continue;
+    ids[idType] = String(value);
+  }
+
+  // In-memory lookups, never a request.
+  if (type === 'movie' || type === 'series') {
+    const mappings = IdMappingDataset.getInstance();
+    ids.imdbId ??=
+      mappings.imdbIdFor(type, 'tmdb', Number(ids.themoviedbId)) ??
+      mappings.imdbIdFor(type, 'tvdb', Number(ids.thetvdbId));
+    if (ids.imdbId) {
+      const { tmdbId, tvdbId } = mappings.resolve(type, {
+        imdbId: ids.imdbId,
+        tmdbId: Number(ids.themoviedbId) || undefined,
+        tvdbId: Number(ids.thetvdbId) || undefined,
+      });
+      if (tmdbId) ids.themoviedbId = String(tmdbId);
+      if (tvdbId) ids.thetvdbId = String(tvdbId);
+    }
+  }
+  return ids;
+}
+
+/** `{id}`, `{type}` and every ID placeholder an item resolves to. */
+export async function placeholderValues(
+  type: string,
+  id: string
+): Promise<Map<string, string | undefined>> {
+  const ids = await collectIds(type, id);
+  const values = new Map<string, string | undefined>([
+    ['id', id],
+    ['type', type],
+  ]);
+  for (const [name, idType] of Object.entries(ID_PLACEHOLDERS)) {
+    values.set(name, ids[idType]);
+  }
+  return values;
+}
+
+/** Fills a URL pattern, each value URL-encoded; `null` when a required placeholder has no value. */
+export function fillTemplate(
+  template: string,
+  values: Map<string, string | undefined>
+): string | null {
+  let missingRequired = false;
+  const url = template.replace(
+    PLACEHOLDER_REGEX,
+    (_match, names: string, optional?: string) => {
+      const value = names
+        .split('|')
+        .map((n) => values.get(n))
+        .find(Boolean);
+      if (value) return encodeURIComponent(value);
+      if (!optional) missingRequired = true;
+      return '';
+    }
+  );
+  return missingRequired ? null : url;
 }

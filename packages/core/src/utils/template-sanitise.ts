@@ -42,6 +42,7 @@ const TOP_LEVEL_SECRETS = [
   'openposterdbUrl',
   'openposterdbParameters',
   'customPosterUrl',
+  'customRatingSources',
 ] as const;
 
 export type OptionLookup = (presetType: string) => Option[] | undefined;
