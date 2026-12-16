@@ -26,11 +26,13 @@ sed -i "s/'ARMV8_OS_ANDROID'/'ARMV8_OS_LINUX'/g" deps/zlib/zlib.gyp
 # Node's own Android setup (android_configure.py) configures for the NDK; the
 # same compilers must reach make, and libc++ is linked in, not shipped beside it.
 export CC="$CLANG" CXX="$CLANG++" AR="$TOOLCHAIN/bin/llvm-ar" RANLIB="$TOOLCHAIN/bin/llvm-ranlib"
-export CC_host="gcc" CXX_host="g++" AR_host="ar"
+# GCC 14 makes -Wtemplate-body an error, and V8's host tools trip it (older GCCs
+# ignore the -Wno- flag).
+export CC_host="gcc" CXX_host="g++ -Wno-template-body" AR_host="ar"
 export LDFLAGS="-static-libstdc++"
 if [ "$NODE_ARCH" = arm ]; then
   # V8's snapshot tools run on the build machine at the target's pointer width.
-  export CC_host="gcc -m32" CXX_host="g++ -m32" LINK_host="g++ -m32"
+  export CC_host="gcc -m32" CXX_host="g++ -m32 -Wno-template-body" LINK_host="g++ -m32"
 fi
 export GYP_DEFINES="target_arch=$NODE_ARCH v8_target_arch=$NODE_ARCH android_target_arch=$NODE_ARCH host_os=linux OS=android android_ndk_path=$ANDROID_NDK_HOME"
 ./configure \
