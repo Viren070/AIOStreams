@@ -732,6 +732,10 @@ msgstr ""
 msgid "App settings"
 msgstr ""
 
+#: src/app/settings/apps.tsx
+msgid "App's own renderer"
+msgstr ""
+
 #: src/app/settings/_components/css-items.tsx
 msgid "Applied in this order, under your own CSS. Updates wait until you apply them."
 msgstr ""
@@ -1819,6 +1823,10 @@ msgstr ""
 
 #: src/lib/i18n.ts
 msgid "Drawer"
+msgstr ""
+
+#: src/app/settings/apps.tsx
+msgid "Draws the app with its own renderer instead of the system's web view, which makes it faster throughout. The app restarts when you change this."
 msgstr ""
 
 #: src/app/item/_components/actions.tsx

@@ -16,6 +16,7 @@ import io.github.viren070.aiostreams.bridge.AppBridge
 import io.github.viren070.aiostreams.bridge.AppIdentity
 import io.github.viren070.aiostreams.bridge.Page
 import io.github.viren070.aiostreams.bridge.WebApp
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
 class WebViewPage(
@@ -40,8 +41,8 @@ class WebViewPage(
     override val connected get() = bridge?.connected == true
     override val pixelRatio get() = web.resources.displayMetrics.density
 
-    override fun start(identity: AppIdentity, onMessage: (String, JsonObject) -> Unit) {
-        bridge = AppBridge(web, app.origins, identity, onMessage)
+    override fun start(identity: AppIdentity, storage: String?, onMessage: (String, JsonObject) -> Unit) {
+        bridge = AppBridge(web, app.origins, identity, storage, onMessage)
         web.loadUrl(app.startUrl)
     }
 
@@ -67,6 +68,9 @@ class WebViewPage(
         // The page stretches as a whole, which the video under it can't follow.
         web.overScrollMode = View.OVER_SCROLL_NEVER
     }
+
+    override fun readStorage(read: (String?) -> Unit) =
+        web.evaluateJavascript("JSON.stringify(Object.entries(localStorage))") { read(Json.decodeFromString<String?>(it)) }
 
     override fun close() {
         bridge?.close()

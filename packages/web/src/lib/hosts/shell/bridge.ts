@@ -135,6 +135,8 @@ export type ShellMessage =
       ac3Encoder?: boolean;
       /** Whether the graphics card can upscale video itself. */
       superResolution?: boolean;
+      /** Whether the app's own renderer shows the page, where there is a choice. */
+      renderer?: boolean;
     }
   | {
       type: 'video-output';

@@ -51,6 +51,8 @@ import io.github.viren070.aiostreams.natives.EngineHost
 import io.github.viren070.aiostreams.playback.Change
 import io.github.viren070.aiostreams.playback.PlayerChannel
 import io.github.viren070.aiostreams.playback.PlayerProtocol
+import io.github.viren070.aiostreams.renderer.RendererChoice
+import io.github.viren070.aiostreams.renderer.RendererPage
 import io.github.viren070.aiostreams.playback.Sound
 import io.github.viren070.aiostreams.playback.VideoOutcome
 import io.github.viren070.aiostreams.playback.VideoRequest
@@ -83,6 +85,7 @@ class MainActivity : ComponentActivity() {
     private val youtube = YouTube { message -> runOnUiThread { page.send(message) } }
     private lateinit var controller: ListenableFuture<MediaController>
     private val screen = PlayerWindow(this)
+    private val renderer by lazy { RendererChoice(this, onTv()) { webViewUsable(this) } }
     private val levels by lazy { Levels(this) }
     private val watchNext by lazy { WatchNext(this) }
     private val trustedRoots by lazy { MpvEngine.trustedRoots(this).toByteArray() }
@@ -117,6 +120,7 @@ class MainActivity : ComponentActivity() {
     private val started get() = ::page.isInitialized
     /** The page's renderer ended, leaving a web view that can't be used. */
     private var pageGone = false
+    private var choosing = false
     private var splash: View? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -124,11 +128,14 @@ class MainActivity : ComponentActivity() {
         setTheme(R.style.Theme_AIOStreams)
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) splashScreen.setOnExitAnimationListener { it.remove() }
-        if (!webViewUsable(this)) return setContentView(outdatedWebView(this))
+        if (renderer.chosen && renderer.keepsFailing) stopUsingRenderer()
+        val own = renderer.chosen
+        if (!own && !webViewUsable(this)) return setContentView(outdatedWebView(this))
         // The page is dark whatever the system's theme, so the bars keep light icons.
         val dark = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { true }
         enableEdgeToEdge(dark, dark)
-        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG || BuildConfig.INSPECTABLE)
+        // Even this starts the WebView's own process.
+        if (!own) WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG || BuildConfig.INSPECTABLE)
 
         playback = Playback(this) { engine ->
             if (::page.isInitialized) page.send(buildJsonObject {
@@ -137,15 +144,13 @@ class MainActivity : ComponentActivity() {
             })
         }
         // Edge to edge: the page keeps clear of the system bars with its own safe-area insets.
-        page = WebViewPage(
-            this,
-            onTv(),
-            BuildConfig.WEB_URL.ifEmpty { null },
-            ::chooseFiles,
-            players::open,
-            ::onRendererGone,
-            thumbnail = { path -> if (::player.isInitialized) player.thumbnail(path) else null },
-        )
+        val thumbnail = { path: String -> if (::player.isInitialized) player.thumbnail(path) else null }
+        page = if (own) {
+            RendererPage(this, ::chooseFiles, players::open, ::onRendererFailed, thumbnail)
+        } else {
+            val devUrl = BuildConfig.WEB_URL.ifEmpty { null }
+            WebViewPage(this, onTv(), devUrl, ::chooseFiles, players::open, ::onRendererGone, thumbnail)
+        }
         val splash = View(this).apply { setBackgroundResource(R.drawable.splash) }
         this.splash = splash
         setContentView(FrameLayout(this).apply {
@@ -220,7 +225,11 @@ class MainActivity : ComponentActivity() {
         // A recreated activity has handled the link it was started with.
         if (savedInstanceState == null) receiveLink(intent)
         getSystemService(NotificationManager::class.java).cancel(UpdatedReceiver.NOTIFICATION)
-        page.start(identity, ::onMessage)
+        if (own) {
+            AppLog.i("page", "shown by the app's own renderer")
+            renderer.starting()
+        }
+        page.start(identity, renderer.takeStorage(), ::onMessage)
 
         // The page's own Back closes what is open, leaves the player and goes back, and
         // says `exit` on its first page.
@@ -259,6 +268,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun onMessage(type: String, message: JsonObject) {
+        // Loaded, so its storage can be read; it stays under the splash until it moves.
+        if (renderer.moveDue) return chooseRenderer(true)
         if (player.handle(type, message) || downloads.handle(type, message) || updater.handle(type, message)) return
         if (toEngine(type, message)) return
         when (type) {
@@ -271,7 +282,9 @@ class MainActivity : ComponentActivity() {
                 put("engine", EngineHost.version())
                 put("player", playback.engine.description)
                 put("ac3Encoder", AudioEncoder.has("ac3"))
+                if (renderer.offered) put("renderer", renderer.chosen)
             })
+            "renderer" -> chooseRenderer(message["own"]?.jsonPrimitive?.booleanOrNull == true)
             "fullscreen" -> setFullscreen(message["value"]?.jsonPrimitive?.booleanOrNull ?: !screen.fullscreen)
             "pip" -> pip.enter()
             "levels" -> page.send(buildJsonObject {
@@ -640,10 +653,34 @@ class MainActivity : ComponentActivity() {
     private fun onRendererGone(crashed: Boolean) {
         val shown = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
         Crashes.rendererGone(this, crashed, shown)
+        replacePage()
+    }
+
+    private fun replacePage() {
         pageGone = true
         page.close()
         (page.view.parent as? ViewGroup)?.removeView(page.view)
-        if (shown) recreate()
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) recreate()
+    }
+
+    private fun chooseRenderer(own: Boolean) = runOnUiThread {
+        if (!renderer.offered || own == renderer.chosen || choosing) return@runOnUiThread
+        choosing = true
+        page.readStorage {
+            renderer.choose(own, it)
+            replacePage()
+        }
+    }
+
+    private fun onRendererFailed(reason: String) {
+        AppLog.e("renderer", reason)
+        stopUsingRenderer()
+        replacePage()
+    }
+
+    private fun stopUsingRenderer() {
+        renderer.giveUp()
+        Toast.makeText(this, R.string.renderer_gave_up, Toast.LENGTH_LONG).show()
     }
 
     override fun onStart() {
@@ -686,6 +723,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         if (!started) return
+        if (renderer.chosen) renderer.worked()
         val background = player.session.item?.background == true
         if (!isChangingConfigurations && !isInPictureInPictureMode && !background) player.change(Change(paused = true))
         noteDoing()

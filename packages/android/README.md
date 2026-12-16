@@ -29,6 +29,10 @@ libmpv comes from `libs.pin`: a release of [AIOStreams/libs](https://github.com/
 which pins every source it builds, and the AAR's SHA-256. The `mpv` module downloads it and refuses one
 that hashes differently, so a new libmpv is a tag there, then its URL and hash here.
 
+[AIOStreams/renderer](https://github.com/AIOStreams/renderer) comes the same way, from `renderer.pin`. It
+shows the page in place of the WebView on TVs that choose it in the app's settings. To try a build of
+its own, pass another pin with `-Paiostreams.rendererPin=<file>`, whose `url` can be a `file:` one.
+
 ## Releases
 
 release-please versions the app in `version.txt` and tags `android-v*`; Android Release builds that
@@ -59,6 +63,7 @@ Keep a copy of the keystore: installed copies only update to builds signed with 
 | ------------- | ---------------------------------------------------------------------------- |
 | `app`         | The activity: the player's view, WebView, window state                       |
 | `bridge`      | The WebView setup, the bundled page's origin, and `window.aiostreamsApp`     |
+| `renderer`    | The page in our own renderer, the choice of it, and the way back             |
 | `playback`    | The engine interface in mpv's terms, the page's allowlist, the `mpv-*` relay |
 | `libs`        | The libs AAR: libmpv, FFmpeg, libass and libdovi, from `libs.pin`            |
 | `mpv`         | The mpv engine                                                               |

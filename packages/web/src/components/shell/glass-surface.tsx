@@ -2,11 +2,11 @@ import React from 'react';
 import { cn } from '@aiostreams/ui/core/styling';
 import { settings, useSetting } from '@/lib/settings';
 
-/** Only Chromium draws an SVG filter over what's behind an element. */
+/** Only Chromium and the Android app's renderer draw an SVG filter over what's behind an element. */
 export const canRefract =
   typeof CSS !== 'undefined' &&
   CSS.supports('backdrop-filter', 'url(#a)') &&
-  /Chrome\//.test(navigator.userAgent);
+  /(Chrome|AIOStreams)\//.test(navigator.userAgent);
 
 interface Lens {
   start: string;

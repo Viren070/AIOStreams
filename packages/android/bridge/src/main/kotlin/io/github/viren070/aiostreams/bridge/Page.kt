@@ -13,8 +13,8 @@ interface Page {
     /** How many of the view's pixels one of the page's is. */
     val pixelRatio: Float
 
-    /** Loads the page. Its messages come on any thread. */
-    fun start(identity: AppIdentity, onMessage: (type: String, message: JsonObject) -> Unit)
+    /** `storage` is what [readStorage] gave of another page. Messages come on any thread. */
+    fun start(identity: AppIdentity, storage: String?, onMessage: (type: String, message: JsonObject) -> Unit)
 
     fun send(message: JsonObject) = send(message.toString())
 
@@ -27,6 +27,9 @@ interface Page {
 
     /** In the view's pixels; null fills it in again. */
     fun cut(hole: RectF?, topRadius: Float = 0f, bottomRadius: Float = 0f)
+
+    /** What the page keeps in `localStorage`, as a list of pairs in JSON. */
+    fun readStorage(read: (String?) -> Unit)
 
     fun close()
 
