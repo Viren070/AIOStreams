@@ -1,4 +1,5 @@
-﻿import { z } from 'zod';
+import { z } from 'zod';
+import { bareEpisodeAlias } from '../parser/bare-episode-alias.js';
 import {
   constants,
   createLogger,
@@ -534,7 +535,6 @@ export async function selectFileInTorrentOrNZB(
   const maxSize =
     torrentOrNZB.size || files.reduce((max, f) => Math.max(max, f.size), 0);
 
-  // Score each file
   const fileScores = [];
   for (let index = 0; index < debridDownload.files.length; index++) {
     const file = debridDownload.files[index];
@@ -624,6 +624,32 @@ export async function selectFileInTorrentOrNZB(
       }
     }
 
+    // A larger, explicitly wrong episode can otherwise win the season bonus
+    // and fail final validation before a bare entry-relative file is tried.
+    if (
+      metadata?.animeEntryTitles?.length &&
+      metadata.relativeAbsoluteEpisode !== undefined &&
+      !options?.skipSeasonEpisodeCheck &&
+      isEpisodeWrong(parsed, metadata)
+    ) {
+      fileReport.skipped = true;
+      fileReport.skipReason = 'Different episode in entry-relative batch';
+      report.files.push(fileReport);
+      continue;
+    }
+
+    const matchesBareRelativeEpisode =
+      !parsed.episodes?.length &&
+      !parsed.seasons?.length &&
+      metadata?.relativeAbsoluteEpisode !== undefined &&
+      metadata.animeEntryTitles?.length &&
+      bareEpisodeAlias(
+        metadata.animeEntryTitles,
+        metadata.relativeAbsoluteEpisode,
+        file.name || file.path?.split(/[\\/]/).pop(),
+        file.path
+      );
+
     const parsedDate = parsed?.date || undefined;
     if (parsedDate && metadata?.airDates?.length) {
       if (metadata.airDates.includes(parsedDate)) {
@@ -634,6 +660,10 @@ export async function selectFileInTorrentOrNZB(
         score -= 800;
         fileReport.scoreBreakdown.wrongDatePenalty = -800;
       }
+    } else if (matchesBareRelativeEpisode) {
+      score += 400;
+      fileReport.scoreBreakdown.episodeMatchType = 'bareRelativeAbsolute';
+      fileReport.scoreBreakdown.episodeScore = 400;
     } else if (parsed && !isEpisodeWrong(parsed, metadata)) {
       const parsedEpisodesCount = parsed.episodes?.length || 0;
       const parsedHasSeason = parsed.seasons && parsed.seasons.length > 0;
@@ -744,6 +774,7 @@ export async function selectFileInTorrentOrNZB(
       }
     }
     if (
+      !matchesBareRelativeEpisode &&
       !parsed?.episodes?.length &&
       (metadata?.episode || metadata?.absoluteEpisode) &&
       !metadata?.isDateBased
