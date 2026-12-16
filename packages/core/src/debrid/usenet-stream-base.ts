@@ -37,6 +37,7 @@ import { BuiltinProxy } from '../proxy/builtin.js';
 import { createProxy } from '../proxy/index.js';
 import { basename } from 'path';
 import type { Logger } from '../logging/logger.js';
+import { BackgroundRefresh } from './background-refresh.js';
 
 // Zod schemas for SABnzbd-compatible API responses (used by streaming usenet services)
 const AddUrlResponseSchema = z.object({
@@ -441,6 +442,7 @@ export abstract class UsenetStreamService implements UsenetDebridService {
   protected static libraryCache = Cache.getInstance<string, DebridDownload[]>(
     'usenet-stream:library'
   );
+  private static libraryRefresh = new BackgroundRefresh();
   protected static categoriesCache = Cache.getInstance<string, string[]>(
     'usenet-stream:categories'
   );
@@ -749,7 +751,10 @@ export abstract class UsenetStreamService implements UsenetDebridService {
         await UsenetStreamService.libraryCache.getTTL(cacheKey);
       if (remainingTTL !== null && remainingTTL > 0) {
         const age = appConfig.builtins.debrid.libraryCacheTtl - remainingTTL;
-        if (age > appConfig.builtins.debrid.libraryStaleThreshold) {
+        if (
+          age > appConfig.builtins.debrid.libraryStaleThreshold &&
+          UsenetStreamService.libraryRefresh.shouldStart(cacheKey)
+        ) {
           this.serviceLogger.debug(
             `Library cache for ${this.serviceName} is stale (age: ${age}s), triggering background refresh`
           );
@@ -884,14 +889,8 @@ export abstract class UsenetStreamService implements UsenetDebridService {
   }
 
   private async refreshNzbsInBackground(cacheKey: string): Promise<void> {
-    const lockKey = `uss:library:refresh:${cacheKey}`;
-    await DistributedLock.getInstance().withLock(
-      lockKey,
-      async () => {
-        await UsenetStreamService.libraryCache.delete(cacheKey);
-        return this.fetchAndCacheNzbs(cacheKey);
-      },
-      { type: 'memory', timeout: 1000 }
+    await UsenetStreamService.libraryRefresh.run(cacheKey, () =>
+      this.fetchAndCacheNzbs(cacheKey)
     );
   }
 

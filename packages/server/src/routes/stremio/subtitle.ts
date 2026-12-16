@@ -1,10 +1,10 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import {
-  AIOStreams,
   SubtitleResponse,
   createLogger,
   StremioTransformer,
 } from '@aiostreams/core';
+import { getRequestEngine } from '../../middlewares/userData.js';
 import { trackResource } from '../../middlewares/analytics.js';
 import { rawExtras } from '../../utils/extras.js';
 
@@ -43,9 +43,7 @@ router.get(
         .status(200)
         .json(
           transformer.transformSubtitles(
-            await (
-              await new AIOStreams(req.userData).initialise()
-            ).getSubtitles(type, id, extras)
+            await (await getRequestEngine(req)).getSubtitles(type, id, extras)
           )
         );
     } catch (error) {

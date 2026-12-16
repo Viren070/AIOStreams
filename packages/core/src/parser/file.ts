@@ -1,8 +1,40 @@
 import { PARSE_REGEX } from './regex.js';
 import { ParsedFile } from '../db/schemas.js';
-import { parseTorrentTitleCached } from './title.js';
+import {
+  parseTorrentTitleCached,
+  onParsedTitleCacheMaxEntriesChange,
+  parsedTitleCacheMaxEntries,
+} from './title.js';
+import type { ParsedResult } from '@aiostreams/release-parser';
 import { RESOLUTIONS } from '../utils/constants.js';
 import { mapLanguageCode, convertLangCodeToName } from '../utils/languages.js';
+import { evictOldest, makeRoom } from '../utils/lru.js';
+
+/**
+ * A hit is served only while the title cache still returns `title`: merge.ts
+ * tells redundant folder seasons and episodes apart by array identity.
+ */
+interface ParsedFileEntry {
+  file: ParsedFile;
+  title: ParsedResult;
+}
+const parsedFiles = new Map<string, ParsedFileEntry>();
+
+onParsedTitleCacheMaxEntriesChange((limit) =>
+  evictOldest(parsedFiles, parsedFiles.size - limit)
+);
+
+/** Copies the arrays callers mutate; the others stay shared. */
+function cloneParsedFile(base: ParsedFile): ParsedFile {
+  return {
+    ...base,
+    languages: [...base.languages],
+    subtitles: [],
+    audioChannels: [...base.audioChannels],
+    visualTags: [...base.visualTags],
+    audioTags: [...base.audioTags],
+  };
+}
 
 /** The pattern tables are module constants, so their entries are built once. */
 const patternEntries = new WeakMap<
@@ -89,91 +121,106 @@ function titleRegex(parsedTitle: string): RegExp {
   return regex;
 }
 
+function parseUncached(filename: string, parsed: ParsedResult): ParsedFile {
+  const parsedTitle = parsed.title;
+  // prevent the title from being parsed for info
+  if (parsedTitle && parsedTitle.length > 4) {
+    filename = filename.replace(titleRegex(parsedTitle), '').trim();
+    filename = filename.replace(/\s+/g, '.').replace(/^\.+|\.+$/g, '');
+  }
+  const resolution =
+    normaliseResolution(parsed.resolution) ||
+    matchPattern(filename, PARSE_REGEX.resolutions);
+  const quality = matchPattern(filename, PARSE_REGEX.qualities);
+  const encode = matchPattern(filename, PARSE_REGEX.encodes);
+  const audioChannels = matchMultiplePatterns(
+    filename,
+    PARSE_REGEX.audioChannels
+  );
+  const visualTags = matchMultiplePatterns(filename, PARSE_REGEX.visualTags);
+  const audioTags = matchMultiplePatterns(filename, PARSE_REGEX.audioTags);
+  const mapParsedLanguageToKnown = (lang: string): string | undefined => {
+    switch (lang.toLowerCase()) {
+      case 'multi audio':
+        return 'Multi';
+      case 'dual audio':
+        return 'Dual Audio';
+      case 'multi subs':
+        return undefined;
+      default:
+        return convertLangCodeToName(mapLanguageCode(lang));
+    }
+  };
+
+  let filenameForLangParsing = filename;
+  if (parsed.group?.toLowerCase() === 'ind') {
+    filenameForLangParsing = filenameForLangParsing.replace(/ind/i, '');
+  }
+  const languages = [
+    ...new Set([
+      ...matchMultiplePatterns(filenameForLangParsing, PARSE_REGEX.languages),
+      ...(parsed.languages || [])
+        .map(mapParsedLanguageToKnown)
+        .filter((lang): lang is string => !!lang),
+    ]),
+  ];
+
+  const releaseGroup = parsed.group;
+  const title = parsedTitle;
+  const year = parsed.year ? parsed.year.toString() : undefined;
+  const country = parsed.country;
+  const episodeTitle = parsed.episodeTitle;
+
+  return {
+    resolution,
+    quality,
+    languages,
+    subtitles: [],
+    encode,
+    audioChannels,
+    audioTags,
+    visualTags,
+    releaseGroup,
+    title,
+    year,
+    country,
+    episodeTitle,
+    subbed: parsed.subbed ?? false,
+    dubbed: parsed.dubbed ?? false,
+    editions: parsed.editions,
+    regraded: parsed.regraded ?? false,
+    repack: parsed.repack ?? false,
+    proper: parsed.proper ?? false,
+    uncensored: parsed.uncensored ?? false,
+    unrated: parsed.unrated ?? false,
+    upscaled: parsed.upscaled ?? false,
+    network: parsed.network,
+    site: parsed.site,
+    container: parsed.container,
+    extension: parsed.extension,
+    seasons: parsed.seasons,
+    volumes: parsed.volumes,
+    episodes: parsed.episodes,
+    date: parsed.date,
+    seasonPack: !!(parsed.seasons?.length && !parsed.episodes?.length),
+  };
+}
+
 class FileParser {
   static parse(filename: string): ParsedFile {
-    const parsed = parseTorrentTitleCached(filename);
-    const parsedTitle = parsed.title;
-    // prevent the title from being parsed for info
-    if (parsedTitle && parsedTitle.length > 4) {
-      filename = filename.replace(titleRegex(parsedTitle), '').trim();
-      filename = filename.replace(/\s+/g, '.').replace(/^\.+|\.+$/g, '');
+    const title = parseTorrentTitleCached(filename);
+    let entry = parsedFiles.get(filename);
+    if (entry !== undefined && entry.title === title) {
+      parsedFiles.delete(filename);
+      parsedFiles.set(filename, entry);
+    } else {
+      if (entry !== undefined) parsedFiles.delete(filename);
+      entry = { file: parseUncached(filename, title), title };
+      makeRoom(parsedFiles, parsedTitleCacheMaxEntries());
+      parsedFiles.set(filename, entry);
     }
-    const resolution =
-      normaliseResolution(parsed.resolution) ||
-      matchPattern(filename, PARSE_REGEX.resolutions);
-    const quality = matchPattern(filename, PARSE_REGEX.qualities);
-    const encode = matchPattern(filename, PARSE_REGEX.encodes);
-    const audioChannels = matchMultiplePatterns(
-      filename,
-      PARSE_REGEX.audioChannels
-    );
-    const visualTags = matchMultiplePatterns(filename, PARSE_REGEX.visualTags);
-    const audioTags = matchMultiplePatterns(filename, PARSE_REGEX.audioTags);
-    const mapParsedLanguageToKnown = (lang: string): string | undefined => {
-      switch (lang.toLowerCase()) {
-        case 'multi audio':
-          return 'Multi';
-        case 'dual audio':
-          return 'Dual Audio';
-        case 'multi subs':
-          return undefined;
-        default:
-          return convertLangCodeToName(mapLanguageCode(lang));
-      }
-    };
 
-    let filenameForLangParsing = filename;
-    if (parsed.group?.toLowerCase() === 'ind') {
-      filenameForLangParsing = filenameForLangParsing.replace(/ind/i, '');
-    }
-    const languages = [
-      ...new Set([
-        ...matchMultiplePatterns(filenameForLangParsing, PARSE_REGEX.languages),
-        ...(parsed.languages || [])
-          .map(mapParsedLanguageToKnown)
-          .filter((lang): lang is string => !!lang),
-      ]),
-    ];
-
-    const releaseGroup = parsed.group;
-    const title = parsedTitle;
-    const year = parsed.year ? parsed.year.toString() : undefined;
-    const country = parsed.country;
-    const episodeTitle = parsed.episodeTitle;
-
-    return {
-      resolution,
-      quality,
-      languages,
-      subtitles: [],
-      encode,
-      audioChannels,
-      audioTags,
-      visualTags,
-      releaseGroup,
-      title,
-      year,
-      country,
-      episodeTitle,
-      subbed: parsed.subbed ?? false,
-      dubbed: parsed.dubbed ?? false,
-      editions: parsed.editions,
-      regraded: parsed.regraded ?? false,
-      repack: parsed.repack ?? false,
-      proper: parsed.proper ?? false,
-      uncensored: parsed.uncensored ?? false,
-      unrated: parsed.unrated ?? false,
-      upscaled: parsed.upscaled ?? false,
-      network: parsed.network,
-      site: parsed.site,
-      container: parsed.container,
-      extension: parsed.extension,
-      seasons: parsed.seasons,
-      volumes: parsed.volumes,
-      episodes: parsed.episodes,
-      date: parsed.date,
-      seasonPack: !!(parsed.seasons?.length && !parsed.episodes?.length),
-    };
+    return cloneParsedFile(entry.file);
   }
 }
 

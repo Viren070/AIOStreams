@@ -7,6 +7,7 @@ import {
   constants,
   compileRegex,
   formRegexFromKeywords,
+  regexTest,
 } from '../utils/index.js';
 import { LANGUAGES, StreamType } from '../utils/constants.js';
 import {
@@ -1409,7 +1410,7 @@ class StreamFilterer {
 
       for (const string of stringsToTest) {
         for (const pattern of patterns) {
-          if (pattern.test(string)) {
+          if (regexTest(pattern, string)) {
             return true;
           }
         }
@@ -2466,8 +2467,11 @@ class StreamFilterer {
     }
 
     // Only exclude streams without passthrough from filtering
+    const includedWithoutPassthroughIds = new Set(
+      includedWithoutPassthrough.map((s) => s.id)
+    );
     const filterableStreams = streams.filter(
-      (stream) => !includedWithoutPassthrough.some((s) => s.id === stream.id)
+      (stream) => !includedWithoutPassthroughIds.has(stream.id)
     );
 
     const hasAnyRegexFilter = !!(
@@ -2612,10 +2616,18 @@ class StreamFilterer {
     ) {
       return [];
     }
+    // Yield before an expression, never after the last one.
+    let sliceStart: number | undefined;
     for (const item of this.userData.includedStreamExpressions) {
       const { expression, enabled } =
         typeof item === 'string' ? { expression: item, enabled: true } : item;
       if (!enabled) continue;
+      if (sliceStart === undefined) {
+        sliceStart = performance.now();
+      } else if (performance.now() - sliceStart >= FILTER_SLICE_MS) {
+        await new Promise((resolve) => setImmediate(resolve));
+        sliceStart = performance.now();
+      }
       const selectedStreams = await selector.select(streams, expression);
       if (!suppressStatistics) {
         this.filterStatistics.included.streamExpression.total +=
@@ -2702,10 +2714,17 @@ class StreamFilterer {
       const selector = new StreamSelector(expressionContext);
       const streamsToRemove = new Set<string>(); // Track actual stream objects to be removed
 
+      let sliceStart: number | undefined;
       for (const item of this.userData.excludedStreamExpressions) {
         const { expression, enabled } =
           typeof item === 'string' ? { expression: item, enabled: true } : item;
         if (!enabled) continue;
+        if (sliceStart === undefined) {
+          sliceStart = performance.now();
+        } else if (performance.now() - sliceStart >= FILTER_SLICE_MS) {
+          await new Promise((resolve) => setImmediate(resolve));
+          sliceStart = performance.now();
+        }
         try {
           // Always select from the current filteredStreams (not yet modified by this loop)
           const selectedStreams = await selector.select(
@@ -2767,8 +2786,15 @@ class StreamFilterer {
       const selector = new StreamSelector(expressionContext);
       const streamsToKeep = new Set<string>(); // Track actual stream objects to be kept
 
+      let sliceStart: number | undefined;
       for (const item of requiredStreamExpressions) {
         const { expression } = item;
+        if (sliceStart === undefined) {
+          sliceStart = performance.now();
+        } else if (performance.now() - sliceStart >= FILTER_SLICE_MS) {
+          await new Promise((resolve) => setImmediate(resolve));
+          sliceStart = performance.now();
+        }
         try {
           const selectedStreams = await selector.select(
             streams.filter(

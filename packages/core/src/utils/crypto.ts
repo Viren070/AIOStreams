@@ -74,16 +74,23 @@ type ErrorResponse = {
 
 export type Response = SuccessResponse | ErrorResponse;
 
-export function isEncrypted(data: string): boolean {
+// Bootstrap settings are fixed for the lifetime of this process.
+let defaultKey: Buffer | undefined;
+function getDefaultKey(): Buffer {
+  return (defaultKey ??= Buffer.from(appConfig.bootstrap.secretKey, 'hex'));
+}
+
+function parseEnvelope(data: string) {
   // Base64 of a JSON object; anything else skips the parse and its throw.
-  if (typeof data !== 'string' || !data.startsWith('eyJ')) return false;
+  if (typeof data !== 'string' || !data.startsWith('eyJ')) return;
   try {
-    // parse the data as json
     const json = JSON.parse(fromUrlSafeBase64(data));
-    return ['aioEncrypt', 'a'].includes(json.type || json.t);
-  } catch (error) {
-    return false;
-  }
+    if (['aioEncrypt', 'a'].includes(json.type || json.t)) return json;
+  } catch {}
+}
+
+export function isEncrypted(data: string): boolean {
+  return parseEnvelope(data) !== undefined;
 }
 
 /**
@@ -94,12 +101,9 @@ export function isEncrypted(data: string): boolean {
  * @returns Encrypted data or error message
  */
 export function encryptString(data: string, secretKey?: Buffer): Response {
-  if (!secretKey) {
-    secretKey = Buffer.from(appConfig.bootstrap.secretKey, 'hex');
-  }
   try {
     const compressed = compressData(data);
-    const { i, d: e } = encryptData(secretKey, compressed);
+    const { i, d: e } = encryptData(secretKey ?? getDefaultKey(), compressed);
     return {
       success: true,
       data: toUrlSafeBase64(JSON.stringify({ i, e, t: 'a' })),
@@ -122,17 +126,14 @@ export function encryptString(data: string, secretKey?: Buffer): Response {
  * @returns Decrypted data or error message
  */
 export function decryptString(data: string, secretKey?: Buffer): Response {
-  if (!secretKey) {
-    secretKey = Buffer.from(appConfig.bootstrap.secretKey, 'hex');
-  }
   try {
-    if (!isEncrypted(data)) {
+    const json = parseEnvelope(data);
+    if (!json) {
       throw new Error('The data was not in an expected encrypted format');
     }
-    const json = JSON.parse(fromUrlSafeBase64(data));
     const iv = Buffer.from(json.iv || json.i, 'base64');
     const encrypted = Buffer.from(json.encrypted || json.e, 'base64');
-    const decrypted = decryptData(secretKey, encrypted, iv);
+    const decrypted = decryptData(secretKey ?? getDefaultKey(), encrypted, iv);
     const decompressed = decompressData(decrypted);
     return {
       success: true,

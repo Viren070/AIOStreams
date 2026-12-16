@@ -1,10 +1,10 @@
 import { Router, Request, Response } from 'express';
 import {
-  AIOStreams,
   createLogger,
   ExtrasParser,
   StremioTransformer,
 } from '@aiostreams/core';
+import { getRequestEngine } from '../../middlewares/userData.js';
 import { trackResource } from '../../middlewares/analytics.js';
 import { rawExtras } from '../../utils/extras.js';
 
@@ -49,9 +49,7 @@ router.get(
         .status(200)
         .json(
           transformer.transformCatalog(
-            await (
-              await new AIOStreams(req.userData).initialise()
-            ).getCatalog(type, id, extras),
+            await (await getRequestEngine(req)).getCatalog(type, id, extras),
             detailed
           )
         );

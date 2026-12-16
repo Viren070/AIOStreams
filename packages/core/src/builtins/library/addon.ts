@@ -1,6 +1,7 @@
 import { BaseDebridAddon, BaseDebridConfigSchema } from '../base/debrid.js';
 import { z } from 'zod';
 import {
+  Cache,
   createLogger,
   ParsedId,
   IdParser,
@@ -341,7 +342,7 @@ export class LibraryAddon extends BaseDebridAddon<LibraryAddonConfig> {
       createLibraryStream(item, service, narrowedItemType, fileIndex, file),
     ];
 
-    await fileInfoStore()?.flush();
+    await Cache.flushPending(fileInfoStore());
 
     const proxied = await this._applyServiceProxying(streams, [service.id]);
 
@@ -405,8 +406,7 @@ export class LibraryAddon extends BaseDebridAddon<LibraryAddonConfig> {
       await metadataStore().set(
         metadataId,
         titleMetadata,
-        appConfig.builtins.debrid.playbackLinkValidity,
-        true
+        appConfig.builtins.debrid.playbackLinkValidity
       );
     } catch {
       // metadata not critical for skip-processing
@@ -509,9 +509,8 @@ export class LibraryAddon extends BaseDebridAddon<LibraryAddonConfig> {
       streamServiceIds.push(service.id);
     }
 
-    // Flush fileInfo store so all playback URLs are resolvable before any
-    // preload/precache ping hits the /playback/ route.
-    await fileInfoStore()?.flush();
+    // Persist both parts of the playback URL before preload can request it.
+    await Cache.flushPending(metadataStore(), fileInfoStore());
 
     // Add refresh stream action if configured
     const showRefresh = this.userData.showRefreshActions ?? ['catalog'];

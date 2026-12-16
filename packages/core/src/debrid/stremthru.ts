@@ -32,10 +32,9 @@ import {
 import assert from 'assert';
 import { queueStremThruMediaInfo } from '../media-info/sources/stremthru.js';
 import { fileToAdd } from '../torrent/metainfo/index.js';
+import { BackgroundRefresh } from './background-refresh.js';
 
 const logger = createLogger('debrid:stremthru');
-
-const CHECK_CACHE_READ_BATCH = 500;
 
 function convertStremThruError(error: StremThruError): DebridError {
   return new DebridError(error.message, {
@@ -104,6 +103,7 @@ export class StremThruService
   private static libraryCache = Cache.getInstance<string, DebridDownload[]>(
     'st:library'
   );
+  private static libraryRefresh = new BackgroundRefresh();
 
   constructor(private readonly config: StremThruServiceConfig) {
     this.serviceName = config.serviceName;
@@ -152,16 +152,9 @@ export class StremThruService
   private async checkCacheGetMany(
     hashes: string[]
   ): Promise<(DebridDownload | undefined)[]> {
-    const results: (DebridDownload | undefined)[] = [];
-    for (let i = 0; i < hashes.length; i += CHECK_CACHE_READ_BATCH) {
-      const batch = hashes.slice(i, i + CHECK_CACHE_READ_BATCH);
-      results.push(
-        ...(await StremThruService.checkCache.getMany(
-          batch.map((hash) => this.checkCacheKey(hash))
-        ))
-      );
-    }
-    return results;
+    return await StremThruService.checkCache.getMany(
+      hashes.map((hash) => this.checkCacheKey(hash))
+    );
   }
 
   private async checkCacheSet(debridDownload: DebridDownload): Promise<void> {
@@ -205,7 +198,10 @@ export class StremThruService
       const remainingTTL = await StremThruService.libraryCache.getTTL(cacheKey);
       if (remainingTTL !== null && remainingTTL > 0) {
         const age = appConfig.builtins.debrid.libraryCacheTtl - remainingTTL;
-        if (age > appConfig.builtins.debrid.libraryStaleThreshold) {
+        if (
+          age > appConfig.builtins.debrid.libraryStaleThreshold &&
+          StremThruService.libraryRefresh.shouldStart(cacheKey)
+        ) {
           logger.debug(
             `Library cache for ${this.serviceName} (${type}) is stale (age: ${age}s), triggering background refresh`
           );
@@ -520,14 +516,8 @@ export class StremThruService
     cacheKey: string,
     limit: number
   ): Promise<void> {
-    const lockKey = `st:library:refresh:${cacheKey}`;
-    await DistributedLock.getInstance().withLock(
-      lockKey,
-      async () => {
-        await StremThruService.libraryCache.delete(cacheKey);
-        return this.fetchAndCacheMagnets(cacheKey, limit);
-      },
-      { type: 'memory', timeout: 1000 }
+    await StremThruService.libraryRefresh.run(cacheKey, () =>
+      this.fetchAndCacheMagnets(cacheKey, limit)
     );
   }
 
@@ -801,14 +791,8 @@ export class StremThruService
     cacheKey: string,
     limit: number
   ): Promise<void> {
-    const lockKey = `st:library:refresh:${cacheKey}`;
-    await DistributedLock.getInstance().withLock(
-      lockKey,
-      async () => {
-        await StremThruService.libraryCache.delete(cacheKey);
-        return this.fetchAndCacheNzbs(cacheKey, limit);
-      },
-      { type: 'memory', timeout: 1000 }
+    await StremThruService.libraryRefresh.run(cacheKey, () =>
+      this.fetchAndCacheNzbs(cacheKey, limit)
     );
   }
 
@@ -1018,7 +1002,14 @@ export class StremThruService
     }
 
     if (magnetDownload.status !== 'downloaded') {
-      StremThruService.playbackLinkCache.set(cacheKey, null, 60);
+      StremThruService.playbackLinkCache
+        .set(cacheKey, null, 60)
+        .catch((err) =>
+          logger.debug(
+            `Failed to cache pending torrent playback link for ${hash}:`,
+            err
+          )
+        );
       if (!cacheAndPlay) {
         return undefined;
       }
@@ -1283,7 +1274,14 @@ export class StremThruService
     }
 
     if (usenetDownload.status !== 'downloaded') {
-      StremThruService.playbackLinkCache.set(cacheKey, null, 60);
+      StremThruService.playbackLinkCache
+        .set(cacheKey, null, 60)
+        .catch((err) =>
+          logger.debug(
+            `Failed to cache pending usenet playback link for ${hash}:`,
+            err
+          )
+        );
       if (!cacheAndPlay) {
         return undefined;
       }

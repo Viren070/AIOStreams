@@ -228,6 +228,16 @@ export const resourcesSchema = {
       requiresRestart: false,
       secret: false,
     },
+    parsedTitleMaxEntries: {
+      schema: positiveInt,
+      default: 10000,
+      label: 'Parsed title cache max entries',
+      description:
+        'How many parsed release titles and files each instance keeps in memory. Raising it saves re-parsing on busy instances at the cost of memory.',
+      env: 'PARSED_TITLE_CACHE_MAX_ENTRIES',
+      requiresRestart: false,
+      secret: false,
+    },
     manifest: {
       ttl: {
         schema: ttlField,

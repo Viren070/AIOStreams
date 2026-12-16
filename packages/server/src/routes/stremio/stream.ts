@@ -1,6 +1,5 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import {
-  AIOStreams,
   AIOStreamResponse,
   config as appConfig,
   createLogger,
@@ -8,6 +7,7 @@ import {
   Cache,
   IdParser,
 } from '@aiostreams/core';
+import { getRequestEngine } from '../../middlewares/userData.js';
 import { trackResource } from '../../middlewares/analytics.js';
 
 const router: Router = Router();
@@ -51,7 +51,7 @@ router.get(
     try {
       const { type, id } = req.params;
 
-      const aiostreams = await new AIOStreams(req.userData).initialise();
+      const aiostreams = await getRequestEngine(req);
 
       const disableAutoplay = await aiostreams.shouldStopAutoPlay(type, id);
 
