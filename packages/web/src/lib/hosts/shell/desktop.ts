@@ -8,7 +8,8 @@ import {
   type VideoOutput,
 } from './bridge';
 import { shellDownloads } from './downloads';
-import { appEngine } from './player';
+import { appEngine, keepSubtitleFont, shellFeatures } from './player';
+import { shellStreams } from './streams';
 import { resolveYouTube } from './youtube';
 
 export type DiscordStatus = ShellAnswer<'discord-status'>;
@@ -91,15 +92,17 @@ export const desktopHost: Host = {
   name: 'desktop',
   device: () => ({ name: appBridge()?.device }),
   player: appEngine,
-  playerFeatures: [
-    'audio',
-    'chapters',
-    'stats',
-    'headers',
-    'upscaling',
-    'anyFormat',
-  ],
+  get playerFeatures() {
+    return shellFeatures();
+  },
+  get playsFiles() {
+    return !!appBridge()?.files;
+  },
   resolveYouTube,
+  get streams() {
+    const bridge = appBridge();
+    return bridge?.torrents || bridge?.usenet ? shellStreams : undefined;
+  },
   downloads: {
     ...shellDownloads,
     folder: {
@@ -113,4 +116,5 @@ export const desktopHost: Host = {
     appBridge()?.send({ type: 'fullscreen', value: false });
     return true;
   },
+  subtitleFont: keepSubtitleFont,
 };

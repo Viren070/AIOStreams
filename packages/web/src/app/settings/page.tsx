@@ -38,10 +38,11 @@ import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { currentHost } from '@/lib/hosts';
 import { shellHost } from '@/lib/hosts/shell';
 import { navigate, to } from '@/lib/paths';
+import { pageOpening } from '@/lib/page-open';
 import { canPlayWithWebGpu } from '@/lib/playback/player-choice';
+import { useLatest } from '@/hooks/use-latest';
 import { BackButton } from '@/components/back-button';
 import { PageBody } from '@/components/shell/page';
-import { PageScroll } from '@/components/shell/page-scroll';
 import { useSession } from '@/lib/jellyfin/session';
 import type { AiostreamsUser, WebActivity } from '@/lib/jellyfin/types';
 import { SettingsLayer, useLayer } from '@/lib/settings';
@@ -258,21 +259,68 @@ const SectionContent = React.memo(function SectionContent({
   return <section.Content />;
 });
 
-/** Memoised, so focus moving along the tabs leaves the open section alone. */
-const SectionPanel = React.memo(function SectionPanel({
-  section,
+/** Memoised, so focus moving along the tabs leaves the panels alone. */
+const SectionPanels = React.memo(function SectionPanels({
+  all,
+  shown,
+}: {
+  all: Section[];
+  shown: string;
+}) {
+  return all.map((s) => (
+    <TabsContent
+      key={s.id}
+      value={s.id}
+      // Kept mounted, as Radix reads a panel's computed style each time it comes or goes.
+      forceMount
+      hidden={s.id !== shown}
+      tabIndex={-1}
+      data-ui="settings-panel"
+      data-name={s.id}
+      className="space-y-6 duration-300 animate-in fade-in-0 slide-in-from-bottom-2"
+    >
+      {s.id === shown && (
+        <>
+          <SettingsPageHeader
+            title={s.label}
+            description={s.description}
+            icon={s.icon}
+          />
+          <s.Content />
+        </>
+      )}
+    </TabsContent>
+  ));
+});
+
+/** Memoised, so focus moving along the tabs renders only the tabs it changes. */
+const SettingsTab = React.memo(function SettingsTab({
+  section: s,
+  start,
+  ownFocus,
+  onFocusTab,
+  onBlurTab,
 }: {
   section: Section;
+  start: boolean;
+  ownFocus: boolean;
+  onFocusTab(id: string): void;
+  onBlurTab(): void;
 }) {
   return (
-    <>
-      <SettingsPageHeader
-        title={section.label}
-        description={section.description}
-        icon={section.icon}
-      />
-      <section.Content />
-    </>
+    <TabsTrigger
+      value={s.id}
+      data-ui="settings-tab"
+      data-name={s.id}
+      data-nav-start={start || undefined}
+      data-focus={ownFocus ? 'own' : undefined}
+      className="group"
+      onFocus={() => onFocusTab(s.id)}
+      onBlur={onBlurTab}
+    >
+      <s.icon className="me-3 text-xl transition-transform duration-200 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
+      {s.label}
+    </TabsTrigger>
   );
 });
 
@@ -403,92 +451,79 @@ function NarrowSettings({
   onQuery,
   onDonate,
 }: SettingsProps & { picked: Section | undefined }) {
-  const [listY, setListY] = React.useState(0);
-  const open = (id: string) => {
-    setListY(window.scrollY);
-    navigate(to.settings(id, who));
-  };
-  return (
-    <div className="relative">
-      {/* Kept under an open section, where a back swipe shows it as it was left. */}
-      <div
-        data-back-under={to.settings(undefined, who)}
-        data-back-y={listY}
-        inert={!!picked}
-        className={cn(
-          'isolate',
-          picked &&
-            'invisible absolute inset-x-0 top-0 [content-visibility:hidden]'
-        )}
-      >
-        <PageBody>
-          <h1 data-ui="page-title" className="text-3xl font-bold">
-            <Trans>Settings</Trans>
-          </h1>
-          {whoseField}
-          <SearchField value={query} onChange={onQuery} />
-          {words.length ? (
-            <SearchResults all={all} words={words} />
-          ) : (
-            <div data-ui="settings-tabs" data-nav-start className="space-y-4">
-              {grouped(all).map(([group, items]) => (
-                <div key={group} className="space-y-2">
-                  <p className="px-1 text-[10px] font-semibold uppercase tracking-wider text-[--muted]">
-                    {groupLabel(group)}
-                  </p>
-                  <Card
-                    data-ui="settings-tab-group"
-                    data-name={group}
-                    className="divide-y-2 divide-gray-700/40 overflow-clip rounded-xl border-white/10 bg-gray-950/70"
-                  >
-                    {items.map((s) => (
-                      <button
-                        key={s.id}
-                        type="button"
-                        data-ui="settings-tab"
-                        data-name={s.id}
-                        className="flex w-full items-center gap-3 p-3 text-start transition-colors active:bg-gray-900 focus-visible:!-outline-offset-2 [@media(hover:hover)]:hover:bg-gray-900"
-                        onClick={() => open(s.id)}
-                      >
-                        <s.icon className="flex-none text-xl text-[--muted]" />
-                        <span className="min-w-0 flex-1">
-                          <span className="block font-semibold">{s.label}</span>
-                          <span className="block text-sm text-[--muted]">
-                            {s.description}
-                          </span>
-                        </span>
-                        <LuChevronRight className="flex-none text-[--muted] rtl:-scale-x-100" />
-                      </button>
-                    ))}
-                  </Card>
-                </div>
-              ))}
-              <DonateButton onClick={onDonate} />
-            </div>
+  // Latched, or a class added on a later render plays the entrance then.
+  const [slidIn] = React.useState(pageOpening);
+  if (picked)
+    return (
+      <PageBody>
+        <div
+          data-ui="settings-panel"
+          data-name={picked.id}
+          className={cn(
+            'space-y-6',
+            !slidIn &&
+              'duration-300 animate-in fade-in-0 slide-in-from-bottom-2'
           )}
-        </PageBody>
-      </div>
-      {picked && (
-        <div data-back-slide className="relative isolate">
-          <PageBody>
-            <div
-              data-ui="settings-panel"
-              data-name={picked.id}
-              className="space-y-6 duration-300 animate-in fade-in-0 slide-in-from-bottom-2"
-            >
-              <SettingsPageHeader
-                title={picked.label}
-                description={picked.description}
-                icon={picked.icon}
-                leading={<BackButton fallback={to.settings(undefined, who)} />}
-              />
-              <SectionContent section={picked} />
+        >
+          <SettingsPageHeader
+            title={picked.label}
+            description={picked.description}
+            icon={picked.icon}
+            leading={<BackButton fallback={to.settings(undefined, who)} />}
+          />
+          <SectionContent section={picked} />
+        </div>
+      </PageBody>
+    );
+  return (
+    <PageBody>
+      <h1 data-ui="page-title" className="text-3xl font-bold">
+        <Trans>Settings</Trans>
+      </h1>
+      {whoseField}
+      <SearchField value={query} onChange={onQuery} />
+      {words.length ? (
+        <SearchResults all={all} words={words} />
+      ) : (
+        <div data-ui="settings-tabs" data-nav-start className="space-y-4">
+          {grouped(all).map(([group, items]) => (
+            <div key={group} className="space-y-2">
+              <p className="px-1 text-[10px] font-semibold uppercase tracking-wider text-[--muted]">
+                {groupLabel(group)}
+              </p>
+              <Card
+                data-ui="settings-tab-group"
+                data-name={group}
+                className="divide-y-2 divide-gray-700/40 overflow-clip rounded-xl border-white/10 bg-gray-950/70"
+              >
+                {items.map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    data-ui="settings-tab"
+                    data-name={s.id}
+                    className="flex w-full items-center gap-3 p-3 text-start transition-colors active:bg-gray-900 focus-visible:!-outline-offset-2 [@media(hover:hover)]:hover:bg-gray-900"
+                    onClick={() =>
+                      navigate(to.settings(s.id, who), { over: true })
+                    }
+                  >
+                    <s.icon className="flex-none text-xl text-[--muted]" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold">{s.label}</span>
+                      <span className="block text-sm text-[--muted]">
+                        {s.description}
+                      </span>
+                    </span>
+                    <LuChevronRight className="flex-none text-[--muted] rtl:-scale-x-100" />
+                  </button>
+                ))}
+              </Card>
             </div>
-          </PageBody>
+          ))}
+          <DonateButton onClick={onDonate} />
         </div>
       )}
-      <PageScroll key={picked?.id ?? 'list'} />
-    </div>
+    </PageBody>
   );
 }
 
@@ -512,6 +547,16 @@ function WideSettings({
     onQuery('');
     navigate(to.settings(id, who), { replace: true });
   };
+  const focusTab = useLatest((id: string) => {
+    setFocused(id);
+    // Results stay up while focus passes the tabs to reach them.
+    if (!searching) open(id);
+  });
+  const onFocusTab = React.useCallback(
+    (id: string) => focusTab.current(id),
+    [focusTab]
+  );
+  const onBlurTab = React.useCallback(() => setFocused(null), []);
 
   return (
     <PageBody>
@@ -557,26 +602,14 @@ function WideSettings({
                   {groupLabel(group)}
                 </p>
                 {items.map((s) => (
-                  <TabsTrigger
+                  <SettingsTab
                     key={s.id}
-                    value={s.id}
-                    data-ui="settings-tab"
-                    data-name={s.id}
-                    data-nav-start={
-                      (!searching && s.id === active.id) || undefined
-                    }
-                    data-focus={still && !currentHost().tv ? undefined : 'own'}
-                    className="group"
-                    onFocus={() => {
-                      setFocused(s.id);
-                      // Results stay up while focus passes the tabs to reach them.
-                      if (!searching) open(s.id);
-                    }}
-                    onBlur={() => setFocused(null)}
-                  >
-                    <s.icon className="me-3 text-xl transition-transform duration-200 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
-                    {s.label}
-                  </TabsTrigger>
+                    section={s}
+                    start={!searching && s.id === active.id}
+                    ownFocus={!still || !!currentHost().tv}
+                    onFocusTab={onFocusTab}
+                    onBlurTab={onBlurTab}
+                  />
                 ))}
               </Card>
             ))}
@@ -587,18 +620,7 @@ function WideSettings({
           {searching ? (
             <SearchResults all={all} words={words} />
           ) : (
-            all.map((s) => (
-              <TabsContent
-                key={s.id}
-                value={s.id}
-                tabIndex={-1}
-                data-ui="settings-panel"
-                data-name={s.id}
-                className="space-y-6 duration-300 animate-in fade-in-0 slide-in-from-bottom-2"
-              >
-                {s.id === shown && <SectionPanel section={s} />}
-              </TabsContent>
-            ))
+            <SectionPanels all={all} shown={shown} />
           )}
         </div>
       </Tabs>

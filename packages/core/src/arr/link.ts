@@ -80,6 +80,25 @@ export async function nudgeArrs(category?: string): Promise<void> {
   );
 }
 
+/** Asks the arrs to look again at the movies and series whose downloads went. */
+export async function rescanLinked(links: ArrLink[]): Promise<void> {
+  const parents = new Map<string, { client: ArrClient; parentId: number }>();
+  for (const link of links) {
+    const client = clientForLink(link);
+    if (client && link.parentId !== undefined) {
+      parents.set(`${client.id}:${link.parentId}`, {
+        client,
+        parentId: link.parentId,
+      });
+    }
+  }
+  await Promise.all(
+    [...parents.values()].map(({ client, parentId }) =>
+      bestEffort(`${client.label} rescan`, () => client.rescan(parentId))
+    )
+  );
+}
+
 /** The client a link points at, if it is still configured. */
 export function clientForLink(link: ArrLink): ArrClient | undefined {
   return arrClients().find((c) => c.id === link.instanceId);

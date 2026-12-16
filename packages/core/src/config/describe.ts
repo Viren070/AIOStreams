@@ -111,9 +111,11 @@ function unwrap(s: AnyZod): AnyZod {
       cur = d.innerType;
       continue;
     }
-    // zod v4 pipe (used by .transform()) - prefer the input shape
+    // zod v4 pipe (used by .transform()) - prefer the input shape, except
+    // z.preprocess, whose input is its function
     if (t === 'pipe' && (d.in || d.out)) {
-      cur = (d.in as AnyZod) ?? (d.out as AnyZod);
+      const input = d.in as AnyZod | undefined;
+      cur = input && typeOf(input) !== 'transform' ? input : (d.out as AnyZod);
       continue;
     }
     break;

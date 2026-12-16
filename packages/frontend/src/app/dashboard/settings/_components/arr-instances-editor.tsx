@@ -244,7 +244,7 @@ export function ArrInstancesEditor() {
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 page-sm:grid-cols-2">
               <BasicField label="Name">
                 <TextInput
                   value={d.name}
@@ -286,7 +286,7 @@ export function ArrInstancesEditor() {
                   onValueChange={(v) => patch(d.id, { apiKey: v })}
                 />
               </BasicField>
-              <div className="sm:col-span-2">
+              <div className="page-sm:col-span-2">
                 <StringListField
                   name={`${name}.${index}.categories`}
                   label="Categories"

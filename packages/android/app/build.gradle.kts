@@ -103,6 +103,7 @@ dependencies {
     implementation(project(":mpv"))
     implementation(project(":exoplayer"))
     implementation(project(":downloads"))
+    implementation(project(":natives"))
     implementation(libs.androidx.activity)
     implementation(libs.androidx.core)
     implementation(libs.androidx.media3.datasource)

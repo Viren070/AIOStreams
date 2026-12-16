@@ -4,6 +4,7 @@ import { PgsSets, type DrawnSet } from './sets';
 import type { PgsReply, PgsRequest } from './worker';
 import {
   overlayCanvas,
+  type LayerStart,
   type PictureSurface,
   type ShownFrame,
   type SubtitleLayer,
@@ -88,10 +89,7 @@ const release = (drawn: DrawnSet | null | undefined) => {
   for (const { image } of drawn?.pictures ?? []) image.close();
 };
 
-export function pgsLayer(
-  surface: PictureSurface,
-  start: { delayMs: number; height: number }
-): PgsLayer {
+export function pgsLayer(surface: PictureSurface, start: LayerStart): PgsLayer {
   const { canvas, place, unwatch } = overlayCanvas(surface, () => {
     painted = '';
     paint();
@@ -99,6 +97,7 @@ export function pgsLayer(
   const context = canvas.getContext('2d');
   let delayMs = start.delayMs;
   let height = start.height;
+  let shrink = Math.min(1, start.scale);
   let frame: ShownFrame | null = null;
   // In time order.
   let kept: Kept[] = [];
@@ -157,7 +156,7 @@ export function pgsLayer(
     if (entry) ask(entry.startMs);
     if (next) ask(next.startMs);
     const shown = entry ? drawn.get(entry.startMs) : null;
-    const key = `${entry?.startMs}:${shown ? 'drawn' : 'none'}:${height}`;
+    const key = `${entry?.startMs}:${shown ? 'drawn' : 'none'}:${height}:${shrink}`;
     if (key === painted) return;
     painted = key;
     if (
@@ -169,10 +168,20 @@ export function pgsLayer(
       canvas.height = shown.height;
     } else context.clearRect(0, 0, canvas.width, canvas.height);
     if (!shown) return;
+    // Lower-half pictures lift with the other subtitles.
     const lift = (height / 100) * shown.height;
     for (const { x, y, image } of shown.pictures) {
-      const low = y + image.height / 2 > shown.height / 2;
-      context.drawImage(image, x, y - (low ? lift : 0));
+      const centreY = y + image.height / 2;
+      const low = centreY > shown.height / 2;
+      const w = image.width * shrink;
+      const h = image.height * shrink;
+      context.drawImage(
+        image,
+        x + (image.width - w) / 2,
+        centreY - h / 2 - (low ? lift : 0),
+        w,
+        h
+      );
     }
   };
 
@@ -223,6 +232,10 @@ export function pgsLayer(
     },
     setHeight(percent) {
       height = percent;
+      paint();
+    },
+    setScale(scale) {
+      shrink = Math.min(1, scale);
       paint();
     },
     place,

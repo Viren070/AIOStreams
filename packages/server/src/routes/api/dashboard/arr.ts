@@ -8,7 +8,6 @@ import {
   getQueueCleanupRules,
   saveQueueCleanupRules,
   processArrRepairs,
-  repairArrEntryNow,
 } from '@aiostreams/core';
 import { ZodError } from 'zod';
 import { createResponse } from '../../../utils/responses.js';
@@ -134,16 +133,6 @@ router.post('/repairs/run', async (_req, res, next) => {
   try {
     const result = await processArrRepairs();
     res.status(200).json(createResponse({ success: true, data: result }));
-  } catch (err) {
-    next(err);
-  }
-});
-
-// POST /dashboard/arr/repairs/:hash: replace one library entry now.
-router.post('/repairs/:hash', async (req, res, next) => {
-  try {
-    const outcome = await repairArrEntryNow(String(req.params.hash));
-    res.status(200).json(createResponse({ success: true, data: { outcome } }));
   } catch (err) {
     next(err);
   }

@@ -20,8 +20,8 @@ interface Engine {
     /** A keyframe up to [snapMs] away may stand in for [positionMs]. */
     fun seek(positionMs: Double, snapMs: Double = 0.0)
 
-    /** Adds a subtitle file, from the server or this device, and shows it in place of track [replace]. */
-    fun addSubtitle(url: String, title: String?, language: String?, replace: Int? = null)
+    /** Adds a subtitle file, from the server or this device, and with [select] shows it in place of track [replace]. */
+    fun addSubtitle(url: String, title: String?, language: String?, replace: Int? = null, select: Boolean = true)
 
     fun setStyle(style: Style)
 

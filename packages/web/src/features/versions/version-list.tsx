@@ -45,7 +45,7 @@ import {
 } from '@/lib/playback/sources';
 import { usePlay } from '@/features/player/use-play';
 import { currentHost } from '@/lib/hosts';
-import { focusOn, keyboardFocus, tab, tabList } from '@/lib/input';
+import { focusOn, keyboardFocus, tab } from '@/lib/input';
 import { clock } from '@/lib/format';
 import { cn } from '@aiostreams/ui/core/styling';
 import { backdropUrl, landscapeUrl } from '@/lib/artwork/urls';
@@ -55,7 +55,9 @@ import type { BaseItemDto, SourceInfo } from '@/lib/jellyfin/types';
 import { compileQuery, versionText } from '@/lib/versions';
 import { matchBadges } from '@/lib/badges';
 import { CachedImage } from '@/components/cached-image';
+import { PillRow } from '@/components/pill-row';
 import { BadgeChip, useBadges } from './version-badges';
+import { useQuickFilters } from './quick-filters';
 
 export interface Request {
   item: BaseItemDto;
@@ -114,7 +116,7 @@ export function Versions({
   const download = request.download;
   const [startMs, setStartMs] = React.useState(request.startMs);
   const [filter, setFilter] = React.useState('');
-  const [quickFilters] = useSetting(settings.playback.quickFilters);
+  const quickFilters = useQuickFilters();
   const [quickName, setQuickName] = React.useState<string | null>(null);
   const badges = useBadges();
   const sources = React.useMemo(
@@ -289,18 +291,17 @@ export function Versions({
     </p>
   );
   const quickRow = !!quick.length && !!sources.length && (
-    <div
+    <PillRow
       data-ui="versions-quick"
       data-nav-group
-      {...tabList}
       aria-label={t`Quick filters`}
-      className="-m-1 flex gap-1.5 overflow-x-auto p-1 [scrollbar-width:none]"
+      selected={chosen ? quick.indexOf(chosen) + 1 : 0}
     >
       <Button
         data-ui="versions-quick-filter"
         size="sm"
         intent={chosen ? 'gray-subtle' : 'white'}
-        className="flex-none rounded-full"
+        className="rounded-full"
         {...tab(!chosen, () => setQuickName(null), 0)}
         onClick={() => setQuickName(null)}
       >
@@ -312,7 +313,7 @@ export function Versions({
           data-ui="versions-quick-filter"
           size="sm"
           intent={chosen === q ? 'white' : 'gray-subtle'}
-          className="flex-none rounded-full"
+          className="rounded-full"
           {...tab(chosen === q, () => setQuickName(q.name), 0)}
           data-count={q.count}
           data-empty={!q.count || undefined}
@@ -323,7 +324,7 @@ export function Versions({
           <span className="ms-1.5 opacity-60">{q.count}</span>
         </Button>
       ))}
-    </div>
+    </PillRow>
   );
   const resumeAt = clock(request.startMs);
   // A version switched to while playing carries on where it was.

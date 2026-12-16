@@ -88,7 +88,7 @@ export class EasynewsSearchAddon extends BaseDebridAddon<EasynewsSearchAddonConf
             constants.TORBOX_SERVICE,
             constants.NZBDAV_SERVICE,
             constants.ALTMOUNT_SERVICE,
-            constants.STREMIO_NNTP_SERVICE,
+            constants.NNTP_SERVICE,
             constants.EASYNEWS_SERVICE,
             constants.STREMTHRU_NEWZ_SERVICE,
             constants.AIOSTREAMS_SERVICE,
@@ -96,7 +96,7 @@ export class EasynewsSearchAddon extends BaseDebridAddon<EasynewsSearchAddonConf
       )
     ) {
       throw new Error(
-        'The Easynews addon only supports TorBox, NZB DAV, Altmount, Easynews, and Stremio NNTP services'
+        'The Easynews addon only supports TorBox, NZB DAV, Altmount, Easynews, and NNTP services'
       );
     }
 

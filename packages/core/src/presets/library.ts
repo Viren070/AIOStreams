@@ -2,7 +2,6 @@ import { Addon, Option, ParsedStream, Stream, UserData } from '../db/index.js';
 import StreamParser from '../parser/streams.js';
 import { appConfig, constants, ServiceId } from '../utils/index.js';
 import { BuiltinAddonPreset, BuiltinStreamParser } from './builtin.js';
-import { StremThruPreset } from './stremthru.js';
 
 class LibraryStreamParser extends BuiltinStreamParser {
   protected isInfoStream(stream: Stream): string | undefined {
@@ -16,13 +15,17 @@ export class LibraryPreset extends BuiltinAddonPreset {
   static override getParser(): typeof StreamParser {
     return LibraryStreamParser;
   }
-  public static readonly supportedServices: ServiceId[] = [
-    ...StremThruPreset.supportedServices,
-    constants.NZBDAV_SERVICE,
-    constants.ALTMOUNT_SERVICE,
-    constants.STREMTHRU_NEWZ_SERVICE,
-    constants.AIOSTREAMS_SERVICE,
-  ];
+  public static get supportedServices(): ServiceId[] {
+    return [
+      ...new Set<ServiceId>([
+        ...this.torrentServices,
+        constants.NZBDAV_SERVICE,
+        constants.ALTMOUNT_SERVICE,
+        constants.STREMTHRU_NEWZ_SERVICE,
+        constants.AIOSTREAMS_SERVICE,
+      ]),
+    ];
+  }
 
   static override get METADATA() {
     const supportedResources = [

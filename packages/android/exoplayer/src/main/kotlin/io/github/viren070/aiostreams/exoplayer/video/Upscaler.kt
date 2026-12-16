@@ -15,6 +15,7 @@ import android.os.HandlerThread
 import android.os.Process
 import android.view.Surface
 import android.view.SurfaceHolder
+import io.github.viren070.aiostreams.exoplayer.CrashGuard
 import io.github.viren070.aiostreams.logs.AppLog
 import io.github.viren070.aiostreams.playback.UpscaleNetwork
 import java.util.concurrent.CountDownLatch
@@ -26,6 +27,7 @@ import java.util.concurrent.TimeUnit
  */
 internal class Upscaler(
     private val network: UpscaleNetwork,
+    private val guard: CrashGuard,
     onReady: (Upscaler?) -> Unit,
     private val onTooSlow: () -> Unit,
 ) : SurfaceHolder.Callback {
@@ -93,7 +95,9 @@ internal class Upscaler(
             network.layers.forEachIndexed { i, layer -> add(layerShader(layer, i == 0)) }
         }
         val started = System.nanoTime()
-        native = UpscalerNative.create(VERTEX, fragments.toTypedArray(), steepen != null)
+        native = guard.run("${Build.FINGERPRINT} ${fragments.hashCode()}") {
+            UpscalerNative.create(VERTEX, fragments.toTypedArray(), steepen != null)
+        } ?: return false.also { AppLog.w(TAG, "its shaders crashed this GPU's driver before") }
         if (native == 0L) return false
         AppLog.i(TAG, "${GLES30.glGetString(GLES30.GL_RENDERER)}: ${fragments.size} programs in ${(System.nanoTime() - started) / 1_000_000} ms")
 

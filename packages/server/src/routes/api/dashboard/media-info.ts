@@ -6,9 +6,10 @@ import {
   MediaInfoProbeRepository,
   mediaInfoFiles,
   MEDIA_INFO_PROBE_PATHS,
+  PROBE_OUTCOMES,
+  shareStored,
   type MediaInfoKind,
   type ProbeFinished,
-  type ProbeOutcome,
   type ProbePath,
 } from '@aiostreams/core';
 import { createResponse } from '../../../utils/responses.js';
@@ -16,14 +17,6 @@ import { createResponse } from '../../../utils/responses.js';
 const router: Router = Router();
 const logger = createLogger('dashboard:media-info');
 
-const OUTCOMES: ProbeOutcome[] = [
-  'stored',
-  'applied',
-  'empty',
-  'failed',
-  'timeout',
-  'cancelled',
-];
 const NZB_HASH = /^[0-9a-f]{40}$/;
 const INFO_HASH = /^[0-9a-f]{40}$/;
 const KINDS: MediaInfoKind[] = ['usenet', 'torrent'];
@@ -101,7 +94,7 @@ router.get('/probes', async (req, res, next) => {
   try {
     const data = await MediaInfoProbeRepository.list({
       ...page(req.query),
-      outcome: oneOf(req.query.outcome, OUTCOMES),
+      outcome: oneOf(req.query.outcome, PROBE_OUTCOMES),
       path: oneOf<ProbePath>(req.query.path, MEDIA_INFO_PROBE_PATHS),
       kind: oneOf(req.query.kind, KINDS),
       search: String(req.query.q ?? '').trim() || undefined,
@@ -130,6 +123,26 @@ router.get('/files', async (req, res, next) => {
   } catch (err) {
     next(err);
   }
+});
+
+// POST /dashboard/media-info/share-stored: sends what is stored here to the community site.
+router.post('/share-stored', (_req, res) => {
+  if (!shareStored()) {
+    return res.status(409).json(
+      createResponse({
+        success: false,
+        error: {
+          code: 'CONFLICT',
+          message:
+            'Already sending, or this instance does not share media info',
+        },
+      })
+    );
+  }
+  logger.info('sending stored media info to the community site');
+  res
+    .status(202)
+    .json(createResponse({ success: true, data: { started: true } }));
 });
 
 router.post('/jobs/:id/cancel', (req, res) => {

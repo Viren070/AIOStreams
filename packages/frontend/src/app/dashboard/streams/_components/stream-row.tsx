@@ -100,7 +100,7 @@ export function StreamRow({
           <ActiveReadsPill reads={stream.activeReads} />
         )}
         <span
-          className="order-last w-full min-w-0 truncate text-sm font-medium sm:order-none sm:w-auto sm:flex-1"
+          className="order-last w-full min-w-0 truncate text-sm font-medium page-sm:order-none page-sm:w-auto page-sm:flex-1"
           title={streamLabel(stream)}
         >
           {streamLabel(stream)}

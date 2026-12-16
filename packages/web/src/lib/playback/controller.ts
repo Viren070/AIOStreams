@@ -11,6 +11,7 @@ import type { Playhead } from './playhead';
 import type { Open, ThumbnailFeed } from './thumbnails';
 import type { PlannedSkip, StatsRow, VideoFrame } from './engine';
 import type { PlaybackPrefs } from '@/lib/jellyfin/user-config';
+import type { EngineStream } from '@/lib/streams';
 import type {
   BaseItemDto,
   MediaStream,
@@ -60,16 +61,28 @@ export interface PlayerState {
 /** What some players add to what a browser's video can do. */
 /** `anyFormat`: opens any container and codec. */
 export type PlayerFeature =
-  'audio' | 'chapters' | 'stats' | 'headers' | 'upscaling' | 'anyFormat';
+  | 'audio'
+  | 'chapters'
+  | 'stats'
+  | 'headers'
+  | 'upscaling'
+  | 'anyFormat'
+  | 'pictureInPicture';
 
 /** Engines that list a file's audio tracks let the page's own video switch them. */
-export const browserFeatures: readonly PlayerFeature[] =
-  'audioTracks' in HTMLMediaElement.prototype ? ['audio'] : [];
+export const browserFeatures: readonly PlayerFeature[] = [
+  ...('audioTracks' in HTMLMediaElement.prototype ? ['audio' as const] : []),
+  ...(document.pictureInPictureEnabled ? ['pictureInPicture' as const] : []),
+];
 
 export const webGpuFeatures: readonly PlayerFeature[] = [
   'audio',
   'stats',
   'upscaling',
+  ...(document.pictureInPictureEnabled &&
+  'captureStream' in HTMLCanvasElement.prototype
+    ? ['pictureInPicture' as const]
+    : []),
 ];
 
 /** What lining an added subtitle up with the file's own found; `asked` when the user asked for it. */
@@ -175,10 +188,11 @@ export interface PlayerOptions {
   headers?: Record<string, string>;
   startMs: number;
   onEnded(): void;
-  prefs?: PlaybackPrefs;
+  prefs: PlaybackPrefs;
   subtitleStyle?: SubtitleStyle;
   /** Where an external subtitle is, when not the server's address, as for a download. */
   subtitleUrl?: (stream: MediaStream) => string | null;
+  laterSubtitles?: MediaStream[];
   /** Plays in this player's own window instead. */
   launched?: { id: string; name: string };
   /** The user closed that window. */
@@ -187,6 +201,10 @@ export interface PlayerOptions {
   onAdvance?: (next: QueuedItem) => void;
   /** Moves on from a live source that kept failing; false when there is nothing else to play. */
   onLiveFailed?: () => Promise<boolean>;
+  /** Plays the next version from `positionMs`; false when there is nothing else to play. */
+  onFailover?: (positionMs: number) => Promise<boolean>;
+  /** The engine in the app serving the file, whose stats get a page. */
+  stream?: EngineStream;
   startPaused?: boolean;
   fit?: VideoFit;
   /** Kept from the saved volume, which it leaves alone. */

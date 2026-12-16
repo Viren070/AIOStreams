@@ -155,21 +155,21 @@ export function StreamsHistoryPage() {
       {/* One fixed-height toolbar: the selection state swaps the label and the
           count in place rather than revealing a second bar that would shove
           the table down. */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-2 page-sm:flex-row page-sm:items-center">
         <TextInput
           leftIcon={<BiSearch />}
           placeholder="Search title or URL…"
           value={search}
           onValueChange={setSearch}
-          fieldClass="sm:flex-1 sm:min-w-0"
+          fieldClass="page-sm:flex-1 page-sm:min-w-0"
         />
         <Select
           value={transport}
           options={TRANSPORT_OPTIONS}
           onValueChange={(v) => setTransport(v as StreamTransport | 'all')}
-          fieldClass="sm:w-40 sm:shrink-0"
+          fieldClass="page-sm:w-40 page-sm:shrink-0"
         />
-        <div className="flex items-center justify-between gap-2 sm:shrink-0">
+        <div className="flex items-center justify-between gap-2 page-sm:shrink-0">
           <span className="text-xs tabular-nums text-[--muted]">
             {hasSelection
               ? `${selected.size} selected`

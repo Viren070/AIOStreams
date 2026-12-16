@@ -10,7 +10,7 @@ import {
   UserData,
 } from '../db/index.js';
 import { StreamParser } from '../parser/index.js';
-import { serverBase } from '../builtins/xtream/api.js';
+import { serverAddress } from '../builtins/xtream/api.js';
 
 class XtreamStreamParser extends StreamParser {
   protected override getParsedFile(): ParsedFile | undefined {
@@ -110,7 +110,7 @@ export class XtreamPreset extends Preset {
         `${this.METADATA.NAME} needs the server, username and password of your Xtream login.`
       );
     try {
-      serverBase(server);
+      serverAddress(server);
     } catch {
       throw new Error(
         `${this.METADATA.NAME} needs an http or https server address.`

@@ -6,7 +6,11 @@ import {
   type FileSubtitle,
 } from '@/lib/subtitles/file-subtitle';
 import { assLayer, canDrawAss } from '@/lib/subtitles/libass';
-import type { PictureSurface, SubtitleLayer } from '@/lib/subtitles/surface';
+import type {
+  LayerStart,
+  PictureSurface,
+  SubtitleLayer,
+} from '@/lib/subtitles/surface';
 import { ownTrackLabel } from './controller';
 import type { EngineTrack, PlayerEngine, ServerSubtitle } from './engine';
 
@@ -66,7 +70,7 @@ export function drawSubtitle(
     server: ServerSubtitle[];
   },
   surface: PictureSurface | null,
-  start: { delayMs: number; height: number },
+  start: LayerStart,
   on: { assFailed: boolean; onAssFail(): void; onLost?(): void }
 ): PickedSubtitle {
   const own = from.own.find((t) => `${EMBEDDED}${t.number}` === id);

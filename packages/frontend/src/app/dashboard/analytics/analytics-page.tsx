@@ -1,6 +1,6 @@
 import React from 'react';
 import { FiInfo } from 'react-icons/fi';
-import { PageWrapper } from '@/components/shared/page-wrapper';
+import { DashboardPage } from '@/app/dashboard/dashboard-page';
 import { Card } from '@aiostreams/ui/card';
 import { Modal } from '@aiostreams/ui/modal';
 import { Tooltip } from '@aiostreams/ui/tooltip';
@@ -232,20 +232,9 @@ export function AnalyticsPage() {
   const o = overview.data;
 
   return (
-    <PageWrapper className="p-4 sm:p-8 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2>Analytics</h2>
-          <p className="text-[--muted]">
-            Usage, requests and addon health. Only anonymized IP prefixes (first
-            3 octets) are stored.
-          </p>
-        </div>
-        <RangeToggle value={range} onChange={setRange} />
-      </div>
-
+    <DashboardPage actions={<RangeToggle value={range} onChange={setRange} />}>
       {/* Stat cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 page-lg:grid-cols-4 gap-3">
         <Stat
           label="Configured users"
           value={o ? <CompactNumber value={o.totalUsers} /> : '—'}
@@ -333,8 +322,8 @@ export function AnalyticsPage() {
                 No addon data for this range.
               </p>
             ) : (
-              <div className="grid lg:grid-cols-[1fr,240px] gap-6 items-center">
-                <div className="overflow-x-auto -mx-4 px-4 lg:mx-0 lg:px-0">
+              <div className="grid page-lg:grid-cols-[1fr,240px] gap-6 items-center">
+                <div className="overflow-x-auto -mx-4 px-4 page-lg:mx-0 page-lg:px-0">
                   <table className="w-full text-sm min-w-[560px]">
                     <thead className="text-[--muted] text-xs uppercase">
                       <tr className="text-left border-b border-[--border]">
@@ -412,7 +401,7 @@ export function AnalyticsPage() {
           errorTitle="Failed to load feature analytics"
         >
           {(d) => (
-            <div className="grid lg:grid-cols-3 gap-6">
+            <div className="grid page-lg:grid-cols-3 gap-6">
               <FeatureList title="Services" rows={d.service} />
               <FeatureList title="Formatters" rows={d.formatter} />
               <FeatureList title="Presets" rows={d.preset} />
@@ -475,6 +464,6 @@ export function AnalyticsPage() {
         range={range}
         onClose={() => setSelectedUser(null)}
       />
-    </PageWrapper>
+    </DashboardPage>
   );
 }

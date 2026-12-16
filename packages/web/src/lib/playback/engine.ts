@@ -1,3 +1,4 @@
+import { HEADER_PRESETS } from '@aiostreams/core/src/utils/http/header-presets';
 import type { SubtitleStyle, VideoFit } from '@/lib/settings';
 import type { Span } from '@/lib/subtitles/align';
 import type {
@@ -49,7 +50,7 @@ export interface EngineFile {
 }
 
 /** IPTV panels can refuse a player library's own user agent. */
-const LIVE_USER_AGENT = 'VLC/3.0.21 LibVLC/3.0.21';
+const LIVE_USER_AGENT = HEADER_PRESETS.vlc['User-Agent'];
 
 const userAgentName = (headers: Record<string, string>) =>
   Object.keys(headers).find((name) => /^user-agent$/i.test(name));
@@ -170,6 +171,8 @@ export interface PlayerEngine {
   setAudio(id: string): void;
   /** One of its own tracks, or a server subtitle. */
   setSubtitle(id: string | null): void;
+  /** The server's subtitles once more arrive, those it opened with first. */
+  setSubtitles(subtitles: ServerSubtitle[]): void;
   setSubtitleDelay?(ms: number): void;
   /** Stretches the page skips, which a player fetching ahead can leave out, or offers to, which it can fetch past early. */
   skipAhead?(skips: PlannedSkip[]): void;

@@ -6,10 +6,10 @@ description: The watch_state resource, which pushes playback events to a tracker
 Jellyfin clients report their position every 5 to 10 seconds, plus pause, stop and mark-played, and
 the `watch_state` resource exchanges that with any addon that declares it:
 
-| Half   | Direction          | Carries                                                                                                  |
-| ------ | ------------------ | -------------------------------------------------------------------------------------------------------- |
-| `push` | AIOStreams → addon | Playback events, watchlist changes, drops and ratings, so a tracker records what really happened         |
-| `pull` | addon → AIOStreams | What the tracker already knows: Continue Watching, watched history, drops, the watchlist and the ratings |
+| Half   | Direction          | Carries                                                                                                      |
+| ------ | ------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `push` | AIOStreams → addon | Playback events, dismissals, watchlist changes, drops and ratings, so a tracker records what really happened |
+| `pull` | addon → AIOStreams | What the tracker already knows: Continue Watching, watched history, drops, the watchlist and the ratings     |
 
 An addon may implement either half on its own. Only playback through a Jellyfin client produces
 push events. Stremio reports its own playback through its `player` resource instead; see
@@ -31,20 +31,20 @@ Add `watch_state` to `resources`, and a root `watchState` object describing the 
   ],
   "watchState": {
     "version": 2,
-    "push": { "events": ["stop", "played", "unplayed", "watchlisted", "unwatchlisted", "dropped", "undropped", "rated", "unrated"], "bulk": true },
+    "push": { "events": ["stop", "played", "unplayed", "dismissed", "watchlisted", "unwatchlisted", "dropped", "undropped", "rated", "unrated"], "bulk": true },
     "pull": { "items": true, "watched": true, "watchlist": true, "ratings": true, "ttlSeconds": 300 }
   }
 }
 ```
 
-| Field                    | Meaning                                                                                                                                                                                             |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `types`, `idPrefixes`    | On the resource entry. Events are filtered by them before anything is sent, so an anime tracker declaring `kitsu:` never hears about `tt` items.                                                    |
-| `watchState.version`     | The contract version you implement, currently `2`.                                                                                                                                                  |
-| `watchState.push.events` | The events you want. Omit it to receive every playback event; [watchlist events](#watchlist-changes), [drops](#drops) and [ratings](#ratings) are only sent when listed. Unknown names are ignored. |
-| `watchState.push.bulk`   | `true` to receive a mark on a whole show or season as one request. See [Bulk marks](#bulk-marks).                                                                                                   |
-| `watchState.pull`        | Omit it if you serve nothing. `items`, `watched`, `watchlist` and `ratings` say which parts of the answer you fill; `ttlSeconds` is how long it may be reused.                                      |
-| `watchState.viewers`     | `true` if one configuration of your addon can serve several people. See [Viewers](#viewers).                                                                                                        |
+| Field                    | Meaning                                                                                                                                                                                                                        |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `types`, `idPrefixes`    | On the resource entry. Events are filtered by them before anything is sent, so an anime tracker declaring `kitsu:` never hears about `tt` items.                                                                               |
+| `watchState.version`     | The contract version you implement, currently `2`.                                                                                                                                                                             |
+| `watchState.push.events` | The events you want. Omit it to receive every playback event; [dismissals](#dismissals), [watchlist events](#watchlist-changes), [drops](#drops) and [ratings](#ratings) are only sent when listed. Unknown names are ignored. |
+| `watchState.push.bulk`   | `true` to receive a mark on a whole show or season as one request. See [Bulk marks](#bulk-marks).                                                                                                                              |
+| `watchState.pull`        | Omit it if you serve nothing. `items`, `watched`, `watchlist` and `ratings` say which parts of the answer you fill; `ttlSeconds` is how long it may be reused.                                                                 |
+| `watchState.viewers`     | `true` if one configuration of your addon can serve several people. See [Viewers](#viewers).                                                                                                                                   |
 
 Your addon URL already holds the user's configuration, so it is the credential. No header
 identifies the user.
@@ -147,11 +147,11 @@ unreachable addon never delays playback. A failed delivery retries over about a 
 
 ### Idempotency
 
-`start`, `pause` and `stop` ids end in the position and the time that playback began; `played` and
-`unplayed` ids end in the timestamp. **Deduplicate on `id`** if a duplicate scrobble would be
-visible: some clients report one stop twice, in two different shapes. A position rather than a time
-bucket matters, because a pause and a resume inside the same minute are two real transitions, and
-the start time keeps a rewatch from repeating the ids of the earlier viewing.
+`start`, `pause` and `stop` ids end in the position and the time that playback began; `played`,
+`unplayed` and `dismissed` ids end in the timestamp. **Deduplicate on `id`** if a duplicate
+scrobble would be visible: some clients report one stop twice, in two different shapes. A position
+rather than a time bucket matters, because a pause and a resume inside the same minute are two real
+transitions, and the start time keeps a rewatch from repeating the ids of the earlier viewing.
 
 ### Bulk marks
 
@@ -178,13 +178,13 @@ in the path:
 }
 ```
 
-| Field           | Meaning                                                                                                        |
-| --------------- | -------------------------------------------------------------------------------------------------------------- |
-| `event`         | `played` or `unplayed`; `start`, `pause` and `stop` are never bulk. Listing either in `push.events` is enough. |
-| `scope`         | `series` or `season`. Check it before reading the body as one event.                                           |
-| `season`        | The season's number for a `season` mark, otherwise `null`.                                                     |
-| `videos`        | Every video the mark changed, in the meta's order, specials (season `0`) included when the meta lists them.    |
-| `part`, `parts` | A mark over more than 500 videos is split into consecutive requests, each a complete event on its own.         |
+| Field           | Meaning                                                                                                     |
+| --------------- | ----------------------------------------------------------------------------------------------------------- |
+| `event`         | `played` or `unplayed`; no other event is ever bulk. Listing either in `push.events` is enough.             |
+| `scope`         | `series` or `season`. Check it before reading the body as one event.                                        |
+| `season`        | The season's number for a `season` mark, otherwise `null`.                                                  |
+| `videos`        | Every video the mark changed, in the meta's order, specials (season `0`) included when the meta lists them. |
+| `part`, `parts` | A mark over more than 500 videos is split into consecutive requests, each a complete event on its own.      |
 
 **Write `videos`, not the show.** A tracker that takes a show with its seasons and episodes in one
 history call can write a bulk event in one request. A show sent with no seasons usually marks every
@@ -198,6 +198,36 @@ Bulk marks are delivered after single events, so a `start` or `stop` can reach y
 mark queued earlier. A newer mark on a video, or a `stop` that counts as watched, takes that video
 out of any bulk mark still waiting. An addon without `bulk` keeps receiving one event per video;
 declaring it changes how a mark is delivered, never what it means.
+
+### Dismissals
+
+A Jellyfin user removing a movie or episode from Continue Watching sends `dismissed` to addons that
+list it, when the item had a resume point here. **Clear the resume point you hold for that video,
+and nothing else.** A watched video stays watched, and its history, list progress and rating do not
+change, so do not handle it as `unplayed`.
+
+```http
+POST {addonBase}/watch_state/push/series/tt0903747:3:7.json
+```
+
+```json
+{
+  "id": "e|tt0903747:3:7|dismissed|1757441718000",
+  "event": "dismissed",
+  "scope": "episode",
+  "at": 1757441718,
+  "metaId": "tt0903747",
+  "videoId": "tt0903747:3:7",
+  "season": 3,
+  "episode": 7,
+  "ids": { "imdb": "tt0903747", "tmdb": "1396", "tvdb": "81189" }
+}
+```
+
+The body is a playback event's without `positionMs`, `durationMs` or `played`, and the path id is
+the video id. Its `id` ends in the timestamp, so dismissing a video again after another viewing is
+a new event. A dismissal replaces a `start` or `pause` of the same video still waiting to be
+delivered, and a newer `start` or `pause` replaces a waiting dismissal.
 
 ### Watchlist changes
 

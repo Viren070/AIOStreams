@@ -1,7 +1,6 @@
-﻿import { Option, UserData } from '../db/index.js';
+import { Option, UserData } from '../db/index.js';
 import { appConfig, constants } from '../utils/index.js';
 import { baseOptions } from './preset.js';
-import { StremThruPreset } from './stremthru.js';
 import { TorznabPreset } from './torznab.js';
 
 export class AnimeToshoPreset extends TorznabPreset {
@@ -22,7 +21,7 @@ export class AnimeToshoPreset extends TorznabPreset {
         type: 'multi-select',
         required: false,
         showInSimpleMode: false,
-        options: StremThruPreset.supportedServices.map((service) => ({
+        options: this.torrentServices.map((service) => ({
           value: service,
           label: constants.SERVICE_DETAILS[service].name,
         })),
@@ -73,7 +72,7 @@ export class AnimeToshoPreset extends TorznabPreset {
         appConfig.builtins.animetosho.timeout ??
         appConfig.presets.defaultTimeout,
       USER_AGENT: appConfig.http.defaultUserAgent,
-      SUPPORTED_SERVICES: StremThruPreset.supportedServices,
+      SUPPORTED_SERVICES: this.torrentServices,
       DESCRIPTION:
         'An addon to get debrid results from Anime Tosho which mirrors most results from Nyaa.si and TokyoTosho. Anime Tosho stopped accepting new content on 2026-05-09, and its feed server is being shut down in October 2026, after which this addon will stop returning results. Several community projects have picked up where it left off, including Anime Tosho (New), AmeNZB, Aninzb and TsukiHime.',
       OPTIONS: options,

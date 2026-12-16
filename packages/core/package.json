@@ -11,7 +11,6 @@
   },
   "description": "Combine all your streams into one addon and display them with consistent formatting, sorting, and filtering.",
   "dependencies": {
-    "@aiostreams/crypto": "workspace:*",
     "@aiostreams/fsmux": "^0.3.1",
     "@aiostreams/release-parser": "^1.0.1",
     "@torbox/torbox-api": "github:viren070/torbox-sdk-js#dist",
@@ -21,8 +20,8 @@
     "dotenv": "^16.6.1",
     "envalid": "^8.2.0",
     "expr-eval-fork": "^3.0.3",
-    "fast-xml-builder": "^1.3.1",
-    "fast-xml-parser": "^5.11.2",
+    "fast-xml-builder": "^1.3.2",
+    "fast-xml-parser": "^5.12.1",
     "fetch-socks": "^1.3.3",
     "fuzzball": "^2.2.6",
     "openid-client": "^6.8.8",
@@ -37,7 +36,6 @@
     "undici": "^7.30.1",
     "user-agents": "^2.1.227",
     "webdav": "^5.11.0",
-    "yencode": "^1.2.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {

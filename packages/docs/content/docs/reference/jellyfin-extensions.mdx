@@ -36,6 +36,7 @@ Standard Jellyfin clients ignore all of these, so offering them never breaks one
       "reports": 1
     },
     "css": null,
+    "community": "https://community.aiostreams.org",
     "parties": { "relay": "off", "defaultRelay": null },
     "reports": { "forward": true }
   }
@@ -51,6 +52,7 @@ Standard Jellyfin clients ignore all of these, so offering them never breaks one
 | `features`     | name to version number | Turns on the parts below; a missing name, or no `aiostreams` object, means "off"      |
 | `version`      | object of strings      | Shows the build in About and diagnostics: `commit` on nightly or dev, else `tag`      |
 | `css`          | text or `null`         | Applies it on every screen, before the user's own custom CSS, unless they turn it off |
+| `community`    | URL or `null`          | Browses CSS shared there and checks the CSS added from it for updates                 |
 | `parties`      | object                 | Who the server's [party relay](#watch-parties) admits, and the relay it suggests      |
 | `reports`      | object or `null`       | Whether the server keeps [reports](#reports), and passes them on to the developer     |
 
@@ -91,6 +93,8 @@ object:
 | `description` | string | The lines under the title in the version list                                            |
 | `bingeGroup`  | string | Autoplay picks the next episode's version with the same group, as Stremio's `bingeGroup` |
 | `ytId`        | string | A YouTube video, which the app's player opens itself rather than the version's address   |
+| `torrent`     | object | `infoHash`, optional `fileIdx` and `sources` (as Stremio's): the app streams the torrent |
+| `usenet`      | object | `nzbUrl` and `servers` (as Stremio's): the app streams the release from those servers    |
 | `index`       | number | Its place in the list; the app shows a notice (a `Placeholder`, sent last) at its place  |
 
 The [version search, quick filters and badges](/reference/version-badges) also read these, all optional:
@@ -118,18 +122,33 @@ In the `PlaybackInfo` body:
 | `Fresh`                     | The app is listing versions: answer with a list no older than the server keeps one for   |
 | `Refresh`                   | Look versions up again even if a recent list exists (with the `refreshVersions` feature) |
 | `MediaSourceId`             | Standard. The app is playing that version: answer from the list it came from             |
-| `SkipSubtitles`             | Don't ask subtitle addons for the first version; the app asks for the version it plays   |
+| `SkipSubtitles`             | Don't wait for subtitle addons, for the version named or else the first                  |
 | `EnableRequiredHttpHeaders` | The app's player sends a version's standard `RequiredHttpHeaders` with its requests      |
 | `EnableYouTube`             | The app's player opens a version by its `ytId`                                           |
+| `EnableTorrents`            | The app streams a version by its `torrent`                                               |
+| `EnableUsenet`              | The app streams a version by its `usenet`                                                |
 | `AllVersions`               | List versions past the configured limit, up to the app's own; one named joins the list   |
 
-Other clients send neither, so a version that only plays with its headers, or only as a YouTube
-video, is listed only when the body says the app can play it.
+Other clients send none of these, so a version that only plays with its headers, as a YouTube video,
+a torrent or a usenet release, is listed only when the body says the app can play it.
+
+A release's files are only known once the app has read its NZB or the torrent's metadata. When it
+holds more than one video, as a season pack, and the version names none of them (a torrent's
+`fileIdx` or `filename`), the app sends them to `POST /Items/{id}/ChooseFile`, with the version's
+`MediaSourceId` and `Files`, each a `Name` and `Size`. The server answers `Index`, the
+file it picks for the item's episode as it would from a debrid download, or `null` when it can't
+tell, and the app then plays the largest.
+
+The app sends `SkipSubtitles` with every list and every play, so a slow subtitle addon never holds
+up the start. Once the version plays, it names it again without the field and adds the external
+subtitles that answer lists past the ones it already had. The server keeps a version's external
+subtitles in that order, adding the addons' after its own.
 
 In the query, `MediaSourceFields` takes a comma-separated list of the `MediaSources` fields to send,
-in any case, such as `Id,Type,Name,RunTimeTicks,aiostreams`. The app asks for those when it lists
-versions, as it reads nothing else from a list and names a version to play it, which answers with
-all of it. A list without `MediaStreams` is also quicker to build, as the server skips the tracks.
+in any case, such as `Id,Type,Name,Path,RunTimeTicks,aiostreams`. The app asks for those when it
+lists versions, as it reads nothing else from a list (`Path` is the link it copies) and names a
+version to play it, which answers with all of it. A list without `MediaStreams` is also quicker to
+build, as the server skips the tracks.
 
 ## Playback reports
 
@@ -185,6 +204,44 @@ list for other clients.
 A title no addon in the configuration has details for still opens, named by its id, with an
 `Overview` saying so, and carries `"aiostreams": { "noMeta": true }`. The app shows a page asking for
 a metadata addon in place of the title's own, with Play kept for a movie.
+
+## Collections
+
+A `BoxSet` whose members come from two or more places carries them as parts, with the layout its
+addon asked for:
+
+```json
+"aiostreams": {
+  "layout": "rows",
+  "sources": [
+    { "id": "…", "name": "Latest Netflix Movies", "collectionType": "movies" },
+    { "id": "…", "name": "Drama series", "collectionType": "tvshows" }
+  ]
+}
+```
+
+| Field     | Shape           | What the web app does with it                                                             |
+| --------- | --------------- | ----------------------------------------------------------------------------------------- |
+| `sources` | list of parts   | A row or tab per part                                                                     |
+| `layout`  | `rows` or none  | A row per part; without it, a tab per part after **All**, which lists the `BoxSet` itself |
+| `showAll` | `false` or none | Leaves out the **All** tab                                                                |
+
+Each part:
+
+| Field            | Shape                                   | Meaning                                                                                                                                       |
+| ---------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`             | item id                                 | Listed with `/Items?ParentId={id}`                                                                                                            |
+| `name`           | string                                  | The row's or tab's name                                                                                                                       |
+| `collectionType` | `movies`, `tvshows`, `boxsets`, or none | The kind of title it holds, as its library's would be, shown beside the name                                                                  |
+| `genre`          | string or none                          | Added to the listing as `Genres={genre}`, for a server whose part `id` is a whole library. AIOStreams' own part ids already hold their genre. |
+
+Tabs that don't fit as pills show as rows instead. With fewer than two parts, the app lists the
+members as one list.
+
+A `BoxSet`'s backdrop is a hero across the top of its page, and `"aiostreams": { "backgroundVideo":
+"…" }`, a video's address, plays muted and looping over it, following the app's trailer setting for
+title pages. With neither shown, the page has no backdrop, and the app shows the `BoxSet`'s `Primary`
+image beside its name unless it has a `Logo`.
 
 ## Episodes
 

@@ -13,6 +13,7 @@ import {
   BiInfoCircle,
   BiKey,
   BiListUl,
+  BiMagnet,
   BiNetworkChart,
   BiParty,
   BiPalette,
@@ -138,6 +139,13 @@ const CENSUS_HOLD_FIELDS: Record<string, VisibilityRule> = {
   },
 };
 
+const VERIFY_FIELDS: Record<string, VisibilityRule> = {
+  'usenet.verifySamples': { key: 'usenet.verifyMode', equals: 'sample' },
+};
+
+const TORRENT_ON: Visibility = { key: 'torrent.enabled', equals: true };
+const USENET_ON: Visibility = { key: 'usenet.enabled', equals: true };
+
 /** Each share's own settings only matter once that share is switched on. */
 const FUSE_ON: Visibility = { key: 'shares.fuse.enabled', equals: true };
 const NFS_ON: Visibility = { key: 'shares.nfs.enabled', equals: true };
@@ -218,61 +226,50 @@ export const TAB_MANIFEST: Record<string, Omit<TabDef, 'section'>> = {
     order: 150,
   },
 
-  // --- the usenet engine, and what only exists because of it ----------------
+  // --- the engines, and what builds on them ---------------------------------
   usenet: {
-    fieldVisibility: { ...RECHECK_FIELDS, ...CENSUS_HOLD_FIELDS },
+    fieldVisibility: {
+      ...VERIFY_FIELDS,
+      ...RECHECK_FIELDS,
+      ...CENSUS_HOLD_FIELDS,
+      'usenet.libraryRetention': USENET_ON,
+    },
     label: 'Usenet',
     icon: BiCloudDownload,
-    group: 'Usenet',
+    group: 'Engine',
     order: 160,
     cards: [
       {
+        title: 'Engine',
+        keys: ['usenet.enabled', 'usenet.libraryRetention'],
+      },
+      {
         title: 'Performance',
-        note: 'Pick a profile and the values below are filled in for you — that is all most setups need. Editing any of the values switches the profile to **custom**.',
         keys: [
-          'usenet.performanceProfile',
+          'usenet.memoryLimit',
+          'usenet.segmentDiskCacheBytes',
           'usenet.prefetchSegments',
           'usenet.maxConcurrentDownloads',
-          'usenet.segmentDiskCacheBytes',
-          'usenet.segmentCacheBytes',
         ],
       },
       {
-        title: 'Connections & timeouts',
-        keys: [
-          'usenet.streamingPriority',
-          'usenet.segmentTimeout',
-          'usenet.segmentStallTimeout',
-          'usenet.dialTimeout',
-          'usenet.idleConnection',
-          'usenet.streamIdleTimeout',
-        ],
-      },
-      {
-        title: 'Reliability',
-        keys: [
-          'usenet.circuitBreakerThreshold',
-          'usenet.circuitBreakerCooldown',
-        ],
-      },
-      {
-        title: 'Archive handling',
-        keys: ['usenet.lazyRarResolution', 'usenet.strictArchiveMembership'],
+        title: 'Network',
+        keys: ['usenet.wireguard', 'usenet.proxy', 'usenet.bind'],
+        visibleWhen: USENET_ON,
       },
       {
         title: 'Verification',
         note:
           'When something is imported, AIOStreams checks that it can actually be downloaded from your providers — so broken or incomplete releases are caught up front instead of failing mid-playback. ' +
           'The checks run alongside the import, so they normally add no waiting time: badly damaged releases are rejected, slightly damaged ones are recorded as “degraded”, and the damage policy decides whether those are still offered as streams. ' +
-          'Any checking that did not finish during the import simply continues in the background, and a stream that is already playing is never interrupted by these verdicts. ' +
-          'Content verification goes one step further than reachability: it reads the start of each media file and checks it really is the container it claims to be, which catches a release whose articles all exist but were assembled wrong.',
+          'Any checking that did not finish during the import simply continues in the background, and a stream that is already playing is never interrupted by these verdicts.',
         keys: [
           'usenet.verifyMode',
+          'usenet.verifySamples',
           'usenet.verifyBudgetMs',
-          'usenet.verifyContent',
-          'usenet.verifyArticleCrc',
           'usenet.damagePolicy',
           'usenet.matroskaHoleFill',
+          'usenet.par2Rebuild',
           'usenet.censusShadowConcurrency',
           'usenet.censusMaxLifetime',
         ],
@@ -281,6 +278,7 @@ export const TAB_MANIFEST: Record<string, Omit<TabDef, 'section'>> = {
         title: 'Import & API',
         keys: [
           'usenet.maxNzbSize',
+          'usenet.discs',
           'usenet.maxConcurrentInspects',
           'usenet.sabnzbdApiEnabled',
           'usenet.arrWaitForCensus',
@@ -304,13 +302,75 @@ export const TAB_MANIFEST: Record<string, Omit<TabDef, 'section'>> = {
       },
     ],
   },
+  torrent: {
+    label: 'Torrents',
+    icon: BiMagnet,
+    group: 'Engine',
+    order: 165,
+    // Instance settings, unlike the rest of `services`.
+    sections: ['torrent', 'services.qbittorrent'],
+    fieldVisibility: {
+      'torrent.cacheSize': TORRENT_ON,
+      'torrent.libraryRetention': TORRENT_ON,
+      'torrent.memoryLimit': TORRENT_ON,
+    },
+    cards: [
+      {
+        title: 'Engine',
+        keys: [
+          'torrent.enabled',
+          'torrent.cacheSize',
+          'torrent.libraryRetention',
+          'torrent.memoryLimit',
+        ],
+      },
+      {
+        title: 'Results',
+        keys: ['torrent.seederThreshold', 'torrent.liveSeeders'],
+        visibleWhen: TORRENT_ON,
+      },
+      {
+        title: 'Seeding',
+        keys: [
+          'torrent.uploadLimit',
+          'torrent.seedCached',
+          'torrent.seedRatio',
+          'torrent.seedTime',
+          'torrent.privateTorrents',
+        ],
+        visibleWhen: TORRENT_ON,
+      },
+      {
+        title: 'Network',
+        keys: [
+          'torrent.listenPort',
+          'torrent.portFile',
+          'torrent.mapPort',
+          'torrent.wireguard',
+          'torrent.proxy',
+          'torrent.bind',
+          'torrent.blocklist',
+        ],
+        visibleWhen: TORRENT_ON,
+      },
+      {
+        title: 'Import & API',
+        keys: ['torrent.qbittorrentApiEnabled'],
+        visibleWhen: TORRENT_ON,
+      },
+      {
+        title: 'qBittorrent service',
+        keys: ['services.qbittorrent.allowedRoots'],
+      },
+    ],
+  },
   shares: {
     label: 'Shares',
     icon: BiFolderOpen,
-    group: 'Usenet',
+    group: 'Engine',
     order: 170,
     fieldVisibility: SHARE_FIELDS,
-    editors: ['shares.fuse', 'shares.connect'],
+    editors: ['shares.connect'],
     cards: [
       {
         title: 'Mount it here',
@@ -326,9 +386,6 @@ export const TAB_MANIFEST: Record<string, Omit<TabDef, 'section'>> = {
           'shares.fuse.owner',
         ],
       },
-      // Runtime state for the setting directly above it, rather than pushed
-      // below every other card on the tab.
-      { editor: 'shares.fuse' },
       {
         title: 'WebDAV server',
         keys: ['shares.webdav.enabled'],
@@ -361,7 +418,7 @@ export const TAB_MANIFEST: Record<string, Omit<TabDef, 'section'>> = {
   arr: {
     label: 'Sonarr / Radarr',
     icon: BiDownload,
-    group: 'Usenet',
+    group: 'Engine',
     order: 180,
     editors: ['arr.instances', 'arr.queueCleanup.rules'],
   },
@@ -405,7 +462,7 @@ export const TAB_MANIFEST: Record<string, Omit<TabDef, 'section'>> = {
     group: 'Traffic',
     order: 320,
     // What's left of `proxy` once the per-user defaults move out.
-    sections: ['proxy.encryption', 'proxy.ip'],
+    sections: ['proxy.encryption', 'proxy.ip', 'proxy.nzb'],
   },
   streams: {
     label: 'Streams',

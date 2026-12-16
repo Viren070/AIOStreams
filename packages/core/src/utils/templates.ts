@@ -9,7 +9,7 @@ import { RegexAccess } from './regex-access.js';
 import { createLogger } from '../logging/logger.js';
 import { SelAccess } from './sel-access.js';
 import { config as appConfig } from '../config/index.js';
-import { makeRequest } from './http.js';
+import { makeRequest } from './http/index.js';
 import { TaskManager } from '../tasks/index.js';
 import { subscribeToConfig } from '../config/index.js';
 import { collectTrustedStrings } from './template-sanitise.js';
@@ -405,30 +405,9 @@ export class TemplateManager {
 
 /**
  * Whitelist the regex patterns and synced URLs of the templates the operator
- * vouches for. Community uploads arrive via
- * {@link registerCommunityTemplateTrust}. Takes the full current set, not a
- * delta.
+ * vouches for. Takes the full current set, not a delta.
  */
 export function registerTemplateTrust(templates: Template[]): void {
-  const { patterns, selUrls, regexUrls } = collectTrust(templates);
-  RegexAccess.setSourcePatterns('templates', patterns);
-  SelAccess.setSourceUrls('templates', selUrls);
-  RegexAccess.setSourceUrls('templates', regexUrls);
-}
-
-/** The same, for the approved uploads an admin has marked trusted. */
-export function registerCommunityTemplateTrust(templates: Template[]): void {
-  const { patterns, selUrls, regexUrls } = collectTrust(templates);
-  RegexAccess.setSourcePatterns('community', patterns);
-  SelAccess.setSourceUrls('community', selUrls);
-  RegexAccess.setSourceUrls('community', regexUrls);
-}
-
-function collectTrust(templates: Template[]): {
-  patterns: string[];
-  selUrls: string[];
-  regexUrls: string[];
-} {
   const patterns: string[] = [];
   const selUrls: string[] = [];
   const regexUrls: string[] = [];
@@ -438,5 +417,7 @@ function collectTrust(templates: Template[]): {
     selUrls.push(...collected.selUrls);
     regexUrls.push(...collected.regexUrls);
   }
-  return { patterns, selUrls, regexUrls };
+  RegexAccess.setSourcePatterns('templates', patterns);
+  SelAccess.setSourceUrls('templates', selUrls);
+  RegexAccess.setSourceUrls('templates', regexUrls);
 }

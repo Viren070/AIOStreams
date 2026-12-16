@@ -17,7 +17,7 @@ import TsukihimeAPI, {
   getTsukihimeUrl,
   getTsukihimeNzbUrl,
 } from './api.js';
-import { NZB, UnprocessedTorrent, hashNzbUrl } from '../../debrid/utils.js';
+import { NZB, Torrent, hashNzbUrl } from '../../debrid/utils.js';
 import { validateInfoHash } from '../utils/debrid.js';
 import { config as appConfig } from '../../config/index.js';
 import { createQueryLimit, getTitleLanguagesForUrl } from '../utils/general.js';
@@ -79,9 +79,7 @@ export class TsukihimeAddon extends BaseDebridAddon<TsukihimeAddonConfig> {
     return nzbs;
   }
 
-  protected async _searchTorrents(
-    parsedId: ParsedId
-  ): Promise<UnprocessedTorrent[]> {
+  protected async _searchTorrents(parsedId: ParsedId): Promise<Torrent[]> {
     if (this.getTorrentServices().length === 0) {
       return [];
     }
@@ -89,7 +87,7 @@ export class TsukihimeAddon extends BaseDebridAddon<TsukihimeAddonConfig> {
     const results = await this.getResults(parsedId);
 
     const seenTorrents = new Set<string>();
-    const torrents: UnprocessedTorrent[] = [];
+    const torrents: Torrent[] = [];
     for (const result of results) {
       const hash = validateInfoHash(result.hash);
       if (!hash) {

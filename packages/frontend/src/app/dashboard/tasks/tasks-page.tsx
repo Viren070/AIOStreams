@@ -2,7 +2,7 @@ import React from 'react';
 import { toast } from 'sonner';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BiPlay, BiChevronDown } from 'react-icons/bi';
-import { PageWrapper } from '@/components/shared/page-wrapper';
+import { DashboardPage } from '@/app/dashboard/dashboard-page';
 import { Card } from '@aiostreams/ui/card';
 import { Button } from '@aiostreams/ui/button';
 import { cn } from '@aiostreams/ui/core/styling';
@@ -101,14 +101,7 @@ export function TasksPage() {
   };
 
   return (
-    <PageWrapper className="p-4 sm:p-8 space-y-6">
-      <div>
-        <h2>Tasks</h2>
-        <p className="text-[--muted]">
-          Background &amp; scheduled work. Run manual tasks on demand.
-        </p>
-      </div>
-
+    <DashboardPage>
       <DashboardQueryBoundary query={query} errorTitle="Failed to load tasks">
         {(data) => (
           <div className="space-y-6">
@@ -120,7 +113,7 @@ export function TasksPage() {
                 <div className="grid gap-2">
                   {tasks.map((t) => (
                     <Card key={t.id} className="p-4">
-                      <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                      <div className="flex flex-col page-sm:flex-row page-sm:items-center gap-4">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-medium">{t.label}</span>
@@ -149,7 +142,7 @@ export function TasksPage() {
                             {t.description}
                           </p>
                         </div>
-                        <div className="text-xs text-[--muted] grid grid-cols-2 gap-x-6 gap-y-0.5 sm:min-w-[220px]">
+                        <div className="text-xs text-[--muted] grid grid-cols-2 gap-x-6 gap-y-0.5 page-sm:min-w-[220px]">
                           <span>Schedule</span>
                           <span className="text-[--foreground]">
                             {humanInterval(t.intervalMs)}
@@ -184,7 +177,7 @@ export function TasksPage() {
                             t.running || (run.isPending && pending === t.id)
                           }
                           disabled={t.running}
-                          className="w-full sm:w-auto"
+                          className="w-full page-sm:w-auto"
                           onClick={() => {
                             setPending(t.id);
                             if (t.destructive) confirm.open();
@@ -251,6 +244,6 @@ export function TasksPage() {
       </DashboardQueryBoundary>
 
       <ConfirmationDialog {...confirm} />
-    </PageWrapper>
+    </DashboardPage>
   );
 }

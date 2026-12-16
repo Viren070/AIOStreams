@@ -49,6 +49,7 @@ class MiniPlayer(
     )
 
     private var frame: Frame? = null
+    val framed get() = frame != null
     private var pictureInPicture = false
     private var pageHidden = false
     private val clear = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR) }

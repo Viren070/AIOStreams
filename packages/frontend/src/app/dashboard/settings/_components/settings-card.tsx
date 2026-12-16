@@ -21,12 +21,12 @@ export function SettingsCard({
   return (
     <Card
       className={cn(
-        'group/settings-card relative lg:bg-gray-950/5 dark:lg:bg-gray-950/40 rounded-xl transition-colors',
+        'group/settings-card relative page-lg:bg-gray-950/5 dark:page-lg:bg-gray-950/40 rounded-xl transition-colors',
         className
       )}
     >
       {title && (
-        <div className="p-0 pb-2 flex flex-col lg:flex-row items-start lg:items-center gap-0 mx-3 mt-3 space-y-0">
+        <div className="p-0 pb-2 flex flex-col page-lg:flex-row items-start page-lg:items-center gap-0 mx-3 mt-3 space-y-0">
           <span
             className={cn(
               'font-semibold text-[1rem] tracking-wide px-4 py-1 border w-fit rounded-xl flex-none',
@@ -37,7 +37,7 @@ export function SettingsCard({
             {title}
           </span>
           {description && (
-            <span className="px-4 py-2 lg:py-0 w-fit text-sm text-[--muted]">
+            <span className="px-4 py-2 page-lg:py-0 w-fit text-sm text-[--muted]">
               {description}
             </span>
           )}

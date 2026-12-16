@@ -1,3 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The app's own words outside the web app, in British English. Weblate adds the values-* copies. --><resources>
-    </resources>
+    <string name="channel_downloads">Скачивания</string>
+    <plurals name="downloading_items">
+        <item quantity="one">Загрузка %d элемента</item>
+        <item quantity="few">Загрузка %d элементов</item>
+        <item quantity="many">Загрузка %d элементов</item>
+        <item quantity="other">Downloading %d items</item>
+    </plurals>
+    <string name="channel_updates">Обновления</string>
+    <string name="updated_to">Обновлено до %1$s</string>
+    <string name="tap_to_open">Нажмите, чтобы открыть</string>
+    <string name="update_no_build">Нет сборки для процессора этого устройства</string>
+    <string name="update_damaged">Загрузка была повреждена</string>
+    <string name="update_install_failed">Загрузка не удалась: %1$s</string>
+    <string name="update_feed_answered">Источник обновлений вернул код: %1$d</string>
+    <string name="download_folder_title">Выберете, куда сохранять загрузки</string>
+    <string name="download_folder_free">%1$s · %2$s свободно</string>
+    <string name="file_saved">%1$s сохранено в Загрузки</string>
+    <string name="file_not_saved">Невозможно сохранить %1$s</string>
+    <string name="webview_version_unknown">неизвестно</string>
+    <string name="webview_too_old">WebView на этом устройстве слишком устарел для приложения: установлена версия %1$s, а требуется %2$d или новее.</string>
+    <string name="webview_update">Обновите Android System WebView или систему, затем откройте приложение ещё раз.</string>
+</resources>

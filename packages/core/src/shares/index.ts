@@ -6,3 +6,4 @@ export * from './tree.js';
 export * from './filesystem.js';
 export * from './mime.js';
 export * from './invalidation.js';
+export * from './library.js';

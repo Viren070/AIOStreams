@@ -55,6 +55,7 @@ const ProwlarrApiIndexersListSchema = z.array(ProwlarrApiIndexerSchema);
 const ProwlarrApiSearchItemSchema = z.object({
   guid: z.string().optional(), // can sometimes be the raw magnet url
   ageHours: z.number(),
+  publishDate: z.string().optional(),
   size: z.number(),
   indexer: z.string(),
   title: z.string(),

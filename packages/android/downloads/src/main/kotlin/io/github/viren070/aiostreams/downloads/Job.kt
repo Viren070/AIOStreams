@@ -2,6 +2,9 @@ package io.github.viren070.aiostreams.downloads
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /** What the page hands over: files to fetch and texts to write, at paths inside the folder. */
 @Serializable
@@ -15,11 +18,34 @@ data class DownloadSpec(
 
 @Serializable
 data class SpecFile(
-    val url: String,
+    /** Empty for a file of a torrent or usenet release. */
+    val url: String = "",
     val path: String,
     val kind: Kind,
     val headers: Map<String, String> = emptyMap(),
-)
+    /** The page's torrent reference, which [EngineFiles] opens. */
+    val torrent: JsonObject? = null,
+    val usenet: JsonObject? = null,
+    val choose: String? = null,
+) {
+    /** The release for [EngineFiles.hold], when the file is one's. */
+    fun held(): String? {
+        if (torrent == null && usenet == null) return null
+        return buildJsonObject {
+            torrent?.let { put("torrent", it) }
+            usenet?.let { put("usenet", it) }
+            choose?.let { put("choose", it) }
+        }.toString()
+    }
+}
+
+/** Opens files of torrents and usenet releases for the queue, at loopback addresses held until released. */
+interface EngineFiles {
+    /** Blocks until the file can be read; throws when it can't start. */
+    fun hold(key: String, held: String): String
+
+    fun release(key: String)
+}
 
 @Serializable
 data class SpecText(val path: String, val text: String)

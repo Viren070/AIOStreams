@@ -196,24 +196,7 @@ These platforms offer free tiers that can run AIOStreams, but they are **not per
 ## From source
 
 <Callout type="warn">
-  Node.js v22 and pnpm v10.15 were used during development. Earlier versions may
-  not work.
-</Callout>
-
-<Callout type="info">
-  Building from source compiles the **`yencode`** native addon (used by the
-  native usenet engine) from source with `node-gyp` — it ships no prebuilt
-  binaries — so you need a C/C++ toolchain and Python 3 installed:
-
-- **Debian / Ubuntu:** `sudo apt-get install -y python3 make g++`
-- **macOS:** `xcode-select --install`
-- **Windows:** [Visual Studio Build Tools](https://visualstudio.microsoft.com/downloads/#build-tools-for-visual-studio-2022) ("Desktop development with C++") + [Python 3](https://www.python.org/downloads/)
-
-To skip this entirely, deploy the prebuilt [Docker image](#docker) instead — it
-already contains the compiled addon. The
-[Development guide](/guides/development#native-module-build-tools) has more
-detail.
-
+  AIOStreams needs Node.js 24 or later and pnpm 11 or later.
 </Callout>
 
 <Steps>
@@ -257,3 +240,30 @@ detail.
 </Steps>
 
 Change the `PORT` environment variable to use a different port.
+
+### Helper programs
+
+Some features run a separate program, which the [Docker image](#docker) includes. From source, install the ones you want so they are on the PATH, or set the environment variable to where each one is.
+
+| Program             | What it does                                                                                                                               | Without it                                   | Install                                                                                                                  | Variable             |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------- |
+| `aiostreams-engine` | Streams usenet releases and torrents                                                                                                       | Usenet releases and torrents can't be played | Prebuilt, as [below](#the-engine-program), or `cargo install --locked --git https://github.com/AIOStreams/engine engine` | `ENGINE_PATH`        |
+| `impersonate`       | Sends requests with a `{preset}` [header override](/configuration/environment-variables) as that client would, its TLS and HTTP/2 included | Presets only change the request headers      | `go install github.com/AIOStreams/impersonate/cmd/impersonate@latest`                                                    | `IMPERSONATION_PATH` |
+| `ffprobe`           | Reads a played file's tracks, codecs and languages, when **Probe played files** is on                                                      | Files aren't probed                          | Part of FFmpeg, such as `sudo apt install ffmpeg`                                                                        | `FFPROBE_PATH`       |
+
+`cargo` comes with [Rust](https://rustup.rs) and `go` with [Go](https://go.dev/dl/). `impersonate` takes effect after a restart; the others are picked up when next used.
+
+#### The engine program
+
+Each [engine release](https://github.com/AIOStreams/engine/releases) has the program prebuilt for Linux (x86_64 and arm64, glibc 2.35 or later), Windows (x86_64 and arm64) and macOS (Apple silicon and Intel). Take the release `ENGINE_VERSION` names at the top of the `Dockerfile`, as that is the one your version of AIOStreams works with. On Linux, from the cloned repository:
+
+```bash
+version=$(sed -n 's/^ARG ENGINE_VERSION=//p' Dockerfile)
+curl -fsSLO "https://github.com/AIOStreams/engine/releases/download/$version/aiostreams-engine-linux-amd64.tar.gz"
+tar -xzf aiostreams-engine-linux-amd64.tar.gz
+sudo install aiostreams-engine /usr/local/bin/
+```
+
+Use `linux-arm64` on arm64. On Windows, take `aiostreams-engine-windows-amd64.zip`, or `windows-arm64` on ARM, and set `ENGINE_PATH` to the `aiostreams-engine.exe` inside. On macOS, take `macos-arm64` or `macos-amd64`; a copy downloaded in a browser needs `xattr -d com.apple.quarantine aiostreams-engine` before it runs, as the builds aren't signed.
+
+Download it again when an update changes `ENGINE_VERSION`.

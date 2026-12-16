@@ -18,7 +18,7 @@ import {
   useConfirmationDialog,
 } from '@aiostreams/ui/shared/confirmation-dialog';
 import { copyToClipboard } from '@aiostreams/ui/utils/clipboard';
-import { PageWrapper } from '@/components/shared/page-wrapper';
+import { DashboardPage } from '@/app/dashboard/dashboard-page';
 import { DashboardQueryBoundary } from '@/components/shared/dashboard-query-boundary';
 import { Pill, relativeTime } from '@/app/dashboard/streams/_components/shared';
 import {
@@ -97,15 +97,15 @@ export function ReportsPage() {
     });
 
   return (
-    <PageWrapper className="space-y-4 p-4 sm:p-8">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h2>Reports</h2>
-          <p className="text-[--muted]">
-            Crashes and problems the apps reported, kept for{' '}
-            <code>APP_REPORTS_RETENTION</code>.
-          </p>
-        </div>
+    <DashboardPage
+      className="space-y-4"
+      description={
+        <>
+          Crashes and problems the apps reported, kept for{' '}
+          <code>APP_REPORTS_RETENTION</code>.
+        </>
+      }
+      actions={
         <form
           className="flex gap-2"
           onSubmit={(e) => {
@@ -124,7 +124,8 @@ export function ReportsPage() {
             Open
           </Button>
         </form>
-      </div>
+      }
+    >
       {total > 0 && (
         <div className="flex flex-wrap justify-end gap-2">
           <Button
@@ -260,7 +261,7 @@ export function ReportsPage() {
       <ReportModal code={open} onClose={() => setOpen(null)} />
       <ConfirmationDialog {...deleteSelected} />
       <ConfirmationDialog {...deleteAll} />
-    </PageWrapper>
+    </DashboardPage>
   );
 }
 

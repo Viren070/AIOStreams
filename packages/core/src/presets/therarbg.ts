@@ -1,6 +1,5 @@
 import { Option, UserData } from '../db/index.js';
 import { appConfig, constants } from '../utils/index.js';
-import { StremThruPreset } from './stremthru.js';
 import { TorznabPreset } from './torznab.js';
 
 export class TheRARBGPreset extends TorznabPreset {
@@ -38,7 +37,7 @@ export class TheRARBGPreset extends TorznabPreset {
         type: 'multi-select',
         required: false,
         showInSimpleMode: false,
-        options: StremThruPreset.supportedServices.map((service) => ({
+        options: this.torrentServices.map((service) => ({
           value: service,
           label: constants.SERVICE_DETAILS[service].name,
         })),
@@ -89,7 +88,7 @@ export class TheRARBGPreset extends TorznabPreset {
         appConfig.builtins.therarbg.defaultTimeout ??
         appConfig.presets.defaultTimeout,
       USER_AGENT: appConfig.http.defaultUserAgent,
-      SUPPORTED_SERVICES: StremThruPreset.supportedServices,
+      SUPPORTED_SERVICES: this.torrentServices,
       DESCRIPTION:
         'A general-purpose public torrent indexer (movies, TV and anime), inspired by the original RARBG. Searches by title and, when available, by IMDB ID. Serves the same results as TorrentGalaxy, so there is no need to enable both.',
       OPTIONS: options,

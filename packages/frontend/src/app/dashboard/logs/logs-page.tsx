@@ -29,7 +29,7 @@ import {
   type LogRow,
 } from './use-log-stream';
 import { useDebounce } from '@aiostreams/ui/hooks/debounce';
-import { PageWrapper } from '@/components/shared/page-wrapper';
+import { DashboardPage } from '@/app/dashboard/dashboard-page';
 import { Spinner } from '@aiostreams/ui/loading-spinner';
 import { LuffyError } from '@aiostreams/ui/shared/luffy-error';
 import {
@@ -343,51 +343,51 @@ export function LogsPage() {
   const items = virtualizer.getVirtualItems();
 
   return (
-    <PageWrapper className="space-y-4 p-4 sm:p-8">
-      <div className="flex flex-col h-[calc(100vh-6rem)]">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h2>Logs</h2>
-            <p className="text-[--muted]">
-              Live tail of recent logs.{' '}
-              <span
-                className={cn(
-                  'inline-block w-2 h-2 rounded-full align-middle',
-                  connected ? 'bg-emerald-500' : 'bg-[--muted]'
-                )}
-              />{' '}
-              <span className="text-xs">
-                {connected ? 'streaming' : 'disconnected'} · {rows.length} shown
-              </span>
-            </p>
-          </div>
-          <div className="flex gap-2 items-center">
-            <IconButton
-              size="sm"
-              intent="gray-outline"
-              icon={<BiTrash />}
-              aria-label="Clear logs"
-              onClick={clearLogs}
-            />
-            <Button
-              size="sm"
-              intent="gray-outline"
-              leftIcon={<BiDownload />}
-              onClick={() => window.open(exportUrl(filters, 'log'), '_blank')}
-            >
-              .log
-            </Button>
-            <Button
-              size="sm"
-              intent="gray-outline"
-              leftIcon={<BiDownload />}
-              onClick={() => window.open(exportUrl(filters, 'json'), '_blank')}
-            >
-              .json
-            </Button>
-          </div>
-        </div>
-
+    <DashboardPage
+      description={
+        <>
+          Live tail of recent logs.{' '}
+          <span
+            className={cn(
+              'inline-block w-2 h-2 rounded-full align-middle',
+              connected ? 'bg-emerald-500' : 'bg-[--muted]'
+            )}
+          />{' '}
+          <span className="text-xs">
+            {connected ? 'streaming' : 'disconnected'} · {rows.length} shown
+          </span>
+        </>
+      }
+      actions={
+        <>
+          <IconButton
+            size="sm"
+            intent="gray-outline"
+            icon={<BiTrash />}
+            aria-label="Clear logs"
+            onClick={clearLogs}
+          />
+          <Button
+            size="sm"
+            intent="gray-outline"
+            leftIcon={<BiDownload />}
+            onClick={() => window.open(exportUrl(filters, 'log'), '_blank')}
+          >
+            .log
+          </Button>
+          <Button
+            size="sm"
+            intent="gray-outline"
+            leftIcon={<BiDownload />}
+            onClick={() => window.open(exportUrl(filters, 'json'), '_blank')}
+          >
+            .json
+          </Button>
+        </>
+      }
+    >
+      {/* The page's height less the header and the page's padding. */}
+      <div className="flex flex-col h-[calc(100dvh-8.5rem)]">
         <Card className="p-3 mb-3 flex flex-col gap-3">
           <div className="flex flex-wrap gap-3 items-center">
             <div className="flex-1 min-w-[240px] flex flex-col gap-1">
@@ -424,8 +424,8 @@ export function LogsPage() {
                 <p className="text-xs text-red-400 pl-1">{regexError}</p>
               )}
             </div>
-            <div className="flex flex-1 md:flex-none items-center gap-2">
-              <div className="flex-1 md:min-w-[180px]">
+            <div className="flex flex-1 page-md:flex-none items-center gap-2">
+              <div className="flex-1 page-md:min-w-[180px]">
                 <Select
                   options={moduleOptions}
                   value={module ?? ALL_MODULES}
@@ -434,7 +434,7 @@ export function LogsPage() {
                   }
                 />
               </div>
-              <div className="lg:hidden shrink-0">
+              <div className="page-lg:hidden shrink-0">
                 <Popover
                   trigger={
                     <IconButton
@@ -469,7 +469,7 @@ export function LogsPage() {
               </button>
             ))}
             <div className="flex-1" />
-            <div className="hidden lg:flex items-center gap-5">
+            <div className="hidden page-lg:flex items-center gap-5">
               {renderOptions()}
             </div>
           </div>
@@ -552,6 +552,6 @@ export function LogsPage() {
 
         <ConfirmationDialog {...confirmClear} />
       </div>
-    </PageWrapper>
+    </DashboardPage>
   );
 }

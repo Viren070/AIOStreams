@@ -6,9 +6,16 @@ import {
   UserData,
   PresetMetadata,
   Addon,
+  Service,
 } from '../db/index.js';
 import { StreamParser } from '../parser/index.js';
-import { ServiceId, constants, toUrlSafeBase64 } from '../utils/index.js';
+import {
+  ServiceCapability,
+  ServiceId,
+  capabilityTurnedOff,
+  constants,
+  toUrlSafeBase64,
+} from '../utils/index.js';
 import { config as appConfig } from '../config/index.js';
 /**
  *
@@ -186,33 +193,56 @@ export abstract class Preset {
     return encode ? encodeURIComponent(string) : string;
   }
 
+  /** What the preset uses its services for, going by the streams it returns. */
+  protected static get serviceCapabilities(): ServiceCapability[] {
+    const streamTypes = this.METADATA.SUPPORTED_STREAM_TYPES;
+    return constants.SERVICE_CAPABILITIES.filter((capability) =>
+      streamTypes.includes(
+        capability === 'usenet'
+          ? constants.USENET_STREAM_TYPE
+          : constants.DEBRID_STREAM_TYPE
+      )
+    );
+  }
+
   protected static getUsableServices(
     userData: UserData,
     specifiedServices?: ServiceId[],
     addonName?: string
   ) {
+    const { SUPPORTED_SERVICES, ID, NAME } = this.METADATA;
+    const capabilities = this.serviceCapabilities;
+    // Toggles only: SUPPORTED_SERVICES already says which services the preset can use.
+    const turnedOff = (service: Service) =>
+      capabilities.length > 0 &&
+      capabilities.every((capability) =>
+        capabilityTurnedOff(service, capability)
+      );
+
     let usableServices = userData.services?.filter(
       (service) =>
-        this.METADATA.SUPPORTED_SERVICES.includes(service.id) && service.enabled
+        SUPPORTED_SERVICES.includes(service.id) &&
+        service.enabled &&
+        !turnedOff(service)
     );
 
     if (specifiedServices) {
-      // Validate specified services exist and are enabled
+      const sameTypeCount =
+        userData.presets?.filter((p) => p.type === ID).length ?? 0;
+      // When multiple instances of the same preset exist (e.g. Newznab),
+      // prefer the user-configured name so the error identifies which one.
+      const displayName = sameTypeCount > 1 && addonName ? addonName : NAME;
       for (const service of specifiedServices) {
         const userService = userData.services?.find((s) => s.id === service);
-        const meta = Object.values(constants.SERVICE_DETAILS).find(
-          (s) => s.id === service
-        );
+        const serviceName = constants.SERVICE_DETAILS[service]?.name || service;
         if (!userService || !userService.enabled || !userService.credentials) {
-          const sameTypeCount =
-            userData.presets?.filter((p) => p.type === this.METADATA.ID)
-              .length ?? 0;
-          // When multiple instances of the same preset exist (e.g. Newznab),
-          // prefer the user-configured name so the error identifies which one.
-          const displayName =
-            sameTypeCount > 1 && addonName ? addonName : this.METADATA.NAME;
           throw new Error(
-            `You have specified ${meta?.name || service} in your configuration for ${displayName}, but it is not enabled or has missing credentials`
+            `You have specified ${serviceName} in your configuration for ${displayName}, but it is not enabled or has missing credentials`
+          );
+        }
+        if (turnedOff(userService)) {
+          throw new Error(
+            `You have specified ${serviceName} in your configuration for ${displayName}, but it is turned off for ${capabilities.join(' and ')}`
           );
         }
       }

@@ -20,6 +20,7 @@ export {
   type UsenetLibraryStatusGroup,
   type UsenetLibrarySort,
   type UsenetLibrarySortDir,
+  type UsenetRebuild,
 } from './repositories/usenet-library.js';
 export {
   ReleaseBlocklistRepository,
@@ -84,6 +85,19 @@ export {
   type PlaylistOwner,
 } from './repositories/jellyfin-playlists.js';
 export {
+  TorrentLibraryRepository,
+  torrentLibraryBus,
+  type TorrentLibraryEntry,
+  type TorrentLibraryFile,
+  type TorrentLibraryOrigin,
+  type TorrentLibraryStatus,
+} from './repositories/torrent-library.js';
+export {
+  TorrentMetricsRepository,
+  type TorrentTraffic,
+  type TorrentTrafficBucket,
+} from './repositories/torrent-metrics.js';
+export {
   AppReportRepository,
   normaliseReportCode,
   formatReportCode,
@@ -92,11 +106,6 @@ export {
   type AppReportKind,
   type AppReportListing,
 } from './repositories/app-reports.js';
-export {
-  CommunityRepository,
-  type CommunityItemInsert,
-  type CommunityLiveUpdate,
-} from './repositories/community.js';
 export {
   WatchStateRepository,
   watchKindOf,
@@ -131,6 +140,7 @@ export {
   type ProbeAttempt,
   type ProbeAttemptFilter,
   type ProbeKind,
+  PROBE_OUTCOMES,
   type ProbeOutcome,
   type ProbePath,
   type ProbeReader,

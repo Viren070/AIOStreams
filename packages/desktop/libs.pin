@@ -1,8 +1,8 @@
 # The libmpv the desktop app ships, with FFmpeg's DLLs: a github.com/AIOStreams/libs
 # release and the SHA-256 of each architecture's libs-windows zip.
-libs=20261117-0a3dc26
-libs_x86_64=b2c4a509fdacba669f4daf1fab000dc89447a9718dfaa482c7940cbc660b5628
-libs_aarch64=4fad7d3860c4af7e751868367fbc30d0667ce63a98491fb262007afc2c7944d4
+libs=20261210-46d78a1
+libs_x86_64=18a943f185011cfc2605072884cdea222b7bf5b4872ee33820c1a1c6d6c8676f
+libs_aarch64=c495ea5a3ed372bd99e00fe9be88a4fae80907abf08c79951f07909775438f9d
 # The LunarG Vulkan Runtime whose vulkan-1.dll the app loads when Windows has none, and
 # the SHA-256 of each architecture's components archive.
 vulkan=1.4.363.0

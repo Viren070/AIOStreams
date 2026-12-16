@@ -1,10 +1,5 @@
 import { z } from 'zod';
-import {
-  commaSeparatedEnumList,
-  positiveInt,
-  seconds,
-  urlString,
-} from './helpers.js';
+import { commaSeparatedEnumList, positiveInt, seconds } from './helpers.js';
 import type { RuntimeConfigSection } from '../types.js';
 
 export const MEDIA_INFO_PROBE_PATHS = [
@@ -40,12 +35,22 @@ export const mediaInfoSchema = {
     requiresRestart: false,
     secret: false,
   },
+  storeProbes: {
+    schema: z.boolean(),
+    default: true,
+    label: 'Store probed tracks',
+    description:
+      "Keep the tracks of files probed here. Turn it off to only send them to the community site, which needs a community instance token its staff have allowed, and read them back with community lookups. A note of each probed file stays, so it isn't probed again.",
+    env: 'MEDIA_INFO_STORE_PROBES',
+    requiresRestart: false,
+    secret: false,
+  },
   backfill: {
     schema: commaSeparatedEnumList(MEDIA_INFO_BACKFILL_SOURCES),
     default: ['stremthru'] as string[],
     label: 'Store media info from',
     description:
-      'Sources whose tracks are kept here, so streams from every addon show them. **stremthru** keeps what StremThru reports for torrent files when a debrid service checks what it has cached; **remuxdb** keeps the RemuxDB versions streams matched, where configurations look RemuxDB up. Leave this empty and turn **Probe** off to store nothing here, for example when looking files up on another instance instead.',
+      'Sources whose tracks are kept here, so streams from every addon show them. **stremthru** keeps what StremThru reports for torrent files when a debrid service checks what it has cached; **remuxdb** keeps the RemuxDB versions streams matched, where configurations look RemuxDB up. Leave this empty and turn **Store probed tracks** off to keep no tracks here, for example when the community site holds them instead.',
     env: 'MEDIA_INFO_BACKFILL',
     requiresRestart: false,
     secret: false,
@@ -97,26 +102,6 @@ export const mediaInfoSchema = {
     description:
       'The ffprobe program to run. Leave it as **ffprobe** to use the one on the PATH, which the Docker image includes.',
     env: 'FFPROBE_PATH',
-    requiresRestart: false,
-    secret: false,
-  },
-  serve: {
-    schema: z.boolean(),
-    default: false,
-    label: 'Share with other instances',
-    description:
-      'Let other AIOStreams instances look up the media info stored here, read-only. They ask by info hash or NZB key and get back the tracks of files played here, which shows which releases this instance has played.',
-    env: 'MEDIA_INFO_SERVE',
-    requiresRestart: false,
-    secret: false,
-  },
-  lookupUrl: {
-    schema: z.union([urlString, z.null()]),
-    default: null,
-    label: 'Look up on another instance',
-    description:
-      'An AIOStreams instance that shares its media info. Files with nothing stored here are looked up there, so tracks show without probing them yourself. Every stream list sends the info hashes and NZB keys of its results to that instance.',
-    env: 'MEDIA_INFO_LOOKUP_URL',
     requiresRestart: false,
     secret: false,
   },

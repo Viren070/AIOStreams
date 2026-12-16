@@ -80,7 +80,7 @@ export function NavEntry({
   item: Pick<SidebarItem, 'id' | 'name' | 'isCurrent'>;
   icon: React.ReactNode;
   labelClassName?: string;
-} & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+} & React.ComponentProps<'button'>) {
   return (
     <button
       type="button"

@@ -2,7 +2,6 @@ import React from 'react';
 import { plural, t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { toast } from 'sonner';
-import { useQueries } from '@tanstack/react-query';
 import {
   BiChevronDown,
   BiChevronUp,
@@ -16,12 +15,13 @@ import { TextInput } from '@aiostreams/ui/text-input';
 import { Textarea } from '@aiostreams/ui/textarea';
 import { Combobox } from '@aiostreams/ui/combobox';
 import { ColorInput } from '@aiostreams/ui/color-input';
-import { cn } from '@aiostreams/ui/core/styling';
 import { copyToClipboard } from '@aiostreams/ui/utils/clipboard';
+import { useCommunity } from '@/lib/community';
 import { currentHost } from '@/lib/hosts';
 import { useRestoreFocus } from '@/lib/input';
 import { formatLocale } from '@/lib/i18n';
 import { useFeature } from '@/lib/jellyfin/server-info';
+import { addPackLink, isAddress, usePackItems } from '@/lib/packs';
 import { settings, useSetting } from '@/lib/settings';
 import {
   compileQuery,
@@ -30,6 +30,7 @@ import {
   versionText,
   VERSION_FIELDS,
   type QuickFilter,
+  type QuickFilterSettings,
   type VersionField,
 } from '@/lib/versions';
 import {
@@ -40,7 +41,9 @@ import {
   type BadgeSettings,
 } from '@/lib/badges';
 import { SettingsRow } from './settings-card';
-import { BadgeChip, badgePackQuery } from '@/features/versions/version-badges';
+import { PackList } from './pack-list';
+import { BadgeChip, BADGE_PACKS } from '@/features/versions/version-badges';
+import { QUICK_FILTER_PACKS } from '@/features/versions/quick-filters';
 
 const DOCS = 'https://aiostreams.org/reference/version-badges';
 
@@ -134,19 +137,29 @@ function RowActions({
   );
 }
 
+const packCount = (count: number) =>
+  plural(count, { one: '# pack', other: '# packs' });
+
 export function QuickFiltersRow() {
-  const [filters] = useSetting(settings.playback.quickFilters);
+  const [{ links, filters }] = useSetting(settings.playback.quickFilters);
   const [open, setOpen] = React.useState(false);
-  const list = names(filters.map((f) => f.name));
+  const own = names(filters.map((f) => f.name));
+  const packs = packCount(links.length);
+  const summary =
+    links.length && filters.length
+      ? t`${own}, plus ${packs}`
+      : links.length
+        ? packs
+        : filters.length
+          ? own
+          : t`Pills above the version list that each apply a search you save, such as one for 4K versions.`;
   return (
     <>
       <SettingsRow
         label={t`Quick filters`}
         help={
           <>
-            {filters.length
-              ? list
-              : t`Pills above the version list that each apply a search you save, such as one for 4K versions.`}
+            {summary}
             <TvNote />
           </>
         }
@@ -168,48 +181,52 @@ function QuickFiltersModal({
   onClose: () => void;
 }) {
   const [saved, save] = useSetting(settings.playback.quickFilters);
-  const [draft, setDraft] = React.useState<QuickFilter[]>([]);
+  const [draft, setDraft] = React.useState<QuickFilterSettings>(saved);
   const [pasted, setPasted] = React.useState('');
   const [importError, setImportError] = React.useState<string>();
-  const [importing, setImporting] = React.useState(false);
   const hasFields = useFeature('versions');
+  const { base } = useCommunity();
   const restoreFocus = useRestoreFocus(open);
   React.useEffect(() => {
     if (!open) return;
-    setDraft(saved.length ? saved : [blankFilter()]);
+    setDraft({
+      links: saved.links,
+      filters: saved.filters.length ? saved.filters : [blankFilter()],
+    });
     setPasted('');
     setImportError(undefined);
     // Only a fresh opening starts over from what is saved.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
+  const setFilters = (next: (filters: QuickFilter[]) => QuickFilter[]) =>
+    setDraft((d) => ({ ...d, filters: next(d.filters) }));
   const change = (index: number, patch: Partial<QuickFilter>) =>
-    setDraft((list) =>
+    setFilters((list) =>
       list.map((f, i) => (i === index ? { ...f, ...patch } : f))
     );
+  const finished = (f: QuickFilter) => f.name.trim() && f.query.trim();
   const done = () => {
-    save(draft);
+    save({ links: draft.links, filters: draft.filters.filter(finished) });
     onClose();
   };
-  const importFilters = async () => {
+  const importPasted = () => {
     const text = pasted.trim();
-    let data: unknown;
-    setImporting(true);
-    try {
-      data = /^https?:\/\/\S+$/i.test(text)
-        ? await (await fetch(text, { cache: 'no-cache' })).json()
-        : JSON.parse(text);
-    } catch {
-      data = null;
-    } finally {
-      setImporting(false);
+    if (isAddress(text)) {
+      setDraft({ ...draft, links: addPackLink(draft.links, text, base) });
+      setPasted('');
+      setImportError(undefined);
+      return;
     }
-    const found = readQuickFilterData(data);
+    let found: QuickFilter[] = [];
+    try {
+      found = readQuickFilterData(JSON.parse(text));
+    } catch {}
     if (!found.length) {
       setImportError(t`That has no quick filters this app can read.`);
       return;
     }
     const count = found.length;
-    setDraft((list) => [
+    setFilters((list) => [
       ...list.filter((f) => f.name.trim() || f.query.trim()),
       ...found,
     ]);
@@ -249,69 +266,102 @@ function QuickFiltersModal({
       }
       contentClass="max-w-2xl"
     >
-      <div className="space-y-3">
-        {draft.map((filter, index) => {
-          const invalid = !!filter.query.trim() && !compileQuery(filter.query);
-          return (
-            <div
-              key={index}
-              data-ui="quick-filter"
-              className="space-y-2 rounded-xl border border-white/10 p-3"
-            >
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
-                <div className="sm:w-40 sm:flex-none">
-                  <TextInput
-                    aria-label={t`Name`}
-                    placeholder={t`Name`}
-                    value={filter.name}
-                    onValueChange={(name) => change(index, { name })}
-                  />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <TextInput
-                    aria-label={t`Search`}
-                    placeholder={t`Words or /pattern/`}
-                    value={filter.query}
-                    onValueChange={(query) => change(index, { query })}
-                    error={
-                      invalid
-                        ? t`That is not a valid regular expression.`
-                        : undefined
+      <div className="space-y-6">
+        <section data-ui="quick-filter-packs" className="space-y-2">
+          <p className="font-semibold">
+            <Trans>Packs</Trans>
+          </p>
+          <p className="text-sm text-[--muted]">
+            <Trans>
+              Link quick filters someone shares. They stay up to date with their
+              author's changes.
+            </Trans>
+          </p>
+          <PackList
+            reader={QUICK_FILTER_PACKS}
+            links={draft.links}
+            onChange={(links) => setDraft((d) => ({ ...d, links }))}
+            count={(n) =>
+              plural(n, { one: '# quick filter', other: '# quick filters' })
+            }
+            browseTitle={t`Quick filters from the community`}
+          />
+        </section>
+
+        <section data-ui="own-quick-filters" className="space-y-3">
+          <p className="font-semibold">
+            <Trans>Your quick filters</Trans>
+          </p>
+          <p className="text-sm text-[--muted]">
+            <Trans>These come before the packs' filters.</Trans>
+          </p>
+          {draft.filters.map((filter, index) => {
+            const invalid =
+              !!filter.query.trim() && !compileQuery(filter.query);
+            return (
+              <div
+                key={index}
+                data-ui="quick-filter"
+                className="space-y-2 rounded-xl border border-white/10 p-3"
+              >
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-start">
+                  <div className="sm:w-40 sm:flex-none">
+                    <TextInput
+                      aria-label={t`Name`}
+                      placeholder={t`Name`}
+                      value={filter.name}
+                      onValueChange={(name) => change(index, { name })}
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <TextInput
+                      aria-label={t`Search`}
+                      placeholder={t`Words or /pattern/`}
+                      value={filter.query}
+                      onValueChange={(query) => change(index, { query })}
+                      error={
+                        invalid
+                          ? t`That is not a valid regular expression.`
+                          : undefined
+                      }
+                      className="font-mono text-sm"
+                    />
+                  </div>
+                  <RowActions
+                    index={index}
+                    count={draft.filters.length}
+                    onMove={(by) =>
+                      setFilters((list) => moved(list, index, by))
                     }
-                    className="font-mono text-sm"
+                    onRemove={() =>
+                      setFilters((list) => list.filter((_, i) => i !== index))
+                    }
                   />
                 </div>
-                <RowActions
-                  index={index}
-                  count={draft.length}
-                  onMove={(by) => setDraft((list) => moved(list, index, by))}
-                  onRemove={() =>
-                    setDraft((list) => list.filter((_, i) => i !== index))
-                  }
-                />
+                {hasFields ? (
+                  <FieldsPicker
+                    value={filter.fields}
+                    onValueChange={(fields) => change(index, { fields })}
+                  />
+                ) : null}
               </div>
-              {hasFields ? (
-                <FieldsPicker
-                  value={filter.fields}
-                  onValueChange={(fields) => change(index, { fields })}
-                />
-              ) : null}
-            </div>
-          );
-        })}
-        <Button
-          intent="gray-outline"
-          size="sm"
-          className="rounded-full"
-          leftIcon={<BiPlus />}
-          onClick={() => setDraft((list) => [...list, blankFilter()])}
-        >
-          <Trans>Add a filter</Trans>
-        </Button>
-        <section data-ui="quick-filter-import" className="space-y-2 pt-3">
+            );
+          })}
+          <Button
+            intent="gray-outline"
+            size="sm"
+            className="rounded-full"
+            leftIcon={<BiPlus />}
+            onClick={() => setFilters((list) => [...list, blankFilter()])}
+          >
+            <Trans>Add a filter</Trans>
+          </Button>
+        </section>
+
+        <section data-ui="quick-filter-import" className="space-y-2">
           <Textarea
             label={t`Import`}
-            help={t`Paste quick filters as JSON, or the address of a file with them, to add them to these.`}
+            help={t`Paste quick filters as JSON to add them to yours, or paste a pack's address to link it.`}
             value={pasted}
             onValueChange={setPasted}
             error={importError}
@@ -323,17 +373,12 @@ function QuickFiltersModal({
               size="sm"
               className="rounded-full"
               disabled={!pasted.trim()}
-              loading={importing}
-              onClick={() => void importFilters()}
+              onClick={importPasted}
             >
               <Trans>Import</Trans>
             </Button>
             <CopyButton
-              json={{
-                quickFilters: draft.filter(
-                  (f) => f.name.trim() && f.query.trim()
-                ),
-              }}
+              json={{ quickFilters: draft.filters.filter(finished) }}
             />
           </div>
         </section>
@@ -421,19 +466,17 @@ function ModalFooter({
 export function BadgesRow() {
   const [{ links, badges }] = useSetting(settings.playback.badges);
   const [open, setOpen] = React.useState(false);
-  const packCount = links.length;
-  const badgeCount = badges.length;
-  const packs = plural(packCount, { one: '# pack', other: '# packs' });
-  const own = plural(badgeCount, {
+  const packs = packCount(links.length);
+  const own = plural(badges.length, {
     one: '# badge of your own',
     other: '# badges of your own',
   });
   const summary =
-    packCount && badgeCount
+    links.length && badges.length
       ? t`${packs} and ${own}`
-      : packCount
+      : links.length
         ? packs
-        : badgeCount
+        : badges.length
           ? own
           : t`Small labels on each version for what it has, from packs you link or badges you make.`;
   return (
@@ -466,7 +509,6 @@ function BadgesModal({
   const [saved, save] = useSetting(settings.playback.badges);
   const [draft, setDraft] = React.useState<BadgeSettings>(saved);
   const [editing, setEditing] = React.useState<number | null>(null);
-  const [address, setAddress] = React.useState('');
   const [pasted, setPasted] = React.useState('');
   const [importError, setImportError] = React.useState<string>();
   const [sample, setSample] = React.useState('');
@@ -475,38 +517,25 @@ function BadgesModal({
     if (!open) return;
     setDraft(saved);
     setEditing(null);
-    setAddress('');
     setPasted('');
     setImportError(undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
-  const packs = useQueries({ queries: draft.links.map(badgePackQuery) });
+  const { base } = useCommunity();
+  const packs = usePackItems(BADGE_PACKS, draft.links);
   const tried = React.useMemo(() => {
     if (!sample.trim()) return [];
-    const compiled = compileBadges([
-      ...draft.badges,
-      ...packs.flatMap((p) => p.data ?? []),
-    ]);
     return matchBadges(
       versionText({ aiostreams: undefined, Name: sample }),
-      compiled
+      compileBadges([...draft.badges, ...packs])
     );
   }, [sample, draft.badges, packs]);
 
   const setBadges = (badges: Badge[]) => setDraft((d) => ({ ...d, badges }));
-  const addLink = () => {
-    const url = address.trim();
-    if (!/^https?:\/\//i.test(url)) return;
-    if (!draft.links.includes(url))
-      setDraft((d) => ({ ...d, links: [...d.links, url] }));
-    setAddress('');
-  };
   const importPasted = () => {
     const text = pasted.trim();
-    if (/^https?:\/\/\S+$/i.test(text)) {
-      setDraft((d) =>
-        d.links.includes(text) ? d : { ...d, links: [...d.links, text] }
-      );
+    if (isAddress(text)) {
+      setDraft({ ...draft, links: addPackLink(draft.links, text, base) });
       setPasted('');
       setImportError(undefined);
       return;
@@ -563,72 +592,13 @@ function BadgesModal({
               and Nuvio use. It stays up to date with its author's changes.
             </Trans>
           </p>
-          {draft.links.map((url, index) => {
-            const pack = packs[index];
-            const count = pack?.data?.length ?? 0;
-            const failure = pack?.error?.message ?? '';
-            return (
-              <div
-                key={url}
-                data-ui="badge-pack"
-                className="flex items-center gap-2 rounded-xl border border-white/10 p-2 ps-3"
-              >
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm">{url}</p>
-                  <p
-                    className={cn(
-                      'text-xs',
-                      pack?.error ? 'text-red-300' : 'text-[--muted]'
-                    )}
-                  >
-                    {pack?.isPending
-                      ? t`Loading…`
-                      : pack?.error
-                        ? failure
-                        : plural(count, {
-                            one: '# badge',
-                            other: '# badges',
-                          })}
-                  </p>
-                </div>
-                <RowActions
-                  index={index}
-                  count={draft.links.length}
-                  onMove={(by) =>
-                    setDraft((d) => ({
-                      ...d,
-                      links: moved(d.links, index, by),
-                    }))
-                  }
-                  onRemove={() =>
-                    setDraft((d) => ({
-                      ...d,
-                      links: d.links.filter((l) => l !== url),
-                    }))
-                  }
-                />
-              </div>
-            );
-          })}
-          <div className="flex gap-2">
-            <div className="min-w-0 flex-1">
-              <TextInput
-                aria-label={t`Pack address`}
-                placeholder="https://"
-                value={address}
-                onValueChange={setAddress}
-                onKeyDown={(e) => e.key === 'Enter' && addLink()}
-              />
-            </div>
-            <Button
-              intent="white"
-              className="rounded-full"
-              disabled={!/^https?:\/\/\S+$/i.test(address.trim())}
-              onClick={addLink}
-            >
-              <Trans>Add</Trans>
-            </Button>
-          </div>
+          <PackList
+            reader={BADGE_PACKS}
+            links={draft.links}
+            onChange={(links) => setDraft((d) => ({ ...d, links }))}
+            count={(n) => plural(n, { one: '# badge', other: '# badges' })}
+            browseTitle={t`Badges from the community`}
+          />
         </section>
 
         <section data-ui="own-badges" className="space-y-2">

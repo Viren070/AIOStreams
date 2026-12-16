@@ -16,7 +16,7 @@ import {
   READABLE_SUBTITLE_TYPES,
 } from '@/lib/subtitles/files';
 import type { FileSubtitle } from '@/lib/subtitles/file-subtitle';
-import { subtitleHeight } from '@/lib/subtitles/style';
+import { subtitleHeight, subtitleScale } from '@/lib/subtitles/style';
 import {
   pictureBox,
   type PictureSurface,
@@ -28,6 +28,7 @@ import type {
   EngineFile,
   EngineState,
   EngineTrack,
+  ServerSubtitle,
 } from './engine';
 import {
   canFullscreen,
@@ -178,7 +179,7 @@ export function webGpuEngine(
 ): EngineFactory {
   return (emit) => {
     let player: GpuPlayer | null = null;
-    let file: EngineFile | null = null;
+    let subtitles: ServerSubtitle[] = [];
     // So a slow open that a newer load replaced does nothing.
     let opening = 0;
     let position = 0;
@@ -192,6 +193,7 @@ export function webGpuEngine(
     let subtitle: string | null = null;
     let delayMs = 0;
     let height = subtitleHeight();
+    let sizeScale = subtitleScale();
     let layer: SubtitleLayer | null = null;
     let assFailed = false;
     let embedded: EmbeddedSubtitles | null = null;
@@ -367,9 +369,9 @@ export function webGpuEngine(
       cues = [];
       const picked = drawSubtitle(
         id,
-        { own: ownTracks, embedded, server: file?.subtitles ?? [] },
+        { own: ownTracks, embedded, server: subtitles },
         surface,
-        { delayMs, height },
+        { delayMs, height, scale: sizeScale },
         {
           assFailed,
           onAssFail() {
@@ -567,7 +569,7 @@ export function webGpuEngine(
       load(next) {
         stop();
         const load = opening;
-        file = next;
+        subtitles = next.subtitles;
         position = next.startMs;
         paused = !!next.paused;
         struggling = false;
@@ -617,10 +619,7 @@ export function webGpuEngine(
           if (load === opening) unplayable(String(error));
         });
       },
-      close() {
-        stop();
-        file = null;
-      },
+      close: stop,
       setPaused(next) {
         paused = next;
         if (next) player?.pause();
@@ -657,6 +656,9 @@ export function webGpuEngine(
         });
       },
       setSubtitle,
+      setSubtitles(next) {
+        subtitles = next;
+      },
       setSubtitleDelay(ms) {
         delayMs = ms;
         shownAt = null;
@@ -664,7 +666,9 @@ export function webGpuEngine(
       },
       setStyle(next) {
         height = next.height;
+        sizeScale = subtitleScale(next.subtitleStyle);
         layer?.setHeight(next.height);
+        layer?.setScale(sizeScale);
         if (next.fit !== fit) layer?.place();
         fit = next.fit;
       },

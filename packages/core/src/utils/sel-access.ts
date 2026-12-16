@@ -6,6 +6,7 @@ import {
   mergeSynced,
   denyMessage,
   allowedUrls,
+  type AllowlistSource,
   type FetchResult,
   type SyncOverride,
   type UrlPartition,
@@ -70,7 +71,7 @@ export class SelAccess {
   }
 
   public static setSourceUrls(
-    source: 'templates' | 'community',
+    source: Exclude<AllowlistSource, 'settings'>,
     urls: string[]
   ): void {
     this.service.setSource(source, urls);

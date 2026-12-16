@@ -43,7 +43,6 @@ import { buildStatistics } from './statistics.js';
 import { precacheCache } from './caches.js';
 import {
   applyPosterModifications,
-  convertDiscoverDeepLinks,
   withQualifiedCollection,
 } from './catalog.js';
 import {
@@ -86,8 +85,12 @@ async function pingStream(
   const wrapper = new Wrapper(stream.addon);
   return wrapper.makeRequest(url, {
     timeout: timeoutMs,
-    rawOptions: { redirect: 'manual' },
+    redirect: 'manual',
   });
+}
+
+function pingable(stream: ParsedStream): boolean {
+  return !!stream.url && stream.service?.id !== constants.QBITTORRENT_SERVICE;
 }
 
 async function pingStreamUrls(
@@ -609,11 +612,11 @@ async function precacheNextEpisode(
 
   const singleStreamOnly = ctx.userData.precacheSingleStream !== false;
   const streamsToCache = selectedStreams
-    .filter((s) => s.url)
+    .filter(pingable)
     .slice(0, singleStreamOnly ? 1 : appConfig.userLimits.maxBackgroundPings);
 
   if (streamsToCache.length === 0) {
-    logger.debug({ id }, 'skipping precaching, no selected stream had a url');
+    logger.debug({ id }, 'skipping precaching, no selected stream to ping');
     return;
   }
 
@@ -924,7 +927,7 @@ export async function getStreams(
         streamsToPreload = (
           await streamSelector.select(finalStreams, preloadSelector)
         )
-          .filter((s) => s.url)
+          .filter(pingable)
           .slice(
             0,
             preloadSingleStream ? 1 : appConfig.userLimits.maxBackgroundPings
@@ -1068,7 +1071,7 @@ export async function getMeta(
       'trying addon for meta resource'
     );
     try {
-      const meta = withQualifiedCollection(
+      const fetched = withQualifiedCollection(
         ctx,
         candidate.instanceId,
         await new Wrapper(candidate.addon).getMeta(type, id)
@@ -1077,12 +1080,13 @@ export async function getMeta(
         { addon: candidate.addon.name, instanceId: candidate.instanceId },
         'successfully got meta from addon'
       );
-      // Poster services know titles, not people.
-      if (ctx.userData.usePosterServiceForMeta && type !== 'person') {
-        await applyPosterModifications(ctx, [meta], type, true);
-      } else {
-        meta.links = convertDiscoverDeepLinks(ctx, meta.links);
-      }
+      const [meta] = await applyPosterModifications(
+        ctx,
+        [fetched],
+        type,
+        // Poster services know titles, not people.
+        !!ctx.userData.usePosterServiceForMeta && type !== 'person'
+      );
       if (meta.videos) {
         const context = await StreamContext.create(type, id, ctx.userData);
         ctx.streamContext = context;

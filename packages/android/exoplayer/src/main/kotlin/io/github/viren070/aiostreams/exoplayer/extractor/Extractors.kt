@@ -10,6 +10,7 @@ import androidx.media3.extractor.ExtractorOutput
 import androidx.media3.extractor.ExtractorsFactory
 import androidx.media3.extractor.SeekMap
 import androidx.media3.extractor.TrackOutput
+import androidx.media3.extractor.avi.AviExtractor
 import androidx.media3.extractor.mkv.MatroskaExtractor
 import androidx.media3.extractor.text.SubtitleParser
 import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory
@@ -24,7 +25,10 @@ internal interface ExtractorHost : MatroskaHost, DolbyVisionRouter {
     fun videoFrame(timeUs: Long)
 }
 
-/** Media3's extractors, with Matroska's read by [MatroskaReader] and every one's tracks and seek map told to [host]. */
+/**
+ * Media3's extractors, with Matroska's read by [MatroskaReader], AVI's audio cut into [AudioFrames], and every one's
+ * tracks and seek map told to [host].
+ */
 @OptIn(UnstableApi::class)
 internal class Extractors(private val host: ExtractorHost) : ExtractorsFactory {
     private val defaults = DefaultExtractorsFactory()
@@ -55,6 +59,8 @@ internal class Extractors(private val host: ExtractorHost) : ExtractorsFactory {
 
 @OptIn(UnstableApi::class)
 private class Tapped(private val extractor: Extractor, private val host: ExtractorHost) : Extractor by extractor {
+    private val audioFrames = ArrayList<AudioFrames>()
+
     override fun init(output: ExtractorOutput) {
         val told = object : ExtractorOutput by output {
             override fun seekMap(seekMap: SeekMap) {
@@ -62,7 +68,16 @@ private class Tapped(private val extractor: Extractor, private val host: Extract
                 output.seekMap(seekMap)
             }
         }
-        extractor.init(told.filterTracks(C.TRACK_TYPE_VIDEO) { _, track -> DolbyVisionTrack(FrameTimes(track), host) })
+        val tracks = told.filterTracks(C.TRACK_TYPE_VIDEO) { _, track -> DolbyVisionTrack(FrameTimes(track), host) }
+        extractor.init(
+            if (extractor !is AviExtractor) tracks
+            else tracks.filterTracks(C.TRACK_TYPE_AUDIO) { _, track -> AudioFrames(track).also(audioFrames::add) },
+        )
+    }
+
+    override fun seek(position: Long, timeUs: Long) {
+        audioFrames.forEach(AudioFrames::reset)
+        extractor.seek(position, timeUs)
     }
 
     override fun getUnderlyingImplementation(): Extractor = extractor.underlyingImplementation

@@ -90,7 +90,13 @@ export function hdrLabels(v: VideoTrack): string[] {
     return v.hdr.map((tag) => REPORTED_HDR[tag.toLowerCase()] ?? tag);
   }
   const out: string[] = [];
-  if (v.dvProfile !== undefined) out.push(`DV P${v.dvProfile}`);
+  if (v.dvProfile !== undefined) {
+    const compat =
+      v.dvCompatibilityId !== undefined && v.dvCompatibilityId > 0
+        ? `.${v.dvCompatibilityId}`
+        : '';
+    out.push(`DV P${v.dvProfile}${compat}`);
+  }
   if (v.hdr10Plus) out.push('HDR10+');
   else if (v.colorTransfer === 'smpte2084') out.push('HDR10');
   if (v.colorTransfer === 'arib-std-b67') out.push('HLG');

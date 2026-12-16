@@ -1,5 +1,6 @@
 import React from 'react';
 import { cn } from '@aiostreams/ui/core/styling';
+import { TabRow, tabClass } from '@/components/shell/header';
 
 export interface TocEntry {
   id: string;
@@ -98,69 +99,50 @@ export function PageToc({
   layout: 'column' | 'row';
 }) {
   const [active, pick] = useActive(entries);
-  const nav = React.useRef<HTMLElement>(null);
   const go = (id: string) => {
     pick(id);
     document
       .getElementById(id)
       ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
-  // Not scrollIntoView: it also scrolls the window, cutting short a jump in progress.
-  React.useEffect(() => {
-    const row = nav.current;
-    if (layout !== 'row' || !row) return;
-    const tab = row.querySelector<HTMLElement>('[aria-current]');
-    if (!tab) return;
-    const left = tab.offsetLeft - row.offsetLeft;
-    const right = left + tab.offsetWidth;
-    if (left < row.scrollLeft || right > row.scrollLeft + row.clientWidth) {
-      row.scrollTo({ left: left - 16, behavior: 'smooth' });
-    }
-  }, [active, layout]);
+  const links = entries.map((entry) => {
+    const current = entry.id === active;
+    return (
+      <button
+        key={entry.id}
+        type="button"
+        onClick={() => go(entry.id)}
+        aria-current={current ? 'true' : undefined}
+        className={
+          layout === 'row'
+            ? tabClass(current)
+            : cn(
+                '-ml-px block w-full border-l py-1 pl-3 text-left text-sm transition-colors focus-visible:outline-none',
+                current
+                  ? 'border-brand-400 text-white'
+                  : 'border-transparent text-[--muted] hover:text-white'
+              )
+        }
+      >
+        {entry.title}
+      </button>
+    );
+  });
+  if (layout === 'row')
+    return (
+      <TabRow label="On this page" current={active}>
+        {links}
+      </TabRow>
+    );
   return (
     <nav
-      ref={nav}
       aria-label="On this page"
-      className={cn(
-        layout === 'row'
-          ? 'flex gap-5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
-          : 'space-y-0.5 border-l border-[--border]'
-      )}
+      className="space-y-0.5 border-l border-[--border]"
     >
-      {layout === 'column' && (
-        <p className="mb-2 pl-3 text-[11px] font-semibold uppercase tracking-wider text-[--muted]">
-          On this page
-        </p>
-      )}
-      {entries.map((entry) => {
-        const current = entry.id === active;
-        return (
-          <button
-            key={entry.id}
-            type="button"
-            onClick={() => go(entry.id)}
-            aria-current={current ? 'true' : undefined}
-            className={cn(
-              'text-left text-sm transition-colors focus-visible:outline-none',
-              layout === 'row'
-                ? cn(
-                    'shrink-0 border-b-2 pb-2.5 pt-1 font-medium',
-                    current
-                      ? 'border-brand-400 text-white'
-                      : 'border-transparent text-[--muted] hover:text-white'
-                  )
-                : cn(
-                    '-ml-px block w-full border-l py-1 pl-3',
-                    current
-                      ? 'border-brand-400 text-white'
-                      : 'border-transparent text-[--muted] hover:text-white'
-                  )
-            )}
-          >
-            {entry.title}
-          </button>
-        );
-      })}
+      <p className="mb-2 pl-3 text-[11px] font-semibold uppercase tracking-wider text-[--muted]">
+        On this page
+      </p>
+      {links}
     </nav>
   );
 }

@@ -12,6 +12,8 @@ export type JellyfinDescriptor =
   | { k: 'movie'; t: string; i: string; p?: string }
   | { k: 'series'; t: string; i: string }
   | { k: 'boxset'; t: string; i: string }
+  /** One source of a collection, or without `c` its listed titles. */
+  | { k: 'part'; t: string; i: string; st?: string; c?: string; g?: string }
   | { k: 'season'; t: string; i: string; s: number }
   | { k: 'episode'; t: string; i: string; s: number; e: number; v: string }
   | { k: 'person'; n: string; i?: string }
@@ -74,6 +76,10 @@ export interface AiostreamsSourceExtension {
   externalUrl?: string;
   /** A YouTube video, which the client opens itself. */
   ytId?: string;
+  /** A torrent, which the client streams itself. */
+  torrent?: { infoHash: string; fileIdx?: number; sources?: string[] };
+  /** A usenet release, which the client streams itself from these servers. */
+  usenet?: { nzbUrl: string; servers: string[] };
   type: string;
   /** Stremio's: the next episode's version with the same group plays on. */
   bingeGroup?: string;
@@ -111,6 +117,8 @@ export interface PlaySupport {
   /** Sends a version's `RequiredHttpHeaders`. */
   headers?: boolean;
   youtube?: boolean;
+  torrent?: boolean;
+  usenet?: boolean;
 }
 
 export interface PlaybackMemo {

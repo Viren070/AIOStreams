@@ -5,8 +5,17 @@ import { Alert } from '@aiostreams/ui/alert';
 import { toast } from 'sonner';
 import { StatusResponse, Template, UserData } from '@aiostreams/core';
 import { redactPresetOptions } from '../../../../../core/src/utils/template-sanitise';
+import {
+  ConfirmationDialog,
+  useConfirmationDialog,
+} from '@aiostreams/ui/shared/confirmation-dialog';
 import { useStatus } from '@/context/status';
-import { MAX_COMMUNITY_TAGS, parseTags } from '@/lib/tags';
+import { communityOf, shareToCommunity } from '@/lib/community';
+import { MAX_TAGS, parseTags } from '@/lib/tags';
+import {
+  POPUP_BLOCKED,
+  SHARE_TEMPLATE_CONFIRMATION,
+} from '@/lib/templates/share';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { Textarea } from '@aiostreams/ui/textarea';
 
@@ -176,6 +185,23 @@ export function TemplateExportModal({
       },
     });
 
+  const community = communityOf(status);
+  const shareConfirm = useConfirmationDialog({
+    ...SHARE_TEMPLATE_CONFIRMATION,
+    onConfirm: () => {
+      if (!community) return;
+      const template = buildTemplate();
+      const opened = shareToCommunity(community, {
+        kind: 'template',
+        payload: template,
+        name: template.metadata.name,
+        summary: template.metadata.description,
+      });
+      if (!opened) toast.error(POPUP_BLOCKED);
+      else onOpenChange(false);
+    },
+  });
+
   const handleExport = () => {
     if (!validate()) return;
     try {
@@ -270,7 +296,7 @@ export function TemplateExportModal({
           <div className="space-y-2">
             <TextInput
               label="Tags"
-              placeholder={`Comma separated, up to ${MAX_COMMUNITY_TAGS}`}
+              placeholder={`Comma separated, up to ${MAX_TAGS}`}
               value={tagsText}
               onValueChange={setTagsText}
               required
@@ -295,11 +321,21 @@ export function TemplateExportModal({
           <Button intent="primary-outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
+          {community && (
+            <Button
+              intent="gray-outline"
+              rounded
+              onClick={() => validate() && shareConfirm.open()}
+            >
+              Share on the community site
+            </Button>
+          )}
           <Button intent="white" rounded onClick={handleExport}>
             Export Template
           </Button>
         </div>
       </div>
+      <ConfirmationDialog {...shareConfirm} />
     </Modal>
   );
 }

@@ -1,6 +1,9 @@
 import { z } from 'zod';
-import { forcedPort, positiveInt, urlString } from './helpers.js';
+import { byteSize, forcedPort, positiveInt, urlString } from './helpers.js';
 import type { RuntimeConfigSection } from '../types.js';
+
+const MB = 1000 * 1000;
+const GB = 1000 * MB;
 
 const nullableString = z.string().nullable();
 const nullableUrl = z.union([urlString, z.null()]);
@@ -221,6 +224,28 @@ export const proxySchema = {
       label: 'Proxy IP cache TTL (s)',
       description: 'Cache TTL for resolved proxy IPs (seconds).',
       env: 'PROXY_IP_CACHE_TTL',
+      requiresRestart: false,
+      secret: false,
+    },
+  },
+  nzb: {
+    cacheBytes: {
+      schema: byteSize,
+      default: 64 * MB,
+      label: 'NZB cache size',
+      description:
+        "Memory for the `.nzb` files AIOStreams' proxy serves, so a service fetching one again costs the indexer no further grab.",
+      env: ['PROXY_NZB_CACHE_BYTES', 'BUILTIN_NZB_GRAB_CACHE_BYTES'],
+      requiresRestart: false,
+      secret: false,
+    },
+    diskCacheBytes: {
+      schema: byteSize,
+      default: 1 * GB,
+      label: 'NZB disk cache size',
+      description:
+        'Disk for the same, kept across restarts. **0** keeps nothing on disk.',
+      env: ['PROXY_NZB_DISK_CACHE_BYTES', 'BUILTIN_NZB_GRAB_DISK_CACHE_BYTES'],
       requiresRestart: false,
       secret: false,
     },

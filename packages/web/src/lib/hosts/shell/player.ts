@@ -11,6 +11,7 @@ import {
   MPV_OUTLINE,
   MPV_SHADOW,
   mpvColor,
+  shownFont,
   subtitleScale,
 } from '@/lib/subtitles/style';
 import { parseChapters } from '@/lib/playback/chapters';
@@ -18,6 +19,7 @@ import { upscalingOn } from '@/lib/playback/upscaling';
 import type { Span } from '@/lib/subtitles/align';
 import {
   ownTrackLabel,
+  type PlayerFeature,
   type QueuedItem,
   type Track,
 } from '@/lib/playback/controller';
@@ -31,8 +33,8 @@ import {
   type VideoFrame,
 } from '@/lib/playback/engine';
 import { audioCodes } from '@/lib/playback/track-picks';
-import { currentHost } from '..';
-import { appBridge, type AppTrack, type ShellMessage } from './bridge';
+import { currentHost, type Host } from '..';
+import { appBridge, ask, type AppTrack, type ShellMessage } from './bridge';
 import { exoStats } from './exo-stats';
 import { passthroughFormats } from './sound';
 
@@ -101,6 +103,16 @@ function unzoomed(frame: VideoFrame): VideoFrame {
   };
 }
 
+export const shellFeatures = (): PlayerFeature[] => [
+  'audio',
+  'chapters',
+  'stats',
+  'headers',
+  'upscaling',
+  'anyFormat',
+  ...(appBridge()?.pip ? ['pictureInPicture' as const] : []),
+];
+
 export const appEngine: EngineFactory = (emit, { launched }) => {
   const external = !!launched;
   const shell = appBridge()!;
@@ -110,6 +122,7 @@ export const appEngine: EngineFactory = (emit, { launched }) => {
   const report = (state: EngineState) => emit({ type: 'state', state });
 
   let file: EngineFile | null = null;
+  let subtitles: ServerSubtitle[] = [];
   let tracks: AppTrack[] = [];
   /** Files the user added, by the name the player lists them under. */
   const added = new Map<string, string>();
@@ -150,7 +163,7 @@ export const appEngine: EngineFactory = (emit, { launched }) => {
       visualImpaired: t.visualImpaired,
       default: t.default,
       external: t.external,
-      server: file?.subtitles.find((s) => subtitleAddress(s) === t.url)?.id,
+      server: subtitles.find((s) => subtitleAddress(s) === t.url)?.id,
     }));
 
   const exoPlayerStats = exoStats();
@@ -165,6 +178,7 @@ export const appEngine: EngineFactory = (emit, { launched }) => {
       unsubscribe();
       if (!external) loadedBy = self;
       file = next;
+      subtitles = next.subtitles;
       tracks = [];
       added.clear();
       moved = false;
@@ -319,7 +333,7 @@ export const appEngine: EngineFactory = (emit, { launched }) => {
     setRate: (speed) => send('player-set', { speed }),
     setAudio: (audio) => send('player-set', { audio }),
     setSubtitle(id) {
-      const server = file?.subtitles.find((s) => s.id === id);
+      const server = subtitles.find((s) => s.id === id);
       if (!server) return send('player-set', { subtitle: id });
       // Fetched again on each pick: an addon may still be writing it.
       const url = subtitleAddress(server);
@@ -330,6 +344,9 @@ export const appEngine: EngineFactory = (emit, { launched }) => {
         language: server.lang ?? '',
         ...(loaded && { replace: Number(loaded.id) }),
       });
+    },
+    setSubtitles(next) {
+      subtitles = next;
     },
     setSubtitleDelay: (subtitleDelayMs) =>
       send('player-set', { subtitleDelayMs }),
@@ -504,8 +521,23 @@ function failure(
   return error ?? t`the player could not play this version`;
 }
 
+export const keepSubtitleFont: NonNullable<Host['subtitleFont']> = async (
+  file
+) => {
+  await ask(
+    {
+      type: 'subtitle-font',
+      name: file?.name,
+      data: file && (await base64(new Blob([file.data]))),
+    },
+    'subtitle-font',
+    { timeoutMs: 30_000, errors: true }
+  );
+};
+
 /** The user's subtitle style in the units mpv and libass share. */
 function subtitleLook(style: SubtitleStyle, height: number) {
+  const font = shownFont(style);
   return {
     scale: subtitleScale(style),
     bold: style.bold,
@@ -513,11 +545,13 @@ function subtitleLook(style: SubtitleStyle, height: number) {
     outlineColor: mpvColor(style.outlineColor),
     outlineSize: MPV_OUTLINE[style.outline],
     shadowSize: style.shadow ? MPV_SHADOW : 0,
-    font: style.font === 'default' ? undefined : style.font,
+    font: font === 'default' || font === 'file' ? undefined : font,
+    fontFile: font === 'file' ? style.fontFile : undefined,
     backColor: mpvColor(style.backgroundColor, style.backgroundOpacity),
     box: style.backgroundOpacity > 0,
     override: style.overrideStyled ? 'force' : 'scale',
     position: 100 - height,
+    hdrBrightness: style.hdrBrightness,
   };
 }
 

@@ -23,6 +23,8 @@ import {
 } from '@/lib/playback/session';
 import { playableSources } from '@/lib/playback/sources';
 import { playerUrl, requiredHeaders } from '@/lib/playback/stream';
+import { openFromEngine, streamsFromEngine } from '@/lib/playback/start';
+import type { EngineStream } from '@/lib/streams';
 import { useFindDownloaded } from '@/lib/downloads';
 import {
   focusOn,
@@ -157,6 +159,7 @@ export function useUpNextPrompt({
   onBack,
   group,
   playlist,
+  finish,
 }: {
   item: BaseItemDto;
   source: SourceInfo;
@@ -171,6 +174,8 @@ export function useUpNextPrompt({
   };
   /** The playlist it was started from. */
   playlist?: string;
+  /** Has the stop report this title played through. */
+  finish: () => void;
 }) {
   const { client } = useSession();
   const queryClient = useQueryClient();
@@ -220,16 +225,24 @@ export function useUpNextPrompt({
   const wanted = React.useRef<string | null>(null);
   /** `previous`, `next`, or the id of a title picked from a list. */
   const [loading, setLoading] = React.useState<string | null>(null);
+  const past = useLatest(pastPrompt);
   const playOne = React.useCallback(
     async (key: string, target: BaseItemDto | null, playlist?: string) => {
       if (!target || leaving.current) return false;
+      // Moving on past the prompt counts as watched, wherever the server's threshold is.
+      const finishing = key === 'next' && past.current;
       if (group) {
+        if (finishing) finish();
         if (key === 'next' || key === 'previous') group.step(key);
         else group.play(target, playlist);
         return true;
       }
       if (wanted.current === key) return true;
       wanted.current = key;
+      const leave = () => {
+        leaving.current = true;
+        if (finishing) finish();
+      };
       const go = (sourceId: string) =>
         moveOn({
           itemId: target.Id!,
@@ -240,7 +253,7 @@ export function useUpNextPrompt({
       // A downloaded title plays its own file, as Play does.
       const local = downloaded(target);
       if (local) {
-        leaving.current = true;
+        leave();
         go(local.source!.Id!);
         return true;
       }
@@ -253,7 +266,7 @@ export function useUpNextPrompt({
       try {
         const info = await queryClient.fetchQuery(infoOptions(target.Id!));
         if (wanted.current !== key) return true;
-        leaving.current = true;
+        leave();
         const version = carryOn(playableSources(info), source, fallbackFirst);
         if (version) go(version.Id!);
         else listVersionsFromPlayer(versionsPath(target, playlist));
@@ -274,7 +287,16 @@ export function useUpNextPrompt({
         }
       }
     },
-    [queryClient, infoOptions, source, fallbackFirst, group, downloaded]
+    [
+      queryClient,
+      infoOptions,
+      source,
+      fallbackFirst,
+      group,
+      downloaded,
+      past,
+      finish,
+    ]
   );
   React.useEffect(() => dismissNotice, []);
   const playNext = React.useCallback(
@@ -333,16 +355,20 @@ export function useUpNextPrompt({
   React.useEffect(() => {
     if (!openDue || !next || downloaded(next)) return;
     let current = true;
+    // A torrent opened ahead starts warm, its details and first bytes in.
+    let opened: EngineStream | null = null;
     queryClient
       .fetchQuery(infoOptions(next.Id!))
       .then((info) => {
         const target = carryOn(playableSources(info), source, fallbackFirst);
-        if (current && target)
-          void queryClient.prefetchQuery(infoOptions(next.Id!, target.Id!));
+        if (!current || !target) return;
+        void queryClient.prefetchQuery(infoOptions(next.Id!, target.Id!));
+        opened = openFromEngine(client, next.Id!, target);
       })
       .catch(() => {});
     return () => {
       current = false;
+      opened?.close();
     };
   }, [
     openDue,
@@ -378,7 +404,8 @@ export function useUpNextPrompt({
       .fetchQuery(infoOptions(next.Id!, undefined, { full: true }))
       .then(async (info) => {
         const target = carryOn(playableSources(info), source, fallbackFirst);
-        if (!current || !target) return;
+        // The player can't read a torrent's address; it plays on through a start.
+        if (!current || !target || streamsFromEngine(target)) return;
         const url = await playerUrl(client, next.Id!, target);
         if (!current || !url) return;
         queueNext.current?.({

@@ -44,18 +44,11 @@ export interface UsenetStreamToken {
  * and must not be tamperable by clients.
  */
 export function encodeUsenetStreamToken(token: UsenetStreamToken): string {
-  const enc = encryptString(JSON.stringify(token));
+  const enc = encryptString(JSON.stringify({ kind: 'usenet', ...token }));
   if (!enc.success) {
     throw new Error('failed to encrypt usenet stream token');
   }
   return enc.data;
-}
-
-export function decodeUsenetStreamUrl(
-  url: string
-): UsenetStreamToken | undefined {
-  const token = /\/api\/v1\/usenet\/stream\/([^/?#]+)/.exec(url)?.[1];
-  return token ? decodeUsenetStreamToken(token) : undefined;
 }
 
 /** Inverse of {@link encodeUsenetStreamToken}. Returns undefined on failure. */

@@ -8,14 +8,15 @@ import {
 
 export const loggingSchema = {
   logLevel: {
-    schema: z.enum([...LOG_LEVELS, ...LEGACY_LOG_LEVELS]),
+    schema: z
+      .enum([...LOG_LEVELS, ...LEGACY_LOG_LEVELS])
+      .transform(normaliseLevel),
     default: 'info',
     label: 'Log level',
     description: 'How much detail to log.',
     env: 'LOG_LEVEL',
     requiresRestart: false,
     secret: false,
-    transform: normaliseLevel,
     ui: { kind: 'enum', options: [...LOG_LEVELS] },
   },
   logFormat: {

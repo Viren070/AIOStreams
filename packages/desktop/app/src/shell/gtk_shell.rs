@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use aiostreams_desktop_core::bridge::{self, Outbound, origin};
+use aiostreams_desktop_core::bridge::{self, Inbound, Outbound, origin};
 use aiostreams_desktop_core::discord;
 use aiostreams_desktop_core::external::External;
 use aiostreams_desktop_core::player::Player;
@@ -19,7 +19,7 @@ use crate::placement::{self, MIN_SIZE, Placement, SETTLE};
 use crate::updates::Updater;
 use crate::{
     App, Edge, Served, UserEvent, allowed_navigation, handle, platform, receive_script, serve,
-    start_downloads, start_external, start_player,
+    start_downloads, start_external, start_player, start_torrents,
 };
 use aiostreams_desktop_core::downloads::{Command as DownloadCommand, Downloads};
 
@@ -295,9 +295,9 @@ pub fn run(app: App) {
     window.set_child(Some(video.widget()));
     let started = start_player(&video, &paths, |message| {
         if let Outbound::PlayerState { state, .. } = &message
-            && state.idle == Some(true)
+            && let Some(idle) = state.idle
         {
-            platform::clear_video();
+            platform::player_idle(idle);
         }
         post(UserEvent::Emit(receive_script(&message)))
     });
@@ -313,6 +313,9 @@ pub fn run(app: App) {
     let downloads = Rc::new(start_downloads(&paths, |message| {
         post(UserEvent::Emit(receive_script(&message)))
     }));
+    start_torrents(&paths, |message| {
+        post(UserEvent::Emit(receive_script(&message)))
+    });
     discord::start(|message| post(UserEvent::Emit(receive_script(&message))));
     media::start(|key| post(UserEvent::Emit(receive_script(&Outbound::MediaKey { key }))));
 
@@ -363,6 +366,12 @@ pub fn run(app: App) {
                 return log::warn!("ignored a message from {from}");
             }
             if let Some(message) = bridge::parse(&value.to_str()) {
+                if let Inbound::PlayerLoad {
+                    external: false, ..
+                } = &message
+                {
+                    platform::prepare_video();
+                }
                 handle(
                     message, &player, &external, &post, &paths, &updater, &downloads,
                 );
@@ -414,11 +423,18 @@ pub fn run(app: App) {
     presses.connect_pressed({
         let webview = webview.downgrade();
         move |gesture, _, x, y| {
-            // WebKitGTK 6 leaves a mouse's back and forward buttons to the app.
-            match (gesture.current_button(), webview.upgrade()) {
-                (8, Some(w)) => return w.go_back(),
-                (9, Some(w)) => return w.go_forward(),
-                _ => {}
+            // WebKitGTK 6 leaves a mouse's back and forward buttons to the app,
+            // but still hands the page their press and release as the main
+            // button's, which a carousel row takes for a drag. Claimed, the
+            // page never sees them.
+            let button = gesture.current_button();
+            if let (8 | 9, Some(w)) = (button, webview.upgrade()) {
+                gesture.set_state(gtk4::EventSequenceState::Claimed);
+                return if button == 8 {
+                    w.go_back()
+                } else {
+                    w.go_forward()
+                };
             }
             let (Some(shell), Some(device)) = (shell(), gesture.current_event_device()) else {
                 return;

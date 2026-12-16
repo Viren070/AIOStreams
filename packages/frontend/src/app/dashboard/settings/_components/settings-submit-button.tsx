@@ -46,7 +46,7 @@ export function SettingsIsDirty({
       className={cn(
         'fixed z-[50] h-auto p-4 !mt-0 rounded-xl bg-[--background] border shadow-2xl',
         'inset-x-4 bottom-4 w-auto animate-in slide-in-from-bottom-4 duration-300',
-        'lg:inset-x-auto lg:bottom-auto lg:right-4 lg:top-[2rem] lg:w-fit',
+        'lg:inset-x-auto lg:bottom-auto lg:right-4 lg:top-[5.5rem] lg:w-fit',
         'lg:slide-in-from-top-2',
         className
       )}

@@ -38,14 +38,15 @@ export const TabsAnatomy = defineStyleAnatomy({
 export type TabsVariant = 'underline' | 'pill';
 
 interface TabsContextValue extends ComponentAnatomy<typeof TabsAnatomy> {
-  activeTab?: string;
-  markedTab?: string;
   layoutId?: string;
   variant?: TabsVariant;
   indicatorClass?: string;
 }
 
 const __TabsAnatomyContext = React.createContext<TabsContextValue>({});
+
+/** Apart from the classes, so the marker moving renders only the triggers. */
+const __TabsMarkedContext = React.createContext<string | undefined>(undefined);
 
 export type TabsProps = React.ComponentPropsWithoutRef<
   typeof TabsPrimitive.Root
@@ -86,15 +87,12 @@ export const Tabs = React.forwardRef<HTMLDivElement, TabsProps>(
     // Tracked here rather than read from each trigger's data-state, so only
     // the active trigger renders the marker and the layout animation has a
     // single source of truth.
-    const [activeTab, setActiveTab] = React.useState(valueProp ?? defaultValue);
-
-    React.useEffect(() => {
-      if (valueProp !== undefined) setActiveTab(valueProp);
-    }, [valueProp]);
+    const [uncontrolledTab, setUncontrolledTab] = React.useState(defaultValue);
+    const activeTab = valueProp !== undefined ? valueProp : uncontrolledTab;
 
     const handleValueChange = React.useCallback(
       (val: string) => {
-        if (valueProp === undefined) setActiveTab(val);
+        if (valueProp === undefined) setUncontrolledTab(val);
         onValueChange?.(val);
       },
       [onValueChange, valueProp]
@@ -109,27 +107,30 @@ export const Tabs = React.forwardRef<HTMLDivElement, TabsProps>(
       [uniqueId, animated]
     );
 
+    const anatomy = React.useMemo(
+      () => ({
+        listClass,
+        triggerClass,
+        contentClass,
+        layoutId,
+        variant,
+        indicatorClass,
+      }),
+      [listClass, triggerClass, contentClass, layoutId, variant, indicatorClass]
+    );
+
     return (
-      <__TabsAnatomyContext.Provider
-        value={{
-          listClass,
-          triggerClass,
-          contentClass,
-          activeTab,
-          markedTab: marked ?? activeTab,
-          layoutId,
-          variant,
-          indicatorClass,
-        }}
-      >
-        <TabsPrimitive.Root
-          ref={ref}
-          value={valueProp}
-          defaultValue={defaultValue}
-          onValueChange={handleValueChange}
-          className={cn(TabsAnatomy.root(), className)}
-          {...rest}
-        />
+      <__TabsAnatomyContext.Provider value={anatomy}>
+        <__TabsMarkedContext.Provider value={marked ?? activeTab}>
+          <TabsPrimitive.Root
+            ref={ref}
+            value={valueProp}
+            defaultValue={defaultValue}
+            onValueChange={handleValueChange}
+            className={cn(TabsAnatomy.root(), className)}
+            {...rest}
+          />
+        </__TabsMarkedContext.Provider>
       </__TabsAnatomyContext.Provider>
     );
   }
@@ -177,8 +178,9 @@ export const TabsTrigger = React.forwardRef<
 >((props, ref) => {
   const { className, children, ...rest } = props;
 
-  const { triggerClass, markedTab, layoutId, variant, indicatorClass } =
+  const { triggerClass, layoutId, variant, indicatorClass } =
     React.useContext(__TabsAnatomyContext);
+  const markedTab = React.useContext(__TabsMarkedContext);
   const reducedMotion = useReducedMotion();
 
   const isMarked = markedTab === rest.value;

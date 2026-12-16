@@ -7,7 +7,7 @@ import {
   ParsedStream,
 } from '../db/index.js';
 import { baseOptions, Preset } from './preset.js';
-import { constants, ServiceId } from '../utils/index.js';
+import { capabilityTurnedOff, constants, ServiceId } from '../utils/index.js';
 import { config as appConfig } from '../config/index.js';
 import { StreamParser } from '../parser/index.js';
 import { StremThruPreset, StremThruStreamParser } from './stremthru.js';
@@ -240,7 +240,12 @@ export class StremthruStorePreset extends StremThruPreset {
       hide_catalog: false,
       hide_stream: options.hideStreams ?? false,
       webdl: options.webDl ?? false,
-      usenet: options.usenet ?? false,
+      usenet:
+        (options.usenet ?? false) &&
+        !capabilityTurnedOff(
+          userData.services?.find((s) => s.id === serviceId),
+          'usenet'
+        ),
     });
 
     return `${url}${configString ? '/' + configString : ''}/manifest.json`;

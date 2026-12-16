@@ -78,6 +78,12 @@ export function baseOptions(): BaseLayoutProps {
         url: '/changelog',
       },
       {
+        type: 'main',
+        text: 'Community',
+        url: 'https://community.aiostreams.org',
+        external: true,
+      },
+      {
         type: 'icon',
         text: 'Discord',
         url: 'https://discord.viren070.me',

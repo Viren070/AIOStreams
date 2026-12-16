@@ -28,9 +28,16 @@ export interface SubtitleLayer {
   setDelay(ms: number): void;
   /** Percent of the height from the bottom where lines the file leaves unplaced sit. */
   setHeight(percent: number): void;
+  setScale(scale: number): void;
   /** After a move the surface doesn't watch. */
   place(): void;
   destroy(): void;
+}
+
+export interface LayerStart {
+  delayMs: number;
+  height: number;
+  scale: number;
 }
 
 export function pictureBox(video: HTMLVideoElement, w: number, h: number): Box {
@@ -56,43 +63,47 @@ export function videoSurface(video: HTMLVideoElement): PictureSurface {
     zIndex: () => getComputedStyle(video).zIndex,
     insert: (canvas) => video.after(canvas),
     frames(shown) {
-      let callback: number | undefined;
-      let lastFrame = -Infinity;
-      let active = true;
-      const onFrame: VideoFrameRequestCallback = (now, frame) => {
-        lastFrame = now;
-        shown(frame);
-        if (active) callback = video.requestVideoFrameCallback(onFrame);
-      };
-      // webOS can play on a hardware video plane without firing frame callbacks.
-      const fromClock = () => {
+      let callback = 0;
+      let animation = 0;
+      let lastFrameAt = performance.now();
+      let lastTime = -1;
+      let lastWidth = 0;
+      let lastHeight = 0;
+      const emit = (frame: ShownFrame) => {
         if (
-          video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
-          !video.seeking
+          frame.mediaTime === lastTime &&
+          frame.width === lastWidth &&
+          frame.height === lastHeight
         )
-          shown({
-            mediaTime: video.currentTime,
-            width: video.videoWidth,
-            height: video.videoHeight,
-          });
+          return;
+        lastTime = frame.mediaTime;
+        lastWidth = frame.width;
+        lastHeight = frame.height;
+        shown(frame);
       };
-      const onTime = () => {
-        if (performance.now() - lastFrame >= 250) fromClock();
+      const onFrame: VideoFrameRequestCallback = (now, frame) => {
+        lastFrameAt = now;
+        callback = video.requestVideoFrameCallback(onFrame);
+        emit(frame);
       };
-      video.addEventListener('timeupdate', onTime);
-      video.addEventListener('loadeddata', fromClock);
-      video.addEventListener('seeked', fromClock);
-      callback = video.requestVideoFrameCallback?.(onFrame);
-      // Subscribers finish initializing their layer before its first notification.
-      queueMicrotask(() => {
-        if (active) onTime();
-      });
+      // Some webOS hardware video surfaces advance without delivering frame callbacks.
+      // Sample the media clock until those callbacks arrive or recover.
+      const checkClock = (now: number) => {
+        animation = requestAnimationFrame(checkClock);
+        if (now - lastFrameAt < 100 || video.readyState < 2 || video.seeking)
+          return;
+        emit({
+          mediaTime: video.currentTime,
+          width: video.videoWidth,
+          height: video.videoHeight,
+        });
+      };
+      if (typeof video.requestVideoFrameCallback === 'function')
+        callback = video.requestVideoFrameCallback(onFrame);
+      animation = requestAnimationFrame(checkClock);
       return () => {
-        active = false;
-        video.removeEventListener('timeupdate', onTime);
-        video.removeEventListener('loadeddata', fromClock);
-        video.removeEventListener('seeked', fromClock);
-        if (callback !== undefined) video.cancelVideoFrameCallback(callback);
+        if (callback) video.cancelVideoFrameCallback(callback);
+        cancelAnimationFrame(animation);
       };
     },
     watch(moved) {

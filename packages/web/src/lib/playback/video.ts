@@ -13,13 +13,18 @@ import {
   readSubtitleFile,
   READABLE_SUBTITLE_TYPES,
 } from '@/lib/subtitles/files';
-import { subtitleHeight, subtitleLine } from '@/lib/subtitles/style';
+import {
+  subtitleHeight,
+  subtitleLine,
+  subtitleScale,
+} from '@/lib/subtitles/style';
 import { videoSurface, type SubtitleLayer } from '@/lib/subtitles/surface';
 import type {
   EngineFactory,
   EngineFile,
   EngineState,
   EngineTrack,
+  ServerSubtitle,
 } from './engine';
 import { ownTrackLabel } from './controller';
 import { canUseNativeDts, prepareNativeDts, type NativeDts } from './native-dts';
@@ -128,6 +133,19 @@ interface FileTrack {
   text: string;
 }
 
+function trackElement(
+  video: HTMLVideoElement,
+  subtitle: ServerSubtitle
+): HTMLTrackElement {
+  const track = document.createElement('track');
+  track.kind = 'subtitles';
+  track.src = subtitle.url;
+  track.label = subtitle.label;
+  if (subtitle.lang) track.srclang = subtitle.lang;
+  video.append(track);
+  return track;
+}
+
 /**
  * The page's own `<video>`. Styled scripts and a file's own pictures draw in
  * layers over it; text shows as its text tracks.
@@ -137,10 +155,14 @@ export function videoEngine(
 ): EngineFactory {
   return (emit) => {
     let file: EngineFile | null = null;
+    // React empties the ref before a page that leaves closes its player.
+    let element: HTMLVideoElement | null = null;
+    let subtitles: ServerSubtitle[] = [];
     let elements: HTMLTrackElement[] = [];
     let files: FileTrack[] = [];
     let delayMs = 0;
     let height = subtitleHeight();
+    let sizeScale = subtitleScale();
     let fit: VideoFit | undefined;
     let line = subtitleLine();
     let layer: SubtitleLayer | null = null;
@@ -267,16 +289,16 @@ export function videoEngine(
       shiftCues();
     };
     const setSubtitle = (id: string | null) => {
-      const at = file?.subtitles.findIndex((s) => s.id === id) ?? -1;
+      const at = subtitles.findIndex((s) => s.id === id);
       layer?.destroy();
       layer = null;
       hideOwnText();
       const el = video.current;
       const picked = drawSubtitle(
         id,
-        { own: ownTracks, embedded, server: file?.subtitles ?? [] },
+        { own: ownTracks, embedded, server: subtitles },
         el && videoSurface(el),
-        { delayMs, height },
+        { delayMs, height, scale: sizeScale },
         {
           assFailed,
           onAssFail() {
@@ -299,7 +321,7 @@ export function videoEngine(
       }
       elements.forEach((e, i) => {
         e.track.mode =
-          !layer && file?.subtitles[i]?.id === id ? 'showing' : 'disabled';
+          !layer && subtitles[i]?.id === id ? 'showing' : 'disabled';
       });
       for (const f of files)
         f.track.mode = f.id === id ? 'showing' : 'disabled';
@@ -326,17 +348,11 @@ export function videoEngine(
         dropHls();
         dropDts();
         removeElements();
+        element = el;
         file = next;
+        subtitles = next.subtitles;
         delayMs = next.subtitleDelayMs;
-        elements = next.subtitles.map((s) => {
-          const track = document.createElement('track');
-          track.kind = 'subtitles';
-          track.src = s.url;
-          track.label = s.label;
-          if (s.lang) track.srclang = s.lang;
-          el.append(track);
-          return track;
-        });
+        elements = subtitles.map((s) => trackElement(el, s));
         if (next.volume) {
           el.volume = Math.min(1, next.volume.volume);
           el.muted = next.volume.muted;
@@ -480,7 +496,8 @@ export function videoEngine(
         dropDts();
         removeElements();
         file = null;
-        const el = video.current;
+        const el = element;
+        element = null;
         if (!el) return;
         el.pause();
         el.removeAttribute('src');
@@ -522,6 +539,16 @@ export function videoEngine(
         set({ audio: id });
       },
       setSubtitle,
+      setSubtitles(next) {
+        const el = video.current;
+        if (!file || !el) return;
+        for (const s of next.slice(subtitles.length)) {
+          const track = trackElement(el, s);
+          track.addEventListener('load', onTrackLoad);
+          elements.push(track);
+        }
+        subtitles = next;
+      },
       setSubtitleDelay(ms) {
         delayMs = ms;
         shiftCues();
@@ -529,9 +556,11 @@ export function videoEngine(
       },
       setStyle({ subtitleStyle, fit: nextFit, height: next }) {
         height = next;
+        sizeScale = subtitleScale(subtitleStyle);
         line = subtitleLine(subtitleStyle, next);
         placeCues();
         layer?.setHeight(next);
+        layer?.setScale(sizeScale);
         if (nextFit !== fit) layer?.place();
         fit = nextFit;
       },

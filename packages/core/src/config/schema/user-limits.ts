@@ -368,7 +368,7 @@ export const userLimitsSchema = {
       default: emptyReasonMap,
       label: 'Disabled services',
       description:
-        'Map of disabled service IDs to a reason. Env-supplied form: comma-separated "service:reason" entries.',
+        'Map of disabled service IDs to a reason, which the configure page shows beside the service. Env-supplied form: comma-separated "service:reason" entries.',
       env: 'DISABLED_SERVICES',
       requiresRestart: false,
       secret: false,

@@ -25,6 +25,7 @@ const AUTO = '__auto__';
 type RowKind =
   | 'text'
   | 'textList'
+  | 'number'
   | 'numberList'
   | 'enum'
   | 'enumList'
@@ -133,6 +134,27 @@ const COMMON_ROWS: readonly Row[] = [
     options: constants.VISUAL_TAGS,
   },
   {
+    key: 'dvProfile',
+    label: 'Dolby Vision profile',
+    field: 'stream.dvProfile',
+    kind: 'number',
+    help: 'Only media info fills this in, e.g. 5, 7 or 8',
+  },
+  {
+    key: 'dvCompatibilityId',
+    label: 'Dolby Vision compatibility ID',
+    field: 'stream.dvCompatibilityId',
+    kind: 'number',
+    help: 'Only media info fills this in, e.g. 1 for HDR10 or 4 for HLG',
+  },
+  {
+    key: 'dvLevel',
+    label: 'Dolby Vision level',
+    field: 'stream.dvLevel',
+    kind: 'number',
+    help: 'Only media info fills this in, e.g. 6',
+  },
+  {
     key: 'audioTags',
     label: 'Audio tags',
     field: 'stream.audioTags',
@@ -160,6 +182,14 @@ const COMMON_ROWS: readonly Row[] = [
     kind: 'enum',
     options: ['probe', 'indexer', 'addon'],
     help: 'Set when media info is confirmed, rather than guessed',
+  },
+  {
+    key: 'mediaInfoSource',
+    label: 'Media info source',
+    field: 'stream.mediaInfoSource',
+    kind: 'enum',
+    options: ['local', 'stremthru', 'remuxdb', 'remote', 'stremthru-addon'],
+    help: 'Which probe source the media info came from',
   },
   {
     key: 'subtitles',
@@ -459,6 +489,21 @@ function ParsedFileRow({
               false
             )
           }
+          className="w-full"
+        />
+      );
+      break;
+    case 'number':
+      control = (
+        <TextInput
+          label={label}
+          moreHelp={row.help}
+          value={toText(value)}
+          placeholder="Not detected"
+          onValueChange={(next) => {
+            const number = Number(next?.trim() || NaN);
+            setOverride(row.key, Number.isNaN(number) ? undefined : number);
+          }}
           className="w-full"
         />
       );

@@ -1,8 +1,11 @@
 import { useStatus } from '@/context/status';
 import { useUserData } from '@/context/userData';
 import { useState, useEffect } from 'react';
-import { ServiceId } from '../../../../../../core/src/utils/constants';
-import { isDualService, isUsenetService } from '@/lib/services';
+import {
+  ServiceCapability,
+  ServiceId,
+} from '../../../../../../core/src/utils/constants';
+import { SERVICE_GROUPS } from '@/lib/services';
 import { ServiceLogo } from '../../../shared/service-logo';
 import { restrictToVerticalAxis } from '@dnd-kit/modifiers';
 import {
@@ -26,9 +29,35 @@ import { cn } from '@aiostreams/ui/core/styling';
 import { Switch } from '@aiostreams/ui/switch';
 import { Modal } from '@aiostreams/ui/modal';
 import { Alert } from '@aiostreams/ui/alert';
-import TemplateOption from '../../../shared/template-option';
+import TemplateOption, {
+  EndpointTestSummary,
+  type EndpointTestResult,
+} from '../../../shared/template-option';
 import MarkdownLite from '../../../shared/markdown-lite';
-import { StatusResponse, UserData } from '@aiostreams/core';
+import { Tooltip } from '@aiostreams/ui/tooltip';
+import { BiTestTube } from 'react-icons/bi';
+import type {
+  QbittorrentTest,
+  StatusResponse,
+  UserData,
+} from '@aiostreams/core';
+import { api } from '@/lib/api';
+
+type ConfiguredService = Exclude<UserData['services'], undefined>[number];
+type CapabilityToggles = NonNullable<ConfiguredService['capabilities']>;
+
+const CAPABILITY_BADGE: Record<ServiceCapability, string> = {
+  torrents:
+    'bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400',
+  usenet: 'bg-blue-100 text-blue-700 dark:bg-blue-500/30 dark:text-blue-400',
+};
+
+const CAPABILITY_FILTER: Record<ServiceCapability, string> = {
+  torrents:
+    'bg-purple-100 text-purple-700 border-purple-300 dark:bg-purple-900/40 dark:text-purple-300 dark:border-purple-700',
+  usenet:
+    'bg-blue-100 text-blue-700 border-blue-300 dark:bg-blue-500/40 dark:text-blue-300 dark:border-blue-500',
+};
 
 export function StreamServices() {
   const { status } = useStatus();
@@ -37,10 +66,13 @@ export function StreamServices() {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalService, setModalService] = useState<ServiceId | null>(null);
   const [modalValues, setModalValues] = useState<Record<string, any>>({});
+  const [modalCapabilities, setModalCapabilities] = useState<
+    CapabilityToggles | undefined
+  >();
   const [isDragging, setIsDragging] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<
-    'all' | 'debrid' | 'usenet'
+    'all' | ServiceCapability
   >('all');
 
   function handleDragEnd(event: any) {
@@ -66,6 +98,7 @@ export function StreamServices() {
     setModalService(service);
     const svc = userData.services?.find((s) => s.id === service);
     setModalValues(svc?.credentials || {});
+    setModalCapabilities(svc?.capabilities);
     setModalOpen(true);
   };
 
@@ -73,14 +106,23 @@ export function StreamServices() {
     setModalOpen(false);
     setModalService(null);
     setModalValues({});
+    setModalCapabilities(undefined);
   };
 
-  const handleModalSubmit = (values: Record<string, any>) => {
+  const handleModalSubmit = (
+    values: Record<string, any>,
+    capabilities: CapabilityToggles | undefined
+  ) => {
     setUserData((prev) => {
       const newUserData = { ...prev };
       newUserData.services = (newUserData.services ?? []).map((service) => {
         if (service.id === modalService) {
-          return { ...service, enabled: true, credentials: values };
+          return {
+            ...service,
+            enabled: true,
+            credentials: values,
+            capabilities,
+          };
         }
         return service;
       });
@@ -145,7 +187,7 @@ export function StreamServices() {
     userData.services
       ?.filter((service) => {
         const svcMeta = status.settings.services[service.id];
-        if (!svcMeta) return false;
+        if (!svcMeta || svcMeta.disabled) return false;
         return (
           service.enabled &&
           svcMeta.credentials.some(
@@ -162,13 +204,11 @@ export function StreamServices() {
   const filteredServices = (userData.services ?? []).filter((service) => {
     const svcMeta = status.settings.services[service.id];
     if (!svcMeta) return false;
-    if (categoryFilter !== 'all') {
-      const dual = isDualService(service.id);
-      const usenet = isUsenetService(service.id);
-      if (!dual) {
-        if (categoryFilter === 'debrid' && usenet) return false;
-        if (categoryFilter === 'usenet' && !usenet) return false;
-      }
+    if (
+      categoryFilter !== 'all' &&
+      !svcMeta.capabilities.includes(categoryFilter)
+    ) {
+      return false;
     }
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -211,31 +251,25 @@ export function StreamServices() {
           onValueChange={setSearchQuery}
         />
         <div className="flex gap-1.5 shrink-0">
-          {(['all', 'debrid', 'usenet'] as const).map((cat) => {
-            const activeClass =
-              cat === 'debrid'
-                ? 'bg-purple-100 text-purple-700 border-purple-300 dark:bg-purple-900/40 dark:text-purple-300 dark:border-purple-700'
-                : cat === 'usenet'
-                  ? 'bg-blue-100 text-blue-700 border-blue-300 dark:bg-blue-500/40 dark:text-blue-300 dark:border-blue-500'
-                  : 'bg-[--subtle-highlight] text-[--foreground] border-[--border]';
-            return (
+          {[{ id: 'all' as const, label: 'All' }, ...SERVICE_GROUPS].map(
+            ({ id, label }) => (
               <button
-                key={cat}
+                key={id}
                 type="button"
-                onClick={() => setCategoryFilter(cat)}
+                onClick={() => setCategoryFilter(id)}
                 className={cn(
-                  'px-3 py-1.5 rounded-full text-xs font-medium border transition-colors capitalize',
-                  categoryFilter === cat
-                    ? activeClass
-                    : 'border-[--border] text-[--muted] hover:bg-[--subtle]'
+                  'px-3 py-1.5 rounded-full text-xs font-medium border transition-colors',
+                  categoryFilter !== id
+                    ? 'border-[--border] text-[--muted] hover:bg-[--subtle]'
+                    : id === 'all'
+                      ? 'bg-[--subtle-highlight] text-[--foreground] border-[--border]'
+                      : CAPABILITY_FILTER[id]
                 )}
               >
-                {cat === 'all'
-                  ? 'All'
-                  : cat.charAt(0).toUpperCase() + cat.slice(1)}
+                {label}
               </button>
-            );
-          })}
+            )
+          )}
         </div>
       </div>
 
@@ -275,8 +309,7 @@ export function StreamServices() {
           ) : (
             filteredServices.map((service) => {
               const svcMeta = status.settings.services[service.id] as
-                | StatusResponse['settings']['services'][ServiceId]
-                | undefined;
+                StatusResponse['settings']['services'][ServiceId] | undefined;
               if (!svcMeta) return null;
               return (
                 <PlainServiceItem
@@ -351,6 +384,7 @@ export function StreamServices() {
         onOpenChange={setModalOpen}
         serviceId={modalService}
         values={modalValues}
+        capabilities={modalCapabilities}
         onSubmit={handleModalSubmit}
         onClose={handleModalClose}
       />
@@ -359,7 +393,7 @@ export function StreamServices() {
 }
 
 type ServiceItemProps = {
-  service: Exclude<UserData['services'], undefined>[number];
+  service: ConfiguredService;
   meta: Exclude<StatusResponse['settings']['services'][ServiceId], undefined>;
   onEdit: () => void;
   onToggleEnabled: (v: boolean) => void;
@@ -373,9 +407,10 @@ function ServiceItemRow({
   onToggleEnabled,
   dragHandleProps,
 }: ServiceItemProps) {
-  const disableEdit = meta.credentials.every((cred) => cred.forced);
-  const usenet = isUsenetService(service.id);
-  const dual = isDualService(service.id);
+  const credentialsForced = meta.credentials.every((cred) => cred.forced);
+  const unavailable = !!meta.disabled;
+  const disableEdit =
+    unavailable || (credentialsForced && meta.capabilities.length < 2);
 
   return (
     <div className="px-3 py-2.5 bg-[var(--background)] rounded-[--radius-md] border flex gap-3 items-center relative">
@@ -394,34 +429,40 @@ function ServiceItemRow({
           <span className="font-semibold text-sm truncate">
             {meta?.name || service.id}
           </span>
-          {dual ? (
-            <>
-              <span className="text-xs px-1.5 py-0.5 rounded-full font-medium shrink-0 bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400">
-                Debrid
+          {SERVICE_GROUPS.filter(({ id }) =>
+            meta.capabilities.includes(id)
+          ).map(({ id, label }) => {
+            const turnedOff = service.capabilities?.[id] === false;
+            return (
+              <span
+                key={id}
+                title={turnedOff ? `${label} turned off` : undefined}
+                className={cn(
+                  'text-xs px-1.5 py-0.5 rounded-full font-medium shrink-0',
+                  turnedOff
+                    ? 'bg-[--subtle] text-[--muted] line-through'
+                    : CAPABILITY_BADGE[id]
+                )}
+              >
+                {label}
               </span>
-              <span className="text-xs px-1.5 py-0.5 rounded-full font-medium shrink-0 bg-blue-100 text-blue-700 dark:bg-blue-500/30 dark:text-blue-400">
-                Usenet
-              </span>
-            </>
-          ) : usenet ? (
-            <span className="text-xs px-1.5 py-0.5 rounded-full font-medium shrink-0 bg-blue-100 text-blue-700 dark:bg-blue-500/30 dark:text-blue-400">
-              Usenet
-            </span>
-          ) : (
-            <span className="text-xs px-1.5 py-0.5 rounded-full font-medium shrink-0 bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400">
-              Debrid
-            </span>
-          )}
+            );
+          })}
         </div>
-        <span className="text-xs text-[--muted] font-normal line-clamp-1">
-          <MarkdownLite>{meta?.signUpText}</MarkdownLite>
+        <span
+          className={cn(
+            'text-xs text-[--muted] font-normal',
+            unavailable ? 'line-clamp-2' : 'line-clamp-1'
+          )}
+        >
+          <MarkdownLite>{meta.disabled ?? meta.signUpText}</MarkdownLite>
         </span>
       </div>
       <div className="flex items-center gap-2 shrink-0">
         <Switch
-          value={!!service.enabled}
+          value={!unavailable && !!service.enabled}
           onValueChange={onToggleEnabled}
-          disabled={disableEdit}
+          disabled={credentialsForced || unavailable}
         />
         <IconButton
           intent="gray-outline"
@@ -487,11 +528,80 @@ function SortableServiceItem({
   );
 }
 
+function summarise(test: QbittorrentTest): EndpointTestResult {
+  if (!test.ok) {
+    return { ok: false, title: "Couldn't connect", description: test.error };
+  }
+  const n = test.torrents;
+  return {
+    ok: true,
+    title: `Connected to qBittorrent ${test.version}`,
+    description: `It holds ${n} torrent${n === 1 ? '' : 's'} added from here.`,
+  };
+}
+
+function QbittorrentTestButton({
+  values,
+  onResult,
+}: {
+  values: Record<string, any>;
+  onResult: (result: EndpointTestResult | null) => void;
+}) {
+  const [testing, setTesting] = useState(false);
+
+  const test = async () => {
+    setTesting(true);
+    onResult(null);
+    try {
+      const result = await api<QbittorrentTest>(
+        'POST /debrid/qbittorrent/test',
+        {
+          body: {
+            url: values.url,
+            username: values.username,
+            password: values.password ?? '',
+          },
+        }
+      );
+      onResult(summarise(result));
+    } catch (err) {
+      onResult(
+        summarise({
+          ok: false,
+          error: err instanceof Error ? err.message : String(err),
+        })
+      );
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  return (
+    <Tooltip
+      trigger={
+        <IconButton
+          type="button"
+          intent="gray-subtle"
+          icon={<BiTestTube />}
+          onClick={test}
+          loading={testing}
+          disabled={!values.url || !values.username || testing}
+          aria-label="Test connection"
+          className="shrink-0"
+        />
+      }
+    >
+      Test connection
+    </Tooltip>
+  );
+}
+
 function ServiceModal({
   open,
   onOpenChange,
   serviceId,
   values,
+  capabilities,
   onSubmit,
   onClose,
 }: {
@@ -499,19 +609,45 @@ function ServiceModal({
   onOpenChange: (v: boolean) => void;
   serviceId: ServiceId | null;
   values: Record<string, any>;
-  onSubmit: (v: Record<string, any>) => void;
+  capabilities: CapabilityToggles | undefined;
+  onSubmit: (
+    v: Record<string, any>,
+    capabilities: CapabilityToggles | undefined
+  ) => void;
   onClose: () => void;
 }) {
   const { status } = useStatus();
   const [localValues, setLocalValues] = useState<Record<string, any>>({});
+  const [localCapabilities, setLocalCapabilities] = useState<CapabilityToggles>(
+    {}
+  );
+  const [testResult, setTestResult] = useState<EndpointTestResult | null>(null);
 
   useEffect(() => {
-    if (open) setLocalValues(values);
-  }, [open, values]);
+    if (open) {
+      setLocalValues(values);
+      setLocalCapabilities(capabilities ?? {});
+      setTestResult(null);
+    }
+  }, [open, values, capabilities]);
 
   if (!status || !serviceId) return null;
   const meta = status.settings.services[serviceId]!;
   const credentials = meta.credentials || [];
+  const choices = SERVICE_GROUPS.filter(({ id }) =>
+    meta.capabilities.includes(id)
+  );
+  const onCount = choices.filter(
+    ({ id }) => localCapabilities[id] !== false
+  ).length;
+
+  const setCapability = (capability: ServiceCapability, on: boolean) =>
+    setLocalCapabilities((prev) => {
+      const next = { ...prev };
+      if (on) delete next[capability];
+      else next[capability] = false;
+      return next;
+    });
 
   return (
     <Modal
@@ -523,19 +659,84 @@ function ServiceModal({
         className="space-y-4"
         onSubmit={(e) => {
           e.preventDefault();
-          onSubmit(localValues);
+          onSubmit(
+            localValues,
+            Object.keys(localCapabilities).length > 0
+              ? localCapabilities
+              : undefined
+          );
         }}
       >
-        {credentials.map((opt) => (
-          <TemplateOption
-            key={opt.id}
-            option={{ ...opt, required: false }}
-            value={opt.forced || opt.default || localValues[opt.id]}
-            onChange={(v) =>
-              setLocalValues((prev) => ({ ...prev, [opt.id]: v || undefined }))
-            }
-          />
-        ))}
+        {credentials.map((opt) => {
+          const tested = serviceId === 'qbittorrent' && opt.id === 'url';
+          const field = (
+            <TemplateOption
+              option={{
+                ...opt,
+                required: false,
+                description: tested ? '' : opt.description,
+              }}
+              value={opt.forced || opt.default || localValues[opt.id]}
+              onChange={(v) => {
+                setTestResult(null);
+                setLocalValues((prev) => ({
+                  ...prev,
+                  [opt.id]: v || undefined,
+                }));
+              }}
+            />
+          );
+          if (tested) {
+            return (
+              <div key={opt.id}>
+                <div className="flex items-end gap-2">
+                  <div className="flex-1 min-w-0">{field}</div>
+                  <QbittorrentTestButton
+                    values={localValues}
+                    onResult={setTestResult}
+                  />
+                </div>
+                {opt.description && (
+                  <div className="text-xs text-[--muted] mt-1">
+                    <MarkdownLite>{opt.description}</MarkdownLite>
+                  </div>
+                )}
+              </div>
+            );
+          }
+          return (
+            <div key={opt.id} className="space-y-2">
+              {field}
+              {serviceId === 'qbittorrent' &&
+                opt.id === 'password' &&
+                testResult && <EndpointTestSummary result={testResult} />}
+            </div>
+          );
+        })}
+        {choices.length > 1 && (
+          <section className="space-y-1.5">
+            <h3 className="text-xs font-medium text-[--muted]">Use for</h3>
+            <ul className="divide-y divide-gray-800 overflow-hidden rounded-md border border-gray-800">
+              {choices.map(({ id, label }) => {
+                const on = localCapabilities[id] !== false;
+                return (
+                  <li
+                    key={id}
+                    className="flex items-center justify-between gap-3 px-3 py-2.5"
+                  >
+                    <span className="text-sm">{label}</span>
+                    <Switch
+                      aria-label={label}
+                      value={on}
+                      disabled={on && onCount === 1}
+                      onValueChange={(v) => setCapability(id, v)}
+                    />
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
         <div className="flex gap-2">
           <Button
             type="button"

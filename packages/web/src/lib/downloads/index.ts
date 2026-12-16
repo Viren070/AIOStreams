@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import { JellyfinError, type JellyfinClient } from '@/lib/jellyfin/client';
 import { currentHost } from '@/lib/hosts';
 import { playableSources } from '@/lib/playback/sources';
-import { closePlayback, playbackNow } from '@/lib/playback/session';
+import { closePlayback, playbackNow, titleOf } from '@/lib/playback/session';
 import { requiredHeaders } from '@/lib/playback/stream';
 import { requestItem } from '@/lib/jellyfin/queries';
 import { requestPlaybackInfo } from '@/lib/jellyfin/playback-info';
@@ -50,14 +50,18 @@ export function useMayDownload(): boolean {
 const downloadSupport = () => ({
   headers: !!downloadsHost()?.headers,
   youtube: false,
+  torrent: !!downloadsHost()?.torrents && !!currentHost().streams?.torrent,
+  usenet: !!downloadsHost()?.usenet && !!currentHost().streams?.usenet,
 });
 
-/** Whether a download can fetch the version; a YouTube one has no single file to save. */
+/** Whether a download can fetch the version; a YouTube one has no address to fetch. */
 export function downloadable(source: SourceInfo): boolean {
   const support = downloadSupport();
   return (
     !!downloadsHost() &&
     !source.aiostreams?.ytId &&
+    (support.torrent || !source.aiostreams?.torrent) &&
+    (support.usenet || !source.aiostreams?.usenet) &&
     (support.headers || !requiredHeaders(source))
   );
 }
@@ -244,7 +248,7 @@ export function retryDownload(download: Download): void {
 
 /** `files` also deletes what it saved, which the mini player may be playing. */
 export function removeDownloads(downloads: Download[], files: boolean): void {
-  const now = playbackNow();
+  const now = titleOf(playbackNow());
   if (
     files &&
     now &&

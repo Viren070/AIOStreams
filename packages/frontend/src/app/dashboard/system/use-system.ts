@@ -27,9 +27,15 @@ export interface SystemMetrics {
     pid: number;
     platform: string;
   };
+  engine: EngineUsage | null;
   lifecycleEnabled?: boolean;
   /** Server-side rolling window, present on the initial fetch only. */
   history?: MetricsSample[];
+}
+
+export interface EngineUsage {
+  cpu: number;
+  rss: number;
 }
 
 /** Rolling-history sample behind the charts. Mirrors the server's shape. */
@@ -43,6 +49,7 @@ export interface MetricsSample {
     external: number;
     rss: number;
   };
+  engine: EngineUsage | null;
 }
 
 const toSample = (m: SystemMetrics): MetricsSample => ({
@@ -55,6 +62,7 @@ const toSample = (m: SystemMetrics): MetricsSample => ({
     external: m.memory.external,
     rss: m.memory.rss,
   },
+  engine: m.engine ?? null,
 });
 
 /** Cap on samples retained (5 minutes at ~5s SSE tick = 60 samples; we keep a

@@ -62,5 +62,14 @@ abstract class FetchLibs : DefaultTask() {
             }
         }
         aar.delete()
+
+        val font = res.file("raw/subfont.ttf").get().asFile
+        if (font.exists()) {
+            val hash = MessageDigest.getInstance("SHA-256").digest(font.readBytes()).joinToString("") { "%02x".format(it) }
+            res.file("values/subfont.xml").get().asFile.run {
+                parentFile.mkdirs()
+                writeText("<resources>\n    <string name=\"subfont_sha256\" translatable=\"false\">$hash</string>\n</resources>\n")
+            }
+        }
     }
 }

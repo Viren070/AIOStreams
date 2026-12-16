@@ -1,11 +1,7 @@
+import type { StatusResponse, UserData } from '@aiostreams/core';
 import {
+  ServiceCapability,
   ServiceId,
-  NZBDAV_SERVICE,
-  ALTMOUNT_SERVICE,
-  STREMIO_NNTP_SERVICE,
-  EASYNEWS_SERVICE,
-  STREMTHRU_NEWZ_SERVICE,
-  AIOSTREAMS_SERVICE,
 } from '../../../core/src/utils/constants';
 
 export const SERVICE_LOGO_MAP: Record<ServiceId, string> = {
@@ -23,52 +19,38 @@ export const SERVICE_LOGO_MAP: Record<ServiceId, string> = {
   debrider: 'https://debrider.app/icon.svg',
   easynews: '/assets/easynews_logo.png',
   stremthru_newz: 'https://emojiapi.dev/api/v1/sparkles/256.png',
-  stremio_nntp:
-    'https://raw.githubusercontent.com/Stremio/stremio-brand/refs/heads/master/logos/PNG/stremio-logo-800px.png',
+  nntp: 'https://emojiapi.dev/api/v1/newspaper/256.png',
   nzbdav:
     'https://raw.githubusercontent.com/nzbdav-dev/nzbdav/refs/heads/main/frontend/public/logo.svg',
   altmount:
     'https://raw.githubusercontent.com/javi11/altmount/refs/heads/main/docs/static/img/logo.png',
   aiostreams: '/logo.png',
   torrin: 'https://torrin.app/favicon.png',
+  qbittorrent: 'https://cdn.jsdelivr.net/gh/selfhst/icons/png/qbittorrent.png',
 };
 
-const USENET_SERVICE_IDS: string[] = [
-  NZBDAV_SERVICE,
-  ALTMOUNT_SERVICE,
-  STREMIO_NNTP_SERVICE,
-  EASYNEWS_SERVICE,
-  STREMTHRU_NEWZ_SERVICE,
-  AIOSTREAMS_SERVICE,
+type ServiceDetails = NonNullable<
+  StatusResponse['settings']['services'][ServiceId]
+>;
+
+type ConfiguredService = NonNullable<UserData['services']>[number];
+
+/** Service capabilities in display order. */
+export const SERVICE_GROUPS: readonly {
+  id: ServiceCapability;
+  label: string;
+}[] = [
+  { id: 'torrents', label: 'Torrents' },
+  { id: 'usenet', label: 'Usenet' },
 ];
 
-const DUAL_SERVICE_IDS: string[] = ['torbox'];
-
-export function isUsenetService(id: string): boolean {
-  return USENET_SERVICE_IDS.includes(id);
-}
-
-export function isDualService(id: string): boolean {
-  return DUAL_SERVICE_IDS.includes(id);
-}
-
-export type ServiceCategory = 'debrid' | 'usenet' | 'both';
-
-export function serviceCategory(id: string): ServiceCategory {
-  if (isDualService(id)) return 'both';
-  return isUsenetService(id) ? 'usenet' : 'debrid';
-}
-
-/** Section headings for the grouped service pickers, in display order. */
-export const SERVICE_GROUPS = [
-  { id: 'debrid', label: 'Debrid' },
-  { id: 'usenet', label: 'Usenet' },
-] as const;
-
-export type ServiceGroupId = (typeof SERVICE_GROUPS)[number]['id'];
-
-/** A dual service is listed under both headings. */
-export function serviceInGroup(id: string, group: ServiceGroupId): boolean {
-  const category = serviceCategory(id);
-  return category === 'both' || category === group;
+export function usesCapability(
+  service: ConfiguredService,
+  details: ServiceDetails | undefined,
+  capability: ServiceCapability
+): boolean {
+  return (
+    service.capabilities?.[capability] !== false &&
+    !!details?.capabilities.includes(capability)
+  );
 }

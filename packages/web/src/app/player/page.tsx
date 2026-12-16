@@ -18,6 +18,7 @@ import { cn } from '@aiostreams/ui/core/styling';
 import { useSession } from '@/lib/jellyfin/session';
 import { useItem } from '@/lib/jellyfin/queries';
 import {
+  useLaterSubtitles,
   useMaxBitrate,
   usePlaybackInfo,
   usePlaybackInfoOptions,
@@ -37,7 +38,15 @@ import {
   requiredHeaders,
   useYouTubeStream,
 } from '@/lib/playback/stream';
+import { nextVersions, noteStarted, noteFailed } from '@/lib/playback/failover';
+import {
+  streamsFromEngine,
+  useEngineStart,
+  useStandby,
+} from '@/lib/playback/start';
+import type { EngineStream } from '@/lib/streams';
 import { PlaybackReporter } from '@/lib/playback/reporter';
+import { usePlaybackBrightness } from '@/lib/playback/brightness';
 import { currentHost } from '@/lib/hosts';
 import { appBridge, appLog } from '@/lib/hosts/shell/bridge';
 import { useFeature } from '@/lib/jellyfin/server-info';
@@ -114,7 +123,7 @@ import { MiniPlayer, type MiniVideoPlace } from '@/features/player/mini-player';
 import { noteLastPlayed } from '@/lib/last-played';
 import { PlayerControls } from '@/features/player/controls';
 import { countPlayedOn, useUpNextPrompt } from '@/features/player/next-episode';
-import { useSegmentSkip } from '@/features/player/segments';
+import { useSegmentSkip, type SegmentSkip } from '@/features/player/segments';
 import {
   useVersionPicker,
   VersionPickerProvider,
@@ -154,11 +163,15 @@ interface PlayerProps {
   local?: Download;
   /** A YouTube version's stream. */
   youTube?: string;
+  /** A version the app's engine streams, where it serves it. */
+  engine?: { url: string; stream?: EngineStream };
   /** Whether the cover still hides the player, until its first frame. */
   onCovered(covered: boolean): void;
   /** The playlist it was started from. */
   playlist?: string;
   onQuality?(bitrate: number, positionMs: number): void;
+  /** Loads the version again from there. */
+  onReload?(positionMs: number): void;
 }
 
 /**
@@ -186,7 +199,7 @@ export const OBJECT_FIT: Record<VideoFit, string> = {
   stretch: 'object-fill',
 };
 
-function pageEngines(
+export function pageEngines(
   video: React.RefObject<HTMLVideoElement | null>
 ): EngineFactory[] {
   const own = videoEngine(video);
@@ -215,6 +228,7 @@ export function PlayerPage({
     (!sourceId || sourceId === download.source.Id)
       ? download
       : undefined;
+  const { client } = useSession();
   const fetched = useItem(itemId);
   const item = { ...fetched, data: fetched.data ?? local?.item };
   const listed = usePlaybackInfo(itemId, { enabled: !local && !sourceId });
@@ -228,9 +242,7 @@ export function PlayerPage({
   });
   const playback = usePlaybackPrefs();
   const picks = useShowPicks();
-  usePlayerPage(!mini);
-  const host = currentHost();
-  usePlayerFullscreen((!host.player || !!host.fullscreen) && !mini);
+  useSessionPage(mini);
 
   // Pinned once found: a refreshed version list must not restart playback.
   const [playing, setPlaying] = React.useState<Omit<
@@ -243,6 +255,10 @@ export function PlayerPage({
     setRestart((r) => ({ at, n: (r?.n ?? 0) + 1 }));
     setPlaying(null);
   }, []);
+  const reload = React.useCallback(
+    (at: number) => setRestart((r) => ({ at, n: (r?.n ?? 0) + 1 })),
+    []
+  );
   const [covered, setCovered] = React.useState(true);
   const sources = local ? [local.source!] : playableSources(info.data);
   const source = named ? sources.find((s) => s.Id === named) : sources[0];
@@ -265,6 +281,30 @@ export function PlayerPage({
   const zap = useZap(itemId, channel);
   const youTubeId = playing ? undefined : source?.aiostreams?.ytId;
   const youTube = useYouTubeStream(youTubeId);
+  const fromEngine =
+    !playing && !local && !!source && streamsFromEngine(source);
+  const engine = useEngineStart(client, itemId, source, fromEngine);
+  const engineStream = playing?.engine?.stream;
+  React.useEffect(() => () => engineStream?.close(), [engineStream]);
+  const opened = engine.opened;
+  const won = opened && opened.source.Id !== source?.Id ? opened : null;
+  const fromLink =
+    playing &&
+    !playing.engine &&
+    !playing.launched &&
+    !playing.local &&
+    !playing.youTube &&
+    !playing.source.IsInfiniteStream
+      ? playing.source
+      : undefined;
+  const standby = useStandby(client, itemId, fromLink, covered);
+  const winner = won ?? standby;
+  // A later version that won plays under its own id, which switching versions goes by.
+  React.useEffect(() => {
+    if (!winner) return;
+    winner.stream?.close();
+    playOn({ itemId, sourceId: winner.source.Id!, startMs, playlist });
+  }, [winner, itemId, startMs, playlist]);
   const miniNow = React.useRef(mini);
   miniNow.current = mini;
   React.useEffect(() => {
@@ -287,6 +327,7 @@ export function PlayerPage({
     item.data &&
     source &&
     (!youTubeId || youTube.data) &&
+    (!fromEngine || (opened && !won)) &&
     !playback.isLoading &&
     !picks.isLoading
   ) {
@@ -299,6 +340,7 @@ export function PlayerPage({
       launched: player.kind === 'launched' ? player : undefined,
       local,
       youTube: youTube.data ?? undefined,
+      engine: opened ? { url: opened.url, stream: opened.stream } : undefined,
     });
   }
 
@@ -309,22 +351,16 @@ export function PlayerPage({
     playback.isLoading ||
     picks.isLoading ||
     youTube.isLoading ||
+    (fromEngine && !engine.opened && !engine.failed) ||
     (missing && !channel);
   useFullWindowFor(mini || (!playing && !loading));
-  // Unless the next title's page took over.
-  React.useEffect(
-    () => () => {
-      const open = playbackNow();
-      if (!open || open.mini) leaveAppPip();
-      if (!open) closeDocumentPip();
-    },
-    []
-  );
   const failed = missing
     ? t`Nothing plays on this channel right now.`
     : youTubeId && !youTube.data
       ? t`This video didn't load.`
-      : t`This version is no longer available.`;
+      : engine.failed
+        ? t`This version didn't start.`
+        : t`This version is no longer available.`;
   if (mini && !playing)
     return <MiniPlayer item={item.data} error={loading ? undefined : failed} />;
   return (
@@ -334,7 +370,10 @@ export function PlayerPage({
           item={item.data}
           hidden={!!playing && !covered}
           status={
-            !sourceId && !playing && loading ? t`Finding a version…` : undefined
+            engine.status ??
+            (!sourceId && !playing && loading
+              ? t`Finding a version…`
+              : undefined)
           }
         />
       )}
@@ -348,6 +387,7 @@ export function PlayerPage({
             onCovered={setCovered}
             mini={mini}
             onQuality={changeQuality}
+            onReload={reload}
           />
         </VersionPickerProvider>
       ) : loading ? null : (
@@ -357,8 +397,26 @@ export function PlayerPage({
   );
 }
 
+/** The page of what the session plays, which the layout draws whether full or mini. */
+export function useSessionPage(mini: boolean) {
+  usePlayerPage(!mini);
+  const host = currentHost();
+  usePlayerFullscreen((!host.player || !!host.fullscreen) && !mini);
+  const pip = useAppPip();
+  usePlaybackBrightness(!mini && !pip);
+  // Unless the next player's page took over.
+  React.useEffect(
+    () => () => {
+      const open = playbackNow();
+      if (!open || open.mini) leaveAppPip();
+      if (!open) closeDocumentPip();
+    },
+    []
+  );
+}
+
 /** The window shrunk to the video takes its size back for what it can't show. */
-function useFullWindowFor(needed: boolean) {
+export function useFullWindowFor(needed: boolean) {
   React.useEffect(() => {
     if (needed) leaveAppPip();
   }, [needed]);
@@ -428,6 +486,25 @@ function useNextLiveVersion(
   };
 }
 
+function useNextVersion(
+  item: BaseItemDto,
+  source: SourceInfo,
+  playlist?: string
+) {
+  const queryClient = useQueryClient();
+  const infoOptions = usePlaybackInfoOptions();
+  return async (startMs: number): Promise<boolean> => {
+    noteFailed(item.Id!, source);
+    const info = await queryClient
+      .fetchQuery(infoOptions(item.Id!))
+      .catch(() => undefined);
+    const next = nextVersions(item.Id!, playableSources(info), source)[0];
+    if (!next) return false;
+    appLog('info', `failover: version ${source.Id} failed`);
+    playOn({ itemId: item.Id!, sourceId: next.Id!, startMs, playlist });
+    return true;
+  };
+}
 /** Reports the playback the way a Jellyfin client does once it starts. */
 function useReporting(
   player: PlayerController,
@@ -531,6 +608,8 @@ function useReporting(
   React.useEffect(() => {
     reporter.current?.progress('SubtitleTrackChange');
   }, [subtitle]);
+
+  return React.useCallback(() => reporter.current?.finish(), []);
 }
 
 function Failure({
@@ -658,8 +737,8 @@ function windowSize(source: SourceInfo): { width: number; height: number } {
 }
 
 /** Sized from the video's height, as a cue is by default; Firefox reads a percentage against the page font. */
-function cueCss(style: SubtitleStyle): string {
-  const css = subtitleCss(style);
+function cueCss(style: SubtitleStyle, brightness: number): string {
+  const css = subtitleCss(style, brightness);
   return `video::cue {
     font-size: calc(${subtitleScale(style)} * 5vh);
     font-weight: ${css.fontWeight};
@@ -674,16 +753,18 @@ function cueCss(style: SubtitleStyle): string {
 function SubtitleText({
   text,
   style,
+  brightness,
   lift,
   framed,
 }: {
   text: string;
   style: SubtitleStyle;
+  brightness: number;
   lift: number;
   framed?: boolean;
 }) {
   const { fontWeight, fontFamily, color, backgroundColor, textShadow } =
-    subtitleCss(style);
+    subtitleCss(style, brightness);
   const raise = subtitleHeight(style, lift) - subtitleHeight(style);
   const unit = framed ? 'cqh' : 'vh';
   return (
@@ -701,8 +782,9 @@ function SubtitleText({
         transitionTimingFunction: SUBTITLE_LIFT_EASE,
       }}
     >
+      {/* Each line takes its own direction, as native cues do. */}
       <span
-        className="whitespace-pre-line px-2"
+        className="whitespace-pre-line px-2 [unicode-bidi:plaintext]"
         style={{
           fontSize: `calc(${subtitleScale(style)} * 5${unit})`,
           fontWeight,
@@ -730,7 +812,7 @@ function useQueue(item: BaseItemDto, playlist?: string) {
     );
 }
 
-function useKeepAwake(player: PlayerController, own: boolean) {
+export function useKeepAwake(player: PlayerController, own: boolean) {
   const awake = own && player.state.started && !player.state.paused;
   React.useEffect(() => {
     const { keepAwake } = currentHost();
@@ -784,10 +866,12 @@ function Player({
   launched,
   local,
   youTube,
+  engine,
   onCovered,
   playlist,
   mini,
   onQuality,
+  onReload,
 }: PlayerProps) {
   const { client, user } = useSession();
   const video = React.useRef<HTMLVideoElement>(null);
@@ -797,7 +881,7 @@ function Player({
   // engines can't read goes to it last.
   const [engines] = React.useState((): EngineFactory[] => {
     const page = () => videoEngine(video);
-    if (local?.local || youTube)
+    if (local?.local || youTube || engine)
       return hostPlayer ? [hostPlayer] : pageEngines(video);
     const server = transcodeServer(client, user.Id!, item.Id!, maxBitrate);
     if (transcodes(source))
@@ -854,9 +938,9 @@ function Player({
     );
   }, [playlistItemId, ended]);
   const nextLiveVersion = useNextLiveVersion(item, source, playlist);
+  const nextVersion = useNextVersion(item, source, playlist);
   const zap = useZap(item.Id!, item.Type === 'TvChannel');
   const [subtitleStyle] = useSetting(settings.subtitle.style);
-  const [fit] = useSetting(settings.video.fit);
   const localSubtitle = React.useCallback(
     (stream: MediaStream) => {
       const at = local?.subtitleStreams?.indexOf(stream.Index!) ?? -1;
@@ -871,6 +955,7 @@ function Player({
     mayConvert(user) &&
     !local?.local &&
     !youTube &&
+    !engine &&
     !launched;
   // A download plays offline, and a YouTube video has none of these.
   const fromServer = React.useMemo(() => {
@@ -881,14 +966,16 @@ function Player({
       pictures: trickplayFeed(client, item, source),
     };
   }, [local, youTube, client, item, source]);
+  const laterSubtitles = useLaterSubtitles(item.Id!, source, !local?.local);
   const own = usePlayer(engines, {
     client,
     item,
     url: local?.local
       ? local.local.video
-      : (youTube ?? directUrl(client, item.Id!, source)),
+      : (youTube ?? engine?.url ?? directUrl(client, item.Id!, source)),
     headers: local?.local ? undefined : requiredHeaders(source),
     subtitleUrl: local ? localSubtitle : undefined,
+    laterSubtitles,
     source,
     startMs,
     onEnded,
@@ -904,6 +991,9 @@ function Player({
     },
     // A party plays one version for everyone.
     onLiveFailed: playlistItemId ? undefined : nextLiveVersion,
+    onFailover: playlistItemId ? undefined : nextVersion,
+    stream: engine?.stream,
+    thumbnails: engine ? false : undefined,
     prefs,
     subtitleStyle,
     launched,
@@ -913,6 +1003,15 @@ function Player({
   });
   const player = usePartyPlayer(own, playlistItemId);
   close.current = player.close;
+  const position = useLatest(() => player.playhead.positionMs);
+  React.useEffect(
+    () => engine?.stream?.onCorrupt(() => onReload?.(position.current())),
+    [engine, onReload, position]
+  );
+  const { started } = player.state;
+  React.useEffect(() => {
+    if (started) noteStarted(item.Id!);
+  }, [started, item.Id]);
   const segments = useShownSegments(
     item,
     useSegments(item.Id!).data?.Items,
@@ -934,6 +1033,7 @@ function Player({
         : undefined,
     [playlistItemId, playForParty, queued]
   );
+  const finish = useReporting(player, { item, source, playSessionId });
   const next = useUpNextPrompt({
     item,
     source,
@@ -942,6 +1042,7 @@ function Player({
     onBack: stop,
     group,
     playlist,
+    finish,
   });
   connect(next);
   const switchVersion = useSwitchVersion(item, source, player, next.playlist);
@@ -972,7 +1073,6 @@ function Player({
     player: controls,
     offeringNext: !!next.element,
   });
-  useReporting(player, { item, source, playSessionId });
   const act = useNowPlaying(item, player, {
     onStop: stop,
     onNext: next.next ? next.playNext : undefined,
@@ -983,159 +1083,28 @@ function Player({
   const launchedName = launched?.name ?? '';
   const failure = player.state.error ?? '';
   const pip = useAppPip();
-  const needsPage = !!failure || next.asking || !!launched;
-  useFullWindowFor(needsPage);
   const covered = !pip && (!player.state.started || !!launched);
   React.useLayoutEffect(() => onCovered(covered), [covered, onCovered]);
-  const [place, setPlace] = React.useState<MiniVideoPlace | null>(null);
-  React.useEffect(() => {
-    if (mini) leaveFullscreen();
-  }, [mini]);
-
-  const [pipWindow] = useSetting(settings.player.pictureInPicture);
-  const windowed = !hostPlayer && canUseDocumentPip() && pipWindow === 'player';
-  const pageWindow = useDocumentPip();
-  const inWindow = windowed ? pageWindow : null;
-  React.useEffect(() => {
-    if (needsPage || !windowed) closeDocumentPip();
-  }, [needsPage, windowed]);
-  const [frameHost] = React.useState(() => {
-    const host = document.createElement('div');
-    host.className = 'contents';
-    return host;
-  });
-  const slot = React.useRef<HTMLDivElement>(null);
-  React.useLayoutEffect(() => {
-    (inWindow?.document.body ?? slot.current)?.prepend(frameHost);
-  }, [inWindow, frameHost]);
-  React.useEffect(() => {
-    const leave = onDocumentPipLeave(() => slot.current?.append(frameHost));
-    return () => {
-      leave();
-      frameHost.remove();
-    };
-  }, [frameHost]);
-  const followWindow = useLatest(own.setPictureInPicture);
-  React.useEffect(() => {
-    followWindow.current?.(!!inWindow);
-  }, [inWindow, followWindow]);
-  const shownControls: PlayerController = windowed
-    ? {
-        ...controls,
-        togglePictureInPicture: () =>
-          inWindow
-            ? closeDocumentPip()
-            : void openDocumentPip(windowSize(source)),
-        // The window's controls lift the subtitles instead.
-        liftSubtitles: inWindow ? undefined : controls.liftSubtitles,
-      }
-    : controls;
-  const elsewhere = !!inWindow || !!player.state.pictureInPicture;
-
-  if (pip)
-    return (
-      <div data-page="player" className="fixed inset-0">
-        {/* Android draws its own controls over the small window. */}
-        {currentHost().name === 'desktop' && (
-          <PictureInPicture
-            player={controls}
-            skipping={skipping}
-            live={!!source.IsInfiniteStream}
-            onClose={stop}
-            onLeave={leaveAppPip}
-            onDrag={() => appBridge()?.send({ type: 'window-drag' })}
-          />
-        )}
-      </div>
-    );
-  // The same element either way, as a new video would start the file again.
   return (
-    <div data-page="player" className={mini ? 'contents' : 'fixed inset-0'}>
-      {!hostPlayer && (
+    <PlayerSurface
+      video={hostPlayer ? undefined : video}
+      player={player}
+      controls={controls}
+      item={item}
+      source={source}
+      mini={mini}
+      needsPage={!!failure || next.asking || !!launched}
+      skipping={skipping}
+      onClose={stop}
+    >
+      {(shownControls) => (
         <>
-          <div ref={slot} className="contents" />
-          {createPortal(
-            <>
-              <style>{cueCss(subtitleStyle)}</style>
-              {/* The engine's canvas and the subtitle layers sit here with the video, and move with it. */}
-              <div
-                data-ui="video-frame"
-                className={cn(
-                  '[container-type:size]',
-                  // Over the mini player's card, which comes after it.
-                  mini && !inWindow
-                    ? 'pointer-events-none fixed left-0 top-0 z-[41] h-full w-full overflow-hidden'
-                    : 'absolute inset-0 isolate',
-                  player.state.pictureInPicture && 'invisible'
-                )}
-                style={mini && place && !inWindow ? place : undefined}
-              >
-                <video
-                  ref={video}
-                  data-ui="video"
-                  className={cn(
-                    'h-full w-full bg-black transition-opacity duration-700 ease-out',
-                    mini || inWindow ? 'object-contain' : OBJECT_FIT[fit],
-                    !player.state.started && 'opacity-0'
-                  )}
-                  autoPlay
-                  playsInline
-                />
-                <PageSubtitle
-                  framed
-                  text={player.subtitleText}
-                  style={subtitleStyle}
-                  lift={mini ? undefined : player.subtitleLift}
-                />
-              </div>
-            </>,
-            frameHost
-          )}
-        </>
-      )}
-      {inWindow &&
-        createPortal(
-          <PictureInPicture
-            player={controls}
-            skipping={skipping}
-            live={!!source.IsInfiniteStream}
-            onClose={stop}
-            onLeave={closeDocumentPip}
-          />,
-          inWindow.document.body
-        )}
-      {mini && (
-        <MiniPlayer
-          item={item}
-          player={player}
-          error={player.state.error ? failure : undefined}
-          onVideoPlace={hostPlayer ? undefined : setPlace}
-        />
-      )}
-      {!mini && (
-        <>
-          {hostPlayer && (
-            <PageSubtitle
-              text={player.subtitleText}
-              style={subtitleStyle}
-              lift={player.subtitleLift}
-            />
-          )}
-          {player.stats && <PlayerStats rows={player.stats.rows} />}
           {launched && (
             <p
               data-ui="player-external"
               className="pointer-events-none fixed inset-x-0 top-1/4 text-center text-lg font-medium text-white/80"
             >
               <Trans>Playing in {launchedName}</Trans>
-            </p>
-          )}
-          {elsewhere && (
-            <p
-              data-ui="player-elsewhere"
-              className="pointer-events-none fixed inset-x-0 top-1/4 text-center text-lg font-medium text-white/80"
-            >
-              <Trans>Playing in picture-in-picture</Trans>
             </p>
           )}
           {player.state.error ? (
@@ -1186,6 +1155,202 @@ function Player({
               {next.element}
             </>
           )}
+        </>
+      )}
+    </PlayerSurface>
+  );
+}
+
+interface PlayerSurfaceProps {
+  /** The page's own video, where the host has no player of its own. */
+  video?: React.RefObject<HTMLVideoElement | null>;
+  player: PlayerController;
+  /** What the small windows' controls drive. */
+  controls: PlayerController;
+  item: BaseItemDto;
+  source: SourceInfo;
+  mini: boolean;
+  /** Something on the page that the small windows can't show. */
+  needsPage: boolean;
+  skipping?: SegmentSkip;
+  onClose(): void;
+  /** The full page's parts, given the controls whose picture-in-picture opens the player's window. */
+  children(controls: PlayerController): React.ReactNode;
+}
+
+/** Where a player shows: the full page, the mini player, or a picture-in-picture window. */
+export function PlayerSurface({
+  video,
+  player,
+  controls,
+  item,
+  source,
+  mini,
+  needsPage,
+  skipping,
+  onClose,
+  children,
+}: PlayerSurfaceProps) {
+  const [subtitleStyle] = useSetting(settings.subtitle.style);
+  const [fit] = useSetting(settings.video.fit);
+  const live = !!source.IsInfiniteStream;
+  const brightness = source.MediaStreams?.some(
+    (s) => s.Type === 'Video' && s.VideoRange === 'HDR'
+  )
+    ? subtitleStyle.hdrBrightness
+    : 100;
+  const pip = useAppPip();
+  useFullWindowFor(needsPage);
+  const [place, setPlace] = React.useState<MiniVideoPlace | null>(null);
+  React.useEffect(() => {
+    if (mini) leaveFullscreen();
+  }, [mini]);
+
+  const [pipWindow] = useSetting(settings.player.pictureInPicture);
+  const windowed = !!video && canUseDocumentPip() && pipWindow === 'player';
+  const pageWindow = useDocumentPip();
+  const inWindow = windowed ? pageWindow : null;
+  React.useEffect(() => {
+    if (needsPage || !windowed) closeDocumentPip();
+  }, [needsPage, windowed]);
+  const [frameHost] = React.useState(() => {
+    const host = document.createElement('div');
+    host.className = 'contents';
+    return host;
+  });
+  const slot = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    (inWindow?.document.body ?? slot.current)?.prepend(frameHost);
+  }, [inWindow, frameHost]);
+  React.useEffect(() => {
+    const leave = onDocumentPipLeave(() => slot.current?.append(frameHost));
+    return () => {
+      leave();
+      frameHost.remove();
+    };
+  }, [frameHost]);
+  const followWindow = useLatest(controls.setPictureInPicture);
+  React.useEffect(() => {
+    followWindow.current?.(!!inWindow);
+  }, [inWindow, followWindow]);
+  const shownControls: PlayerController = windowed
+    ? {
+        ...controls,
+        togglePictureInPicture: () =>
+          inWindow
+            ? closeDocumentPip()
+            : void openDocumentPip(windowSize(source)),
+        // The window's controls lift the subtitles instead.
+        liftSubtitles: inWindow ? undefined : controls.liftSubtitles,
+      }
+    : controls;
+  const elsewhere = !!inWindow || !!player.state.pictureInPicture;
+  const { error } = player.state;
+
+  if (pip)
+    return (
+      <div data-page="player" className="fixed inset-0">
+        {/* Android draws its own controls over the small window. */}
+        {currentHost().name === 'desktop' && (
+          <PictureInPicture
+            player={controls}
+            skipping={skipping}
+            live={live}
+            onClose={onClose}
+            onLeave={leaveAppPip}
+            onDrag={() => appBridge()?.send({ type: 'window-drag' })}
+          />
+        )}
+      </div>
+    );
+  // The same element either way, as a new video would start the file again.
+  return (
+    <div data-page="player" className={mini ? 'contents' : 'fixed inset-0'}>
+      {brightness < 100 && (
+        <style>{`canvas[data-ui=subtitles] { filter: brightness(${brightness}%); }`}</style>
+      )}
+      {video && (
+        <>
+          <div ref={slot} className="contents" />
+          {createPortal(
+            <>
+              <style>{cueCss(subtitleStyle, brightness)}</style>
+              {/* The engine's canvas and the subtitle layers sit here with the video, and move with it. */}
+              <div
+                data-ui="video-frame"
+                className={cn(
+                  '[container-type:size]',
+                  // Over the mini player's card, which comes after it.
+                  mini && !inWindow
+                    ? 'pointer-events-none fixed left-0 top-0 z-[41] h-full w-full overflow-hidden'
+                    : 'absolute inset-0 isolate',
+                  player.state.pictureInPicture && 'invisible'
+                )}
+                style={mini && place && !inWindow ? place : undefined}
+              >
+                <video
+                  ref={video}
+                  data-ui="video"
+                  className={cn(
+                    'h-full w-full bg-black transition-opacity duration-700 ease-out',
+                    mini || inWindow ? 'object-contain' : OBJECT_FIT[fit],
+                    !player.state.started && 'opacity-0'
+                  )}
+                  autoPlay
+                  playsInline
+                />
+                <PageSubtitle
+                  framed
+                  text={player.subtitleText}
+                  style={subtitleStyle}
+                  brightness={brightness}
+                  lift={mini ? undefined : player.subtitleLift}
+                />
+              </div>
+            </>,
+            frameHost
+          )}
+        </>
+      )}
+      {inWindow &&
+        createPortal(
+          <PictureInPicture
+            player={controls}
+            skipping={skipping}
+            live={live}
+            onClose={onClose}
+            onLeave={closeDocumentPip}
+          />,
+          inWindow.document.body
+        )}
+      {mini && (
+        <MiniPlayer
+          item={item}
+          player={player}
+          error={error || undefined}
+          onVideoPlace={video ? setPlace : undefined}
+        />
+      )}
+      {!mini && (
+        <>
+          {!video && (
+            <PageSubtitle
+              text={player.subtitleText}
+              style={subtitleStyle}
+              brightness={brightness}
+              lift={player.subtitleLift}
+            />
+          )}
+          {player.stats && <PlayerStats rows={player.stats.rows} />}
+          {elsewhere && (
+            <p
+              data-ui="player-elsewhere"
+              className="pointer-events-none fixed inset-x-0 top-1/4 text-center text-lg font-medium text-white/80"
+            >
+              <Trans>Playing in picture-in-picture</Trans>
+            </p>
+          )}
+          {children(shownControls)}
         </>
       )}
     </div>

@@ -1,5 +1,145 @@
 # Changelog
 
+## [0.17.1](https://github.com/Viren070/AIOStreams/compare/smart-tv-v0.17.0...smart-tv-v0.17.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **web:** leave the WebGPU engine out on TVs ([d3aa874](https://github.com/Viren070/AIOStreams/commit/d3aa87456576f5249fbc5657e166af3dcd5c6a3b))
+* **web:** read only gamepads in the standard mapping ([d3aa874](https://github.com/Viren070/AIOStreams/commit/d3aa87456576f5249fbc5657e166af3dcd5c6a3b))
+* **web:** turn off the player buttons' tooltips on TVs ([d3aa874](https://github.com/Viren070/AIOStreams/commit/d3aa87456576f5249fbc5657e166af3dcd5c6a3b))
+* **web:** unload the page's video when its player closes with the page ([d3aa874](https://github.com/Viren070/AIOStreams/commit/d3aa87456576f5249fbc5657e166af3dcd5c6a3b))
+* **web:** wait a second before searching for what is typed ([d3aa874](https://github.com/Viren070/AIOStreams/commit/d3aa87456576f5249fbc5657e166af3dcd5c6a3b))
+* **web:** wait only for the title's own refetch after an edit ([d3aa874](https://github.com/Viren070/AIOStreams/commit/d3aa87456576f5249fbc5657e166af3dcd5c6a3b))
+
+## [0.17.0](https://github.com/Viren070/AIOStreams/compare/smart-tv-v0.16.0...smart-tv-v0.17.0) (2026-12-12)
+
+
+### Bug Fixes
+
+* **android:** keep the swiped brightness until the playback closes ([46feeab](https://github.com/Viren070/AIOStreams/commit/46feeabdf374faf92d7459d74365ae07ab3f852f))
+* **web:** report the stop at the end when moving on past the prompt ([46feeab](https://github.com/Viren070/AIOStreams/commit/46feeabdf374faf92d7459d74365ae07ab3f852f))
+* **web:** use the season pills' carousel for the quick filter row ([46feeab](https://github.com/Viren070/AIOStreams/commit/46feeabdf374faf92d7459d74365ae07ab3f852f))
+
+
+### Miscellaneous Chores
+
+* **l10n:** update Vietnamese translation ([46feeab](https://github.com/Viren070/AIOStreams/commit/46feeabdf374faf92d7459d74365ae07ab3f852f))
+
+## [0.16.0](https://github.com/Viren070/AIOStreams/compare/smart-tv-v0.15.0...smart-tv-v0.16.0) (2026-12-10)
+
+
+### Features
+
+* **web:** add a subtitle brightness setting for HDR video ([14744b4](https://github.com/Viren070/AIOStreams/commit/14744b4204bd10c51adad4fe61ef64467f5f6774))
+
+
+### Bug Fixes
+
+* **web:** sign in as the primary after the hand-off PIN prompt ([14744b4](https://github.com/Viren070/AIOStreams/commit/14744b4204bd10c51adad4fe61ef64467f5f6774))
+
+## [0.15.0](https://github.com/Viren070/AIOStreams/compare/smart-tv-v0.14.1...smart-tv-v0.15.0) (2026-12-09)
+
+
+### Features
+
+* **web:** add CSS from the community site or an address ([2a2c816](https://github.com/Viren070/AIOStreams/commit/2a2c816f7206d65194518726acd7c8d4ef3785a1))
+* **web:** add Drop show to the menu of next up's episodes ([2a2c816](https://github.com/Viren070/AIOStreams/commit/2a2c816f7206d65194518726acd7c8d4ef3785a1))
+* **web:** link quick filter packs and add packs from the community site ([2a2c816](https://github.com/Viren070/AIOStreams/commit/2a2c816f7206d65194518726acd7c8d4ef3785a1))
+* **web:** merge continue watching and next up by default ([2a2c816](https://github.com/Viren070/AIOStreams/commit/2a2c816f7206d65194518726acd7c8d4ef3785a1))
+
+## [0.14.1](https://github.com/Viren070/AIOStreams/compare/smart-tv-v0.14.0...smart-tv-v0.14.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **web:** drop fuzzy entries when loading catalogs ([8dcaadd](https://github.com/Viren070/AIOStreams/commit/8dcaadd2d43ed17f3828a874363e41e84e5cd211))
+
+## [0.14.0](https://github.com/Viren070/AIOStreams/compare/smart-tv-v0.13.0...smart-tv-v0.14.0) (2026-12-04)
+
+
+### Features
+
+* **android:** add an entry for videos other apps open ([ebfb5ec](https://github.com/Viren070/AIOStreams/commit/ebfb5ec6826d284a3ba1d5acf982c35a83ffb938))
+* **web:** add a player page for links typed into search ([ebfb5ec](https://github.com/Viren070/AIOStreams/commit/ebfb5ec6826d284a3ba1d5acf982c35a83ffb938))
+* **web:** add a tiny subtitle size ([ebfb5ec](https://github.com/Viren070/AIOStreams/commit/ebfb5ec6826d284a3ba1d5acf982c35a83ffb938))
+* **web:** add an account menu to the top bar ([ebfb5ec](https://github.com/Viren070/AIOStreams/commit/ebfb5ec6826d284a3ba1d5acf982c35a83ffb938))
+* **web:** add usenet rows to the stream engine stats page ([ebfb5ec](https://github.com/Viren070/AIOStreams/commit/ebfb5ec6826d284a3ba1d5acf982c35a83ffb938))
+* **web:** default the artwork background to every page ([ebfb5ec](https://github.com/Viren070/AIOStreams/commit/ebfb5ec6826d284a3ba1d5acf982c35a83ffb938))
+* **web:** fail over to the next version when one fails or stalls ([ebfb5ec](https://github.com/Viren070/AIOStreams/commit/ebfb5ec6826d284a3ba1d5acf982c35a83ffb938))
+* **web:** play file paths typed into search ([ebfb5ec](https://github.com/Viren070/AIOStreams/commit/ebfb5ec6826d284a3ba1d5acf982c35a83ffb938))
+* **web:** play links in the playback session ([ebfb5ec](https://github.com/Viren070/AIOStreams/commit/ebfb5ec6826d284a3ba1d5acf982c35a83ffb938))
+* **web:** shrink picture subtitles with the sizes below normal ([ebfb5ec](https://github.com/Viren070/AIOStreams/commit/ebfb5ec6826d284a3ba1d5acf982c35a83ffb938))
+* **web:** start the versions after a slow link beside it ([ebfb5ec](https://github.com/Viren070/AIOStreams/commit/ebfb5ec6826d284a3ba1d5acf982c35a83ffb938))
+
+
+### Bug Fixes
+
+* **ui:** write a duration in weeks only when it is whole weeks ([ebfb5ec](https://github.com/Viren070/AIOStreams/commit/ebfb5ec6826d284a3ba1d5acf982c35a83ffb938))
+* **web:** fade the overview banner's art with a mask ([ebfb5ec](https://github.com/Viren070/AIOStreams/commit/ebfb5ec6826d284a3ba1d5acf982c35a83ffb938))
+* **web:** look up Live TV's controls within its own page ([ebfb5ec](https://github.com/Viren070/AIOStreams/commit/ebfb5ec6826d284a3ba1d5acf982c35a83ffb938))
+* **web:** move Down from the Live TV group picker into the channels ([ebfb5ec](https://github.com/Viren070/AIOStreams/commit/ebfb5ec6826d284a3ba1d5acf982c35a83ffb938))
+* **web:** move Left from the Live TV group picker to the own groups ([ebfb5ec](https://github.com/Viren070/AIOStreams/commit/ebfb5ec6826d284a3ba1d5acf982c35a83ffb938))
+* **web:** pass the playback prefs to trailer previews ([ebfb5ec](https://github.com/Viren070/AIOStreams/commit/ebfb5ec6826d284a3ba1d5acf982c35a83ffb938))
+* **web:** read the video clock when frame callbacks stall ([#2003](https://github.com/Viren070/AIOStreams/issues/2003)) ([ebfb5ec](https://github.com/Viren070/AIOStreams/commit/ebfb5ec6826d284a3ba1d5acf982c35a83ffb938))
+* **web:** show the app's picture-in-picture view on the link page ([ebfb5ec](https://github.com/Viren070/AIOStreams/commit/ebfb5ec6826d284a3ba1d5acf982c35a83ffb938))
+* **web:** show the floating window buttons only under modals and drawers ([ebfb5ec](https://github.com/Viren070/AIOStreams/commit/ebfb5ec6826d284a3ba1d5acf982c35a83ffb938))
+
+
+### Performance Improvements
+
+* **ui:** render Select content only while it is open ([ebfb5ec](https://github.com/Viren070/AIOStreams/commit/ebfb5ec6826d284a3ba1d5acf982c35a83ffb938))
+* **ui:** replace Radix's switch with a plain button ([ebfb5ec](https://github.com/Viren070/AIOStreams/commit/ebfb5ec6826d284a3ba1d5acf982c35a83ffb938))
+* **web:** draw only the cards near the screen in long lists ([f9d76cc](https://github.com/Viren070/AIOStreams/commit/f9d76cc3d81a9ea7bc3425051a57dd17f0d90b4b))
+* **web:** mount the settings panels once and memoise the tabs ([ebfb5ec](https://github.com/Viren070/AIOStreams/commit/ebfb5ec6826d284a3ba1d5acf982c35a83ffb938))
+
+## [0.13.0](https://github.com/Viren070/AIOStreams/compare/smart-tv-v0.12.0...smart-tv-v0.13.0) (2026-11-21)
+
+
+### Features
+
+* add a hero band and backgroundVideo to collection pages ([9cf0a89](https://github.com/Viren070/AIOStreams/commit/9cf0a89c4e776c585db076aa89370401c2aac383))
+* show a collection's sources as tabs or rows ([9cf0a89](https://github.com/Viren070/AIOStreams/commit/9cf0a89c4e776c585db076aa89370401c2aac383))
+* **web:** add a picture-in-picture shortcut ([9cf0a89](https://github.com/Viren070/AIOStreams/commit/9cf0a89c4e776c585db076aa89370401c2aac383))
+
+
+### Bug Fixes
+
+* **web:** dock the mini player only in a shown page ([9cf0a89](https://github.com/Viren070/AIOStreams/commit/9cf0a89c4e776c585db076aa89370401c2aac383))
+* **web:** give each page-drawn subtitle line its own direction ([9cf0a89](https://github.com/Viren070/AIOStreams/commit/9cf0a89c4e776c585db076aa89370401c2aac383))
+* **web:** keep a touch's focus from waking the player's hidden controls ([9cf0a89](https://github.com/Viren070/AIOStreams/commit/9cf0a89c4e776c585db076aa89370401c2aac383))
+* **web:** leave mixed libraries out of Discover's collection picker ([9cf0a89](https://github.com/Viren070/AIOStreams/commit/9cf0a89c4e776c585db076aa89370401c2aac383))
+* **web:** size the page background to the tallest viewport ([9cf0a89](https://github.com/Viren070/AIOStreams/commit/9cf0a89c4e776c585db076aa89370401c2aac383))
+
+## [0.12.0](https://github.com/Viren070/AIOStreams/compare/smart-tv-v0.11.0...smart-tv-v0.12.0) (2026-11-19)
+
+
+### Features
+
+* add settings for everyone and let the owner change other profiles' settings ([e44297f](https://github.com/Viren070/AIOStreams/commit/e44297f2d148712d6c203096d54130aab0bdcbeb))
+* **web:** give the saved servers one shared profile picker ([e44297f](https://github.com/Viren070/AIOStreams/commit/e44297f2d148712d6c203096d54130aab0bdcbeb))
+* **web:** keep the pages Back returns to mounted ([e44297f](https://github.com/Viren070/AIOStreams/commit/e44297f2d148712d6c203096d54130aab0bdcbeb))
+* **web:** list other saved servers' profiles on the profile picker ([e44297f](https://github.com/Viren070/AIOStreams/commit/e44297f2d148712d6c203096d54130aab0bdcbeb))
+* **web:** open settings sections with the slide-over ([e44297f](https://github.com/Viren070/AIOStreams/commit/e44297f2d148712d6c203096d54130aab0bdcbeb))
+
+
+### Bug Fixes
+
+* **ui:** pass the Combobox's className to its trigger ([e44297f](https://github.com/Viren070/AIOStreams/commit/e44297f2d148712d6c203096d54130aab0bdcbeb))
+* **web:** add Path to the version list's fields ([e44297f](https://github.com/Viren070/AIOStreams/commit/e44297f2d148712d6c203096d54130aab0bdcbeb))
+* **web:** ask for addon subtitles once a version plays ([e44297f](https://github.com/Viren070/AIOStreams/commit/e44297f2d148712d6c203096d54130aab0bdcbeb))
+* **web:** don't retrace the jump out of a navigation box ([e44297f](https://github.com/Viren070/AIOStreams/commit/e44297f2d148712d6c203096d54130aab0bdcbeb))
+* **web:** hide the pages' wash under a back slide to a page without it ([e44297f](https://github.com/Viren070/AIOStreams/commit/e44297f2d148712d6c203096d54130aab0bdcbeb))
+* **web:** keep a scrolled-away bar away while a page scrolls down from its top ([e44297f](https://github.com/Viren070/AIOStreams/commit/e44297f2d148712d6c203096d54130aab0bdcbeb))
+* **web:** leave the player's controls hidden on swipes, skips and pauses ([e44297f](https://github.com/Viren070/AIOStreams/commit/e44297f2d148712d6c203096d54130aab0bdcbeb))
+* **web:** line up page titles and controls across pages ([e44297f](https://github.com/Viren070/AIOStreams/commit/e44297f2d148712d6c203096d54130aab0bdcbeb))
+* **web:** paint the guide as an art wash panel ([e44297f](https://github.com/Viren070/AIOStreams/commit/e44297f2d148712d6c203096d54130aab0bdcbeb))
+* **web:** put AVPlay's object under the page's background on Samsung TVs ([e44297f](https://github.com/Viren070/AIOStreams/commit/e44297f2d148712d6c203096d54130aab0bdcbeb))
+* **web:** ring a TV list's whole filter row ([e44297f](https://github.com/Viren070/AIOStreams/commit/e44297f2d148712d6c203096d54130aab0bdcbeb))
+* **web:** send live streams a VLC user agent from the apps' players ([e44297f](https://github.com/Viren070/AIOStreams/commit/e44297f2d148712d6c203096d54130aab0bdcbeb))
+* **web:** slide a page back the same way from either edge ([e44297f](https://github.com/Viren070/AIOStreams/commit/e44297f2d148712d6c203096d54130aab0bdcbeb))
+* **web:** time the pause screen from the last input ([e44297f](https://github.com/Viren070/AIOStreams/commit/e44297f2d148712d6c203096d54130aab0bdcbeb))
+
 ## [0.11.0](https://github.com/Viren070/AIOStreams/compare/smart-tv-v0.10.0...smart-tv-v0.11.0) (2026-11-17)
 
 

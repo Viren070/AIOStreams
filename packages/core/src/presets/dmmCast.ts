@@ -27,10 +27,21 @@ class DMMCastStreamParser extends StreamParser {
     stream: Stream,
     currentParsedStream: ParsedStream
   ): ParsedStream['service'] | undefined {
-    const debrid = /(TB|RD)/g.exec(`${stream.name} - ${stream.description}`);
+    // DMM Cast names its provider as "DMM Cast <tag>": in the name of the
+    // "Cast a file" entry and on the last line of every other stream's title.
+    // Matching the tag after that prefix keeps release names such as
+    // "THE.LORD.OF.THE.RINGS" or "HDTV.x264-TBS" from setting the service.
+    const debrid = /\bDMM Cast (RD|TB|PM|AD|DL|OC|EN)\b/.exec(
+      `${stream.name}\n${stream.description}`
+    );
     const map: Record<string, ServiceId> = {
       RD: 'realdebrid',
       TB: 'torbox',
+      PM: 'premiumize',
+      AD: 'alldebrid',
+      DL: 'debridlink',
+      OC: 'offcloud',
+      EN: 'easynews',
     };
     if (debrid) {
       return {
