@@ -145,8 +145,32 @@ export async function recordCooldown(
     return;
   }
 
-  const strikes = sameBurst ? previous.strikes : (previous?.strikes ?? 0) + 1;
-  const retryAfter = parseRetryAfter(response.headers.get('retry-after'));
+  await strike(
+    { key, anon },
+    previous,
+    sameBurst,
+    parseRetryAfter(response.headers.get('retry-after'))
+  );
+}
+
+// For upstreams that report a rate limit in a successful response's body.
+export async function recordRateLimited(
+  { key, anon }: CooldownKey,
+  sentAt: number
+): Promise<void> {
+  const previous = await cooldowns.get(key);
+  const sameBurst = previous !== undefined && sentAt < previous.until;
+  await strike({ key, anon }, previous, sameBurst, undefined);
+}
+
+async function strike(
+  { key, anon }: CooldownKey,
+  previous: { until: number; strikes: number } | undefined,
+  sameBurst: boolean,
+  retryAfter: number | undefined
+): Promise<void> {
+  const strikes =
+    sameBurst && previous ? previous.strikes : (previous?.strikes ?? 0) + 1;
   const seconds =
     retryAfter !== undefined
       ? Math.min(Math.max(1, retryAfter), COOLDOWN_CAP_SECONDS)
