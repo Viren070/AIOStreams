@@ -238,10 +238,12 @@ function HeroDetails({
   item,
   overviewClass,
   actions = true,
+  upcoming,
 }: {
   item: BaseItemDto;
   overviewClass: string;
   actions?: boolean;
+  upcoming?: boolean;
 }) {
   const { client } = useSession();
   const picker = useVersionPicker();
@@ -252,9 +254,10 @@ function HeroDetails({
   const [failedLogo, setFailedLogo] = React.useState<string>();
   // Jellyfin cannot play a virtual item, such as an episode not yet aired.
   const playable =
-    item.Type === 'Series' ||
-    ((item.Type === 'Movie' || item.Type === 'Episode') &&
-      item.LocationType !== 'Virtual');
+    !upcoming &&
+    (item.Type === 'Series' ||
+      ((item.Type === 'Movie' || item.Type === 'Episode') &&
+        item.LocationType !== 'Virtual'));
   const play = (held?: boolean) =>
     item.Type === 'Series'
       ? void fetchNextUp(item.Id!).then((episode) =>
@@ -271,7 +274,8 @@ function HeroDetails({
         });
   const holdPlay = useHold(() => play(true));
   const phone = useMediaQuery('(max-width: 639px)');
-  const open = () => navigate(itemPath(item), { fromHero: phone });
+  const open = () =>
+    navigate(itemPath(item, { upcoming }), { fromHero: phone });
   const parts: [string, React.ReactNode][] = [
     item.Type === 'Episode'
       ? ['episode', itemSubtitle(item)]
@@ -873,25 +877,34 @@ export function Hero({
   );
 }
 
+interface FollowTarget {
+  item: BaseItemDto;
+  availability?: 'upcoming' | 'released';
+}
+
 interface Follow {
-  focus(item: BaseItemDto): void;
-  point(item: BaseItemDto): void;
+  focus(target: FollowTarget): void;
+  point(target: FollowTarget): void;
   leave(): void;
 }
 
 const FollowContext = React.createContext<Follow | null>(null);
 
 /** A card's handlers under a hero that follows the selected card, where there is one. */
-export function useHeroTarget(item: BaseItemDto) {
+export function useHeroTarget(item: BaseItemDto, upcoming?: boolean) {
   const follow = React.useContext(FollowContext);
   if (!follow) return undefined;
+  const target: FollowTarget = {
+    item,
+    availability: upcoming ? 'upcoming' : undefined,
+  };
   return {
     // Not on enter, which rows scrolling under a still pointer also send.
     onPointerMove: (e: React.PointerEvent) => {
-      if (e.pointerType === 'mouse') follow.point(item);
+      if (e.pointerType === 'mouse') follow.point(target);
     },
     onPointerLeave: follow.leave,
-    onFocus: () => follow.focus(item),
+    onFocus: () => follow.focus(target),
   };
 }
 
@@ -954,22 +967,8 @@ function FollowBackdrop({
   );
 }
 
-/** Fills in what a row leaves out, such as the overview. */
-function FollowDetails({ item }: { item: BaseItemDto }) {
-  const details = useItem(item.Id ?? '');
-  return (
-    <HeroDetails
-      item={details.data ?? item}
-      // Three lines kept, so the title does not jump as details arrive.
-      overviewClass="line-clamp-3 h-[3lh] sm:text-base"
-      // On a TV it shows the card with focus, which Select already opens.
-      actions={!currentHost().tv}
-    />
-  );
-}
-
 /** Each user's last pick, so coming back to home keeps it until the app closes. */
-const lastPicks = new Map<string, BaseItemDto>();
+const lastPicks = new Map<string, FollowTarget>();
 
 /**
  * The hero pinned above the rows, showing the card the pointer rests on or the
@@ -978,12 +977,14 @@ const lastPicks = new Map<string, BaseItemDto>();
  */
 export function FollowHero({
   items,
+  findPlayable,
   loading,
   corner = false,
   children,
 }: {
   /** Candidates until a card is picked; the first with a backdrop is shown. */
   items: BaseItemDto[];
+  findPlayable: (id: string, details?: BaseItemDto) => BaseItemDto | undefined;
   loading: boolean;
   corner?: boolean;
   children: React.ReactNode;
@@ -991,6 +992,21 @@ export function FollowHero({
   const { client, user } = useSession();
   const userKey = `${client.base}:${user.Id}`;
   const [picked, setPicked] = React.useState(() => lastPicks.get(userKey));
+  const item =
+    picked?.item ?? items.find((i) => backdropSrc(client, i)) ?? items[0];
+  const details = useItem(item?.Id ?? '');
+  // A refresh can replace the selected card without another focus event.
+  if (picked?.availability && picked.item.Id) {
+    const current = findPlayable(
+      picked.item.Id,
+      details.isSuccess && !details.isFetching ? details.data : undefined
+    );
+    if (
+      current &&
+      (picked.availability === 'upcoming' || picked.item !== current)
+    )
+      setPicked({ item: current, availability: 'released' });
+  }
   // The picked card, while focus or the pointer is still on it.
   const [resting, setResting] = React.useState<BaseItemDto | null>(null);
   React.useEffect(() => {
@@ -999,23 +1015,27 @@ export function FollowHero({
   const [scroller, setScroller] = React.useState<HTMLDivElement | null>(null);
   const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
   const follow = React.useMemo<Follow>(() => {
-    let pointed: BaseItemDto | undefined;
+    let pointed: FollowTarget | undefined;
     let pointerPick = false;
-    const pick = (item: BaseItemDto, byPointer: boolean) => {
+    const pick = (target: FollowTarget, byPointer: boolean) => {
       pointerPick = byPointer;
       clearTimeout(timer.current);
       setResting(null);
       timer.current = setTimeout(() => {
-        setPicked(item);
-        setResting(item);
+        setPicked(target);
+        setResting(target.item);
       }, FOLLOW_DELAY_MS);
     };
     return {
-      focus: (item) => pick(item, false),
-      point: (item) => {
-        if (item === pointed) return;
-        pointed = item;
-        pick(item, true);
+      focus: (target) => pick(target, false),
+      point: (target) => {
+        if (
+          target.item === pointed?.item &&
+          target.availability === pointed.availability
+        )
+          return;
+        pointed = target;
+        pick(target, true);
       },
       // Only the pointer's own pick: rows scrolling away from it leave cards too.
       leave: () => {
@@ -1044,7 +1064,15 @@ export function FollowHero({
       root.removeAttribute('data-in-rows');
     };
   }, [scroller]);
-  const item = picked ?? items.find((i) => backdropSrc(client, i)) ?? items[0];
+  // The detail query can still describe a virtual episode after its release.
+  const shown =
+    picked?.availability === 'released'
+      ? {
+          ...details.data,
+          ...picked.item,
+          LocationType: picked.item.LocationType,
+        }
+      : (details.data ?? item);
   useArtBackground(item);
   const trailer = useHeroTrailer(resting, true);
 
@@ -1074,8 +1102,15 @@ export function FollowHero({
               corner && 'lg:max-w-[40vw]'
             )}
           >
-            {item ? (
-              <FollowDetails item={item} />
+            {shown ? (
+              <HeroDetails
+                item={shown}
+                upcoming={picked?.availability === 'upcoming'}
+                // Three lines kept, so the title does not jump as details arrive.
+                overviewClass="line-clamp-3 h-[3lh] sm:text-base"
+                // On a TV it shows the card with focus, which Select already opens.
+                actions={!currentHost().tv}
+              />
             ) : loading ? (
               <HeroTextSkeleton />
             ) : null}

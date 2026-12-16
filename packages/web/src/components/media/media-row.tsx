@@ -6,6 +6,7 @@ import {
   CarouselContent,
   CarouselNext,
   CarouselPrevious,
+  SLIDE_RESIZE,
   useCarousel,
 } from '@aiostreams/ui/carousel';
 import { Skeleton } from '@aiostreams/ui/skeleton';
@@ -189,14 +190,16 @@ const Slide = React.memo(function Slide({
   className,
   fade,
   children,
+  ...focus
 }: {
   className: string;
   /** Where the card is among those fading in. */
   fade?: number;
   children?: React.ReactNode;
-}) {
+} & Pick<React.ComponentPropsWithRef<'div'>, 'ref' | 'onFocus' | 'onBlur'>) {
   return (
     <div
+      {...focus}
       role="group"
       aria-roledescription="slide"
       aria-hidden={children ? undefined : true}
@@ -209,6 +212,41 @@ const Slide = React.memo(function Slide({
     </div>
   );
 });
+
+/** Prepending can move a focused card past the window before the row scrolls. */
+function KeyedSlide({
+  position,
+  drawn,
+  onView,
+  children,
+  ...props
+}: React.ComponentProps<typeof Slide> & {
+  position: number;
+  drawn: boolean;
+  onView: (first: number, last: number) => void;
+}) {
+  const [focused, setFocused] = React.useState(false);
+  const slide = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    const el = slide.current;
+    if (!el?.contains(document.activeElement)) return;
+    // Draw the neighbours before the next keypress, ahead of the scroll observer.
+    onView(position, position);
+    el.dispatchEvent(new Event(SLIDE_RESIZE, { bubbles: true }));
+    // Reposition in place instead of gliding across the inserted cards.
+    el.parentElement?.style.removeProperty('transition');
+  }, [position, onView]);
+  return (
+    <Slide
+      {...props}
+      ref={slide}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
+    >
+      {(drawn || focused) && children}
+    </Slide>
+  );
+}
 
 /**
  * Marks the cards in `box` out of sight of `root` (and `rootMargin` around it)
@@ -255,6 +293,7 @@ function NativeRow({
   start,
   onEnd,
   onView,
+  keepFocus,
   count,
   children,
 }: {
@@ -263,6 +302,7 @@ function NativeRow({
   onEnd?: () => void;
   /** Told the first and last card in view as the row scrolls. */
   onView?: (first: number, last: number) => void;
+  keepFocus?: boolean;
   /** How many cards, so new ones are watched too. */
   count: number;
   children: React.ReactNode;
@@ -288,7 +328,7 @@ function NativeRow({
     const el = ref.current;
     const row = content.current;
     if (!el || !row) return;
-    const follow = (e: FocusEvent) => {
+    const follow = (e: Event) => {
       const card =
         e.target instanceof Element
           ? e.target.closest('[data-ui=media-row-item]')
@@ -312,11 +352,16 @@ function NativeRow({
       if (to === from) return;
       const was = el.scrollLeft;
       scrollToStart(el, to);
-      if (layer.current) easeLayers(layer.current, 'X', el.scrollLeft - was);
+      if (layer.current && e.type === 'focusin')
+        easeLayers(layer.current, 'X', el.scrollLeft - was);
     };
     el.addEventListener('focusin', follow);
-    return () => el.removeEventListener('focusin', follow);
-  }, []);
+    if (keepFocus) el.addEventListener(SLIDE_RESIZE, follow);
+    return () => {
+      el.removeEventListener('focusin', follow);
+      el.removeEventListener(SLIDE_RESIZE, follow);
+    };
+  }, [keepFocus]);
   React.useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -406,6 +451,7 @@ export function MediaRow({
   startIndex,
   action,
   rowRef,
+  keepFocus,
   children,
 }: {
   id?: string;
@@ -424,6 +470,8 @@ export function MediaRow({
   startIndex?: number;
   action?: React.ReactNode;
   rowRef?: React.Ref<HTMLElement>;
+  /** Follow a keyed card when other cards are inserted ahead of it. */
+  keepFocus?: boolean;
   children?: React.ReactNode;
 }) {
   const restoreKey = useEntryKey(id);
@@ -454,15 +502,29 @@ export function MediaRow({
   const cards = [
     ...(loading
       ? skeletons(waiting ? 1 : 8)
-      : items.map((child, i) =>
-          drawn(i) ? (
-            <Slide key={i} className={width} fade={fades(i) ? i : undefined}>
+      : items.map((child, i) => {
+          const fade = fades(i) ? i : undefined;
+          if (keepFocus && React.isValidElement(child))
+            return (
+              <KeyedSlide
+                key={child.key}
+                position={i}
+                drawn={drawn(i)}
+                onView={onView}
+                className={width}
+                fade={fade}
+              >
+                {child}
+              </KeyedSlide>
+            );
+          return drawn(i) ? (
+            <Slide key={i} className={width} fade={fade}>
               {child}
             </Slide>
           ) : (
             <Slide key={i} className={width} />
-          )
-        )),
+          );
+        })),
     ...(!loading && loadingMore ? skeletons(4) : []),
   ];
   const head = (
@@ -506,6 +568,7 @@ export function MediaRow({
           <NativeRow
             restoreKey={restoreKey}
             start={start}
+            keepFocus={keepFocus}
             onEnd={onEndReached}
             onView={onView}
             count={cards.length}

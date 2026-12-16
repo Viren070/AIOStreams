@@ -38,6 +38,9 @@ function HomeCard() {
   const [mergeNextUp, setMergeNextUp] = useSetting(
     settings.interface.mergeNextUp
   );
+  const [mergeUpcoming, setMergeUpcoming] = useSetting(
+    settings.interface.mergeUpcoming
+  );
   const [liveTv, setLiveTv] = useSetting(settings.interface.liveTv);
   const hasLiveTv = !!useLiveTvView().data;
 
@@ -115,6 +118,13 @@ function HomeCard() {
         help={t`Shows next episodes in the continue watching row, after what you are partway through.`}
         value={mergeNextUp}
         onValueChange={setMergeNextUp}
+      />
+      <Switch
+        side="right"
+        label={t`Merge continue watching and upcoming`}
+        help={t`Show upcoming episodes and movies at the beginning of the continue watching row while keeping their release dates visible.`}
+        value={mergeUpcoming}
+        onValueChange={setMergeUpcoming}
       />
       {hasLiveTv && (
         <Select

@@ -56,6 +56,7 @@ import { NoCatalogs } from '@/components/media/no-catalogs';
 import { FILL_WINDOW, PAGE_TOP } from '@/components/shell/page';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { currentHost } from '@/lib/hosts';
+import { homeUpcoming, releasedUpcoming } from '@/lib/upcoming';
 
 const HERO_ITEMS = 8;
 const HERO_MAX = 10;
@@ -89,9 +90,11 @@ function interleave(lists: BaseItemDto[][], max: number): BaseItemDto[] {
 export function HomePage() {
   const resume = useResume();
   const nextUp = useNextUp();
+  const upcoming = useUpcoming();
   const views = useViews();
   const [featured] = useSetting(settings.interface.featured);
   const [mergeNextUp] = useSetting(settings.interface.mergeNextUp);
+  const [mergeUpcoming] = useSetting(settings.interface.mergeUpcoming);
   const continueItems = React.useMemo(
     () =>
       mergeRows(resume.data?.Items, mergeNextUp ? nextUp.data?.Items : null),
@@ -101,6 +104,31 @@ export function HomePage() {
   const nextUpIds = React.useMemo(
     () => new Set(nextUp.data?.Items?.map((item) => item.Id!)),
     [nextUp.data]
+  );
+  const upcomingItems = React.useMemo(
+    () =>
+      homeUpcoming(
+        upcoming.data?.Items,
+        resume.data?.Items,
+        nextUp.data?.Items
+      ),
+    [upcoming.data, resume.data, nextUp.data]
+  );
+  const upcomingCards = upcomingItems.map((item) => (
+    <UpcomingCard key={item.Id} item={item} />
+  ));
+  const calendar = (
+    <Button
+      size="sm"
+      intent="gray-subtle"
+      className="rounded-full"
+      leftIcon={<BiCalendar />}
+      hideTextOnSmallScreen={mergeUpcoming}
+      aria-label={t`Calendar`}
+      onClick={() => navigate(to.calendar())}
+    >
+      <Trans>Calendar</Trans>
+    </Button>
   );
 
   const all = views.data?.Items ?? [];
@@ -153,18 +181,30 @@ export function HomePage() {
         id="resume"
         title={t`Continue watching`}
         items={continueItems}
-        loading={continueLoading}
+        upcoming={mergeUpcoming ? upcomingCards : undefined}
+        loading={
+          mergeUpcoming
+            ? !continueItems.length &&
+              !upcomingItems.length &&
+              (continueLoading || upcoming.isLoading)
+            : continueLoading
+        }
         nextUp={nextUpIds}
         action={
-          <Button
-            size="sm"
-            intent="gray-subtle"
-            className="rounded-full"
-            leftIcon={<BiHistory />}
-            onClick={() => navigate(to.history)}
-          >
-            <Trans>Activity</Trans>
-          </Button>
+          <div className="flex gap-2">
+            <Button
+              size="sm"
+              intent="gray-subtle"
+              className="rounded-full"
+              leftIcon={<BiHistory />}
+              hideTextOnSmallScreen={mergeUpcoming}
+              aria-label={t`Activity`}
+              onClick={() => navigate(to.history)}
+            >
+              <Trans>Activity</Trans>
+            </Button>
+            {mergeUpcoming && calendar}
+          </div>
         }
       />
       {!mergeNextUp && (
@@ -177,7 +217,17 @@ export function HomePage() {
         />
       )}
       <LiveRow />
-      <UpcomingRow />
+      {!mergeUpcoming && (
+        <MediaRow
+          id="upcoming"
+          title={t`Upcoming`}
+          shape="wide"
+          loading={upcoming.isLoading}
+          action={calendar}
+        >
+          {upcomingCards}
+        </MediaRow>
+      )}
       {noCatalogs ? (
         <div className="flex flex-1 flex-col justify-center">
           <NoCatalogs />
@@ -195,6 +245,9 @@ export function HomePage() {
     return (
       <FollowHero
         items={heroItems.length ? heroItems : continueItems}
+        findPlayable={(id, details) =>
+          releasedUpcoming(id, resume.data?.Items, nextUp.data?.Items, details)
+        }
         loading={heroLoading}
         corner={heroMode === 'corner'}
       >
@@ -235,6 +288,7 @@ function EpisodeRow({
   items,
   loading,
   nextUp,
+  upcoming,
   action,
 }: {
   id: string;
@@ -243,6 +297,7 @@ function EpisodeRow({
   items: BaseItemDto[] | null | undefined;
   loading: boolean;
   nextUp: ReadonlySet<string>;
+  upcoming?: React.ReactElement[];
 }) {
   const { client } = useSession();
   const picker = useVersionPicker();
@@ -253,8 +308,10 @@ function EpisodeRow({
       title={title}
       shape="wide"
       loading={loading}
+      keepFocus={upcoming !== undefined}
       action={action}
     >
+      {upcoming}
       {items?.map((item) => {
         const left = remainingMs(item);
         return (
@@ -282,51 +339,31 @@ function EpisodeRow({
   );
 }
 
-/**
- * Episodes of shows in progress airing soon, grouped by day. They open their
- * show, having nothing to play yet.
- */
-function UpcomingRow() {
+/** The same details link in either row, even on servers that offer playback. */
+function UpcomingCard({ item }: { item: BaseItemDto }) {
   const { client } = useSession();
-  const upcoming = useUpcoming();
+  const date =
+    item.PremiereDate && Number.isFinite(Date.parse(item.PremiereDate))
+      ? item.PremiereDate
+      : undefined;
   return (
-    <MediaRow
-      id="upcoming"
-      title={t`Upcoming`}
-      shape="wide"
-      loading={upcoming.isLoading}
-      action={
-        <Button
-          size="sm"
-          intent="gray-subtle"
-          className="rounded-full"
-          leftIcon={<BiCalendar />}
-          onClick={() => navigate(to.calendar())}
-        >
-          <Trans>Calendar</Trans>
-        </Button>
-      }
-    >
-      {upcoming.data?.Items?.map((item) => (
-        <ItemMenu key={item.Id} item={item}>
-          <WideCard
-            href={href(itemPath(item))}
-            unavailable
-            image={(width) => landscapeUrls(client, item, { maxWidth: width })}
-            title={itemTitle(item)}
-            subtitle={itemSubtitle(item)}
-            badge={
-              item.PremiereDate ? (
-                <Badge size="sm" intent="gray-solid">
-                  {dayLabel(item.PremiereDate)}
-                </Badge>
-              ) : undefined
-            }
-            meta={item.PremiereDate ? untilLabel(item.PremiereDate) : undefined}
-          />
-        </ItemMenu>
-      ))}
-    </MediaRow>
+    <ItemMenu item={item} upcoming>
+      <WideCard
+        href={href(itemPath(item, { upcoming: true }))}
+        unavailable
+        image={(width) => landscapeUrls(client, item, { maxWidth: width })}
+        title={itemTitle(item)}
+        subtitle={itemSubtitle(item)}
+        badge={
+          date && (
+            <Badge size="sm" intent="gray-solid">
+              {dayLabel(date)}
+            </Badge>
+          )
+        }
+        meta={date && untilLabel(date)}
+      />
+    </ItemMenu>
   );
 }
 

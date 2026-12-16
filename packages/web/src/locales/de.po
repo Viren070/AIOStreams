@@ -2704,6 +2704,10 @@ msgstr "Menüs, Listen, Felder und Kacheln über dem Hintergrundbild liegen auf 
 msgid "Merge continue watching and next up"
 msgstr "Weiterschauen und Als Nächstes zusammenführen"
 
+#: src/app/settings/browsing.tsx
+msgid "Merge continue watching and upcoming"
+msgstr "Weiterschauen und Demnächst zusammenführen"
+
 #: src/features/party/chat.tsx
 msgid "Message"
 msgstr "Nachricht"
@@ -4637,6 +4641,10 @@ msgstr "Restzeit anzeigen"
 #: src/features/player/controls.tsx
 msgid "Show time played"
 msgstr "Wiedergabezeit anzeigen"
+
+#: src/app/settings/browsing.tsx
+msgid "Show upcoming episodes and movies at the beginning of the continue watching row while keeping their release dates visible."
+msgstr "Zeigt bevorstehende Episoden und Filme am Anfang der Reihe Weiterschauen an. Das Veröffentlichungsdatum bleibt sichtbar."
 
 #: src/components/shell/unreachable.tsx
 msgid "Showing saved pages"

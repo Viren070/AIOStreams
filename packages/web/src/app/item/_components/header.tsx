@@ -135,11 +135,13 @@ export function Header({
   item,
   season,
   hero,
+  skipPreload,
 }: {
   item: BaseItemDto;
   season?: BaseItemDto;
   /** The page has art across its top. */
   hero: boolean;
+  skipPreload: boolean;
 }) {
   const { client } = useSession();
   const picker = useVersionPicker();
@@ -181,7 +183,7 @@ export function Header({
       : item.Type === 'Movie'
         ? item
         : undefined;
-  usePreloadVersions(target);
+  usePreloadVersions(skipPreload ? undefined : target);
   const resumeMs = ticksToMs(target?.UserData?.PlaybackPositionTicks);
   const code =
     target?.Type === 'Episode'
