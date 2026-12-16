@@ -344,18 +344,22 @@ body::-webkit-scrollbar {
 html.dark {
   --ring: rgb(var(--color-brand-400));
 }
-:focus-visible:not([data-focus='own']):not(input):not(textarea) {
+:focus-visible:not([data-focus='own']):not(input):not(textarea),
+html[data-key-focus] :focus:not([data-focus='own']):not(input):not(textarea) {
   --tw-ring-color: transparent;
   --tw-ring-offset-width: 0px;
   outline: 2px solid var(--ring) !important;
   outline-offset: 2px;
 }
-[data-focus='own']:focus-visible {
+[data-focus='own']:focus-visible,
+html[data-key-focus] [data-focus='own']:focus {
   outline: none;
 }
 /* TV web views can focus the page's roots; :not(#root) outranks the ring above. */
 #root:focus-visible,
-body:focus-visible:not(#root) {
+body:focus-visible:not(#root),
+html[data-key-focus] #root:focus,
+html[data-key-focus] body:focus:not(#root) {
   outline: none !important;
 }
 /* Focus that came from a pointer (markPointerFocus). */
@@ -368,12 +372,14 @@ html[data-pointer-focus] :focus-visible [data-focus-frame] {
 }
 /* A card's ring goes round its picture, outside it, so nothing of the
    picture is hidden; rows leave room for it. */
-[data-focus='own']:focus-visible [data-focus-frame] {
+[data-focus='own']:focus-visible [data-focus-frame],
+html[data-key-focus] [data-focus='own']:focus [data-focus-frame] {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
 }
 /* Seen from across a room. */
-[data-tv] [data-focus='own']:focus-visible [data-focus-frame] {
+[data-tv] [data-focus='own']:focus-visible [data-focus-frame],
+[data-tv][data-key-focus] [data-focus='own']:focus [data-focus-frame] {
   outline-width: 3px;
 }
 /* A card opened in its row draws its opened layer in place of its own parts.
@@ -398,7 +404,13 @@ html[data-pointer-focus] :focus-visible [data-focus-frame] {
 .UI-Carousel__content :focus-visible:not([data-focus='own']):not(input),
 [data-ui='hero'] :focus-visible:not([data-focus='own']):not(input),
 [role^='menuitem']:focus-visible:not([data-focus='own']),
-[role='option']:focus-visible:not([data-focus='own']) {
+[role='option']:focus-visible:not([data-focus='own']),
+html[data-key-focus]
+  .UI-Carousel__content
+  :focus:not([data-focus='own']):not(input),
+html[data-key-focus] [data-ui='hero'] :focus:not([data-focus='own']):not(input),
+html[data-key-focus] [role^='menuitem']:focus:not([data-focus='own']),
+html[data-key-focus] [role='option']:focus:not([data-focus='own']) {
   outline-offset: -2px;
 }
 /* A list's filter row, rounded as its options are and inside the list's edges. */

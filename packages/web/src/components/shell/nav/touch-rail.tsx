@@ -2,7 +2,7 @@ import { t } from '@lingui/core/macro';
 import type { SidebarItem } from '@aiostreams/ui/shared/sidebar';
 import { cn } from '@aiostreams/ui/core/styling';
 import { GlassSurface } from '@/components/shell/glass-surface';
-import { Logo, NavTab, select } from './common';
+import { ENTER_CURRENT, Logo, NavTab, select } from './common';
 import { YouIcon } from './account';
 
 /** The sidebar on a touch screen: each item big enough for a finger. */
@@ -53,6 +53,8 @@ export function TouchRail({
       <nav
         data-ui="touch-rail"
         data-shape="floating"
+        data-nav-enter={ENTER_CURRENT}
+        data-nav-back="start"
         className="pointer-events-none fixed inset-y-0 start-0 z-50 hidden items-center py-4 ps-[calc(1rem+env(safe-area-inset-left))] lg:flex"
       >
         <GlassSurface
@@ -72,6 +74,8 @@ export function TouchRail({
   return (
     <nav
       data-ui="touch-rail"
+      data-nav-enter={ENTER_CURRENT}
+      data-nav-back="start"
       className="flex h-full flex-col items-center gap-1 overflow-y-auto px-1 pb-[calc(0.75rem+env(safe-area-inset-bottom))] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       <Logo />

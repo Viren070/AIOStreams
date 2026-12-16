@@ -760,6 +760,10 @@ msgstr "Approved. Signing in…"
 msgid "Are you still watching?"
 msgstr "Are you still watching?"
 
+#: src/components/shell/input-setup.tsx
+msgid "Are you sure you want to close the app?"
+msgstr "Are you sure you want to close the app?"
+
 #: src/lib/i18n.ts
 msgid "Are you sure you want to continue?"
 msgstr "Are you sure you want to continue?"
@@ -1038,6 +1042,7 @@ msgstr "Can’t reach the server"
 #: src/app/settings/_components/version-settings.tsx
 #: src/app/settings/streaming.tsx
 #: src/components/send-report.tsx
+#: src/components/shell/input-setup.tsx
 #: src/features/playlists/playlists.tsx
 #: src/lib/i18n.ts
 msgid "Cancel"
@@ -4092,6 +4097,14 @@ msgstr "Quick filters"
 #: src/app/settings/_components/version-settings.tsx
 msgid "Quick filters from the community"
 msgstr "Quick filters from the community"
+
+#: src/components/shell/input-setup.tsx
+msgid "Quit"
+msgstr "Quit"
+
+#: src/components/shell/input-setup.tsx
+msgid "Quit AIOStreams?"
+msgstr "Quit AIOStreams?"
 
 #: src/app/settings/interface.tsx
 msgid "Rail"

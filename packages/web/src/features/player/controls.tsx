@@ -357,6 +357,7 @@ export function PlayerControls({
     ready,
     live,
     visible: shown.get,
+    canHide: () => !player.external && !busy && shown.get(),
     wake,
     stir: rest.stir,
     glancing: () => brief.current,
@@ -1011,7 +1012,7 @@ export function useLiftSubtitles(
 const TIME = 'text-xs tabular-nums sm:text-[length:var(--time)]';
 
 const SOFT_FOCUS =
-  '[html:not([data-pointer-focus])_&:focus-visible]:bg-white/20 [html:not([data-pointer-focus])_&:focus-visible]:text-white';
+  '[html:not([data-pointer-focus])_&:focus-visible]:bg-white/20 [html:not([data-pointer-focus])_&:focus-visible]:text-white [html[data-key-focus]_&:focus]:bg-white/20 [html[data-key-focus]_&:focus]:text-white';
 
 interface TimeProps {
   playhead: Playhead;

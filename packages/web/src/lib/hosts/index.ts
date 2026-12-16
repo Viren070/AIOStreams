@@ -96,7 +96,7 @@ export interface Host {
     release(): void;
   };
   /** Takes Back before the page does; true when it acted. */
-  back?(): boolean;
+  back?(input?: string): boolean;
   /** Back from the first page leaves the app. */
   exit?(): void;
   /** Holds off a screensaver the system starts over the page's own video. */

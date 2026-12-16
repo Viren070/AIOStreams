@@ -50,6 +50,8 @@ interface PlayerKeys {
   live?: boolean;
   /** Whether the controls show, which Back hides first on a TV. */
   visible(): boolean;
+  /** Whether `hide()` can dismiss the controls on desktop gamepad Back; defaults to `visible()`. */
+  canHide?: () => boolean;
   wake(): void;
   stir?: () => void;
   glancing(): boolean;
@@ -194,17 +196,22 @@ export function usePlayerKeys(keys: PlayerKeys): void {
     const actions: Partial<
       Record<ActionId, (input: string, repeat: boolean) => Outcome>
     > = {
-      'player.controls': () => {
-        if (keyboardFocus()) return false;
+      'player.controls': (input) => {
         if (k().endScrub(true)) return;
+        if (keyboardFocus()) return false;
         if (
           k().root.current?.querySelector(
             '[data-ui=skip-segment][data-visible]'
           )
         )
           return call(k().skipSegment);
-        // Play then takes the next press.
-        if (k().visible() || (k().live && !player().state.paused))
+        // Play then takes the next press; on a gamepad, A wakes and focuses the controls
+        // (since X / Menu already handle quiet play/pause).
+        if (
+          k().visible() ||
+          input.startsWith('Gamepad') ||
+          (k().live && !player().state.paused)
+        )
           return focusControls();
         return playKey(() => k().togglePlay());
       },
@@ -308,14 +315,20 @@ export function usePlayerKeys(keys: PlayerKeys): void {
       )
     );
     stops.push(
-      onAction('back', () => {
+      onAction('back', (input) => {
         if (k().endScrub(false)) return;
         const el = keyboardFocus();
         if (el && k().root.current?.contains(el)) {
           el.blur();
           k().hide();
-        } else if (currentHost().tv && k().visible()) k().hide();
-        else if (!currentHost().back?.()) k().onBack();
+        } else if (
+          currentHost().tv
+            ? k().visible()
+            : input.startsWith('Gamepad') &&
+              (k().canHide ? k().canHide!() : k().visible())
+        )
+          k().hide();
+        else if (!currentHost().back?.(input)) k().onBack();
       })
     );
     return () => stops.forEach((stop) => stop());

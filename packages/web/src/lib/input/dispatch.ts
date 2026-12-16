@@ -8,6 +8,7 @@ import {
   inKeyedList,
   isQuiet,
   isTextField,
+  markKeyFocus,
   markPointerFocus,
   remember,
   overlayOpen,
@@ -90,9 +91,20 @@ export const backIsFree = (): boolean =>
   !overlayOpen() && ![...entries].some((e) => e.id === 'back' && !e.fallback);
 
 let keys = false;
+let gamepad = false;
 
 /** Whether keys, a remote or a gamepad came last, rather than a pointer. */
 export const usingKeys = () => keys;
+
+/** Whether a gamepad came last, rather than a pointer or keyboard. */
+export const usingGamepad = () => gamepad;
+
+/** Marks the active input as coming from a gamepad (for synthetic keys and stick scrolling). */
+export function markGamepadInput(): void {
+  keys = true;
+  gamepad = true;
+  markKeyFocus(true);
+}
 
 let inputs = 0;
 
@@ -106,11 +118,13 @@ export function noteInput(): void {
 const onPointer = () => {
   inputs++;
   keys = false;
+  gamepad = false;
   markPointerFocus(true);
 };
 
 const onFocus = (e: FocusEvent) => {
   markPointerFocus(!keys);
+  if (keys) markKeyFocus(true);
   if (e.target instanceof Element) remember(e.target);
 };
 
@@ -129,7 +143,12 @@ const worksInDialogs = (id: ActionId) => id === 'back' || id.startsWith('nav.');
 export function dispatch(input: string, repeat = false): Outcome {
   inputs++;
   // The wheel is a pointer's.
-  if (!input.startsWith('Wheel')) keys = true;
+  if (!input.startsWith('Wheel')) {
+    keys = true;
+    markKeyFocus(true);
+    if (input.startsWith('Gamepad') || input.startsWith('Hold+Gamepad'))
+      gamepad = true;
+  }
   if (recorder) {
     recorder(input);
     return true;
@@ -293,6 +312,8 @@ function onKey(e: KeyboardEvent, early: boolean): void {
   const input = keyInput(e);
   if (!input) return;
   keys = true;
+  if (e.isTrusted) gamepad = false;
+  markKeyFocus(true);
   if (early) {
     inputs++;
     const at = down.get(e.key);

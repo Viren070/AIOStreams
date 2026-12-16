@@ -52,22 +52,39 @@ function openDialogs(): Element[] {
 export const dialogOpen = () => openDialogs().length > 0;
 
 const POINTER_FOCUS = 'data-pointer-focus';
+const KEY_FOCUS = 'data-key-focus';
 
 /**
  * Marks focus that came from a pointer, so it shows no ring. Chromium rings it
  * once any key is pressed, and rings what a clicked menu focuses if a key came
- * before.
+ * before. Conversely, `data-key-focus` mirrors `:focus-visible` for engines
+ * like WebKitGTK that ignore `focus({ focusVisible: true })` and synthetic
+ * gamepad navigation.
  */
-export const markPointerFocus = (pointer: boolean) =>
+export function markPointerFocus(pointer: boolean): void {
   document.documentElement.toggleAttribute(POINTER_FOCUS, pointer);
+  if (pointer) document.documentElement.removeAttribute(KEY_FOCUS);
+}
+
+export function markKeyFocus(on: boolean): void {
+  document.documentElement.toggleAttribute(KEY_FOCUS, on);
+  if (on) document.documentElement.removeAttribute(POINTER_FOCUS);
+}
+
+/** Whether `el` should show and count as keyboard/gamepad focus. */
+export function isFocusVisible(el: Element | null): boolean {
+  if (!el || document.documentElement.hasAttribute(POINTER_FOCUS)) return false;
+  return (
+    el.matches(':focus-visible') ||
+    (document.documentElement.hasAttribute(KEY_FOCUS) &&
+      el === document.activeElement)
+  );
+}
 
 /** What the keyboard, a remote or a gamepad is on, rather than a pointer. */
 export function keyboardFocus(): HTMLElement | null {
   const el = document.activeElement;
-  return el instanceof HTMLElement &&
-    el !== document.body &&
-    el.matches(':focus-visible') &&
-    !document.documentElement.hasAttribute(POINTER_FOCUS)
+  return el instanceof HTMLElement && el !== document.body && isFocusVisible(el)
     ? el
     : null;
 }
@@ -797,6 +814,83 @@ export function scrollStep(dir: 'up' | 'down'): void {
     glideBy(document.documentElement, 0, dy);
 }
 
+const OPEN_PICKER =
+  '[role=menu][data-state=open], [role=listbox][data-state=open]';
+
+/** The topmost open picker (menu/select), else the topmost open dialog, else the page. */
+function scrollScope(): Element {
+  const pickers: Element[] = [];
+  for (const child of document.body.children) {
+    if (child.id === 'root') continue;
+    if (child.matches(OPEN_PICKER)) pickers.push(child);
+    pickers.push(...child.querySelectorAll(OPEN_PICKER));
+  }
+  return pickers.at(-1) ?? scope();
+}
+
+/**
+ * Smoothly scrolls the active scroller (topmost open picker, active modal's
+ * inner or outer scroll wrapper, or the page) by `dy` pixels. Returns true if
+ * a scrollable container moved.
+ */
+export function scrollByAmount(dy: number): boolean {
+  if (!dy) return false;
+  const root = scrollScope();
+  const canScroll = (box: Element) =>
+    /auto|scroll/.test(getComputedStyle(box).overflowY) &&
+    (dy < 0
+      ? box.scrollTop > 0
+      : box.scrollTop + box.clientHeight < box.scrollHeight - 1);
+  for (
+    let box = document.activeElement?.parentElement;
+    box && box !== document.body && box !== document.documentElement;
+    box = box.parentElement
+  ) {
+    if (!root.contains(box)) break;
+    if (canScroll(box)) {
+      box.scrollTop += dy;
+      return true;
+    }
+  }
+  if (root !== document.body) {
+    if (canScroll(root)) {
+      root.scrollTop += dy;
+      return true;
+    }
+    for (const el of root.querySelectorAll<HTMLElement>('*')) {
+      if (el.scrollHeight > el.clientHeight + 1 && canScroll(el)) {
+        el.scrollTop += dy;
+        return true;
+      }
+    }
+    // Modal puts its `overflow-y-auto` scroll wrapper outside DialogPrimitive.Content;
+    // walk up inside the portal while keeping the page (`body`/`#root`) excluded.
+    for (
+      let box = root.parentElement;
+      box && box !== document.body && box !== document.documentElement;
+      box = box.parentElement
+    ) {
+      if (box.id === 'root') break;
+      if (canScroll(box)) {
+        box.scrollTop += dy;
+        return true;
+      }
+    }
+    return false;
+  }
+  if (overlayOpen()) return false;
+  const page = document.documentElement;
+  if (
+    dy < 0
+      ? page.scrollTop > 0
+      : page.scrollTop + page.clientHeight < page.scrollHeight - 1
+  ) {
+    page.scrollTop += dy;
+    return true;
+  }
+  return false;
+}
+
 export function focusOn(el: HTMLElement): void {
   // Script focus after a click hides the ring, which a remote or gamepad needs.
   el.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
@@ -927,9 +1021,9 @@ export const isQuiet = (e: Event) => quiet.has(e);
 
 export function sendKey(
   key: string,
-  opts: { repeat?: boolean; quiet?: boolean } = {}
+  opts: { repeat?: boolean; quiet?: boolean; type?: 'keydown' | 'keyup' } = {}
 ): KeyboardEvent {
-  const e = new KeyboardEvent('keydown', {
+  const e = new KeyboardEvent(opts.type ?? 'keydown', {
     key,
     code: key === ' ' ? 'Space' : key,
     repeat: opts.repeat,
@@ -962,8 +1056,18 @@ export function activate(key?: string): boolean {
   const el = document.activeElement;
   // With nothing focused, a press shows where focus starts, as an arrow does.
   if (!(el instanceof HTMLElement) || el === document.body) return move('down');
-  // A field types a space, and picks a list's highlighted option on Enter.
-  key ??= isTextField(el) ? 'Enter' : ' ';
-  if (!sendKey(key, { quiet: true }).defaultPrevented) el.click();
+  // Fields, menus, listboxes and selectable roles confirm on Enter; triggers
+  // and buttons open or toggle on Space/click. Sending keyup too lets widgets
+  // that activate on key release (such as Radix menu/select items) respond.
+  key ??=
+    inKeyedList(el) ||
+    el.matches('[role=option], [role^=menuitem], [role=tab], [role=radio]') ||
+    isTextField(el)
+      ? 'Enter'
+      : ' ';
+  const down = sendKey(key, { quiet: true });
+  if (el.isConnected && document.activeElement === el)
+    sendKey(key, { quiet: true, type: 'keyup' });
+  if (!down.defaultPrevented && el.isConnected) el.click();
   return true;
 }

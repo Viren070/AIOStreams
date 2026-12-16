@@ -343,7 +343,10 @@ export const Combobox = React.forwardRef<HTMLButtonElement, ComboboxProps>(
             onOpenChange={openList}
             // Opened from keys, focus moves into the list; a pointer or touch keeps it.
             onOpenAutoFocus={(e) => {
-              if (!buttonRef.current?.matches(':focus-visible'))
+              if (
+                !buttonRef.current?.matches(':focus-visible') &&
+                !document.documentElement.hasAttribute('data-key-focus')
+              )
                 e.preventDefault();
             }}
             className={cn(ComboboxAnatomy.popover(), popoverClass)}

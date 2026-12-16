@@ -77,7 +77,7 @@ import {
 } from '@/lib/artwork/background';
 import { HistoryButtons } from './history-buttons';
 import { ConnectionNote } from './unreachable';
-import { Logo, onBar } from './nav/common';
+import { ENTER_CURRENT, Logo, onBar } from './nav/common';
 import { SidebarAccount } from './nav/account';
 import { MobileNav } from './nav/mobile-nav';
 import { TouchRail } from './nav/touch-rail';
@@ -309,7 +309,11 @@ export function WebLayout() {
             sidebarSize={nav === 'tv-rail' && named ? 'sm' : 'slim'}
           >
             {side && (
-              <AppLayoutSidebar data-ui="sidebar">
+              <AppLayoutSidebar
+                data-ui="sidebar"
+                data-nav-enter={nav === 'sidebar' ? ENTER_CURRENT : undefined}
+                data-nav-back={nav === 'sidebar' ? 'start' : undefined}
+              >
                 {nav === 'rail' ? (
                   <TouchRail
                     items={items}

@@ -3,6 +3,7 @@ import { themeVariables } from '@aiostreams/ui/utils/palette';
 import type { JellyfinClient } from '@/lib/jellyfin/client';
 import { useSession } from '@/lib/jellyfin/session';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
+import { isFocusVisible } from '@/lib/input';
 import { usePageShown } from '@/lib/page-shown';
 import { settings, useSetting, type ArtPage } from '@/lib/settings';
 import { imageAccept } from './reads';
@@ -318,7 +319,7 @@ export function useArtTarget(item: BaseItemDto) {
     },
     onPointerLeave: leave,
     onFocus: (e: React.FocusEvent) => {
-      if ((e.target as Element).matches(':focus-visible')) rest();
+      if (isFocusVisible(e.target as Element)) rest();
     },
     onBlur: leave,
   };
