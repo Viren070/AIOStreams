@@ -4,6 +4,8 @@ import {
   createCipheriv,
   createDecipheriv,
   createHash,
+  createHmac,
+  hkdfSync,
   pbkdf2,
   randomUUID,
 } from 'crypto';
@@ -147,6 +149,67 @@ export function decryptString(data: string, secretKey?: Buffer): Response {
       error: 'Failed to decrypt data',
       data: null,
     };
+  }
+}
+
+const SEAL_NONCE_BYTES = 12;
+const SEAL_TAG_BYTES = 16;
+
+function sealKeys(secretKey?: Buffer): { enc: Buffer; nonce: Buffer } {
+  const ikm = secretKey ?? Buffer.from(appConfig.bootstrap.secretKey, 'hex');
+  const derive = (label: string) =>
+    Buffer.from(hkdfSync('sha256', ikm, '', `aiostreams:seal:v1:${label}`, 32));
+  return { enc: derive('enc'), nonce: derive('nonce') };
+}
+
+/**
+ * Deterministic authenticated encryption (AES-256-GCM, nonce = HMAC of the
+ * plaintext, as in SIV). Equal input gives an equal, unforgeable and opaque
+ * output, for URLs a remote service identifies by their hash. Only the
+ * equality and byte length of two inputs is revealed.
+ */
+export function sealString(data: string, secretKey?: Buffer): string {
+  const { enc, nonce: nonceKey } = sealKeys(secretKey);
+  const plaintext = Buffer.from(data, 'utf-8');
+  const nonce = createHmac('sha256', nonceKey)
+    .update(plaintext)
+    .digest()
+    .subarray(0, SEAL_NONCE_BYTES);
+  const cipher = createCipheriv('aes-256-gcm', enc, nonce);
+  const ciphertext = Buffer.concat([cipher.update(plaintext), cipher.final()]);
+  return Buffer.concat([nonce, cipher.getAuthTag(), ciphertext]).toString(
+    'base64url'
+  );
+}
+
+/** Opens a {@link sealString} output, or null if it was not sealed with this key. */
+export function openString(sealed: string, secretKey?: Buffer): string | null {
+  const raw = Buffer.from(sealed, 'base64url');
+  // Node skips characters outside the alphabet and accepts padding. Only the
+  // spelling sealString writes is valid, so a token cannot be given many URLs
+  // that a service would file as different NZBs.
+  if (
+    raw.length < SEAL_NONCE_BYTES + SEAL_TAG_BYTES ||
+    raw.toString('base64url') !== sealed
+  ) {
+    return null;
+  }
+  try {
+    const decipher = createDecipheriv(
+      'aes-256-gcm',
+      sealKeys(secretKey).enc,
+      raw.subarray(0, SEAL_NONCE_BYTES),
+      { authTagLength: SEAL_TAG_BYTES }
+    );
+    decipher.setAuthTag(
+      raw.subarray(SEAL_NONCE_BYTES, SEAL_NONCE_BYTES + SEAL_TAG_BYTES)
+    );
+    return Buffer.concat([
+      decipher.update(raw.subarray(SEAL_NONCE_BYTES + SEAL_TAG_BYTES)),
+      decipher.final(),
+    ]).toString('utf-8');
+  } catch {
+    return null;
   }
 }
 
