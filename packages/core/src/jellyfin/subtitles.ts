@@ -115,7 +115,7 @@ function timeToMs(text: string): number | null {
   );
 }
 
-interface Cue {
+export interface Cue {
   startMs: number;
   endMs: number;
   text: string;
