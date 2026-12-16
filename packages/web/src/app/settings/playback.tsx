@@ -73,6 +73,9 @@ function SegmentActionSelect({ type }: { type: SegmentType }) {
 export function PlaybackSection() {
   const { prefs, update, locked } = usePlaybackPrefs();
   const [autoPlay, setAutoPlay] = useSetting(settings.playback.autoPlayFirst);
+  const [autoPlaySingle, setAutoPlaySingle] = useSetting(
+    settings.playback.autoPlaySingle
+  );
   const [preload, setPreload] = useSetting(settings.playback.preloadVersions);
   const [nextPrompt, setNextPrompt] = useSetting(settings.next.prompt);
   const [nextLead, setNextLead] = useSetting(settings.next.lead);
@@ -114,6 +117,15 @@ export function PlaybackSection() {
           value={autoPlay}
           onValueChange={setAutoPlay}
         />
+        {!autoPlay && (
+          <Switch
+            side="right"
+            label={t`Auto-play when only one version is available`}
+            help={t`Turn this off to review the details and select the version before playback starts.`}
+            value={autoPlaySingle}
+            onValueChange={setAutoPlaySingle}
+          />
+        )}
         <Switch
           side="right"
           label={t`Find versions when a title opens`}

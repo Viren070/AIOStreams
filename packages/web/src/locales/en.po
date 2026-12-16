@@ -814,6 +814,10 @@ msgstr "Audio: {label}"
 msgid "Auto-play the first version"
 msgstr "Auto-play the first version"
 
+#: src/app/settings/playback.tsx
+msgid "Auto-play when only one version is available"
+msgstr ""
+
 #: src/app/settings/audio.tsx src/app/settings/browsing.tsx
 #: src/app/settings/interface.tsx src/app/settings/player.tsx
 msgid "Automatic"
@@ -5833,6 +5837,10 @@ msgstr ""
 #: src/app/settings/audio.tsx
 msgid "Turn other surround sound into Dolby Digital"
 msgstr "Turn other surround sound into Dolby Digital"
+
+#: src/app/settings/playback.tsx
+msgid "Turn this off to review the details and select the version before playback starts."
+msgstr ""
 
 #: src/app/settings/cache.tsx
 msgid "Turning one off also clears it."
