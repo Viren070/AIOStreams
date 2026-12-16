@@ -59,14 +59,11 @@ class AppBridge(
         WebViewCompat.addDocumentStartJavaScript(webView, script(identity), origins)
     }
 
-    /** On the main thread only. */
     /** Whether a page is listening. */
     val connected: Boolean
         get() = reply != null
 
-    fun send(message: JsonObject) = send(message.toString())
-
-    /** A message already in JSON. */
+    /** On the main thread only. */
     fun send(json: String) {
         reply?.postMessage(json)
     }
