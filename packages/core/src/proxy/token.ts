@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { decryptString, fromUrlSafeBase64 } from '../utils/index.js';
+import {
+  decryptString,
+  encryptString,
+  fromUrlSafeBase64,
+  toUrlSafeBase64,
+} from '../utils/index.js';
 
 export const ProxyDataSchema = z.object({
   url: z.url(),
@@ -14,6 +19,14 @@ export const ProxyDataSchema = z.object({
       keys: z.array(z.string().max(80)).min(1).max(4),
       file: z.string().max(1024).optional(),
     })
+    .optional(),
+  /**
+   * Session key of the playlist this URL was rewritten from, so its children
+   * join that session. Honoured only in encrypted tokens.
+   */
+  parent: z
+    .string()
+    .regex(/^proxy:[0-9a-f]{40}$/)
     .optional(),
 });
 export type ProxyData = z.infer<typeof ProxyDataSchema>;
@@ -42,6 +55,32 @@ export function decodeProxyToken(
   return rawAuth && rawData
     ? { rawAuth, rawData, encrypted: mode === 'e' }
     : null;
+}
+
+/** Build the `{mode}.{auth}.{data}` path segment of a proxy URL. */
+export function encodeProxyToken(
+  auth: { username: string; password: string },
+  data: ProxyData,
+  encrypt: boolean
+): string {
+  const encode = (value: object) => {
+    const json = JSON.stringify(value);
+    if (!encrypt) return toUrlSafeBase64(json);
+    const { success, data: encrypted, error } = encryptString(json);
+    if (!success) throw new Error(`Failed to encrypt proxy token: ${error}`);
+    return encrypted;
+  };
+  return `${encrypt ? 'e' : 'u'}.${encode(auth)}.${encode(data)}`;
+}
+
+/** Last path segment of a URL, for the filename slot of a proxy URL. */
+export function urlFilename(url: string): string {
+  try {
+    const segment = new URL(url).pathname.split('/').pop() ?? '';
+    return decodeURIComponent(segment) || 'stream';
+  } catch {
+    return 'stream';
+  }
 }
 
 /** The upstream URL behind one of our proxy URLs, or the URL itself. */
