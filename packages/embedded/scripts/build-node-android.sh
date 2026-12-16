@@ -19,6 +19,10 @@ if [ ! -f "$WORK/src/configure" ]; then
 fi
 
 cd "$WORK/src"
+# Node's zlib finds ARM CRC32/PMULL on Android through the NDK's cpufeatures
+# library, which its build never links (undefined android_getCpuFeatures).
+# Bionic has getauxval, so take zlib's Linux route instead.
+sed -i "s/'ARMV8_OS_ANDROID'/'ARMV8_OS_LINUX'/g" deps/zlib/zlib.gyp
 # Node's own Android setup (android_configure.py) configures for the NDK; the
 # same compilers must reach make, and libc++ is linked in, not shipped beside it.
 export CC="$CLANG" CXX="$CLANG++" AR="$TOOLCHAIN/bin/llvm-ar" RANLIB="$TOOLCHAIN/bin/llvm-ranlib"
