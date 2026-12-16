@@ -90,7 +90,7 @@ const release = (drawn: DrawnSet | null | undefined) => {
 };
 
 export function pgsLayer(surface: PictureSurface, start: LayerStart): PgsLayer {
-  const { canvas, place, box, unwatch } = overlayCanvas(surface, () => {
+  const { canvas, place, unwatch } = overlayCanvas(surface, () => {
     painted = '';
     paint();
   });
@@ -156,31 +156,29 @@ export function pgsLayer(surface: PictureSurface, start: LayerStart): PgsLayer {
     if (entry) ask(entry.startMs);
     if (next) ask(next.startMs);
     const shown = entry ? drawn.get(entry.startMs) : null;
-    const { width: wide, height: high } = box();
-    const scale = window.devicePixelRatio || 1;
-    const width = Math.round(wide * scale);
-    const tall = Math.round(high * scale);
-    const key = `${entry?.startMs}:${shown ? 'drawn' : 'none'}:${width}x${tall}:${height}:${shrink}`;
+    const key = `${entry?.startMs}:${shown ? 'drawn' : 'none'}:${height}:${shrink}`;
     if (key === painted) return;
     painted = key;
-    if (canvas.width !== width || canvas.height !== tall) {
-      canvas.width = width;
-      canvas.height = tall;
-    } else context.clearRect(0, 0, width, tall);
+    if (
+      shown &&
+      (canvas.width !== shown.width || canvas.height !== shown.height)
+    ) {
+      // PGS pictures already have a raster size. CSS fits that plane to the video.
+      canvas.width = shown.width;
+      canvas.height = shown.height;
+    } else context.clearRect(0, 0, canvas.width, canvas.height);
     if (!shown) return;
-    const sx = width / shown.width;
-    const sy = tall / shown.height;
     // Lower-half pictures lift with the other subtitles.
-    const lift = (height / 100) * tall;
+    const lift = (height / 100) * shown.height;
     for (const { x, y, image } of shown.pictures) {
       const centreY = y + image.height / 2;
       const low = centreY > shown.height / 2;
-      const w = image.width * sx * shrink;
-      const h = image.height * sy * shrink;
+      const w = image.width * shrink;
+      const h = image.height * shrink;
       context.drawImage(
         image,
-        (x + image.width / 2) * sx - w / 2,
-        centreY * sy - h / 2 - (low ? lift : 0),
+        x + (image.width - w) / 2,
+        centreY - h / 2 - (low ? lift : 0),
         w,
         h
       );
