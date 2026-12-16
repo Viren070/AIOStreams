@@ -7,7 +7,7 @@ API="${API:-24}"
 case "$ABI" in
   arm64-v8a) TRIPLE=aarch64-linux-android; NODE_ARCH=arm64; GOARCH=arm64; GOARM= ;;
   armeabi-v7a) TRIPLE=armv7a-linux-androideabi; NODE_ARCH=arm; GOARCH=arm; GOARM=7 ;;
-  x86_64) TRIPLE=x86_64-linux-android; NODE_ARCH=x86_64; GOARCH=amd64; GOARM= ;;
+  x86_64) TRIPLE=x86_64-linux-android; NODE_ARCH=x64; GOARCH=amd64; GOARM= ;;
   *) echo "unsupported ABI $ABI" >&2; exit 1 ;;
 esac
 TOOLCHAIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64"

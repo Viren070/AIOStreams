@@ -543,8 +543,8 @@ async function start() {
     await startNfsShare();
     await startFuseMount();
     // An embedded build listens on loopback unless its host app opens it to the network.
-    const host = process.env.AIOSTREAMS_HOST || undefined;
-    const server = app.listen(appConfig.bootstrap.port, host, (error) => {
+    const host = process.env.AIOSTREAMS_HOST;
+    const onListen = (error?: Error) => {
       if (error) {
         logger.error('Failed to start server:', error);
         process.exit(1);
@@ -553,7 +553,10 @@ async function start() {
         `Server running on port ${appConfig.bootstrap.port}: ${JSON.stringify(server.address())}`
       );
       settleMetricsHistory();
-    });
+    };
+    const server = host
+      ? app.listen(appConfig.bootstrap.port, host, onListen)
+      : app.listen(appConfig.bootstrap.port, onListen);
     attachJellyfinWebSocket(server);
     attachPartyRelay(server);
   } catch (error) {

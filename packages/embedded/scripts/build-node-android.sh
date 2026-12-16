@@ -37,8 +37,7 @@ export GYP_DEFINES="target_arch=$NODE_ARCH v8_target_arch=$NODE_ARCH android_tar
   --with-intl=full-icu \
   --without-npm \
   --without-corepack \
-  --without-inspector \
-  --shared-zlib=false
+  --without-inspector
 make -j"$(nproc)" node
 
 "$STRIP" --strip-unneeded -o "$OUT/libaiostreams_node.so" out/Release/node
