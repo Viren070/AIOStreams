@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.32.1](https://github.com/Viren070/AIOStreams/compare/desktop-v0.32.0...desktop-v0.32.1) (2026-12-15)
+
+
+### Features
+
+* **web:** hide player controls on mouse leave ([#2134](https://github.com/Viren070/AIOStreams/issues/2134)) ([a0e53c7](https://github.com/Viren070/AIOStreams/commit/a0e53c7f5da6645375144673588a7d432f3e846a))
+
+
+### Bug Fixes
+
+* **web:** read only gamepads in the standard mapping ([a0e53c7](https://github.com/Viren070/AIOStreams/commit/a0e53c7f5da6645375144673588a7d432f3e846a))
+* **web:** turn off the player buttons' tooltips on TVs ([a0e53c7](https://github.com/Viren070/AIOStreams/commit/a0e53c7f5da6645375144673588a7d432f3e846a))
+* **web:** unload the page's video when its player closes with the page ([a0e53c7](https://github.com/Viren070/AIOStreams/commit/a0e53c7f5da6645375144673588a7d432f3e846a))
+* **web:** wait a second before searching for what is typed ([a0e53c7](https://github.com/Viren070/AIOStreams/commit/a0e53c7f5da6645375144673588a7d432f3e846a))
+* **web:** wait only for the title's own refetch after an edit ([a0e53c7](https://github.com/Viren070/AIOStreams/commit/a0e53c7f5da6645375144673588a7d432f3e846a))
+
 ## [0.32.0](https://github.com/Viren070/AIOStreams/compare/desktop-v0.31.0...desktop-v0.32.0) (2026-12-12)
 
 

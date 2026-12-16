@@ -1,14 +1,14 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-10 16:00+0000\n"
+"PO-Revision-Date: 2026-12-14 13:41+0000\n"
 "Last-Translator: Prokyro <prokyro@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/aiostreams/web-app/pt_BR/>\n"
 "Language: pt-BR\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"X-Generator: Weblate 2026.12.2.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
 
 #: src/features/party/in-party.tsx
@@ -199,11 +199,11 @@ msgstr "Adicionado: {name}"
 
 #: src/features/versions/unaired-question.tsx
 msgid "{name} airs {day} ({until}). Download it anyway?"
-msgstr "{name} estreia em {day} ({until}). Baixar mesmo assim?"
+msgstr "Lançamento de {name}: {day} ({until}). Baixar mesmo assim?"
 
 #: src/features/versions/unaired-question.tsx
 msgid "{name} airs {day} ({until}). Play it anyway?"
-msgstr "O episódio {name} estreia {day} ({until}). Quer assistir mesmo assim?"
+msgstr "Lançamento de {name}: {day} ({until}). Reproduzir mesmo assim?"
 
 #: src/features/party/party-host.tsx
 msgid "{name} joined the party"
@@ -341,7 +341,7 @@ msgstr "{used} utilizados. Acima desse limite, o que foi usado há mais tempo é
 
 #: src/app/settings/subtitles.tsx
 msgid "{value}%"
-msgstr ""
+msgstr "{value}%"
 
 #: src/features/party/party-layer.tsx
 msgid "{who} jumped to {to}"
@@ -519,9 +519,8 @@ msgid "Add a filter"
 msgstr "Adicionar um filtro"
 
 #: src/app/settings/subtitles.tsx
-#, fuzzy
 msgid "Add a font"
-msgstr "Adicionar um filtro"
+msgstr "Adicionar fonte"
 
 #: src/app/settings/_components/shortcut-settings.tsx
 msgid "Add a key for {label}"
@@ -592,7 +591,7 @@ msgstr "Endereço do arquivo CSS"
 
 #: src/app/settings/subtitles.tsx
 msgid "Adds a .ttf or .otf font of your own to the fonts above."
-msgstr ""
+msgstr "Adiciona uma fonte personalizada .ttf ou .otf à lista acima."
 
 #: src/app/settings/playback.tsx
 msgid "Ads"
@@ -934,9 +933,8 @@ msgid "Brightness {percent}%"
 msgstr "Brilho {percent}%"
 
 #: src/app/settings/subtitles.tsx
-#, fuzzy
 msgid "Brightness over HDR video"
-msgstr "Brilho {percent}%"
+msgstr "Brilho das legendas em HDR"
 
 #: src/app/settings/_components/css-items.tsx
 #: src/app/settings/_components/pack-list.tsx
@@ -2000,9 +1998,8 @@ msgid "Font"
 msgstr "Fonte"
 
 #: src/app/settings/subtitles.tsx
-#, fuzzy
 msgid "Font file"
-msgstr "Importar arquivo"
+msgstr "Arquivo de fonte"
 
 #: src/app/settings/audio.tsx
 msgid "For a receiver on an optical or ARC link, which gets other surround formats as stereo otherwise."
@@ -2628,7 +2625,7 @@ msgstr "Gerenciar servidores"
 
 #: src/app/settings/subtitles.tsx
 msgid "Many TVs show subtitles over HDR video far brighter than the picture, so TVs dim them by default."
-msgstr ""
+msgstr "Em muitas TVs, as legendas em vídeos HDR ficam muito mais brilhantes que a imagem. Por isso, o app reduz o brilho delas por padrão nas TVs."
 
 #: src/features/versions/external-prompt.tsx
 msgid "Mark as watched"
@@ -3230,9 +3227,8 @@ msgid "One network only"
 msgstr "Apenas uma rede"
 
 #: src/lib/subtitles/font-file.ts
-#, fuzzy
 msgid "Only .ttf and .otf fonts can be added"
-msgstr "Só podem ser adicionados arquivos {names}"
+msgstr "Só são aceitas fontes .ttf e .otf"
 
 #: src/lib/subtitles/files.ts
 msgid "Only {names} files can be added"
@@ -5145,9 +5141,8 @@ msgid "That did not match. Try again."
 msgstr "Não correspondeu. Tente novamente."
 
 #: src/lib/subtitles/font-file.ts
-#, fuzzy
 msgid "That file is not a font"
-msgstr "Aquele arquivo é grande demais"
+msgstr "O arquivo não é uma fonte válida"
 
 #: src/lib/subtitles/files.ts src/lib/subtitles/font-file.ts
 msgid "That file is too big"
@@ -5906,7 +5901,7 @@ msgstr "Usar {name}"
 
 #: src/app/settings/subtitles.tsx
 msgid "Use another font"
-msgstr ""
+msgstr "Usar outra fonte"
 
 #: src/app/sign-in/page.tsx
 msgid "Use Quick Connect, or the configuration’s password."

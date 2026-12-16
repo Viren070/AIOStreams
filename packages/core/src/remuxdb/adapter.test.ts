@@ -250,4 +250,11 @@ describe('toWireMediaInfo', () => {
     assert.equal(toWireMediaInfo(parse([{}])).has_chapters, true);
     assert.equal('chapters' in parse([{}]), false);
   });
+
+  test('drops attachments', () => {
+    const parse = (attachments: unknown[] | null) =>
+      MediaProbeVersionSchema.parse({ sources: [], tracks: [], attachments });
+    assert.equal('attachments' in parse([{ idx: 3 }]), false);
+    assert.equal('attachments' in parse(null), false);
+  });
 });
