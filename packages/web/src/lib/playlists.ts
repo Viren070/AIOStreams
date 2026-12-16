@@ -10,6 +10,7 @@ import { useSession } from './jellyfin/session';
 import { storage, storedMap } from './storage';
 import { useAdjacentEpisodes, useEpisodesAfter } from './jellyfin/queries';
 import { airsLater } from './format';
+import { followingPlaylistItems } from './playback/playlist-advance';
 import type { BaseItemDto, BaseItemDtoQueryResult } from './jellyfin/types';
 
 /** Jellyfin cannot play a virtual item, such as an episode not yet aired. */
@@ -284,6 +285,8 @@ export interface UpNext {
   playlist?: string;
   /** From a party's queue rather than a playlist here. */
   listed?: boolean;
+  /** Unique ordered candidates for automatic playlist advancement. */
+  following?: BaseItemDto[];
 }
 
 /**
@@ -318,10 +321,19 @@ export function useUpNext(item: BaseItemDto, playlist?: string): UpNext {
     const after = listed!.slice(found >= 0 ? at + 1 : at);
     // Never round onto the title playing: its page would not start it again.
     const round = (part: BaseItemDto[]) => (repeat ? part : []);
+    const following = followingPlaylistItems(
+      listed!,
+      at,
+      found >= 0,
+      !!repeat,
+      item.Id,
+      playsOn
+    );
     return {
       next: [...after, ...round(before)].find(playsOn) ?? null,
       previous: [...round(after), ...before].reverse().find(playsOn) ?? null,
       playlist,
+      following,
     };
   }
   return {

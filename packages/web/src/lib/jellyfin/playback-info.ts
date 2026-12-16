@@ -65,6 +65,7 @@ export async function requestPlaybackInfo(
     full?: boolean;
     maxBitrate?: number;
     addonSubtitles?: boolean;
+    signal?: AbortSignal;
   } = {}
 ): Promise<PlaybackInfoResponse> {
   const support = opts.support ?? playerSupport();
@@ -93,7 +94,8 @@ export async function requestPlaybackInfo(
         ...(support.usenet && { EnableUsenet: true }),
       },
       { userId, ...listed },
-      opts.purpose
+      opts.purpose,
+      opts.signal
     );
   let info = await ask();
   // A server that converts weighs a file by the sound named, else it can skip
@@ -109,7 +111,7 @@ export async function requestPlaybackInfo(
   return { ...info, MediaSources: info.MediaSources?.map(withOwnId) };
 }
 
-function usePlaybackInfoRequest() {
+export function usePlaybackInfoRequest() {
   const { client, user } = useSession();
   const maxBitrate = useMaxBitrate();
   return React.useCallback(
@@ -122,6 +124,7 @@ function usePlaybackInfoRequest() {
         purpose?: Purpose;
         full?: boolean;
         addonSubtitles?: boolean;
+        signal?: AbortSignal;
       } = {}
     ) =>
       requestPlaybackInfo(client, user.Id!, itemId, {

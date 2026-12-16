@@ -80,6 +80,9 @@ export function PlaybackSection() {
   const [nextFallbackFirst, setNextFallbackFirst] = useSetting(
     settings.next.fallbackFirst
   );
+  const [skipUnavailable, setSkipUnavailable] = useSetting(
+    settings.next.skipUnavailable
+  );
   const [stillWatching, setStillWatching] = useSetting(
     settings.next.stillWatching
   );
@@ -169,6 +172,15 @@ export function PlaybackSection() {
           value={nextFallbackFirst}
           onValueChange={setNextFallbackFirst}
         />
+        {autoplay && (
+          <Switch
+            side="right"
+            label={t`Skip unavailable playlist titles`}
+            help={t`When playing on automatically, try the following playlist titles if one has no playable versions. Stops when none can be found or the server cannot be reached.`}
+            value={skipUnavailable}
+            onValueChange={setSkipUnavailable}
+          />
+        )}
         <Select
           label={t`Show the prompt`}
           help={nextPromptHelp(nextPrompt)}
