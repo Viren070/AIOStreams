@@ -101,9 +101,17 @@ const logger = createLogger('server');
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-export const frontendRoot = path.join(__dirname, '../../frontend/dist');
-export const jellyfinWebRoot = path.join(__dirname, '../../web/dist');
-export const staticRoot = path.join(__dirname, './static');
+// An embedded build bundles the server into one file and gives its root.
+const embeddedRoot = process.env.AIOSTREAMS_ROOT;
+export const frontendRoot = embeddedRoot
+  ? path.join(embeddedRoot, 'frontend')
+  : path.join(__dirname, '../../frontend/dist');
+export const jellyfinWebRoot = embeddedRoot
+  ? path.join(embeddedRoot, 'web')
+  : path.join(__dirname, '../../web/dist');
+export const staticRoot = embeddedRoot
+  ? path.join(embeddedRoot, 'static')
+  : path.join(__dirname, './static');
 
 app.use(ipMiddleware);
 app.use(loggerMiddleware);

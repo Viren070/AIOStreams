@@ -213,6 +213,21 @@ importers:
         specifier: ^5.9.3
         version: 5.9.3
 
+  packages/embedded:
+    devDependencies:
+      '@aiostreams/core':
+        specifier: workspace:*
+        version: link:../core
+      '@aiostreams/server':
+        specifier: workspace:*
+        version: link:../server
+      bcryptjs:
+        specifier: ^3.0.2
+        version: 3.0.3
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+
   packages/frontend:
     dependencies:
       '@tanstack/react-virtual':
@@ -3877,6 +3892,10 @@ packages:
   bcrypt@6.0.0:
     resolution: {integrity: sha512-cU8v/EGSrnH+HnxV2z0J7/blxH8gq7Xh2JFT6Aroax7UohdmiJJlxApMxtKfuI7z68NvvVcmR78k2LbT6efhRg==}
     engines: {node: '>= 18'}
+
+  bcryptjs@3.0.3:
+    resolution: {integrity: sha512-GlF5wPWnSa/X5LKM1o0wz0suXIINz1iHRLvTS+sLyi7XPbe5ycmYI3DlZqVGZZtDgl4DmasFg7gOB3JYbphV5g==}
+    hasBin: true
 
   bencode@4.0.1:
     resolution: {integrity: sha512-/bCR3FvgfB8AZk4LlowShU+nfaTNRM2vruJ9aejDa5LpgkCoRjFyEauFiZFxbpxVxQbBFapYCN42Er2dkE/Qgw==}
@@ -11189,6 +11208,8 @@ snapshots:
     dependencies:
       node-addon-api: 8.9.2
       node-gyp-build: 4.8.4
+
+  bcryptjs@3.0.3: {}
 
   bencode@4.0.1:
     dependencies:

@@ -24,21 +24,19 @@ import { PERMISSION_NAMES } from './permissions.js';
 // Get __dirname equivalent in ESM
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+// An embedded build bundles every module into one file, so its root is given.
+const ROOT_DIR =
+  process.env.AIOSTREAMS_ROOT ?? path.resolve(__dirname, '../../../../');
 
 try {
-  dotenv.config({ path: path.resolve(__dirname, '../../../../.env') });
+  dotenv.config({ path: path.resolve(ROOT_DIR, '.env') });
 } catch (error) {
   console.error('Error loading .env file', error);
 }
 let metadata: any = undefined;
 try {
   function getResource(resourceName: string) {
-    const filePath = path.join(
-      __dirname,
-      '../../../../',
-      'resources',
-      resourceName
-    );
+    const filePath = path.join(ROOT_DIR, 'resources', resourceName);
     if (!fs.existsSync(filePath)) {
       throw new Error(`Resource ${resourceName} not found at ${filePath}`);
     }

@@ -1,0 +1,175 @@
+name: Embedded Android runtime
+
+# Builds what an Android app needs to run AIOStreams on the device: the server
+# bundle (packages/embedded), and per processor Node, the engine (usenet and
+# torrent streaming) and the impersonate helper, each a PIE executable named
+# lib*.so. Publishes them with manifest.json, which the apps pin by SHA-256.
+# A release is a push that changes packages/embedded/release-tag, which names its tag
+# (the workflow creates the tag on the pushed commit), or a run by hand with a tag.
+on:
+  push:
+    paths:
+      - 'packages/embedded/release-tag'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish, such as embedded-v2.39.0
+        required: true
+        type: string
+      node:
+        description: Node version
+        default: 24.22.3
+        type: string
+      engine:
+        description: AIOStreams engine tag
+        default: v1.2.7
+        type: string
+      impersonate:
+        description: impersonate tag
+        default: v0.1.2
+        type: string
+  pull_request:
+    paths:
+      - 'packages/embedded/**'
+      - '.github/workflows/embedded-android.yml'
+
+concurrency:
+  group: embedded-android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: ${{ inputs.node || '24.22.3' }}
+  ENGINE_VERSION: ${{ inputs.engine || 'v1.2.7' }}
+  IMPERSONATE_VERSION: ${{ inputs.impersonate || 'v0.1.2' }}
+  API: 24
+
+jobs:
+  meta:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          tag="${INPUT_TAG:-$(tr -d '[:space:]' < packages/embedded/release-tag)}"
+          [[ "$tag" =~ ^embedded-v[0-9A-Za-z._-]+$ ]] || { echo "::error::bad tag '$tag'"; exit 1; }
+          echo "tag=$tag" >>"$GITHUB_OUTPUT"
+
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm -F core build && pnpm -F server build && pnpm -F frontend build
+      - run: pnpm -F @aiostreams/embedded bundle
+      # The bundle must start on a plain Node, its database on node:sqlite.
+      - name: Smoke test
+        run: |
+          root="$PWD/packages/embedded/out/app"
+          data="$RUNNER_TEMP/data"; mkdir -p "$data"
+          AIOSTREAMS_ROOT="$root" AIOSTREAMS_HOST=127.0.0.1 PORT=3999 BASE_URL=http://127.0.0.1:3999 \
+            SECRET_KEY="$(openssl rand -hex 32)" DATABASE_URI="sqlite://$data/db.sqlite" ENGINE_PATH=/nonexistent \
+            node "$root/server.mjs" >"$RUNNER_TEMP/server.log" 2>&1 &
+          for _ in $(seq 1 120); do curl -fs http://127.0.0.1:3999/api/v1/health >/dev/null && break; sleep 1; done
+          curl -fsS -XPOST -H 'content-type: application/json' \
+            -d '{"config":{"presets":[],"formatter":{"id":"gdrive"},"sortCriteria":{"global":[]}},"password":"smoke-test-password"}' \
+            http://127.0.0.1:3999/api/v1/user | jq -e '.success'
+          kill %1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: server
+          path: packages/embedded/out/aiostreams-server.zip
+
+  natives:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [arm64-v8a, armeabi-v7a, x86_64]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the NDK and host compilers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-multilib g++-multilib python3
+          sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdkmanager" --licenses >/dev/null
+          ndk=$(sed -n 's/^android-ndk = "\(.*\)"/\1/p' packages/android/gradle/libs.versions.toml)
+          "$sdkmanager" --install "ndk;$ndk" >/dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ndk" >>"$GITHUB_ENV"
+      - uses: actions/cache@v4
+        id: node-cache
+        with:
+          path: out/${{ matrix.abi }}/libaiostreams_node.so
+          key: node-android-${{ env.NODE_VERSION }}-${{ matrix.abi }}-${{ hashFiles('packages/embedded/scripts/build-node-android.sh', 'packages/embedded/scripts/android-env.sh') }}
+      - name: Node
+        if: steps.node-cache.outputs.cache-hit != 'true'
+        env:
+          ABI: ${{ matrix.abi }}
+        run: OUT="$PWD/out/$ABI" packages/embedded/scripts/build-node-android.sh
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-ndk
+      - name: Engine
+        env:
+          ABI: ${{ matrix.abi }}
+        run: OUT="$PWD/out/$ABI" packages/embedded/scripts/build-engine-android.sh
+      - uses: actions/setup-go@v6
+        with:
+          go-version: stable
+      - name: Impersonate
+        # Optional: without it presets only send their headers.
+        continue-on-error: true
+        env:
+          ABI: ${{ matrix.abi }}
+        run: OUT="$PWD/out/$ABI" packages/embedded/scripts/build-impersonate-android.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: natives-${{ matrix.abi }}
+          path: out/${{ matrix.abi }}
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+    needs: [meta, server, natives]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          path: dist
+      - name: Manifest
+        run: |
+          mkdir -p release
+          cp dist/server/aiostreams-server.zip release/
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            [ -d "dist/natives-$abi" ] && cp -r "dist/natives-$abi" "release/$abi"
+          done
+          version=$(jq -r '."."' .release-please-manifest.json)
+          node packages/embedded/scripts/manifest.mjs release "$TAG" "${{ github.repository }}" \
+            "$version" "$NODE_VERSION" "$ENGINE_VERSION" "$IMPERSONATE_VERSION"
+      - name: Publish
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --latest=false --title "Embedded Android runtime $TAG" \
+              --notes "AIOStreams, Node, the engine and impersonate for Android apps that run AIOStreams on the device. See packages/embedded/README.md."
+          # The files first, so manifest.json never names one that isn't there yet.
+          gh release upload "$TAG" release/aiostreams-server.zip release/*-lib*.so --clobber
+          gh release upload "$TAG" release/manifest.json --clobber

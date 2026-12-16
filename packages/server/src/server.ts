@@ -542,7 +542,9 @@ async function start() {
     void torrentEngine();
     await startNfsShare();
     await startFuseMount();
-    const server = app.listen(appConfig.bootstrap.port, (error) => {
+    // An embedded build listens on loopback unless its host app opens it to the network.
+    const host = process.env.AIOSTREAMS_HOST || undefined;
+    const server = app.listen(appConfig.bootstrap.port, host, (error) => {
       if (error) {
         logger.error('Failed to start server:', error);
         process.exit(1);

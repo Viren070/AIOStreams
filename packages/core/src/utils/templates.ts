@@ -20,7 +20,10 @@ const logger = createLogger('templates');
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const RESOURCE_DIR = path.join(__dirname, '../../../../', 'resources');
+const RESOURCE_DIR = path.join(
+  process.env.AIOSTREAMS_ROOT ?? path.join(__dirname, '../../../../'),
+  'resources'
+);
 
 export class TemplateManager {
   /** The combined, deduplicated list served to users. */

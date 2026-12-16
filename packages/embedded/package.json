@@ -1,0 +1,18 @@
+{
+  "name": "@aiostreams/embedded",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AIOStreams as one bundle for devices without a native toolchain, such as Android, run by a plain Node binary.",
+  "scripts": {
+    "bundle": "node build.mjs",
+    "test": "vitest run --passWithNoTests"
+  },
+  "devDependencies": {
+    "@aiostreams/core": "workspace:*",
+    "@aiostreams/server": "workspace:*",
+    "bcryptjs": "^3.0.2",
+    "esbuild": "^0.28.2"
+  },
+  "license": "AGPL-3.0-only"
+}
