@@ -2,7 +2,10 @@
 import { Cache } from '../utils/index.js';
 import type { MetaPreview } from '../db/schemas.js';
 
-export const shuffleCache = Cache.getInstance<string, MetaPreview[]>('shuffle');
+export const shuffleCache = Cache.getInstance<
+  string,
+  { persistShuffleFor: number; items: MetaPreview[] }
+>('shuffle');
 
 export type MergedCatalogSkipState = {
   sourceSkips: Record<string, number>; // What skip to send to each upstream source
