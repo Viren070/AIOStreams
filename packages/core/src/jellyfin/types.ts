@@ -95,6 +95,8 @@ export interface MediaSourceRecord {
   requestHeaders?: Record<string, string>;
   filename?: string;
   container: string;
+  /** `container` is a fallback for clients, as nothing named one. */
+  containerGuessed?: boolean;
   size?: number;
   bitrate?: number;
   durationMs?: number;
@@ -147,6 +149,8 @@ export interface MemoPointer {
   profile?: string;
   /** Only on the pointers to a play session. */
   scope?: string;
+  /** The version that session's device profile put first. */
+  msid?: string;
 }
 
 export type ImageKind = 'Primary' | 'Backdrop' | 'Logo' | 'Thumb';
@@ -198,7 +202,15 @@ export interface JellyfinMediaSource {
   [key: string]: unknown;
 }
 
+export interface DirectPlayProfile {
+  Type?: string;
+  Container?: string;
+  VideoCodec?: string;
+  AudioCodec?: string;
+}
+
 export interface DeviceProfile {
+  DirectPlayProfiles?: DirectPlayProfile[];
   SubtitleProfiles?: { Format?: string; Method?: string }[];
   [key: string]: unknown;
 }
