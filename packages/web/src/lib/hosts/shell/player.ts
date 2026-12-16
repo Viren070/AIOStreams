@@ -575,6 +575,7 @@ export function playerSettings() {
           frameRate: video.frameRate.read(),
           tunneling: video.tunneling.read(),
           gpuSubtitles: video.gpuSubtitles.read(),
+          dtsCore: audio.dtsCore.read(),
         }
       : {
           audioDevice: audio.device.read(),
