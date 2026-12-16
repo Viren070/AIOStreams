@@ -485,6 +485,14 @@ neither the environment variable nor a stored value is present.
 | `DEFAULT_JACKETTIO_INDEXERS`      | Jackettio › Default Indexers      | list   | `["eztv","thepiratebay","therarbg","yts"]` | Default indexer list applied when creating Jackettio configs. JSON array of strings.                 |
 | `DEFAULT_JACKETTIO_STREMTHRU_URL` | Jackettio › Default Stremthru URL | string | `https://stremthru.13377001.xyz`           | Default StremThru URL passed to new Jackettio configs.                                               |
 
+#### Il Corsaro Viola
+
+| Environment Variable                  | UI Setting                            | Type   | Default                             | Description                                                                                               |
+| ------------------------------------- | ------------------------------------- | ------ | ----------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `IL_CORSARO_VIOLA_URL`                | Il Corsaro Viola › URL                | list   | `["https://icv.stremio-italia.eu"]` | Upstream URL(s) for the IlCorsaroViola addon.                                                             |
+| `DEFAULT_IL_CORSARO_VIOLA_TIMEOUT`    | Il Corsaro Viola › Default Timeout    | number | —                                   | Default timeout for the IlCorsaroViola addon (milliseconds). Falls back to the global default when unset. |
+| `DEFAULT_IL_CORSARO_VIOLA_USER_AGENT` | Il Corsaro Viola › Default User Agent | string | —                                   | Default User-Agent for the IlCorsaroViola addon. Supports `{version}`/`{random}` placeholders.            |
+
 #### Torrentio
 
 | Environment Variable           | UI Setting                     | Type   | Default                           | Description                                                                                          |
