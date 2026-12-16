@@ -1436,6 +1436,10 @@ msgstr ""
 msgid "Could not load your favourites"
 msgstr ""
 
+#: src/app/open/page.tsx
+msgid "Could not open this title on this server."
+msgstr ""
+
 #: src/components/media/random-pick.tsx
 msgid "Could not pick one."
 msgstr ""
@@ -2172,6 +2176,7 @@ msgstr ""
 msgid "GLSL shader files for the built-in mpv, applied in name order to what plays. Heavy ones can make video stutter."
 msgstr ""
 
+#: src/app/open/page.tsx
 #: src/router.tsx
 msgid "Go home"
 msgstr ""
@@ -2849,6 +2854,10 @@ msgstr ""
 msgid "More like this"
 msgstr ""
 
+#: src/app/open/page.tsx
+msgid "More than one item matches this title link."
+msgstr ""
+
 #: src/app/settings/_components/common.tsx
 msgid "Move {name} down"
 msgstr ""
@@ -3444,6 +3453,10 @@ msgstr ""
 
 #: src/app/downloads/page.tsx
 msgid "Open the app's downloads"
+msgstr ""
+
+#: src/app/open/page.tsx
+msgid "Opening title…"
 msgstr ""
 
 #: src/lib/input/actions.ts
@@ -5815,6 +5828,10 @@ msgstr ""
 
 #: src/components/media/random-pick.tsx
 msgid "This show has no episodes to pick from yet."
+msgstr ""
+
+#: src/app/open/page.tsx
+msgid "This title link is invalid."
 msgstr ""
 
 #: src/app/trailer/page.tsx

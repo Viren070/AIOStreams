@@ -295,8 +295,15 @@ function Session({
   changeServer?: () => void;
   askAll?: () => void;
 }) {
-  const { phase, signIn, signInWithQuickConnect, switchUser, signOut, retry } =
-    useSessionPhase(base, askAll);
+  const {
+    phase,
+    signIn,
+    signInWithQuickConnect,
+    switchUser,
+    signOut,
+    retry,
+    verifyLaunch,
+  } = useSessionPhase(base, askAll);
   const changeServer = leave ?? currentHost().selectServer;
 
   React.useEffect(() => currentHost().start?.({ base }), [base]);
@@ -377,6 +384,7 @@ function Session({
         <SessionProvider
           client={phase.client}
           user={phase.user}
+          verifyLaunch={verifyLaunch}
           switchUser={switchUser}
           signOut={signOut}
           changeServer={changeServer}
