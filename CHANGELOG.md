@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.40.0](https://github.com/Viren070/AIOStreams/compare/v2.39.2...v2.40.0) (2026-12-16)
+
+
+### Features
+
+* **presets:** add IlCorsaroViola ([#2101](https://github.com/Viren070/AIOStreams/issues/2101)) ([da43479](https://github.com/Viren070/AIOStreams/commit/da4347984501f7f32ce40e8e7ebaef008dcb1c54))
+
 ## [2.39.2](https://github.com/Viren070/AIOStreams/compare/v2.39.1...v2.39.2) (2026-12-15)
 
 
