@@ -133,6 +133,25 @@ describe('inline FileInfo compression', () => {
     const bomb = 'z.' + deflateRawSync(huge).toString('base64url');
     assert.equal(decodeInlineFileInfo(bomb), undefined);
   });
+
+  it('skips compression for repetitive payloads over the 64 KiB inflate cap', () => {
+    const fileInfo: FileInfo = {
+      type: 'torrent',
+      title: 'Oversized.Trackers.2026.1080p.mkv',
+      hash: 'f'.repeat(40),
+      private: false,
+      sources: Array.from(
+        { length: 1500 },
+        () => 'tracker:udp://tracker.opentrackr.org:1337/announce'
+      ),
+      index: 0,
+    };
+
+    const encoded = encodeInlineFileInfo(fileInfo);
+    assert.equal(encoded.startsWith('z.'), false);
+    assert.ok(encoded.length > 1200);
+    assert.deepEqual(decodeInlineFileInfo(encoded), fileInfo);
+  });
 });
 
 describe('selectFileInTorrentOrNZB season pack selection without metadata', () => {

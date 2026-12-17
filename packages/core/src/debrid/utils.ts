@@ -1125,7 +1125,10 @@ function matchesChosenFilename(
 export function encodeInlineFileInfo(fileInfo: FileInfo): string {
   const json = JSON.stringify(fileInfo);
   const raw = toUrlSafeBase64(json);
-  if (raw.length <= RAW_INLINE_FILE_INFO_MAX_LEN) {
+  if (
+    raw.length <= RAW_INLINE_FILE_INFO_MAX_LEN ||
+    Buffer.byteLength(json, 'utf8') > MAX_DECOMPRESSED_FILE_INFO_BYTES
+  ) {
     return raw;
   }
   const compressed =
