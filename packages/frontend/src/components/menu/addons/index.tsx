@@ -23,6 +23,7 @@ import { RiFolderDownloadFill } from 'react-icons/ri';
 import { APIError, fetchCatalogs } from '@/lib/api';
 import { toast } from 'sonner';
 import * as constants from '../../../../../core/src/utils/constants';
+import { migrateCatalogModifications } from '../../../../../core/src/utils/catalog-modifications';
 
 import { AddonCard } from './_components/addon-card';
 import { AddonModal } from './_components/addon-modal';
@@ -71,13 +72,15 @@ export function useAddonsSections({ catalogsShown = false } = {}) {
   const { mutate: fetchCatalogsData, isPending: catalogLoading } = useMutation({
     mutationFn: (currentUserData: typeof userData) =>
       fetchCatalogs(currentUserData),
-    onSuccess: (catalogs, currentUserData) => {
+    onSuccess: ({ catalogs, addons }, currentUserData) => {
       // Catalogs of other addons would drop every saved modification.
       if (addonSetKey(currentUserData.presets) !== currentAddons.current)
         return;
       const keys = catalogs.map(catalogKey);
       setUpstreamKeys(keys);
-      const saved = currentUserData.catalogModifications ?? [];
+      const migrate = (mods: NonNullable<UserData['catalogModifications']>) =>
+        addons ? migrateCatalogModifications(mods, catalogs, addons) : mods;
+      const saved = migrate(currentUserData.catalogModifications ?? []);
       // A first fetch has nothing to compare against.
       if (saved.length) {
         const known = new Set(saved.map(catalogKey));
@@ -86,7 +89,7 @@ export function useAddonsSections({ catalogsShown = false } = {}) {
           setNewCatalogs((current) => new Set([...current, ...added]));
       }
       setUserData((prev) => {
-        const existingMods = prev.catalogModifications || [];
+        const existingMods = migrate(prev.catalogModifications || []);
         const existingIds = new Set(existingMods.map(catalogKey));
         const startOff = new Set(prev.newCatalogsDisabled);
         const keepOrder = new Set(prev.upstreamCatalogOrder);

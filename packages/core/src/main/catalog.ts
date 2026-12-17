@@ -169,7 +169,7 @@ export async function fetchRawCatalogItems(
 
   // Check for type override in modifications
   let actualType = type;
-  const modification = ctx.userData.catalogModifications?.find(
+  const modification = ctx.catalogModifications.find(
     (mod) =>
       mod.id === `${addonInstanceId}.${catalogId}` &&
       (mod.type === type || mod.overrideType === type)
@@ -306,7 +306,7 @@ export async function applyCatalogModifications(
   let catalog = [...items];
   const isSearch = parsedExtras?.search;
 
-  const modification = ctx.userData.catalogModifications?.find(
+  const modification = ctx.catalogModifications.find(
     (mod) =>
       mod.id === catalogId && (mod.type === type || mod.overrideType === type)
   );

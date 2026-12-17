@@ -560,10 +560,15 @@ export async function resolveStreamExpressions(
 /**
  * Get catalogs for user data
  */
-export async function fetchCatalogs(userData: UserData) {
-  return api<CatalogInfo[]>('POST /catalogs', {
-    body: { userData },
+export async function fetchCatalogs(
+  userData: UserData
+): Promise<{ catalogs: CatalogInfo[]; addons?: string[] }> {
+  const data = await api<
+    CatalogInfo[] | { catalogs: CatalogInfo[]; addons: string[] }
+  >('POST /catalogs', {
+    body: { userData, withAddons: true },
   });
+  return Array.isArray(data) ? { catalogs: data } : data;
 }
 
 /**
