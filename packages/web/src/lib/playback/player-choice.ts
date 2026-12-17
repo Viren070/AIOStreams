@@ -73,6 +73,21 @@ export const LINK_PLAYERS: readonly {
     platforms: ['ios', 'macos'],
   },
   {
+    id: 'movento',
+    // eslint-disable-next-line lingui/no-unlocalized-strings -- an app's name
+    name: 'Movento',
+    template:
+      'movento://x-callback-url/play?url={encodedUrl}&filename={filename}&position={position}&x-success={returnUrl}',
+    platforms: ['ios', 'macos'],
+  },
+  {
+    id: 'movento',
+    // eslint-disable-next-line lingui/no-unlocalized-strings -- an app's name
+    name: 'Movento',
+    template: androidIntent('package=com.apexsolutionslab.movento'),
+    platforms: ['android'],
+  },
+  {
     id: 'outplayer',
     // eslint-disable-next-line lingui/no-unlocalized-strings -- an app's name
     name: 'Outplayer',
