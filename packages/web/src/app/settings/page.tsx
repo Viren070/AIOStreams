@@ -42,7 +42,7 @@ import { pageOpening } from '@/lib/page-open';
 import { canPlayWithWebGpu } from '@/lib/playback/player-choice';
 import { useLatest } from '@/hooks/use-latest';
 import { BackButton } from '@/components/back-button';
-import { PageBody } from '@/components/shell/page';
+import { FIT_WINDOW, PAGE_TOP, PageBody } from '@/components/shell/page';
 import { useSession } from '@/lib/jellyfin/session';
 import type { AiostreamsUser, WebActivity } from '@/lib/jellyfin/types';
 import { SettingsLayer, useLayer } from '@/lib/settings';
@@ -416,7 +416,7 @@ function SearchResults({
 
 function DonateButton({ onClick }: { onClick(): void }) {
   return (
-    <div className="flex basis-full justify-center pt-1">
+    <div className="flex basis-full justify-center py-1">
       <Button
         data-ui="settings-donate"
         size="sm"
@@ -527,6 +527,12 @@ function NarrowSettings({
   );
 }
 
+const WIDE_PAGE = cn(
+  'relative z-[1] flex flex-col gap-6 px-4 pb-6 lg:ps-0 lg:pe-10',
+  PAGE_TOP,
+  FIT_WINDOW
+);
+
 function WideSettings({
   all,
   active,
@@ -557,9 +563,13 @@ function WideSettings({
     [focusTab]
   );
   const onBlurTab = React.useCallback(() => setFocused(null), []);
+  const pane = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    pane.current?.scrollTo(0, 0);
+  }, [shown]);
 
   return (
-    <PageBody>
+    <div className={WIDE_PAGE}>
       <h1 data-ui="page-title" className="text-3xl font-bold">
         <Trans>Settings</Trans>
       </h1>
@@ -569,7 +579,7 @@ function WideSettings({
         activationMode="manual"
         marked={focused ?? undefined}
         variant="pill"
-        className="grid w-full grid-cols-[240px,1fr] gap-6"
+        className="grid min-h-0 w-full flex-1 grid-cols-[240px,1fr] grid-rows-[minmax(0,1fr)] gap-6"
         triggerClass={cn(
           'h-9 w-full justify-start rounded-lg border-0 px-3 text-base',
           'data-[state=active]:bg-[--subtle] data-[state=active]:text-white dark:hover:text-white',
@@ -580,10 +590,7 @@ function WideSettings({
         indicatorClass="group-focus-visible:outline group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-[--ring] [[data-tv]_&]:group-focus-visible:bg-white/20 [[data-tv]_&]:group-focus-visible:outline-none [html[data-pointer-focus]_&]:!outline-none"
         listClass="block h-fit w-full space-y-3"
       >
-        <div
-          data-sticky
-          className="sticky top-6 z-[1] flex max-h-[calc(100vh-3rem)] flex-col gap-3 self-start"
-        >
+        <div className="flex min-h-0 flex-col gap-3">
           {whoseField}
           <SearchField value={query} onChange={onQuery} />
           <TabsList
@@ -616,7 +623,7 @@ function WideSettings({
             <DonateButton onClick={onDonate} />
           </TabsList>
         </div>
-        <div className="min-w-0">
+        <div ref={pane} className="min-w-0 overflow-y-auto">
           {searching ? (
             <SearchResults all={all} words={words} />
           ) : (
@@ -624,7 +631,7 @@ function WideSettings({
           )}
         </div>
       </Tabs>
-    </PageBody>
+    </div>
   );
 }
 
