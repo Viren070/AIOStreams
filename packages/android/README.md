@@ -41,6 +41,10 @@ their channel replaces (`android`, `android-nightly`), with an `update.json` nam
 SHA-256, which installed copies check for updates. Version codes count minutes since 2024, so any
 newer build installs over an older one.
 
+Each processor's app comes twice. The `.apk`, to download by hand, has its native libraries
+compressed, which Android unpacks beside it. Installed copies update from the `.apk.xz`, whose
+libraries run from the APK itself, so the app takes less room from its first update on.
+
 The release builds are signed with a key the repository keeps as secrets:
 
 | Secret                      | Value                        |

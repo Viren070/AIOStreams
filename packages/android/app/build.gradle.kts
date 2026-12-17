@@ -62,6 +62,12 @@ android {
         }
     }
 
+    packaging {
+        // Android unpacks compressed ones beside the APK, so they take more room once installed.
+        jniLibs.useLegacyPackaging =
+            providers.gradleProperty("aiostreams.compressLibs").map(String::toBoolean).getOrElse(false)
+    }
+
     signingConfigs {
         create("release") {
             providers.environmentVariable("ANDROID_KEYSTORE").orNull?.let { keystore ->
@@ -118,4 +124,5 @@ dependencies {
     implementation(libs.androidx.tvprovider)
     implementation(libs.androidx.webkit)
     implementation(libs.okhttp)
+    implementation(libs.xz)
 }
