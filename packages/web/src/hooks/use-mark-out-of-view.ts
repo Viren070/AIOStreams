@@ -3,12 +3,12 @@ import { watch } from '@/hooks/use-in-view';
 
 /**
  * Marks the cards in `box` out of sight of `root` (and `rootMargin` around it)
- * `data-nav-out`, so arrow navigation needn't measure them. `count` re-arms it
- * for cards added since.
+ * `data-nav-out`, so arrow navigation needn't measure them. `cardsKey` changes
+ * with which cards are drawn.
  */
 export function useMarkOutOfView(
   box: React.RefObject<HTMLElement | null>,
-  count: number,
+  cardsKey: number | string,
   root: React.RefObject<Element | null> | Element | null,
   rootMargin?: string,
   enabled = true
@@ -16,7 +16,9 @@ export function useMarkOutOfView(
   React.useEffect(() => {
     const cards = box.current?.children;
     if (!cards || !enabled) return;
-    const stops = [...cards].map((card) =>
+
+    const drawn = [...cards].filter((card) => card.firstElementChild);
+    const stops = drawn.map((card) =>
       watch(
         card,
         root && 'current' in root ? root.current : root,
@@ -25,5 +27,5 @@ export function useMarkOutOfView(
       )
     );
     return () => stops.forEach((stop) => stop());
-  }, [box, count, root, rootMargin, enabled]);
+  }, [box, cardsKey, root, rootMargin, enabled]);
 }

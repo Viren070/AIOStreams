@@ -1,14 +1,16 @@
 import React from 'react';
 import { useRouter } from '@tanstack/react-router';
-import { Skeleton } from '@aiostreams/ui/skeleton';
-import { cn } from '@aiostreams/ui/core/styling';
+import { mergeRefs } from '@aiostreams/ui/core/utils';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { currentHost } from '@/lib/hosts';
 import { settings, useSetting, type PosterLine } from '@/lib/settings';
 import { CarouselRow, RowNav } from './carousel';
 import { NativeRow } from './native';
-import { ITEM_WIDTH, SKELETON_SHAPE, Slide, type RowShape } from './slide';
-import { useWindow } from './window';
+import { useRushed } from './rushed';
+import { ITEM_WIDTH, Placeholder, Slide, type RowShape } from './slide';
+import { useWindow, within } from './window';
+
+const RUSHED_CARDS = 2;
 
 /** A poster caption's height, which a `--row-card-h` cap leaves room for. */
 const posterText = (lines: PosterLine[]) =>
@@ -32,8 +34,8 @@ export function MediaRow({
   header,
   shape,
   itemClass,
-  loading,
-  waiting,
+  loading = false,
+  waiting = false,
   loadingMore,
   onEndReached,
   startIndex,
@@ -67,37 +69,39 @@ export function MediaRow({
     () => React.Children.toArray(children),
     [children]
   );
-  const { drawn, fades, onView } = useWindow(items.length, start);
+  const empty = !loading && !items.length;
+  const { drawn, fading, onView } = useWindow(items.length, start, shape);
+  const section = React.useRef<HTMLElement>(null);
+  const ref = React.useMemo(() => mergeRefs([section, rowRef]), [rowRef]);
+  const rushed = useRushed(section, !loading && !empty);
   // A finger scrolls a plain scroller on the compositor; Embla is for a mouse to drag.
   const touch = useMediaQuery('(pointer: coarse)');
-  if (!loading && !items.length) return null;
+  if (empty) return null;
   const native = !!currentHost().tv || touch;
-  const skeletons = (count: number) =>
+  const placeholder = <Placeholder shape={shape} still={waiting || rushed} />;
+  const placeholders = (count: number) =>
     Array.from({ length: count }, (_, i) => (
-      <Slide key={`skeleton-${i}`} className={width}>
-        <Skeleton
-          className={cn(
-            'h-auto w-full rounded-xl',
-            SKELETON_SHAPE[shape],
-            waiting && 'animate-none'
-          )}
-        />
+      <Slide key={`placeholder-${i}`} className={width}>
+        {placeholder}
       </Slide>
     ));
-  const cards = [
-    ...(loading
-      ? skeletons(waiting ? 1 : 8)
-      : items.map((child, i) =>
-          drawn(i) ? (
-            <Slide key={i} className={width} fade={fades(i) ? i : undefined}>
-              {child}
-            </Slide>
-          ) : (
-            <Slide key={i} className={width} />
-          )
-        )),
-    ...(!loading && loadingMore ? skeletons(4) : []),
-  ];
+  const card = (child: React.ReactNode, i: number) => {
+    if (!within(drawn, i)) return <Slide key={i} className={width} />;
+    if (rushed && !within([start, start + RUSHED_CARDS], i))
+      return (
+        <Slide key={i} className={width}>
+          {placeholder}
+        </Slide>
+      );
+    return (
+      <Slide key={i} className={width} fade={within(fading, i) ? i : undefined}>
+        {child}
+      </Slide>
+    );
+  };
+  const cards = loading
+    ? placeholders(waiting ? 1 : 8)
+    : [...items.map(card), ...placeholders(loadingMore ? 4 : 0)];
   const head = (
     <div className="-me-4 flex items-center justify-between gap-3 pe-4 lg:-me-10">
       {title ? (
@@ -124,7 +128,7 @@ export function MediaRow({
   );
   return (
     <section
-      ref={rowRef}
+      ref={ref}
       data-ui="media-row"
       data-row={id}
       data-shape={shape}
@@ -141,7 +145,7 @@ export function MediaRow({
             start={start}
             onEnd={onEndReached}
             onView={onView}
-            count={cards.length}
+            cardsKey={`${cards.length} ${drawn} ${rushed}`}
           >
             {cards}
           </NativeRow>

@@ -2,7 +2,7 @@ import React from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { BiCheck, BiPlay } from 'react-icons/bi';
 import { cn } from '@aiostreams/ui/core/styling';
-import { onScreen, useNear } from '@/hooks/use-in-view';
+import { onScreenSoon, useNear } from '@/hooks/use-in-view';
 import {
   artworkKey,
   drawnArtwork,
@@ -130,8 +130,12 @@ export function Artwork({
   const loaded = currentKey ? loadedKey === currentKey : !!early;
   const onLoad = (el: Element | null) => {
     if (!currentKey) return;
-    setUnseen(!!el && !onScreen(el));
-    setLoadedKey(currentKey);
+    const show = (seen: boolean) => {
+      setUnseen(!seen);
+      setLoadedKey(currentKey);
+    };
+    if (el) onScreenSoon(el, show);
+    else show(true);
   };
   const imageClass = cn(
     // A focus's scale keeps up with focus; a loaded image fades in slower.

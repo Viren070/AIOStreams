@@ -42,6 +42,7 @@ export {
   type Direction,
 } from './focus';
 export { startGamepads } from './gamepad';
+export { isHurried, QUICK_MS } from './pace';
 export { returnFocus } from './return';
 export { useRestoreFocus } from './restore-focus';
 export { focusDialog, useDialogStart } from './dialog-start';

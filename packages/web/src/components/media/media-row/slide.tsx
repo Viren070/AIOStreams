@@ -1,6 +1,7 @@
 import React from 'react';
 import { CarouselAnatomy } from '@aiostreams/ui/carousel';
 import { cn } from '@aiostreams/ui/core/styling';
+import { Skeleton } from '@aiostreams/ui/skeleton';
 import { fadeIn } from '@/components/media/fade-in';
 
 /**
@@ -15,7 +16,7 @@ export const ITEM_WIDTH = {
   wide: 'basis-[16rem] sm:basis-[18rem] lg:basis-[20rem] 2xl:basis-[22rem] max-w-[calc((var(--row-card-h,100vh)-3.25rem)*16/9+1rem)]',
 };
 
-export const SKELETON_SHAPE = {
+const SKELETON_SHAPE = {
   poster: 'aspect-[2/3]',
   square: 'aspect-square',
   wide: 'aspect-video',
@@ -63,3 +64,21 @@ export const Slide = React.memo(function Slide({
     </div>
   );
 });
+
+export function Placeholder({
+  shape,
+  still,
+}: {
+  shape: RowShape;
+  still: boolean;
+}) {
+  return (
+    <Skeleton
+      className={cn(
+        'h-auto w-full rounded-xl',
+        SKELETON_SHAPE[shape],
+        still && 'animate-none'
+      )}
+    />
+  );
+}

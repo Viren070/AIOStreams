@@ -1,4 +1,5 @@
 import { drift, glideBy, glideTo, headedTo } from './glide';
+import { noteMove } from './pace';
 import { pageRtl } from '@/lib/direction';
 
 export type Direction = 'up' | 'down' | 'left' | 'right';
@@ -838,6 +839,7 @@ export function navSide(value: string | undefined): Direction | undefined {
 
 /** Moves focus to the nearest thing that way; nothing focused starts at the first. */
 export function move(dir: Direction): boolean {
+  noteMove();
   const root = scope();
   const from = document.activeElement;
   if (

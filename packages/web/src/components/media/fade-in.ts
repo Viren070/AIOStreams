@@ -1,4 +1,4 @@
-import { onScreen } from '@/hooks/use-in-view';
+import { onScreenSoon } from '@/hooks/use-in-view';
 
 const reducedMotion =
   typeof matchMedia === 'function'
@@ -11,13 +11,16 @@ const reducedMotion =
 const CARD_IN = Array.from(
   { length: 20 },
   (_, i) => (el: HTMLElement | null) => {
-    if (!el || !onScreen(el)) return;
-    el.animate(
-      reducedMotion?.matches
-        ? { opacity: [0, 1] }
-        : { opacity: [0, 1], transform: ['translateY(8px)', 'none'] },
-      { duration: 300, delay: i * 25, easing: 'ease-out', fill: 'backwards' }
-    );
+    if (!el) return;
+    onScreenSoon(el, (shown) => {
+      if (!shown) return;
+      el.animate(
+        reducedMotion?.matches
+          ? { opacity: [0, 1] }
+          : { opacity: [0, 1], transform: ['translateY(8px)', 'none'] },
+        { duration: 300, delay: i * 25, easing: 'ease-out', fill: 'backwards' }
+      );
+    });
   }
 );
 

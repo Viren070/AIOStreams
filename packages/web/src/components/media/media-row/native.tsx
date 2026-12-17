@@ -5,6 +5,7 @@ import { currentHost } from '@/lib/hosts';
 import { scrolled, scrollToStart, startOf } from '@/lib/direction';
 import { keyboardFocus } from '@/lib/input';
 import { easeLayers, GLIDE_LAYERS } from '@/lib/input/glide';
+import { readSoon } from '@/lib/read-soon';
 import { RowScroller } from '@/hooks/use-in-view';
 import { useMarkOutOfView } from '@/hooks/use-mark-out-of-view';
 
@@ -12,6 +13,20 @@ const savedScroll = new Map<string, number>();
 
 /** The room after a focused card in a TV row; a card's padding leaves the room before. */
 const ROOM = 16;
+
+function cardsInView(
+  el: HTMLElement,
+  row: HTMLElement
+): [first: number, last: number] | undefined {
+  const [first, second] = row.children;
+  if (!(first instanceof HTMLElement) || !(second instanceof HTMLElement))
+    return;
+  // The cards are all one width.
+  const pitch = startOf(second, row) - startOf(first, row);
+  if (pitch <= 0) return;
+  const from = scrolled(el) - startOf(row, el) - startOf(first, row);
+  return [Math.floor(from / pitch), Math.ceil((from + el.clientWidth) / pitch)];
+}
 
 /**
  * A TV's or touch screen's row: a plain scroller, as Embla's measuring and
@@ -23,16 +38,15 @@ export function NativeRow({
   start,
   onEnd,
   onView,
-  count,
+  cardsKey,
   children,
 }: {
   restoreKey: string | undefined;
   start: number;
   onEnd?: () => void;
   /** Told the first and last card in view as the row scrolls. */
-  onView?: (first: number, last: number) => void;
-  /** How many cards, so new ones are watched too. */
-  count: number;
+  onView: (first: number, last: number, withMargin: boolean) => void;
+  cardsKey: string;
   children: React.ReactNode;
 }) {
   const ref = React.useRef<HTMLDivElement>(null);
@@ -88,37 +102,29 @@ export function NativeRow({
   React.useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const check = () => {
-      if (restoreKey) savedScroll.set(restoreKey, el.scrollLeft);
-      const range = el.scrollWidth - el.clientWidth;
-      if (onEnd && (range <= 1 || scrolled(el) / range > 0.7)) onEnd();
-      const row = content.current;
-      const [first, second] = row?.children ?? [];
-      if (
-        !onView ||
-        !row ||
-        !(first instanceof HTMLElement) ||
-        !(second instanceof HTMLElement)
-      )
-        return;
-      // The cards are all one width.
-      const pitch = startOf(second, row) - startOf(first, row);
-      const from = scrolled(el) - startOf(row, el) - startOf(first, row);
-      if (pitch > 0)
-        onView(
-          Math.floor(from / pitch),
-          Math.ceil((from + el.clientWidth) / pitch)
-        );
-    };
-    // In a frame, which lays the row out anyway, rather than forcing it now.
-    const first = requestAnimationFrame(check);
-    el.addEventListener('scroll', check, { passive: true });
+    let live = true;
+    const look = () =>
+      readSoon(() => {
+        if (!live) return;
+        if (restoreKey) savedScroll.set(restoreKey, el.scrollLeft);
+        const range = el.scrollWidth - el.clientWidth;
+        const ending = range <= 1 || scrolled(el) / range > 0.7;
+        const view = content.current && cardsInView(el, content.current);
+        return () => {
+          if (ending) onEnd?.();
+          const withMargin =
+            !currentHost().tv || el.contains(document.activeElement);
+          if (view) onView(...view, withMargin);
+        };
+      });
+    look();
+    el.addEventListener('scroll', look, { passive: true });
     return () => {
-      cancelAnimationFrame(first);
-      el.removeEventListener('scroll', check);
+      live = false;
+      el.removeEventListener('scroll', look);
     };
-  }, [restoreKey, onEnd, onView, count]);
-  useMarkOutOfView(content, count, ref, undefined, !!currentHost().tv);
+  }, [restoreKey, onEnd, onView, cardsKey]);
+  useMarkOutOfView(content, cardsKey, ref, undefined, !!currentHost().tv);
   return (
     <div
       ref={ref}
