@@ -99,8 +99,13 @@ export class AIOStreams {
     return _getStreams(this.ctx, id, type, preCaching);
   }
 
-  public async getCatalog(type: string, id: string, extras?: string) {
-    return _getCatalog(this.ctx, type, id, extras);
+  public async getCatalog(
+    type: string,
+    id: string,
+    extras?: string,
+    options: { preserveErrors?: boolean } = {}
+  ) {
+    return _getCatalog(this.ctx, type, id, extras, options);
   }
 
   public async getMeta(type: string, id: string) {

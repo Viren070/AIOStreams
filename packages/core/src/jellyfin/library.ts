@@ -257,6 +257,7 @@ export async function getCatalogPage(
   let skip = 0;
   let stalled = 0;
   let exhausted = false;
+  let incomplete = false;
   let capped = false;
   let guard = 0;
   /* Learned from the first page; 0 until then, which keeps the walk serial. */
@@ -284,7 +285,9 @@ export async function getCatalogPage(
       }
     }
   }
-  const fetchPage = async (pageSkip: number): Promise<MetaPreview[]> => {
+  const fetchPage = async (
+    pageSkip: number
+  ): Promise<{ items: MetaPreview[]; failed: boolean }> => {
     const extras = buildExtras(catalog, {
       genre: opts.genre,
       search: opts.search,
@@ -293,7 +296,10 @@ export async function getCatalogPage(
     });
     const res = await limitedCatalog(
       engine.getUserData().uuid ?? '',
-      () => engine.getCatalog(catalog.type, catalog.id, extras),
+      () =>
+        engine.getCatalog(catalog.type, catalog.id, extras, {
+          preserveErrors: true,
+        }),
       opts.background
     );
     if (res.errors?.length) {
@@ -307,10 +313,13 @@ export async function getCatalogPage(
         'catalog page returned errors'
       );
     }
-    return res.data ?? [];
+    return {
+      items: res.data ?? [],
+      failed: !res.success || !!res.errors?.length,
+    };
   };
 
-  while (!exhausted && guard < 60) {
+  while (!exhausted && !incomplete && guard < 60) {
     if (opts.signal?.aborted) break;
     if (!opts.exactTotal && offset >= wantEnd) break;
     if (read >= cap) {
@@ -332,7 +341,11 @@ export async function getCatalogPage(
     const pages = await Promise.all(skips.map(fetchPage));
 
     for (let i = 0; i < pages.length; i++) {
-      const data = pages[i];
+      const { items: data, failed } = pages[i];
+      if (failed) {
+        incomplete = true;
+        break;
+      }
       if (!data.length) {
         exhausted = true;
         break;
@@ -383,7 +396,7 @@ export async function getCatalogPage(
     if (opts.singlePage) break;
   }
 
-  const done = exhausted || capped;
+  const done = !incomplete && (exhausted || capped);
   const total = done ? Math.min(offset, cap) : offset + opts.limit;
   if (cursorKey && marks.length)
     await saveTrail(cursorKey, { keys: seenKeys, marks, done });
@@ -564,7 +577,13 @@ async function membersInTurn(
       exclude: seen,
       signal: opts.signal,
     }).catch(() => null);
-    if (!page) continue;
+    if (!page)
+      return {
+        items: out,
+        total: offset + opts.limit,
+        hasMore: true,
+        keys: [],
+      };
     out.push(...page.items);
     if (page.hasMore)
       return {
@@ -585,6 +604,7 @@ interface Lane {
   items: MetaPreview[];
   at: number;
   more: boolean;
+  incomplete: boolean;
 }
 
 /** Each source is read from its start every time, which its cached pages keep cheap. */
@@ -607,6 +627,7 @@ async function mixedMembers(
         items: [],
         at: 0,
         more: true,
+        incomplete: false,
       });
   }
   if (lanes.length < 2) return membersInTurn(engine, sources, kept, seen, opts);
@@ -628,6 +649,7 @@ async function mixedMembers(
     }).catch(() => null);
     lane.items.push(...(page?.items ?? []));
     lane.more = !!page?.hasMore && !!page.items.length;
+    lane.incomplete = !page || (!!page.hasMore && !page.items.length);
   };
   const drained = (lane: Lane) => lane.at >= lane.items.length && !lane.more;
 
@@ -656,7 +678,7 @@ async function mixedMembers(
     seen.add(key);
     out.push(item);
   }
-  const done = lanes.every(drained);
+  const done = lanes.every((lane) => drained(lane) && !lane.incomplete);
   return {
     items: out.slice(opts.startIndex, end),
     total: done ? out.length : out.length + opts.limit,
