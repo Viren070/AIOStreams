@@ -49,6 +49,65 @@ import { engineStreamPath } from '../engine/urls.js';
 const logger = createLogger('usenet/service');
 
 /**
+ * What the library knows of searched NZBs: every unseen one is playable, seen
+ * ones are marked as library items and dead ones as failed.
+ */
+export async function checkLibraryNzbs(
+  nzbs: { name?: string; hash?: string }[]
+): Promise<DebridDownload[]> {
+  const hashes = nzbs.map((n) => n.hash).filter((h): h is string => !!h);
+  const library = await UsenetLibraryRepository.getManyResolved(hashes).catch(
+    (err): Map<string, UsenetLibraryEntry> => {
+      logger.warn({ err }, 'failed to read usenet library; assuming empty');
+      return new Map();
+    }
+  );
+
+  const probed = await storedFilesByPost(
+    [...library.values()].map((e) => e.nzbHash)
+  ).catch(() => new Map<string, Map<string, StoredInfo>>());
+
+  const policy = appConfig.usenet.damagePolicy;
+  return nzbs.map(({ name, hash }) => {
+    const entry = hash ? library.get(hash) : undefined;
+    if (
+      entry?.status === 'failed' ||
+      shouldSkipDegraded(entry?.status, policy)
+    ) {
+      return {
+        id: hash ?? name ?? 'unknown',
+        hash,
+        name: entry?.name ?? name,
+        status: 'failed' as const,
+        library: true,
+      };
+    }
+    const posted = entry ? probed.get(entry.nzbHash) : undefined;
+    const files: DebridFile[] | undefined = entry?.files.length
+      ? toDebridFiles(entry.files).map((file) => {
+          const stored = storedFileInfo(posted, file);
+          return stored
+            ? {
+                ...file,
+                mediaInfo: toWireMediaInfo(stored.info),
+                mediaInfoSource: stored.source,
+              }
+            : file;
+        })
+      : undefined;
+    return {
+      id: hash ?? name ?? 'unknown',
+      hash,
+      name: entry?.name ?? name,
+      size: entry?.size,
+      status: 'cached' as const,
+      library: !!entry,
+      files,
+    };
+  });
+}
+
+/**
  * The built-in engines as a service: usenet from the NNTP engine, and torrents
  * from the torrent engine when the instance runs it.
  *
@@ -128,56 +187,7 @@ export class NativeService
       return [];
     }
 
-    const hashes = nzbs.map((n) => n.hash).filter((h): h is string => !!h);
-    const library = await UsenetLibraryRepository.getManyResolved(hashes).catch(
-      (err): Map<string, UsenetLibraryEntry> => {
-        logger.warn({ err }, 'failed to read usenet library; assuming empty');
-        return new Map();
-      }
-    );
-
-    const probed = await storedFilesByPost(
-      [...library.values()].map((e) => e.nzbHash)
-    ).catch(() => new Map<string, Map<string, StoredInfo>>());
-
-    const policy = appConfig.usenet.damagePolicy;
-    return nzbs.map(({ name, hash }) => {
-      const entry = hash ? library.get(hash) : undefined;
-      if (
-        entry?.status === 'failed' ||
-        shouldSkipDegraded(entry?.status, policy)
-      ) {
-        return {
-          id: hash ?? name ?? 'unknown',
-          hash,
-          name: entry?.name ?? name,
-          status: 'failed' as const,
-          library: true,
-        };
-      }
-      const posted = entry ? probed.get(entry.nzbHash) : undefined;
-      const files: DebridFile[] | undefined = entry?.files.length
-        ? toDebridFiles(entry.files).map((file) => {
-            const stored = storedFileInfo(posted, file);
-            return stored
-              ? {
-                  ...file,
-                  mediaInfo: toWireMediaInfo(stored.info),
-                  mediaInfoSource: stored.source,
-                }
-              : file;
-          })
-        : undefined;
-      return {
-        id: hash ?? name ?? 'unknown',
-        hash,
-        name: entry?.name ?? name,
-        size: entry?.size,
-        status: 'cached' as const,
-        library: !!entry,
-        files,
-      };
-    });
+    return checkLibraryNzbs(nzbs);
   }
 
   /**

@@ -687,7 +687,9 @@ export async function resolveFileList(
   nzbHash: string,
   owner: string | undefined,
   cached?: DebridFile[],
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  /** The NZB, when the caller already holds it. */
+  grabbed?: Buffer
 ): Promise<{
   files: DebridFile[];
   nzbHash: string;
@@ -706,7 +708,7 @@ export async function resolveFileList(
   const importStart = Date.now();
   let xml: Buffer;
   try {
-    xml = await fetchNzb(playbackInfo.nzb);
+    xml = grabbed ?? (await fetchNzb(playbackInfo.nzb));
   } catch (err) {
     recordGrabOutcome({
       indexer: indexerLabelFor(playbackInfo.indexer, playbackInfo.nzb),

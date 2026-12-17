@@ -73,6 +73,28 @@ function getServiceCredentialForced(
   return appConfig.services.forcedCredentials[serviceId]?.[credentialId];
 }
 
+/** What this instance's settings add to a service's form. */
+function withInstanceNotices(
+  service: (typeof constants.SERVICE_DETAILS)[constants.ServiceId]
+) {
+  const { enabled, serveClientNzbs } = appConfig.usenet;
+  if (service.id !== constants.NNTP_SERVICE || !enabled || !serveClientNzbs) {
+    return service.credentials;
+  }
+  return [
+    {
+      id: 'serverNzbNotice',
+      name: 'Your NZBs are kept by this instance',
+      description:
+        'The instance operator has NZBs served through this server: every NZB you play is fetched by it and kept in its library.',
+      type: 'alert' as const,
+      intent: 'warning' as const,
+      required: false,
+    },
+    ...service.credentials,
+  ];
+}
+
 export function getEnvironmentServiceDetails(): typeof constants.SERVICE_DETAILS {
   const disabled = FeatureControl.disabledServices;
   return Object.fromEntries(
@@ -86,7 +108,7 @@ export function getEnvironmentServiceDetails(): typeof constants.SERVICE_DETAILS
         knownNames: service.knownNames,
         signUpText: service.signUpText,
         disabled: disabled.get(id),
-        credentials: service.credentials.map((cred) => ({
+        credentials: withInstanceNotices(service).map((cred) => ({
           id: cred.id,
           name: cred.name,
           description: cred.description,

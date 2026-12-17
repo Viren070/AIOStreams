@@ -22,6 +22,7 @@ import { createFormatter, FormatterContext } from '../formatters/index.js';
 import { AIOStreamsError, AIOStreamsResponse } from '../main/types.js';
 import { Cache, createLogger, getTimeTakenSincePoint } from '../utils/index.js';
 import { generateBingeGroup } from './utils.js';
+import { clientNzbUrl } from '../usenet/integration/client-nzb.js';
 
 type ErrorOptions = {
   errorTitle?: string;
@@ -79,7 +80,12 @@ export class StremioTransformer {
       sources: stream.type === 'p2p' ? stream.torrent?.sources : undefined,
       nzbUrl:
         stream.type === constants.STREMIO_USENET_STREAM_TYPE
-          ? stream.nzbUrl
+          ? stream.nzbUrl &&
+            clientNzbUrl(stream.nzbUrl, {
+              name: stream.folderName ?? stream.filename,
+              releaseKey: stream.releaseKey,
+              indexer: stream.indexer,
+            })
           : undefined,
       servers:
         stream.type === constants.STREMIO_USENET_STREAM_TYPE

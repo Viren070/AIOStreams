@@ -6,6 +6,8 @@ import {
 } from './base.js';
 import { ServiceId, createLogger, fromUrlSafeBase64 } from '../utils/index.js';
 import { NNTPServers, NNTPServersSchema } from '../db/schemas.js';
+import { servesClientNzbs } from '../usenet/integration/client-nzb.js';
+import { checkLibraryNzbs } from './aiostreams.js';
 
 const logger = createLogger('nntp');
 
@@ -27,6 +29,8 @@ export class NntpService implements UsenetDebridService {
     nzbs: { name?: string; hash?: string }[],
     checkOwned?: boolean
   ): Promise<DebridDownload[]> {
+    // NZBs then pass through this instance, so its library knows them.
+    if (servesClientNzbs()) return checkLibraryNzbs(nzbs);
     return nzbs.map(({ hash: h, name: n }, index) => {
       return {
         id: index,

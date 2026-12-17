@@ -1,6 +1,8 @@
 import { NextFunction, Request, Response, Router } from 'express';
 import {
   createLogger,
+  decodeClientNzbToken,
+  loadClientNzb,
   DebridError,
   decodeEngineStream,
   handOffEngineArchive,
@@ -146,6 +148,31 @@ export async function serveEngineStream(
 }
 
 router.get('/stream/:token{/:filename}', serveEngineStream);
+
+/** NZB for a native NNTP player; the token is minted with the stream list. */
+router.get(
+  '/nzb/:token{/:filename}',
+  async (req: Request, res: Response, next: NextFunction) => {
+    const nzb = decodeClientNzbToken(String(req.params.token));
+    if (!nzb) {
+      res.status(404).json({ success: false, detail: 'Unknown NZB' });
+      return;
+    }
+    try {
+      const xml = await loadClientNzb(nzb);
+      res.type('application/x-nzb').send(xml);
+    } catch (err) {
+      if (err instanceof DebridError) {
+        logger.warn({ err }, 'failed to serve nzb');
+        res
+          .status(err.statusCode || 502)
+          .json({ success: false, detail: err.message });
+        return;
+      }
+      next(err);
+    }
+  }
+);
 
 /** Every file of a library item as one `.tar`, minted on the dashboard. */
 router.get(

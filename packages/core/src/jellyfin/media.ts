@@ -6,6 +6,7 @@ import { unwrapProxyUrl } from '../proxy/token.js';
 import { applyMediaInfo } from '../media-info/apply.js';
 import { mediaInfoIdentity, storedMediaInfoFor } from '../media-info/lookup.js';
 import { nzbUrlKey } from '../media-info/identity.js';
+import { clientNzbUrl } from '../usenet/integration/client-nzb.js';
 import { streamReleaseKey } from '../release-blocklist/stream-keys.js';
 import { probeBeforePlay } from '../media-info/play.js';
 import type { ContributionIds } from '../media-info/contribute.js';
@@ -283,7 +284,14 @@ function usenetOf(
   stream: ParsedStream
 ): AiostreamsSourceExtension['usenet'] | undefined {
   if (stream.url || !stream.nzbUrl || !stream.servers?.length) return undefined;
-  return { nzbUrl: stream.nzbUrl, servers: stream.servers };
+  return {
+    nzbUrl: clientNzbUrl(stream.nzbUrl, {
+      name: stream.folderName ?? stream.filename,
+      releaseKey: stream.releaseKey,
+      indexer: stream.indexer,
+    }),
+    servers: stream.servers,
+  };
 }
 
 /** What playing a stream takes beyond fetching its URL; null when nothing plays it. */

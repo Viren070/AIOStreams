@@ -232,6 +232,7 @@ export const TAB_MANIFEST: Record<string, Omit<TabDef, 'section'>> = {
       ...VERIFY_FIELDS,
       ...RECHECK_FIELDS,
       ...CENSUS_HOLD_FIELDS,
+      'usenet.serveClientNzbs': USENET_ON,
       'usenet.libraryRetention': USENET_ON,
     },
     label: 'Usenet',
@@ -241,7 +242,11 @@ export const TAB_MANIFEST: Record<string, Omit<TabDef, 'section'>> = {
     cards: [
       {
         title: 'Engine',
-        keys: ['usenet.enabled', 'usenet.libraryRetention'],
+        keys: [
+          'usenet.enabled',
+          'usenet.serveClientNzbs',
+          'usenet.libraryRetention',
+        ],
       },
       {
         title: 'Performance',
