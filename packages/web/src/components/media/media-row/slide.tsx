@@ -74,6 +74,7 @@ export function Placeholder({
 }) {
   return (
     <Skeleton
+      data-focus-frame
       className={cn(
         'h-auto w-full rounded-xl',
         SKELETON_SHAPE[shape],

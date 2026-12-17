@@ -639,9 +639,14 @@ function first(root: Element): HTMLElement | null {
       (el) => onScreen(el) && canFocus(el) && !el.closest('nav')
     ) ??
     all(area).find((el) => onScreen(el) && canFocus(el)) ??
-    all(root).find((el) => canFocus(el));
+    firstIn(root);
   const box = el?.closest<HTMLElement>('[data-nav-enter]');
   return (box && enterAt(box)) ?? el ?? null;
+}
+
+export function firstIn(box: Element): HTMLElement | null {
+  const all = [...box.querySelectorAll<HTMLElement>(FOCUSABLE)];
+  return all.find((el) => canFocus(el)) ?? null;
 }
 
 function enterAt(box: HTMLElement): HTMLElement | null {
@@ -784,6 +789,7 @@ export function scrollStep(dir: 'up' | 'down'): void {
     box && box !== document.body && box !== document.documentElement;
     box = box.parentElement
   ) {
+    if (box.hasAttribute('data-nav-snap')) return;
     if (!/auto|scroll/.test(getComputedStyle(box).overflowY)) continue;
     if (
       dy < 0

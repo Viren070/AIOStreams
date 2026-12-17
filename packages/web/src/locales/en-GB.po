@@ -2683,6 +2683,7 @@ msgstr "Live"
 msgid "Live TV"
 msgstr "Live TV"
 
+#: src/components/media/media-row/loading.tsx
 #: src/features/party/in-party.tsx
 msgid "Loading"
 msgstr "Loading"

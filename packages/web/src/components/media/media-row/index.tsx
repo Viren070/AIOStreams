@@ -5,6 +5,7 @@ import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { currentHost } from '@/lib/hosts';
 import { settings, useSetting, type PosterLine } from '@/lib/settings';
 import { CarouselRow, RowNav } from './carousel';
+import { LoadingCard, useHeld } from './loading';
 import { NativeRow } from './native';
 import { useRushed } from './rushed';
 import { ITEM_WIDTH, Placeholder, Slide, type RowShape } from './slide';
@@ -74,11 +75,15 @@ export function MediaRow({
   const section = React.useRef<HTMLElement>(null);
   const ref = React.useMemo(() => mergeRefs([section, rowRef]), [rowRef]);
   const rushed = useRushed(section, !loading && !empty);
+  const [held, setHeld] = useHeld(section, loading, items, start);
   // A finger scrolls a plain scroller on the compositor; Embla is for a mouse to drag.
   const touch = useMediaQuery('(pointer: coarse)');
-  if (empty) return null;
+  // Focus would be lost with the row it is on.
+  if (empty && !held) return null;
   const native = !!currentHost().tv || touch;
-  const placeholder = <Placeholder shape={shape} still={waiting || rushed} />;
+  const placeholder = (
+    <Placeholder shape={shape} still={waiting || rushed || empty} />
+  );
   const placeholders = (count: number) =>
     Array.from({ length: count }, (_, i) => (
       <Slide key={`placeholder-${i}`} className={width}>
@@ -99,9 +104,15 @@ export function MediaRow({
       </Slide>
     );
   };
-  const cards = loading
-    ? placeholders(waiting ? 1 : 8)
-    : [...items.map(card), ...placeholders(loadingMore ? 4 : 0)];
+  const cards =
+    loading || empty
+      ? [
+          <Slide key="loading" className={width}>
+            <LoadingCard onHeld={setHeld}>{placeholder}</LoadingCard>
+          </Slide>,
+          ...placeholders(waiting || empty ? 0 : 7),
+        ]
+      : [...items.map(card), ...placeholders(loadingMore ? 4 : 0)];
   const head = (
     <div className="-me-4 flex items-center justify-between gap-3 pe-4 lg:-me-10">
       {title ? (

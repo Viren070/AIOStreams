@@ -29,6 +29,7 @@ export {
 } from './dispatch';
 export {
   activate,
+  firstIn,
   focusOn,
   isTextField,
   keyboardFocus,
