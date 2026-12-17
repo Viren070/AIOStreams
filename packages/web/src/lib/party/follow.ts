@@ -15,6 +15,7 @@ import {
 import { playableSources } from '@/lib/playback/sources';
 import { chosenPlayer } from '@/lib/playback/player-choice';
 import { requestItem } from '@/lib/jellyfin/queries';
+import { fetchAllEpisodes } from '@/lib/jellyfin/episode-pages';
 import { usePlaybackInfoOptions } from '@/lib/jellyfin/playback-info';
 import { useSession } from '@/lib/jellyfin/session';
 import type {
@@ -90,10 +91,9 @@ async function findItem(
         i.ProductionYear === item.year)
   );
   if (!found || !episode) return found ?? null;
-  const { Items: episodes = [] } = await client.get<BaseItemDtoQueryResult>(
-    `/Shows/${found.Id}/Episodes`,
-    { userId }
-  );
+  const { Items: episodes = [] } = await fetchAllEpisodes(client, found.Id!, {
+    userId,
+  });
   return (
     episodes.find(
       (e) =>

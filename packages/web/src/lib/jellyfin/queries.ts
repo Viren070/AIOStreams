@@ -10,6 +10,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import type { JellyfinClient } from './client';
+import { fetchAdjacentEpisodes, fetchAllEpisodes } from './episode-pages';
 import { useSession } from './session';
 import { useFeature, useServerInfo } from './server-info';
 import { settings, useSetting } from '@/lib/settings';
@@ -524,11 +525,13 @@ function useShowOptions() {
       queryOptions({
         queryKey: [...key, 'episodes', seriesId, seasonId],
         meta: { cache: 'titles' },
-        queryFn: () =>
-          client.get<BaseItemDtoQueryResult>(`/Shows/${seriesId}/Episodes`, {
-            userId: user.Id,
-            SeasonId: seasonId,
-          }),
+        queryFn: ({ signal }) =>
+          fetchAllEpisodes(
+            client,
+            seriesId,
+            { userId: user.Id, SeasonId: seasonId },
+            signal
+          ),
       }),
     nextUp: (seriesId: string) =>
       queryOptions({
@@ -652,33 +655,16 @@ export function useAdjacentEpisodes(item: BaseItemDto, enabled = true) {
       unaired,
     ],
     meta: { cache: 'titles' },
-    queryFn: async () => {
-      const skipped = (e: BaseItemDto) =>
-        e.Id !== item.Id && isSkipped(e, skip);
-      const episodes = (query: Record<string, string>) =>
-        client
-          .get<BaseItemDtoQueryResult>(`/Shows/${seriesId}/Episodes`, {
-            userId: user.Id,
-            ...query,
-          })
-          .then((res) => res.Items ?? []);
-      let items = await episodes({ AdjacentTo: item.Id! });
-      // A run of skipped episodes needs the rest of the show.
-      if (items.some(skipped)) items = await episodes({});
-      const at = items.findIndex((e) => e.Id === item.Id);
-      const along = (step: 1 | -1) => {
-        for (
-          let i = at + step;
-          at >= 0 && i >= 0 && i < items.length;
-          i += step
-        ) {
-          if (!pickable(items[i])) return null;
-          if (!skipped(items[i])) return items[i];
-        }
-        return null;
-      };
-      return { previous: along(-1), next: along(1) };
-    },
+    queryFn: ({ signal }) =>
+      fetchAdjacentEpisodes(
+        client,
+        seriesId!,
+        item.Id!,
+        { userId: user.Id },
+        (episode) => isSkipped(episode, skip),
+        pickable,
+        signal
+      ),
     enabled: enabled && !!seriesId,
     staleTime: 10 * 60_000,
   });
