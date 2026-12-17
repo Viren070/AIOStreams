@@ -176,6 +176,12 @@ export class AIOStreams {
     return this.ctx.finalAddonCatalogs;
   }
 
+  /** Instance ids of every addon, including ones whose manifest failed. */
+  public getAddonIds(): string[] {
+    this.checkInitialised();
+    return Object.keys(this.ctx.manifests);
+  }
+
   public getAddon(instanceId: string): Addon | undefined {
     return this.ctx.addons.find((a) => a.instanceId === instanceId);
   }
