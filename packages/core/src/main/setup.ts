@@ -12,6 +12,7 @@ import { PresetManager } from '../presets/index.js';
 import { FeatureControl } from '../utils/feature.js';
 import { createProxy } from '../proxy/index.js';
 import { getAddonName } from '../utils/general.js';
+import { migrateCatalogModifications } from '../utils/catalog-modifications.js';
 import type { Addon, Resource, UserData } from '../db/index.js';
 import type { AIOStreamsContext } from './types.js';
 
@@ -389,6 +390,23 @@ function buildMergedCatalogExtras(
 }
 
 export function buildResources(ctx: AIOStreamsContext): void {
+  if (ctx.userData.catalogModifications?.length) {
+    ctx.userData = {
+      ...ctx.userData,
+      catalogModifications: migrateCatalogModifications(
+        ctx.userData.catalogModifications,
+        Object.entries(ctx.manifests).flatMap(
+          ([instanceId, manifest]) =>
+            manifest?.catalogs.map((c) => ({
+              id: `${instanceId}.${c.id}`,
+              type: c.type,
+            })) ?? []
+        ),
+        Object.keys(ctx.manifests)
+      ),
+    };
+  }
+
   for (const [instanceId, manifest] of Object.entries(ctx.manifests)) {
     if (!manifest) continue;
 
