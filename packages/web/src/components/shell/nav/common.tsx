@@ -56,16 +56,6 @@ export function select(item: SidebarItem) {
   };
 }
 
-/** Pages the bottom bar shows; every page is in the bar and its menu, so a stylesheet can move any. */
-const BAR_PAGES: ReadonlySet<string> = new Set([
-  'home',
-  'discover',
-  'search',
-  'favourites',
-]);
-export const onBar = (item: Pick<SidebarItem, 'id'>) =>
-  !!item.id && BAR_PAGES.has(item.id);
-
 /** Moving into a TV's navigation lands on the current page, as on TV menus. */
 export const ENTER_CURRENT = '[aria-current="page"]';
 

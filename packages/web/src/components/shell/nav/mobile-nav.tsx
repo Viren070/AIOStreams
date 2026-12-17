@@ -4,24 +4,25 @@ import type { SidebarItem } from '@aiostreams/ui/shared/sidebar';
 import { cn } from '@aiostreams/ui/core/styling';
 import { GlassSurface } from '@/components/shell/glass-surface';
 import { useScrollAway } from '@/components/shell/page-scroll';
-import { NavTab, onBar, select } from './common';
+import { NavTab, select } from './common';
 import { AccountMenu, YouIcon } from './account';
+import { primaryNavigation } from '@/lib/navigation-items';
 
 export function MobileNav({
   items,
-  places,
   menuItems,
   wide,
   named,
 }: {
   items: SidebarItem[];
-  places: SidebarItem[];
   menuItems: SidebarItem[];
   /** Shown on wide screens too, in place of the sidebar. */
   wide: boolean;
   named: boolean;
 }) {
-  const inMenu = [...places.filter((item) => !onBar(item)), ...menuItems].some(
+  const primary = primaryNavigation(items);
+  const onBar = (item: SidebarItem) => primary.has(item.id);
+  const inMenu = [...items.filter((item) => !onBar(item)), ...menuItems].some(
     (item) => item.isCurrent
   );
   // The same height either way, as pages keep the bar's room free.
@@ -68,7 +69,8 @@ export function MobileNav({
           side="top"
           align="end"
           sideOffset={12}
-          places={places}
+          places={items}
+          inBar={onBar}
           items={menuItems}
           trigger={
             <NavTab

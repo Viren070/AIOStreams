@@ -18,6 +18,7 @@ import {
 } from '@/lib/settings';
 import { SettingsCard } from './_components/settings-card';
 import { startPages } from '@/lib/start-page';
+import { NavigationItems } from './_components/navigation-items';
 
 function startPageName(page: StartPage): string {
   switch (page) {
@@ -114,6 +115,7 @@ function NavigationCard() {
           }
         />
       )}
+      <NavigationItems />
       {rail && (
         <Select
           label={t`Rail`}

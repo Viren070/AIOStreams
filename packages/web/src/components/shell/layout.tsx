@@ -77,7 +77,8 @@ import {
 } from '@/lib/artwork/background';
 import { HistoryButtons } from './history-buttons';
 import { ConnectionNote } from './unreachable';
-import { Logo, onBar } from './nav/common';
+import { Logo } from './nav/common';
+import { arrangeNavigation, parseNavigation } from '@/lib/navigation-items';
 import { SidebarAccount } from './nav/account';
 import { MobileNav } from './nav/mobile-nav';
 import { TouchRail } from './nav/touch-rail';
@@ -176,6 +177,11 @@ export function WebLayout() {
   const [tabNames] = useSetting(settings.interface.tabNames);
   const [railShape] = useSetting(settings.interface.railShape);
   const [railNames] = useSetting(settings.interface.railNames);
+  const [navigationItems] = useSetting(settings.interface.navigationItems);
+  const navigation = React.useMemo(
+    () => parseNavigation(navigationItems),
+    [navigationItems]
+  );
   // What wide screens show; narrow ones always have the bar.
   const nav = currentHost().tv
     ? (`tv-${tvNavigation}` as const)
@@ -219,7 +225,7 @@ export function WebLayout() {
     iconType: BiListUl,
     onClick: () => openPlaylists(),
   };
-  const items: SidebarItem[] = [
+  const availableItems: SidebarItem[] = [
     {
       id: 'home',
       name: t`Home`,
@@ -256,6 +262,11 @@ export function WebLayout() {
     together,
     ...(downloads ? [downloads] : []),
   ];
+  const items = arrangeNavigation(availableItems, navigation);
+  // A start page, shortcut or link can still open a hidden navigation page.
+  const hiddenCurrent = availableItems.some(
+    (item) => item.isCurrent && !items.includes(item)
+  );
 
   const settingsItem: SidebarItem = {
     id: 'settings',
@@ -293,6 +304,7 @@ export function WebLayout() {
       {!playing && <PagesWork pathname={pathname} playing={!!playback} />}
       <div
         data-ui="shell"
+        data-nav-back-fallback={hiddenCurrent || undefined}
         inert={playing || trailerCovers}
         className={cn(
           playing
@@ -417,15 +429,6 @@ export function WebLayout() {
           {!currentHost().tv && (
             <MobileNav
               items={items}
-              places={[
-                ...(live ? [live] : []),
-                ...(downloads ? [downloads] : []),
-                activity,
-                calendar,
-                playlists,
-                together,
-                ...items.filter(onBar),
-              ]}
               menuItems={several ? [settingsItem, switchItem] : [settingsItem]}
               wide={nav === 'bar'}
               named={tabNames === 'shown'}
