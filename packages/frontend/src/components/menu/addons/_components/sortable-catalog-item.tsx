@@ -509,6 +509,15 @@ function CatalogSettingsModal({
             </div>
           </div>
           <Switch
+            label="Library Sort"
+            help="Let media server apps (Jellyfin clients) sort this catalog's library by name or date added. Date added follows the catalog's own order, so it expects a catalog served newest first. Reads the whole catalog, up to the per-library limit, on each request"
+            side="right"
+            value={catalog.librarySort ?? false}
+            onValueChange={(librarySort) =>
+              update((c) => ({ ...c, librarySort }))
+            }
+          />
+          <Switch
             label="Poster Services"
             help="Replace movie/show posters with posters from poster services (RPDB or TOP Posters) when supported"
             side="right"
