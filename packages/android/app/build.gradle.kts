@@ -32,6 +32,7 @@ val bundleWebApp = tasks.register<BundleWebApp>("bundleWebApp") {
     output.set(layout.buildDirectory.dir("generated/webApp"))
 }
 
+val inspectable = providers.gradleProperty("aiostreams.inspectable").map(String::toBoolean).getOrElse(false)
 
 android {
     namespace = "io.github.viren070.aiostreams"
@@ -48,8 +49,7 @@ android {
             .getOrElse("https://github.com/Viren070/AIOStreams/releases/download")
         buildConfigField("String", "UPDATE_FEED", "\"$feed\"")
         resValue("string", "app_name", "AIOStreams")
-        val inspectable = providers.gradleProperty("aiostreams.inspectable").getOrElse("false")
-        buildConfigField("boolean", "INSPECTABLE", inspectable)
+        buildConfigField("boolean", "INSPECTABLE", "$inspectable")
     }
 
     // One APK per processor: libmpv for all of them would quadruple the download.
@@ -86,7 +86,7 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName("release").takeIf { it.storeFile != null }
-
+            isProfileable = inspectable
         }
     }
 
