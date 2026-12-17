@@ -67,6 +67,7 @@ export interface AddonSetup {
   finalCatalogs: Manifest['catalogs'];
   finalAddonCatalogs: Manifest['addonCatalogs'];
   addonInitialisationErrors: { addon: Addon | Preset; error: string }[];
+  catalogModifications: NonNullable<UserData['catalogModifications']>;
 }
 
 /**
