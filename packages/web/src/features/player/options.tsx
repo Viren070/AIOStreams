@@ -161,6 +161,7 @@ function Menu({
     <DropdownMenu
       data-ui="player-menu"
       data-name={name}
+      style={currentHost().name === 'webos' ? { animation: 'none' } : undefined}
       side="top"
       align="end"
       sideOffset={8}

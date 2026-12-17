@@ -11,8 +11,7 @@ export function setupTv(): void {
   document
     .querySelector('meta[name="viewport"]')
     ?.setAttribute('content', 'width=1280, viewport-fit=cover');
-  // webOS opens its keyboard on Select, and a read-only field never gets that.
-  if (currentHost().name !== 'webos') keyboardOnSelect();
+  keyboardOnSelect(currentHost().name === 'webos');
 }
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
@@ -30,13 +29,18 @@ const highlighted = (field: Field) =>
     ?.querySelector('[aria-selected="true"]');
 
 /**
- * Android TV opens the keyboard as soon as a field takes focus, and the
- * keyboard then takes the remote. A field stays read-only until Select, which
- * the WebView only hands the page for a field it can't type in.
+ * Android TV needs a read-only field to receive Select before opening its keyboard.
+ * On webOS, Search and Browse filters also keep the field read-only until Select
+ * or a pointer press, so moving focus alone leaves the remote available.
  */
-function keyboardOnSelect(): void {
+function keyboardOnSelect(webos: boolean): void {
   const waiting = new WeakSet<Field>();
+  const managed = (field: Field | null): field is Field =>
+    !!field &&
+    (!webos || !!field.closest('[data-ui=search-input], [data-webos-filter]'));
+  let editing: Field | null = null;
   let opening: Field | null = null;
+  let typingKey: string | null = null;
   const hold = (field: Field) => {
     field.readOnly = true;
     waiting.add(field);
@@ -47,14 +51,29 @@ function keyboardOnSelect(): void {
   };
   document.addEventListener('focusin', (e) => {
     const field = asField(e.target);
-    if (!field || field === opening || field.readOnly) return;
+    if (!managed(field) || field === opening || field === editing || (!webos && field.readOnly)) return;
     hold(field);
   });
   document.addEventListener(
     'keydown',
     (e) => {
       const field = asField(e.target);
-      if (!field) return;
+      if (!managed(field)) return;
+      // A USB key can hide the system keyboard before or after this event.
+      // Unlock before the browser inserts the character in either order.
+      if (
+        webos &&
+        e.isTrusted &&
+        e.code &&
+        e.key.length === 1 &&
+        !e.metaKey &&
+        ((!e.ctrlKey && !e.altKey) || e.getModifierState('AltGraph'))
+      ) {
+        typingKey = e.code;
+        release(field);
+        editing = field;
+        return;
+      }
       // Moving through an open list's options leaves Select to pick one.
       if (
         (e.key === 'ArrowDown' || e.key === 'ArrowUp') &&
@@ -67,6 +86,7 @@ function keyboardOnSelect(): void {
       if (field.getAttribute('aria-expanded') === 'true' && highlighted(field))
         return;
       if (!waiting.has(field)) {
+        if (webos) return;
         // The keyboard's own Enter puts it away, leaving the field read-only.
         if (field instanceof HTMLInputElement) {
           field.blur();
@@ -74,9 +94,15 @@ function keyboardOnSelect(): void {
         }
         return;
       }
+      release(field);
+      if (webos) {
+        // Let this native Select open the keyboard on the now-editable field.
+        editing = field;
+        e.stopPropagation();
+        return;
+      }
       e.preventDefault();
       e.stopPropagation();
-      release(field);
       // Focus again on an editable field opens the keyboard.
       opening = field;
       field.blur();
@@ -87,6 +113,40 @@ function keyboardOnSelect(): void {
   );
   document.addEventListener('focusout', (e) => {
     const field = asField(e.target);
-    if (field) release(field);
+    if (!field) return;
+    if (webos && managed(field)) hold(field);
+    else release(field);
+    if (editing === field) {
+      editing = null;
+      typingKey = null;
+    }
   });
+  if (webos) {
+    document.addEventListener('keyup', (e) => {
+      if (e.code === typingKey) typingKey = null;
+    }, true);
+    document.addEventListener(
+      'pointerdown',
+      (e) => {
+        const field = asField(e.target);
+        if (!managed(field)) return;
+        release(field);
+        field.readOnly = false;
+        editing = field;
+      },
+      true
+    );
+    document.addEventListener(
+      'keyboardStateChange',
+      (e) => {
+        if ((e as CustomEvent<{ visibility: boolean }>).detail?.visibility !== false)
+          return;
+        const field = asField(document.activeElement);
+        if (managed(field) && field === editing && typingKey) return;
+        if (managed(field)) hold(field);
+        editing = null;
+      },
+      true
+    );
+  }
 }
