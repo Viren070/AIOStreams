@@ -24,6 +24,8 @@ export function externalReturnUrl(
   if (!app && host !== 'browser') return undefined;
   // A player an intent link opens answers only the Android app that opened it.
   if (!app && template.startsWith('intent:')) return undefined;
+  // Movento answers only an app's own link, never a web address.
+  if (!app && template.startsWith('movento:')) return undefined;
   const path = itemPath(item);
   const marks = new URLSearchParams({ played: item.Id!, source: source.Id! });
   const marked = `${path}${path.includes('?') ? '&' : '?'}${marks}`;
