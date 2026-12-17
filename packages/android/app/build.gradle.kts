@@ -10,6 +10,9 @@ abstract class BundleWebApp : DefaultTask() {
     @get:OutputDirectory
     abstract val output: DirectoryProperty
 
+    @get:Inject
+    abstract val files: FileSystemOperations
+
     init {
         // The web build replaces the folder, which Gradle's file-system watching can miss.
         outputs.upToDateWhen { false }
@@ -17,9 +20,10 @@ abstract class BundleWebApp : DefaultTask() {
 
     @TaskAction
     fun bundle() {
-        val target = output.get().asFile.resolve("web")
-        output.get().asFile.deleteRecursively()
-        source.get().asFile.copyRecursively(target)
+        files.sync {
+            from(source)
+            into(output.dir("web"))
+        }
     }
 }
 
@@ -27,6 +31,7 @@ val bundleWebApp = tasks.register<BundleWebApp>("bundleWebApp") {
     source.set(rootDir.resolve("../web/dist-standalone"))
     output.set(layout.buildDirectory.dir("generated/webApp"))
 }
+
 
 android {
     namespace = "io.github.viren070.aiostreams"
@@ -81,6 +86,7 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName("release").takeIf { it.storeFile != null }
+
         }
     }
 

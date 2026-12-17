@@ -16,7 +16,7 @@ cargo install cargo-ndk cargo-about
 ```
 
 ```sh
-pnpm -F @aiostreams/web build:standalone   # bundled into the APK from web/dist-standalone
+LEAVE_OUT=webgpu-player,wasm pnpm -F @aiostreams/web build:standalone   # bundled into the APK from web/dist-standalone
 cd packages/android
 ./gradlew :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
