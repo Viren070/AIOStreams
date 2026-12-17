@@ -15,12 +15,14 @@ import {
 import { promises as fs } from 'fs';
 import path from 'path';
 import { createHash } from 'crypto';
+import { deflateRawSync, inflateRawSync } from 'node:zlib';
 import {
   DebridFile,
   DebridDownload,
   PlaybackInfo,
   ServiceAuth,
   FileInfo,
+  FileInfoSchema,
   TitleMetadata,
 } from './base.js';
 import {
@@ -778,17 +780,23 @@ export async function selectFileInTorrentOrNZB(
     score += sizeScore;
     fileReport.scoreBreakdown.sizeScore = sizeScore;
 
-    // Small boost for chosen index/filename if provided
-    if (options?.chosenIndex === index) {
-      score += 25;
-      fileReport.scoreBreakdown.chosenIndexBonus = 25;
+    // Boost for chosen index/filename if provided. Weighted above sizeScore
+    // (0..50) so stale playback URLs whose metadata store entry has expired
+    // still pick the originally selected episode in season packs, while
+    // staying well below metadata season/episode scores (+500/+800).
+    const indexMatches =
+      options?.chosenIndex !== undefined &&
+      options.chosenIndex >= 0 &&
+      (file.index !== undefined
+        ? file.index === options.chosenIndex
+        : index === options.chosenIndex);
+    if (indexMatches) {
+      score += 75;
+      fileReport.scoreBreakdown.chosenIndexBonus = 75;
     }
-    if (
-      options?.chosenFilename &&
-      torrentOrNZB.title?.includes(options.chosenFilename)
-    ) {
-      score += 25;
-      fileReport.scoreBreakdown.chosenFilenameBonus = 25;
+    if (matchesChosenFilename(file.name, options?.chosenFilename)) {
+      score += 150;
+      fileReport.scoreBreakdown.chosenFilenameBonus = 150;
     }
 
     fileReport.finalScore = Math.max(score, 0);
@@ -1087,6 +1095,65 @@ export const fileInfoStore = () => {
  */
 export const PLAYBACK_FALLBACK_PLACEHOLDER = '-';
 
+const RAW_INLINE_FILE_INFO_MAX_LEN = 500;
+const INLINE_FILE_INFO_MAX_LEN = 1200;
+const COMPRESSED_FILE_INFO_PREFIX = 'z.';
+const MAX_DECOMPRESSED_FILE_INFO_BYTES = 64 * 1024;
+
+function matchesChosenFilename(
+  fileName: string | undefined,
+  chosenFilename: string | undefined
+): boolean {
+  if (!fileName || !chosenFilename || chosenFilename === 'unknown') {
+    return false;
+  }
+  const normFile = fileName.replace(/\\/g, '/').toLowerCase();
+  const normChosen = chosenFilename.replace(/\\/g, '/').toLowerCase();
+  if (normFile === normChosen) {
+    return true;
+  }
+  const fileBase = normFile.slice(normFile.lastIndexOf('/') + 1);
+  const chosenBase = normChosen.slice(normChosen.lastIndexOf('/') + 1);
+  return fileBase.length > 0 && fileBase === chosenBase;
+}
+
+/**
+ * Encode a FileInfo for inline inclusion in a playback URL. Small payloads stay
+ * plain base64url; larger ones are raw-deflated with a `z.` prefix so most
+ * torrent URLs remain self-contained instead of relying on an expiring store.
+ */
+export function encodeInlineFileInfo(fileInfo: FileInfo): string {
+  const json = JSON.stringify(fileInfo);
+  const raw = toUrlSafeBase64(json);
+  if (raw.length <= RAW_INLINE_FILE_INFO_MAX_LEN) {
+    return raw;
+  }
+  const compressed =
+    COMPRESSED_FILE_INFO_PREFIX +
+    deflateRawSync(json, { level: 6 }).toString('base64url');
+  return compressed.length < raw.length ? compressed : raw;
+}
+
+/** Decode an inline FileInfo URL segment (plain base64url or `z.`-deflated). */
+export function decodeInlineFileInfo(
+  fileInfoRaw: string
+): FileInfo | undefined {
+  try {
+    const json = fileInfoRaw.startsWith(COMPRESSED_FILE_INFO_PREFIX)
+      ? inflateRawSync(
+          Buffer.from(
+            fileInfoRaw.slice(COMPRESSED_FILE_INFO_PREFIX.length),
+            'base64url'
+          ),
+          { maxOutputLength: MAX_DECOMPRESSED_FILE_INFO_BYTES }
+        ).toString('utf-8')
+      : fromUrlSafeBase64(fileInfoRaw);
+    return FileInfoSchema.parse(JSON.parse(json));
+  } catch {
+    return undefined;
+  }
+}
+
 export function generatePlaybackUrl(
   encryptedStoreAuth: string,
   metadataId: string,
@@ -1094,8 +1161,8 @@ export function generatePlaybackUrl(
   filename?: string
 ): string {
   const fileInfoCache = fileInfoStore();
-  let fileInfoStr: string = toUrlSafeBase64(JSON.stringify(fileInfo));
-  if (fileInfoCache && fileInfoStr.length > 500) {
+  let fileInfoStr: string = encodeInlineFileInfo(fileInfo);
+  if (fileInfoCache && fileInfoStr.length > INLINE_FILE_INFO_MAX_LEN) {
     fileInfoStr = getSimpleTextHash(JSON.stringify(fileInfo));
     fileInfoCache.set(
       fileInfoStr,
@@ -1163,14 +1230,10 @@ export function withPlayPath(
 export function playbackNzbHash(url: string): string | undefined {
   const target = parsePlaybackUrl(url);
   if (!target) return undefined;
-  try {
-    const info = JSON.parse(fromUrlSafeBase64(target.fileInfoRaw));
-    return info?.type === 'usenet' && typeof info.hash === 'string'
-      ? info.hash
-      : undefined;
-  } catch {
-    return undefined;
-  }
+  const info = decodeInlineFileInfo(target.fileInfoRaw);
+  return info?.type === 'usenet' && typeof info.hash === 'string'
+    ? info.hash
+    : undefined;
 }
 
 /**
