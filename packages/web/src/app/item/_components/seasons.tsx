@@ -28,7 +28,7 @@ import { navWait, tab, tabList } from '@/lib/input';
 import { CachedImage } from '@/components/cached-image';
 import { Section } from './section';
 
-export function Seasons({
+export const Seasons = React.memo(function Seasons({
   series,
   initialSeasonId,
   focusEpisodeId,
@@ -172,7 +172,7 @@ export function Seasons({
       )}
     </Section>
   );
-}
+});
 
 const ROW_WIDTH =
   'basis-[85%] sm:basis-[20rem] lg:basis-[22rem] 2xl:basis-[24rem]';
