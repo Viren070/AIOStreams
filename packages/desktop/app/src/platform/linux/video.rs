@@ -819,12 +819,25 @@ pub struct FrameRenderer {
 
 impl FrameRenderer {
     pub fn new(display: &gdk::Display) -> Result<Self, String> {
-        let context = display
-            .create_gl_context()
-            .map_err(|e| format!("could not create OpenGL context: {e}"))?;
-        context
-            .realize()
-            .map_err(|e| format!("could not realise OpenGL context: {e}"))?;
+        // Prefer desktop OpenGL (4.x) so libplacebo's gpu-next backend gets compute shaders
+        // for `hdr-compute-peak` dynamic peak detection; on GLES 3.2 libplacebo disables compute
+        // queues and falls back to static mastering peaks, dimming dark HDR scenes under spline.
+        let context = {
+            let gl = display
+                .create_gl_context()
+                .map_err(|e| format!("could not create OpenGL context: {e}"))?;
+            gl.set_allowed_apis(gdk::GLAPI::GL);
+            if gl.realize().is_ok() {
+                gl
+            } else {
+                let any = display
+                    .create_gl_context()
+                    .map_err(|e| format!("could not create OpenGL context: {e}"))?;
+                any.realize()
+                    .map_err(|e| format!("could not realise OpenGL context: {e}"))?;
+                any
+            }
+        };
         context.make_current();
         let dmabuf_enabled = std::env::var("AIOSTREAMS_LINUX_DMABUF")
             .ok()
