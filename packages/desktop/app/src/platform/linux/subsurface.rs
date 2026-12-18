@@ -64,7 +64,9 @@ const DMABUF_DESTROY: u32 = 0;
 const DMABUF_CREATE_PARAMS: u32 = 1;
 const PARAMS_DESTROY: u32 = 0;
 const PARAMS_ADD: u32 = 1;
-const PARAMS_CREATE_IMMED: u32 = 3;
+const PARAMS_CREATE: u32 = 2;
+const PARAMS_EVT_CREATED: u32 = 0;
+const PARAMS_EVT_FAILED: u32 = 1;
 
 // wp_color_manager_v1 (color-management-v1.xml, v1)
 const CM_DESTROY: u32 = 0;
@@ -654,6 +656,16 @@ fn ext_interfaces(wl: &'static WlApi) -> &'static ExtInterfaces {
     })
 }
 
+/// Outcome of attempting to commit a DMA-BUF to the Wayland HDR subsurface.
+pub enum CommitOutcome {
+    /// Committed to the subsurface; `parent_needs_commit` signals GTK should commit its surface.
+    Committed { parent_needs_commit: bool },
+    /// Waiting for the compositor to emit `wp_image_description_v1::ready` asynchronously.
+    PendingDescription,
+    /// Image description failed or subsurface cannot present this buffer.
+    Failed,
+}
+
 /// Logical surface coordinates relative to the parent GTK `wl_surface`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SurfaceRect {
@@ -768,10 +780,41 @@ static mut QUEUE_SOURCE_FUNCS: glib::ffi::GSourceFuncs = glib::ffi::GSourceFuncs
     closure_marshal: None,
 };
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum DescStatus {
+    Pending,
+    Ready,
+    Failed,
+}
+
 #[derive(Default)]
-struct DescReady {
-    ready: bool,
+struct ParamsCreateState {
+    buffer: *mut c_void,
+    done: bool,
     failed: bool,
+}
+
+unsafe extern "C" fn params_dispatcher(
+    impl_data: *const c_void,
+    _proxy: *mut c_void,
+    opcode: u32,
+    _msg: *const WlMessage,
+    args: *mut WlArgument,
+) -> c_int {
+    // SAFETY: `impl_data` points to `ParamsCreateState` live for the duration of `roundtrip_queue`.
+    let state = unsafe { &mut *(impl_data as *mut ParamsCreateState) };
+    match opcode {
+        PARAMS_EVT_CREATED => {
+            state.buffer = unsafe { (*args).o };
+            state.done = true;
+        }
+        PARAMS_EVT_FAILED => {
+            state.failed = true;
+            state.done = true;
+        }
+        _ => {}
+    }
+    0
 }
 
 unsafe extern "C" fn desc_ready_dispatcher(
@@ -781,12 +824,13 @@ unsafe extern "C" fn desc_ready_dispatcher(
     _msg: *const WlMessage,
     args: *mut WlArgument,
 ) -> c_int {
-    // SAFETY: `impl_data` points to the stack-pinned `DescReady` during `roundtrip_queue`.
-    let state = unsafe { &mut *(impl_data as *mut DescReady) };
+    // SAFETY: `impl_data` points to the heap-allocated `Cell<DescStatus>` owned by `PendingDesc`,
+    // which destroys the `wp_image_description_v1` proxy before freeing the cell.
+    let status = unsafe { &*(impl_data as *const std::cell::Cell<DescStatus>) };
     match opcode {
-        DESC_EVT_READY => state.ready = true,
+        DESC_EVT_READY => status.set(DescStatus::Ready),
         DESC_EVT_FAILED => {
-            state.failed = true;
+            status.set(DescStatus::Failed);
             let cause = unsafe { (*args).u };
             let msg = unsafe {
                 let s = (*args.add(1)).s;
@@ -803,6 +847,69 @@ unsafe extern "C" fn desc_ready_dispatcher(
     0
 }
 
+struct PendingDesc {
+    wl: &'static WlApi,
+    proxy: *mut c_void,
+    peak: Option<u32>,
+    status: *mut std::cell::Cell<DescStatus>,
+}
+
+impl PendingDesc {
+    fn status(&self) -> DescStatus {
+        // SAFETY: `status` is allocated via `Box::into_raw` and lives until `Drop`.
+        unsafe { (&*self.status).get() }
+    }
+
+    /// Transfers ownership of the ready `wp_image_description_v1` proxy out of `PendingDesc`.
+    /// Note: in `color-management-v1` v1, `ready` is a terminal event so no further events fire.
+    fn take_proxy(mut self) -> *mut c_void {
+        let proxy = self.proxy;
+        self.proxy = ptr::null_mut();
+        proxy
+    }
+}
+
+impl Drop for PendingDesc {
+    fn drop(&mut self) {
+        unsafe {
+            if !self.proxy.is_null() {
+                (self.wl.marshal_array_flags)(
+                    self.proxy,
+                    DESC_DESTROY,
+                    ptr::null(),
+                    1,
+                    WL_MARSHAL_FLAG_DESTROY,
+                    ptr::null_mut(),
+                );
+                self.proxy = ptr::null_mut();
+            }
+            if !self.status.is_null() {
+                drop(Box::from_raw(self.status));
+                self.status = ptr::null_mut();
+            }
+        }
+    }
+}
+
+/// Separate heap-allocated capability state written by Wayland init dispatchers without aliasing
+/// `&WaylandSubsurface`.
+struct InitState {
+    wl: &'static WlApi,
+    ifaces: &'static ExtInterfaces,
+    compositor: *mut c_void,
+    compositor_version: u32,
+    subcompositor: *mut c_void,
+    viewporter: *mut c_void,
+    dmabuf: *mut c_void,
+    dmabuf_version: u32,
+    color_manager: *mut c_void,
+    has_perceptual: bool,
+    has_parametric: bool,
+    has_mastering: bool,
+    has_pq: bool,
+    has_bt2020: bool,
+}
+
 /// Direct Wayland subsurface attached below GTK's window `wl_surface` for true PQ HDR output.
 pub struct WaylandSubsurface {
     wl: &'static WlApi,
@@ -810,7 +917,6 @@ pub struct WaylandSubsurface {
     display: *mut c_void,
     queue: *mut c_void,
     display_wrapper: *mut c_void,
-    registry: *mut c_void,
     compositor: *mut c_void,
     compositor_version: u32,
     subcompositor: *mut c_void,
@@ -824,15 +930,14 @@ pub struct WaylandSubsurface {
     viewport: *mut c_void,
     cm_surface: *mut c_void,
     image_desc: *mut c_void,
-    has_perceptual: bool,
-    has_parametric: bool,
+    pending_desc: Option<PendingDesc>,
     has_mastering: bool,
-    has_pq: bool,
-    has_bt2020: bool,
     active_peak: Option<Option<u32>>,
     last_rect: Option<SurfaceRect>,
     mapped: bool,
     source: *mut glib::ffi::GSource,
+    /// Kept alive for as long as `color_manager` may receive events.
+    _cm_caps: *mut InitState,
 }
 
 unsafe extern "C" fn registry_dispatcher(
@@ -845,8 +950,9 @@ unsafe extern "C" fn registry_dispatcher(
     if opcode != 0 {
         return 0;
     }
-    // SAFETY: `impl_data` points to our boxed `WaylandSubsurface`.
-    let sub = unsafe { &mut *(impl_data as *mut WaylandSubsurface) };
+    // SAFETY: `impl_data` is a mutable raw pointer from `Box::into_raw(Box<InitState>)` with no
+    // active Rust references during `roundtrip_queue`.
+    let init = unsafe { &mut *(impl_data as *mut InitState) };
     let name = unsafe { (*args).u };
     let iface_ptr = unsafe { (*args.add(1)).s };
     let version = unsafe { (*args.add(2)).u };
@@ -863,7 +969,7 @@ unsafe extern "C" fn registry_dispatcher(
             WlArgument { o: ptr::null_mut() },
         ];
         unsafe {
-            (sub.wl.marshal_array_flags)(
+            (init.wl.marshal_array_flags)(
                 registry,
                 WL_REGISTRY_BIND,
                 target,
@@ -874,25 +980,24 @@ unsafe extern "C" fn registry_dispatcher(
         }
     };
 
-    if iface == c"wl_compositor" && sub.compositor.is_null() {
+    if iface == c"wl_compositor" && init.compositor.is_null() {
         let ver = version.min(4);
-        sub.compositor = bind(sub.wl.wl_compositor_interface, ver);
-        sub.compositor_version = ver;
-    } else if iface == c"wl_subcompositor" && sub.subcompositor.is_null() {
-        sub.subcompositor = bind(sub.wl.wl_subcompositor_interface, 1);
-    } else if iface == c"wp_viewporter" && sub.viewporter.is_null() {
-        sub.viewporter = bind(&sub.ifaces.viewporter, 1);
-    } else if iface == c"zwp_linux_dmabuf_v1" && sub.dmabuf.is_null() && version >= 2 {
-        // v2+ provides synchronous `create_immed`; v3 adds modifier events.
+        init.compositor = bind(init.wl.wl_compositor_interface, ver);
+        init.compositor_version = ver;
+    } else if iface == c"wl_subcompositor" && init.subcompositor.is_null() {
+        init.subcompositor = bind(init.wl.wl_subcompositor_interface, 1);
+    } else if iface == c"wp_viewporter" && init.viewporter.is_null() {
+        init.viewporter = bind(&init.ifaces.viewporter, 1);
+    } else if iface == c"zwp_linux_dmabuf_v1" && init.dmabuf.is_null() {
         let ver = version.min(3);
-        sub.dmabuf = bind(&sub.ifaces.dmabuf, ver);
-        sub.dmabuf_version = ver;
-    } else if iface == c"wp_color_manager_v1" && sub.color_manager.is_null() {
-        let proxy = bind(&sub.ifaces.cm, 1);
+        init.dmabuf = bind(&init.ifaces.dmabuf, ver);
+        init.dmabuf_version = ver;
+    } else if iface == c"wp_color_manager_v1" && init.color_manager.is_null() {
+        let proxy = bind(&init.ifaces.cm, 1);
         if !proxy.is_null() {
-            sub.color_manager = proxy;
+            init.color_manager = proxy;
             unsafe {
-                (sub.wl.add_dispatcher)(proxy, cm_dispatcher, impl_data, ptr::null_mut());
+                (init.wl.add_dispatcher)(proxy, cm_dispatcher, impl_data, ptr::null_mut());
             }
         }
     }
@@ -906,17 +1011,19 @@ unsafe extern "C" fn cm_dispatcher(
     _msg: *const WlMessage,
     args: *mut WlArgument,
 ) -> c_int {
-    let sub = unsafe { &mut *(impl_data as *mut WaylandSubsurface) };
+    // SAFETY: `impl_data` is the `Box::into_raw(Box<InitState>)` owned by `WaylandSubsurface` until
+    // after `color_manager` is destroyed in `Drop`.
+    let init = unsafe { &mut *(impl_data as *mut InitState) };
     let val = unsafe { (*args).u };
     match opcode {
-        CM_EVT_SUPPORTED_INTENT if val == CM_INTENT_PERCEPTUAL => sub.has_perceptual = true,
+        CM_EVT_SUPPORTED_INTENT if val == CM_INTENT_PERCEPTUAL => init.has_perceptual = true,
         CM_EVT_SUPPORTED_FEATURE => match val {
-            CM_FEATURE_PARAMETRIC => sub.has_parametric = true,
-            CM_FEATURE_SET_MASTERING_DISPLAY_PRIMARIES => sub.has_mastering = true,
+            CM_FEATURE_PARAMETRIC => init.has_parametric = true,
+            CM_FEATURE_SET_MASTERING_DISPLAY_PRIMARIES => init.has_mastering = true,
             _ => {}
         },
-        CM_EVT_SUPPORTED_TF_NAMED if val == CM_TF_ST2084_PQ => sub.has_pq = true,
-        CM_EVT_SUPPORTED_PRIMARIES_NAMED if val == CM_PRIMARIES_BT2020 => sub.has_bt2020 = true,
+        CM_EVT_SUPPORTED_TF_NAMED if val == CM_TF_ST2084_PQ => init.has_pq = true,
+        CM_EVT_SUPPORTED_PRIMARIES_NAMED if val == CM_PRIMARIES_BT2020 => init.has_bt2020 = true,
         _ => {}
     }
     0
@@ -991,13 +1098,9 @@ impl WaylandSubsurface {
             return None;
         }
 
-        let mut sub = Box::new(Self {
+        let init_ptr = Box::into_raw(Box::new(InitState {
             wl,
             ifaces,
-            display: wl_display,
-            queue,
-            display_wrapper: wrapper,
-            registry,
             compositor: ptr::null_mut(),
             compositor_version: 0,
             subcompositor: ptr::null_mut(),
@@ -1005,28 +1108,90 @@ impl WaylandSubsurface {
             dmabuf: ptr::null_mut(),
             dmabuf_version: 0,
             color_manager: ptr::null_mut(),
+            has_perceptual: false,
+            has_parametric: false,
+            has_mastering: false,
+            has_pq: false,
+            has_bt2020: false,
+        }));
+
+        // SAFETY: `init_ptr` has exclusive mutable provenance from `Box::into_raw`; no Rust
+        // references to `InitState` exist during the roundtrips.
+        unsafe {
+            (wl.add_dispatcher)(
+                registry,
+                registry_dispatcher,
+                init_ptr.cast(),
+                ptr::null_mut(),
+            );
+            (wl.roundtrip_queue)(wl_display, queue);
+            // We only need the initial globals; destroy the registry before reading `InitState`.
+            (wl.proxy_destroy)(registry);
+            if !(*init_ptr).color_manager.is_null() {
+                // Second roundtrip receives wp_color_manager_v1 supported_* events.
+                (wl.roundtrip_queue)(wl_display, queue);
+            }
+        }
+
+        let (
+            compositor,
+            compositor_version,
+            subcompositor,
+            viewporter,
+            dmabuf,
+            dmabuf_version,
+            color_manager,
+            has_perceptual,
+            has_parametric,
+            has_mastering,
+            has_pq,
+            has_bt2020,
+        ) = unsafe {
+            let init = &*init_ptr;
+            (
+                init.compositor,
+                init.compositor_version,
+                init.subcompositor,
+                init.viewporter,
+                init.dmabuf,
+                init.dmabuf_version,
+                init.color_manager,
+                init.has_perceptual,
+                init.has_parametric,
+                init.has_mastering,
+                init.has_pq,
+                init.has_bt2020,
+            )
+        };
+
+        let mut sub = Box::new(Self {
+            wl,
+            ifaces,
+            display: wl_display,
+            queue,
+            display_wrapper: wrapper,
+            compositor,
+            compositor_version,
+            subcompositor,
+            viewporter,
+            dmabuf,
+            dmabuf_version,
+            color_manager,
             parent_surface,
             surface: ptr::null_mut(),
             subsurface: ptr::null_mut(),
             viewport: ptr::null_mut(),
             cm_surface: ptr::null_mut(),
             image_desc: ptr::null_mut(),
-            has_perceptual: false,
-            has_parametric: false,
-            has_mastering: false,
-            has_pq: false,
-            has_bt2020: false,
+            pending_desc: None,
+            has_mastering,
             active_peak: None,
             last_rect: None,
             mapped: false,
             source: ptr::null_mut(),
+            _cm_caps: init_ptr,
         });
 
-        let raw: *const c_void = (&*sub as *const Self).cast();
-        unsafe {
-            (wl.add_dispatcher)(registry, registry_dispatcher, raw, ptr::null_mut());
-            (wl.roundtrip_queue)(wl_display, queue);
-        }
         if sub.compositor.is_null()
             || sub.subcompositor.is_null()
             || sub.viewporter.is_null()
@@ -1043,15 +1208,13 @@ impl WaylandSubsurface {
             );
             return None;
         }
-        // Second roundtrip receives wp_color_manager_v1 supported_* events.
-        unsafe { (wl.roundtrip_queue)(wl_display, queue) };
-        if !sub.has_parametric || !sub.has_pq || !sub.has_bt2020 || !sub.has_perceptual {
+        if !has_parametric || !has_pq || !has_bt2020 || !has_perceptual {
             log::info!(
                 "wayland hdr subsurface missing color features: parametric={} pq={} bt2020={} perceptual={}",
-                sub.has_parametric,
-                sub.has_pq,
-                sub.has_bt2020,
-                sub.has_perceptual,
+                has_parametric,
+                has_pq,
+                has_bt2020,
+                has_perceptual,
             );
             return None;
         }
@@ -1252,25 +1415,32 @@ impl WaylandSubsurface {
                 );
             }
         }
-        let mut immed_args = [
-            WlArgument { o: ptr::null_mut() },
+        let mut state = ParamsCreateState::default();
+        let mut create_buf_args = [
             WlArgument { i: width },
             WlArgument { i: height },
             WlArgument { u: fourcc },
             WlArgument { u: 0 }, // flags
         ];
-        let buffer = unsafe {
+        // Use recoverable `create` (rather than `create_immed`) so compositor DMA-BUF import
+        // failure returns `failed` cleanly instead of terminating the Wayland connection.
+        // This runs only once per allocated ring-buffer slot, not per frame.
+        unsafe {
+            (self.wl.add_dispatcher)(
+                params,
+                params_dispatcher,
+                (&raw mut state).cast(),
+                ptr::null_mut(),
+            );
             (self.wl.marshal_array_flags)(
                 params,
-                PARAMS_CREATE_IMMED,
-                self.wl.wl_buffer_interface,
-                1,
+                PARAMS_CREATE,
+                ptr::null(),
+                self.dmabuf_version,
                 0,
-                immed_args.as_mut_ptr(),
-            )
-        };
-        // `create_immed` does not destroy `params`; destroy it explicitly.
-        unsafe {
+                create_buf_args.as_mut_ptr(),
+            );
+            (self.wl.roundtrip_queue)(self.display, self.queue);
             (self.wl.marshal_array_flags)(
                 params,
                 PARAMS_DESTROY,
@@ -1280,9 +1450,13 @@ impl WaylandSubsurface {
                 ptr::null_mut(),
             );
         }
-        if buffer.is_null() {
+        if !state.done || state.failed || state.buffer.is_null() {
+            log::warn!(
+                "wayland hdr dmabuf import failed fourcc=0x{fourcc:08x} mod=0x{modifier:x} ({width}x{height})"
+            );
             return None;
         }
+        let buffer = state.buffer;
         let release_state = Box::into_raw(Box::new(in_use));
         unsafe {
             (self.wl.add_dispatcher)(
@@ -1299,11 +1473,84 @@ impl WaylandSubsurface {
         })
     }
 
-    /// Ensures the subsurface's `wp_image_description_v1` matches BT.2020 PQ + `peak_nits`.
-    fn ensure_image_desc(&mut self, peak_nits: Option<u32>) -> bool {
-        if self.active_peak == Some(peak_nits) && !self.image_desc.is_null() {
-            return true;
+    /// Promotes a ready `pending_desc` onto `cm_surface`.
+    fn promote_pending_desc(&mut self) -> bool {
+        let Some(status) = self.pending_desc.as_ref().map(PendingDesc::status) else {
+            return false;
+        };
+        match status {
+            DescStatus::Pending => false,
+            DescStatus::Failed => {
+                self.pending_desc = None;
+                false
+            }
+            DescStatus::Ready => {
+                let Some(pending) = self.pending_desc.take() else {
+                    return false;
+                };
+                let peak_nits = pending.peak;
+                let desc = pending.take_proxy();
+                let mut set_args = [
+                    WlArgument { o: desc },
+                    WlArgument {
+                        u: CM_INTENT_PERCEPTUAL,
+                    },
+                ];
+                unsafe {
+                    (self.wl.marshal_array_flags)(
+                        self.cm_surface,
+                        CM_SURFACE_SET_IMAGE_DESCRIPTION,
+                        ptr::null(),
+                        1,
+                        0,
+                        set_args.as_mut_ptr(),
+                    );
+                }
+                if !self.image_desc.is_null() {
+                    unsafe {
+                        (self.wl.marshal_array_flags)(
+                            self.image_desc,
+                            DESC_DESTROY,
+                            ptr::null(),
+                            1,
+                            WL_MARSHAL_FLAG_DESTROY,
+                            ptr::null_mut(),
+                        );
+                    }
+                }
+                self.image_desc = desc;
+                self.active_peak = Some(peak_nits);
+                log::info!(
+                    "wayland hdr subsurface image description ready prim=bt2020 tf=pq max_cll={peak_nits:?}"
+                );
+                true
+            }
         }
+    }
+
+    /// Ensures the subsurface's `wp_image_description_v1` matches BT.2020 PQ + `peak_nits`.
+    /// Keeps an in-flight description pending if the compositor has not replied yet rather than
+    /// destroying and recreating it on every frame.
+    fn ensure_image_desc(&mut self, peak_nits: Option<u32>) -> DescStatus {
+        self.promote_pending_desc();
+        if self.active_peak == Some(peak_nits) && !self.image_desc.is_null() {
+            return DescStatus::Ready;
+        }
+        if self
+            .pending_desc
+            .as_ref()
+            .is_some_and(|p| p.peak == peak_nits && p.status() == DescStatus::Pending)
+        {
+            // Keep using the previously ready PQ description (if any) while the peak update
+            // completes, rather than falling back or spinning roundtrips.
+            return if !self.image_desc.is_null() {
+                DescStatus::Ready
+            } else {
+                DescStatus::Pending
+            };
+        }
+        self.pending_desc = None;
+
         let mut c_args = [WlArgument { o: ptr::null_mut() }];
         let creator = unsafe {
             (self.wl.marshal_array_flags)(
@@ -1316,7 +1563,11 @@ impl WaylandSubsurface {
             )
         };
         if creator.is_null() {
-            return false;
+            return if !self.image_desc.is_null() {
+                DescStatus::Ready
+            } else {
+                DescStatus::Failed
+            };
         }
         unsafe {
             let mut prim = [WlArgument {
@@ -1379,70 +1630,40 @@ impl WaylandSubsurface {
             )
         };
         if desc.is_null() {
-            return false;
+            return if !self.image_desc.is_null() {
+                DescStatus::Ready
+            } else {
+                DescStatus::Failed
+            };
         }
-        let mut ready_state = DescReady::default();
+        let status_ptr = Box::into_raw(Box::new(std::cell::Cell::new(DescStatus::Pending)));
         unsafe {
             (self.wl.add_dispatcher)(
                 desc,
                 desc_ready_dispatcher,
-                (&raw mut ready_state).cast(),
+                status_ptr.cast(),
                 ptr::null_mut(),
             );
-            (self.wl.roundtrip_queue)(self.display, self.queue);
         }
-        if !ready_state.ready || ready_state.failed {
-            unsafe {
-                (self.wl.marshal_array_flags)(
-                    desc,
-                    DESC_DESTROY,
-                    ptr::null(),
-                    1,
-                    WL_MARSHAL_FLAG_DESTROY,
-                    ptr::null_mut(),
-                );
-            }
-            return false;
+        self.pending_desc = Some(PendingDesc {
+            wl: self.wl,
+            proxy: desc,
+            peak: peak_nits,
+            status: status_ptr,
+        });
+        // Give synchronous compositors (KWin, Mutter, Hyprland) one roundtrip to deliver `ready`
+        // immediately; if still pending, keep `pending_desc` alive for subsequent frames.
+        unsafe { (self.wl.roundtrip_queue)(self.display, self.queue) };
+        if self.promote_pending_desc() || !self.image_desc.is_null() {
+            DescStatus::Ready
+        } else if self.pending_desc.is_some() {
+            DescStatus::Pending
+        } else {
+            DescStatus::Failed
         }
-
-        let mut set_args = [
-            WlArgument { o: desc },
-            WlArgument {
-                u: CM_INTENT_PERCEPTUAL,
-            },
-        ];
-        unsafe {
-            (self.wl.marshal_array_flags)(
-                self.cm_surface,
-                CM_SURFACE_SET_IMAGE_DESCRIPTION,
-                ptr::null(),
-                1,
-                0,
-                set_args.as_mut_ptr(),
-            );
-        }
-        if !self.image_desc.is_null() {
-            unsafe {
-                (self.wl.marshal_array_flags)(
-                    self.image_desc,
-                    DESC_DESTROY,
-                    ptr::null(),
-                    1,
-                    WL_MARSHAL_FLAG_DESTROY,
-                    ptr::null_mut(),
-                );
-            }
-        }
-        self.image_desc = desc;
-        self.active_peak = Some(peak_nits);
-        log::info!(
-            "wayland hdr subsurface image description ready prim=bt2020 tf=pq max_cll={peak_nits:?}"
-        );
-        true
     }
 
-    /// Commits `buffer` to the subsurface with PQ HDR metadata. Returns `true` when parent
-    /// subsurface placement changed and GTK should commit the parent surface.
+    /// Commits `buffer` to the subsurface with PQ HDR metadata.
     pub fn commit(
         &mut self,
         buffer: &WlDmabufBuffer,
@@ -1450,11 +1671,28 @@ impl WaylandSubsurface {
         buf_h: i32,
         rect: SurfaceRect,
         peak_nits: Option<u32>,
-    ) -> Option<bool> {
-        if !self.ensure_image_desc(peak_nits) {
-            return None;
+    ) -> CommitOutcome {
+        match self.ensure_image_desc(peak_nits) {
+            DescStatus::Ready => {}
+            DescStatus::Pending => return CommitOutcome::PendingDescription,
+            DescStatus::Failed => return CommitOutcome::Failed,
         }
         let mut parent_needs_commit = !self.mapped;
+        if !self.mapped {
+            let mut below = [WlArgument {
+                o: self.parent_surface,
+            }];
+            unsafe {
+                (self.wl.marshal_array_flags)(
+                    self.subsurface,
+                    SUBSURFACE_PLACE_BELOW,
+                    ptr::null(),
+                    1,
+                    0,
+                    below.as_mut_ptr(),
+                );
+            }
+        }
         if self.last_rect != Some(rect) {
             let mut pos = [WlArgument { i: rect.x }, WlArgument { i: rect.y }];
             let mut dst = [WlArgument { i: rect.width }, WlArgument { i: rect.height }];
@@ -1603,7 +1841,9 @@ impl WaylandSubsurface {
             (self.wl.flush)(self.display);
         }
         self.mapped = true;
-        Some(parent_needs_commit)
+        CommitOutcome::Committed {
+            parent_needs_commit,
+        }
     }
 
     /// Unmaps the subsurface (releasing any attached `wl_buffer`).
@@ -1643,6 +1883,7 @@ impl WaylandSubsurface {
 impl Drop for WaylandSubsurface {
     fn drop(&mut self) {
         self.hide();
+        self.pending_desc.take();
         unsafe {
             if !self.source.is_null() {
                 glib::ffi::g_source_destroy(self.source);
@@ -1709,6 +1950,11 @@ impl Drop for WaylandSubsurface {
                     ptr::null_mut(),
                 );
             }
+            if !self._cm_caps.is_null() {
+                // SAFETY: `color_manager` is destroyed above so `cm_dispatcher` cannot run again.
+                drop(Box::from_raw(self._cm_caps));
+                self._cm_caps = ptr::null_mut();
+            }
             if !self.dmabuf.is_null() {
                 (self.wl.marshal_array_flags)(
                     self.dmabuf,
@@ -1741,9 +1987,6 @@ impl Drop for WaylandSubsurface {
             }
             if !self.compositor.is_null() {
                 (self.wl.proxy_destroy)(self.compositor);
-            }
-            if !self.registry.is_null() {
-                (self.wl.proxy_destroy)(self.registry);
             }
             if !self.display_wrapper.is_null() {
                 (self.wl.wrapper_destroy)(self.display_wrapper);

@@ -893,7 +893,7 @@ impl WaylandFeedback {
             source: ptr::null_mut(),
         });
 
-        let raw: *const c_void = (&*fb as *const Self).cast();
+        let raw: *const c_void = (&raw mut *fb).cast();
         unsafe {
             (wl.add_dispatcher)(registry, registry_dispatcher, raw, ptr::null_mut());
             // Roundtrip on our private queue only: finds wp_color_manager_v1.
@@ -983,7 +983,7 @@ impl WaylandFeedback {
         };
         if !desc.is_null() {
             self.pending_desc = desc;
-            let raw: *const c_void = (self as *const Self).cast();
+            let raw: *const c_void = (self as *mut Self).cast();
             unsafe {
                 (self.wl.add_dispatcher)(desc, image_desc_dispatcher, raw, ptr::null_mut());
                 (self.wl.flush)(self.display);
@@ -1114,6 +1114,8 @@ struct State {
     wayland: Option<Box<WaylandFeedback>>,
     /// True when either the direct Wayland HDR subsurface or GTK 4.16+ GdkColorState is available.
     can_present_hdr: bool,
+    /// Temporarily set while in the rounded mini-player when GTK cannot tag `GdkTexture` as PQ.
+    subsurface_suspended: bool,
     display: DisplayHdr,
     video_hdr: bool,
     /// Set when the GPU cannot allocate an HDR (16F/10-bit) render target.
@@ -1203,10 +1205,27 @@ pub fn shutdown() {
         s.mpv = None;
         s.on_mode = None;
         s.can_present_hdr = false;
+        s.subsurface_suspended = false;
         s.applied = None;
         s.dirty = false;
         s.surface_hdr_unsupported = false;
     });
+}
+
+/// Suspends HDR while the direct Wayland subsurface cannot be used (e.g. rounded mini-player)
+/// on GTK versions that cannot tag `GdkTexture` with `rec2100-pq`.
+pub fn set_direct_subsurface_suspended(suspended: bool) {
+    if supports_color_state() {
+        return;
+    }
+    let changed = STATE.with_borrow_mut(|s| {
+        let changed = s.subsurface_suspended != suspended;
+        s.subsurface_suspended = suspended;
+        changed
+    });
+    if changed {
+        apply();
+    }
 }
 
 /// Called if the offscreen surface cannot allocate an HDR framebuffer, switching mpv back to SDR.
@@ -1257,7 +1276,10 @@ fn apply() {
         if !s.can_present_hdr && !supports_color_state() {
             return None;
         }
-        let want_hdr = s.video_hdr && s.display.active && !s.surface_hdr_unsupported;
+        let want_hdr = s.video_hdr
+            && s.display.active
+            && !s.surface_hdr_unsupported
+            && !s.subsurface_suspended;
         if want_hdr {
             s.switch_on()
         } else {

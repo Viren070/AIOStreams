@@ -13,7 +13,9 @@ use gtk4::gdk;
 use gtk4::prelude::*;
 use libloading::Library;
 
-use super::subsurface::{DmabufPlane, SurfaceRect, WaylandSubsurface, WlDmabufBuffer};
+use super::subsurface::{
+    CommitOutcome, DmabufPlane, SurfaceRect, WaylandSubsurface, WlDmabufBuffer,
+};
 use super::{get_proc_address, gl, hdr, render_node};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -974,16 +976,39 @@ impl FrameRenderer {
         unsafe { (procs.flush)() };
 
         slot.in_use.store(true, Ordering::Release);
+        let mut pending_wayland_desc = false;
         if slot.hdr
             && let Some((sub, rect, peak_nits)) = wayland
-            && let Some((parent_needs_commit, modifier)) =
-                self.commit_wayland(index, sub, rect, peak_nits)
         {
-            let depth = self.slots[index].depth;
-            self.log_path(RenderPath::WaylandSubsurface, true, depth, modifier);
-            return Some(FrameOutput::WaylandSubsurface {
-                parent_needs_commit,
-            });
+            match self.commit_wayland(index, sub, rect, peak_nits) {
+                (
+                    CommitOutcome::Committed {
+                        parent_needs_commit,
+                    },
+                    modifier,
+                ) => {
+                    let depth = self.slots[index].depth;
+                    self.log_path(RenderPath::WaylandSubsurface, true, depth, modifier);
+                    return Some(FrameOutput::WaylandSubsurface {
+                        parent_needs_commit,
+                    });
+                }
+                (CommitOutcome::PendingDescription, _) => {
+                    pending_wayland_desc = true;
+                }
+                (CommitOutcome::Failed, _) => {}
+            }
+        }
+        if self.slots[index].hdr && !hdr::supports_color_state() {
+            // GTK < 4.16 cannot tag `GdkTexture` as `rec2100-pq`; never present untagged PQ
+            // frames through the SDR `GtkPicture` path.
+            self.slots[index].in_use.store(false, Ordering::Release);
+            if !pending_wayland_desc {
+                self.hdr = false;
+                self.retire_all();
+                hdr::disable_hdr_surface();
+            }
+            return None;
         }
         if let Some((texture, modifier)) = self.build_dmabuf(index, display) {
             let depth = self.slots[index].depth;
@@ -1009,9 +1034,11 @@ impl FrameRenderer {
         sub: &mut WaylandSubsurface,
         rect: SurfaceRect,
         peak_nits: Option<u32>,
-    ) -> Option<(bool, u64)> {
+    ) -> (CommitOutcome, u64) {
         let slot = &mut self.slots[index];
-        let dmabuf = slot.dmabuf.as_ref()?;
+        let Some(dmabuf) = slot.dmabuf.as_ref() else {
+            return (CommitOutcome::Failed, 0);
+        };
         let modifier = dmabuf.modifier;
         if slot.wl_buffer.is_none() {
             let planes: Vec<DmabufPlane> = dmabuf
@@ -1025,19 +1052,23 @@ impl FrameRenderer {
                     stride,
                 })
                 .collect();
-            let buf = sub.import_dmabuf(
+            let Some(buf) = sub.import_dmabuf(
                 slot.width,
                 slot.height,
                 dmabuf.fourcc,
                 modifier,
                 &planes,
                 slot.in_use.clone(),
-            )?;
+            ) else {
+                return (CommitOutcome::Failed, modifier);
+            };
             slot.wl_buffer = Some(buf);
         }
-        let wl_buf = slot.wl_buffer.as_ref()?;
-        let parent_needs_commit = sub.commit(wl_buf, slot.width, slot.height, rect, peak_nits)?;
-        Some((parent_needs_commit, modifier))
+        let Some(wl_buf) = slot.wl_buffer.as_ref() else {
+            return (CommitOutcome::Failed, modifier);
+        };
+        let outcome = sub.commit(wl_buf, slot.width, slot.height, rect, peak_nits);
+        (outcome, modifier)
     }
 
     fn build_dmabuf(

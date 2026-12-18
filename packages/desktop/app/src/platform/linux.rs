@@ -609,6 +609,11 @@ impl VideoSurface {
                     glib::idle_add_once(draw_now);
                 }
             });
+            surface.connect_scale_notify(|_| {
+                if !IDLE.load(Ordering::SeqCst) {
+                    glib::idle_add_once(draw_now);
+                }
+            });
         };
         if window.is_realized() {
             bind(window);
@@ -629,6 +634,7 @@ impl VideoSurface {
         if mini {
             hide_subsurface();
         }
+        hdr::set_direct_subsurface_suspended(mini);
         let next = frame.map(|frame| Small::new(&frame, self.small.borrow().as_ref()));
         round(&self.corners, next.as_ref().map_or((0.0, 0.0), |s| s.radii));
         let lifted = next.as_ref().is_some_and(|s| !s.hidden);
