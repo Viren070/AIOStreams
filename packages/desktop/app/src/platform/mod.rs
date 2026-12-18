@@ -30,12 +30,14 @@ pub fn total_memory() -> Option<u64> {
     (pages > 0 && size > 0).then(|| pages as u64 * size as u64)
 }
 
-/// Only the Mac app picks what draws the video, and switches the display's HDR for it.
+/// Windows lets mpv's own D3D11 swapchain drive HDR; macOS and Linux switch HDR themselves.
+#[cfg(windows)]
+pub fn update_hdr(_gamma: Option<String>, _primaries: Option<String>) {}
+
+/// Only the Mac app picks what draws the video.
 #[cfg(not(target_os = "macos"))]
 mod fixed_video {
     use aiostreams_desktop_core::playback::Fit;
-
-    pub fn update_hdr(_gamma: Option<String>, _primaries: Option<String>) {}
 
     pub fn fit_video(fit: Fit) -> Fit {
         fit
