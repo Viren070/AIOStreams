@@ -817,6 +817,12 @@ unsafe extern "C" fn params_dispatcher(
     0
 }
 
+struct PendingDescState {
+    status: std::cell::Cell<DescStatus>,
+    in_roundtrip: std::cell::Cell<bool>,
+    on_ready: fn(),
+}
+
 unsafe extern "C" fn desc_ready_dispatcher(
     impl_data: *const c_void,
     _proxy: *mut c_void,
@@ -824,13 +830,18 @@ unsafe extern "C" fn desc_ready_dispatcher(
     _msg: *const WlMessage,
     args: *mut WlArgument,
 ) -> c_int {
-    // SAFETY: `impl_data` points to the heap-allocated `Cell<DescStatus>` owned by `PendingDesc`,
-    // which destroys the `wp_image_description_v1` proxy before freeing the cell.
-    let status = unsafe { &*(impl_data as *const std::cell::Cell<DescStatus>) };
+    // SAFETY: `impl_data` points to the heap-allocated `PendingDescState` owned by `PendingDesc`,
+    // which destroys the `wp_image_description_v1` proxy before freeing the state.
+    let state = unsafe { &*(impl_data as *const PendingDescState) };
     match opcode {
-        DESC_EVT_READY => status.set(DescStatus::Ready),
+        DESC_EVT_READY => {
+            state.status.set(DescStatus::Ready);
+            if !state.in_roundtrip.get() {
+                glib::idle_add_once(state.on_ready);
+            }
+        }
         DESC_EVT_FAILED => {
-            status.set(DescStatus::Failed);
+            state.status.set(DescStatus::Failed);
             let cause = unsafe { (*args).u };
             let msg = unsafe {
                 let s = (*args.add(1)).s;
@@ -841,6 +852,9 @@ unsafe extern "C" fn desc_ready_dispatcher(
                 }
             };
             log::warn!("wayland hdr image description failed cause={cause} msg={msg:?}");
+            if !state.in_roundtrip.get() {
+                glib::idle_add_once(state.on_ready);
+            }
         }
         _ => {}
     }
@@ -851,13 +865,18 @@ struct PendingDesc {
     wl: &'static WlApi,
     proxy: *mut c_void,
     peak: Option<u32>,
-    status: *mut std::cell::Cell<DescStatus>,
+    state: *mut PendingDescState,
 }
 
 impl PendingDesc {
     fn status(&self) -> DescStatus {
-        // SAFETY: `status` is allocated via `Box::into_raw` and lives until `Drop`.
-        unsafe { (&*self.status).get() }
+        // SAFETY: `state` is allocated via `Box::into_raw` and lives until `Drop`.
+        unsafe { (&*self.state).status.get() }
+    }
+
+    fn set_in_roundtrip(&self, active: bool) {
+        // SAFETY: `state` is allocated via `Box::into_raw` and lives until `Drop`.
+        unsafe { (&*self.state).in_roundtrip.set(active) };
     }
 
     /// Transfers ownership of the ready `wp_image_description_v1` proxy out of `PendingDesc`.
@@ -883,9 +902,9 @@ impl Drop for PendingDesc {
                 );
                 self.proxy = ptr::null_mut();
             }
-            if !self.status.is_null() {
-                drop(Box::from_raw(self.status));
-                self.status = ptr::null_mut();
+            if !self.state.is_null() {
+                drop(Box::from_raw(self.state));
+                self.state = ptr::null_mut();
             }
         }
     }
@@ -933,6 +952,8 @@ pub struct WaylandSubsurface {
     pending_desc: Option<PendingDesc>,
     has_mastering: bool,
     active_peak: Option<Option<u32>>,
+    rejected_peak: Option<Option<u32>>,
+    on_desc_ready: fn(),
     last_rect: Option<SurfaceRect>,
     mapped: bool,
     source: *mut glib::ffi::GSource,
@@ -1062,7 +1083,9 @@ fn wl_display_of(display: &gdk::Display) -> Option<*mut c_void> {
 
 impl WaylandSubsurface {
     /// Creates a desynchronized HDR-capable Wayland subsurface below `gdk_surface`.
-    pub fn attach(gdk_surface: &gdk::Surface) -> Option<Box<Self>> {
+    /// `on_desc_ready` is scheduled via `glib::idle_add_once` if an async image description
+    /// completes outside a synchronous roundtrip.
+    pub fn attach(gdk_surface: &gdk::Surface, on_desc_ready: fn()) -> Option<Box<Self>> {
         let wl_display = wl_display_of(&gdk_surface.display())?;
         let parent_surface = wl_surface_of(gdk_surface)?;
         let wl = wl_api()?;
@@ -1186,6 +1209,8 @@ impl WaylandSubsurface {
             pending_desc: None,
             has_mastering,
             active_peak: None,
+            rejected_peak: None,
+            on_desc_ready,
             last_rect: None,
             mapped: false,
             source: ptr::null_mut(),
@@ -1481,7 +1506,9 @@ impl WaylandSubsurface {
         match status {
             DescStatus::Pending => false,
             DescStatus::Failed => {
-                self.pending_desc = None;
+                if let Some(failed) = self.pending_desc.take() {
+                    self.rejected_peak = Some(failed.peak);
+                }
                 false
             }
             DescStatus::Ready => {
@@ -1520,6 +1547,7 @@ impl WaylandSubsurface {
                 }
                 self.image_desc = desc;
                 self.active_peak = Some(peak_nits);
+                self.rejected_peak = None;
                 log::info!(
                     "wayland hdr subsurface image description ready prim=bt2020 tf=pq max_cll={peak_nits:?}"
                 );
@@ -1530,12 +1558,30 @@ impl WaylandSubsurface {
 
     /// Ensures the subsurface's `wp_image_description_v1` matches BT.2020 PQ + `peak_nits`.
     /// Keeps an in-flight description pending if the compositor has not replied yet rather than
-    /// destroying and recreating it on every frame.
+    /// destroying and recreating it on every frame, and remembers rejected peaks until `peak_nits`
+    /// changes.
     fn ensure_image_desc(&mut self, peak_nits: Option<u32>) -> DescStatus {
+        if self
+            .pending_desc
+            .as_ref()
+            .is_some_and(|p| p.peak != peak_nits)
+        {
+            // Discard any stale request for an older peak before promoting so it cannot overwrite
+            // a matching active description.
+            self.pending_desc = None;
+        }
         self.promote_pending_desc();
         if self.active_peak == Some(peak_nits) && !self.image_desc.is_null() {
             return DescStatus::Ready;
         }
+        if self.rejected_peak == Some(peak_nits) {
+            return if !self.image_desc.is_null() {
+                DescStatus::Ready
+            } else {
+                DescStatus::Failed
+            };
+        }
+        self.rejected_peak = None;
         if self
             .pending_desc
             .as_ref()
@@ -1636,12 +1682,16 @@ impl WaylandSubsurface {
                 DescStatus::Failed
             };
         }
-        let status_ptr = Box::into_raw(Box::new(std::cell::Cell::new(DescStatus::Pending)));
+        let state_ptr = Box::into_raw(Box::new(PendingDescState {
+            status: std::cell::Cell::new(DescStatus::Pending),
+            in_roundtrip: std::cell::Cell::new(true),
+            on_ready: self.on_desc_ready,
+        }));
         unsafe {
             (self.wl.add_dispatcher)(
                 desc,
                 desc_ready_dispatcher,
-                status_ptr.cast(),
+                state_ptr.cast(),
                 ptr::null_mut(),
             );
         }
@@ -1649,11 +1699,15 @@ impl WaylandSubsurface {
             wl: self.wl,
             proxy: desc,
             peak: peak_nits,
-            status: status_ptr,
+            state: state_ptr,
         });
         // Give synchronous compositors (KWin, Mutter, Hyprland) one roundtrip to deliver `ready`
-        // immediately; if still pending, keep `pending_desc` alive for subsequent frames.
+        // immediately; if still pending, keep `pending_desc` alive and trigger a deferred redraw
+        // once the compositor replies.
         unsafe { (self.wl.roundtrip_queue)(self.display, self.queue) };
+        if let Some(pending) = self.pending_desc.as_ref() {
+            pending.set_in_roundtrip(false);
+        }
         if self.promote_pending_desc() || !self.image_desc.is_null() {
             DescStatus::Ready
         } else if self.pending_desc.is_some() {

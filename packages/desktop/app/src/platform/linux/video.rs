@@ -814,6 +814,7 @@ pub struct FrameRenderer {
     hdr: bool,
     fbo_16f_supported: bool,
     dmabuf_enabled: bool,
+    gtk_dmabuf_enabled: bool,
     logged_path: Option<(RenderPath, bool, i32, u64)>,
 }
 
@@ -851,6 +852,7 @@ impl FrameRenderer {
             hdr: false,
             fbo_16f_supported: true,
             dmabuf_enabled,
+            gtk_dmabuf_enabled: dmabuf_enabled,
             logged_path: None,
         })
     }
@@ -1016,14 +1018,20 @@ impl FrameRenderer {
             // GTK < 4.16 cannot tag `GdkTexture` as `rec2100-pq`; never present untagged PQ
             // frames through the SDR `GtkPicture` path.
             self.slots[index].in_use.store(false, Ordering::Release);
-            if !pending_wayland_desc {
+            if hdr::is_direct_subsurface_suspended() {
+                // Intentionally suspended (e.g. mini-player); retry SDR transition without
+                // permanently blacklisting HDR for when full-window playback resumes.
+                hdr::retry_apply();
+            } else if !pending_wayland_desc {
                 self.hdr = false;
                 self.retire_all();
                 hdr::disable_hdr_surface();
             }
             return None;
         }
-        if let Some((texture, modifier)) = self.build_dmabuf(index, display) {
+        if self.gtk_dmabuf_enabled
+            && let Some((texture, modifier)) = self.build_dmabuf(index, display)
+        {
             let depth = self.slots[index].depth;
             let hdr = self.slots[index].hdr;
             self.log_path(RenderPath::Dmabuf, hdr, depth, modifier);
@@ -1123,8 +1131,9 @@ impl FrameRenderer {
             Ok(texture) => Some((texture, modifier)),
             Err(e) => {
                 log::warn!("dmabuf texture build failed, falling back to GL texture: {e}");
-                slot.dmabuf = None;
-                self.dmabuf_enabled = false;
+                // Keep `slot.dmabuf` and `self.dmabuf_enabled` intact so direct Wayland HDR
+                // subsurface presentation continues working for existing and future slots.
+                self.gtk_dmabuf_enabled = false;
                 None
             }
         }

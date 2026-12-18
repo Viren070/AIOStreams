@@ -600,7 +600,11 @@ impl VideoSurface {
             let Some(surface) = window.surface() else {
                 return;
             };
-            let sub = subsurface::WaylandSubsurface::attach(&surface);
+            let sub = subsurface::WaylandSubsurface::attach(&surface, || {
+                if !IDLE.load(Ordering::SeqCst) {
+                    draw_now();
+                }
+            });
             let has_sub = sub.is_some();
             SUBSURFACE.with(|s| *s.borrow_mut() = sub);
             hdr::attach_surface(&surface, has_sub);

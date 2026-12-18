@@ -635,12 +635,7 @@ unsafe extern "C" fn registry_dispatcher(
         if !cm.is_null() {
             fb.color_manager = cm;
             unsafe {
-                (fb.wl.add_dispatcher)(
-                    cm,
-                    color_manager_dispatcher,
-                    (fb as *mut WaylandFeedback).cast(),
-                    ptr::null_mut(),
-                );
+                (fb.wl.add_dispatcher)(cm, color_manager_dispatcher, impl_data, ptr::null_mut());
             }
         }
     }
@@ -679,9 +674,8 @@ unsafe extern "C" fn feedback_dispatcher(
     _args: *mut WlArgument,
 ) -> c_int {
     if opcode == FB_EVT_PREFERRED_CHANGED {
-        // SAFETY: `impl_data` points to our boxed `WaylandFeedback`.
-        let fb = unsafe { &mut *(impl_data as *mut WaylandFeedback) };
-        fb.request_preferred();
+        // SAFETY: `impl_data` is the `Box::into_raw` pointer for our `WaylandFeedback`.
+        unsafe { WaylandFeedback::request_preferred_raw(impl_data as *mut WaylandFeedback) };
     }
     0
 }
@@ -716,12 +710,7 @@ unsafe extern "C" fn image_desc_dispatcher(
             if !info.is_null() {
                 fb.pending_info = info;
                 unsafe {
-                    (fb.wl.add_dispatcher)(
-                        info,
-                        image_info_dispatcher,
-                        (fb as *mut WaylandFeedback).cast(),
-                        ptr::null_mut(),
-                    );
+                    (fb.wl.add_dispatcher)(info, image_info_dispatcher, impl_data, ptr::null_mut());
                 }
             }
             fb.destroy_pending_desc(proxy);
@@ -839,8 +828,23 @@ fn evaluate_display_hdr(info: &InfoAccum, compositor_supports_pq: bool) -> Displ
     DisplayHdr { active, peak_nits }
 }
 
+/// Owns a heap-allocated `WaylandFeedback` via a single raw pointer from `Box::into_raw` so
+/// Wayland dispatchers never alias an active `Box` borrow.
+struct WaylandFeedbackHandle(*mut WaylandFeedback);
+
+impl Drop for WaylandFeedbackHandle {
+    fn drop(&mut self) {
+        if !self.0.is_null() {
+            // SAFETY: sole owner of the `Box::into_raw` allocation; `WaylandFeedback::drop`
+            // destroys the `GSource` and every Wayland proxy before memory is freed.
+            unsafe { drop(Box::from_raw(self.0)) };
+            self.0 = ptr::null_mut();
+        }
+    }
+}
+
 impl WaylandFeedback {
-    fn attach(wl_display: *mut c_void, wl_surface: *mut c_void) -> Option<Box<Self>> {
+    fn attach(wl_display: *mut c_void, wl_surface: *mut c_void) -> Option<WaylandFeedbackHandle> {
         let wl = wl_api()?;
         let ifaces = color_interfaces(wl);
         // SAFETY: valid Wayland display/surface pointers from GDK on the main thread.
@@ -874,7 +878,7 @@ impl WaylandFeedback {
             return None;
         }
 
-        let mut fb = Box::new(Self {
+        let handle = WaylandFeedbackHandle(Box::into_raw(Box::new(Self {
             wl,
             ifaces,
             display: wl_display,
@@ -891,56 +895,50 @@ impl WaylandFeedback {
             accum: InfoAccum::default(),
             last: DisplayHdr::default(),
             source: ptr::null_mut(),
-        });
-
-        let raw: *const c_void = (&raw mut *fb).cast();
+        })));
+        let raw_ptr = handle.0;
+        let raw: *const c_void = raw_ptr.cast();
         unsafe {
             (wl.add_dispatcher)(registry, registry_dispatcher, raw, ptr::null_mut());
             // Roundtrip on our private queue only: finds wp_color_manager_v1.
             (wl.roundtrip_queue)(wl_display, queue);
-        }
-        if fb.color_manager.is_null() {
-            log::info!("wayland: compositor does not advertise wp_color_manager_v1");
-            return None;
-        }
-        // Second roundtrip receives wp_color_manager_v1's supported_* events.
-        unsafe { (wl.roundtrip_queue)(wl_display, queue) };
-        log::info!(
-            "wayland wp_color_manager_v1 parametric={} pq={} bt2020={}",
-            fb.has_parametric,
-            fb.has_pq,
-            fb.has_bt2020
-        );
-        if !fb.has_pq || !fb.has_bt2020 {
-            return None;
-        }
+            if (*raw_ptr).color_manager.is_null() {
+                log::info!("wayland: compositor does not advertise wp_color_manager_v1");
+                return None;
+            }
+            // Second roundtrip receives wp_color_manager_v1's supported_* events.
+            (wl.roundtrip_queue)(wl_display, queue);
+            log::info!(
+                "wayland wp_color_manager_v1 parametric={} pq={} bt2020={}",
+                (*raw_ptr).has_parametric,
+                (*raw_ptr).has_pq,
+                (*raw_ptr).has_bt2020
+            );
+            if !(*raw_ptr).has_pq || !(*raw_ptr).has_bt2020 {
+                return None;
+            }
 
-        let mut fb_args = [
-            WlArgument { o: ptr::null_mut() },
-            WlArgument { o: wl_surface },
-        ];
-        let surface_fb = unsafe {
-            (wl.marshal_array_flags)(
-                fb.color_manager,
+            let mut fb_args = [
+                WlArgument { o: ptr::null_mut() },
+                WlArgument { o: wl_surface },
+            ];
+            let surface_fb = (wl.marshal_array_flags)(
+                (*raw_ptr).color_manager,
                 CM_GET_SURFACE_FEEDBACK,
                 &ifaces.feedback,
                 1,
                 0,
                 fb_args.as_mut_ptr(),
-            )
-        };
-        if surface_fb.is_null() {
-            return None;
-        }
-        fb.feedback = surface_fb;
-        unsafe {
+            );
+            if surface_fb.is_null() {
+                return None;
+            }
+            (*raw_ptr).feedback = surface_fb;
             (wl.add_dispatcher)(surface_fb, feedback_dispatcher, raw, ptr::null_mut());
-        }
-        fb.request_preferred();
+            Self::request_preferred_raw(raw_ptr);
 
-        // Attach our zero-polling queue drain source to the default GMainContext.
-        // SAFETY: `QueueSource` begins with `GSource` and lives until `Drop`.
-        let source = unsafe {
+            // Attach our zero-polling queue drain source to the default GMainContext.
+            // SAFETY: `QueueSource` begins with `GSource` and lives until `Drop`.
             let src = glib::ffi::g_source_new(
                 &raw mut QUEUE_SOURCE_FUNCS,
                 size_of::<QueueSource>() as u32,
@@ -951,42 +949,43 @@ impl WaylandFeedback {
             q.dispatch_pending = wl.dispatch_queue_pending;
             glib::ffi::g_source_set_priority(src, glib::ffi::G_PRIORITY_DEFAULT_IDLE);
             glib::ffi::g_source_attach(src, ptr::null_mut());
-            src
-        };
-        fb.source = source;
-        Some(fb)
+            (*raw_ptr).source = src;
+        }
+        Some(handle)
     }
 
-    fn request_preferred(&mut self) {
-        if self.feedback.is_null() {
+    unsafe fn request_preferred_raw(raw_ptr: *mut Self) {
+        // SAFETY: called only on the main thread with no concurrent references to `raw_ptr`.
+        let fb = unsafe { &mut *raw_ptr };
+        if fb.feedback.is_null() {
             return;
         }
-        if !self.pending_desc.is_null() {
-            let old = self.pending_desc;
-            self.destroy_pending_desc(old);
+        if !fb.pending_desc.is_null() {
+            let old = fb.pending_desc;
+            fb.destroy_pending_desc(old);
         }
-        let opcode = if self.has_parametric {
+        let opcode = if fb.has_parametric {
             FB_GET_PREFERRED_PARAMETRIC
         } else {
             FB_GET_PREFERRED
         };
         let mut args = [WlArgument { o: ptr::null_mut() }];
         let desc = unsafe {
-            (self.wl.marshal_array_flags)(
-                self.feedback,
+            (fb.wl.marshal_array_flags)(
+                fb.feedback,
                 opcode,
-                &self.ifaces.image_desc,
+                &fb.ifaces.image_desc,
                 1,
                 0,
                 args.as_mut_ptr(),
             )
         };
         if !desc.is_null() {
-            self.pending_desc = desc;
-            let raw: *const c_void = (self as *mut Self).cast();
+            fb.pending_desc = desc;
+            let raw: *const c_void = raw_ptr.cast();
             unsafe {
-                (self.wl.add_dispatcher)(desc, image_desc_dispatcher, raw, ptr::null_mut());
-                (self.wl.flush)(self.display);
+                (fb.wl.add_dispatcher)(desc, image_desc_dispatcher, raw, ptr::null_mut());
+                (fb.wl.flush)(fb.display);
             }
         }
     }
@@ -1111,7 +1110,7 @@ type OnHdrMode = Box<dyn Fn(bool, Option<u32>)>;
 struct State {
     mpv: Option<Arc<Mpv>>,
     on_mode: Option<OnHdrMode>,
-    wayland: Option<Box<WaylandFeedback>>,
+    wayland: Option<WaylandFeedbackHandle>,
     /// True when either the direct Wayland HDR subsurface or GTK 4.16+ GdkColorState is available.
     can_present_hdr: bool,
     /// Temporarily set while in the rounded mini-player when GTK cannot tag `GdkTexture` as PQ.
@@ -1226,6 +1225,15 @@ pub fn set_direct_subsurface_suspended(suspended: bool) {
     if changed {
         apply();
     }
+}
+
+pub fn is_direct_subsurface_suspended() -> bool {
+    STATE.with_borrow(|s| s.subsurface_suspended)
+}
+
+/// Retries a pending HDR/SDR transition outside `FrameRenderer::draw`.
+pub fn retry_apply() {
+    glib::idle_add_once(apply);
 }
 
 /// Called if the offscreen surface cannot allocate an HDR framebuffer, switching mpv back to SDR.
