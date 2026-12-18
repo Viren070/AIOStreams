@@ -2,7 +2,7 @@ import { t } from '@lingui/core/macro';
 import { storage } from '@/lib/storage';
 import { currentHost } from '@/lib/hosts';
 import { reached, unreachable } from './connection';
-import { appBridge } from '@/lib/hosts/shell/bridge';
+import { appBridge, appKind } from '@/lib/hosts/shell/bridge';
 
 // The apps are their own clients, on the device they run on.
 const shell = appBridge();
@@ -28,8 +28,18 @@ function clientName(): string {
     if (host === 'tizen') return 'AIOStreams Tizen';
     return 'AIOStreams Web';
   }
-  if (shell.platform !== 'android') return 'AIOStreams Desktop';
-  return shell.tv ? 'AIOStreams Android TV' : 'AIOStreams Android';
+  switch (appKind()) {
+    case 'android':
+      return 'AIOStreams Android';
+    case 'android-tv':
+      return 'AIOStreams Android TV';
+    case 'tizen':
+      return 'AIOStreams Tizen';
+    case 'webos':
+      return 'AIOStreams webOS';
+    default:
+      return 'AIOStreams Desktop';
+  }
 }
 
 function deviceId(): string {

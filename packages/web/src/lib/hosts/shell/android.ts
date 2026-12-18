@@ -1,10 +1,10 @@
 import { t } from '@lingui/core/macro';
-import { toast } from 'sonner';
 import type { Host } from '..';
 import { onSettingsChange, settings, type PlayerEngine } from '@/lib/settings';
 import { backGesture, backPressed } from './back-slide';
 import { appBridge, ask } from './bridge';
 import { shellDownloads } from './downloads';
+import { leaveOnSecondBack } from './leave';
 import { shellStreams } from './streams';
 import {
   appEngine,
@@ -15,8 +15,6 @@ import {
 import { resolveYouTube } from './youtube';
 
 let fullscreen = false;
-let leaveAsked = 0;
-const LEAVE_MS = 2000;
 
 const androidDownloads = {
   ...shellDownloads,
@@ -153,18 +151,7 @@ export const androidHost: Host = {
     active: () => fullscreen,
     set: (on) => appBridge()?.send({ type: 'fullscreen', value: on }),
   },
-  // Back ends at Home, as in other Android apps, rather than walking the history before it; a second press leaves.
-  back: () => {
-    if ((location.hash.slice(1).split('?')[0] || '/') !== '/') return false;
-    if (Date.now() - leaveAsked < LEAVE_MS) {
-      leaveAsked = 0;
-      appBridge()?.send({ type: 'exit' });
-    } else {
-      leaveAsked = Date.now();
-      toast(t`Press Back again to leave`, { duration: LEAVE_MS });
-    }
-    return true;
-  },
+  back: leaveOnSecondBack,
   exit: () => appBridge()?.send({ type: 'exit' }),
   levels: {
     read: () => ask({ type: 'levels' }, 'levels'),

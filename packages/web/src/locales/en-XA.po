@@ -2634,6 +2634,10 @@ msgstr ""
 msgid "Lets the TV's decoder keep picture and sound in step itself, which plays 4K and HDR more smoothly on some TVs. Turn it off if video stutters or stays black."
 msgstr ""
 
+#: src/app/settings/about.tsx
+msgid "LG TV app"
+msgstr ""
+
 #: src/app/settings/_components/licenses.tsx
 msgid "Licences"
 msgstr ""
@@ -4002,7 +4006,7 @@ msgstr ""
 msgid "Press a key"
 msgstr ""
 
-#: src/lib/hosts/shell/android.ts
+#: src/lib/hosts/shell/leave.ts
 msgid "Press Back again to leave"
 msgstr ""
 
@@ -4449,6 +4453,10 @@ msgstr ""
 #. A season and episode number, as in S01E04
 #: src/lib/format.ts
 msgid "S{s}E{e}"
+msgstr ""
+
+#: src/app/settings/about.tsx
+msgid "Samsung TV app"
 msgstr ""
 
 #: src/app/settings/subtitles.tsx
