@@ -1,5 +1,5 @@
 # The libmpv the macOS app ships, with FFmpeg's and MoltenVK's dylibs: a
 # github.com/AIOStreams/libs release and the SHA-256 of each architecture's libs-macos zip.
-libs=20261130-702388e
-libs_arm64=5c1354a24f5177ee040e662154506b294a175c5b319e070decec4e8fe8c80dc0
-libs_x86_64=3f174b34007a53b79af664c766ff145a050e128fe0ab63f234b74ee271e68b36
+libs=20261210-46d78a1
+libs_arm64=19a8859d18d89ccf4e870aaa3f54fea46b41fa7f32e5ac7432ee60df1577a93d
+libs_x86_64=94553c20b783be444ddcd5c79b60b840e3783f36a70acefdb5634faa7c60854e

@@ -39,7 +39,7 @@ export function ControlButton({
   }, [open, shown]);
   return (
     <Tooltip
-      open={open}
+      open={open && !currentHost().tv}
       onOpenChange={setOpen}
       trigger={
         <button

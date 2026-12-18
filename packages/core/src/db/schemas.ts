@@ -1435,6 +1435,7 @@ export const ParsedFileSchema = z.object({
   videoIndex: z.number().int().nonnegative().optional(),
   dvProfile: z.number().int().nonnegative().optional(),
   dvCompatibilityId: z.number().int().nonnegative().optional(),
+  dvLevel: z.number().int().nonnegative().optional(),
   subbed: z.boolean().optional(),
   dubbed: z.boolean().optional(),
   title: z.string().optional(),

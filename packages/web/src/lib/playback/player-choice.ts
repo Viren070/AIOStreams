@@ -172,6 +172,7 @@ export interface PlaySupport {
 
 /** Each version is still checked as it opens. */
 export const canPlayWithWebGpu = () =>
+  !currentHost().tv &&
   isSecureContext &&
   'gpu' in navigator &&
   typeof VideoDecoder === 'function' &&

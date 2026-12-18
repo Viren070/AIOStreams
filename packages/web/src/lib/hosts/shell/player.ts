@@ -11,6 +11,7 @@ import {
   MPV_OUTLINE,
   MPV_SHADOW,
   mpvColor,
+  shownFont,
   subtitleScale,
 } from '@/lib/subtitles/style';
 import { parseChapters } from '@/lib/playback/chapters';
@@ -32,8 +33,8 @@ import {
   type VideoFrame,
 } from '@/lib/playback/engine';
 import { audioCodes } from '@/lib/playback/track-picks';
-import { currentHost } from '..';
-import { appBridge, type AppTrack, type ShellMessage } from './bridge';
+import { currentHost, type Host } from '..';
+import { appBridge, ask, type AppTrack, type ShellMessage } from './bridge';
 import { exoStats } from './exo-stats';
 import { passthroughFormats } from './sound';
 
@@ -520,8 +521,23 @@ function failure(
   return error ?? t`the player could not play this version`;
 }
 
+export const keepSubtitleFont: NonNullable<Host['subtitleFont']> = async (
+  file
+) => {
+  await ask(
+    {
+      type: 'subtitle-font',
+      name: file?.name,
+      data: file && (await base64(new Blob([file.data]))),
+    },
+    'subtitle-font',
+    { timeoutMs: 30_000, errors: true }
+  );
+};
+
 /** The user's subtitle style in the units mpv and libass share. */
 function subtitleLook(style: SubtitleStyle, height: number) {
+  const font = shownFont(style);
   return {
     scale: subtitleScale(style),
     bold: style.bold,
@@ -529,11 +545,13 @@ function subtitleLook(style: SubtitleStyle, height: number) {
     outlineColor: mpvColor(style.outlineColor),
     outlineSize: MPV_OUTLINE[style.outline],
     shadowSize: style.shadow ? MPV_SHADOW : 0,
-    font: style.font === 'default' ? undefined : style.font,
+    font: font === 'default' || font === 'file' ? undefined : font,
+    fontFile: font === 'file' ? style.fontFile : undefined,
     backColor: mpvColor(style.backgroundColor, style.backgroundOpacity),
     box: style.backgroundOpacity > 0,
     override: style.overrideStyled ? 'force' : 'scale',
     position: 100 - height,
+    hdrBrightness: style.hdrBrightness,
   };
 }
 

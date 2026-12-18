@@ -72,13 +72,16 @@ function presses() {
   };
 }
 
-// Older engines return a GamepadList, which has no array methods.
-const gamepads = () => Array.from(navigator.getGamepads());
+// Older engines return a GamepadList, which has no array methods. Outside the
+// standard mapping an axis can rest at -1.
+const gamepads = () =>
+  Array.from(navigator.getGamepads()).filter(
+    (pad): pad is Gamepad => pad?.mapping === 'standard'
+  );
 
 function pressed(): Set<string> {
   const down = new Set<string>();
   for (const pad of gamepads()) {
-    if (!pad) continue;
     pad.buttons.forEach((button, i) => {
       if (button.pressed && BUTTONS[i]) down.add(BUTTONS[i]);
     });
@@ -143,9 +146,9 @@ function pollGamepads(): () => void {
     if (!document.hasFocus()) return state.letGo(true);
     state.update(pressed(), now);
   };
-  const connected = () => gamepads().some(Boolean);
+  const connected = () => gamepads().length > 0;
   const start = () => {
-    if (!frame) frame = requestAnimationFrame(poll);
+    if (!frame && connected()) frame = requestAnimationFrame(poll);
   };
   const stop = () => {
     if (connected()) return;
@@ -155,7 +158,7 @@ function pollGamepads(): () => void {
   };
   window.addEventListener('gamepadconnected', start);
   window.addEventListener('gamepaddisconnected', stop);
-  if (connected()) start();
+  start();
   return () => {
     window.removeEventListener('gamepadconnected', start);
     window.removeEventListener('gamepaddisconnected', stop);

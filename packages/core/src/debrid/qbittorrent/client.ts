@@ -306,6 +306,17 @@ export class QbittorrentClient {
     });
   }
 
+  /**
+   * Sets each file's first and last pieces above it again. qBittorrent does so
+   * as file priorities change, but libtorrent 2 then resets the pieces to the
+   * file priorities once its disk job returns, so call this after that.
+   */
+  async refreshFirstLastPiecePriority(hash: string) {
+    // The API only toggles it.
+    await this.send('torrents/toggleFirstLastPiecePrio', { hashes: hash });
+    await this.send('torrents/toggleFirstLastPiecePrio', { hashes: hash });
+  }
+
   forceStart(hash: string) {
     return this.send('torrents/setForceStart', { hashes: hash, value: 'true' });
   }

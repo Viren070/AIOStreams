@@ -189,6 +189,73 @@ export function LanguageList({
   );
 }
 
+export function FilesRow({
+  label,
+  help,
+  accept,
+  addLabel,
+  names,
+  add,
+  remove,
+}: {
+  label: string;
+  help: string;
+  accept: string;
+  addLabel: string;
+  /** Null until they are read. */
+  names: string[] | null;
+  add(file: File): Promise<unknown>;
+  remove(name: string): Promise<unknown>;
+}) {
+  const picker = React.useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = React.useState(false);
+  const run = (task: Promise<unknown>) => {
+    setBusy(true);
+    task
+      .catch((e: Error) => toast.error(e.message))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <div className="flex flex-col gap-3">
+      <SettingsRow label={label} help={help}>
+        <input
+          ref={picker}
+          type="file"
+          accept={accept}
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file) run(add(file));
+          }}
+        />
+        <Button
+          intent="gray-outline"
+          className="w-full rounded-full sm:w-auto"
+          disabled={names === null || busy}
+          onClick={() => picker.current?.click()}
+        >
+          {addLabel}
+        </Button>
+      </SettingsRow>
+      {names?.map((name) => (
+        <div key={name} className="flex items-center justify-between gap-3">
+          <span className="min-w-0 truncate font-mono text-sm">{name}</span>
+          <Button
+            intent="gray-outline"
+            size="sm"
+            className="flex-none rounded-full"
+            disabled={busy}
+            onClick={() => run(remove(name))}
+          >
+            <Trans>Remove</Trans>
+          </Button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function ShaderFilesRow({
   help,
   accept,
@@ -203,51 +270,23 @@ export function ShaderFilesRow({
   remove(name: string): Promise<string[]>;
 }) {
   const [names, setNames] = React.useState<string[] | null>(null);
-  const picker = React.useRef<HTMLInputElement>(null);
   React.useEffect(() => {
     read().then(setNames, () => setNames([]));
   }, [read]);
-  const failed = (e: Error) => toast.error(e.message);
   return (
-    <div className="flex flex-col gap-3">
-      <SettingsRow label={t`Shaders`} help={help}>
-        <input
-          ref={picker}
-          type="file"
-          accept={accept}
-          className="hidden"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = '';
-            if (!file) return;
-            file
-              .text()
-              .then((text) => add(file.name, text))
-              .then(setNames, failed);
-          }}
-        />
-        <Button
-          intent="gray-outline"
-          className="w-full rounded-full sm:w-auto"
-          disabled={names === null}
-          onClick={() => picker.current?.click()}
-        >
-          <Trans>Add a shader</Trans>
-        </Button>
-      </SettingsRow>
-      {names?.map((name) => (
-        <div key={name} className="flex items-center justify-between gap-3">
-          <span className="min-w-0 truncate font-mono text-sm">{name}</span>
-          <Button
-            intent="gray-outline"
-            size="sm"
-            className="flex-none rounded-full"
-            onClick={() => remove(name).then(setNames, failed)}
-          >
-            <Trans>Remove</Trans>
-          </Button>
-        </div>
-      ))}
-    </div>
+    <FilesRow
+      label={t`Shaders`}
+      help={help}
+      accept={accept}
+      addLabel={t`Add a shader`}
+      names={names}
+      add={(file) =>
+        file
+          .text()
+          .then((text) => add(file.name, text))
+          .then(setNames)
+      }
+      remove={(name) => remove(name).then(setNames)}
+    />
   );
 }

@@ -1,5 +1,53 @@
 # Changelog
 
+## [0.17.1](https://github.com/Viren070/AIOStreams/compare/smart-tv-v0.17.0...smart-tv-v0.17.1) (2026-12-15)
+
+
+### Bug Fixes
+
+* **web:** leave the WebGPU engine out on TVs ([d3aa874](https://github.com/Viren070/AIOStreams/commit/d3aa87456576f5249fbc5657e166af3dcd5c6a3b))
+* **web:** read only gamepads in the standard mapping ([d3aa874](https://github.com/Viren070/AIOStreams/commit/d3aa87456576f5249fbc5657e166af3dcd5c6a3b))
+* **web:** turn off the player buttons' tooltips on TVs ([d3aa874](https://github.com/Viren070/AIOStreams/commit/d3aa87456576f5249fbc5657e166af3dcd5c6a3b))
+* **web:** unload the page's video when its player closes with the page ([d3aa874](https://github.com/Viren070/AIOStreams/commit/d3aa87456576f5249fbc5657e166af3dcd5c6a3b))
+* **web:** wait a second before searching for what is typed ([d3aa874](https://github.com/Viren070/AIOStreams/commit/d3aa87456576f5249fbc5657e166af3dcd5c6a3b))
+* **web:** wait only for the title's own refetch after an edit ([d3aa874](https://github.com/Viren070/AIOStreams/commit/d3aa87456576f5249fbc5657e166af3dcd5c6a3b))
+
+## [0.17.0](https://github.com/Viren070/AIOStreams/compare/smart-tv-v0.16.0...smart-tv-v0.17.0) (2026-12-12)
+
+
+### Bug Fixes
+
+* **android:** keep the swiped brightness until the playback closes ([46feeab](https://github.com/Viren070/AIOStreams/commit/46feeabdf374faf92d7459d74365ae07ab3f852f))
+* **web:** report the stop at the end when moving on past the prompt ([46feeab](https://github.com/Viren070/AIOStreams/commit/46feeabdf374faf92d7459d74365ae07ab3f852f))
+* **web:** use the season pills' carousel for the quick filter row ([46feeab](https://github.com/Viren070/AIOStreams/commit/46feeabdf374faf92d7459d74365ae07ab3f852f))
+
+
+### Miscellaneous Chores
+
+* **l10n:** update Vietnamese translation ([46feeab](https://github.com/Viren070/AIOStreams/commit/46feeabdf374faf92d7459d74365ae07ab3f852f))
+
+## [0.16.0](https://github.com/Viren070/AIOStreams/compare/smart-tv-v0.15.0...smart-tv-v0.16.0) (2026-12-10)
+
+
+### Features
+
+* **web:** add a subtitle brightness setting for HDR video ([14744b4](https://github.com/Viren070/AIOStreams/commit/14744b4204bd10c51adad4fe61ef64467f5f6774))
+
+
+### Bug Fixes
+
+* **web:** sign in as the primary after the hand-off PIN prompt ([14744b4](https://github.com/Viren070/AIOStreams/commit/14744b4204bd10c51adad4fe61ef64467f5f6774))
+
+## [0.15.0](https://github.com/Viren070/AIOStreams/compare/smart-tv-v0.14.1...smart-tv-v0.15.0) (2026-12-09)
+
+
+### Features
+
+* **web:** add CSS from the community site or an address ([2a2c816](https://github.com/Viren070/AIOStreams/commit/2a2c816f7206d65194518726acd7c8d4ef3785a1))
+* **web:** add Drop show to the menu of next up's episodes ([2a2c816](https://github.com/Viren070/AIOStreams/commit/2a2c816f7206d65194518726acd7c8d4ef3785a1))
+* **web:** link quick filter packs and add packs from the community site ([2a2c816](https://github.com/Viren070/AIOStreams/commit/2a2c816f7206d65194518726acd7c8d4ef3785a1))
+* **web:** merge continue watching and next up by default ([2a2c816](https://github.com/Viren070/AIOStreams/commit/2a2c816f7206d65194518726acd7c8d4ef3785a1))
+
 ## [0.14.1](https://github.com/Viren070/AIOStreams/compare/smart-tv-v0.14.0...smart-tv-v0.14.1) (2026-12-04)
 
 

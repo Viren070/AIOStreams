@@ -143,6 +143,11 @@ pub enum Inbound {
         #[serde(default)]
         external: bool,
     },
+    /// The font file subtitles can draw in, base64-encoded, in place of the last; `None` drops
+    /// it. Answered with `subtitle-font`.
+    SubtitleFont {
+        data: Option<String>,
+    },
     /// Asks for an `external-players` answer.
     ExternalPlayers,
     /// Lets the user pick where a player is installed.
@@ -467,6 +472,7 @@ pub enum Outbound {
     Diagnostics {
         text: String,
     },
+    SubtitleFont,
     Licenses(LicenseList),
     /// `checking`, `downloading`, `ready`, `current`, `error`, or `off` for a
     /// copy Velopack did not install.

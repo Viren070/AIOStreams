@@ -190,13 +190,23 @@ export function packInfo(json: string): Buffer {
   ]);
 }
 
+const unpacked = new Map<string, string>();
+const UNPACKED_MAX = 5000;
+
 export function unpackInfo(value: string | Buffer | Uint8Array): string {
   if (typeof value === 'string') return value;
   const bytes = Buffer.isBuffer(value) ? value : Buffer.from(value);
-  if (bytes[0] === PACKED) {
-    return inflateRawSync(bytes.subarray(1), {
+  if (bytes[0] !== PACKED) return bytes.toString('utf8');
+  const key = bytes.toString('latin1');
+  let json = unpacked.get(key);
+  if (json === undefined) {
+    json = inflateRawSync(bytes.subarray(1), {
       dictionary: RECORD_DICTIONARY,
     }).toString('utf8');
+    if (unpacked.size >= UNPACKED_MAX) {
+      unpacked.delete(unpacked.keys().next().value!);
+    }
+    unpacked.set(key, json);
   }
-  return bytes.toString('utf8');
+  return json;
 }

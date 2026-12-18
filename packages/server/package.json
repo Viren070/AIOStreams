@@ -15,7 +15,7 @@
     "@aiostreams/core": "workspace:*",
     "@aiostreams/fsmux": "^0.3.1",
     "@aiostreams/fsmux-fuse": "^0.3.1",
-    "@aiostreams/seanime-extensions": "^0.10.3",
+    "@aiostreams/seanime-extensions": "^0.10.4",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.1",
     "multer": "^2.5.0",

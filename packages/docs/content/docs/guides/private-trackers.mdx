@@ -7,7 +7,7 @@ Private trackers require every download to be seeded back; failing to do so is a
 
 ## Search vs. Playback
 
-**Search** (listing results) checks whether each result's hash is already **cached** on your debrid service, to show the ⚡/⏳ badge — it never adds anything to your debrid service. For a public result without a hash it may fetch the `.torrent` file to find one (see [Hash-less Indexers](#hash-less-indexers-a-separate-non-hr-issue)), which is a metadata read, not a download from the tracker's swarm, so no seeding obligation starts from it. A private tracker's `.torrent` files are only fetched when you press play.
+**Search** (listing results) checks whether each result's hash is already **cached** on your debrid service, to show the ⚡/⏳ badge — it never adds anything to your debrid service. For a result without a hash it may fetch the `.torrent` file to find one (see [Hash-less Indexers](#hash-less-indexers-a-separate-non-hr-issue)), which is a metadata read, not a download from the tracker's swarm, so no seeding obligation starts from it.
 
 **Playback** is the only moment anything is added:
 
@@ -33,7 +33,7 @@ A Torznab/Newznab feed should include each result's hash directly (`torznab:attr
 - **In the background** (the default): results show at once, those without a hash as not cached, and their hashes are known by the next search.
 - **When played**: only the result you play is fetched.
 
-A private tracker's results are only fetched when played, whatever the setting. Every fetch is a request to the indexer, so many hash-less results can trip its rate limit (a request-rate problem, not a seeding one). A link that fails is left alone for a while rather than fetched on every search.
+Every fetch is a request to the indexer, so many hash-less results can trip its rate limit (a request-rate problem, not a seeding one), and through Prowlarr it counts towards the indexer's grab limit. An indexer set to use freeleech tokens may spend one on each fetch, so set its addon to **When played**. A link that fails is left alone for a while rather than fetched on every search.
 
 Use **Test Connection** on a Torznab addon to check which case you're in — it flags a missing hash with:
 

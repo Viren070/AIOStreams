@@ -9,6 +9,7 @@ import {
   type SubtitleSize,
   type SubtitleStyle,
 } from '@/lib/settings';
+import { fontFileFamily } from './font-file';
 
 const SCALE: Record<SubtitleSize, number> = {
   tiny: 0.65,
@@ -63,9 +64,16 @@ export const MPV_OUTLINE: Record<SubtitleOutline, number> = {
   thick: 3,
 };
 
+/** A font file only on a device that keeps one. */
+export const shownFont = (style: SubtitleStyle): SubtitleFont =>
+  style.font === 'file' && !style.fontFile ? 'default' : style.font;
+
 /** The desktop app's fonts first, then the Android app's names for them. */
 /* eslint-disable lingui/no-unlocalized-strings -- CSS font families */
-const FONT_FAMILIES: Record<Exclude<SubtitleFont, 'default'>, string> = {
+const FONT_FAMILIES: Record<
+  Exclude<SubtitleFont, 'default' | 'file'>,
+  string
+> = {
   'sans-serif': 'sans-serif',
   serif: 'serif',
   monospace: 'Consolas, Menlo, monospace',
@@ -100,12 +108,19 @@ export const subtitleLine = (
 ) => 97 - height;
 
 /* eslint-disable lingui/no-unlocalized-strings -- CSS values */
-function rgba(hex: string, opacity: number): string {
+function rgba(hex: string, opacity: number, brightness = 100): string {
   const n = parseInt(hex.slice(1), 16);
-  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${opacity / 100})`;
+  const [r, g, b] = [16, 8, 0].map((shift) =>
+    Math.round((((n >> shift) & 255) * brightness) / 100)
+  );
+  return `rgba(${r}, ${g}, ${b}, ${opacity / 100})`;
 }
 
-export function subtitleCss(style: SubtitleStyle): {
+/** `brightness` is a percent. */
+export function subtitleCss(
+  style: SubtitleStyle,
+  brightness = 100
+): {
   color: string;
   backgroundColor: string;
   textShadow: string;
@@ -114,7 +129,7 @@ export function subtitleCss(style: SubtitleStyle): {
   fontFamily?: string;
 } {
   const px = OUTLINE_PX[style.outline];
-  const c = style.outlineColor;
+  const c = rgba(style.outlineColor, 100, brightness);
   const shadows = px
     ? [
         `${-px}px ${-px}px 0 ${c}`,
@@ -126,14 +141,23 @@ export function subtitleCss(style: SubtitleStyle): {
   // A text shadow starts from the letters, so it clears the outline as mpv's does.
   const offset = `calc(${px}px + 0.08em)`;
   if (style.shadow) shadows.push(`${offset} ${offset} 0 ${c}`);
+  const font = shownFont(style);
   return {
-    color: style.textColor,
-    backgroundColor: rgba(style.backgroundColor, style.backgroundOpacity),
+    color: rgba(style.textColor, 100, brightness),
+    backgroundColor: rgba(
+      style.backgroundColor,
+      style.backgroundOpacity,
+      brightness
+    ),
     textShadow: shadows.join(', ') || 'none',
     fontSize: `${SCALE[style.size] * 100}%`,
     fontWeight: style.bold ? 700 : 500,
     fontFamily:
-      style.font === 'default' ? undefined : FONT_FAMILIES[style.font],
+      font === 'default'
+        ? undefined
+        : font === 'file'
+          ? fontFileFamily()
+          : FONT_FAMILIES[font],
   };
 }
 /* eslint-enable lingui/no-unlocalized-strings */
