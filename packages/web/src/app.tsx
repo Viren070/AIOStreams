@@ -286,6 +286,9 @@ function SharedPicker({
   );
 }
 
+const pageRendered = () =>
+  webRouter.state.status === 'idle' && !!webRouter.state.resolvedLocation;
+
 function Session({
   base,
   changeServer: leave,
@@ -401,7 +404,9 @@ function Session({
           transition={{ duration: 0.18 }}
         >
           {screen}
-          {!waiting && <SplashEnd />}
+          {!waiting && (
+            <SplashEnd rendered={ready ? pageRendered : undefined} />
+          )}
         </motion.div>
       </AnimatePresence>
     </ServerInfoProvider>
