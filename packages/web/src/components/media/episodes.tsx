@@ -11,6 +11,7 @@ import { IconButton } from '@aiostreams/ui/button';
 import { Skeleton } from '@aiostreams/ui/skeleton';
 import { cn } from '@aiostreams/ui/core/styling';
 import { currentHost } from '@/lib/hosts';
+import { episodeTitle } from '@/lib/media-labels';
 import { useSession } from '@/lib/jellyfin/session';
 import { landscapeUrls } from '@/lib/artwork/urls';
 import {
@@ -46,11 +47,9 @@ function episodeNumber(episode: BaseItemDto): string | null {
   return to != null && to > from ? `${from}–${to}` : `${from}`;
 }
 
-/** `1. Pilot`, as a season's list shows it: the season is already picked. */
+/** Within a season, display only the episode number. */
 export function seasonEpisodeTitle(episode: BaseItemDto): string {
-  const number = episodeNumber(episode);
-  if (number == null) return episode.Name ?? '';
-  return episode.Name ? `${number}. ${episode.Name}` : t`Episode ${number}`;
+  return episodeTitle(episode, episodeNumber(episode));
 }
 
 function lengthLabel(episode: BaseItemDto): string {

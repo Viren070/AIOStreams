@@ -34,6 +34,7 @@ import {
   ticksToMs,
   untilLabel,
 } from '@/lib/format';
+import { genreLabel, seriesStatusLabel } from '@/lib/media-labels';
 import { Overview } from '@/components/media/overview';
 import { Scores, scoresOf } from '@/components/media/scores';
 import { ExternalLinks } from '@/components/media/external-links';
@@ -102,7 +103,7 @@ const MetaRow = React.memo(function MetaRow({ item }: { item: BaseItemDto }) {
   }
   if (scoresOf(item).length) parts.push(['score', <Scores item={item} />]);
   if (item.Type === 'Series' && item.Status) {
-    parts.push(['status', item.Status]);
+    parts.push(['status', seriesStatusLabel(item.Status)]);
   }
   if (!parts.length) return null;
   return (
@@ -283,14 +284,17 @@ export function Header({
                   intent="white"
                   size="md"
                 >
-                  {genre}
+                  {genreLabel(genre)}
                 </Badge>
               ))}
             </div>
           )}
           <Overview
             title={item.Name ?? ''}
-            line={[item.ProductionYear, item.Genres?.slice(0, 3).join(', ')]
+            line={[
+              item.ProductionYear,
+              item.Genres?.slice(0, 3).map(genreLabel).join(', '),
+            ]
               .filter(Boolean)
               .join(' · ')}
             overview={item.Overview}
