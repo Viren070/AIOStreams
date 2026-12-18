@@ -18,6 +18,7 @@ use libloading::Library;
 use super::small::{Small, event};
 
 mod hdr;
+mod subsurface;
 mod video;
 
 pub use hdr::update as update_hdr;
@@ -205,11 +206,73 @@ type Frames = Rc<RefCell<Option<video::FrameRenderer>>>;
 thread_local! {
     static OFFLOAD: RefCell<Option<gtk4::GraphicsOffload>> = const { RefCell::new(None) };
     static PICTURE: RefCell<Option<gtk4::Picture>> = const { RefCell::new(None) };
+    static WINDOW: RefCell<Option<gtk4::Window>> = const { RefCell::new(None) };
+    static SUBSURFACE: RefCell<Option<Box<subsurface::WaylandSubsurface>>> = const { RefCell::new(None) };
     static FRAMES: RefCell<Option<Frames>> = const { RefCell::new(None) };
     static RENDER: RefCell<Option<Render>> = const { RefCell::new(None) };
     static MPV: RefCell<Option<Arc<Mpv>>> = const { RefCell::new(None) };
     static HDR_ON: Cell<bool> = const { Cell::new(false) };
+    static HDR_PEAK: Cell<Option<u32>> = const { Cell::new(None) };
+    static MINI_PLAYER: Cell<bool> = const { Cell::new(false) };
     static DRAW_GEN: Cell<u64> = const { Cell::new(0) };
+}
+
+const HDR_SUBSURFACE_CSS: &str = "
+window.hdr-subsurface,
+window.background.hdr-subsurface,
+window.csd.hdr-subsurface,
+window.hdr-subsurface > overlay,
+window.hdr-subsurface #video {
+    background-color: transparent;
+    background-image: none;
+}";
+
+fn show_subsurface(
+    offload: &gtk4::GraphicsOffload,
+    picture: &gtk4::Picture,
+    parent_needs_commit: bool,
+) {
+    picture.set_paintable(None::<&gdk::Paintable>);
+    if offload.enabled() != gtk4::GraphicsOffloadEnabled::Disabled {
+        offload.set_enabled(gtk4::GraphicsOffloadEnabled::Disabled);
+    }
+    if gtk4::minor_version() >= 16 {
+        offload.set_property("black-background", false);
+    }
+    WINDOW.with(|w| {
+        if let Some(win) = w.borrow().as_ref()
+            && !win.has_css_class("hdr-subsurface")
+        {
+            win.add_css_class("hdr-subsurface");
+        }
+    });
+    if parent_needs_commit {
+        offload.queue_draw();
+    }
+}
+
+fn hide_subsurface() {
+    let was_mapped = SUBSURFACE.with(|s| s.borrow_mut().as_mut().is_some_and(|sub| sub.hide()));
+    WINDOW.with(|w| {
+        if let Some(win) = w.borrow().as_ref()
+            && win.has_css_class("hdr-subsurface")
+        {
+            win.remove_css_class("hdr-subsurface");
+        }
+    });
+    OFFLOAD.with(|o| {
+        if let Some(offload) = o.borrow().as_ref() {
+            if gtk4::minor_version() >= 16 {
+                offload.set_property("black-background", true);
+            }
+            if offload.enabled() != gtk4::GraphicsOffloadEnabled::Enabled {
+                offload.set_enabled(gtk4::GraphicsOffloadEnabled::Enabled);
+            }
+            if was_mapped {
+                offload.queue_draw();
+            }
+        }
+    });
 }
 
 /// Files loaded so far, so a release timed from an earlier stop leaves a later file's context.
@@ -229,12 +292,37 @@ fn draw_now() {
     };
     let render = render.borrow();
     let Some(r) = render.as_ref() else {
+        hide_subsurface();
         picture.set_paintable(None::<&gdk::Paintable>);
         return;
     };
-    let scale = offload.scale_factor();
-    let width = offload.width() * scale;
-    let height = offload.height() * scale;
+    let (rect, scale) = offload
+        .native()
+        .and_then(|native| {
+            let surface = native.surface()?;
+            let bounds = offload.compute_bounds(&native)?;
+            let (tx, ty) = native.surface_transform();
+            let rect = subsurface::SurfaceRect {
+                x: (f64::from(bounds.x()) + tx).round() as i32,
+                y: (f64::from(bounds.y()) + ty).round() as i32,
+                width: f64::from(bounds.width()).round().max(1.0) as i32,
+                height: f64::from(bounds.height()).round().max(1.0) as i32,
+            };
+            Some((rect, surface.scale()))
+        })
+        .unwrap_or_else(|| {
+            (
+                subsurface::SurfaceRect {
+                    x: 0,
+                    y: 0,
+                    width: offload.width(),
+                    height: offload.height(),
+                },
+                f64::from(offload.scale_factor()),
+            )
+        });
+    let width = (f64::from(rect.width) * scale).round() as i32;
+    let height = (f64::from(rect.height) * scale).round() as i32;
     if width <= 0 || height <= 0 {
         return;
     }
@@ -242,8 +330,27 @@ fn draw_now() {
     let Some(frames) = frames.as_mut() else {
         return;
     };
-    if let Some(texture) = frames.draw(r, &offload.display(), width, height) {
-        picture.set_paintable(Some(&texture));
+    let use_subsurface = HDR_ON.get() && !MINI_PLAYER.get();
+    let output = SUBSURFACE.with(|s| {
+        let mut sub = s.borrow_mut();
+        let wayland = if use_subsurface {
+            sub.as_deref_mut().map(|sub| (sub, rect, HDR_PEAK.get()))
+        } else {
+            None
+        };
+        frames.draw(r, &offload.display(), width, height, wayland)
+    });
+    match output {
+        Some(video::FrameOutput::WaylandSubsurface {
+            parent_needs_commit,
+        }) => {
+            show_subsurface(&offload, &picture, parent_needs_commit);
+        }
+        Some(video::FrameOutput::Texture(texture)) => {
+            hide_subsurface();
+            picture.set_paintable(Some(&texture));
+        }
+        None => {}
     }
 }
 
@@ -295,8 +402,12 @@ fn update_video() {
     }
 }
 
-fn on_hdr_mode(on: bool) {
+fn on_hdr_mode(on: bool, peak_nits: Option<u32>) {
+    let peak_changed = HDR_PEAK.replace(peak_nits) != peak_nits;
     HDR_ON.set(on);
+    if !on {
+        hide_subsurface();
+    }
     let changed = FRAMES.with(|f| {
         f.borrow()
             .as_ref()
@@ -306,6 +417,8 @@ fn on_hdr_mode(on: bool) {
         // Give mpv's async target-prim/target-trc property changes a moment to take effect
         // before forcing a redraw (playing video already redraws via `on_update`).
         glib::timeout_add_local_once(Duration::from_millis(50), draw_now);
+    } else if on && peak_changed && !IDLE.load(Ordering::SeqCst) {
+        glib::idle_add_once(draw_now);
     }
 }
 
@@ -473,13 +586,24 @@ impl VideoSurface {
         self.offload.insert_before(&self.overlay, Some(page));
     }
 
-    /// Hooks Wayland HDR surface feedback and window resize redraws once realised.
+    /// Hooks Wayland HDR surface feedback, direct HDR subsurface, and resize redraws once realised.
     pub fn attach_window(&self, window: &gtk4::Window) {
+        WINDOW.with(|w| *w.borrow_mut() = Some(window.clone()));
+        let css = gtk4::CssProvider::new();
+        css.load_from_string(HDR_SUBSURFACE_CSS);
+        gtk4::style_context_add_provider_for_display(
+            &WidgetExt::display(window),
+            &css,
+            gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION + 1,
+        );
         let bind = |window: &gtk4::Window| {
             let Some(surface) = window.surface() else {
                 return;
             };
-            hdr::attach_surface(&surface);
+            let sub = subsurface::WaylandSubsurface::attach(&surface);
+            let has_sub = sub.is_some();
+            SUBSURFACE.with(|s| *s.borrow_mut() = sub);
+            hdr::attach_surface(&surface, has_sub);
             surface.connect_layout(|_, _, _| {
                 if !IDLE.load(Ordering::SeqCst) {
                     glib::idle_add_once(draw_now);
@@ -500,6 +624,11 @@ impl VideoSurface {
 
     /// Over the page in `frame`, in the page's pixels; none puts it back beneath, filling the window.
     pub fn frame(&self, frame: Option<VideoFrame>) {
+        let mini = frame.is_some();
+        MINI_PLAYER.set(mini);
+        if mini {
+            hide_subsurface();
+        }
         let next = frame.map(|frame| Small::new(&frame, self.small.borrow().as_ref()));
         round(&self.corners, next.as_ref().map_or((0.0, 0.0), |s| s.radii));
         let lifted = next.as_ref().is_some_and(|s| !s.hidden);
@@ -550,25 +679,36 @@ impl VideoSurface {
                 self.picture.clone(),
             );
             move |_| {
+                hide_subsurface();
                 picture.set_paintable(None::<&gdk::Paintable>);
                 if let Some(f) = frames.borrow().as_ref() {
                     f.make_current();
                 }
                 render.borrow_mut().take();
+                if let Some(f) = frames.borrow_mut().as_mut() {
+                    f.clear_wl_buffers();
+                }
                 frames.borrow_mut().take();
+                SUBSURFACE.with(|s| s.borrow_mut().take());
             }
         });
     }
 
     /// The render context goes before mpv, with its OpenGL context current.
     pub fn shutdown(&self) {
+        hide_subsurface();
         hdr::shutdown();
         self.picture.set_paintable(None::<&gdk::Paintable>);
         if let Some(f) = self.frames.borrow().as_ref() {
             f.make_current();
         }
         self.render.borrow_mut().take();
+        if let Some(f) = self.frames.borrow_mut().as_mut() {
+            f.clear_wl_buffers();
+        }
         self.frames.borrow_mut().take();
+        SUBSURFACE.with(|s| s.borrow_mut().take());
+        WINDOW.with(|w| w.borrow_mut().take());
     }
 
     pub fn resize(&self, _width: u32, _height: u32) {}
@@ -643,6 +783,7 @@ pub fn player_idle(idle: bool) {
     }
     let loads = LOADS.load(Ordering::SeqCst);
     glib::idle_add_once(move || {
+        hide_subsurface();
         if let Some(picture) = PICTURE.with(|p| p.borrow().clone()) {
             picture.set_paintable(None::<&gdk::Paintable>);
         }
@@ -661,6 +802,7 @@ pub fn player_idle(idle: bool) {
             }
             if render.borrow_mut().take().is_some() {
                 log::info!("mpv render context released");
+                hide_subsurface();
                 if let Some(picture) = PICTURE.with(|p| p.borrow().clone()) {
                     picture.set_paintable(None::<&gdk::Paintable>);
                 }
@@ -689,7 +831,6 @@ pub fn mpv_options(_video: &VideoSurface) -> Vec<(&'static str, String)> {
     let mut options = vec![
         ("vo", "libmpv".into()),
         ("hwdec", "auto-safe".into()),
-        ("tone-mapping", "bt.2390".into()),
         // mpv's default lets picture subtitles reach 1000 nits on an HDR screen.
         ("image-subs-hdr-peak", "sdr".into()),
     ];

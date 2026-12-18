@@ -13,7 +13,22 @@ use gtk4::gdk;
 use gtk4::prelude::*;
 use libloading::Library;
 
+use super::subsurface::{DmabufPlane, SurfaceRect, WaylandSubsurface, WlDmabufBuffer};
 use super::{get_proc_address, gl, hdr, render_node};
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum RenderPath {
+    WaylandSubsurface,
+    Dmabuf,
+    Gl,
+}
+
+/// Result of drawing one video frame: either presented directly on our Wayland HDR subsurface
+/// or wrapped in a `GdkTexture` for `GtkPicture`.
+pub enum FrameOutput {
+    Texture(gdk::Texture),
+    WaylandSubsurface { parent_needs_commit: bool },
+}
 
 const GL_TEXTURE_2D: u32 = 0x0DE1;
 const GL_RGBA: u32 = 0x1908;
@@ -577,6 +592,7 @@ struct Slot {
     internal_format: i32,
     depth: i32,
     dmabuf: Option<DmabufExport>,
+    wl_buffer: Option<WlDmabufBuffer>,
     pending_sync: Option<*mut c_void>,
     in_use: Arc<AtomicBool>,
 }
@@ -659,6 +675,7 @@ impl Slot {
             internal_format: fmt.internal_format as i32,
             depth: fmt.depth,
             dmabuf: Some(dmabuf),
+            wl_buffer: None,
             pending_sync: None,
             in_use: Arc::new(AtomicBool::new(false)),
         })
@@ -763,6 +780,7 @@ impl Slot {
             internal_format: internal_format as i32,
             depth,
             dmabuf,
+            wl_buffer: None,
             pending_sync: None,
             in_use: Arc::new(AtomicBool::new(false)),
         })
@@ -776,6 +794,7 @@ impl Slot {
 
     fn destroy(mut self, procs: &GlProcs) {
         self.clear_sync(procs);
+        self.wl_buffer.take();
         self.dmabuf.take();
         unsafe {
             (procs.delete_framebuffers)(1, &self.fbo);
@@ -793,7 +812,7 @@ pub struct FrameRenderer {
     hdr: bool,
     fbo_16f_supported: bool,
     dmabuf_enabled: bool,
-    logged_path: Option<(bool, bool, i32, u64)>,
+    logged_path: Option<(RenderPath, bool, i32, u64)>,
 }
 
 impl FrameRenderer {
@@ -865,15 +884,23 @@ impl FrameRenderer {
         !self.retired.is_empty()
     }
 
-    /// Renders one frame from `render` at `(width, height)` into a free FBO slot and returns
-    /// the resulting `GdkTexture` (explicit-modifier DMA-BUF preferred, GL texture fallback).
+    /// Destroys all cached Wayland `wl_buffer` proxies before the Wayland queue is torn down.
+    pub fn clear_wl_buffers(&mut self) {
+        for slot in self.slots.iter_mut().chain(self.retired.iter_mut()) {
+            slot.wl_buffer.take();
+        }
+    }
+
+    /// Renders one frame from `render` at `(width, height)` into a free FBO slot and either
+    /// commits it directly to `wayland` (for true Wayland HDR) or returns a `GdkTexture`.
     pub fn draw(
         &mut self,
         render: &RenderContext,
         display: &gdk::Display,
         width: i32,
         height: i32,
-    ) -> Option<gdk::Texture> {
+        wayland: Option<(&mut WaylandSubsurface, SurfaceRect, Option<u32>)>,
+    ) -> Option<FrameOutput> {
         if width <= 0 || height <= 0 {
             return None;
         }
@@ -934,8 +961,8 @@ impl FrameRenderer {
 
         let slot = &mut self.slots[index];
         slot.clear_sync(procs);
-        // Both GdkDmabufTexture and GdkGLTexture treat memory row 0 as top-left,
-        // which matches mpv's `FLIP_Y = 0` orientation.
+        // Both GdkDmabufTexture, GdkGLTexture and Wayland DMA-BUF buffers treat memory row 0 as
+        // top-left, which matches mpv's `FLIP_Y = 0` orientation.
         render.draw_fbo(
             slot.fbo as i32,
             slot.width,
@@ -947,11 +974,22 @@ impl FrameRenderer {
         unsafe { (procs.flush)() };
 
         slot.in_use.store(true, Ordering::Release);
+        if slot.hdr
+            && let Some((sub, rect, peak_nits)) = wayland
+            && let Some((parent_needs_commit, modifier)) =
+                self.commit_wayland(index, sub, rect, peak_nits)
+        {
+            let depth = self.slots[index].depth;
+            self.log_path(RenderPath::WaylandSubsurface, true, depth, modifier);
+            return Some(FrameOutput::WaylandSubsurface {
+                parent_needs_commit,
+            });
+        }
         if let Some((texture, modifier)) = self.build_dmabuf(index, display) {
             let depth = self.slots[index].depth;
             let hdr = self.slots[index].hdr;
-            self.log_path(true, hdr, depth, modifier);
-            return Some(texture);
+            self.log_path(RenderPath::Dmabuf, hdr, depth, modifier);
+            return Some(FrameOutput::Texture(texture));
         }
         if self.slots[index].internal_format == GL_RGB10_A2 as i32 {
             self.slots[index].in_use.store(false, Ordering::Release);
@@ -961,8 +999,45 @@ impl FrameRenderer {
         let texture = self.build_gl(index, procs);
         let depth = self.slots[index].depth;
         let hdr = self.slots[index].hdr;
-        self.log_path(false, hdr, depth, 0);
-        Some(texture)
+        self.log_path(RenderPath::Gl, hdr, depth, 0);
+        Some(FrameOutput::Texture(texture))
+    }
+
+    fn commit_wayland(
+        &mut self,
+        index: usize,
+        sub: &mut WaylandSubsurface,
+        rect: SurfaceRect,
+        peak_nits: Option<u32>,
+    ) -> Option<(bool, u64)> {
+        let slot = &mut self.slots[index];
+        let dmabuf = slot.dmabuf.as_ref()?;
+        let modifier = dmabuf.modifier;
+        if slot.wl_buffer.is_none() {
+            let planes: Vec<DmabufPlane> = dmabuf
+                .fds
+                .iter()
+                .zip(&dmabuf.offsets)
+                .zip(&dmabuf.strides)
+                .map(|((fd, &offset), &stride)| DmabufPlane {
+                    fd: fd.as_raw_fd(),
+                    offset,
+                    stride,
+                })
+                .collect();
+            let buf = sub.import_dmabuf(
+                slot.width,
+                slot.height,
+                dmabuf.fourcc,
+                modifier,
+                &planes,
+                slot.in_use.clone(),
+            )?;
+            slot.wl_buffer = Some(buf);
+        }
+        let wl_buf = slot.wl_buffer.as_ref()?;
+        let parent_needs_commit = sub.commit(wl_buf, slot.width, slot.height, rect, peak_nits)?;
+        Some((parent_needs_commit, modifier))
     }
 
     fn build_dmabuf(
@@ -1042,8 +1117,8 @@ impl FrameRenderer {
         }
     }
 
-    fn log_path(&mut self, dmabuf: bool, hdr: bool, depth: i32, modifier: u64) {
-        let key = (dmabuf, hdr, depth, modifier);
+    fn log_path(&mut self, path: RenderPath, hdr: bool, depth: i32, modifier: u64) {
+        let key = (path, hdr, depth, modifier);
         if self.logged_path != Some(key) {
             self.logged_path = Some(key);
             let format = match (hdr, depth) {
@@ -1051,10 +1126,18 @@ impl FrameRenderer {
                 (true, 10) => "rec2100-pq/rgb10a2",
                 _ => "srgb/rgba8",
             };
-            if dmabuf {
-                log::info!("video frame path=dmabuf colour={format} mod=0x{modifier:x}");
-            } else {
-                log::info!("video frame path=gl colour={format}");
+            match path {
+                RenderPath::WaylandSubsurface => {
+                    log::info!(
+                        "video frame path=wayland-subsurface colour={format} mod=0x{modifier:x}"
+                    );
+                }
+                RenderPath::Dmabuf => {
+                    log::info!("video frame path=dmabuf colour={format} mod=0x{modifier:x}");
+                }
+                RenderPath::Gl => {
+                    log::info!("video frame path=gl colour={format}");
+                }
             }
         }
     }

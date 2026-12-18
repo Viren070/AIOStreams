@@ -1100,18 +1100,20 @@ fn wl_display_of(display: &gdk::Display) -> Option<*mut c_void> {
 // HDR state machine (mirrors platform/macos/video.rs)
 // ---------------------------------------------------------------------------
 
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 struct Applied {
     target_peak: Option<u32>,
 }
 
-type OnHdrMode = Box<dyn Fn(bool)>;
+type OnHdrMode = Box<dyn Fn(bool, Option<u32>)>;
 
 #[derive(Default)]
 struct State {
     mpv: Option<Arc<Mpv>>,
     on_mode: Option<OnHdrMode>,
     wayland: Option<Box<WaylandFeedback>>,
+    /// True when either the direct Wayland HDR subsurface or GTK 4.16+ GdkColorState is available.
+    can_present_hdr: bool,
     display: DisplayHdr,
     video_hdr: bool,
     /// Set when the GPU cannot allocate an HDR (16F/10-bit) render target.
@@ -1139,8 +1141,8 @@ fn env_override() -> Option<bool> {
     }
 }
 
-/// Hooks mpv and a callback notified whenever HDR output mode flips on or off.
-pub fn attach_mpv(mpv: Arc<Mpv>, on_mode: impl Fn(bool) + 'static) {
+/// Hooks mpv and a callback notified whenever HDR output mode or target peak changes.
+pub fn attach_mpv(mpv: Arc<Mpv>, on_mode: impl Fn(bool, Option<u32>) + 'static) {
     let own_peak = mpv
         .get_property("target-peak", Kind::String)
         .is_some_and(|v| v.as_str() != Some("auto"));
@@ -1163,10 +1165,14 @@ pub fn attach_mpv(mpv: Arc<Mpv>, on_mode: impl Fn(bool) + 'static) {
 }
 
 /// Attaches Wayland `wp-color-management-v1` surface feedback to the window once realised.
-pub fn attach_surface(surface: &gdk::Surface) {
-    if !supports_color_state() {
+pub fn attach_surface(surface: &gdk::Surface, direct_subsurface: bool) {
+    let can_present = direct_subsurface || supports_color_state();
+    STATE.with_borrow_mut(|s| {
+        s.can_present_hdr = can_present;
+    });
+    if !can_present {
         log::info!(
-            "linux hdr unavailable: GTK {} < 4.16",
+            "linux hdr unavailable: no Wayland HDR subsurface and GTK {} < 4.16",
             gtk4::minor_version()
         );
         return;
@@ -1196,6 +1202,7 @@ pub fn shutdown() {
         s.wayland = None;
         s.mpv = None;
         s.on_mode = None;
+        s.can_present_hdr = false;
         s.applied = None;
         s.dirty = false;
         s.surface_hdr_unsupported = false;
@@ -1246,10 +1253,10 @@ fn set_display_hdr(display: DisplayHdr) {
 }
 
 fn apply() {
-    if !supports_color_state() {
-        return;
-    }
     let mode_changed = STATE.with_borrow_mut(|s| {
+        if !s.can_present_hdr && !supports_color_state() {
+            return None;
+        }
         let want_hdr = s.video_hdr && s.display.active && !s.surface_hdr_unsupported;
         if want_hdr {
             s.switch_on()
@@ -1257,17 +1264,17 @@ fn apply() {
             s.switch_off()
         }
     });
-    if let Some(on) = mode_changed {
+    if let Some((on, peak)) = mode_changed {
         STATE.with_borrow(|s| {
             if let Some(cb) = &s.on_mode {
-                cb(on);
+                cb(on, peak);
             }
         });
     }
 }
 
 impl State {
-    fn switch_on(&mut self) -> Option<bool> {
+    fn switch_on(&mut self) -> Option<(bool, Option<u32>)> {
         let prev_peak = self.applied.as_ref().and_then(|a| a.target_peak);
         let target_peak = (!self.own_peak)
             .then_some(self.display.peak_nits)
@@ -1311,10 +1318,10 @@ impl State {
             )
         );
         self.applied = Some(want);
-        (!was_on).then_some(true)
+        Some((true, target_peak))
     }
 
-    fn switch_off(&mut self) -> Option<bool> {
+    fn switch_off(&mut self) -> Option<(bool, Option<u32>)> {
         if !self.dirty && self.applied.is_none() {
             return None;
         }
@@ -1334,7 +1341,7 @@ impl State {
         self.dirty = false;
         let was_on = self.applied.take().is_some();
         log::info!("hdr off");
-        was_on.then_some(false)
+        was_on.then_some((false, None))
     }
 }
 
