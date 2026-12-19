@@ -15,12 +15,11 @@ import {
   type PermittedPatterns,
 } from '../utils/index.js';
 import { SeaDexResult } from '../utils/seadex.js';
-import {
-  calculateAbsoluteEpisode,
-  isNonAnimeAbsoluteEligible,
-} from '../builtins/utils/general.js';
+import { resolveEpisodeNumbers } from '../builtins/utils/general.js';
 import { iso6391ToLanguage } from '../utils/languages.js';
 import { config as appConfig } from '../config/index.js';
+import { mapExternalEpisodeToTmdb } from '../anime-database/episode-coordinates.js';
+import { getExternalEpisodeTitles } from '../anime-database/episode-titles.js';
 
 const logger = createLogger('stream-context');
 
@@ -28,7 +27,9 @@ const logger = createLogger('stream-context');
  * Extended metadata that includes additional fields computed during context build
  */
 export interface ExtendedMetadata extends Metadata {
+  localEpisodeTitles?: string[];
   absoluteEpisode?: number;
+  animeAbsoluteEpisode?: number;
   relativeAbsoluteEpisode?: number; // Episode number within current AniDB entry (for split entries)
   seasonYear?: number; // For anime, the year of the season (e.g., 2021 for "Winter 2021")
 }
@@ -150,7 +151,8 @@ export class StreamContext {
         parsedId.type,
         parsedId.value,
         parsedId.season ? Number(parsedId.season) : undefined,
-        parsedId.episode ? Number(parsedId.episode) : undefined
+        parsedId.episode ? Number(parsedId.episode) : undefined,
+        type
       );
       if (animeEntry) isAnime = true;
 
@@ -204,118 +206,21 @@ export class StreamContext {
           this.type as any
         );
 
-        // Calculate absolute episode for anime and eligible non-anime titles
-        let absoluteEpisode: number | undefined;
-        let relativeAbsoluteEpisode: number | undefined;
-        const nonAnimeAbsolute =
-          !this.isAnime && isNonAnimeAbsoluteEligible(metadata);
-        if (
-          nonAnimeAbsolute &&
-          this.parsedId!.episode &&
-          (metadata.resolvedSeasonFirstEpisode ?? 1) > 1
-        ) {
-          // episodes are already numbered continuously across seasons
-          absoluteEpisode = Number(this.parsedId!.episode);
-        } else if (
-          nonAnimeAbsolute &&
-          this.parsedId!.season &&
-          this.parsedId!.episode &&
-          metadata.seasons
-        ) {
-          absoluteEpisode = Number(
-            calculateAbsoluteEpisode(
-              this.parsedId!.season,
-              this.parsedId!.episode,
-              metadata.seasons.map(({ season_number, episode_count }) => ({
-                number: season_number.toString(),
-                episodes: episode_count,
-              }))
-            )
-          );
-        }
-        if (
-          this.isAnime &&
-          this.parsedId!.season &&
-          this.parsedId!.episode &&
-          metadata.seasons
-        ) {
-          const seasons = metadata.seasons.map(
-            ({ season_number, episode_count }) => ({
-              number: season_number.toString(),
-              episodes: episode_count,
-            })
-          );
-          absoluteEpisode = Number(
-            calculateAbsoluteEpisode(
-              this.parsedId!.season,
-              this.parsedId!.episode,
-              seasons
-            )
-          );
-
-          // Calculate relative absolute episode (within current AniDB entry)
-          const startingSeason =
-            this.animeEntry?.imdb?.seasonNumber ??
-            this.animeEntry?.tvdb?.seasonNumber ??
-            this.animeEntry?.trakt?.seasonNumber ??
-            this.animeEntry?.tmdb?.seasonNumber;
-
-          if (startingSeason) {
-            // Calculate absolute episode from the starting season (AniDB episode number)
-            const episodeNum = Number(this.parsedId!.episode);
-            let totalEpisodesBeforeCurrentSeason = 0;
-
-            for (const s of seasons.filter((s) => s.number !== '0')) {
-              const seasonNum = Number(s.number);
-              if (seasonNum < startingSeason) continue; // Skip seasons before this AniDB entry
-              if (s.number === this.parsedId!.season) break;
-              totalEpisodesBeforeCurrentSeason += s.episodes;
-            }
-
-            const calculated = totalEpisodesBeforeCurrentSeason + episodeNum;
-            // Only set if different from regular episode number
-            if (calculated !== episodeNum) {
-              relativeAbsoluteEpisode = calculated;
-            }
-          }
-
-          // Adjust for non-IMDB episodes if they exist.
-          const parsedSeasonRecord = seasons.find(
-            (s) => s.number === this.parsedId!.season
-          );
-          const isAlreadyAbsoluteForNonImdb =
-            parsedSeasonRecord !== undefined &&
-            Number(this.parsedId!.episode) > parsedSeasonRecord.episodes;
-
-          if (
-            this.animeEntry?.imdb?.nonImdbEpisodes &&
-            absoluteEpisode &&
-            !isAlreadyAbsoluteForNonImdb
-          ) {
-            const nonImdbEpisodesBefore =
-              this.animeEntry.imdb.nonImdbEpisodes.filter(
-                (ep: number) => ep < absoluteEpisode!
-              ).length;
-            if (nonImdbEpisodesBefore > 0) {
-              absoluteEpisode += nonImdbEpisodesBefore;
-            }
-
-            if (relativeAbsoluteEpisode) {
-              const nonImdbEpisodesBeforeRelative =
-                this.animeEntry.imdb.nonImdbEpisodes.filter(
-                  (ep: number) => ep < relativeAbsoluteEpisode!
-                ).length;
-              if (nonImdbEpisodesBeforeRelative > 0) {
-                relativeAbsoluteEpisode += nonImdbEpisodesBeforeRelative;
-              }
-            }
-          }
-        }
-
+        const numbers = resolveEpisodeNumbers(
+          this.parsedId!,
+          metadata,
+          this.animeEntry
+        );
         const extendedMetadata: ExtendedMetadata = {
           ...metadata,
-          absoluteEpisode,
-          relativeAbsoluteEpisode,
+          ...numbers,
+          localEpisodeTitles: this.parsedId
+            ? getExternalEpisodeTitles(
+                this.parsedId,
+                this.animeEntry,
+                numbers.absoluteEpisode
+              )
+            : undefined,
           seasonYear: this.animeEntry?.animeSeason?.year ?? undefined,
         };
 
@@ -405,11 +310,13 @@ export class StreamContext {
         let seasonNumber = originalSeason;
         let episodeNumber = Number(this.parsedId.episode);
         if (this.isAnime && this.animeEntry) {
-          ({ seasonNumber, episodeNumber } = getTmdbEpisode(
-            this.parsedId,
-            this.animeEntry,
-            metadata.seasons ?? []
-          ));
+          ({ seasonNumber, episodeNumber } =
+            mapExternalEpisodeToTmdb(this.parsedId, this.animeEntry) ??
+            getTmdbEpisode(
+              this.parsedId,
+              this.animeEntry,
+              metadata.seasons ?? []
+            ));
           logger.debug(
             {
               originalSeason,
@@ -554,19 +461,20 @@ export class StreamContext {
    * Get episode air date, waiting for fetch if needed.
    */
   public async getEpisodeAirDate(): Promise<string | undefined> {
-    if (this._episodeDetails !== undefined) {
-      return this._episodeDetails.airDate;
+    if (this._episodeDetails === undefined) {
+      if (!this._episodeDetailsPromise) {
+        this.startEpisodeDetailsFetch();
+      }
+      if (this._episodeDetailsPromise) {
+        this._episodeDetails = await this._episodeDetailsPromise;
+      }
     }
 
-    if (!this._episodeDetailsPromise) {
-      this.startEpisodeDetailsFetch();
-    }
+    return this.episodeAirDate || (await this.getMetadata())?.episodeAirDate;
+  }
 
-    if (this._episodeDetailsPromise) {
-      this._episodeDetails = await this._episodeDetailsPromise;
-    }
-
-    return this._episodeDetails?.airDate;
+  private get episodeAirDate(): string | undefined {
+    return this._episodeDetails?.airDate || this._metadata?.episodeAirDate;
   }
 
   public async getEpisodeRuntime(): Promise<number | undefined> {
@@ -616,9 +524,14 @@ export class StreamContext {
   private computeAgeInDays(): number | undefined {
     const episodeDate =
       this.type === 'series'
-        ? this._episodeDetails?.airDate || this._metadata?.episodeReleased
+        ? this.episodeAirDate || this._metadata?.episodeReleased
         : undefined;
     if (episodeDate) {
+      // Date-only episode values describe UTC calendar days, even on a
+      // server west of UTC or across a daylight saving transition.
+      if (/^\d{4}-\d{2}-\d{2}$/.test(episodeDate)) {
+        return Math.floor((Date.now() - Date.parse(episodeDate)) / 86_400_000);
+      }
       return this.getDaysSince(episodeDate);
     } else if (this._metadata?.releaseDate) {
       return this.getDaysSince(this._metadata.releaseDate);

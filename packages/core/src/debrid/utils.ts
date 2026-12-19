@@ -34,6 +34,11 @@ import { ParsedResult } from '@aiostreams/release-parser';
 import { parseTorrentTitleCached } from '../parser/title.js';
 import { unwrapProxyUrl } from '../proxy/token.js';
 import { ServiceCapabilityToggles } from '../db/schemas.js';
+import { isLocalEpisodeWrong } from '../anime-database/episode-titles.js';
+import {
+  matchAnimeAbsolute,
+  isSeasonAbsoluteEpisodePairWrong,
+} from '../anime-database/episode-pairs.js';
 
 const logger = createLogger('debrid');
 
@@ -202,6 +207,9 @@ export function buildResolveKey(
     season ?? '-',
     episode ?? '-',
     absoluteEpisode ?? '-',
+    ...(playbackInfo.metadata?.animeAbsoluteEpisode
+      ? ['anime-' + playbackInfo.metadata.animeAbsoluteEpisode]
+      : []),
     airDates?.[0] ?? '-',
     filename ?? '-',
   ];
@@ -348,15 +356,25 @@ export const isSeasonWrong = (
   }
   return false;
 };
+/** Reject episode mismatches, including metadata-confirmed season/absolute pairs. */
 export const isEpisodeWrong = (
   parsed: ParsedResult,
-  metadata?: TitleMetadata
+  metadata?: TitleMetadata,
+  name?: string
 ) => {
   // a parsed release date is authoritative when the requested air date is known
   const parsedDate = parsed.date || undefined;
   if (parsedDate && metadata?.airDates?.length) {
     return !metadata.airDates.includes(parsedDate);
   }
+  const dual = matchAnimeAbsolute(
+    name,
+    parsed,
+    metadata?.animeAbsoluteEpisode,
+    metadata?.titles
+  );
+  if (dual !== undefined) return !dual;
+  if (isSeasonAbsoluteEpisodePairWrong(name, parsed, metadata)) return true;
   if (!parsed.episodes?.length || !metadata?.episode) return false;
   // in tvdb's season the request's own episode number belongs to another cour
   if (
@@ -530,6 +548,9 @@ export async function selectFileInTorrentOrNZB(
     ? new Set(metadata.titles.map(normaliseTitle))
     : null;
   const knownTitles = metadata?.titles ?? [];
+  const parsedTitle = parsedFiles.get(
+    torrentOrNZB.title ?? debridDownload.name ?? ''
+  );
   const files = debridDownload.files;
   const maxSize =
     torrentOrNZB.size || files.reduce((max, f) => Math.max(max, f.size), 0);
@@ -564,6 +585,37 @@ export async function selectFileInTorrentOrNZB(
       logger.warn(`Parsed file not found for ${file.name}`);
       fileReport.skipped = true;
       fileReport.skipReason = 'No parsed metadata available';
+      report.files.push(fileReport);
+      continue;
+    }
+
+    const dual = matchAnimeAbsolute(
+      file.name,
+      parsed,
+      metadata?.animeAbsoluteEpisode,
+      metadata?.titles
+    );
+    const localEpisodeWrong = isLocalEpisodeWrong(
+      parsed,
+      metadata,
+      parsedTitle
+    );
+    const wrongPair = isSeasonAbsoluteEpisodePairWrong(
+      file.name,
+      parsed,
+      metadata
+    );
+    // A confirmed release may still contain many other episodes.
+    if (
+      dual === false ||
+      ((localEpisodeWrong || wrongPair) && !options?.skipSeasonEpisodeCheck)
+    ) {
+      // A rejected pair or part must not outrank a valid file in the same batch.
+      fileReport.skipped = true;
+      fileReport.skipReason =
+        dual === false || wrongPair
+          ? 'Season and absolute numbers identify another episode'
+          : 'Local episode title belongs to a different anime part';
       report.files.push(fileReport);
       continue;
     }
@@ -609,7 +661,7 @@ export async function selectFileInTorrentOrNZB(
     // from getting a net-zero season score via the old +500/-500 cancellation.
     const hasSeason = (parsed.seasons?.length ?? 0) > 0;
     if (metadata?.season) {
-      if (hasSeason && !isSeasonWrong(parsed, metadata)) {
+      if (hasSeason && (dual || !isSeasonWrong(parsed, metadata))) {
         // Season explicitly present and correct
         score += 500;
         fileReport.scoreBreakdown.seasonMatch = 500;
@@ -626,7 +678,7 @@ export async function selectFileInTorrentOrNZB(
 
     const parsedDate = parsed?.date || undefined;
     if (parsedDate && metadata?.airDates?.length) {
-      if (metadata.airDates.includes(parsedDate)) {
+      if (metadata.airDates.includes(parsedDate) && !localEpisodeWrong) {
         score += 800;
         fileReport.scoreBreakdown.episodeMatchType = 'date';
         fileReport.scoreBreakdown.episodeScore = 800;
@@ -634,7 +686,11 @@ export async function selectFileInTorrentOrNZB(
         score -= 800;
         fileReport.scoreBreakdown.wrongDatePenalty = -800;
       }
-    } else if (parsed && !isEpisodeWrong(parsed, metadata)) {
+    } else if (
+      parsed &&
+      !isEpisodeWrong(parsed, metadata, file.name) &&
+      !localEpisodeWrong
+    ) {
       const parsedEpisodesCount = parsed.episodes?.length || 0;
       const parsedHasSeason = parsed.seasons && parsed.seasons.length > 0;
       const isExactMatch = parsedEpisodesCount === 1;
@@ -796,6 +852,11 @@ export async function selectFileInTorrentOrNZB(
 
     fileScores.push({
       file,
+      verifiedAbsolute:
+        dual === true &&
+        isVideo[index] &&
+        !isSampleName(file.name) &&
+        !isCreditlessName(file.name),
       score: Math.max(score, 0),
       index,
     });
@@ -810,23 +871,27 @@ export async function selectFileInTorrentOrNZB(
     await handleReport();
     return undefined;
   }
-  // Sort by score descending
-  fileScores.sort((a, b) => b.score - a.score);
+  // A plain SxxEyy from another ordering can outscore an explicit match.
+  fileScores.sort(
+    (a, b) =>
+      Number(b.verifiedAbsolute) - Number(a.verifiedAbsolute) ||
+      b.score - a.score
+  );
 
   // Select the best matching file
   const bestMatch = fileScores[0];
   const parsedFile = parsedFiles.get(bestMatch.file.name ?? '');
-  const parsedTitle = parsedFiles.get(torrentOrNZB.title ?? '');
 
-  if (
-    metadata &&
-    parsedFile &&
-    parsedTitle &&
-    !options?.skipSeasonEpisodeCheck
-  ) {
+  if (metadata && parsedFile && !options?.skipSeasonEpisodeCheck) {
     if (
-      isEpisodeWrong(parsedFile, metadata) ||
-      isEpisodeWrong(parsedTitle, metadata)
+      isEpisodeWrong(parsedFile, metadata, bestMatch.file.name) ||
+      (parsedTitle &&
+        isEpisodeWrong(
+          parsedTitle,
+          metadata,
+          torrentOrNZB.title ?? debridDownload.name
+        )) ||
+      isLocalEpisodeWrong(parsedFile, metadata, parsedTitle)
     ) {
       logger.debug(
         `Episode ${metadata.episode} or ${metadata.absoluteEpisode} not found in ${torrentOrNZB.title} and ${bestMatch.file.name}, skipping...`

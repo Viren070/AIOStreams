@@ -397,6 +397,7 @@ export class LibraryAddon extends BaseDebridAddon<LibraryAddonConfig> {
         season: meta.season,
         episode: meta.episode,
         absoluteEpisode: meta.absoluteEpisode,
+        animeAbsoluteEpisode: meta.animeAbsoluteEpisode,
         relativeAbsoluteEpisode: meta.relativeAbsoluteEpisode,
         airDates: meta.airDates,
         isDateBased: meta.isDateBased,

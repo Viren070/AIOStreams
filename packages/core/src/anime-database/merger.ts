@@ -145,6 +145,17 @@ function foldEntry(record: AnimeRecord, entry: SourceEntry): void {
     [IdType, IdValue | undefined]
   >) {
     if (v === undefined || v === null || v === ('' as unknown)) continue;
+    // A source can repeat an ID without a type. Only keep the old type
+    // when both sources refer to the same number.
+    if (
+      k === 'themoviedbId' &&
+      record.tmdb &&
+      canonicalIdValue(record.ids[k] ?? '') !== canonicalIdValue(v)
+    ) {
+      // Retain episode hints for existing callers, but do not use them
+      // as evidence about the namespace of a different, untyped ID.
+      record.tmdb.type = null;
+    }
     // Last-writer-wins per field; sources later in the registry win.
     record.ids[k] = v;
   }
@@ -162,7 +173,21 @@ function foldEntry(record: AnimeRecord, entry: SourceEntry): void {
 
   if (entry.imdb) mergeShallow((record.imdb ??= {}), entry.imdb);
   if (entry.tvdb) mergeShallow((record.tvdb ??= {}), entry.tvdb);
-  if (entry.tmdb) mergeShallow((record.tmdb ??= {}), entry.tmdb);
+  if (entry.tmdb) {
+    const { type, ...episodeHints } = entry.tmdb;
+    const hints = (record.tmdb ??= {});
+    mergeShallow(hints, episodeHints);
+    if (entry.ids.themoviedbId != null && entry.ids.themoviedbId !== '') {
+      if (type) hints.type = type;
+      else if (
+        hints.type == null &&
+        (episodeHints.seasonId != null || episodeHints.seasonNumber != null)
+      ) {
+        // Only the incoming ID's own season hints establish TV identity.
+        hints.type = 'tv';
+      }
+    }
+  }
   if (entry.trakt) mergeShallow((record.trakt ??= {}), entry.trakt);
   if (entry.fanart) mergeShallow((record.fanart ??= {}), entry.fanart);
 }

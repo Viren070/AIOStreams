@@ -54,6 +54,7 @@ export const anitraktMoviesSource: AnimeSource = {
       const externals = raw.externals ?? {};
       if (typeof externals.tmdb === 'number') {
         entry.ids.themoviedbId = externals.tmdb;
+        entry.tmdb = { type: 'movie' };
       }
       if (typeof externals.imdb === 'string' && externals.imdb) {
         entry.ids.imdbId = externals.imdb;

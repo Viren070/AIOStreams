@@ -147,6 +147,11 @@ export async function resolveEpisodeFacts(
       : undefined;
   };
 
+  const validDate = (value?: string): value is string =>
+    !!value &&
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    !Number.isNaN(Date.parse(value)) &&
+    new Date(value).toISOString().slice(0, 10) === value;
   let airDate: string | undefined;
   let directHit = false;
 
@@ -180,10 +185,14 @@ export async function resolveEpisodeFacts(
       );
       airDate = episodes?.find((e) => e.number === episode)?.aired ?? undefined;
     }
-    airDate ??= findCinemetaDate(ordinalSeason.season_number, episode);
+    if (!validDate(airDate))
+      airDate = findCinemetaDate(ordinalSeason.season_number, episode);
   }
 
-  if (airDate) {
+  // Provider dates must be real calendar dates in the same date-only format
+  // used by release matching. Keep directHit independent of date validity:
+  // a missing/invalid direct date must not enable a different numbering scheme.
+  if (validDate(airDate)) {
     resolution.episodeAirDates = [airDate];
   }
   return resolution;
