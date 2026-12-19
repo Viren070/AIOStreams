@@ -4,11 +4,9 @@ import { encode } from 'uqr';
 /** A QR code of `text`, dark on light so phones read it at a distance. */
 export function QrCode({
   text,
-  className,
-}: {
-  text: string;
-  className?: string;
-}) {
+  label,
+  ...props
+}: { text: string; label: string } & React.ComponentProps<'svg'>) {
   const path = React.useMemo(() => {
     const { data } = encode(text, { ecc: 'M', border: 2 });
     let d = '';
@@ -22,12 +20,11 @@ export function QrCode({
   }, [text]);
   return (
     <svg
-      data-ui="party-qr"
+      {...props}
       viewBox={`0 0 ${path.size} ${path.size}`}
       shapeRendering="crispEdges"
-      className={className}
       role="img"
-      aria-label="QR code of the invite"
+      aria-label={label}
     >
       <rect width={path.size} height={path.size} fill="white" />
       <path d={path.d} fill="black" />

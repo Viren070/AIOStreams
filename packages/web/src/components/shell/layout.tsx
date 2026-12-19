@@ -60,6 +60,7 @@ import { ItemMenuHost } from '@/components/media/item-menu';
 import { PlayerPage } from '@/app/player/page';
 import { LinkPage } from '@/app/link/page';
 import { GlideLayers } from './glide-layers';
+import { NewAppNotice, packagedTv } from './new-app-notice';
 import { UpdatePrompt } from './update-prompt';
 import { UsageStats } from './usage-stats';
 import { usageStatsOffered } from '@/lib/usage-stats';
@@ -511,6 +512,7 @@ function PagesWork({
       <DownloadRunner paused={playing} />
       {shellHost() && <UpdatePrompt />}
       {usageStatsOffered() && <UsageStats />}
+      {packagedTv() && <NewAppNotice />}
     </>
   );
 }
