@@ -594,12 +594,18 @@ class MainActivity : ComponentActivity() {
     private fun chooseFiles(multiple: Boolean, callback: ValueCallback<Array<Uri>>) {
         picked?.onReceiveValue(null)
         picked = callback
-        val intent = Intent(Intent.ACTION_GET_CONTENT)
-            .addCategory(Intent.CATEGORY_OPENABLE)
-            .setType("*/*")
-            .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multiple)
+        val intent = { action: String ->
+            Intent(action)
+                .addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("*/*")
+                .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multiple)
+        }
+        val open = intent(Intent.ACTION_OPEN_DOCUMENT)
+        // Some TVs' file managers hang on GET_CONTENT, and a TV without one has a stub for OPEN_DOCUMENT that cancels.
+        val canOpen = packageManager.queryIntentActivities(open, 0)
+            .any { it.activityInfo.packageName != TV_STUBS }
         try {
-            pickFiles.launch(intent)
+            pickFiles.launch(if (canOpen) open else intent(Intent.ACTION_GET_CONTENT))
         } catch (_: ActivityNotFoundException) {
             picked = null
             callback.onReceiveValue(null)
@@ -746,6 +752,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private companion object {
+        const val TV_STUBS = "com.android.tv.frameworkpackagestubs"
         const val MAX_PAGE_TEXT = 4000
         const val MAX_FONT_BYTES = 20 shl 20
     }
