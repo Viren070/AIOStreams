@@ -31,6 +31,17 @@ copies it and the libraries into the package, and writes the version from `packa
 `sdb forward tcp:8124 tcp:8124`. A client reads them, or sends one line first: `clear-cache`,
 `list` or `get <file>` for the cache, `du <folder>` for what takes the TV's storage, or `exit`.
 
+## Releases
+
+release-please releases this package on its own (`tizen-v*` tags, `chore(tizen): release` pull
+requests), and the Tizen Release workflow attaches `aiostreams-tizen.tpk` to each release and to
+the rolling `tizen` release, whose notes come from `feed-release.md`. Each push that changes the app
+or the web app builds a nightly onto the rolling `tizen-nightly` release. A TV takes a version of
+numbers alone, so a nightly's patch is the hours since 2024. Page changes reach the changelog
+through the `chore(tizen): update the web app` pull request that moves `web-app.lock` forward.
+
+CI takes the renderer's .NET library from AIOStreams/renderer at the release `renderer.pin` names.
+
 ## Install
 
 A Samsung TV in developer mode installs a package only when it is signed for that TV, as with the

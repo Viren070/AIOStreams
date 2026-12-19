@@ -25,7 +25,21 @@ The build makes the web app's standalone build without the WebGPU player and lib
 and packs it with `app/`, the program and its libraries, writing the version from `package.json`
 into `appinfo.json`. `--skip-web` reuses the last web build.
 
+## Releases
+
+release-please releases this package on its own (`webos-v*` tags, `chore(webos): release` pull
+requests), and the webOS Release workflow attaches `aiostreams-webos.ipk` to each release and to
+the rolling `webos` release, whose notes come from `feed-release.md`. Each push that changes the app
+or the web app builds a nightly onto the rolling `webos-nightly` release. A TV takes a version of
+numbers alone, so a nightly's patch is the hours since 2024. Page changes reach the changelog
+through the `chore(webos): update the web app` pull request that moves `web-app.lock` forward.
+
+The `webos-feed` and `webos-nightly-feed` branches each hold one file, `apps.json`, the Homebrew
+Channel repository for that channel.
+
 ## Install
 
 With Developer Mode on the TV, through webOS Dev Manager or `ares-install`, as `packages/smart-tv`
-describes for its `.ipk`. The app's bug reports carry the end of its log.
+describes for its `.ipk`, or from the Homebrew Channel with
+`https://raw.githubusercontent.com/Viren070/AIOStreams/webos-feed/apps.json` as a repository. The
+app's bug reports carry the end of its log.

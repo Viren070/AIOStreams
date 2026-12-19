@@ -18,6 +18,8 @@
         "packages/desktop",
         "packages/smart-tv",
         "packages/android",
+        "packages/tizen",
+        "packages/webos",
         "packages/web",
         "packages/docs",
         ".github"
@@ -56,6 +58,27 @@
       "include-component-in-tag": true,
       "include-v-in-tag": true,
       "pull-request-title-pattern": "chore(android): release ${version}"
+    },
+    "packages/tizen": {
+      "release-type": "node",
+      "component": "tizen",
+      "include-component-in-tag": true,
+      "include-v-in-tag": true,
+      "pull-request-title-pattern": "chore(tizen): release ${version}",
+      "extra-files": [
+        {
+          "type": "xml",
+          "path": "tizen-manifest.xml",
+          "xpath": "//*[local-name()='manifest']/@version"
+        }
+      ]
+    },
+    "packages/webos": {
+      "release-type": "node",
+      "component": "webos",
+      "include-component-in-tag": true,
+      "include-v-in-tag": true,
+      "pull-request-title-pattern": "chore(webos): release ${version}"
     }
   }
 }
