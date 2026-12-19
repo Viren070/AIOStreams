@@ -4,7 +4,7 @@ import type { SidebarItem } from '@aiostreams/ui/shared/sidebar';
 import { cn } from '@aiostreams/ui/core/styling';
 import { GlassSurface } from '@/components/shell/glass-surface';
 import { useScrollAway } from '@/components/shell/page-scroll';
-import { NavTab, onBar, select } from './common';
+import { NavTab, onBar } from './common';
 import { AccountMenu, YouIcon } from './account';
 
 export function MobileNav({
@@ -58,7 +58,7 @@ export function MobileNav({
               data-shown={onBar(item) || undefined}
               item={item}
               icon={Icon && <Icon className={named ? 'text-xl' : 'text-2xl'} />}
-              onClick={select(item)}
+              onClick={item.onClick}
               named={named}
               className={tab}
             />

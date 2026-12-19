@@ -4,7 +4,7 @@ import type { SidebarItem } from '@aiostreams/ui/shared/sidebar';
 import { cn } from '@aiostreams/ui/core/styling';
 import { BrandLogo } from '@/components/brand-logo';
 import { GlassSurface } from '@/components/shell/glass-surface';
-import { ENTER_CURRENT, NavEntry, select } from './common';
+import { ENTER_CURRENT, NavEntry } from './common';
 import { YouIcon } from './account';
 
 /** A TV's navigation down the side, which opens out with names while it has focus. */
@@ -38,7 +38,7 @@ export function TvRail({
         key={item.id}
         item={item}
         icon={Icon && <Icon />}
-        onClick={select(item)}
+        onClick={item.onClick}
         labelClassName={label}
         className={cn('w-full', reach)}
       />
@@ -49,7 +49,7 @@ export function TvRail({
       aria-label={you.name}
       item={{ id: 'account', name: t`You` }}
       icon={<YouIcon />}
-      onClick={select(you)}
+      onClick={you.onClick}
       labelClassName={label}
       className={cn('w-full', reach)}
     />
