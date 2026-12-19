@@ -649,6 +649,23 @@ export function firstIn(box: Element): HTMLElement | null {
   return all.find((el) => canFocus(el)) ?? null;
 }
 
+/** A tab toward the panel it controls goes to the panel's first control, wherever that sits. */
+function intoPanel(from: HTMLElement, dir: Direction): HTMLElement | null {
+  const id =
+    from.getAttribute('role') === 'tab' && from.getAttribute('aria-controls');
+  const panel = id ? document.getElementById(id) : null;
+  if (!panel || panel.hidden) return null;
+  const tab = from.getBoundingClientRect();
+  const box = panel.getBoundingClientRect();
+  const toward = {
+    left: box.right <= tab.left,
+    right: box.left >= tab.right,
+    up: box.bottom <= tab.top,
+    down: box.top >= tab.bottom,
+  }[dir];
+  return toward ? firstIn(panel) : null;
+}
+
 function enterAt(box: HTMLElement): HTMLElement | null {
   const named = box.querySelectorAll<HTMLElement>(box.dataset.navEnter!);
   return [...named].find((el) => canFocus(el)) ?? null;
@@ -889,7 +906,7 @@ export function move(dir: Direction): boolean {
     const inside = nearest(within, from, dir);
     if (inside && entered.contains(inside)) near = inside;
   }
-  near ??= nearest(within, from, dir);
+  near ??= intoPanel(from, dir) ?? nearest(within, from, dir);
   const wait = waitsFor(within, rectOf(from), near, dir);
   bars = null;
   drifts = [];
