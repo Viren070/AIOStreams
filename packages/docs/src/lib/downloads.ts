@@ -31,7 +31,7 @@ export interface DownloadOption {
   name: string;
   category: Category;
   /** Which app's release it comes from. */
-  app?: 'desktop' | 'android' | 'smart-tv';
+  app?: 'desktop' | 'android' | 'webos' | 'tizen';
   requirement: string;
   files: DownloadFile[];
   notes: string[];
@@ -49,7 +49,8 @@ export const CATEGORIES: Array<{ id: Category; name: string }> = [
 
 const desktop = (name: string) => asset('desktop', name);
 const android = (name: string) => asset('android', name);
-const smartTv = (name: string) => asset('smart-tv', name);
+const webos = (name: string) => asset('webos', name);
+const tizen = (name: string) => asset('tizen', name);
 
 export const DOWNLOADS: DownloadOption[] = [
   {
@@ -228,10 +229,11 @@ export const DOWNLOADS: DownloadOption[] = [
     platform: 'lg',
     name: 'LG TVs',
     category: 'tv',
-    app: 'smart-tv',
+    app: 'webos',
     beta: true,
-    requirement: 'webOS, with Developer Mode or the Homebrew Channel',
-    files: [{ label: 'Download .ipk', href: smartTv('aiostreams-webos.ipk') }],
+    requirement:
+      'webOS 3 or later, with Developer Mode or the Homebrew Channel',
+    files: [{ label: 'Download .ipk', href: webos('aiostreams-webos.ipk') }],
     notes: [
       'Installed with webOS Dev Manager, or from the Homebrew Channel, which keeps it updated.',
     ],
@@ -242,10 +244,10 @@ export const DOWNLOADS: DownloadOption[] = [
     platform: 'samsung',
     name: 'Samsung TVs',
     category: 'tv',
-    app: 'smart-tv',
+    app: 'tizen',
     beta: true,
-    requirement: 'Tizen, signed for your TV as it installs',
-    files: [{ label: 'Download .wgt', href: smartTv('aiostreams-tizen.wgt') }],
+    requirement: 'Tizen 4 or later, signed for your TV as it installs',
+    files: [{ label: 'Download .tpk', href: tizen('aiostreams-tizen.tpk') }],
     notes: ['Installed with Apps2Samsung or Tizen Studio.'],
     caveat: 'May not run smoothly on some older or low-end TVs.',
     guide: { label: 'Install steps', href: '/apps/smart-tv#samsung-tvs' },
@@ -266,6 +268,8 @@ export const DOWNLOADS: DownloadOption[] = [
 export const NIGHTLY = [
   { name: 'Desktop app', href: releaseUrl('desktop-nightly') },
   { name: 'Android app', href: releaseUrl('android-nightly') },
+  { name: 'LG TV app', href: releaseUrl('webos-nightly') },
+  { name: 'Samsung TV app', href: releaseUrl('tizen-nightly') },
 ];
 
 export const ALL_RELEASES = RELEASES;
