@@ -14,6 +14,9 @@ import { getDebridService } from '../debrid/index.js';
 import {
   metadataStore,
   fileInfoStore,
+  FAILOVER_LOST,
+  hasDownload,
+  removeDownload,
   type PlaybackTarget,
 } from '../debrid/utils.js';
 import { isFailoverRetryableError } from './play-chain.js';
@@ -391,15 +394,15 @@ function runParallel(
       if (graceTimer) clearTimeout(graceTimer);
     }
 
-    // Accept a winner. Abort every OTHER attempt — a loser's signal firing is how
-    // each service cleans up a discarded resolve (removeMagnet); the winner's
-    // signal must never fire.
+    // Accept a winner. Abort every OTHER attempt with FAILOVER_LOST — a loser's
+    // signal firing is how each service cleans up a discarded resolve
+    // (removeDownloadOnAbort); the winner's signal must never fire.
     function finishWin(b: { index: number; url: string }) {
       if (settled) return;
       settled = true;
       clearTimers();
       for (let i = 0; i < controllers.length; i++) {
-        if (i !== b.index) controllers[i]?.abort();
+        if (i !== b.index) controllers[i]?.abort(FAILOVER_LOST);
       }
       if (b.index > 0) {
         logger.info(
@@ -416,11 +419,16 @@ function runParallel(
 
     // No ready URL won. Prefer reporting "downloading" (a source is in progress)
     // over a static error video. Only report an error if nothing was downloading.
+    // A plain abort stops every attempt polling but keeps its download; failed
+    // attempts' downloads are then removed unless another play waits on them.
     function finishNoWinner() {
       if (settled) return;
       settled = true;
       clearTimers();
-      for (const c of controllers) c?.abort();
+      for (let i = 0; i < controllers.length; i++) {
+        controllers[i]?.abort();
+        if (failed.has(i)) void removeDownload(controllers[i].signal);
+      }
       if (downloading.size > 0) {
         logger.warn(
           {
@@ -457,8 +465,16 @@ function runParallel(
         },
         'failover deadline reached'
       );
-      if (best) finishWin(best);
-      else finishNoWinner();
+      if (best) {
+        finishWin(best);
+        return;
+      }
+      // Attempts still in flight that already added a download are in progress.
+      for (let j = 0; j < launched; j++) {
+        if (succeeded.has(j) || failed.has(j)) continue;
+        if (hasDownload(controllers[j].signal)) downloading.add(j);
+      }
+      finishNoWinner();
     }
 
     // Is a higher-priority (strictly-lower-RANK) attempt still in flight? Same-rank
@@ -526,13 +542,30 @@ function runParallel(
         },
         (err: Error) => {
           active--;
-          failed.add(i);
-          errors.push(err);
+          // A poll that timed out after adding its download is still downloading.
+          if (
+            (err as any).code === 'TIMEOUT' &&
+            hasDownload(controllers[i].signal)
+          ) {
+            downloading.add(i);
+          } else {
+            failed.add(i);
+            errors.push(err);
+          }
           logger.warn(
             { attempt: i, label: attempts[i]?.label, err },
             'failover attempt failed'
           );
-          if (settled) return;
+          if (settled) {
+            // The download failed after the race ended, so nothing will use it.
+            const { code, body } = err as any;
+            if (
+              (code === 'DOWNLOAD_FAILED' || code === 'NO_MATCHING_FILE') &&
+              body?.id !== undefined
+            )
+              void removeDownload(controllers[i].signal, body.id);
+            return;
+          }
           // A lower-index failure can unblock accepting the current best.
           maybeAccept();
           if (settled) return;
