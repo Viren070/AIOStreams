@@ -1,4 +1,11 @@
-﻿import type { Logger } from '../../logging/logger.js';
+﻿import {
+  resolveAnimeEpisodes,
+  type EpisodeNumbers,
+} from '../../anime-database/episode-numbers.js';
+import type { AnimeEntry } from '../../anime-database/types.js';
+import type { ParsedId } from '../../utils/id-parser.js';
+import type { Metadata } from '../../metadata/utils.js';
+import type { Logger } from '../../logging/logger.js';
 import { Cache } from '../../utils/cache.js';
 import { constants, createLogger } from '../../utils/index.js';
 import { config as appConfig } from '../../config/index.js';
@@ -98,6 +105,43 @@ export function isNonAnimeAbsoluteEligible(
       languages.includes(metadata.originalLanguage)) ||
     (metadata.resolvedSeasonFirstEpisode ?? 1) > 1
   );
+}
+
+/** Search, file selection and filtering must use the same numbering. */
+export function resolveEpisodeNumbers(
+  id: ParsedId,
+  metadata: Metadata,
+  entry: AnimeEntry | null,
+  requested?: number
+): EpisodeNumbers {
+  const continuous = (metadata.resolvedSeasonFirstEpisode ?? 1) > 1;
+  if (entry) {
+    const sameSeason =
+      metadata.resolvedSeasonNumber == null ||
+      metadata.resolvedSeasonNumber === Number(id.season);
+    return resolveAnimeEpisodes(
+      id,
+      entry,
+      sameSeason ? metadata.seasons : [],
+      requested,
+      sameSeason && continuous
+    );
+  }
+  if (!id.episode || !isNonAnimeAbsoluteEligible(metadata)) return {};
+  if (continuous) return { absoluteEpisode: Number(id.episode) };
+  if (!id.season || !metadata.seasons) return {};
+  return {
+    absoluteEpisode: Number(
+      calculateAbsoluteEpisode(
+        id.season,
+        id.episode,
+        metadata.seasons.map((s) => ({
+          number: String(s.season_number),
+          episodes: s.episode_count,
+        }))
+      )
+    ),
+  };
 }
 
 export function calculateAbsoluteEpisode(

@@ -74,6 +74,7 @@ export const anitraktTvSource: AnimeSource = {
       }
       if (typeof externals.tmdb === 'number') {
         entry.ids.themoviedbId = externals.tmdb;
+        entry.tmdb = { type: 'tv' };
       }
       if (typeof externals.imdb === 'string' && externals.imdb) {
         entry.ids.imdbId = externals.imdb;
