@@ -704,6 +704,8 @@ importers:
         specifier: ^0.1.3
         version: 0.1.3
 
+  packages/webos: {}
+
 packages:
 
   '@aiostreams/fsmux-fuse@0.3.1':
