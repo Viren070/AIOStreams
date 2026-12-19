@@ -37,6 +37,7 @@ import { useDisclosure } from '@aiostreams/ui/hooks/disclosure';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { currentHost } from '@/lib/hosts';
 import { shellHost } from '@/lib/hosts/shell';
+import { pickOnFocus } from '@/lib/input';
 import { navigate, to } from '@/lib/paths';
 import { pageOpening } from '@/lib/page-open';
 import { canPlayWithWebGpu } from '@/lib/playback/player-choice';
@@ -300,13 +301,16 @@ const SettingsTab = React.memo(function SettingsTab({
   ownFocus,
   onFocusTab,
   onBlurTab,
+  onPickTab,
 }: {
   section: Section;
   start: boolean;
   ownFocus: boolean;
   onFocusTab(id: string): void;
   onBlurTab(): void;
+  onPickTab(id: string): void;
 }) {
+  const picking = pickOnFocus(() => onPickTab(s.id));
   return (
     <TabsTrigger
       value={s.id}
@@ -315,8 +319,14 @@ const SettingsTab = React.memo(function SettingsTab({
       data-nav-start={start || undefined}
       data-focus={ownFocus ? 'own' : undefined}
       className="group"
-      onFocus={() => onFocusTab(s.id)}
-      onBlur={onBlurTab}
+      onFocus={() => {
+        onFocusTab(s.id);
+        picking.onFocus();
+      }}
+      onBlur={(e) => {
+        onBlurTab();
+        picking.onBlur(e);
+      }}
     >
       <s.icon className="me-3 text-xl transition-transform duration-200 group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
       {s.label}
@@ -548,19 +558,21 @@ function WideSettings({
   // Built in the background, so a key can cut short a section still building.
   const shown = React.useDeferredValue(active.id);
   const [focused, setFocused] = React.useState<string | null>(null);
+  // A pick is marked at once, as the section shown follows later.
+  const [picked, setPicked] = React.useState({ id: active.id, over: shown });
   const searching = words.length > 0;
   const open = (id: string) => {
+    setPicked({ id, over: shown });
     onQuery('');
     navigate(to.settings(id, who), { replace: true });
   };
-  const focusTab = useLatest((id: string) => {
-    setFocused(id);
+  const pickTab = useLatest((id: string) => {
     // Results stay up while focus passes the tabs to reach them.
     if (!searching) open(id);
   });
-  const onFocusTab = React.useCallback(
-    (id: string) => focusTab.current(id),
-    [focusTab]
+  const onPickTab = React.useCallback(
+    (id: string) => pickTab.current(id),
+    [pickTab]
   );
   const onBlurTab = React.useCallback(() => setFocused(null), []);
   const pane = React.useRef<HTMLDivElement>(null);
@@ -577,7 +589,10 @@ function WideSettings({
         value={searching ? '' : shown}
         onValueChange={open}
         activationMode="manual"
-        marked={focused ?? undefined}
+        marked={
+          focused ??
+          (picked.over === shown && !searching ? picked.id : undefined)
+        }
         variant="pill"
         className="grid min-h-0 w-full flex-1 grid-cols-[240px,1fr] grid-rows-[minmax(0,1fr)] gap-6"
         triggerClass={cn(
@@ -614,8 +629,9 @@ function WideSettings({
                     section={s}
                     start={!searching && s.id === active.id}
                     ownFocus={!still || !!currentHost().tv}
-                    onFocusTab={onFocusTab}
+                    onFocusTab={setFocused}
                     onBlurTab={onBlurTab}
+                    onPickTab={onPickTab}
                   />
                 ))}
               </Card>
