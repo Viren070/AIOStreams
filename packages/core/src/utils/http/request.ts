@@ -41,6 +41,14 @@ export class PossibleRecursiveRequestError extends Error {
   }
 }
 
+/** The request would send credentials over plain http. */
+export class InsecureCredentialsError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'InsecureCredentialsError';
+  }
+}
+
 export interface RequestOptions {
   timeout: number;
   signal?: AbortSignal;
@@ -56,9 +64,27 @@ export interface RequestOptions {
   redirect?: 'follow' | 'manual';
   /** Still arms 429 cooldowns, but is never refused by one. */
   ignoreCooldown?: boolean;
+  /** Refuse any plain-http hop whose URL can carry credentials. */
+  secureCredentials?: boolean;
 }
 
 const STANDARD_METHODS = ['DELETE', 'GET', 'HEAD', 'OPTIONS', 'POST', 'PUT'];
+
+function refuseInsecureCredentials(urlObj: URL, options: RequestOptions) {
+  if (
+    options.secureCredentials &&
+    urlObj.protocol === 'http:' &&
+    (urlObj.username ||
+      urlObj.password ||
+      urlObj.search ||
+      /\/proxy\//i.test(urlObj.pathname) ||
+      urlObj.origin === new URL(appConfig.bootstrap.internalUrl).origin)
+  ) {
+    throw new InsecureCredentialsError(
+      `Refusing to send credentials over http to ${urlObj.origin}`
+    );
+  }
+}
 
 export async function makeRequest(url: string, options: RequestOptions) {
   const requested = options.method ?? 'GET';
@@ -70,6 +96,7 @@ export async function makeRequest(url: string, options: RequestOptions) {
   }
 
   let urlObj = rewriteRequestUrl(new URL(url));
+  refuseInsecureCredentials(urlObj, options);
   const headers = new RequestHeaders(options.headers);
   if (options.forwardIp) {
     for (const header of HEADERS_FOR_IP_FORWARDING) {
@@ -114,6 +141,7 @@ export async function makeRequest(url: string, options: RequestOptions) {
   // URL rewrites and internal-secret handling are re-evaluated on every hop.
   for (let redirects = 0; ; redirects++) {
     if (redirects > 0) {
+      refuseInsecureCredentials(urlObj, options);
       cooldown = await checkCooldown(urlObj, headers, options);
     }
     if (isBadPort(urlObj)) {
@@ -133,7 +161,10 @@ export async function makeRequest(url: string, options: RequestOptions) {
 
     // Re-evaluated per hop so the secret never travels to a redirect target
     // outside the internal origin.
-    if (urlObj.origin === new URL(appConfig.bootstrap.internalUrl).origin) {
+    if (
+      urlObj.origin === new URL(appConfig.bootstrap.internalUrl).origin &&
+      !(options.secureCredentials && /\/proxy\//i.test(urlObj.pathname))
+    ) {
       headers.set(INTERNAL_SECRET_HEADER, appConfig.bootstrap.internalSecret);
     } else {
       headers.delete(INTERNAL_SECRET_HEADER);

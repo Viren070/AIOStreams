@@ -1,6 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  DistributedLock,
   registerLockErrorClass,
   resolveErrorCtor,
   flattenError,
@@ -156,5 +157,44 @@ describe('distributed-lock error serialization', () => {
     const wire = stringifyLockResult({ value });
     const revived = parseLockResult<{ value: typeof value }>(wire);
     assert.deepEqual(revived.value, value);
+  });
+});
+
+describe('distributed-lock memory locks', () => {
+  test('an expired owner does not release the lock of the owner that replaced it', async () => {
+    const lock = DistributedLock.getInstance();
+    const key = 'memory-lock-replaced';
+    let finishFirst = () => {};
+    const first = lock.withLock(
+      key,
+      () =>
+        new Promise<string>((resolve) => (finishFirst = () => resolve('a'))),
+      { type: 'memory', ttl: 20 }
+    );
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    let finishSecond = () => {};
+    const second = lock.withLock(
+      key,
+      () =>
+        new Promise<string>((resolve) => (finishSecond = () => resolve('b'))),
+      { type: 'memory', ttl: 60_000 }
+    );
+    finishFirst();
+    assert.deepEqual(await first, { result: 'a', cached: false });
+    await new Promise((resolve) => setTimeout(resolve, 2100));
+
+    let thirdRan = false;
+    const third = lock.withLock(
+      key,
+      async () => {
+        thirdRan = true;
+        return 'c';
+      },
+      { type: 'memory', timeout: 5000 }
+    );
+    finishSecond();
+    assert.deepEqual(await second, { result: 'b', cached: false });
+    assert.deepEqual(await third, { result: 'b', cached: true });
+    assert.equal(thirdRan, false);
   });
 });
