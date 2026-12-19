@@ -1,15 +1,15 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=utf-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"X-Generator: Weblate 2027.1.0.dev0\n"
-"Language: hr\n"
+"PO-Revision-Date: 2026-12-16 14:31+0000\n"
 "Last-Translator: Matija J <matija@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Croatian <https://hosted.weblate.org/projects/aiostreams/web-app/hr/>\n"
+"Language: hr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
-"PO-Revision-Date: 2026-12-16 14:31+0000\n"
 
 #: src/features/party/in-party.tsx
 msgid "(you)"
@@ -88,8 +88,7 @@ msgstr "Preuzeto {downloaded}"
 msgid "{episodeCount, plural, one {# episode watched} other {# episodes watched}}"
 msgstr "{episodeCount, plural, one {Pogledana je # epizoda} few {Pogledane su # epizode} other {Pogledano je # epizoda}}"
 
-#: src/app/downloads/page.tsx
-#: src/app/history/page.tsx
+#: src/app/downloads/page.tsx src/app/history/page.tsx
 #: src/app/item/_components/seasons.tsx
 msgid "{episodeCount, plural, one {# episode} other {# episodes}}"
 msgstr "{episodeCount, plural, one {# epizoda} few {# epizode} other {# epizoda}}"
@@ -156,10 +155,8 @@ msgstr "{inProgress, plural, one {U tijeku (#)} few {U tijeku (#)} other {U tije
 msgid "{key} is taken by {taken}"
 msgstr "Tipka {key} već je dodijeljena radnji „{taken}”"
 
-#: src/app/downloads/page.tsx
-#: src/app/live-tv/_components/channel-details.tsx
-#: src/components/media/card-preview.tsx
-#: src/components/media/episodes.tsx
+#: src/app/downloads/page.tsx src/app/live-tv/_components/channel-details.tsx
+#: src/components/media/card-preview.tsx src/components/media/episodes.tsx
 msgid "{left} left"
 msgstr "Preostalo {left}"
 
@@ -297,13 +294,11 @@ msgstr "{source} · datoteka je izmijenjena"
 msgid "{source} · version {next} is out"
 msgstr "{source} · dostupna je verzija {next}"
 
-#: src/features/player/controls.tsx
-#: src/features/player/picture-in-picture.tsx
+#: src/features/player/controls.tsx src/features/player/picture-in-picture.tsx
 msgid "{stepSeconds, plural, one {Back # second} other {Back # seconds}}"
 msgstr "{stepSeconds, plural, one {Vrati se # sekundu} few {Vrati se # sekunde} other {Vrati se # sekundi}}"
 
-#: src/features/player/controls.tsx
-#: src/features/player/picture-in-picture.tsx
+#: src/features/player/controls.tsx src/features/player/picture-in-picture.tsx
 msgid "{stepSeconds, plural, one {Forward # second} other {Forward # seconds}}"
 msgstr "{stepSeconds, plural, one {Preskoči # sekundu} few {Preskoči # sekunde} other {Preskoči # sekundi}}"
 
@@ -428,9 +423,21 @@ msgstr "Kôd se traži na gore odabranom posredničkom poslužitelju."
 msgid "A day"
 msgstr "Jedan dan"
 
+#: src/components/shell/new-app-notice.tsx
+msgid "A faster app takes this one's place, on TVs from 2018 on. It installs beside this one, the way you installed this one: the page this code opens has it."
+msgstr ""
+
 #: src/app/settings/cache.tsx
 msgid "A month"
 msgstr "Mjesec dana"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "A new app for LG TVs"
+msgstr ""
+
+#: src/components/shell/new-app-notice.tsx
+msgid "A new app for Samsung TVs"
+msgstr ""
 
 #: src/app/settings/_components/css-items.tsx
 msgid "A new major version can change how it looks a lot."
@@ -484,8 +491,7 @@ msgstr "Boja isticanja"
 msgid "Accept incoming connections"
 msgstr "Prihvati dolazne veze"
 
-#: src/app/settings/page.tsx
-#: src/components/shell/layout.tsx
+#: src/app/settings/page.tsx src/components/shell/layout.tsx
 #: src/components/shell/nav/mobile-nav.tsx
 #: src/components/shell/nav/top-account-menu.tsx
 #: src/components/shell/nav/top-tabs.tsx
@@ -500,18 +506,14 @@ msgstr "Račun i poslužitelj"
 msgid "Actions"
 msgstr "Radnje"
 
-#: src/app/history/page.tsx
-#: src/app/home/page.tsx
-#: src/app/settings/apps.tsx
-#: src/app/settings/cache.tsx
-#: src/app/settings/interface.tsx
+#: src/app/history/page.tsx src/app/home/page.tsx src/app/settings/apps.tsx
+#: src/app/settings/cache.tsx src/app/settings/interface.tsx
 #: src/components/shell/layout.tsx
 msgid "Activity"
 msgstr "Aktivnost"
 
 #: src/app/settings/_components/css-items.tsx
-#: src/app/settings/_components/pack-list.tsx
-#: src/app/settings/streaming.tsx
+#: src/app/settings/_components/pack-list.tsx src/app/settings/streaming.tsx
 #: src/features/community/browser.tsx
 msgid "Add"
 msgstr "Dodaj"
@@ -540,8 +542,7 @@ msgstr "Dodaj tipku za radnju „{label}”"
 msgid "Add a language"
 msgstr "Dodaj jezik"
 
-#: src/app.tsx
-#: src/app/servers/page.tsx
+#: src/app.tsx src/app/servers/page.tsx
 msgid "Add a server"
 msgstr "Dodaj poslužitelj"
 
@@ -567,8 +568,7 @@ msgstr "Dodaj u omiljene"
 msgid "Add from Continue watching"
 msgstr "Dodaj iz odjeljka „Nastavi gledati”"
 
-#: src/app/item/_components/actions.tsx
-#: src/components/media/item-menu.tsx
+#: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
 #: src/features/playlists/playlists.tsx
 msgid "Add to playlist"
 msgstr "Dodaj na popis za reprodukciju"
@@ -585,8 +585,7 @@ msgstr "Dodano"
 msgid "Added {name}"
 msgstr "Dodano · {name}"
 
-#: src/app/player/page.tsx
-#: src/features/playlists/playlists.tsx
+#: src/app/player/page.tsx src/features/playlists/playlists.tsx
 msgid "Added to {name}"
 msgstr "Dodano na popis „{name}”"
 
@@ -630,15 +629,12 @@ msgstr "Emitiranje"
 msgid "Airs {day} · {until}"
 msgstr "Emitiranje {day} · {until}"
 
-#: src/app/discover/page.tsx
-#: src/app/favourites/page.tsx
-#: src/components/media/kind-tabs.tsx
-#: src/features/versions/version-list.tsx
+#: src/app/discover/page.tsx src/app/favourites/page.tsx
+#: src/components/media/kind-tabs.tsx src/features/versions/version-list.tsx
 msgid "All"
 msgstr "Sve"
 
-#: src/app/home/page.tsx
-#: src/features/live-tv/live-tv.ts
+#: src/app/home/page.tsx src/features/live-tv/live-tv.ts
 msgid "All channels"
 msgstr "Svi kanali"
 
@@ -678,8 +674,7 @@ msgstr "I pri povratku u aplikaciju nakon pola sata. Osoba koja je gledala može
 msgid "Alt"
 msgstr "Alt"
 
-#: src/app/settings/audio.tsx
-#: src/app/settings/interface.tsx
+#: src/app/settings/audio.tsx src/app/settings/interface.tsx
 #: src/app/settings/subtitles.tsx
 msgid "Always"
 msgstr "Uvijek"
@@ -692,8 +687,7 @@ msgstr "Uvijek prikazuje titlove. Prednost imaju titlovi na tvojem jeziku."
 msgid "An audio track you pick while watching a show sets the language for its other episodes. Picking what the settings above would play forgets it."
 msgstr "Jezik zvučnog zapisa koji odabereš tijekom gledanja serije vrijedi i za ostale epizode. Odabir zapisa koji bi se reproducirao prema gornjim postavkama poništava taj izbor."
 
-#: src/app/settings/about.tsx
-#: src/app/settings/page.tsx
+#: src/app/settings/about.tsx src/app/settings/page.tsx
 #: src/lib/hosts/jellyfin-android.ts
 msgid "Android app"
 msgstr "Aplikacija za Android"
@@ -702,8 +696,7 @@ msgstr "Aplikacija za Android"
 msgid "Android's own player, which uses less battery: the screen shows the video as the device decodes it, at the video's frame rate. Plays video the device can decode. Styled subtitles look as they do in mpv."
 msgstr "Ugrađeni reproduktor Androida troši manje baterije. Videozapis se prikazuje čim ga uređaj dekodira, izvornom brzinom izmjene kadrova. Podržani su videozapisi koje uređaj može dekodirati. Oblikovani titlovi izgledaju kao u reproduktoru mpv."
 
-#: src/app/settings/player.tsx
-#: src/lib/input/actions.ts
+#: src/app/settings/player.tsx src/lib/input/actions.ts
 msgid "Anime upscaling"
 msgstr "Povećanje razlučivosti animea"
 
@@ -723,8 +716,7 @@ msgstr "Drugi posrednički poslužitelj"
 msgid "Anyone with the invite can join, from any server."
 msgstr "Svatko tko ima pozivnicu može se pridružiti s bilo kojeg poslužitelja."
 
-#: src/app/settings/page.tsx
-#: src/lib/hosts/native-shell.ts
+#: src/app/settings/page.tsx src/lib/hosts/native-shell.ts
 msgid "App"
 msgstr "Aplikacija"
 
@@ -735,6 +727,10 @@ msgstr "Jezik aplikacije"
 #: src/app/settings/apps.tsx
 msgid "App settings"
 msgstr "Postavke aplikacije"
+
+#: src/app/settings/apps.tsx
+msgid "App's own renderer"
+msgstr ""
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Applied in this order, under your own CSS. Updates wait until you apply them."
@@ -800,8 +796,7 @@ msgstr "Pitaj pri otvaranju aplikacije"
 msgid "At 0% there is no background."
 msgstr "Na 0 % pozadina se ne vidi."
 
-#: src/app/settings/page.tsx
-#: src/features/player/options.tsx
+#: src/app/settings/page.tsx src/features/player/options.tsx
 #: src/features/remote/remote-sheet.tsx
 msgid "Audio"
 msgstr "Zvuk"
@@ -826,10 +821,8 @@ msgstr "Zvuk · {label}"
 msgid "Auto-play the first version"
 msgstr "Automatski reproduciraj prvu verziju"
 
-#: src/app/settings/audio.tsx
-#: src/app/settings/browsing.tsx
-#: src/app/settings/interface.tsx
-#: src/app/settings/player.tsx
+#: src/app/settings/audio.tsx src/app/settings/browsing.tsx
+#: src/app/settings/interface.tsx src/app/settings/player.tsx
 msgid "Automatic"
 msgstr "Automatski"
 
@@ -837,19 +830,12 @@ msgstr "Automatski"
 msgid "Automatic lists episodes on narrow screens and puts them in a row on wide ones."
 msgstr "Automatski prikaz raspoređuje epizode u popis na uskim zaslonima i u redak na širokima."
 
-#: src/app/link/page.tsx
-#: src/app/player/page.tsx
-#: src/app/servers/page.tsx
-#: src/app/settings/_components/licenses.tsx
-#: src/app/sign-in/page.tsx
-#: src/app/trailer/page.tsx
-#: src/components/back-button.tsx
-#: src/components/shell/history-buttons.tsx
-#: src/features/party/not-in-party.tsx
-#: src/features/player/controls.tsx
-#: src/features/player/failure.tsx
-#: src/features/player/next-episode.tsx
-#: src/lib/input/actions.ts
+#: src/app/link/page.tsx src/app/player/page.tsx src/app/servers/page.tsx
+#: src/app/settings/_components/licenses.tsx src/app/sign-in/page.tsx
+#: src/app/trailer/page.tsx src/components/back-button.tsx
+#: src/components/shell/history-buttons.tsx src/features/party/not-in-party.tsx
+#: src/features/player/controls.tsx src/features/player/failure.tsx
+#: src/features/player/next-episode.tsx src/lib/input/actions.ts
 msgid "Back"
 msgstr "Natrag"
 
@@ -862,8 +848,7 @@ msgid "Back in the player"
 msgstr "Povratak u reproduktor"
 
 #: src/app/settings/_components/version-settings.tsx
-#: src/app/settings/subtitles.tsx
-#: src/app/settings/theme.tsx
+#: src/app/settings/subtitles.tsx src/app/settings/theme.tsx
 msgid "Background"
 msgstr "Pozadina"
 
@@ -895,8 +880,7 @@ msgstr "Prije kraja"
 msgid "Below zero plays the sound earlier, as for wireless headphones that lag behind the picture."
 msgstr "Negativne vrijednosti pomiču zvuk unaprijed, primjerice kad na bežičnim slušalicama kasni za slikom."
 
-#: src/features/player/options.tsx
-#: src/lib/input/actions.ts
+#: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Bigger subtitles"
 msgstr "Povećaj titlove"
 
@@ -981,8 +965,7 @@ msgstr "Početna stranica preglednika"
 msgid "Browser Search"
 msgstr "Pretraživanje u pregledniku"
 
-#: src/app/settings/page.tsx
-#: src/lib/discord.ts
+#: src/app/settings/page.tsx src/lib/discord.ts
 msgid "Browsing"
 msgstr "Pregledavanje"
 
@@ -1006,8 +989,7 @@ msgstr "Gumbi, trake napretka i istaknuti elementi."
 msgid "Bytes already played were wrong"
 msgstr "Već reproducirani bajtovi bili su neispravni"
 
-#: src/app/settings/page.tsx
-#: src/lib/hosts/shell/player.ts
+#: src/app/settings/page.tsx src/lib/hosts/shell/player.ts
 msgid "Cache"
 msgstr "Predmemorija"
 
@@ -1015,21 +997,16 @@ msgstr "Predmemorija"
 msgid "Cache size"
 msgstr "Veličina predmemorije"
 
-#: src/app/calendar/page.tsx
-#: src/app/home/page.tsx
-#: src/app/settings/apps.tsx
-#: src/app/settings/interface.tsx
-#: src/components/shell/layout.tsx
+#: src/app/calendar/page.tsx src/app/home/page.tsx src/app/settings/apps.tsx
+#: src/app/settings/interface.tsx src/components/shell/layout.tsx
 msgid "Calendar"
 msgstr "Kalendar"
 
-#: src/app/servers/page.tsx
-#: src/app/sign-in/page.tsx
+#: src/app/servers/page.tsx src/app/sign-in/page.tsx
 msgid "Can’t reach"
 msgstr "Veza nije moguća"
 
-#: src/app/sign-in/page.tsx
-#: src/components/shell/unreachable.tsx
+#: src/app/sign-in/page.tsx src/components/shell/unreachable.tsx
 #: src/lib/jellyfin/client.ts
 msgid "Can't reach the server"
 msgstr "Nije moguće povezati se s poslužiteljem"
@@ -1038,12 +1015,9 @@ msgstr "Nije moguće povezati se s poslužiteljem"
 msgid "Can’t reach the server"
 msgstr "Nije moguće povezati se s poslužiteljem"
 
-#: src/app/downloads/page.tsx
-#: src/app/settings/_components/version-settings.tsx
-#: src/app/settings/streaming.tsx
-#: src/components/send-report.tsx
-#: src/features/playlists/playlists.tsx
-#: src/lib/i18n.ts
+#: src/app/downloads/page.tsx src/app/settings/_components/version-settings.tsx
+#: src/app/settings/streaming.tsx src/components/send-report.tsx
+#: src/features/playlists/playlists.tsx src/lib/i18n.ts
 msgid "Cancel"
 msgstr "Odustani"
 
@@ -1075,8 +1049,7 @@ msgstr "Promijeni mapu"
 msgid "Change reactions"
 msgstr "Promijeni reakcije"
 
-#: src/app/settings/account.tsx
-#: src/app/sign-in/page.tsx
+#: src/app/settings/account.tsx src/app/sign-in/page.tsx
 #: src/components/media/no-catalogs.tsx
 msgid "Change server"
 msgstr "Promijeni poslužitelj"
@@ -1105,13 +1078,9 @@ msgstr "Prethodni kanal"
 msgid "Channel up"
 msgstr "Sljedeći kanal"
 
-#: src/app/favourites/page.tsx
-#: src/app/live-tv/page.tsx
-#: src/app/search/page.tsx
-#: src/app/settings/audio.tsx
-#: src/features/live-tv/channel-list.tsx
-#: src/features/player/live.tsx
-#: src/features/player/options.tsx
+#: src/app/favourites/page.tsx src/app/live-tv/page.tsx src/app/search/page.tsx
+#: src/app/settings/audio.tsx src/features/live-tv/channel-list.tsx
+#: src/features/player/live.tsx src/features/player/options.tsx
 msgid "Channels"
 msgstr "Kanali"
 
@@ -1119,13 +1088,11 @@ msgstr "Kanali"
 msgid "Channels show here once your setup has an addon with live TV."
 msgstr "Kanali će se prikazati kad u konfiguraciju dodaš dodatak za TV uživo."
 
-#: src/features/player/chapters.tsx
-#: src/features/player/keys.ts
+#: src/features/player/chapters.tsx src/features/player/keys.ts
 msgid "Chapter {number}"
 msgstr "Poglavlje {number}"
 
-#: src/features/player/chapters.tsx
-#: src/features/player/options.tsx
+#: src/features/player/chapters.tsx src/features/player/options.tsx
 msgid "Chapters"
 msgstr "Poglavlja"
 
@@ -1137,8 +1104,7 @@ msgstr "Razgovor"
 msgid "Check now"
 msgstr "Provjeri odmah"
 
-#: src/app/settings/apps.tsx
-#: src/lib/hosts/shell/index.ts
+#: src/app/settings/apps.tsx src/lib/hosts/shell/index.ts
 msgid "Checking…"
 msgstr "Provjera…"
 
@@ -1162,8 +1128,7 @@ msgstr "Odaberi poslužitelj"
 msgid "Choose a version"
 msgstr "Odaberi verziju"
 
-#: src/app/settings/cache.tsx
-#: src/app/settings/streaming.tsx
+#: src/app/settings/cache.tsx src/app/settings/streaming.tsx
 msgid "Clear"
 msgstr "Očisti"
 
@@ -1184,8 +1149,7 @@ msgid "Clear selection"
 msgstr "Poništi odabir"
 
 #: src/components/shell/crash-report.tsx
-#: src/components/shell/window-controls.tsx
-#: src/features/player/mini-player.tsx
+#: src/components/shell/window-controls.tsx src/features/player/mini-player.tsx
 #: src/features/player/picture-in-picture.tsx
 msgid "Close"
 msgstr "Zatvori"
@@ -1202,10 +1166,8 @@ msgstr "Kôd je kopiran"
 msgid "Code or invite link"
 msgstr "Kôd ili poveznica za poziv"
 
-#: src/app/discover/page.tsx
-#: src/app/item/_components/collection.tsx
-#: src/app/search/page.tsx
-#: src/lib/format.ts
+#: src/app/discover/page.tsx src/app/item/_components/collection.tsx
+#: src/app/search/page.tsx src/lib/format.ts
 msgid "Collections"
 msgstr "Kolekcije"
 
@@ -1225,8 +1187,7 @@ msgstr "Boje, efekt stakla i prilagođeni CSS"
 msgid "Combine movie and show results"
 msgstr "Objedini rezultate za filmove i serije"
 
-#: src/app/settings/audio.tsx
-#: src/lib/playback/controller.ts
+#: src/app/settings/audio.tsx src/lib/playback/controller.ts
 msgid "Commentary"
 msgstr "Komentar"
 
@@ -1254,8 +1215,7 @@ msgstr "Identifikatori konfiguracije izostavljaju se i iz kopije koju primaju."
 msgid "Configuration password"
 msgstr "Lozinka konfiguracije"
 
-#: src/app/item/_components/no-details.tsx
-#: src/components/media/no-catalogs.tsx
+#: src/app/item/_components/no-details.tsx src/components/media/no-catalogs.tsx
 msgid "Configure"
 msgstr "Konfiguriraj"
 
@@ -1287,13 +1247,11 @@ msgstr "Veza je prekinuta"
 msgid "Connections"
 msgstr "Veze"
 
-#: src/app.tsx
-#: src/app/sign-in/page.tsx
+#: src/app.tsx src/app/sign-in/page.tsx
 msgid "Continue"
 msgstr "Nastavi"
 
-#: src/app/home/page.tsx
-#: src/app/settings/browsing.tsx
+#: src/app/home/page.tsx src/app/settings/browsing.tsx
 #: src/features/player/next-episode.tsx
 msgid "Continue watching"
 msgstr "Nastavi gledati"
@@ -1306,8 +1264,7 @@ msgstr "Kontrole"
 msgid "Copied as JSON"
 msgstr "Kopirano u formatu JSON"
 
-#: src/app/settings/apps.tsx
-#: src/components/shell/crash-report.tsx
+#: src/app/settings/apps.tsx src/components/shell/crash-report.tsx
 msgid "Copy"
 msgstr "Kopiraj"
 
@@ -1319,8 +1276,7 @@ msgstr "Kopiraj kao JSON"
 msgid "Copy code"
 msgstr "Kopiraj kôd"
 
-#: src/app/player/page.tsx
-#: src/features/party/in-party.tsx
+#: src/app/player/page.tsx src/features/party/in-party.tsx
 msgid "Copy link"
 msgstr "Kopiraj poveznicu"
 
@@ -1332,8 +1288,7 @@ msgstr "Kopiraj poveznicu za prijenos"
 msgid "Corner button"
 msgstr "Gumb u kutu"
 
-#: src/app/player/page.tsx
-#: src/features/playlists/playlists.tsx
+#: src/app/player/page.tsx src/features/playlists/playlists.tsx
 msgid "Could not add to {name}"
 msgstr "Dodavanje na popis „{name}” nije uspjelo"
 
@@ -1357,13 +1312,11 @@ msgstr "Kopiranje koda nije uspjelo"
 msgid "Could not copy the invite link"
 msgstr "Kopiranje poveznice za poziv nije uspjelo"
 
-#: src/app/player/page.tsx
-#: src/features/versions/version-list.tsx
+#: src/app/player/page.tsx src/features/versions/version-list.tsx
 msgid "Could not copy the link"
 msgstr "Kopiranje poveznice nije uspjelo"
 
-#: src/app/settings/_components/version-settings.tsx
-#: src/app/settings/apps.tsx
+#: src/app/settings/_components/version-settings.tsx src/app/settings/apps.tsx
 msgid "Could not copy them"
 msgstr "Kopiranje nije uspjelo"
 
@@ -1591,9 +1544,7 @@ msgstr "Tamnoljubičasta"
 
 #. No colour of its own
 #: src/app/settings/_components/version-settings.tsx
-#: src/app/settings/subtitles.tsx
-#: src/app/settings/theme.tsx
-#: src/lib/i18n.ts
+#: src/app/settings/subtitles.tsx src/app/settings/theme.tsx src/lib/i18n.ts
 msgid "Default"
 msgstr "Zadano"
 
@@ -1605,8 +1556,7 @@ msgstr "Odgoda"
 msgid "Delay: {delayLabel}"
 msgstr "Odgoda · {delayLabel}"
 
-#: src/app/downloads/page.tsx
-#: src/features/playlists/playlists.tsx
+#: src/app/downloads/page.tsx src/features/playlists/playlists.tsx
 msgid "Delete"
 msgstr "Izbriši"
 
@@ -1630,13 +1580,11 @@ msgstr "Silazno"
 msgid "Desert"
 msgstr "Pustinja"
 
-#: src/app/settings/about.tsx
-#: src/app/settings/page.tsx
+#: src/app/settings/about.tsx src/app/settings/page.tsx
 msgid "Desktop app"
 msgstr "Aplikacija za računalo"
 
-#: src/app/item/_components/details.tsx
-#: src/components/media/item-menu.tsx
+#: src/app/item/_components/details.tsx src/components/media/item-menu.tsx
 #: src/features/versions/version-list.tsx
 msgid "Details"
 msgstr "Pojedinosti"
@@ -1689,15 +1637,12 @@ msgstr "Discord nije pokrenut na ovom računalu."
 msgid "Discord refused the status: {message}"
 msgstr "Discord je odbio status. {message}"
 
-#: src/app/discover/page.tsx
-#: src/app/settings/apps.tsx
-#: src/app/settings/interface.tsx
-#: src/components/shell/layout.tsx
+#: src/app/discover/page.tsx src/app/settings/apps.tsx
+#: src/app/settings/interface.tsx src/components/shell/layout.tsx
 msgid "Discover"
 msgstr "Istraži"
 
-#: src/components/shell/unreachable.tsx
-#: src/features/live-tv/live-reminders.tsx
+#: src/components/shell/unreachable.tsx src/features/live-tv/live-reminders.tsx
 msgid "Dismiss"
 msgstr "Odbaci"
 
@@ -1740,8 +1685,7 @@ msgstr "Podrži moj rad"
 #: src/app/settings/_components/gesture-settings.tsx
 #: src/app/settings/_components/reaction-setting.tsx
 #: src/app/settings/_components/version-settings.tsx
-#: src/components/send-report.tsx
-#: src/features/player/subtitle-sync.tsx
+#: src/components/send-report.tsx src/features/player/subtitle-sync.tsx
 #: src/features/playlists/playlists.tsx
 msgid "Done"
 msgstr "Gotovo"
@@ -1754,12 +1698,10 @@ msgstr "Dvostruki dodir za preskakanje"
 msgid "Down"
 msgstr "Dolje"
 
-#: src/app/item/_components/actions.tsx
-#: src/app/settings/about.tsx
+#: src/app/item/_components/actions.tsx src/app/settings/about.tsx
 #: src/components/media/item-menu.tsx
 #: src/features/downloads/download-button.tsx
-#: src/features/versions/version-list.tsx
-#: src/lib/streams/index.ts
+#: src/features/versions/version-list.tsx src/lib/streams/index.ts
 msgid "Download"
 msgstr "Preuzmi"
 
@@ -1779,13 +1721,11 @@ msgstr "Preuzimanje je pauzirano"
 msgid "Download the show"
 msgstr "Preuzmi seriju"
 
-#: src/app/downloads/page.tsx
-#: src/features/downloads/download-button.tsx
+#: src/app/downloads/page.tsx src/features/downloads/download-button.tsx
 msgid "Downloaded"
 msgstr "Preuzeto"
 
-#: src/app/downloads/page.tsx
-#: src/features/downloads/download-button.tsx
+#: src/app/downloads/page.tsx src/features/downloads/download-button.tsx
 msgid "Downloading"
 msgstr "Preuzimanje"
 
@@ -1801,10 +1741,8 @@ msgstr "Preuzimanje verzije {version}…"
 msgid "Downloading, {percent}%"
 msgstr "Preuzimanje, {percent} %"
 
-#: src/app/downloads/page.tsx
-#: src/app/settings/interface.tsx
-#: src/app/settings/page.tsx
-#: src/components/shell/layout.tsx
+#: src/app/downloads/page.tsx src/app/settings/interface.tsx
+#: src/app/settings/page.tsx src/components/shell/layout.tsx
 #: src/components/shell/unreachable.tsx
 msgid "Downloads"
 msgstr "Preuzimanja"
@@ -1825,12 +1763,15 @@ msgstr "Iscrtavaj titlove na grafičkoj kartici"
 msgid "Drawer"
 msgstr "Bočni izbornik"
 
+#: src/app/settings/apps.tsx
+msgid "Draws the app with its own renderer instead of the system's web view, which makes it faster throughout. The app restarts when you change this."
+msgstr ""
+
 #: src/app/item/_components/actions.tsx
 msgid "Drop"
 msgstr "Prestani pratiti"
 
-#: src/app/item/_components/actions.tsx
-#: src/components/media/item-menu.tsx
+#: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
 msgid "Drop show"
 msgstr "Prestani pratiti seriju"
 
@@ -1891,8 +1832,7 @@ msgstr "Unesi ovaj kôd u odjeljku „Brzo povezivanje” u aplikaciji u kojoj j
 msgid "Enter your password."
 msgstr "Unesi lozinku."
 
-#: src/components/media/episodes.tsx
-#: src/features/player/pause-screen.tsx
+#: src/components/media/episodes.tsx src/features/player/pause-screen.tsx
 msgid "Episode {number}"
 msgstr "Epizoda {number}"
 
@@ -1904,10 +1844,8 @@ msgstr "Pojedinosti o epizodi"
 msgid "Episode layout"
 msgstr "Raspored epizoda"
 
-#: src/app/item/_components/seasons.tsx
-#: src/app/search/page.tsx
-#: src/app/settings/browsing.tsx
-#: src/features/player/episodes.tsx
+#: src/app/item/_components/seasons.tsx src/app/search/page.tsx
+#: src/app/settings/browsing.tsx src/features/player/episodes.tsx
 #: src/features/player/options.tsx
 msgid "Episodes"
 msgstr "Epizode"
@@ -1936,8 +1874,7 @@ msgstr "Svaki tjedan · {list}"
 msgid "Every {list} at {time}"
 msgstr "Svaki tjedan · {list} u {time}"
 
-#: src/app/history/page.tsx
-#: src/app/settings/page.tsx
+#: src/app/history/page.tsx src/app/settings/page.tsx
 msgid "Everyone"
 msgstr "Svi"
 
@@ -1949,8 +1886,7 @@ msgstr "Sve"
 msgid "Everything unwatched"
 msgstr "Sve nepogledano"
 
-#: src/components/shell/window-controls.tsx
-#: src/features/player/options.tsx
+#: src/components/shell/window-controls.tsx src/features/player/options.tsx
 msgid "Exit full screen"
 msgstr "Izađi iz prikaza preko cijelog zaslona"
 
@@ -1970,13 +1906,11 @@ msgstr "Izvezi"
 msgid "Fade"
 msgstr "Postupni prijelaz"
 
-#: src/app/downloads/page.tsx
-#: src/lib/streams/index.ts
+#: src/app/downloads/page.tsx src/lib/streams/index.ts
 msgid "Failed"
 msgstr "Nije uspjelo"
 
-#: src/features/remote/remote-sheet.tsx
-#: src/lib/input/keys.ts
+#: src/features/remote/remote-sheet.tsx src/lib/input/keys.ts
 msgid "Fast forward"
 msgstr "Premotaj unaprijed"
 
@@ -1984,17 +1918,13 @@ msgstr "Premotaj unaprijed"
 msgid "Faster"
 msgstr "Brže"
 
-#: src/app/item/_components/actions.tsx
-#: src/features/live-tv/channel-list.tsx
+#: src/app/item/_components/actions.tsx src/features/live-tv/channel-list.tsx
 msgid "Favourite"
 msgstr "Omiljeno"
 
-#: src/app/discover/page.tsx
-#: src/app/favourites/page.tsx
-#: src/app/settings/apps.tsx
-#: src/app/settings/interface.tsx
-#: src/components/shell/layout.tsx
-#: src/features/live-tv/live-tv.ts
+#: src/app/discover/page.tsx src/app/favourites/page.tsx
+#: src/app/settings/apps.tsx src/app/settings/interface.tsx
+#: src/components/shell/layout.tsx src/features/live-tv/live-tv.ts
 msgid "Favourites"
 msgstr "Omiljeno"
 
@@ -2034,8 +1964,7 @@ msgstr "Potraži verzije pri otvaranju naslova"
 msgid "Finding a version to download"
 msgstr "Traženje verzije za preuzimanje"
 
-#: src/app/downloads/page.tsx
-#: src/app/player/page.tsx
+#: src/app/downloads/page.tsx src/app/player/page.tsx
 #: src/features/versions/version-picker.tsx
 msgid "Finding a version…"
 msgstr "Traženje verzije…"
@@ -2124,8 +2053,7 @@ msgstr "Vremena prikaza kadrova"
 msgid "From the cache"
 msgstr "Iz predmemorije"
 
-#: src/app/live-tv/_components/channel-details.tsx
-#: src/features/player/live.tsx
+#: src/app/live-tv/_components/channel-details.tsx src/features/player/live.tsx
 #: src/features/versions/version-list.tsx
 msgid "From the start"
 msgstr "Od početka"
@@ -2139,8 +2067,7 @@ msgid "Full"
 msgstr "Potpuno"
 
 #: src/app/live-tv/_components/channel-details.tsx
-#: src/features/player/options.tsx
-#: src/lib/input/actions.ts
+#: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Full screen"
 msgstr "Cijeli zaslon"
 
@@ -2196,8 +2123,7 @@ msgstr "Zelena"
 msgid "Grey"
 msgstr "Siva"
 
-#: src/app/live-tv/page.tsx
-#: src/app/settings/_components/version-settings.tsx
+#: src/app/live-tv/page.tsx src/app/settings/_components/version-settings.tsx
 msgid "Group"
 msgstr "Grupa"
 
@@ -2209,8 +2135,7 @@ msgstr "Grupiraj po danima"
 msgid "Groups"
 msgstr "Grupe"
 
-#: src/app/live-tv/_components/guide.tsx
-#: src/app/live-tv/page.tsx
+#: src/app/live-tv/_components/guide.tsx src/app/live-tv/page.tsx
 msgid "Guide"
 msgstr "Vodič"
 
@@ -2266,8 +2191,7 @@ msgstr "Ovdje"
 msgid "Hero"
 msgstr "Istaknuti prikaz"
 
-#: src/app/settings/browsing.tsx
-#: src/app/settings/interface.tsx
+#: src/app/settings/browsing.tsx src/app/settings/interface.tsx
 msgid "Hidden"
 msgstr "Skriveno"
 
@@ -2296,10 +2220,8 @@ msgstr "Drži"
 msgid "Hold to speed up"
 msgstr "Drži za ubrzanje"
 
-#: src/app/settings/apps.tsx
-#: src/app/settings/browsing.tsx
-#: src/app/settings/interface.tsx
-#: src/components/shell/layout.tsx
+#: src/app/settings/apps.tsx src/app/settings/browsing.tsx
+#: src/app/settings/interface.tsx src/components/shell/layout.tsx
 #: src/lib/input/actions.ts
 msgid "Home"
 msgstr "Početna"
@@ -2372,6 +2294,10 @@ msgstr "Kako se služiti aplikacijom i čemu služi svaka postavka."
 msgid "Huge"
 msgstr "Vrlo veliko"
 
+#: src/components/shell/new-app-notice.tsx
+msgid "If this app doesn't update by itself, the page this code opens has the new one."
+msgstr ""
+
 #: src/app/settings/_components/version-settings.tsx
 msgid "Image"
 msgstr "Slika"
@@ -2400,13 +2326,11 @@ msgstr "U odjeljku „Omiljeno”"
 msgid "In progress"
 msgstr "U tijeku"
 
-#: src/lib/playback/sound.ts
-#: src/lib/subtitles/delay.ts
+#: src/lib/playback/sound.ts src/lib/subtitles/delay.ts
 msgid "In sync"
 msgstr "Usklađeno"
 
-#: src/app/downloads/page.tsx
-#: src/features/downloads/download-button.tsx
+#: src/app/downloads/page.tsx src/features/downloads/download-button.tsx
 msgid "In the app's downloads"
 msgstr "U preuzimanjima aplikacije"
 
@@ -2478,8 +2402,7 @@ msgstr "Jellyfin API"
 msgid "Join"
 msgstr "Pridruži se"
 
-#: src/features/party/not-in-party.tsx
-#: src/features/party/party-sheet.tsx
+#: src/features/party/not-in-party.tsx src/features/party/party-sheet.tsx
 msgid "Join a party"
 msgstr "Pridruži se zajedničkom gledanju"
 
@@ -2536,8 +2459,7 @@ msgstr "Sprema se na ovaj uređaj."
 msgid "Kept on this device. Select + and press a key to add it; a remote, a gamepad or the scroll wheel works too."
 msgstr "Sprema se na ovaj uređaj. Odaberi + pa pritisni tipku koju želiš dodati. Možeš upotrijebiti i daljinski upravljač, igraći kontroler ili kotačić miša."
 
-#: src/components/shell/input-setup.tsx
-#: src/lib/input/actions.ts
+#: src/components/shell/input-setup.tsx src/lib/input/actions.ts
 msgid "Keyboard shortcuts"
 msgstr "Tipkovni prečaci"
 
@@ -2549,10 +2471,8 @@ msgstr "Tipke, daljinski upravljači i igraći kontroleri"
 msgid "Label"
 msgstr "Oznaka"
 
-#: src/app/settings/audio.tsx
-#: src/app/settings/interface.tsx
-#: src/app/settings/page.tsx
-#: src/app/settings/subtitles.tsx
+#: src/app/settings/audio.tsx src/app/settings/interface.tsx
+#: src/app/settings/page.tsx src/app/settings/subtitles.tsx
 msgid "Language"
 msgstr "Jezik"
 
@@ -2568,12 +2488,12 @@ msgstr "Jezik i navigacija"
 msgid "Language and output"
 msgstr "Jezik i izlaz"
 
-#: src/app/settings/browsing.tsx
-#: src/lib/subtitles/style.ts
+#: src/app/settings/browsing.tsx src/lib/subtitles/style.ts
 msgid "Large"
 msgstr "Veliko"
 
 #: src/app/live-tv/_components/channel-details.tsx
+#: src/components/shell/new-app-notice.tsx
 #: src/components/shell/update-prompt.tsx
 msgid "Later"
 msgstr "Poslije"
@@ -2630,6 +2550,10 @@ msgstr "Dekoder televizora sam usklađuje sliku i zvuk, što na nekim televizori
 msgid "Lets the TV's decoder keep picture and sound in step itself, which plays 4K and HDR more smoothly on some TVs. Turn it off if video stutters or stays black."
 msgstr "Dekoder televizora sam usklađuje sliku i zvuk, što na nekim televizorima omogućuje glađu reprodukciju u formatima 4K i HDR. Isključi ako slika trza ili zaslon ostane crn."
 
+#: src/app/settings/about.tsx
+msgid "LG TV app"
+msgstr ""
+
 #: src/app/settings/_components/licenses.tsx
 msgid "Licences"
 msgstr "Licencije"
@@ -2670,21 +2594,17 @@ msgstr "Prikazuje verzije koje uređaj sam preuzima s poslužitelja Useneta nave
 msgid "Live"
 msgstr "Uživo"
 
-#: src/app/home/page.tsx
-#: src/app/live-tv/page.tsx
-#: src/app/settings/browsing.tsx
-#: src/app/settings/interface.tsx
-#: src/components/shell/layout.tsx
+#: src/app/home/page.tsx src/app/live-tv/page.tsx src/app/settings/browsing.tsx
+#: src/app/settings/interface.tsx src/components/shell/layout.tsx
 #: src/lib/input/actions.ts
 msgid "Live TV"
 msgstr "TV uživo"
 
-#: src/features/party/in-party.tsx
+#: src/components/media/media-row/loading.tsx src/features/party/in-party.tsx
 msgid "Loading"
 msgstr "Učitavanje"
 
-#: src/app/settings/_components/pack-list.tsx
-#: src/app/settings/streaming.tsx
+#: src/app/settings/_components/pack-list.tsx src/app/settings/streaming.tsx
 msgid "Loading…"
 msgstr "Učitavanje…"
 
@@ -2712,8 +2632,7 @@ msgstr "Traži verzije čim otvoriš stranicu naslova kako bi gumb „Reproducir
 msgid "Lost the connection to {relay}. Reconnecting… Your player carries on, and gets back in step once it's back."
 msgstr "Prekinuta je veza s posredničkim poslužiteljem {relay}. Ponovno povezivanje… Reprodukcija se nastavlja i ponovno će se uskladiti nakon povezivanja."
 
-#: src/features/player/options.tsx
-#: src/lib/input/actions.ts
+#: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Lower subtitles"
 msgstr "Spusti titlove"
 
@@ -2745,14 +2664,12 @@ msgstr "Označi kao pogledano"
 msgid "Mark unaired episodes"
 msgstr "Označi neemitirane epizode"
 
-#: src/app/history/page.tsx
-#: src/app/item/_components/actions.tsx
+#: src/app/history/page.tsx src/app/item/_components/actions.tsx
 #: src/components/media/item-menu.tsx
 msgid "Mark unwatched"
 msgstr "Označi kao nepogledano"
 
-#: src/app/item/_components/actions.tsx
-#: src/components/media/item-menu.tsx
+#: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
 msgid "Mark watched"
 msgstr "Označi kao pogledano"
 
@@ -2824,12 +2741,9 @@ msgstr "Nedostaju podaci"
 msgid "Monospace"
 msgstr "Font jednake širine znakova"
 
-#: src/app/downloads/page.tsx
-#: src/app/item/_components/header.tsx
-#: src/components/media/episodes.tsx
-#: src/components/media/overview.tsx
-#: src/features/playlists/playlists.tsx
-#: src/features/versions/version-list.tsx
+#: src/app/downloads/page.tsx src/app/item/_components/header.tsx
+#: src/components/media/episodes.tsx src/components/media/overview.tsx
+#: src/features/playlists/playlists.tsx src/features/versions/version-list.tsx
 msgid "More"
 msgstr "Više"
 
@@ -2875,12 +2789,9 @@ msgstr "Pomakni gore"
 msgid "Moves between what's on screen, and to Search and Home. A gamepad's d-pad and left stick move too."
 msgstr "Služi za kretanje među elementima na zaslonu i odlazak na pretraživanje i početnu stranicu. Možeš upotrijebiti i tipke za smjer te lijevu palicu igraćeg kontrolera."
 
-#: src/app/discover/page.tsx
-#: src/app/favourites/page.tsx
-#: src/app/search/page.tsx
-#: src/components/media/kind-tabs.tsx
-#: src/components/media/random-pick.tsx
-#: src/lib/format.ts
+#: src/app/discover/page.tsx src/app/favourites/page.tsx
+#: src/app/search/page.tsx src/components/media/kind-tabs.tsx
+#: src/components/media/random-pick.tsx src/lib/format.ts
 msgid "Movies"
 msgstr "Filmovi"
 
@@ -2908,8 +2819,7 @@ msgstr "mpv radi u ovom prozoru s kontrolama i postavkama reprodukcije ove aplik
 msgid "mpv.conf, input.conf, scripts and shaders in this folder apply to the built-in mpv."
 msgstr "Datoteke mpv.conf i input.conf te skripte i sjenčari iz ove mape primjenjuju se na ugrađeni mpv."
 
-#: src/features/player/picture-in-picture.tsx
-#: src/features/player/volume.tsx
+#: src/features/player/picture-in-picture.tsx src/features/player/volume.tsx
 #: src/lib/input/actions.ts
 msgid "Mute"
 msgstr "Isključi zvuk"
@@ -2919,8 +2829,7 @@ msgid "Mute key"
 msgstr "Tipka za isključivanje zvuka"
 
 #: src/app/settings/_components/version-settings.tsx
-#: src/components/media/sort-picker.tsx
-#: src/features/playlists/playlists.tsx
+#: src/components/media/sort-picker.tsx src/features/playlists/playlists.tsx
 msgid "Name"
 msgstr "Naziv"
 
@@ -2952,8 +2861,7 @@ msgstr "Novi kôd"
 msgid "New playlist"
 msgstr "Novi popis za reprodukciju"
 
-#: src/features/player/controls.tsx
-#: src/features/remote/remote-sheet.tsx
+#: src/features/player/controls.tsx src/features/remote/remote-sheet.tsx
 #: src/lib/i18n.ts
 msgid "Next"
 msgstr "Sljedeće"
@@ -2962,8 +2870,7 @@ msgstr "Sljedeće"
 msgid "Next audio track"
 msgstr "Sljedeći zvučni zapis"
 
-#: src/app/player/page.tsx
-#: src/features/player/controls.tsx
+#: src/app/player/page.tsx src/features/player/controls.tsx
 #: src/lib/input/actions.ts
 msgid "Next channel"
 msgstr "Sljedeći kanal"
@@ -2972,10 +2879,8 @@ msgstr "Sljedeći kanal"
 msgid "Next chapter"
 msgstr "Sljedeće poglavlje"
 
-#: src/app/settings/playback.tsx
-#: src/features/player/controls.tsx
-#: src/features/player/next-episode.tsx
-#: src/lib/input/actions.ts
+#: src/app/settings/playback.tsx src/features/player/controls.tsx
+#: src/features/player/next-episode.tsx src/lib/input/actions.ts
 msgid "Next episode"
 msgstr "Sljedeća epizoda"
 
@@ -2995,18 +2900,15 @@ msgstr "Sljedeći titlovi"
 msgid "Next track"
 msgstr "Sljedeći zapis"
 
-#: src/app/trailer/page.tsx
-#: src/features/player/controls.tsx
+#: src/app/trailer/page.tsx src/features/player/controls.tsx
 msgid "Next trailer"
 msgstr "Sljedeća najava"
 
-#: src/app/home/page.tsx
-#: src/app/settings/browsing.tsx
+#: src/app/home/page.tsx src/app/settings/browsing.tsx
 msgid "Next up"
 msgstr "Sljedeće na redu"
 
-#: src/app/settings/audio.tsx
-#: src/features/player/options.tsx
+#: src/app/settings/audio.tsx src/features/player/options.tsx
 msgid "Night mode"
 msgstr "Noćni način rada"
 
@@ -3050,8 +2952,7 @@ msgstr "Ondje nema epizoda za preuzimanje"
 msgid "No favourite channels yet."
 msgstr "Još nema omiljenih kanala."
 
-#: src/app/settings/cache.tsx
-#: src/app/settings/streaming.tsx
+#: src/app/settings/cache.tsx src/app/settings/streaming.tsx
 msgid "No limit"
 msgstr "Bez ograničenja"
 
@@ -3127,8 +3028,7 @@ msgstr "Nema odgovarajućih verzija."
 msgid "No versions were found."
 msgstr "Nije pronađena nijedna verzija."
 
-#: src/app/settings/audio.tsx
-#: src/app/settings/subtitles.tsx
+#: src/app/settings/audio.tsx src/app/settings/subtitles.tsx
 msgid "None"
 msgstr "Ništa"
 
@@ -3140,14 +3040,12 @@ msgstr "Nijedan tvoj dodatak nema podatke za {id}. Dodaj dodatak za metapodatke 
 msgid "None yet, so traffic waits until one is added."
 msgstr "Još nema nijedne mreže. Promet će pričekati dok je ne dodaš."
 
-#: src/app/settings/subtitles.tsx
-#: src/features/player/keys.ts
+#: src/app/settings/subtitles.tsx src/features/player/keys.ts
 #: src/lib/subtitles/style.ts
 msgid "Normal"
 msgstr "Uobičajeno"
 
-#: src/features/player/keys.ts
-#: src/lib/input/actions.ts
+#: src/features/player/keys.ts src/lib/input/actions.ts
 msgid "Normal speed"
 msgstr "Uobičajena brzina"
 
@@ -3176,8 +3074,7 @@ msgstr "Ne sada"
 msgid "Not sent. Try again"
 msgstr "Nije poslano. Pokušaj ponovno"
 
-#: src/app/settings/browsing.tsx
-#: src/app/settings/streaming.tsx
+#: src/app/settings/browsing.tsx src/app/settings/streaming.tsx
 msgid "Nothing"
 msgstr "Ništa"
 
@@ -3205,8 +3102,7 @@ msgstr "Ova verzija aplikacije još ne podržava ništa od navedenog."
 msgid "Nothing here yet. Add titles from their menu, or from the suggestions below."
 msgstr "Ovdje još nema naslova. Dodaj ih iz izbornika naslova ili iz prijedloga u nastavku."
 
-#: src/app/discover/page.tsx
-#: src/app/item/_components/collection.tsx
+#: src/app/discover/page.tsx src/app/item/_components/collection.tsx
 msgid "Nothing here."
 msgstr "Ovdje nema sadržaja."
 
@@ -3214,18 +3110,14 @@ msgstr "Ovdje nema sadržaja."
 msgid "Nothing is playing there."
 msgstr "Ondje se ništa ne reproducira."
 
-#: src/app/favourites/page.tsx
-#: src/components/media/random-pick.tsx
+#: src/app/favourites/page.tsx src/components/media/random-pick.tsx
 msgid "Nothing marked as a favourite yet."
 msgstr "Još ništa nije označeno kao omiljeno."
 
-#: src/app/discover/page.tsx
-#: src/app/live-tv/page.tsx
+#: src/app/discover/page.tsx src/app/live-tv/page.tsx
 #: src/app/settings/_components/licenses.tsx
-#: src/app/settings/_components/version-settings.tsx
-#: src/app/settings/audio.tsx
-#: src/app/settings/browsing.tsx
-#: src/app/settings/theme.tsx
+#: src/app/settings/_components/version-settings.tsx src/app/settings/audio.tsx
+#: src/app/settings/browsing.tsx src/app/settings/theme.tsx
 msgid "Nothing matches."
 msgstr "Nema podudaranja."
 
@@ -3269,8 +3161,7 @@ msgstr "Kad se prikaže titl za tu repliku, dodirni „Vidim”."
 msgid "Now: {shown}"
 msgstr "Sada · {shown}"
 
-#: src/app/settings/browsing.tsx
-#: src/app/settings/theme.tsx
+#: src/app/settings/browsing.tsx src/app/settings/theme.tsx
 msgid "Nowhere"
 msgstr "Nigdje"
 
@@ -3286,12 +3177,9 @@ msgstr "Korisnički agent za NZB"
 msgid "Ocean"
 msgstr "Ocean"
 
-#: src/app/settings/audio.tsx
-#: src/app/settings/streaming.tsx
-#: src/app/settings/subtitles.tsx
-#: src/features/player/options.tsx
-#: src/features/remote/remote-sheet.tsx
-#: src/lib/playback/sound.ts
+#: src/app/settings/audio.tsx src/app/settings/streaming.tsx
+#: src/app/settings/subtitles.tsx src/features/player/options.tsx
+#: src/features/remote/remote-sheet.tsx src/lib/playback/sound.ts
 msgid "Off"
 msgstr "Isključeno"
 
@@ -3307,7 +3195,7 @@ msgstr "Kad je opcija isključena, najava se i dalje reproducira sa zvukom kad j
 msgid "Off, the video jumps instead."
 msgstr "Kad je opcija isključena, reprodukcija umjesto toga preskače na odgovarajući položaj."
 
-#: src/components/shell/usage-stats.tsx
+#: src/components/shell/new-app-notice.tsx src/components/shell/usage-stats.tsx
 msgid "OK"
 msgstr "U redu"
 
@@ -3411,17 +3299,13 @@ msgstr "Ups!"
 msgid "Opacity: {backgroundOpacity}%"
 msgstr "Neprozirnost · {backgroundOpacity} %"
 
-#: src/app/history/page.tsx
-#: src/app/settings/account.tsx
-#: src/app/settings/apps.tsx
-#: src/app/settings/downloads.tsx
-#: src/components/media/item-menu.tsx
-#: src/components/media/random-pick.tsx
+#: src/app/history/page.tsx src/app/settings/account.tsx
+#: src/app/settings/apps.tsx src/app/settings/downloads.tsx
+#: src/components/media/item-menu.tsx src/components/media/random-pick.tsx
 msgid "Open"
 msgstr "Otvori"
 
-#: src/app/downloads/page.tsx
-#: src/app/settings/apps.tsx
+#: src/app/downloads/page.tsx src/app/settings/apps.tsx
 #: src/app/settings/player.tsx
 msgid "Open folder"
 msgstr "Otvori mapu"
@@ -3619,12 +3503,10 @@ msgstr "Zalijepi ili uvezi datoteku .conf koju ti je dao pružatelj VPN usluge. 
 msgid "Pattern"
 msgstr "Uzorak"
 
-#: src/app/downloads/page.tsx
-#: src/features/player/controls.tsx
+#: src/app/downloads/page.tsx src/features/player/controls.tsx
 #: src/features/player/mini-player.tsx
 #: src/features/player/picture-in-picture.tsx
-#: src/features/remote/remote-sheet.tsx
-#: src/lib/input/actions.ts
+#: src/features/remote/remote-sheet.tsx src/lib/input/actions.ts
 #: src/lib/input/keys.ts
 msgid "Pause"
 msgstr "Pauziraj"
@@ -3693,8 +3575,7 @@ msgstr "Odaberi repliku koja se čula u {heardAt}."
 msgid "Pick the version to download."
 msgstr "Odaberi verziju za preuzimanje."
 
-#: src/app/settings/player.tsx
-#: src/features/player/options.tsx
+#: src/app/settings/player.tsx src/features/player/options.tsx
 #: src/lib/input/actions.ts
 msgid "Picture-in-picture"
 msgstr "Slika u slici"
@@ -3735,19 +3616,14 @@ msgstr "Raširi prste za prikaz preko cijelog zaslona"
 msgid "Pink"
 msgstr "Ružičasta"
 
-#: src/app/item/_components/header.tsx
-#: src/app/item/_components/no-details.tsx
+#: src/app/item/_components/header.tsx src/app/item/_components/no-details.tsx
 #: src/app/live-tv/_components/channel-details.tsx
-#: src/components/media/hero.tsx
-#: src/components/media/item-menu.tsx
-#: src/components/media/random-pick.tsx
-#: src/features/player/controls.tsx
+#: src/components/media/hero.tsx src/components/media/item-menu.tsx
+#: src/components/media/random-pick.tsx src/features/player/controls.tsx
 #: src/features/player/mini-player.tsx
 #: src/features/player/picture-in-picture.tsx
-#: src/features/playlists/playlists.tsx
-#: src/features/remote/remote-sheet.tsx
-#: src/lib/input/actions.ts
-#: src/lib/input/keys.ts
+#: src/features/playlists/playlists.tsx src/features/remote/remote-sheet.tsx
+#: src/lib/input/actions.ts src/lib/input/keys.ts
 msgid "Play"
 msgstr "Reproduciraj"
 
@@ -3799,8 +3675,7 @@ msgstr "Reproduciraj odmah"
 msgid "Play on"
 msgstr "Reproduciraj na uređaju"
 
-#: src/app/item/_components/actions.tsx
-#: src/components/media/item-menu.tsx
+#: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
 #: src/features/remote/remote-sheet.tsx
 msgid "Play on another device"
 msgstr "Reproduciraj na drugom uređaju"
@@ -3869,10 +3744,8 @@ msgstr "Reproduciraj u reproduktoru mpv"
 msgid "Play/Pause"
 msgstr "Reproduciraj/pauziraj"
 
-#: src/app/settings/page.tsx
-#: src/lib/hosts/shell/exo-stats.ts
-#: src/lib/hosts/shell/player.ts
-#: src/lib/playback/webgpu.ts
+#: src/app/settings/page.tsx src/lib/hosts/shell/exo-stats.ts
+#: src/lib/hosts/shell/player.ts src/lib/playback/webgpu.ts
 msgid "Playback"
 msgstr "Reprodukcija"
 
@@ -3884,8 +3757,7 @@ msgstr "Kontrole reprodukcije"
 msgid "Playback failed"
 msgstr "Reprodukcija nije uspjela"
 
-#: src/app/link/page.tsx
-#: src/app/player/page.tsx
+#: src/app/link/page.tsx src/app/player/page.tsx
 msgid "Playback failed: {failure}"
 msgstr "Reprodukcija nije uspjela – {failure}"
 
@@ -3893,10 +3765,8 @@ msgstr "Reprodukcija nije uspjela – {failure}"
 msgid "Played here"
 msgstr "Reproducirano ovdje"
 
-#: src/app/settings/about.tsx
-#: src/app/settings/page.tsx
-#: src/app/settings/player.tsx
-#: src/lib/input/actions.ts
+#: src/app/settings/about.tsx src/app/settings/page.tsx
+#: src/app/settings/player.tsx src/lib/input/actions.ts
 msgid "Player"
 msgstr "Reproduktor"
 
@@ -3909,12 +3779,9 @@ msgid "Player window"
 msgstr "Prozor reproduktora"
 
 #: src/app/history/_components/sessions.tsx
-#: src/app/item/_components/trailer.tsx
-#: src/features/party/in-party.tsx
-#: src/features/player/chapters.tsx
-#: src/features/player/episodes.tsx
-#: src/features/playlists/playlists.tsx
-#: src/features/versions/version-list.tsx
+#: src/app/item/_components/trailer.tsx src/features/party/in-party.tsx
+#: src/features/player/chapters.tsx src/features/player/episodes.tsx
+#: src/features/playlists/playlists.tsx src/features/versions/version-list.tsx
 msgid "Playing"
 msgstr "Reprodukcija u tijeku"
 
@@ -3942,14 +3809,12 @@ msgstr "Reprodukcija na uređaju {name}"
 msgid "Playing on and the next and previous buttons pass over episodes marked as filler. You can still play one yourself."
 msgstr "Automatski nastavak gledanja i gumbi za sljedeću i prethodnu epizodu preskaču epizode označene kao dopunske. I dalje ih možeš pokrenuti ručno."
 
-#: src/app/item/_components/actions.tsx
-#: src/features/player/options.tsx
+#: src/app/item/_components/actions.tsx src/features/player/options.tsx
 #: src/features/playlists/playlists.tsx
 msgid "Playlist"
 msgstr "Popis za reprodukciju"
 
-#: src/components/shell/layout.tsx
-#: src/features/playlists/playlists.tsx
+#: src/components/shell/layout.tsx src/features/playlists/playlists.tsx
 msgid "Playlists"
 msgstr "Popisi za reprodukciju"
 
@@ -3997,7 +3862,7 @@ msgstr "Unaprijed zadane postavke"
 msgid "Press a key"
 msgstr "Pritisni tipku"
 
-#: src/lib/hosts/shell/android.ts
+#: src/lib/hosts/shell/leave.ts
 msgid "Press Back again to leave"
 msgstr "Ponovno pritisni Natrag za izlaz"
 
@@ -4019,16 +3884,13 @@ msgctxt "Episode segments showing the next episode"
 msgid "Previews"
 msgstr "Najave sljedeće epizode"
 
-#: src/features/player/controls.tsx
-#: src/features/remote/remote-sheet.tsx
+#: src/features/player/controls.tsx src/features/remote/remote-sheet.tsx
 #: src/lib/i18n.ts
 msgid "Previous"
 msgstr "Prethodno"
 
-#: src/app/player/page.tsx
-#: src/features/player/controls.tsx
-#: src/features/player/live.tsx
-#: src/lib/input/actions.ts
+#: src/app/player/page.tsx src/features/player/controls.tsx
+#: src/features/player/live.tsx src/lib/input/actions.ts
 msgid "Previous channel"
 msgstr "Prethodni kanal"
 
@@ -4036,8 +3898,7 @@ msgstr "Prethodni kanal"
 msgid "Previous chapter"
 msgstr "Prethodno poglavlje"
 
-#: src/features/player/controls.tsx
-#: src/lib/input/actions.ts
+#: src/features/player/controls.tsx src/lib/input/actions.ts
 msgid "Previous episode"
 msgstr "Prethodna epizoda"
 
@@ -4049,8 +3910,7 @@ msgstr "Prethodni mjesec"
 msgid "Previous track"
 msgstr "Prethodni zapis"
 
-#: src/app/trailer/page.tsx
-#: src/features/player/controls.tsx
+#: src/app/trailer/page.tsx src/features/player/controls.tsx
 msgid "Previous trailer"
 msgstr "Prethodna najava"
 
@@ -4074,13 +3934,20 @@ msgstr "Vraća izvorne funkcije svih tipki."
 msgid "QR code"
 msgstr "QR kôd"
 
-#: src/app/settings/player.tsx
-#: src/features/player/options.tsx
+#: src/features/party/in-party.tsx
+#, fuzzy
+msgid "QR code of the invite"
+msgstr "Podijeli pozivnicu"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "QR code of the page with the new app"
+msgstr ""
+
+#: src/app/settings/player.tsx src/features/player/options.tsx
 msgid "Quality"
 msgstr "Kvaliteta"
 
-#: src/app/settings/account.tsx
-#: src/app/sign-in/page.tsx
+#: src/app/settings/account.tsx src/app/sign-in/page.tsx
 msgid "Quick Connect"
 msgstr "Brzo povezivanje"
 
@@ -4105,8 +3972,7 @@ msgstr "Traka"
 msgid "Rainforest"
 msgstr "Prašuma"
 
-#: src/features/player/options.tsx
-#: src/lib/input/actions.ts
+#: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Raise subtitles"
 msgstr "Podigni titlove"
 
@@ -4118,8 +3984,7 @@ msgstr "Pojačava središnji kanal kojim se u prostornom zvuku prenose dijalozi.
 msgid "Random"
 msgstr "Nasumično"
 
-#: src/app/item/_components/actions.tsx
-#: src/components/media/item-menu.tsx
+#: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
 #: src/components/media/random-pick.tsx
 msgid "Random episode"
 msgstr "Nasumična epizoda"
@@ -4132,8 +3997,7 @@ msgstr "Nasumični omiljeni naslov"
 msgid "Random pick"
 msgstr "Nasumični odabir"
 
-#: src/app/item/_components/actions.tsx
-#: src/app/item/_components/rating.tsx
+#: src/app/item/_components/actions.tsx src/app/item/_components/rating.tsx
 msgid "Rate"
 msgstr "Ocijeni"
 
@@ -4141,8 +4005,7 @@ msgstr "Ocijeni"
 msgid "Rate season"
 msgstr "Ocijeni sezonu"
 
-#: src/components/media/scores.tsx
-#: src/components/media/sort-picker.tsx
+#: src/components/media/scores.tsx src/components/media/sort-picker.tsx
 msgid "Rating"
 msgstr "Ocjena"
 
@@ -4187,8 +4050,7 @@ msgstr "Nedavna pretraživanja"
 msgid "Reconnecting to the party…"
 msgstr "Ponovno povezivanje sa zajedničkim gledanjem…"
 
-#: src/components/shell/unreachable.tsx
-#: src/features/player/controls.tsx
+#: src/components/shell/unreachable.tsx src/features/player/controls.tsx
 #: src/features/player/picture-in-picture.tsx
 msgid "Reconnecting…"
 msgstr "Ponovno povezivanje…"
@@ -4197,8 +4059,7 @@ msgstr "Ponovno povezivanje…"
 msgid "Red"
 msgstr "Crvena"
 
-#: src/app/item/_components/no-details.tsx
-#: src/components/media/no-catalogs.tsx
+#: src/app/item/_components/no-details.tsx src/components/media/no-catalogs.tsx
 msgid "Refresh"
 msgstr "Osvježi"
 
@@ -4222,8 +4083,7 @@ msgstr "Datum izlaska"
 msgid "Released"
 msgstr "Objavljeno"
 
-#: src/app/settings/audio.tsx
-#: src/app/settings/subtitles.tsx
+#: src/app/settings/audio.tsx src/app/settings/subtitles.tsx
 msgid "Remember picks per show"
 msgstr "Zapamti odabire za svaku seriju"
 
@@ -4243,8 +4103,7 @@ msgstr "Podsjetnik je uklonjen"
 msgid "Reminder set"
 msgstr "Podsjetnik je postavljen"
 
-#: src/app/search/page.tsx
-#: src/app/servers/page.tsx
+#: src/app/search/page.tsx src/app/servers/page.tsx
 #: src/app/settings/_components/common.tsx
 #: src/app/settings/_components/version-settings.tsx
 #: src/app/settings/streaming.tsx
@@ -4255,8 +4114,7 @@ msgstr "Ukloni"
 msgid "Remove {key}"
 msgstr "Ukloni {key}"
 
-#: src/app/settings/_components/common.tsx
-#: src/features/party/in-party.tsx
+#: src/app/settings/_components/common.tsx src/features/party/in-party.tsx
 msgid "Remove {name}"
 msgstr "Ukloni {name}"
 
@@ -4322,8 +4180,7 @@ msgstr "Izvješće je kopirano"
 msgid "Request failed ({status})"
 msgstr "Zahtjev nije uspio ({status})"
 
-#: src/app/history/page.tsx
-#: src/app/settings/_components/reaction-setting.tsx
+#: src/app/history/page.tsx src/app/settings/_components/reaction-setting.tsx
 #: src/features/player/options.tsx
 msgid "Reset"
 msgstr "Vrati na zadano"
@@ -4376,8 +4233,7 @@ msgstr "Vrati"
 msgid "Results of what you searched for."
 msgstr "Rezultati tvojih pretraživanja."
 
-#: src/app/downloads/page.tsx
-#: src/components/media/item-menu.tsx
+#: src/app/downloads/page.tsx src/components/media/item-menu.tsx
 #: src/components/media/random-pick.tsx
 msgid "Resume"
 msgstr "Nastavi"
@@ -4390,8 +4246,7 @@ msgstr "Nastavi {code}"
 msgid "Resume all"
 msgstr "Nastavi sve"
 
-#: src/app/item/_components/header.tsx
-#: src/features/versions/version-list.tsx
+#: src/app/item/_components/header.tsx src/features/versions/version-list.tsx
 #: src/lib/playback/use-player.ts
 msgid "Resume from {resumeAt}"
 msgstr "Nastavi od {resumeAt}"
@@ -4404,8 +4259,7 @@ msgstr "Brzina i vremenski pomak automatski su usklađeni"
 msgid "Retry"
 msgstr "Pokušaj ponovno"
 
-#: src/features/remote/remote-sheet.tsx
-#: src/lib/input/keys.ts
+#: src/features/remote/remote-sheet.tsx src/lib/input/keys.ts
 msgid "Rewind"
 msgstr "Premotaj unatrag"
 
@@ -4446,13 +4300,16 @@ msgstr "Trajanje"
 msgid "S{s}E{e}"
 msgstr "S{s}E{e}"
 
+#: src/app/settings/about.tsx
+msgid "Samsung TV app"
+msgstr ""
+
 #: src/app/settings/subtitles.tsx
 msgid "Sans serif"
 msgstr "Bez serifa"
 
 #: src/app/settings/_components/version-settings.tsx
-#: src/app/settings/player.tsx
-#: src/app/settings/streaming.tsx
+#: src/app/settings/player.tsx src/app/settings/streaming.tsx
 #: src/features/playlists/playlists.tsx
 msgid "Save"
 msgstr "Spremi"
@@ -4545,13 +4402,10 @@ msgstr "SDH"
 msgid "SDH, with sounds described"
 msgstr "SDH, s opisima zvukova"
 
-#: src/app/discover/page.tsx
-#: src/app/search/page.tsx
+#: src/app/discover/page.tsx src/app/search/page.tsx
 #: src/app/settings/_components/licenses.tsx
-#: src/app/settings/_components/version-settings.tsx
-#: src/app/settings/apps.tsx
-#: src/components/shell/layout.tsx
-#: src/features/community/browser.tsx
+#: src/app/settings/_components/version-settings.tsx src/app/settings/apps.tsx
+#: src/components/shell/layout.tsx src/features/community/browser.tsx
 #: src/lib/input/actions.ts
 msgid "Search"
 msgstr "Pretraživanje"
@@ -4608,9 +4462,7 @@ msgstr "Premotaj"
 msgid "Seek bar previews"
 msgstr "Pretpregledi na traci za premotavanje"
 
-#: src/app/history/page.tsx
-#: src/lib/i18n.ts
-#: src/lib/input/actions.ts
+#: src/app/history/page.tsx src/lib/i18n.ts src/lib/input/actions.ts
 msgid "Select"
 msgstr "Odaberi"
 
@@ -4618,8 +4470,7 @@ msgstr "Odaberi"
 msgid "Select all"
 msgstr "Odaberi sve"
 
-#: src/components/send-report.tsx
-#: src/features/party/chat.tsx
+#: src/components/send-report.tsx src/features/party/chat.tsx
 msgid "Send"
 msgstr "Pošalji"
 
@@ -4627,8 +4478,7 @@ msgstr "Pošalji"
 msgid "Send a report"
 msgstr "Pošalji izvješće"
 
-#: src/app/settings/apps.tsx
-#: src/components/shell/crash-report.tsx
+#: src/app/settings/apps.tsx src/components/shell/crash-report.tsx
 msgid "Send report"
 msgstr "Pošalji izvješće"
 
@@ -4672,8 +4522,7 @@ msgstr "Šalje se kad uređaj preuzima NZB datoteku izdanja. Neki indeksatori od
 msgid "Serif"
 msgstr "Sa serifima"
 
-#: src/app/settings/about.tsx
-#: src/app/settings/account.tsx
+#: src/app/settings/about.tsx src/app/settings/account.tsx
 msgid "Server"
 msgstr "Poslužitelj"
 
@@ -4689,8 +4538,7 @@ msgstr "pogreška poslužitelja"
 msgid "Set by hand"
 msgstr "Postavi ručno"
 
-#: src/app/settings/page.tsx
-#: src/components/shell/layout.tsx
+#: src/app/settings/page.tsx src/components/shell/layout.tsx
 msgid "Settings"
 msgstr "Postavke"
 
@@ -4795,12 +4643,9 @@ msgstr "Prikazuju se spremljene stranice"
 msgid "Shown"
 msgstr "Prikazano"
 
-#: src/app/discover/page.tsx
-#: src/app/favourites/page.tsx
-#: src/app/search/page.tsx
-#: src/components/media/kind-tabs.tsx
-#: src/components/media/random-pick.tsx
-#: src/lib/format.ts
+#: src/app/discover/page.tsx src/app/favourites/page.tsx
+#: src/app/search/page.tsx src/components/media/kind-tabs.tsx
+#: src/components/media/random-pick.tsx src/lib/format.ts
 msgid "Shows"
 msgstr "Serije"
 
@@ -4856,8 +4701,11 @@ msgstr "Prijavi se"
 msgid "Sign in failed"
 msgstr "Prijava nije uspjela"
 
-#: src/app/servers/page.tsx
-#: src/app/settings/account.tsx
+#: src/components/shell/new-app-notice.tsx
+msgid "Sign in there, then you can delete this app."
+msgstr ""
+
+#: src/app/servers/page.tsx src/app/settings/account.tsx
 msgid "Sign out"
 msgstr "Odjavi se"
 
@@ -4877,13 +4725,11 @@ msgstr "Odjaviti se s ovog poslužitelja?"
 msgid "Signed out"
 msgstr "Odjava je uspjela"
 
-#: src/app/settings/subtitles.tsx
-#: src/lib/playback/controller.ts
+#: src/app/settings/subtitles.tsx src/lib/playback/controller.ts
 msgid "Signs and songs"
 msgstr "Natpisi i pjesme"
 
-#: src/app/settings/subtitles.tsx
-#: src/features/player/options.tsx
+#: src/app/settings/subtitles.tsx src/features/player/options.tsx
 msgid "Size"
 msgstr "Veličina"
 
@@ -4979,8 +4825,7 @@ msgstr "Mjesto {n} · {emoji}"
 msgid "Slower"
 msgstr "Sporije"
 
-#: src/app/settings/browsing.tsx
-#: src/lib/subtitles/style.ts
+#: src/app/settings/browsing.tsx src/lib/subtitles/style.ts
 msgid "Small"
 msgstr "Malo"
 
@@ -4988,8 +4833,7 @@ msgstr "Malo"
 msgid "Small labels on each version for what it has, from packs you link or badges you make."
 msgstr "Male oznake uz verzije prikazuju njihova obilježja. Možeš ih preuzeti iz povezanih paketa ili izraditi vlastite značke."
 
-#: src/features/player/options.tsx
-#: src/lib/input/actions.ts
+#: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Smaller subtitles"
 msgstr "Smanji titlove"
 
@@ -4997,8 +4841,7 @@ msgstr "Smanji titlove"
 msgid "Solid"
 msgstr "Jednobojno"
 
-#: src/lib/party/actions.ts
-#: src/lib/party/party.ts
+#: src/lib/party/actions.ts src/lib/party/party.ts
 msgid "Someone"
 msgstr "Netko"
 
@@ -5014,8 +4857,7 @@ msgstr "Nešto što ovaj uređaj ne može pročitati"
 msgid "Sort by"
 msgstr "Poredaj prema"
 
-#: src/app/settings/audio.tsx
-#: src/app/settings/browsing.tsx
+#: src/app/settings/audio.tsx src/app/settings/browsing.tsx
 #: src/features/player/options.tsx
 msgid "Sound"
 msgstr "Zvuk"
@@ -5088,13 +4930,11 @@ msgstr "Reprodukcija počinje bez titlova."
 msgid "State"
 msgstr "Stanje"
 
-#: src/features/player/options.tsx
-#: src/lib/input/actions.ts
+#: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Statistics"
 msgstr "Statistika"
 
-#: src/app/history/page.tsx
-#: src/app/settings/apps.tsx
+#: src/app/history/page.tsx src/app/settings/apps.tsx
 msgid "Status"
 msgstr "Status"
 
@@ -5102,8 +4942,7 @@ msgstr "Status"
 msgid "Stereo"
 msgstr "Stereo"
 
-#: src/features/remote/remote-sheet.tsx
-#: src/lib/input/actions.ts
+#: src/features/remote/remote-sheet.tsx src/lib/input/actions.ts
 #: src/lib/input/keys.ts
 msgid "Stop"
 msgstr "Zaustavi"
@@ -5116,13 +4955,11 @@ msgstr "Prestani slušati"
 msgid "Stops playing"
 msgstr "Zaustavlja reprodukciju"
 
-#: src/app/settings/about.tsx
-#: src/lib/playback/use-player.ts
+#: src/app/settings/about.tsx src/lib/playback/use-player.ts
 msgid "Stream engine"
 msgstr "Pogon za prijenos"
 
-#: src/app/player/page.tsx
-#: src/features/versions/version-list.tsx
+#: src/app/player/page.tsx src/features/versions/version-list.tsx
 msgid "Stream link copied"
 msgstr "Poveznica za prijenos je kopirana"
 
@@ -5142,8 +4979,7 @@ msgstr "Razvuci"
 msgid "Studios"
 msgstr "Studiji"
 
-#: src/app/settings/interface.tsx
-#: src/features/player/options.tsx
+#: src/app/settings/interface.tsx src/features/player/options.tsx
 msgid "Style"
 msgstr "Stil"
 
@@ -5171,10 +5007,8 @@ msgstr "Veličina titlova · {label}"
 msgid "Subtitle types"
 msgstr "Vrste titlova"
 
-#: src/app/settings/page.tsx
-#: src/app/settings/subtitles.tsx
-#: src/features/player/options.tsx
-#: src/features/remote/remote-sheet.tsx
+#: src/app/settings/page.tsx src/app/settings/subtitles.tsx
+#: src/features/player/options.tsx src/features/remote/remote-sheet.tsx
 msgid "Subtitles"
 msgstr "Titlovi"
 
@@ -5262,8 +5096,7 @@ msgstr "Povuci prstom gore ili dolje na desnoj strani za prilagodbu glasnoće"
 msgid "Switch"
 msgstr "Prebaci"
 
-#: src/app/settings/account.tsx
-#: src/components/media/no-catalogs.tsx
+#: src/app/settings/account.tsx src/components/media/no-catalogs.tsx
 #: src/components/shell/layout.tsx
 msgid "Switch profile"
 msgstr "Promijeni profil"
@@ -5280,8 +5113,7 @@ msgstr "Prilagođava frekvenciju osvježavanja televizora svakom videozapisu za 
 msgid "Sync automatically"
 msgstr "Uskladi automatski"
 
-#: src/features/player/subtitle-sync.tsx
-#: src/lib/input/actions.ts
+#: src/features/player/subtitle-sync.tsx src/lib/input/actions.ts
 msgid "Sync by ear"
 msgstr "Uskladi po sluhu"
 
@@ -5358,8 +5190,7 @@ msgstr "Nema podudaranja. Pokušaj ponovno."
 msgid "That file is not a font"
 msgstr "Ta datoteka nije font"
 
-#: src/lib/subtitles/files.ts
-#: src/lib/subtitles/font-file.ts
+#: src/lib/subtitles/files.ts src/lib/subtitles/font-file.ts
 msgid "That file is too big"
 msgstr "Datoteka je prevelika"
 
@@ -5535,6 +5366,10 @@ msgstr "Najveća dopuštena brzina prijenosa verzije. Iznad te granice poslužit
 #: src/app/settings/apps.tsx
 msgid "The movie or show whose page is open."
 msgstr "Film ili serija čija je stranica otvorena."
+
+#: src/components/shell/new-app-notice.tsx
+msgid "The next update replaces this app with a faster one. It keeps nothing this app saved on the TV, so you'll add your server and sign in again. Your profile's settings come back once you do."
+msgstr ""
 
 #: src/app/settings/player.tsx
 msgid "The older way mpv draws, for Macs where the others fail. Some Dolby Vision videos show the wrong colours."
@@ -5845,8 +5680,7 @@ msgstr "Pokretanje ove verzije nije uspjelo."
 msgid "This version is no longer available."
 msgstr "Ova verzija više nije dostupna."
 
-#: src/app/link/page.tsx
-#: src/app/player/page.tsx
+#: src/app/link/page.tsx src/app/player/page.tsx
 msgid "This video didn't load."
 msgstr "Učitavanje videozapisa nije uspjelo."
 
@@ -5878,15 +5712,12 @@ msgstr "Vremenski pomak"
 msgid "Tiny"
 msgstr "Vrlo malo"
 
-#: src/app/history/page.tsx
-#: src/app/settings/browsing.tsx
+#: src/app/history/page.tsx src/app/settings/browsing.tsx
 msgid "Title"
 msgstr "Naslov"
 
-#: src/app/settings/apps.tsx
-#: src/app/settings/browsing.tsx
-#: src/app/settings/cache.tsx
-#: src/app/settings/theme.tsx
+#: src/app/settings/apps.tsx src/app/settings/browsing.tsx
+#: src/app/settings/cache.tsx src/app/settings/theme.tsx
 msgid "Title pages"
 msgstr "Stranice naslova"
 
@@ -5894,8 +5725,7 @@ msgstr "Stranice naslova"
 msgid "Titles, synopses and version names stay in the language the server sends."
 msgstr "Naslovi, sažeci radnje i nazivi verzija ostaju na jeziku na kojem ih šalje poslužitelj."
 
-#: src/app/calendar/page.tsx
-#: src/app/live-tv/page.tsx
+#: src/app/calendar/page.tsx src/app/live-tv/page.tsx
 msgid "Today"
 msgstr "Danas"
 
@@ -5939,14 +5769,12 @@ msgstr "Zapisi"
 msgid "Traffic only leaves through this network adapter, such as a VPN app's. While it isn't connected, nothing leaves."
 msgstr "Promet prolazi isključivo kroz ovaj mrežni prilagodnik, primjerice onaj VPN aplikacije. Dok prilagodnik nije povezan, nema odlaznog prometa."
 
-#: src/app/item/_components/actions.tsx
-#: src/features/trailers/preview.tsx
+#: src/app/item/_components/actions.tsx src/features/trailers/preview.tsx
 #: src/lib/playback/trailers.ts
 msgid "Trailer"
 msgstr "Najava"
 
-#: src/app/item/_components/trailers.tsx
-#: src/app/settings/browsing.tsx
+#: src/app/item/_components/trailers.tsx src/app/settings/browsing.tsx
 msgid "Trailers"
 msgstr "Najave"
 
@@ -5958,14 +5786,10 @@ msgstr "Jezici se provjeravaju navedenim redoslijedom za titlove određene posta
 msgid "Troubleshooting"
 msgstr "Rješavanje problema"
 
-#: src/app/downloads/page.tsx
-#: src/app/sign-in/page.tsx
-#: src/components/media/random-pick.tsx
-#: src/features/party/not-in-party.tsx
-#: src/features/versions/version-list.tsx
-#: src/lib/playback/failover.ts
-#: src/lib/playback/transcoding.ts
-#: src/lib/playback/use-player.ts
+#: src/app/downloads/page.tsx src/app/sign-in/page.tsx
+#: src/components/media/random-pick.tsx src/features/party/not-in-party.tsx
+#: src/features/versions/version-list.tsx src/lib/playback/failover.ts
+#: src/lib/playback/transcoding.ts src/lib/playback/use-player.ts
 msgid "Try again"
 msgstr "Pokušaj ponovno"
 
@@ -6021,8 +5845,7 @@ msgstr "Upiši naziv izdanja da vidiš koje mu se značke dodjeljuju."
 msgid "Typewriter"
 msgstr "Pisaći stroj"
 
-#: src/components/media/episodes.tsx
-#: src/lib/format.ts
+#: src/components/media/episodes.tsx src/lib/format.ts
 msgid "Unaired"
 msgstr "Još nije emitirano"
 
@@ -6042,8 +5865,7 @@ msgstr "Nedovršeno"
 msgid "Unknown language"
 msgstr "Nepoznat jezik"
 
-#: src/features/player/picture-in-picture.tsx
-#: src/features/player/volume.tsx
+#: src/features/player/picture-in-picture.tsx src/features/player/volume.tsx
 msgid "Unmute"
 msgstr "Uključi zvuk"
 
@@ -6119,8 +5941,7 @@ msgstr "Slanje"
 msgid "Upload while playing"
 msgstr "Slanje tijekom reprodukcije"
 
-#: src/app/settings/about.tsx
-#: src/components/shell/usage-stats.tsx
+#: src/app/settings/about.tsx src/components/shell/usage-stats.tsx
 msgid "Usage statistics"
 msgstr "Statistika upotrebe"
 
@@ -6200,8 +6021,7 @@ msgstr "Verzija {version} spremna je za instalaciju."
 msgid "Version searches at once"
 msgstr "Istodobna pretraživanja verzija"
 
-#: src/app/settings/playback.tsx
-#: src/features/player/options.tsx
+#: src/app/settings/playback.tsx src/features/player/options.tsx
 #: src/features/versions/version-picker.tsx
 msgid "Versions"
 msgstr "Verzije"
@@ -6250,8 +6070,7 @@ msgstr "Videoizlaz"
 msgid "View"
 msgstr "Prikaži"
 
-#: src/app/settings/_components/licenses.tsx
-#: src/app/settings/about.tsx
+#: src/app/settings/_components/licenses.tsx src/app/settings/about.tsx
 msgid "Visit"
 msgstr "Posjeti"
 
@@ -6263,8 +6082,7 @@ msgstr "Glasovno pretraživanje nije uspjelo"
 msgid "Volume"
 msgstr "Glasnoća"
 
-#: src/features/player/gestures.ts
-#: src/features/player/keys.ts
+#: src/features/player/gestures.ts src/features/player/keys.ts
 msgid "Volume {percent}%"
 msgstr "Glasnoća {percent} %"
 
@@ -6337,23 +6155,18 @@ msgstr "Gledaj s drugog profila u ovoj konfiguraciji. Za povratak na profil zaš
 msgid "Watch parties"
 msgstr "Zajednička gledanja"
 
-#: src/app/item/_components/actions.tsx
-#: src/components/shell/layout.tsx
-#: src/features/party/party-sheet.tsx
-#: src/features/player/options.tsx
+#: src/app/item/_components/actions.tsx src/components/shell/layout.tsx
+#: src/features/party/party-sheet.tsx src/features/player/options.tsx
 msgid "Watch party"
 msgstr "Zajedničko gledanje"
 
-#: src/app/item/_components/actions.tsx
-#: src/components/shell/layout.tsx
-#: src/features/party/in-party.tsx
-#: src/features/party/party-sheet.tsx
+#: src/app/item/_components/actions.tsx src/components/shell/layout.tsx
+#: src/features/party/in-party.tsx src/features/party/party-sheet.tsx
 #: src/features/player/options.tsx
 msgid "Watch together"
 msgstr "Gledajmo zajedno"
 
-#: src/app/discover/page.tsx
-#: src/app/history/page.tsx
+#: src/app/discover/page.tsx src/app/history/page.tsx
 #: src/app/item/_components/actions.tsx
 msgid "Watched"
 msgstr "Pogledano"
@@ -6366,8 +6179,7 @@ msgstr "Pogledano ×{playCount}"
 msgid "Watched marks and resume points are removed from this server. Favourites stay. Titles a tracker still lists come back when it next syncs."
 msgstr "S ovog poslužitelja uklonit će se oznake pogledanih naslova i spremljeni položaji reprodukcije. Omiljeni naslovi ostaju. Naslovi koje usluga za praćenje gledanja još bilježi vratit će se pri sljedećoj sinkronizaciji."
 
-#: src/app/settings/page.tsx
-#: src/features/party/in-party.tsx
+#: src/app/settings/page.tsx src/features/party/in-party.tsx
 msgid "Watching"
 msgstr "Gledanje"
 
@@ -6587,13 +6399,11 @@ msgstr "Žuta"
 msgid "Yesterday"
 msgstr "Jučer"
 
-#: src/app/settings/page.tsx
-#: src/components/shell/nav/account.tsx
+#: src/app/settings/page.tsx src/components/shell/nav/account.tsx
 #: src/components/shell/nav/corner-menu.tsx
 #: src/components/shell/nav/mobile-nav.tsx
 #: src/components/shell/nav/top-account-menu.tsx
-#: src/components/shell/nav/touch-rail.tsx
-#: src/components/shell/nav/tv-rail.tsx
+#: src/components/shell/nav/touch-rail.tsx src/components/shell/nav/tv-rail.tsx
 msgid "You"
 msgstr "Ti"
 
@@ -6644,6 +6454,10 @@ msgstr "Tvoji brzi filtri"
 #: src/app/item/_components/rating.tsx
 msgid "Your rating"
 msgstr "Tvoja ocjena"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "Your server: <0>{server}</0>"
+msgstr ""
 
 #: src/app/settings/cache.tsx
 msgid "Your watch history and totals."
