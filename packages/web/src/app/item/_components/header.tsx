@@ -36,7 +36,7 @@ import {
 } from '@/lib/format';
 import { Overview } from '@/components/media/overview';
 import { Scores, scoresOf } from '@/components/media/scores';
-import { ExternalLinks } from '@/components/media/external-links';
+import { ExternalLinks, shownLinks } from '@/components/media/external-links';
 import {
   usePreloadVersions,
   useVersionPicker,
@@ -169,7 +169,10 @@ export function Header({
         {item.Name}
       </h1>
     );
-  const links = React.useMemo(() => linksFor(item, season), [item, season]);
+  const links = React.useMemo(
+    () => shownLinks(linksFor(item, season)),
+    [item, season]
+  );
   const overviewImage = React.useMemo(
     () => landscapeUrls(client, item, { maxWidth: 480 }),
     [client, item]
@@ -362,17 +365,17 @@ export function Header({
               resumeMs={resumeMs}
             />
           )}
-          {!labelled && !!links?.length && (
-            <span
-              data-ui="item-actions-divider"
-              className="mx-1 hidden h-6 w-px bg-white/10 sm:block"
-              aria-hidden
-            />
-          )}
-          {!labelled && (
-            <div className="basis-full sm:basis-auto">
-              <ExternalLinks links={links} />
-            </div>
+          {!labelled && !!links.length && (
+            <>
+              <span
+                data-ui="item-actions-divider"
+                className="mx-1 hidden h-6 w-px bg-white/10 sm:block"
+                aria-hidden
+              />
+              <div className="basis-full sm:basis-auto">
+                <ExternalLinks links={links} />
+              </div>
+            </>
           )}
         </div>
         {labelled && (
@@ -430,7 +433,7 @@ export function Header({
                 caption="item-more-action"
               />
             </div>
-            {!!links?.length && (
+            {!!links.length && (
               <div className="mt-4 border-t border-white/10 pt-4">
                 <ExternalLinks links={links} />
               </div>
