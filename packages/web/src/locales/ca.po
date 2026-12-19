@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-19 10:51+0000\n"
+"PO-Revision-Date: 2026-12-19 22:33+0000\n"
 "Last-Translator: Enric Pagès i Gassull <enpaga@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Catalan <https://hosted.weblate.org/projects/aiostreams/web-app/ca/>\n"
 "Language: ca\n"
@@ -3075,30 +3075,30 @@ msgstr "Aquí encara no hi ha res. Afegeix títols des del seu menú, o dels sug
 
 #: src/app/discover/page.tsx src/app/item/_components/collection.tsx
 msgid "Nothing here."
-msgstr ""
+msgstr "Res per aquí."
 
 #: src/features/remote/remote-sheet.tsx
 msgid "Nothing is playing there."
-msgstr ""
+msgstr "Aquí no s'està reproduint res."
 
 #: src/app/favourites/page.tsx src/components/media/random-pick.tsx
 msgid "Nothing marked as a favourite yet."
-msgstr ""
+msgstr "Encara no s'ha marcat res com a preferit."
 
 #: src/app/discover/page.tsx src/app/live-tv/page.tsx
 #: src/app/settings/_components/licenses.tsx
 #: src/app/settings/_components/version-settings.tsx src/app/settings/audio.tsx
 #: src/app/settings/browsing.tsx src/app/settings/theme.tsx
 msgid "Nothing matches."
-msgstr ""
+msgstr "No hi ha cap coincidència."
 
 #: src/features/party/not-in-party.tsx
 msgid "Nothing playing yet."
-msgstr ""
+msgstr "Encara no s'està reproduint res."
 
 #: src/app/player/page.tsx
 msgid "Nothing plays on this channel right now."
-msgstr ""
+msgstr "Ara mateix no s'està reproduint res en aquest canal."
 
 #: src/lib/hosts/shell/android.ts
 msgid "Nothing was heard"
@@ -3106,15 +3106,15 @@ msgstr "No s'ha escoltat res"
 
 #: src/app/history/page.tsx
 msgid "Nothing watched yet."
-msgstr ""
+msgstr "Encara no hi ha res vist."
 
 #: src/features/party/in-party.tsx
 msgid "Nothing yet. Anything anyone plays now plays for everyone."
-msgstr ""
+msgstr "Encara res. Qualsevol cosa que algú reprodueixi, ara es reproduirà per a tothom."
 
 #: src/app.tsx
 msgid "Notifications"
-msgstr ""
+msgstr "Notificacions"
 
 #: src/app/history/_components/sessions.tsx
 msgid "Now playing"
@@ -3122,11 +3122,11 @@ msgstr "Reproduint ara"
 
 #: src/features/player/subtitle-sync.tsx
 msgid "Now tap Heard when that line is spoken."
-msgstr "Ara, prem Escoltat quan es pronunciï aquesta línia."
+msgstr "Ara, toca Escoltat quan es pronunciï aquesta línia."
 
 #: src/features/player/subtitle-sync.tsx
 msgid "Now tap Saw when that line shows."
-msgstr ""
+msgstr "Ara toca Vist quan es vegi la línia."
 
 #: src/features/player/subtitle-sync.tsx
 msgid "Now: {shown}"
@@ -5121,11 +5121,11 @@ msgstr ""
 
 #: src/features/player/lock.tsx
 msgid "Tap to unlock"
-msgstr ""
+msgstr "Toca per desblocar"
 
 #: src/features/player/subtitle-sync.tsx
 msgid "Tap when you hear a line and when its subtitle shows, in either order."
-msgstr ""
+msgstr "Toca quan escoltis una línia i quan se'n mostri el subtítol, en qualsevol ordre."
 
 #: src/app/settings/_components/version-settings.tsx
 #: src/app/settings/subtitles.tsx
@@ -5311,7 +5311,7 @@ msgstr "el flux en directe s'ha aturat"
 
 #: src/app/settings/player.tsx
 msgid "The mini player keeps the video going over the pages while you look around. Tap it to open the player again, or close it with its cross."
-msgstr ""
+msgstr "El mini reproductor manté el vídeo per sobre les pàgines mentre navegues. Toca'l per obrir el reproductor un altre cop, o tanca'l amb la creu."
 
 #: src/app/settings/player.tsx
 msgid "The most a version may stream at. Above it, the server converts it down, which helps on a slow connection. Original plays every version as it is. The player's own quality menu changes this too."
@@ -5463,7 +5463,7 @@ msgstr "En aquesta adreça no hi ha filtres ràpids que pugui llegir aquesta apl
 
 #: src/router.tsx
 msgid "There is nothing here"
-msgstr ""
+msgstr "Aquí no hi ha res"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "These come before the packs' badges. Badges that share a group are alternatives: only the first that matches shows."
