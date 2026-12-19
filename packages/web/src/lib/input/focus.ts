@@ -339,6 +339,8 @@ function nearest(
   const next = sideways && !everything ? along(from, rect, dir) : null;
   if (next) return next;
   const scored: Candidate[] = [];
+  // Up or down, a list of tabs leads only to what's in line.
+  const list = sideways ? null : from.closest('[role=tablist]');
   const els = everything
     ? [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
         (el) => !el.closest('[data-nav-out]')
@@ -348,7 +350,8 @@ function nearest(
     if (el === from || el.contains(from) || from.contains(el)) continue;
     const to = rectOf(el);
     const way = distance(rect, to, dir);
-    if (way) scored.push({ ...way, el, rect: to });
+    if (way && (way.inLine || !list || list.contains(el)))
+      scored.push({ ...way, el, rect: to });
   }
   scored.sort((a, b) => a.score - b.score);
   // A box that can still scroll that way keeps focus, as what it scrolled past lies over what's beyond its edge.
