@@ -62,6 +62,13 @@ function isOversized(bytes: number, prefix: string, key: string): boolean {
   return true;
 }
 
+/** ARGV: expected payload, new payload, TTL in seconds. */
+const COMPARE_AND_SET = `
+if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end
+redis.call('SET', KEYS[1], ARGV[2], 'EX', ARGV[3])
+return 1
+`;
+
 // Interface that both memory and Redis cache will implement
 export interface CacheBackend<K, V> {
   /**
@@ -71,6 +78,16 @@ export interface CacheBackend<K, V> {
   get(key: K, updateTTL?: boolean | number): Promise<V | undefined>;
   getMany(keys: K[]): Promise<(V | undefined)[]>;
   set(key: K, value: V, ttl: number, forceWrite?: boolean): Promise<void>;
+  /**
+   * Write `value` only if the stored value is still `expected` (`undefined`:
+   * no live entry). Atomic, and returns whether it wrote.
+   */
+  compareAndSet(
+    key: K,
+    expected: V | undefined,
+    value: V,
+    ttl: number
+  ): Promise<boolean>;
   flush(): Promise<void>;
   delete(key: K): Promise<boolean>;
   update(key: K, value: V): Promise<void>;
@@ -178,6 +195,23 @@ export class MemoryCacheBackend<K, V> implements CacheBackend<K, V> {
       )
     );
     if (this.used > this.maxSize) this.evict();
+  }
+
+  async compareAndSet(
+    key: K,
+    expected: V | undefined,
+    value: V,
+    ttl: number
+  ): Promise<boolean> {
+    const item = this.cache.get(key);
+    const live = item && Date.now() - item.createdAt <= item.ttl;
+    const matches =
+      expected === undefined
+        ? !live
+        : !!live && JSON.stringify(item.value) === JSON.stringify(expected);
+    if (!matches) return false;
+    await this.set(key, value, ttl);
+    return true;
   }
 
   async update(key: K, value: V): Promise<void> {
@@ -395,6 +429,41 @@ export class RedisCacheBackend<K, V> implements CacheBackend<K, V> {
     ) {
       void RedisCacheBackend.flushWriteBuffer().catch(() => undefined);
     }
+  }
+
+  async compareAndSet(
+    key: K,
+    expected: V | undefined,
+    value: V,
+    ttl: number
+  ): Promise<boolean> {
+    const redisKey = this.getKey(key);
+    const payload = await encodeValue(value);
+    if (isOversized(payloadBytes(payload), this.prefix, String(key)))
+      return false;
+    const current =
+      expected === undefined ? undefined : await encodeValue(expected);
+    // A buffered write for this key has to land before it is compared.
+    await RedisCacheBackend.flushWriteBuffer();
+    if (RedisCacheBackend.writeBuffer.has(redisKey)) return false;
+    return withTimeout(
+      async () =>
+        current === undefined
+          ? (await this.client.set(redisKey, payload, {
+              NX: true,
+              EX: ttl,
+            })) === 'OK'
+          : (await this.client.eval(COMPARE_AND_SET, {
+              keys: [redisKey],
+              arguments: [current, payload, String(ttl)],
+            })) === 1,
+      false,
+      {
+        timeout: this.timeout,
+        shouldProceed: () => this.client.isOpen,
+        getContext: () => `compare-and-set of key ${String(key)} in Redis`,
+      }
+    );
   }
 
   /**
@@ -872,6 +941,52 @@ export class SQLCacheBackend<K, V> implements CacheBackend<K, V> {
       await SQLCacheBackend.flushWriteBuffer();
     } else if (SQLCacheBackend.writeBuffer.size >= SQLCacheBackend.batchSize) {
       void SQLCacheBackend.flushWriteBuffer().catch(() => undefined);
+    }
+  }
+
+  async compareAndSet(
+    key: K,
+    expected: V | undefined,
+    value: V,
+    ttl: number
+  ): Promise<boolean> {
+    const sqlKey = this.getKey(key);
+    const serialised = JSON.stringify(value);
+    if (isOversized(Buffer.byteLength(serialised, 'utf8'), 'sql', sqlKey))
+      return false;
+    // A buffered write for this key has to land before it is compared.
+    await SQLCacheBackend.flushWriteBuffer();
+    if (SQLCacheBackend.writeBuffer.has(sqlKey)) return false;
+    const now = Date.now();
+    const expiresAt = now + ttl * 1000;
+
+    try {
+      const result =
+        expected === undefined
+          ? await this.db.exec(
+              sql`INSERT INTO cache (key, value, expires_at)
+                  VALUES (${sqlKey}, ${serialised}, ${expiresAt})
+                  ON CONFLICT (key) DO UPDATE
+                    SET value = EXCLUDED.value,
+                        expires_at = EXCLUDED.expires_at,
+                        last_accessed = CURRENT_TIMESTAMP
+                    WHERE cache.expires_at < ${now}`
+            )
+          : await this.db.exec(
+              sql`UPDATE cache
+                  SET value = ${serialised},
+                      expires_at = ${expiresAt},
+                      last_accessed = CURRENT_TIMESTAMP
+                  WHERE key = ${sqlKey}
+                    AND value = ${JSON.stringify(expected)}
+                    AND expires_at >= ${now}`
+            );
+      return result.rowCount > 0;
+    } catch (err) {
+      logger.error(
+        `Error in compare-and-set of key ${String(key)} in SQL cache: ${err}`
+      );
+      return false;
     }
   }
 

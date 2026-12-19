@@ -16,6 +16,10 @@ import {
   hashNzbUrl,
   buildResolveKey,
   removeDownloadOnAbort,
+  setNoLink,
+  markNoLinkFailed,
+  getNoLinkState,
+  downloadScope,
   parseFileNames,
   selectableFileNames,
   selectableFiles,
@@ -389,7 +393,12 @@ export class StremThruService
     const allResults = [...cachedResults, ...newResults];
 
     for (const item of allResults) {
-      if (item.hash && failedHashes.has(item.hash.toLowerCase())) {
+      const available = ['cached', 'downloaded'].includes(item.status);
+      if (
+        item.hash &&
+        !available &&
+        failedHashes.has(item.hash.toLowerCase())
+      ) {
         item.status = 'failed';
       } else if (item.hash && libraryHashes.has(item.hash.toLowerCase())) {
         item.library = true;
@@ -639,7 +648,14 @@ export class StremThruService
     const allResults = [...cachedResults, ...newResults];
 
     for (const item of allResults) {
-      if (item.hash && failedHashes.has(item.hash.toLowerCase())) {
+      const available =
+        !this.usenetOptions.treatUnknownAsCached &&
+        ['cached', 'downloaded'].includes(item.status);
+      if (
+        item.hash &&
+        !available &&
+        failedHashes.has(item.hash.toLowerCase())
+      ) {
         item.status = 'failed';
       } else if (item.hash && libraryHashes.has(item.hash.toLowerCase())) {
         item.library = true;
@@ -939,21 +955,39 @@ export class StremThruService
       this.config.stremthru.token,
       this.config.clientIp
     );
+    const scope = downloadScope(
+      this.serviceName,
+      'torrent',
+      this.config.stremthru.token
+    );
     const cachedLink = await StremThruService.playbackLinkCache.get(cacheKey);
 
+    let ownDownloadEnded = false;
     if (cachedLink !== undefined) {
       logger.debug(`Using cached link for ${hash}`);
       if (cachedLink === null) {
-        if (!cacheAndPlay) {
-          return undefined;
+        const noLink = await getNoLinkState(cacheKey);
+        if (noLink.state === 'pending' && !cacheAndPlay) return undefined;
+        // Our own download failed: report that, not another account's failure.
+        if (noLink.state === 'failed' && !cacheAndPlay) {
+          throw new DebridError(noLink.message!, {
+            statusCode: 400,
+            statusText: noLink.message!,
+            code: noLink.code,
+            headers: {},
+            body: null,
+          });
         }
+        ownDownloadEnded = noLink.state !== 'pending';
       } else {
         return cachedLink;
       }
     }
 
-    // Check global failure cache before making any service calls
-    await DebridFailureCache.check(this.serviceName, 'torrent', hash);
+    // Check global failure cache before making any service calls (after our
+    // own download ended, ask this account's provider again)
+    if (!ownDownloadEnded)
+      await DebridFailureCache.check(this.serviceName, 'torrent', hash);
 
     let magnetDownload: DebridDownload;
     const torrentFile = playbackInfo.serviceItemId
@@ -1011,16 +1045,45 @@ export class StremThruService
         {
           id: magnetDownload.id,
           private: magnetDownload.private ?? playbackInfo.private,
+          key: cacheKey,
+          scope,
         },
         (id) => this.removeMagnet(id),
         (m) => logger.warn(m)
       );
     }
 
+    if (['failed', 'invalid'].includes(magnetDownload.status)) {
+      await markNoLinkFailed(cacheKey, magnetDownload.id);
+      throw new DebridError(`Magnet download ${magnetDownload.status}`, {
+        statusCode: 400,
+        statusText: `Magnet download ${magnetDownload.status}`,
+        code: 'DOWNLOAD_FAILED',
+        headers: {},
+        body: { id: magnetDownload.id },
+      });
+    }
+
     if (magnetDownload.status !== 'downloaded') {
-      StremThruService.playbackLinkCache.set(cacheKey, null, 60);
+      const waiting = await setNoLink(
+        StremThruService.playbackLinkCache,
+        cacheKey,
+        scope,
+        magnetDownload.id,
+        this.cacheAndPlayOptions.maxWaitTime +
+          this.cacheAndPlayOptions.pollingInterval
+      );
       if (!cacheAndPlay) {
         return undefined;
+      }
+      if (!waiting) {
+        throw new DebridError('Could not wait for magnet download', {
+          statusCode: 409,
+          statusText: 'Could not wait for magnet download',
+          code: 'CONFLICT',
+          headers: {},
+          body: { id: magnetDownload.id },
+        });
       }
       const pollingInterval = this.cacheAndPlayOptions.pollingInterval;
       const maxPolls = Math.ceil(
@@ -1048,27 +1111,31 @@ export class StremThruService
             attempt: i + 1,
             status: magnetDownloadInList.status,
           });
-          if (magnetDownloadInList.status === 'downloaded') {
-            magnetDownload = magnetDownloadInList;
+          // The library list can be stale and carries no files.
+          const polled = ['downloaded', 'failed', 'invalid'].includes(
+            magnetDownloadInList.status
+          )
+            ? await this.getMagnet(magnetDownloadInList.id.toString())
+            : magnetDownloadInList;
+          if (polled.status === 'downloaded') {
+            magnetDownload = polled;
             break;
           }
-          if (['failed', 'invalid'].includes(magnetDownloadInList.status)) {
-            const err = new DebridError(
-              `Magnet download ${magnetDownloadInList.status}`,
-              {
-                statusCode: 400,
-                statusText: `Magnet download ${magnetDownloadInList.status}`,
-                code: 'UNKNOWN',
-                headers: {},
-                body: magnetDownloadInList,
-              }
-            );
+          if (['failed', 'invalid'].includes(polled.status)) {
+            const err = new DebridError(`Magnet download ${polled.status}`, {
+              statusCode: 400,
+              statusText: `Magnet download ${polled.status}`,
+              code: 'DOWNLOAD_FAILED',
+              headers: {},
+              body: polled,
+            });
             DebridFailureCache.mark(
               this.serviceName,
               'torrent',
               hash,
               err
             ).catch(() => {});
+            await markNoLinkFailed(cacheKey, polled.id);
             throw err;
           }
         }
@@ -1085,6 +1152,7 @@ export class StremThruService
     }
 
     if (!magnetDownload.files?.length) {
+      await markNoLinkFailed(cacheKey, magnetDownload.id, 'NO_MATCHING_FILE');
       throw new DebridError('No files found for magnet download', {
         statusCode: 400,
         statusText: 'No files found for magnet download',
@@ -1103,6 +1171,7 @@ export class StremThruService
         (f) => f.index === playbackInfo.fileIndex
       );
       if (!file) {
+        await markNoLinkFailed(cacheKey, magnetDownload.id, 'NO_MATCHING_FILE');
         throw new DebridError(
           `File with index ${playbackInfo.fileIndex} not found`,
           {
@@ -1111,6 +1180,7 @@ export class StremThruService
             code: 'NO_MATCHING_FILE',
             headers: {},
             body: {
+              id: magnetDownload.id,
               fileIndex: playbackInfo.fileIndex,
               availableFiles: magnetDownload.files.map((f) => f.index),
             },
@@ -1148,12 +1218,13 @@ export class StremThruService
     }
 
     if (!file?.link) {
+      await markNoLinkFailed(cacheKey, magnetDownload.id, 'NO_MATCHING_FILE');
       throw new DebridError('Selected file was missing a link', {
         statusCode: 400,
         statusText: 'Selected file was missing a link',
         code: 'NO_MATCHING_FILE',
         headers: {},
-        body: file,
+        body: { id: magnetDownload.id, file },
       });
     }
 
@@ -1204,21 +1275,38 @@ export class StremThruService
       this.config.stremthru.token,
       this.config.clientIp
     );
+    const scope = downloadScope(
+      this.serviceName,
+      'usenet',
+      this.config.stremthru.token
+    );
     const cachedLink = await StremThruService.playbackLinkCache.get(cacheKey);
 
+    let ownDownloadEnded = false;
     if (cachedLink !== undefined) {
       logger.debug(`Using cached link for ${nzb ? makeUrlLogSafe(nzb) : hash}`);
       if (cachedLink === null) {
-        if (!cacheAndPlay) {
-          return undefined;
+        const noLink = await getNoLinkState(cacheKey);
+        if (noLink.state === 'pending' && !cacheAndPlay) return undefined;
+        // Our own download failed: report that, not another account's failure.
+        if (noLink.state === 'failed' && !cacheAndPlay) {
+          throw new DebridError(noLink.message!, {
+            statusCode: 400,
+            statusText: noLink.message!,
+            code: noLink.code,
+            headers: {},
+            body: null,
+          });
         }
+        ownDownloadEnded = noLink.state !== 'pending';
       } else {
         return cachedLink;
       }
     }
 
-    // Check global failure cache before making any service calls
-    if (nzb) {
+    // Check global failure cache before making any service calls (after our
+    // own download ended, ask this account's provider again)
+    if (nzb && !ownDownloadEnded) {
       await DebridFailureCache.check(
         this.serviceName,
         'usenet',
@@ -1276,16 +1364,43 @@ export class StremThruService
       // download we just added (library lookups above are left intact).
       removeDownloadOnAbort(
         signal,
-        { id: usenetDownload.id },
+        { id: usenetDownload.id, key: cacheKey, scope },
         (id) => this.removeNzb(id),
         (m) => logger.warn(m)
       );
     }
 
+    if (['failed', 'invalid'].includes(usenetDownload.status)) {
+      await markNoLinkFailed(cacheKey, usenetDownload.id);
+      throw new DebridError(`Usenet download ${usenetDownload.status}`, {
+        statusCode: 400,
+        statusText: `Usenet download ${usenetDownload.status}`,
+        code: 'DOWNLOAD_FAILED',
+        headers: {},
+        body: { id: usenetDownload.id },
+      });
+    }
+
     if (usenetDownload.status !== 'downloaded') {
-      StremThruService.playbackLinkCache.set(cacheKey, null, 60);
+      const waiting = await setNoLink(
+        StremThruService.playbackLinkCache,
+        cacheKey,
+        scope,
+        usenetDownload.id,
+        this.cacheAndPlayOptions.maxWaitTime +
+          this.cacheAndPlayOptions.pollingInterval
+      );
       if (!cacheAndPlay) {
         return undefined;
+      }
+      if (!waiting) {
+        throw new DebridError('Could not wait for usenet download', {
+          statusCode: 409,
+          statusText: 'Could not wait for usenet download',
+          code: 'CONFLICT',
+          headers: {},
+          body: { id: usenetDownload.id },
+        });
       }
       const maxPolls = Math.floor(
         this.cacheAndPlayOptions.maxWaitTime /
@@ -1331,6 +1446,7 @@ export class StremThruService
               hashNzbUrl(nzb, false),
               err
             ).catch(() => {});
+          await markNoLinkFailed(cacheKey, usenetDownload.id);
           throw err;
         }
       }
@@ -1349,6 +1465,7 @@ export class StremThruService
     }
 
     if (!usenetDownload.files?.length) {
+      await markNoLinkFailed(cacheKey, usenetDownload.id, 'NO_MATCHING_FILE');
       throw new DebridError('No files found for usenet download', {
         statusCode: 400,
         statusText: 'No files found for usenet download',
@@ -1368,6 +1485,7 @@ export class StremThruService
         (f) => f.index === playbackInfo.fileIndex
       );
       if (!file) {
+        await markNoLinkFailed(cacheKey, usenetDownload.id, 'NO_MATCHING_FILE');
         throw new DebridError(
           `File with index ${playbackInfo.fileIndex} not found`,
           {
@@ -1376,6 +1494,7 @@ export class StremThruService
             code: 'NO_MATCHING_FILE',
             headers: {},
             body: {
+              id: usenetDownload.id,
               fileIndex: playbackInfo.fileIndex,
               availableFiles: usenetDownload.files.map((f) => f.index),
             },
@@ -1412,12 +1531,13 @@ export class StremThruService
       );
 
       if (!file) {
+        await markNoLinkFailed(cacheKey, usenetDownload.id, 'NO_MATCHING_FILE');
         throw new DebridError('No matching file found', {
           statusCode: 400,
           statusText: 'No matching file found',
           code: 'NO_MATCHING_FILE',
           headers: {},
-          body: file,
+          body: { id: usenetDownload.id, file },
           type: 'api_error',
         });
       }
@@ -1432,12 +1552,13 @@ export class StremThruService
     }
 
     if (!file?.link) {
+      await markNoLinkFailed(cacheKey, usenetDownload.id, 'NO_MATCHING_FILE');
       throw new DebridError('Selected file was missing a link', {
         statusCode: 400,
         statusText: 'Selected file was missing a link',
         code: 'NO_MATCHING_FILE',
         headers: {},
-        body: file,
+        body: { id: usenetDownload.id, file },
         type: 'api_error',
       });
     }

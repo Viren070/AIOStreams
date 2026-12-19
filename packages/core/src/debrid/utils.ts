@@ -1192,36 +1192,319 @@ export function setPlaybackFallbackKey(
   return url.slice(0, headEnd) + segments.join('/');
 }
 
+/** Abort reason for a resolve attempt that lost a parallel failover race. */
+export const FAILOVER_LOST = 'failover lost';
+
 /**
  * Remove a debrid download if the resolve attempt that created it loses a
- * parallel failover race (its `signal` aborts). This is how a discarded
- * attempt undoes its side effect — every torrent/usenet resolve adds the item
- * to the account, even cached ones. Private torrents are left intact (seeding).
- * Idempotent and safe to call with an already-aborted signal.
+ * parallel failover race (its `signal` aborts with {@link FAILOVER_LOST}). This
+ * is how a discarded attempt undoes its side effect — every torrent/usenet
+ * resolve adds the item to the account, even cached ones. Any other abort (no
+ * winner, deadline) keeps a download that was already added, but one added
+ * after the signal aborted, for any reason, is removed: the race had already
+ * ended. Private torrents are left intact (seeding), and so is a download a
+ * play of another key waits on (with `scope`). Idempotent.
  */
 export function removeDownloadOnAbort(
   signal: AbortSignal | undefined,
-  download: { id?: string | number; private?: boolean } | undefined,
+  download:
+    | { id?: string | number; private?: boolean; key?: string; scope?: string }
+    | undefined,
   remove: (id: string) => Promise<void>,
   onError?: (message: string) => void
 ): void {
-  if (!signal || download?.id === undefined || download.private) return;
+  if (!signal || download?.id === undefined) return;
   const id = String(download.id);
-  let done = false;
-  const onAbort = () => {
+  const { key, scope } = download;
+  let done = download.private === true;
+  const onAbort = async (): Promise<void> => {
     if (done) return;
     done = true;
-    remove(id).catch((err) =>
+    if (scope && !(await reserveRemoval(scope, id, key))) return;
+    try {
+      await remove(id);
+    } catch (err: any) {
       onError?.(
         `failed to remove download ${id} after failover abort: ${err?.message}`
-      )
-    );
+      );
+      if (scope) await releaseRemoval(scope, id);
+      return;
+    }
+    if (scope) await noteRemoved(scope, id);
   };
   if (signal.aborted) {
-    onAbort();
+    void onAbort();
     return;
   }
-  signal.addEventListener('abort', onAbort, { once: true });
+  registeredDownloads.set(signal, { id, key, scope, remove: onAbort });
+  signal.addEventListener(
+    'abort',
+    () => {
+      if (signal.reason === FAILOVER_LOST) void onAbort();
+    },
+    { once: true }
+  );
+}
+
+const registeredDownloads = new WeakMap<
+  AbortSignal,
+  { id: string; key?: string; scope?: string; remove: () => Promise<void> }
+>();
+
+/** Whether the attempt behind `signal` registered a download before it aborted. */
+export function hasDownload(signal: AbortSignal): boolean {
+  return registeredDownloads.has(signal);
+}
+
+/**
+ * Remove the download the attempt behind `signal` added (only if its id is
+ * `id`, when given), unless a play of another key still waits on it.
+ */
+export async function removeDownload(
+  signal: AbortSignal,
+  id?: unknown
+): Promise<void> {
+  const download = registeredDownloads.get(signal);
+  if (!download || (id !== undefined && download.id !== String(id))) return;
+  await download.remove();
+}
+
+/** Where download ids are unique: one service account and download type. */
+export function downloadScope(
+  serviceName: string,
+  type: 'torrent' | 'usenet',
+  credential: string
+): string {
+  return `${serviceName}:${type}:${getSimpleTextHash(credential)}`;
+}
+
+type NoLinkRecord = {
+  id: string;
+  state: 'pending' | 'failed' | 'removed';
+  code?: 'DOWNLOAD_FAILED' | 'NO_MATCHING_FILE';
+};
+
+/** The plays that wait on one download, and whether it is being removed. */
+type Holders = { keys: string[]; removing?: true };
+
+const noLinkMetadata = Cache.getInstance<string, NoLinkRecord | Holders>(
+  'debrid:no-link'
+);
+
+/**
+ * Cache the 60 s "no link yet" entry for `key`, written for download `id` of
+ * `scope`, and register this play as waiting on it. Returns false, having
+ * published nothing a removal cannot reach, if the play could not be
+ * registered or the download is being removed. The hold comes first. The
+ * null is kept for older versions, is written without a script when absent,
+ * and never replaces a link another resolve stored. The `pending:` record
+ * naming the download is written last, and like the hold lives for the
+ * `waitMs` the resolve may poll.
+ */
+export async function setNoLink(
+  cache: Cache<string, string | null>,
+  key: string,
+  scope: string,
+  id: string | number,
+  waitMs: number
+): Promise<boolean> {
+  const download = String(id);
+  const ttl = Math.ceil(waitMs / 1000) + 60;
+  if (!(await holdDownload(scope, download, key, ttl))) return false;
+  let current = await cache.get(key);
+  if (current === undefined) {
+    await noLinkMetadata.delete(`pending:${key}`);
+    current = (await cache.compareAndSet(key, undefined, null, 60))
+      ? null
+      : await cache.get(key);
+  }
+  if (current === undefined) return false;
+  await noLinkMetadata.set(
+    `pending:${key}`,
+    { id: download, state: 'pending' },
+    ttl,
+    true
+  );
+  // A removal reserved while this play registered still applies to it.
+  const holders = await noLinkMetadata.get(`holders:${scope}:${download}`);
+  if (isHolders(holders) && holders.removing) {
+    await markNoLinkRemoved(key, download);
+    return false;
+  }
+  return true;
+}
+
+function isHolders(value: unknown): value is Holders {
+  return typeof value === 'object' && value !== null && 'keys' in value;
+}
+
+/** A TTL for the holder list `name` that never shortens the one it has. */
+async function holdersTtl(name: string, ttl: number): Promise<number> {
+  return Math.max(ttl, await noLinkMetadata.getTTL(name));
+}
+
+/**
+ * Add `key` to the plays that wait on download `id`; false if it could not,
+ * or if the download is being removed.
+ */
+async function holdDownload(
+  scope: string,
+  id: string,
+  key: string,
+  ttl: number
+): Promise<boolean> {
+  const name = `holders:${scope}:${id}`;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    if (attempt > 0)
+      await new Promise((resolve) => setTimeout(resolve, 20 * attempt));
+    const holders = await noLinkMetadata.get(name);
+    if (isHolders(holders) && holders.removing) return false;
+    const keys = isHolders(holders)
+      ? holders.keys.filter((k) => k !== key)
+      : [];
+    if (
+      await noLinkMetadata.compareAndSet(
+        name,
+        holders,
+        { keys: [...keys, key] },
+        await holdersTtl(name, ttl)
+      )
+    )
+      return true;
+  }
+  return false;
+}
+
+/**
+ * Mark download `id` as being removed, so no play can start waiting on it,
+ * unless a play of a key other than `key` already waits on it.
+ */
+async function reserveRemoval(
+  scope: string,
+  id: string,
+  key?: string
+): Promise<boolean> {
+  const name = `holders:${scope}:${id}`;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const holders = await noLinkMetadata.get(name);
+    if (isHolders(holders) && holders.removing) return false;
+    const keys = isHolders(holders) ? holders.keys : [];
+    for (const other of keys) {
+      if (other === key) continue;
+      const record = await noLinkMetadata.get(`pending:${other}`);
+      if (
+        isNoLinkRecord(record) &&
+        record.id === id &&
+        record.state === 'pending'
+      )
+        return false;
+    }
+    if (
+      await noLinkMetadata.compareAndSet(
+        name,
+        holders,
+        { keys, removing: true },
+        await holdersTtl(name, 600)
+      )
+    )
+      return true;
+  }
+  return false;
+}
+
+/**
+ * Let plays wait on download `id` again: after its removal failed, keeping
+ * its holders, or after it succeeded, dropping them.
+ */
+async function releaseRemoval(
+  scope: string,
+  id: string,
+  keep = true
+): Promise<void> {
+  const name = `holders:${scope}:${id}`;
+  const holders = await noLinkMetadata.get(name);
+  if (isHolders(holders) && holders.removing)
+    await noLinkMetadata.compareAndSet(
+      name,
+      holders,
+      { keys: keep ? holders.keys : [] },
+      await holdersTtl(name, 60)
+    );
+}
+
+/**
+ * Tell every play that waited on download `id` that it is gone. A download
+ * added with that id after this is a new one, so plays may wait on it.
+ */
+async function noteRemoved(scope: string, id: string): Promise<void> {
+  const holders = await noLinkMetadata.get(`holders:${scope}:${id}`);
+  for (const key of isHolders(holders) ? holders.keys : [])
+    await markNoLinkRemoved(key, id);
+  await releaseRemoval(scope, id, false);
+}
+
+function isNoLinkRecord(value: unknown): value is NoLinkRecord {
+  return typeof value === 'object' && value !== null && 'state' in value;
+}
+
+/** Change the `pending:` record for `key` if it still names download `id`. */
+async function updateNoLink(
+  key: string,
+  id: string,
+  change: (record: NoLinkRecord) => NoLinkRecord | undefined
+): Promise<void> {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const record = await noLinkMetadata.get(`pending:${key}`);
+    if (!isNoLinkRecord(record) || record.id !== id) return;
+    const next = change(record);
+    if (!next) return;
+    if (
+      await noLinkMetadata.compareAndSet(`pending:${key}`, record, next, 3600)
+    )
+      return;
+  }
+}
+
+/** Record that download `id` failed, so its "no link yet" entry is not reused. */
+export async function markNoLinkFailed(
+  key: string,
+  id: string | number,
+  code: 'DOWNLOAD_FAILED' | 'NO_MATCHING_FILE' = 'DOWNLOAD_FAILED'
+): Promise<void> {
+  await updateNoLink(key, String(id), (record) =>
+    record.state === 'failed' ? undefined : { ...record, state: 'failed', code }
+  );
+}
+
+/** Record that download `id` was removed; it never hides a failure. */
+async function markNoLinkRemoved(key: string, id: string): Promise<void> {
+  await updateNoLink(key, id, (record) =>
+    record.state === 'pending' ? { ...record, state: 'removed' } : undefined
+  );
+}
+
+/**
+ * What the "no link yet" entry for `key` waits on: a live download, or one
+ * that failed (with the failure's code and message) or was removed. An entry
+ * with no `pending:` record (written by an older version) counts as live.
+ */
+export async function getNoLinkState(key: string): Promise<{
+  state: NoLinkRecord['state'];
+  code?: NonNullable<NoLinkRecord['code']>;
+  message?: string;
+}> {
+  const record = await noLinkMetadata.get(`pending:${key}`);
+  if (!isNoLinkRecord(record)) return { state: 'pending' };
+  if (record.state !== 'failed') return { state: record.state };
+  const code = record.code ?? 'DOWNLOAD_FAILED';
+  return {
+    state: 'failed',
+    code,
+    message:
+      code === 'NO_MATCHING_FILE'
+        ? 'No matching file found'
+        : 'Download failed',
+  };
 }
 
 /** Encode the failover chain reference carried in the playback URL path. */

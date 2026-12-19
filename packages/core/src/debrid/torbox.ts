@@ -16,6 +16,10 @@ import {
   hashNzbUrl,
   buildResolveKey,
   removeDownloadOnAbort,
+  setNoLink,
+  markNoLinkFailed,
+  getNoLinkState,
+  downloadScope,
   parseFileNames,
   selectableFileNames,
 } from './utils.js';
@@ -727,21 +731,35 @@ export class TorboxDebridService
       this.config.token,
       this.config.clientIp
     );
+    const scope = downloadScope(this.serviceName, 'usenet', this.config.token);
     const cachedLink =
       await TorboxDebridService.playbackLinkCache.get(cacheKey);
 
+    let ownDownloadEnded = false;
     if (cachedLink !== undefined) {
       logger.debug(`Using cached link for ${nzb ? makeUrlLogSafe(nzb) : hash}`);
       if (cachedLink === null) {
-        if (!cacheAndPlay) {
-          return undefined;
+        const noLink = await getNoLinkState(cacheKey);
+        if (noLink.state === 'pending' && !cacheAndPlay) return undefined;
+        // Our own download failed: report that, not another account's failure.
+        if (noLink.state === 'failed' && !cacheAndPlay) {
+          throw new DebridError(noLink.message!, {
+            statusCode: 400,
+            statusText: noLink.message!,
+            code: noLink.code,
+            headers: {},
+            body: null,
+            type: 'api_error',
+          });
         }
+        ownDownloadEnded = noLink.state !== 'pending';
       } else {
         return cachedLink;
       }
     }
 
-    if (nzb) {
+    // After our own download ended, ask this account's provider again.
+    if (nzb && !ownDownloadEnded) {
       await DebridFailureCache.check(
         this.serviceName,
         'usenet',
@@ -803,17 +821,45 @@ export class TorboxDebridService
       // download we just added (library lookups above are left intact).
       removeDownloadOnAbort(
         signal,
-        { id: usenetDownload.id },
+        { id: usenetDownload.id, key: cacheKey, scope },
         (id) => this.removeNzb(id),
         (m) => logger.warn(m)
       );
     }
 
+    if (['failed', 'invalid'].includes(usenetDownload.status ?? '')) {
+      await markNoLinkFailed(cacheKey, usenetDownload.id);
+      throw new DebridError(`Usenet download ${usenetDownload.status}`, {
+        statusCode: 400,
+        statusText: `Usenet download ${usenetDownload.status}`,
+        code: 'DOWNLOAD_FAILED',
+        headers: {},
+        body: { id: usenetDownload.id },
+        type: 'api_error',
+      });
+    }
+
     if (usenetDownload.status !== 'downloaded') {
-      // temporarily cache the null value for 1m
-      TorboxDebridService.playbackLinkCache.set(cacheKey, null, 60);
+      // temporarily cache a no-link entry for 1m
+      const waiting = await setNoLink(
+        TorboxDebridService.playbackLinkCache,
+        cacheKey,
+        scope,
+        usenetDownload.id,
+        this.maxWaitTime + this.pollInterval
+      );
       if (!cacheAndPlay) {
         return undefined;
+      }
+      if (!waiting) {
+        throw new DebridError('Could not wait for usenet download', {
+          statusCode: 409,
+          statusText: 'Could not wait for usenet download',
+          code: 'CONFLICT',
+          headers: {},
+          body: { id: usenetDownload.id },
+          type: 'api_error',
+        });
       }
       // poll status when cacheAndPlay is true
       const maxPolls = Math.ceil(this.maxWaitTime / this.pollInterval);
@@ -872,6 +918,7 @@ export class TorboxDebridService
                 hashNzbUrl(nzb, false),
                 err
               ).catch(() => {});
+            await markNoLinkFailed(cacheKey, usenetDownload.id);
             throw err;
           }
         }
@@ -892,6 +939,7 @@ export class TorboxDebridService
     }
 
     if (!usenetDownload.files?.length) {
+      await markNoLinkFailed(cacheKey, usenetDownload.id, 'NO_MATCHING_FILE');
       throw new DebridError('No files found for usenet download', {
         statusCode: 400,
         statusText: 'No files found for usenet download',
@@ -933,12 +981,13 @@ export class TorboxDebridService
       );
 
       if (!file) {
+        await markNoLinkFailed(cacheKey, usenetDownload.id, 'NO_MATCHING_FILE');
         throw new DebridError('No matching file found', {
           statusCode: 400,
           statusText: 'No matching file found',
           code: 'NO_MATCHING_FILE',
           headers: {},
-          body: file,
+          body: { id: usenetDownload.id, file },
           type: 'api_error',
         });
       }

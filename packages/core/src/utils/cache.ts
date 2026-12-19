@@ -403,6 +403,20 @@ export class Cache<K, V> {
     return this.backend.set(key, value, ttl, forceWrite);
   }
 
+  /**
+   * Atomically write a value only if the stored one is still `expected`
+   * (`undefined` for no live entry). Returns whether it wrote.
+   * @param ttl The TTL in seconds
+   */
+  async compareAndSet(
+    key: K,
+    expected: V | undefined,
+    value: V,
+    ttl: number
+  ): Promise<boolean> {
+    return this.backend.compareAndSet(key, expected, value, ttl);
+  }
+
   async flush(): Promise<void> {
     return this.backend.flush();
   }
