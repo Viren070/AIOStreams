@@ -14,7 +14,8 @@ and trailers from YouTube's player API. It only moves bytes; the page decides wh
 
 Expect 2023 or newer TVs (webOS 23, Tizen 7). Older engines lack CSS the app uses, but the packages
 install on them anyway: `boot.js` says the TV is too old and offers to try. It also shows what
-stopped the app starting, as a TV has no console.
+stopped the app starting, as a TV has no console. The Samsung TV app in `packages/tizen`, in which
+AIOStreams/renderer draws the page, takes the place of the `.wgt` and runs on older TVs too.
 
 ## Build
 
