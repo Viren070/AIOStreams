@@ -6,7 +6,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-const val PORT = "aiostreamsNative"
+const val PORT = "aiostreamsHost"
 private const val HELLO = "hello"
 
 /**
