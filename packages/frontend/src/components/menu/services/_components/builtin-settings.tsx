@@ -383,7 +383,7 @@ export function AutoRemoveDownloadsCard() {
     <SettingsCard
       title="Auto Remove Downloads"
       id="autoRemoveDownloads"
-      description="Automatically removes the torrent/NZB from your debrid dashboard after generating a playback link. Only works for built-in addons and supported services — private torrents are not removed."
+      description="Automatically removes the torrent/NZB from your debrid dashboard after generating a playback link. Only works for built-in addons and supported services — private torrents and Premiumize Usenet transfers are not removed."
     >
       <Switch
         label="Enable"

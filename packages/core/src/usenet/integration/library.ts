@@ -3,6 +3,7 @@ import path from 'node:path';
 import {
   appConfig,
   downloadManager,
+  InsecureCredentialsError,
   NotAnNzbError,
   NzbTooLargeError,
 } from '../../utils/index.js';
@@ -159,7 +160,8 @@ export async function canonicaliseNzbHash(
  */
 export async function fetchNzb(
   url: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  secureCredentials?: boolean
 ): Promise<Buffer> {
   if (url.startsWith(LOCAL_NZB_SCHEME)) {
     const engine = await usenetEngine();
@@ -176,8 +178,22 @@ export async function fetchNzb(
     });
   }
   try {
-    return await downloadManager.grabNzb(behindOwnProxy(url), { signal });
+    return await downloadManager.grabNzb(behindOwnProxy(url), {
+      signal,
+      secureCredentials,
+    });
   } catch (err) {
+    if (err instanceof InsecureCredentialsError) {
+      throw new DebridError(err.message, {
+        statusCode: 400,
+        statusText: 'Bad Request',
+        code: 'BAD_REQUEST',
+        headers: {},
+        body: null,
+        type: 'api_error',
+        cause: err,
+      });
+    }
     if (err instanceof NotAnNzbError) {
       throw new DebridError(err.message, {
         statusCode: 502,
