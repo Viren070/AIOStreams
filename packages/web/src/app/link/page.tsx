@@ -403,7 +403,13 @@ function PlayedLink({
   const [subtitleStyle] = useSetting(settings.subtitle.style);
   const item = React.useMemo(() => linkItem(name), [name]);
   // No id, so nothing is kept for a link, such as a subtitle delay.
-  const source = React.useMemo((): SourceInfo => ({ Name: name }), [name]);
+  const source = React.useMemo(
+    (): SourceInfo => ({
+      Name: name,
+      Container: /\.(mkv|webm|mp4|m4v|mov)(?:[?#]|$)/i.exec(url)?.[1],
+    }),
+    [name, url]
+  );
   const player = usePlayer(engines, {
     client,
     item,
