@@ -8,6 +8,7 @@ export class NZBHydraPreset extends NewznabPreset {
     const supportedResources = [constants.STREAM_RESOURCE];
     const supportedServices = [
       constants.TORBOX_SERVICE,
+      constants.PREMIUMIZE_SERVICE,
       constants.NZBDAV_SERVICE,
       constants.ALTMOUNT_SERVICE,
       constants.NNTP_SERVICE,
@@ -92,7 +93,7 @@ export class NZBHydraPreset extends NewznabPreset {
             id: 'url',
             name: 'NZBHydra URL',
             description:
-              'The base URL of your NZBHydra instance, e.g. `http://localhost:5076`.',
+              'The base URL of your NZBHydra instance, e.g. `http://localhost:5076`. Premiumize only gets results whose NZB links use HTTPS.',
             type: 'url',
             required:
               !appConfig.builtins.nzbhydra.url ||

@@ -3,8 +3,11 @@ import path from 'node:path';
 import {
   appConfig,
   downloadManager,
+  exposesCredentials,
+  InsecureCredentialsError,
   NotAnNzbError,
   NzbTooLargeError,
+  rewriteRequestUrl,
 } from '../../utils/index.js';
 import { getDataFolder } from '../../utils/general.js';
 import { createLogger } from '../../logging/logger.js';
@@ -159,7 +162,8 @@ export async function canonicaliseNzbHash(
  */
 export async function fetchNzb(
   url: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  secureCredentials?: boolean
 ): Promise<Buffer> {
   if (url.startsWith(LOCAL_NZB_SCHEME)) {
     const engine = await usenetEngine();
@@ -176,8 +180,22 @@ export async function fetchNzb(
     });
   }
   try {
-    return await downloadManager.grabNzb(behindOwnProxy(url), { signal });
+    return await downloadManager.grabNzb(behindOwnProxy(url), {
+      signal,
+      secureCredentials,
+    });
   } catch (err) {
+    if (err instanceof InsecureCredentialsError) {
+      throw new DebridError(err.message, {
+        statusCode: 400,
+        statusText: 'Bad Request',
+        code: 'BAD_REQUEST',
+        headers: {},
+        body: null,
+        type: 'api_error',
+        cause: err,
+      });
+    }
     if (err instanceof NotAnNzbError) {
       throw new DebridError(err.message, {
         statusCode: 502,
@@ -210,6 +228,12 @@ export async function fetchNzb(
       cause: err,
     });
   }
+}
+
+/** Whether {@link fetchNzb} refuses `url` when asked for `secureCredentials`. */
+export function isInsecureNzbUrl(url: string): boolean {
+  const target = URL.parse(behindOwnProxy(url));
+  return !!target && exposesCredentials(rewriteRequestUrl(target));
 }
 
 function behindOwnProxy(url: string): string {

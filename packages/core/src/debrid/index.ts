@@ -2,6 +2,7 @@ export * from './base.js';
 export * from './utils.js';
 export * from './stremthru.js';
 export * from './torbox.js';
+export * from './premiumize.js';
 export * from './nzbdav.js';
 export * from './altmount.js';
 export * from './aiostreams.js';
@@ -17,6 +18,7 @@ import {
 import { DebridService, DebridServiceConfig, DebridError } from './base.js';
 import { StremThruService } from './stremthru.js';
 import { TorboxDebridService } from './torbox.js';
+import { PremiumizeService } from './premiumize.js';
 import { StremThruPreset } from '../presets/stremthru.js';
 import { NzbDAVService } from './nzbdav.js';
 import { AltmountService } from './altmount.js';
@@ -63,6 +65,11 @@ export function getDebridService(
         });
       }
       return new TorboxDebridService(config, {
+        pollInterval,
+        maxWaitTime,
+      });
+    case 'premiumize':
+      return new PremiumizeService(config, {
         pollInterval,
         maxWaitTime,
       });

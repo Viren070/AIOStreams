@@ -383,6 +383,7 @@ export class DistributedLock {
         throw e;
       } finally {
         setTimeout(() => {
+          if (this.memoryLocks.get(key) !== lock) return;
           logger.debug(`Releasing memory lock for key: ${key}`);
           this.memoryLocks.delete(key);
         }, 2000);
