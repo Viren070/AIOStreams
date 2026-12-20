@@ -60,9 +60,8 @@ export async function syncGroups(plex, groups, exports) {
   const uri = (keys) =>
     `server://${machineIdentifier}/com.plexapp.plugins.library/library/metadata/${keys.join(',')}`;
   const indexed = new Map();
-  for (const section of new Set(
-    [...exports.values()].map((entry) => entry.section)
-  )) {
+  const sections = new Set([...exports.values()].map((entry) => entry.section));
+  for (const section of sections) {
     const leafType = [...exports.values()].some(
       (entry) => entry.section === section && entry.show
     )
@@ -121,7 +120,9 @@ export async function syncGroups(plex, groups, exports) {
       if (current.length) await plex(path, {}, 'DELETE');
       if (wanted.length) await plex(path, { uri: uri(wanted) }, 'PUT');
     } else {
-      for (const section of new Set(members.map((entry) => entry.section))) {
+      // Every exported section is reconciled, so a section the group no longer
+      // reaches loses its stale members instead of keeping them.
+      for (const section of sections) {
         const entries = members.filter((entry) => entry.section === section);
         const wanted = [...new Set(keys(entries))];
         if (!collections.has(section))
@@ -131,6 +132,7 @@ export async function syncGroups(plex, groups, exports) {
           );
         const existing = collections.get(section).find(belongsToGroup);
         if (!existing) {
+          if (!entries.length) continue;
           await plex(
             '/library/collections',
             {

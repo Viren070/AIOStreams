@@ -3,7 +3,8 @@ export function jellyfinClient(
   token: string
 ): (
   path: string,
-  query?: Record<string, string | number | boolean>
+  query?: Record<string, string | number | boolean>,
+  options?: { signal?: AbortSignal }
 ) => Promise<unknown>;
 
 interface PlexTitle {
@@ -29,5 +30,6 @@ export interface PlexMediaItem extends PlexTitle {
 export function resolvePlexSource(
   client: ReturnType<typeof jellyfinClient>,
   item: PlexMediaItem,
-  sourceId?: string
+  sourceId?: string,
+  signal?: AbortSignal
 ): Promise<{ url: string; headers: Record<string, string>; extension: string }>;

@@ -30,15 +30,16 @@ async function request(url, options) {
 
 export function jellyfinClient(server, token) {
   const base = new URL(server.endsWith('/') ? server : `${server}/`);
-  return async (path, query = {}) => {
+  return async (path, query = {}, { signal } = {}) => {
     const url = new URL(path, base);
     url.search = new URLSearchParams(query);
     const headers = { 'X-Emby-Token': token };
+    const timeout = AbortSignal.timeout(120_000);
     return (
       await request(url, {
         headers,
         redirect: 'error',
-        signal: AbortSignal.timeout(120_000),
+        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       })
     ).json();
   };
@@ -86,10 +87,11 @@ export function episodePath(episode, series) {
   );
 }
 
-export async function resolvePlexSource(client, item, sourceId) {
+export async function resolvePlexSource(client, item, sourceId, signal) {
   const { MediaSources } = await client(
     `Items/${encodeURIComponent(item.Id)}/PlaybackInfo`,
-    { IsPlayback: 'true' }
+    { IsPlayback: 'true' },
+    { signal }
   );
   const source = MediaSources?.find(
     (entry) =>
@@ -109,11 +111,13 @@ export async function resolvePlexSource(client, item, sourceId) {
   };
 }
 
+const DOWNLOAD_TIMEOUT_MS = 6 * 3600_000;
+
 export async function exportItem(
   client,
   item,
   library,
-  { sourceId, series } = {}
+  { sourceId, series, timeoutMs = DOWNLOAD_TIMEOUT_MS } = {}
 ) {
   const stem = join(
     library,
@@ -133,9 +137,12 @@ export async function exportItem(
   try {
     const temporary = join(staging, 'download');
     const sourceHeaders = source.headers;
+    // One deadline covers the response headers and the whole body transfer.
+    const signal = AbortSignal.timeout(timeoutMs);
     const response = await request(source.url, {
       headers: sourceHeaders,
       redirect: Object.keys(sourceHeaders).length ? 'error' : 'follow',
+      signal,
     });
     if (
       !response.body ||
@@ -147,7 +154,7 @@ export async function exportItem(
       await response.body?.cancel();
       throw new Error('The source did not return a complete video response.');
     }
-    await pipeline(response.body, createWriteStream(temporary));
+    await pipeline(response.body, createWriteStream(temporary), { signal });
     if ((await stat(temporary)).size === 0) {
       throw new Error('The source returned an empty video.');
     }
@@ -190,14 +197,22 @@ if (
 
 export async function* items(client, path, query = {}) {
   const limit = 50;
-  for (let start = 0; ; start += limit) {
+  for (let start = 0; ;) {
     const page = await client(path, {
       ...query,
       StartIndex: start,
       Limit: limit,
     });
     yield* page.Items;
-    if (page.Items.length < limit || start + limit >= page.TotalRecordCount)
+    start += page.Items.length;
+    // A server may cap a page below the limit, so only the total (or an empty
+    // page, when none is reported) ends the listing.
+    if (
+      !page.Items.length ||
+      (Number.isInteger(page.TotalRecordCount)
+        ? start >= page.TotalRecordCount
+        : page.Items.length < limit)
+    )
       return;
   }
 }

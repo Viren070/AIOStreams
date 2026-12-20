@@ -18,6 +18,9 @@ import {
 } from '../../../scripts/export-plex-movie.mjs';
 
 const trees = new Map<string, Map<string, ShareNode>>();
+// Bumped whenever an owner's tree is cleared, so a build that started before
+// the clear cannot publish over it.
+const generations = new Map<string, number>();
 
 registerShareProvider({
   name: 'plex',
@@ -28,6 +31,7 @@ registerShareProvider({
 });
 
 export function clearPlexTree(owner: string) {
+  generations.set(owner, (generations.get(owner) ?? 0) + 1);
   trees.delete(owner);
 }
 
@@ -61,6 +65,7 @@ function request(
 }
 
 export function createPlexTree(owner: string) {
+  const generation = generations.get(owner) ?? 0;
   const nodes = new Map<string, ShareNode>();
   const directories = new Map<string, ShareNode[]>();
 
@@ -207,7 +212,8 @@ export function createPlexTree(owner: string) {
   return {
     add,
     publish: (catalogFailed: boolean) => {
-      if (catalogFailed) return false;
+      if (catalogFailed || (generations.get(owner) ?? 0) !== generation)
+        return false;
       trees.set(owner, nodes);
       return true;
     },

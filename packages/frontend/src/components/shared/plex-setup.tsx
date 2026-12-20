@@ -194,6 +194,11 @@ export function PlexSyncSetup({ baseUrl }: { baseUrl: string }) {
             'Enter a directory and numeric section ID for each library.'
           );
         }
+        if (virtual && !/^(\/|[A-Za-z]:[\\/]|\\\\)/.test(directory.trim())) {
+          throw new Error(
+            'Enter an absolute directory for each virtual library.'
+          );
+        }
         return [
           [type, { directory: directory.trim(), section: Number(section) }],
         ];
@@ -201,8 +206,12 @@ export function PlexSyncSetup({ baseUrl }: { baseUrl: string }) {
       if (!catalogIds.length || !libraries.length) {
         throw new Error('Enter at least one catalog ID and one Plex library.');
       }
+      const plexOrigin = httpUrl(plexUrl);
+      if (virtual && plexOrigin.pathname !== '/') {
+        throw new Error('Enter the Plex server URL without a path.');
+      }
       const plan = {
-        plexUrl: httpUrl(plexUrl).href,
+        plexUrl: plexOrigin.href,
         catalogIds,
         groups,
         ...Object.fromEntries(libraries),

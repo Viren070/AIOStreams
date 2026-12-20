@@ -88,10 +88,20 @@ async function guide(client, channels) {
 }
 
 async function stream(client, id, res) {
-  const { MediaSources } = await client(
-    `Items/${encodeURIComponent(id)}/PlaybackInfo`,
-    { IsPlayback: 'true' }
-  );
+  // A viewer that leaves during the lookup must not hold the tuner until it ends.
+  const lookup = new AbortController();
+  const cancel = () => lookup.abort();
+  res.once('close', cancel);
+  let MediaSources;
+  try {
+    ({ MediaSources } = await client(
+      `Items/${encodeURIComponent(id)}/PlaybackInfo`,
+      { IsPlayback: 'true' },
+      { signal: lookup.signal }
+    ));
+  } finally {
+    res.off('close', cancel);
+  }
   const source = MediaSources?.find(
     (entry) =>
       entry.Type === 'Default' &&

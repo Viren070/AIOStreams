@@ -9,9 +9,11 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import {
   APIError,
   ConfigStartupError,
+  DistributedLock,
   ErrorCode,
   TaskManager,
   appConfig,
@@ -117,6 +119,17 @@ export async function plexStatus(uuid: string) {
   };
 }
 
+// A run that began before a relink used the old link, and its tree is
+// discarded, so wait for it to end and start a fresh one.
+async function requestSync(uuid: string) {
+  const id = `${TASK}-${uuid}`;
+  for (let waited = 0; TaskManager.isRunning(id) && waited < 600_000;) {
+    await sleep(2_000);
+    waited += 2_000;
+  }
+  return TaskManager.requestRun(id);
+}
+
 export async function linkPlex(
   uuid: string,
   password: string,
@@ -188,8 +201,7 @@ export async function linkPlex(
   } finally {
     await rm(temporary, { force: true });
   }
-  if (plan.mode === 'virtual')
-    void TaskManager.runNow(`${TASK}-${uuid}`).catch(() => {});
+  if (plan.mode === 'virtual') void requestSync(uuid).catch(() => {});
   return plexStatus(uuid);
 }
 
@@ -221,7 +233,18 @@ async function syncLink(uuid: string) {
         logger.warn({ uuid, message }, 'Plex sync item failed'),
     },
     virtual?.add,
-    virtual?.publish
+    virtual?.publish,
+    // Every replica builds its own virtual tree, but the Plex-side refresh and
+    // group updates run one at a time across the cluster.
+    virtual
+      ? async (run: () => Promise<void>) => {
+          await DistributedLock.getInstance().withLock(
+            `plex-sync-${uuid}`,
+            run,
+            { ttl: 10 * 60_000, timeout: 10 * 60_000 }
+          );
+        }
+      : undefined
   );
 }
 
@@ -260,7 +283,9 @@ export async function registerPlexSyncTasks() {
       intervalMs: 60 * 60 * 1000,
       enabled: true,
       destructive: false,
-      multiReplica: 'single',
+      // The virtual tree lives in each replica's memory, so each must build it.
+      // Download-mode exports write shared files and must not overlap.
+      multiReplica: plans[uuid].mode === 'virtual' ? 'all' : 'single',
       run: async () => {
         if (!(await plexStatus(uuid)).linked)
           return { ok: true, message: 'Plex is unlinked.' };

@@ -11,7 +11,8 @@ export async function syncPlexLibrary(
   plexToken,
   log = console,
   writeItem = exportItem,
-  beforeRefresh = () => {}
+  beforeRefresh = () => {},
+  shared = (run) => run()
 ) {
   const seen = new Set();
   let failures = 0;
@@ -33,9 +34,11 @@ export async function syncPlexLibrary(
         )) {
           if (
             episode.LocationType === 'Virtual' ||
-            episode.CanDownload === false
+            episode.CanDownload === false ||
+            seen.has(episode.Id)
           )
             continue;
+          seen.add(episode.Id);
           await save(episode, config.shows, entry);
         }
       } else if (config.groups && ['BoxSet', 'Playlist'].includes(entry.Type)) {
@@ -65,7 +68,10 @@ export async function syncPlexLibrary(
         await save(entry, config.shows, series);
       }
     } catch (error) {
+      // Enumeration failed, so the catalogue may be incomplete. Items that are
+      // merely not playable fail inside save() and are omitted on purpose.
       failures++;
+      catalogFailed = true;
       log.error(`Item ${entry.Id}: ${error.code ?? error.message}`);
     }
   }
@@ -93,6 +99,7 @@ export async function syncPlexLibrary(
       }
     } catch (error) {
       failures++;
+      catalogFailed = true;
       log.error(`Playlists: ${error.code ?? error.message}`);
     }
   }
@@ -101,6 +108,7 @@ export async function syncPlexLibrary(
     try {
       const target = await writeItem(client, item, destination.directory, {
         series,
+        timeoutMs: config.downloadTimeoutMs,
       });
       if (target.created) log.log(target.path);
       const path = resolve(
@@ -123,22 +131,24 @@ export async function syncPlexLibrary(
   if (beforeRefresh(catalogFailed) === false) return failures;
 
   // Refresh even after a partial run, so a prior failed Plex request is retried.
-  for (const destination of [config.movies, config.shows].filter(Boolean)) {
-    try {
-      await plex(`/library/sections/${destination.section}/refresh`);
-    } catch (error) {
-      failures++;
-      log.error(`Plex section ${destination.section}: ${error.message}`);
+  await shared(async () => {
+    for (const destination of [config.movies, config.shows].filter(Boolean)) {
+      try {
+        await plex(`/library/sections/${destination.section}/refresh`);
+      } catch (error) {
+        failures++;
+        log.error(`Plex section ${destination.section}: ${error.message}`);
+      }
     }
-  }
-  if (groups.size) {
-    try {
-      await syncGroups(plex, groups, exports);
-    } catch (error) {
-      failures++;
-      log.error(`Plex groups: ${error.code ?? error.message}`);
+    if (groups.size) {
+      try {
+        await syncGroups(plex, groups, exports);
+      } catch (error) {
+        failures++;
+        log.error(`Plex groups: ${error.code ?? error.message}`);
+      }
     }
-  }
+  });
   return failures;
 }
 
