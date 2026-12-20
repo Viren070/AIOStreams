@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-20 15:54+0000\n"
+"PO-Revision-Date: 2026-12-20 21:52+0000\n"
 "Last-Translator: Enric Pagès i Gassull <enpaga@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Catalan <https://hosted.weblate.org/projects/aiostreams/web-app/ca/>\n"
 "Language: ca\n"
@@ -216,7 +216,7 @@ msgstr "{name} ha sortit de la sessió conjunta"
 #: src/app/settings/_components/css-items.tsx
 #: src/components/shell/theme-styles.tsx
 msgid "{name} was taken down from the community site, so it's off"
-msgstr "{name} ha estat retirat del lloc comú, o sigui que no hi és"
+msgstr "{name} ha estat retirat del lloc comú, o sigui que està desactivat"
 
 #: src/app/settings/streaming.tsx
 msgid "{network} (not connected)"
@@ -1757,7 +1757,7 @@ msgstr "Les descàrregues esperen una connexió wifi, o un altre xarxa sense lí
 
 #: src/app/settings/player.tsx
 msgid "Draw subtitles on the graphics card"
-msgstr "Dibuixa els subtítols a la targeta gràfica"
+msgstr "Renderitza els subtítols a la targeta gràfica"
 
 #: src/lib/i18n.ts
 msgid "Drawer"
@@ -1765,7 +1765,7 @@ msgstr "Calaix"
 
 #: src/app/settings/apps.tsx
 msgid "Draws the app with its own renderer instead of the system's web view, which makes it faster throughout. The app restarts when you change this."
-msgstr ""
+msgstr "Renderitza l'aplicació amb el motor integrat en lloc del visor web del sistema, que el fa més ràpid. L'aplicació es reinicia si ho canvies."
 
 #: src/app/item/_components/actions.tsx
 msgid "Drop"
@@ -2296,7 +2296,7 @@ msgstr "Molt gran"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "If this app doesn't update by itself, the page this code opens has the new one."
-msgstr ""
+msgstr "Si aquesta aplicació no s'actualitza per sí sola, la pàgina que s'obre amb aquest codi té la nova versió."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Image"
@@ -2552,7 +2552,7 @@ msgstr "Permet que el descodificador de la TV mantingui la imatge i el so sincro
 
 #: src/app/settings/about.tsx
 msgid "LG TV app"
-msgstr ""
+msgstr "Aplicació per a televisors LG"
 
 #: src/app/settings/_components/licenses.tsx
 msgid "Licences"
@@ -3181,7 +3181,7 @@ msgstr "Oceà"
 #: src/app/settings/subtitles.tsx src/features/player/options.tsx
 #: src/features/remote/remote-sheet.tsx src/lib/playback/sound.ts
 msgid "Off"
-msgstr "Apagat"
+msgstr "Desactivat"
 
 #: src/app/settings/theme.tsx
 msgid "Off for this visit, since the address ends in <0>?safe</0>. Fix or clear it here, then open the app without it."
@@ -3189,19 +3189,19 @@ msgstr "Desactivat per a aquesta visita, ja que l'adreça acaba en <0>?safe</0>.
 
 #: src/app/settings/browsing.tsx
 msgid "Off, a trailer still plays with sound once you open it whole."
-msgstr ""
+msgstr "Desactivat, un tràiler continuarà reproduint-se amb so així que l'obris del tot."
 
 #: src/features/party/in-party.tsx
 msgid "Off, the video jumps instead."
-msgstr ""
+msgstr "Desactivat, el vídeo fa un salt directament."
 
 #: src/components/shell/new-app-notice.tsx src/components/shell/usage-stats.tsx
 msgid "OK"
-msgstr ""
+msgstr "D'acord"
 
 #: src/app/settings/cache.tsx
 msgid "Older ones wait for the server instead. Without a connection, everything saved is shown."
-msgstr ""
+msgstr "Els anteriors, en canvi, esperen el servidor. Sense connexió, es mostra tot el que hi ha desat."
 
 #: src/features/party/in-party.tsx
 msgid "on {relay}"
@@ -3209,11 +3209,11 @@ msgstr "on {relay}"
 
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "On either side of the video, by the skip length."
-msgstr ""
+msgstr "En cada extrem del vídeo, per la longitud del salt."
 
 #: src/app/settings/browsing.tsx
 msgid "On home and in the navigation"
-msgstr ""
+msgstr "A l'inici i a la navegació"
 
 #: src/app/settings/browsing.tsx
 msgid "On home while the hero rotates, in search and in grids. Under a mouse a card pops out; with a keyboard or remote it opens out to its details."
@@ -3221,27 +3221,27 @@ msgstr "A l'inici mentre la pancarta de capçalera rota, a la cerca i en graelle
 
 #: src/lib/discord.ts
 msgid "On the calendar"
-msgstr ""
+msgstr "Al calendari"
 
 #: src/lib/discord.ts
 msgid "On the home page"
-msgstr ""
+msgstr "A la pàgina d'inici"
 
 #: src/features/party/not-in-party.tsx
 msgid "On this server"
-msgstr ""
+msgstr "En aquest servidor"
 
 #: src/app/settings/interface.tsx
 msgid "On wide screens"
-msgstr ""
+msgstr "A les pantalles amples"
 
 #: src/components/shell/usage-stats.tsx
 msgid "Once a day, the app sends an anonymous count with your type of device, system, app version, language, and country and region. Nothing that identifies you or what you watch is kept."
-msgstr ""
+msgstr "Un cop al dia, l'aplicació envia un comptador anònim que inclou el tipus de dispositiu, el sistema, la versió de l'aplicació, l'idioma, el país i la regió. No es desa res que et pugui identificar a tu, o el que mires."
 
 #: src/app/settings/_components/shortcut-settings.tsx
 msgid "Once one of the controls is selected, the arrow keys move between the controls instead."
-msgstr ""
+msgstr "Des que s'ha seleccionat un dels controls, les tecles de fletxa mouen entre els controls."
 
 #: src/app/settings/browsing.tsx
 msgid "Once you rest on a title for a moment. In the hero, only one you went to."
@@ -3249,31 +3249,31 @@ msgstr "Quan t'atures sobre un títol un moment. A la pancarta de capçalera, no
 
 #: src/app/settings/starting.tsx
 msgid "One at a time"
-msgstr ""
+msgstr "Un cada cop"
 
 #: src/app/settings/streaming.tsx
 msgid "One network only"
-msgstr ""
+msgstr "Només una xarxa"
 
 #: src/lib/subtitles/font-file.ts
 msgid "Only .ttf and .otf fonts can be added"
-msgstr ""
+msgstr "Només es poden afegir tipografies .ttf i .otf"
 
 #: src/lib/subtitles/files.ts
 msgid "Only {names} files can be added"
-msgstr ""
+msgstr "Només es poden afegir fitxers {names}"
 
 #: src/app/settings/subtitles.tsx
 msgid "Only forced"
-msgstr ""
+msgstr "Només forçat"
 
 #: src/features/party/in-party.tsx
 msgid "Only I control playback"
-msgstr ""
+msgstr "Només jo controlo la reproducció"
 
 #: src/app/settings/downloads.tsx
 msgid "Only on Wi-Fi"
-msgstr ""
+msgstr "Només per Wifi"
 
 #: src/features/party/not-in-party.tsx
 msgid "Only people signed in to this server can join."
@@ -3308,31 +3308,31 @@ msgstr ""
 #: src/app/downloads/page.tsx src/app/settings/apps.tsx
 #: src/app/settings/player.tsx
 msgid "Open folder"
-msgstr ""
+msgstr "Obre el directori"
 
 #: src/app/trailer/page.tsx
 msgid "Open its page"
-msgstr ""
+msgstr "Obre la seva pàgina"
 
 #: src/features/versions/version-list.tsx
 msgid "Open link"
-msgstr ""
+msgstr "Obre l'enllaç"
 
 #: src/lib/i18n.ts
 msgid "Open main menu"
-msgstr ""
+msgstr "Obre el menú principal"
 
 #: src/features/playlists/playlists.tsx
 msgid "Open playlist"
-msgstr ""
+msgstr "Obre la llista de reproducció"
 
 #: src/app/link/page.tsx
 msgid "Open settings"
-msgstr ""
+msgstr "Obre els paràmetres"
 
 #: src/app/downloads/page.tsx
 msgid "Open the app's downloads"
-msgstr ""
+msgstr "Obre les descàrregues de l'aplicació"
 
 #: src/lib/input/actions.ts
 msgid "Opens the menu of what is selected, as a right click does."
@@ -3828,7 +3828,7 @@ msgstr "Reprodueix una mica més ràpid o lent per atrapar la resta del grup de 
 
 #: src/app/settings/player.tsx
 msgid "Plays Dolby Vision where the screen shows it. Turn it off to play the HDR10 picture most of these videos also carry, if Dolby Vision looks dim or flickers. Videos with no HDR10 picture still play in Dolby Vision."
-msgstr ""
+msgstr "Reprodueix en Dolby Vision on la pantalla ho mostra. Desactiva-ho per reproduir-ho amb la imatge HDR10 que contenen molts d'aquests vídeos, si Dolby Vision es veu apagada o fa pampallugues. Els vídeos que no continguin imatges HDR10 es seguiran veient en Dolby Vision."
 
 #: src/lib/input/actions.ts
 msgid "Plays faster for as long as the key is held, at the speed set in Playback settings."
@@ -4007,7 +4007,7 @@ msgstr ""
 
 #: src/components/media/scores.tsx src/components/media/sort-picker.tsx
 msgid "Rating"
-msgstr ""
+msgstr "Puntuació"
 
 #: src/features/party/chat.tsx
 msgid "React with {emoji}"
@@ -4028,7 +4028,7 @@ msgstr ""
 
 #: src/app/settings/player.tsx
 msgid "Reads and decodes the file itself and draws it on the graphics card, so it also plays formats this browser can't, such as HEVC, Dolby Vision, AC-3, E-AC-3, TrueHD and DTS. A version it can't play goes to this browser's own player."
-msgstr ""
+msgstr "Llegeix i descodifica el fitxer directament i el renderitza amb la targeta gràfica, i així pot reproduir formats que aquest navegador no podria, com ara HEVC, Dolby Vision, AC-3, E-AC-3, TrueHD i DTS. Quan noa versió no es pot reproduir, anirà al reproductor integrat d'aquest navegador."
 
 #: src/lib/format.ts
 msgid "Recap"
@@ -4655,7 +4655,7 @@ msgstr "Mostra una imatge del vídeo on apuntes, arrossegues o saltes a la barra
 
 #: src/app/settings/player.tsx
 msgid "Shows HDR video in HDR on a screen that can show it, instead of converting it to SDR. Leave it off on a screen without HDR."
-msgstr ""
+msgstr "Mostra els vídeos HDR en HDR en pantalles que ho poden mostrar, en lloc de convertir-ho a SDR. Deixa-ho desactivat amb pantalles que no tinguin HDR."
 
 #: src/app/settings/browsing.tsx
 msgid "Shows next episodes in the continue watching row, after what you are partway through."
@@ -5034,11 +5034,11 @@ msgstr ""
 
 #: src/features/player/keys.ts
 msgid "Subtitles off"
-msgstr ""
+msgstr "Subtítols desactivats"
 
 #: src/lib/input/actions.ts
 msgid "Subtitles on or off"
-msgstr ""
+msgstr "Activa o desactiva els subtítols"
 
 #: src/lib/subtitles/delay.ts
 msgid "Subtitles retimed and synced: {amount}"
@@ -5373,7 +5373,7 @@ msgstr "La següent actualització substitueix aquesta aplicació amb una de mé
 
 #: src/app/settings/player.tsx
 msgid "The older way mpv draws, for Macs where the others fail. Some Dolby Vision videos show the wrong colours."
-msgstr ""
+msgstr "La manera anterior de renderitzar mpv, per a Mac i en d'altres on falli. Alguns vídeos Dolby Vision mostren malament els colors."
 
 #: src/app/settings/_components/licenses.tsx
 msgid "The open-source software in this app, and the licence of each."
@@ -5811,7 +5811,7 @@ msgstr ""
 
 #: src/components/shell/usage-stats.tsx
 msgid "Turn off"
-msgstr ""
+msgstr "Desactiva"
 
 #: src/app/settings/streaming.tsx
 msgid "Turn on"
@@ -5827,11 +5827,11 @@ msgstr "Converteix altres tipus de so envoltant a Dolby Digital"
 
 #: src/app/settings/cache.tsx
 msgid "Turning one off also clears it."
-msgstr ""
+msgstr "Desactivar-lo també l'esborra."
 
 #: src/lib/input/actions.ts
 msgid "Turns it on or off for what is playing."
-msgstr ""
+msgstr "L'activa o desactiva al que s'està reproduint."
 
 #: src/app/settings/cache.tsx
 msgid "Two weeks"
@@ -6453,11 +6453,11 @@ msgstr ""
 
 #: src/app/item/_components/rating.tsx
 msgid "Your rating"
-msgstr ""
+msgstr "La teva puntuació"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "Your server: <0>{server}</0>"
-msgstr ""
+msgstr "El teu servidor: <0>{server}</0>"
 
 #: src/app/settings/cache.tsx
 msgid "Your watch history and totals."
