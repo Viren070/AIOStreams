@@ -100,7 +100,8 @@ export async function exportItem(
     const existing = await stat(`${stem}.${extension}`).catch((error) => {
       if (error.code !== 'ENOENT') throw error;
     });
-    if (existing?.isFile()) return;
+    if (existing?.isFile())
+      return { path: `${stem}.${extension}`, created: false };
   }
   const { MediaSources } = await client(
     `Items/${encodeURIComponent(item.Id)}/PlaybackInfo`,
@@ -145,10 +146,10 @@ export async function exportItem(
     try {
       await link(temporary, target);
     } catch (error) {
-      if (error.code === 'EEXIST') return;
+      if (error.code === 'EEXIST') return { path: target, created: false };
       throw error;
     }
-    return target;
+    return { path: target, created: true };
   } finally {
     await rm(staging, { recursive: true, force: true });
   }
@@ -171,9 +172,23 @@ if (
       Fields: 'ProviderIds',
     });
     const target = await exportItem(client, item, library, { sourceId });
-    console.log(target ?? 'Movie already present.');
+    console.log(target.created ? target.path : 'Movie already present.');
   } catch (error) {
     console.error(`Export failed. ${error.code ?? error.message}`);
     process.exitCode = 1;
+  }
+}
+
+export async function* items(client, path, query = {}) {
+  const limit = 50;
+  for (let start = 0; ; start += limit) {
+    const page = await client(path, {
+      ...query,
+      StartIndex: start,
+      Limit: limit,
+    });
+    yield* page.Items;
+    if (page.Items.length < limit || start + limit >= page.TotalRecordCount)
+      return;
   }
 }

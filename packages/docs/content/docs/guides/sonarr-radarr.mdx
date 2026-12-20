@@ -529,9 +529,50 @@ your available disk space. Add `--once` for a single run, or omit one library
 from the configuration to sync just movies or just shows. Anime episode
 numbering follows the source and must match the episode order configured in Plex.
 
-Live TV uses Plex's tuner/DVR setup. Collections and playlists are groupings
-and are skipped by the file sync. Music and photos aren't exposed as browsable
-AIOStreams Jellyfin catalogs.
+### Collections and playlists
+
+Set `"groups": true` in the sync configuration to import collections encountered
+in the selected catalogs and video playlists from the authenticated AIOStreams
+profile. Matching uses the exported file paths after Plex indexes them. If the
+sync and Plex see the files at different paths, set `plexDirectory` on each
+library to its mount path inside Plex. A group that is waiting for indexing is
+retried on the next cycle.
+
+Collections are maintained separately in each Plex library. Video playlists
+retain their source order and belong to the Plex account used by `PLEX_TOKEN`.
+Synced names include the source ID so the script can identify its own groups.
+The script updates names and members of existing groups. Plex copies are
+retained when the source group is deleted.
+
+### Live TV
+
+The companion tuner reads channels, the programme guide and playback sources
+from the same AIOStreams Jellyfin account. Configure an M3U or Xtream source
+with Live TV in AIOStreams and add this object to the sync configuration:
+
+```json
+{
+  "liveTv": {
+    "url": "http://127.0.0.1:8098",
+    "port": 8098,
+    "deviceId": "12345678"
+  }
+}
+```
+
+With `ffmpeg` on the PATH and `AIOSTREAMS_JELLYFIN_TOKEN` in the environment, run:
+
+```sh
+node scripts/plex-live-tv.mjs plex-sync.json
+```
+
+In Plex **Live TV & DVR**, add the tuner at the configured URL and use
+`http://127.0.0.1:8098/guide.xml` as the XMLTV guide. The default listener is
+loopback. When Plex runs on another host or in a container, set `liveTv.host`
+to a private interface and use an address Plex can reach in `liveTv.url`.
+Restrict access to the tuner endpoint to Plex because the bridge plays channels
+using the configured account. The bridge remuxes a single HTTP(S) channel at a
+time to MPEG-TS. Use streams whose codecs Plex can decode.
 
 ## What the arr sees
 

@@ -1,58 +1,89 @@
+import { resolve, relative } from 'node:path';
+import { plexClient, syncGroups } from './sync-plex-groups.mjs';
 import { readFile } from 'node:fs/promises';
 import { setTimeout } from 'node:timers/promises';
-import { exportItem, jellyfinClient } from './export-plex-movie.mjs';
-
-async function* items(client, path, query = {}) {
-  const limit = 50;
-  for (let start = 0; ; start += limit) {
-    const page = await client(path, {
-      ...query,
-      StartIndex: start,
-      Limit: limit,
-    });
-    yield* page.Items;
-    if (page.Items.length < limit || start + limit >= page.TotalRecordCount)
-      return;
-  }
-}
+import { exportItem, items, jellyfinClient } from './export-plex-movie.mjs';
 
 async function sync(config, client, plexToken) {
   const seen = new Set();
   let failures = 0;
+  const exports = new Map();
+  const groups = new Map();
+  const plex = plexClient(config.plexUrl, plexToken);
+
+  async function visit(entry) {
+    if (seen.has(entry.Id)) return;
+    seen.add(entry.Id);
+    try {
+      if (entry.Type === 'Movie' && config.movies) {
+        await save(entry, config.movies);
+      } else if (entry.Type === 'Series' && config.shows) {
+        for await (const episode of items(
+          client,
+          `Shows/${encodeURIComponent(entry.Id)}/Episodes`
+        )) {
+          if (
+            episode.LocationType === 'Virtual' ||
+            episode.CanDownload === false
+          )
+            continue;
+          await save(episode, config.shows, entry);
+        }
+      } else if (config.groups && ['BoxSet', 'Playlist'].includes(entry.Type)) {
+        const members = [];
+        const path =
+          entry.Type === 'Playlist'
+            ? `Playlists/${encodeURIComponent(entry.Id)}/Items`
+            : 'Items';
+        for await (const member of items(client, path, {
+          ParentId: entry.Id,
+          Fields: 'ProviderIds',
+        })) {
+          members.push(member.Id);
+          await visit(member);
+        }
+        groups.set(entry.Id, { ...entry, members });
+      } else if (
+        entry.Type === 'Episode' &&
+        config.shows &&
+        entry.SeriesId &&
+        entry.CanDownload !== false
+      ) {
+        const series = await client(
+          `Items/${encodeURIComponent(entry.SeriesId)}`,
+          { Fields: 'ProviderIds' }
+        );
+        await save(entry, config.shows, series);
+      }
+    } catch (error) {
+      failures++;
+      console.error(`Item ${entry.Id}: ${error.code ?? error.message}`);
+    }
+  }
+
   for (const parent of config.catalogIds) {
     try {
       for await (const entry of items(client, 'Items', {
         ParentId: parent,
         Fields: 'ProviderIds',
       })) {
-        if (seen.has(entry.Id)) continue;
-        seen.add(entry.Id);
-        try {
-          if (entry.Type === 'Movie' && config.movies) {
-            await save(entry, config.movies);
-          } else if (entry.Type === 'Series' && config.shows) {
-            for await (const episode of items(
-              client,
-              `Shows/${encodeURIComponent(entry.Id)}/Episodes`
-            )) {
-              if (
-                episode.LocationType === 'Virtual' ||
-                episode.CanDownload === false
-              )
-                continue;
-              await save(episode, config.shows, entry);
-            }
-          } else {
-            console.log(`Skipped ${entry.Type}: ${entry.Name}`);
-          }
-        } catch (error) {
-          failures++;
-          console.error(`Item ${entry.Id}: ${error.code ?? error.message}`);
-        }
+        await visit(entry);
       }
     } catch (error) {
       failures++;
       console.error(`Catalog ${parent}: ${error.code ?? error.message}`);
+    }
+  }
+  if (config.groups) {
+    try {
+      for await (const entry of items(client, 'Items', {
+        IncludeItemTypes: 'Playlist',
+      })) {
+        await visit(entry);
+      }
+    } catch (error) {
+      failures++;
+      console.error(`Playlists: ${error.code ?? error.message}`);
     }
   }
 
@@ -61,7 +92,18 @@ async function sync(config, client, plexToken) {
       const target = await exportItem(client, item, destination.directory, {
         series,
       });
-      if (target) console.log(target);
+      if (target.created) console.log(target.path);
+      const path = resolve(
+        destination.plexDirectory ?? destination.directory,
+        relative(destination.directory, target.path)
+      );
+      exports.set(item.Id, { path, section: String(destination.section) });
+      if (series)
+        exports.set(series.Id, {
+          path,
+          section: String(destination.section),
+          show: true,
+        });
     } catch (error) {
       failures++;
       console.error(`Item ${item.Id}: ${error.code ?? error.message}`);
@@ -71,20 +113,18 @@ async function sync(config, client, plexToken) {
   // Refresh even after a partial run, so a prior failed Plex request is retried.
   for (const destination of [config.movies, config.shows].filter(Boolean)) {
     try {
-      const url = new URL(
-        `/library/sections/${destination.section}/refresh`,
-        config.plexUrl
-      );
-      const response = await fetch(url, {
-        headers: plexToken ? { 'X-Plex-Token': plexToken } : {},
-        redirect: 'error',
-        signal: AbortSignal.timeout(30_000),
-      });
-      await response.body?.cancel();
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      await plex(`/library/sections/${destination.section}/refresh`);
     } catch (error) {
       failures++;
       console.error(`Plex section ${destination.section}: ${error.message}`);
+    }
+  }
+  if (groups.size) {
+    try {
+      await syncGroups(plex, groups, exports);
+    } catch (error) {
+      failures++;
+      console.error(`Plex groups: ${error.code ?? error.message}`);
     }
   }
   return failures;
