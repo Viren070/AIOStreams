@@ -9,6 +9,7 @@ import { chooseUsageStats, usageStatsOffered } from '@/lib/usage-stats';
 import { usageStatsText } from '@/components/shell/usage-stats';
 import { currentHost } from '@/lib/hosts';
 import { useShellInfo, type ShellInfo } from '@/lib/hosts/shell';
+import { appKind } from '@/lib/hosts/shell/bridge';
 import { serverAddress } from '@/lib/jellyfin/servers';
 import { useServerInfo } from '@/lib/jellyfin/server-info';
 import { LicensesSetting } from './_components/licenses';
@@ -19,6 +20,20 @@ const REPO_URL = 'https://github.com/Viren070/AIOStreams';
 
 /** The desktop app's stable release, whose notes link each download. */
 const DESKTOP_DOWNLOAD_URL = `${REPO_URL}/releases/tag/desktop`;
+
+function appLabel(): string {
+  switch (appKind()) {
+    case 'android':
+    case 'android-tv':
+      return t`Android app`;
+    case 'tizen':
+      return t`Samsung TV app`;
+    case 'webos':
+      return t`LG TV app`;
+    default:
+      return t`Desktop app`;
+  }
+}
 
 const links = () => [
   {
@@ -58,10 +73,7 @@ export function AboutSection() {
     [t`Web app`, __APP_COMMIT__],
     ...(shell
       ? ([
-          [
-            shell.platform === 'android' ? t`Android app` : t`Desktop app`,
-            shell.app,
-          ],
+          [appLabel(), shell.app],
           ...(shell.player && !shell.mpv
             ? [[t`Player`, shell.player]]
             : [

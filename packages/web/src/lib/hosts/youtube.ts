@@ -1,4 +1,5 @@
 /* eslint-disable lingui/no-unlocalized-strings -- YouTube's API */
+import { trimMaster } from '@/lib/playback/hls';
 import type { FetchPastCors, YouTubeStream } from '.';
 import { appLog } from './shell/bridge';
 
@@ -116,10 +117,44 @@ function player(
   return Promise.race([asked, late]);
 }
 
+interface Keep {
+  codecs: readonly string[];
+  onlyBest?: boolean;
+}
+
+async function trimmed(
+  via: FetchPastCors,
+  url: string,
+  { codecs, onlyBest }: Keep,
+  language: string | undefined
+): Promise<string | null> {
+  try {
+    const master = await (await via(url, { headers: {} })).text();
+    const height = Math.round(screen.height * devicePixelRatio);
+    const playlist = trimMaster(master, url, {
+      codecs,
+      height,
+      onlyBest,
+      language,
+    });
+    return (
+      playlist &&
+      `data:application/vnd.apple.mpegurl,${encodeURIComponent(playlist)}`
+    );
+  } catch (error) {
+    appLog(
+      'warn',
+      `youtube: the master could not be trimmed: ${String(error)}`
+    );
+    return null;
+  }
+}
+
 async function ask(
   via: FetchPastCors,
   client: Client,
-  videoId: string
+  videoId: string,
+  keep: Keep | undefined
 ): Promise<YouTubeStream | null> {
   let visitor: string | null = null;
   for (let i = 0; i < 2; i++) {
@@ -129,9 +164,11 @@ async function ask(
       const url = client.hls
         ? streaming.hlsManifestUrl
         : streaming.formats?.find((f) => f.url)?.url;
-      return url
-        ? { url, originalLanguage: originalLanguage(streaming) }
-        : null;
+      if (!url) return null;
+      const language = originalLanguage(streaming);
+      const master =
+        client.hls && keep && (await trimmed(via, url, keep, language));
+      return { url: master || url, originalLanguage: language };
     }
     // Without a visitor id YouTube refuses, but hands one out for the next ask.
     visitor = answer.responseContext?.visitorData ?? null;
@@ -140,14 +177,17 @@ async function ask(
   return null;
 }
 
-/** Asks YouTube's player API as its apps do. The links only play from the address that asked, so the TV asks itself. */
+/**
+ * Asks YouTube's player API as its apps do. The links only play from the address that asked, so the TV asks itself.
+ * With `keep`, an HLS master comes trimmed to it as a `data:` address, which the app serves to its player.
+ */
 export const youTubeResolver =
-  (via: FetchPastCors) =>
+  (via: FetchPastCors, keep?: Keep) =>
   async (videoId: string): Promise<YouTubeStream | null> => {
     if (!/^[\w-]{11}$/.test(videoId)) return null;
     for (const client of CLIENTS) {
       try {
-        const stream = await ask(via, client, videoId);
+        const stream = await ask(via, client, videoId, keep);
         if (stream) return stream;
       } catch (error) {
         appLog('warn', `youtube ${client.name}: ${String(error)}`);

@@ -55,8 +55,14 @@ export type ShellMessage =
       fullscreen?: boolean;
       passthrough?: boolean;
       external?: boolean;
+      /** From a player whose subtitles the page draws. */
+      videoWidth?: number;
+      videoHeight?: number;
+      frameRate?: number;
     }
   | { type: 'player-tracks'; tracks: AppTrack[]; external?: boolean }
+  /** A line of the subtitle picked from the player's tracks, which a player that draws none hands over as it shows. */
+  | { type: 'player-subtitle-text'; text: string; durationMs: number }
   /** When lines of the file's subtitle asked for with `player-subtitle-lines` show. */
   | { type: 'player-subtitle-lines'; track: string; lines: Span[] }
   /** Answers `player-subtitle-index`: each of the file's own subtitles' lines by track, or null without an index. */
@@ -129,12 +135,14 @@ export type ShellMessage =
       ffmpeg: string | null;
       /** The stream engine's release; missing from older apps. */
       engine?: string;
-      /** The Android app's player and its version. */
+      /** The app's player and its version. */
       player?: string;
       /** Whether the app can re-encode sound to Dolby Digital. */
       ac3Encoder?: boolean;
       /** Whether the graphics card can upscale video itself. */
       superResolution?: boolean;
+      /** Whether the app's own renderer shows the page, where there is a choice. */
+      renderer?: boolean;
     }
   | {
       type: 'video-output';
@@ -215,13 +223,13 @@ export type MediaKey =
   | { action: 'seek'; position: number }
   | { action: 'skip'; offset: number };
 
-/** The AIOStreams apps' bridge to their player and system, on the desktop and Android. */
+/** The AIOStreams apps' bridge to their player and system, on the desktop, Android and TVs. */
 interface ShellBridge {
   protocol: number;
   version: string;
-  /** `windows`, `macos`, `linux` or `android`. */
+  /** `windows`, `macos`, `linux`, `android`, or `tizen` and `webos` for the TV apps. */
   platform: string;
-  /** The Android app on a TV. */
+  systemVersion?: string;
   tv?: boolean;
   /** The Android app on a device with a speech recogniser. */
   voice?: boolean;
@@ -255,6 +263,18 @@ declare global {
 
 export function appBridge(): ShellBridge | undefined {
   return window.aiostreamsApp;
+}
+
+export type AppKind = 'android' | 'android-tv' | 'desktop' | 'tizen' | 'webos';
+
+export function appKind(): AppKind | null {
+  const bridge = appBridge();
+  if (!bridge) return null;
+  if (bridge.platform === 'tizen' || bridge.platform === 'webos')
+    return bridge.platform;
+  if (bridge.platform === 'android')
+    return bridge.tv ? 'android-tv' : 'android';
+  return 'desktop';
 }
 
 /** A line for the app's log, which its problem reports show; the console's in a browser. */

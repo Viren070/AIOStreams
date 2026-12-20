@@ -1,5 +1,28 @@
 # Changelog
 
+## [2.39.2](https://github.com/Viren070/AIOStreams/compare/v2.39.1...v2.39.2) (2026-12-15)
+
+
+### Features
+
+* **formatter:** add stream.dvCompatibilityId and stream.dvLevel ([95adda4](https://github.com/Viren070/AIOStreams/commit/95adda419705ca17a0de4c35883a8e22b48471d6)), refs [#2112](https://github.com/Viren070/AIOStreams/issues/2112)
+
+
+### Bug Fixes
+
+* **builtins/xtream:** send the basic auth in the server's address ([6b0c3a2](https://github.com/Viren070/AIOStreams/commit/6b0c3a249dd54388af33cb4dd84d87a1a8a1716b)), refs [#2153](https://github.com/Viren070/AIOStreams/issues/2153)
+* **core:** copy shared catalog items and metas before changing them ([1aa7f15](https://github.com/Viren070/AIOStreams/commit/1aa7f152de9c6fe513977e22532be00b6e3a15b7))
+* **presets/dmmCast:** detect every DMM Cast provider ([#2086](https://github.com/Viren070/AIOStreams/issues/2086)) ([70fe060](https://github.com/Viren070/AIOStreams/commit/70fe060fa8fd84dda3947879b26f5303fef05244))
+* **remuxdb:** send the Dolby Vision compatibility id and drop attachment lists ([#2173](https://github.com/Viren070/AIOStreams/issues/2173)) ([16eb1b3](https://github.com/Viren070/AIOStreams/commit/16eb1b308aaae543fbc83344afdb5bb9231047a8))
+
+
+### Performance Improvements
+
+* **http:** keep idle connections for 30 seconds ([b6cadc2](https://github.com/Viren070/AIOStreams/commit/b6cadc2e1f0e178a428dee557bba6352e81031a3))
+* **media-info:** cache unpacked records by their packed bytes ([2d83979](https://github.com/Viren070/AIOStreams/commit/2d83979168501d7375cf637c7fac07f6e07b1511))
+* **server:** compile zod schemas ([e009853](https://github.com/Viren070/AIOStreams/commit/e009853f320ccda29dbab3cf4693cde19e2cedf8))
+* **wrapper:** skip the parsed meta schema when no video has streams ([82dc1d0](https://github.com/Viren070/AIOStreams/commit/82dc1d039363f46133327f431fc8a246f6e8ad05))
+
 ## [2.39.1](https://github.com/Viren070/AIOStreams/compare/v2.39.0...v2.39.1) (2026-12-12)
 
 

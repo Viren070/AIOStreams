@@ -5,7 +5,8 @@ import {
   subtitleCodec,
   type FileSubtitle,
 } from '@/lib/subtitles/file-subtitle';
-import { assLayer, canDrawAss } from '@/lib/subtitles/libass';
+import { assTextEvents } from '@/lib/subtitles/ass-text';
+import { assLayer, canDrawAss, hasNativeLibass } from '@/lib/subtitles/libass';
 import type {
   LayerStart,
   PictureSurface,
@@ -61,7 +62,42 @@ export interface PickedSubtitle {
   layer: SubtitleLayer | null;
 }
 
-/** Draws a picture track, or a styled one while libass works; the engine shows any other pick as text. */
+/** Plain text drawn by libass as ASS, each line fed once however often it's read. */
+export function textLayer(
+  surface: PictureSurface,
+  start: LayerStart,
+  onFail: (error: unknown) => void,
+  read: (feed: (cues: SubtitleCue[]) => void) => () => void
+): SubtitleLayer {
+  const layer = assLayer(surface, { text: true }, start, onFail);
+  const seen = new Set<string>();
+  let fed = 0;
+  let live = true;
+  const stop = read((cues) => {
+    if (!live) return;
+    const fresh = cues.filter((c) => {
+      const key = `${c.startMs} ${c.endMs} ${c.text}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+    layer.addEvents(assTextEvents(fresh, fed));
+    fed += fresh.length;
+  });
+  return {
+    ...layer,
+    destroy() {
+      live = false;
+      stop();
+      layer.destroy();
+    },
+  };
+}
+
+/**
+ * Draws a picture track, or a styled one while libass works, and plain text too where libass is the app's own; the
+ * engine shows any other pick as text.
+ */
 export function drawSubtitle(
   id: string | null,
   from: {
@@ -101,6 +137,29 @@ export function drawSubtitle(
   if (surface && server?.assUrl && libass) {
     const layer = assLayer(surface, { url: server.assUrl }, start, failed);
     return { server, drawn: true, layer };
+  }
+  const embedded = from.embedded;
+  if (surface && libass && hasNativeLibass()) {
+    if (own?.kind === 'text' && embedded) {
+      const layer = textLayer(surface, start, failed, (feed) => {
+        const cues: SubtitleCue[] = [];
+        return readOwnCues(embedded, own.number, cues, {
+          read: () => feed(cues.splice(0)),
+          lost(error) {
+            ownTrackLost(error);
+            on.onLost?.();
+          },
+        });
+      });
+      return { own, drawn: true, layer };
+    }
+    if (server) {
+      const layer = textLayer(surface, start, failed, (feed) => {
+        fetchCues(server.url, feed);
+        return () => {};
+      });
+      return { server, drawn: true, layer };
+    }
   }
   return { own, server, drawn: false, layer: null };
 }

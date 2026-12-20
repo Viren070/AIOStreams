@@ -61,6 +61,10 @@ export function PageHeader({
 export const FILL_WINDOW =
   'min-h-[calc(100dvh-var(--nav-bar)-var(--mini-bar,0px))]';
 
+/** The window less the bars around the page, for a page whose parts scroll on their own. */
+export const FIT_WINDOW =
+  'h-[calc(100dvh-var(--nav-bar)-var(--mini-bar,0px)-var(--top-bar,0px))]';
+
 export function PageMessage({ children }: { children: React.ReactNode }) {
   return (
     <div

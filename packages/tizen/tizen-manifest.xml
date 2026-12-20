@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest package="io.github.viren070.aiostreams" version="0.17.1" api-version="4.0" xmlns="http://tizen.org/ns/packages">
+  <profile name="tv" />
+  <ui-application appid="io.github.viren070.aiostreams" exec="AIOStreams.dll" type="dotnet" multiple="false" taskmanage="true" launch_mode="single">
+    <label>AIOStreams</label>
+    <icon>icon.png</icon>
+  </ui-application>
+  <privileges>
+    <privilege>http://tizen.org/privilege/internet</privilege>
+  </privileges>
+</manifest>

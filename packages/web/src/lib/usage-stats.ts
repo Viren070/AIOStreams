@@ -1,7 +1,7 @@
 /* eslint-disable lingui/no-unlocalized-strings -- values the statistics keep, never shown */
 import { i18n } from '@lingui/core';
 import { currentHost } from '@/lib/hosts';
-import { appBridge } from '@/lib/hosts/shell/bridge';
+import { appBridge, appKind } from '@/lib/hosts/shell/bridge';
 import { settings } from '@/lib/settings';
 import { storage } from '@/lib/storage';
 
@@ -12,11 +12,8 @@ type Target = { appKey: string; host: string; appVersion: string };
 const COMMIT = __APP_COMMIT__.split(' ')[0];
 
 function appName(): string | null {
-  const shell = appBridge();
-  if (shell) {
-    if (shell.platform !== 'android') return 'desktop';
-    return shell.tv ? 'android-tv' : 'android';
-  }
+  const kind = appKind();
+  if (kind) return kind;
   const host = currentHost().name;
   return host === 'webos' || host === 'tizen' ? host : null;
 }

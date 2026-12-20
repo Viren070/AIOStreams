@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-13 16:09+0000\n"
+"PO-Revision-Date: 2026-12-15 05:26+0000\n"
 "Last-Translator: Enric Pagès i Gassull <enpaga@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Catalan <https://hosted.weblate.org/projects/aiostreams/web-app/ca/>\n"
 "Language: ca\n"
@@ -1836,7 +1836,7 @@ msgstr "Els episodis acaben i no ofereixen el següent."
 
 #: src/app/settings/browsing.tsx
 msgid "Episodes that haven't aired yet show as unaired, ask before playing, and are passed over when playing on or downloading a season. Turn off if their air dates are often wrong."
-msgstr ""
+msgstr "Els episodis encara no emesos es mostren com a \"no emesos\", avisen abans de reproduir-se, i s'ometen quan es reprodueix o descarrega una temporada. Desactiva-ho si les seves dates d'emissió acostumen a ser errònies."
 
 #: src/lib/input/keys.ts
 msgid "Esc"
@@ -1844,7 +1844,7 @@ msgstr "Esc"
 
 #: src/app/settings/audio.tsx
 msgid "Evens out loud and quiet scenes, for listening at a low volume. Not for sound passed through."
-msgstr ""
+msgstr "Equilibra les escenes sorolloses i les silencioses, per poder-ho escoltar a un volum baix. No s'aplica quan l'àudio no es gestiona en aquest dispositiu."
 
 #: src/app/item/_components/details.tsx
 msgid "Every {list}"
@@ -1892,57 +1892,57 @@ msgstr "Fallada"
 
 #: src/features/remote/remote-sheet.tsx src/lib/input/keys.ts
 msgid "Fast forward"
-msgstr ""
+msgstr "Avanç ràpid"
 
 #: src/lib/input/actions.ts
 msgid "Faster"
-msgstr ""
+msgstr "Més ràpid"
 
 #: src/app/item/_components/actions.tsx src/features/live-tv/channel-list.tsx
 msgid "Favourite"
-msgstr ""
+msgstr "Preferit"
 
 #: src/app/discover/page.tsx src/app/favourites/page.tsx
 #: src/app/settings/apps.tsx src/app/settings/interface.tsx
 #: src/components/shell/layout.tsx src/features/live-tv/live-tv.ts
 msgid "Favourites"
-msgstr ""
+msgstr "Preferits"
 
 #: src/app/settings/browsing.tsx
 msgid "Featured on home"
-msgstr ""
+msgstr "Destacat a la pàgina inicial"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Fields"
-msgstr ""
+msgstr "Camps"
 
 #: src/app/settings/streaming.tsx
 msgid "File"
-msgstr ""
+msgstr "Fitxer"
 
 #: src/lib/format.ts
 msgid "Filler"
-msgstr ""
+msgstr "Omplir"
 
 #: src/app/person/page.tsx
 msgid "Filmography"
-msgstr ""
+msgstr "Filmografia"
 
 #: src/app/discover/page.tsx
 msgid "Filter"
-msgstr ""
+msgstr "Filtre"
 
 #: src/features/versions/version-list.tsx
 msgid "Filter versions"
-msgstr ""
+msgstr "Filtrar versions"
 
 #: src/app/settings/playback.tsx
 msgid "Find versions when a title opens"
-msgstr ""
+msgstr "Troba les versions quan s'obre un títol"
 
 #: src/features/downloads/download-button.tsx
 msgid "Finding a version to download"
-msgstr ""
+msgstr "Buscant una versió per descarregar"
 
 #: src/app/downloads/page.tsx src/app/player/page.tsx
 #: src/features/versions/version-picker.tsx
@@ -1983,7 +1983,7 @@ msgstr "Directori"
 
 #: src/app/settings/browsing.tsx
 msgid "Following pins it above the rows and shows the card the pointer, keyboard or remote is on, starting with a featured title, behind the whole page or in its top corner. Touch screens and narrow windows keep it rotating."
-msgstr ""
+msgstr "Quan està en seguiment es fixa sobre les files, i mostra la targeta sobre la qual hi ha el cursor, teclat o comandament remot, començant amb un títol destacat, rere la pàgina sencera o a la seva cantonada superior. Les pantalles tàctils i finestres estretes fan que vagi rotant."
 
 #: src/app/settings/browsing.tsx
 msgid "Follows the selected card"
@@ -2003,7 +2003,7 @@ msgstr "Fitxer de la tipografia"
 
 #: src/app/settings/audio.tsx
 msgid "For a receiver on an optical or ARC link, which gets other surround formats as stereo otherwise."
-msgstr ""
+msgstr "Per a un receptor amb una connexió òptica o ARC, que d'altra manera rep els altres formats envoltants com a estèreo."
 
 #: src/app/settings/interface.tsx
 msgid "For clocks and times of day, such as the player's clock and the TV guide."
@@ -2015,236 +2015,236 @@ msgstr "Forçat"
 
 #: src/app/settings/subtitles.tsx
 msgid "Forced, for foreign parts only"
-msgstr ""
+msgstr "Forçat, només per a parts en idioma estranger"
 
 #: src/app/settings/audio.tsx
 msgid "Formats"
-msgstr ""
+msgstr "Formats"
 
 #: src/components/shell/history-buttons.tsx
 msgid "Forward"
-msgstr ""
+msgstr "Avança"
 
 #: src/lib/hosts/shell/player.ts
 msgid "Frame timings"
-msgstr ""
+msgstr "Ritme de fotogrames"
 
 #: src/lib/streams/index.ts
 msgid "From the cache"
-msgstr ""
+msgstr "Des de la memòria cau"
 
 #: src/app/live-tv/_components/channel-details.tsx src/features/player/live.tsx
 #: src/features/versions/version-list.tsx
 msgid "From the start"
-msgstr ""
+msgstr "Des del principi"
 
 #: src/app/settings/theme.tsx
 msgid "Frosted glass"
-msgstr ""
+msgstr "Vidre glaçat"
 
 #: src/app/settings/subtitles.tsx
 msgid "Full"
-msgstr ""
+msgstr "Ple"
 
 #: src/app/live-tv/_components/channel-details.tsx
 #: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Full screen"
-msgstr ""
+msgstr "Pantalla sencera"
 
 #: src/lib/input/actions.ts
 msgid "General"
-msgstr ""
+msgstr "General"
 
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "Gestures"
-msgstr ""
+msgstr "Gestos"
 
 #: src/lib/streams/index.ts
 msgid "Getting the torrent's details…"
-msgstr ""
+msgstr "Obtenint els detalls del torrent…"
 
 #: src/components/send-report.tsx
 msgid "Give this code to whoever looks into it."
-msgstr ""
+msgstr "Dona aquest codi a qui ho revisi."
 
 #: src/app/settings/theme.tsx
 msgid "Glass"
-msgstr ""
+msgstr "Vidre"
 
 #: src/app/settings/theme.tsx
 msgid "Glass panels"
-msgstr ""
+msgstr "Panells de vidre"
 
 #: src/app/settings/theme.tsx
 msgid "Glass surface"
-msgstr ""
+msgstr "Superfície de vidre"
 
 #: src/app/settings/player.tsx
 msgid "GLSL shader files for the built-in mpv, applied in name order to what plays. Heavy ones can make video stutter."
-msgstr ""
+msgstr "Fitxers d'ombrejats GLSL per al reproductor mpv integrat, aplicat en l'ordre alfabètic del que reprodueix. Els més pesats poden fer que el vídeo vagi a batzegades."
 
 #: src/router.tsx
 msgid "Go home"
-msgstr ""
+msgstr "Vés a la pàgina inicial"
 
 #: src/features/player/live.tsx
 msgid "Go live"
-msgstr ""
+msgstr "En directe"
 
 #: src/components/media/item-menu.tsx
 msgid "Go to show"
-msgstr ""
+msgstr "Vés a la sèrie"
 
 #: src/lib/i18n.ts
 msgid "Green"
-msgstr ""
+msgstr "Verd"
 
 #: src/lib/i18n.ts
 msgid "Grey"
-msgstr ""
+msgstr "Gris"
 
 #: src/app/live-tv/page.tsx src/app/settings/_components/version-settings.tsx
 msgid "Group"
-msgstr ""
+msgstr "Grup"
 
 #: src/app/history/page.tsx
 msgid "Group by day"
-msgstr ""
+msgstr "Agrupa per dia"
 
 #: src/app/live-tv/page.tsx
 msgid "Groups"
-msgstr ""
+msgstr "Grups"
 
 #: src/app/live-tv/_components/guide.tsx src/app/live-tv/page.tsx
 msgid "Guide"
-msgstr ""
+msgstr "Guia"
 
 #: src/app/settings/player.tsx
 msgid "Hardware decoding"
-msgstr ""
+msgstr "Descodificació per hardware"
 
 #: src/app/sign-in/page.tsx
 msgid "Has a PIN"
-msgstr ""
+msgstr "Té un PIN"
 
 #: src/app/settings/player.tsx
 msgid "Has the graphics card sharpen video as it enlarges it to fill the screen. Some cards also turn SDR video into HDR on a screen in HDR mode, and some need these turned on in their own app first. HDR videos stay as they are, and Anime upscaling takes over for anime where it's on. Uses more power, and turns itself off for a video this device can't keep up with."
-msgstr ""
+msgstr "Fa que la targeta gràfica enfoqui el vídeo quan l'amplia per omplir la pantalla. Algunes targetes també converteixen els vídeos SDR en HDR en pantalles en mode HDR, i alguns necessiten que això s'activi abans a la seva pròpia aplicació. Els vídeos HDR queden tal com estan, i l'ampliació d'Anime s'ocupa de l'Anime quan està activat. Utilitza més energia, i es desactiva sol per als vídeos que aquest dispositiu no és capaç de gestionar."
 
 #: src/lib/streams/index.ts
 msgid "Hash failures"
-msgstr ""
+msgstr "Fallades de hash"
 
 #: src/app/settings/player.tsx
 msgid "HDR output"
-msgstr ""
+msgstr "Sortida HDR"
 
 #: src/features/player/subtitle-sync.tsx
 msgid "Heard"
-msgstr ""
+msgstr "Escoltat"
 
 #: src/lib/input/actions.ts
 msgid "Heard the line"
-msgstr ""
+msgstr "Línia escoltada"
 
 #: src/features/player/options.tsx
 msgid "Height"
-msgstr ""
+msgstr "Alçada"
 
 #: src/app/settings/subtitles.tsx
 msgid "Height: {position}%"
-msgstr ""
+msgstr "Alçada: {position}%"
 
 #: src/lib/streams/index.ts
 msgid "Held"
-msgstr ""
+msgstr "Mantenir"
 
 #: src/app/settings/player.tsx
 msgid "Held speed"
-msgstr ""
+msgstr "Velocitat mantinguda"
 
 #: src/app/history/page.tsx
 msgid "Here"
-msgstr ""
+msgstr "Aquí"
 
 #: src/app/settings/browsing.tsx
 msgid "Hero"
-msgstr ""
+msgstr "Pancarta de capçalera"
 
 #: src/app/settings/browsing.tsx src/app/settings/interface.tsx
 msgid "Hidden"
-msgstr ""
+msgstr "Amagat"
 
 #: src/app/settings/browsing.tsx
 msgid "Hidden, channels also leave search and favourites."
-msgstr ""
+msgstr "Quan estan amagats els canals també queden fora de la cerca i els preferits."
 
 #: src/features/player/next-episode.tsx
 msgid "Hide"
-msgstr ""
+msgstr "Amaga"
 
 #: src/app/history/page.tsx
 msgid "Hide episodes"
-msgstr ""
+msgstr "Amaga episodis"
 
 #: src/features/party/in-party.tsx
 msgid "Hide QR code"
-msgstr ""
+msgstr "Amaga el codi QR"
 
 #. Holding the next key down, as in Hold + Enter
 #: src/lib/input/keys.ts
 msgid "Hold"
-msgstr ""
+msgstr "Manté"
 
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "Hold to speed up"
-msgstr ""
+msgstr "Manté per accelerar"
 
 #: src/app/settings/apps.tsx src/app/settings/browsing.tsx
 #: src/app/settings/interface.tsx src/components/shell/layout.tsx
 #: src/lib/input/actions.ts
 msgid "Home"
-msgstr ""
+msgstr "Inici"
 
 #: src/app/settings/cache.tsx
 msgid "Home and libraries"
-msgstr ""
+msgstr "Inici i biblioteques"
 
 #: src/app/settings/page.tsx
 msgid "Home, posters, trailers and episodes"
-msgstr ""
+msgstr "Inici, pòsters, tràilers i episodis"
 
 #: src/app/settings/theme.tsx
 msgid "Home, search and catalogs"
-msgstr ""
+msgstr "Inici, cerca i catàlegs"
 
 #: src/features/party/in-party.tsx
 msgid "Host"
-msgstr ""
+msgstr "Amfitrió"
 
 #: src/app/settings/subtitles.tsx
 msgid "How far subtitles sit above their usual place near the bottom, or below it down to the edge."
-msgstr ""
+msgstr "A quina distància es col·loquen els subtítols sobre del seu lloc habitual prop de la part inferior, o per sota fins a la vora."
 
 #: src/app/settings/player.tsx
 msgid "How far the skip buttons, double taps and the arrow keys jump."
-msgstr ""
+msgstr "Interval dels salts dels botons, els dobles tocs i les tecles de fletxes."
 
 #: src/app/settings/player.tsx
 msgid "How fast playback runs while you press and hold the video, or hold Space or Select."
-msgstr ""
+msgstr "Rapidesa de la reproducció mentre mantens premut el vídeo, o mantens les tecles espai o el botó Selecciona."
 
 #: src/app/settings/browsing.tsx
 msgid "How large cards are in a grid."
-msgstr ""
+msgstr "Com de grans són les targetes en una graella."
 
 #: src/app/settings/starting.tsx
 msgid "How long a later version that is ready waits for an earlier one still starting."
-msgstr ""
+msgstr "Quant s'esperarà una versió posterior que està llesta perquè una d'anterior comenci."
 
 #: src/app/settings/browsing.tsx
 msgid "How long the hero stays on a featured title while it rotates."
-msgstr ""
+msgstr "Quant de temps es manté la pancarta de capçalera sobre un títol mentre rota."
 
 #: src/app/settings/player.tsx
 msgid "How much of the video the player holds in memory: ahead, to ride out a slow connection, and behind, to seek back at once. Automatic sizes it from this device's memory."
@@ -2300,59 +2300,59 @@ msgstr ""
 
 #: src/app/discover/page.tsx
 msgid "In progress"
-msgstr ""
+msgstr "En progrés"
 
 #: src/lib/playback/sound.ts src/lib/subtitles/delay.ts
 msgid "In sync"
-msgstr ""
+msgstr "Sincronitzat"
 
 #: src/app/downloads/page.tsx src/features/downloads/download-button.tsx
 msgid "In the app's downloads"
-msgstr ""
+msgstr "A les descàrregues de l'aplicació"
 
 #: src/app/settings/browsing.tsx
 msgid "In the navigation only"
-msgstr ""
+msgstr "Només a la navegació"
 
 #: src/app/item/_components/collection.tsx
 msgid "In this collection"
-msgstr ""
+msgstr "En aquesta col·lecció"
 
 #: src/lib/hosts/shell/index.ts
 msgid "Install"
-msgstr ""
+msgstr "Instal·la"
 
 #: src/app/item/_components/no-details.tsx
 msgid "Install a metadata addon from Addons → Marketplace. For one that isn't listed, use the Custom addon there."
-msgstr ""
+msgstr "Instal·la un complement de metadades des de Complements → Marketplace. Si en vols un que no apareix, escull els complements Personalitzats."
 
 #: src/components/media/no-catalogs.tsx
 msgid "Install catalog addons from Addons → Marketplace. For one that isn't listed, use the Custom addon there."
-msgstr ""
+msgstr "Instal·la un complement de catàlegs des de Complements → Marketplace. Si en vols un que no apareix, escull els complements Personalitzats."
 
 #: src/app/settings/page.tsx
 msgid "Interface"
-msgstr ""
+msgstr "Interfície"
 
 #: src/app/settings/playback.tsx
 msgid "Intros"
-msgstr ""
+msgstr "Introduccions"
 
 #: src/features/party/in-party.tsx
 msgid "Invite"
-msgstr ""
+msgstr "Convidar"
 
 #: src/features/party/not-in-party.tsx
 msgid "Invite code or link"
-msgstr ""
+msgstr "Codi o enllaç d'invitació"
 
 #: src/features/party/in-party.tsx
 msgid "Invite link copied"
-msgstr ""
+msgstr "S'ha copiat l'enllaç d'invitació"
 
 #: src/app/settings/_components/licenses.tsx
 msgid "It came with no licence text."
-msgstr ""
+msgstr "No té cap text de llicència."
 
 #: src/components/send-report.tsx
 msgid "It carries this device's details and the app's recent log. Passwords and tokens are left out."
@@ -2364,7 +2364,7 @@ msgstr ""
 
 #: src/app/settings/theme.tsx
 msgid "It will be undone unless you keep it."
-msgstr ""
+msgstr "Si no ho conserves es descartarà."
 
 #: src/app/settings/about.tsx
 msgid "Its Metal and AVFoundation video outputs."
@@ -2372,11 +2372,11 @@ msgstr ""
 
 #: src/app/settings/about.tsx
 msgid "Jellyfin API"
-msgstr ""
+msgstr "API de Jellyfin"
 
 #: src/features/party/not-in-party.tsx
 msgid "Join"
-msgstr ""
+msgstr "Uneix-t'hi"
 
 #: src/features/party/not-in-party.tsx src/features/party/party-sheet.tsx
 msgid "Join a party"
@@ -2392,15 +2392,15 @@ msgstr "Unint-se a la sessió conjunta…"
 
 #: src/lib/input/actions.ts
 msgid "Jump through the video"
-msgstr ""
+msgstr "Salta a través del vídeo"
 
 #: src/lib/format.ts
 msgid "just now"
-msgstr ""
+msgstr "just ara"
 
 #: src/app/settings/theme.tsx
 msgid "Keep"
-msgstr ""
+msgstr "Conserva"
 
 #: src/app/settings/playback.tsx
 msgid "Keep in step by changing speed"
@@ -2408,7 +2408,7 @@ msgstr ""
 
 #: src/app/settings/streaming.tsx
 msgid "Keep on disk"
-msgstr ""
+msgstr "Conserva al disc"
 
 #: src/features/party/in-party.tsx
 msgid "Keeping in step"
@@ -2495,11 +2495,11 @@ msgstr ""
 
 #: src/app/settings/player.tsx
 msgid "Leaving the app"
-msgstr ""
+msgstr "Sortint de l'aplicació"
 
 #: src/lib/input/actions.ts
 msgid "Left"
-msgstr ""
+msgstr "Esquerra"
 
 #: src/app/settings/browsing.tsx
 msgid "Left empty, posters stand alone. A poster without artwork still shows its title."
@@ -2507,7 +2507,7 @@ msgstr "En deixar-lo buit, els pòsters apareixen soles. Un pòster sense materi
 
 #: src/features/player/options.tsx
 msgid "Less dialogue boost"
-msgstr ""
+msgstr "Menys impuls de diàlegs"
 
 #: src/features/party/in-party.tsx
 msgid "Let new people join"
@@ -3188,7 +3188,7 @@ msgstr ""
 
 #: src/app/settings/browsing.tsx
 msgid "On home while the hero rotates, in search and in grids. Under a mouse a card pops out; with a keyboard or remote it opens out to its details."
-msgstr ""
+msgstr "A l'inici mentre la pancarta de capçalera rota, a la cerca i en graelles. Sota el ratolí emergeix una targeta; amb el teclat o comandament remot s'obre per veure'n els detalls."
 
 #: src/lib/discord.ts
 msgid "On the calendar"
@@ -3216,7 +3216,7 @@ msgstr ""
 
 #: src/app/settings/browsing.tsx
 msgid "Once you rest on a title for a moment. In the hero, only one you went to."
-msgstr ""
+msgstr "Quan t'atures sobre un títol un moment. A la pancarta de capçalera, només el que has escollit."
 
 #: src/app/settings/starting.tsx
 msgid "One at a time"
@@ -3940,7 +3940,7 @@ msgstr ""
 
 #: src/app/settings/audio.tsx
 msgid "Raises the centre channel, where surround sound puts dialogue. Not for sound passed through."
-msgstr ""
+msgstr "Impulsa el canal central, on el so envoltant té els diàlegs. No s'aplica quan l'àudio no es gestiona al dispositiu."
 
 #: src/app/item/_components/actions.tsx
 msgid "Random"
@@ -4108,7 +4108,7 @@ msgstr ""
 
 #: src/app/downloads/page.tsx
 msgid "Remove from the list, keep the file"
-msgstr ""
+msgstr "Esborra-ho de la llista, conserva el fitxer"
 
 #: src/app/servers/page.tsx
 msgid "Remove server"
@@ -5773,7 +5773,7 @@ msgstr ""
 
 #: src/app/settings/audio.tsx
 msgid "Turn other surround sound into Dolby Digital"
-msgstr ""
+msgstr "Converteix altres tipus de so envoltant a Dolby Digital"
 
 #: src/app/settings/cache.tsx
 msgid "Turning one off also clears it."
@@ -6195,7 +6195,7 @@ msgstr "El que mostra el teu perfil de Discord."
 
 #: src/app/settings/audio.tsx
 msgid "What your speakers or receiver take. Surround sound with more is mixed down, with its dialogue kept in."
-msgstr ""
+msgstr "El que els teus altaveus o receptors admeten. El so envoltant amb més canals es redueix, mantenint els diàlegs."
 
 #: src/app/settings/apps.tsx
 msgid "What's playing"

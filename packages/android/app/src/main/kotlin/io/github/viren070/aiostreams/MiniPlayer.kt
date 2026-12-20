@@ -1,19 +1,15 @@
 package io.github.viren070.aiostreams
 
 import android.animation.ValueAnimator
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
+import android.graphics.RectF
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
-import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
+import io.github.viren070.aiostreams.bridge.Page
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.booleanOrNull
@@ -32,8 +28,7 @@ import kotlin.math.hypot
  */
 class MiniPlayer(
     private val stage: FrameLayout,
-    private val web: View,
-    private val send: (JsonObject) -> Unit,
+    private val page: Page,
     private val showSubtitles: (Boolean) -> Unit,
 ) {
     private class Frame(
@@ -52,37 +47,13 @@ class MiniPlayer(
     val framed get() = frame != null
     private var pictureInPicture = false
     private var pageHidden = false
-    private val clear = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR) }
-    private val outline = Path()
-    private val radii = FloatArray(8)
-
-    /** Over the page, clearing it where the stage is: the page can be cut round, a video surface can't. */
-    private val hole = object : View(web.context) {
-        override fun onDraw(canvas: Canvas) {
-            val shown = shown() ?: return
-            if (shown.hidden) return
-            // The page's card fades while it drags, leaving the video's bottom corners bare.
-            val bottom = if (dragging) shown.radius else shown.bottomRadius
-            radii.fill(shown.radius, 0, 4)
-            radii.fill(bottom, 4, 8)
-            outline.rewind()
-            outline.addRoundRect(stage.x, stage.y, stage.x + shown.width, stage.y + shown.height, radii, Path.Direction.CW)
-            canvas.drawPath(outline, clear)
-        }
-    }
     private var animator: ValueAnimator? = null
-    private var overScroll = web.overScrollMode
-    private val density get() = web.resources.displayMetrics.density
-    private val slop = ViewConfiguration.get(web.context).scaledTouchSlop
+    private val density get() = page.pixelRatio
+    private val slop = ViewConfiguration.get(stage.context).scaledTouchSlop
 
     private var down: Pair<Float, Float>? = null
     private var start = 0f to 0f
     private var dragging = false
-
-    init {
-        hole.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        (web.parent as ViewGroup).addView(hole, MATCH_PARENT, MATCH_PARENT)
-    }
 
     /** From the page's `player-frame`, in its pixels; none fills the window again. */
     fun place(message: JsonObject) {
@@ -112,10 +83,10 @@ class MiniPlayer(
         // The page is only see-through on the player's own page, so it would cover the video.
         if (on && frame != null) {
             pageHidden = true
-            web.visibility = View.INVISIBLE
+            page.view.visibility = View.INVISIBLE
         } else if (!on && pageHidden) {
             pageHidden = false
-            web.visibility = View.VISIBLE
+            page.view.visibility = View.VISIBLE
         }
         refresh(animate = false)
     }
@@ -138,13 +109,6 @@ class MiniPlayer(
         val y = shown?.y ?: 0f
         if (animate && shown != null) moveTo(x, y) else moveBy(x, y)
         showSubtitles(shown?.subtitles != false)
-        if (shown != null) {
-            if (web.overScrollMode != View.OVER_SCROLL_NEVER) overScroll = web.overScrollMode
-            // The page stretches as a whole, which the video under it can't follow.
-            web.overScrollMode = View.OVER_SCROLL_NEVER
-        } else {
-            web.overScrollMode = overScroll
-        }
     }
 
     private fun moveTo(x: Float, y: Float) {
@@ -164,7 +128,15 @@ class MiniPlayer(
     private fun moveBy(x: Float, y: Float) {
         stage.translationX = x
         stage.translationY = y
-        hole.invalidate()
+        cut()
+    }
+
+    private fun cut() {
+        val shown = shown()?.takeUnless { it.hidden } ?: return page.cut(null)
+        val (x, y) = stage.translationX to stage.translationY
+        // The page's card fades while it drags, leaving the video's bottom corners bare.
+        val bottom = if (dragging) shown.radius else shown.bottomRadius
+        page.cut(RectF(x, y, x + shown.width, y + shown.height), shown.radius, bottom)
     }
 
     /** Takes a press on a draggable frame's video, which the page then doesn't get. */
@@ -189,23 +161,23 @@ class MiniPlayer(
             MotionEvent.ACTION_MOVE -> {
                 if (!dragging && hypot(dx, dy) > slop) {
                     dragging = true
-                    send(event("grabbed"))
+                    page.send(event("grabbed"))
                 }
                 if (dragging && shown != null) {
                     moveBy(
-                        (start.first + dx).coerceIn(0f, (web.width - shown.width).coerceAtLeast(0).toFloat()),
-                        (start.second + dy).coerceIn(0f, (web.height - shown.height).coerceAtLeast(0).toFloat()),
+                        (start.first + dx).coerceIn(0f, (page.view.width - shown.width).coerceAtLeast(0).toFloat()),
+                        (start.second + dy).coerceIn(0f, (page.view.height - shown.height).coerceAtLeast(0).toFloat()),
                     )
-                    send(at("moving"))
+                    page.send(at("moving"))
                 }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 down = null
                 if (dragging) {
                     dragging = false
-                    send(at("moved"))
+                    page.send(at("moved"))
                 } else if (event.actionMasked == MotionEvent.ACTION_UP) {
-                    send(event("tap"))
+                    page.send(event("tap"))
                 }
             }
         }

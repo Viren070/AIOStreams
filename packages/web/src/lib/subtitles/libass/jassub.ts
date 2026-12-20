@@ -1,43 +1,29 @@
 import type JASSUB from '@aiostreams/jassub';
-import {
-  overlayCanvas,
-  type LayerStart,
-  type PictureSurface,
-  type ShownFrame,
-  type SubtitleLayer,
-} from './surface';
+import type { AssEvent, AssLayer, AssSource } from '.';
+import { ASS_TEXT_HEADER } from '../ass-text';
+import type {
+  LayerStart,
+  Overlay,
+  PictureSurface,
+  ShownFrame,
+} from '../surface';
 
-export const canDrawAss = () =>
+export const canRunJassub = () =>
   typeof Worker === 'function' &&
   typeof WebAssembly === 'object' &&
   typeof HTMLCanvasElement.prototype.transferControlToOffscreen === 'function';
 
-/** A Matroska block's fields and its time in the file. */
-export interface AssEvent {
-  text: string;
-  startMs: number;
-  endMs: number;
-}
-
-export type AssSource = { url: string } | { header: string };
-
-export interface AssLayer extends SubtitleLayer {
-  /** Events libass already has are skipped. */
-  addEvents(events: AssEvent[]): void;
-  addFonts(fonts: Uint8Array[]): void;
-}
-
 /** Fed events this long past are pruned; seeking back feeds them again. */
 export const PRUNE_AFTER_MS = 60_000;
 
-export function assLayer(
+/** libass in a worker of the page's own, drawn on each of the video's frames. */
+export function jassubLayer(
+  { canvas, place, unwatch }: Overlay,
   surface: PictureSurface,
   source: AssSource,
   start: LayerStart,
   onFail: (error: unknown) => void
 ): AssLayer {
-  const { canvas, place, unwatch } = overlayCanvas(surface);
-
   let delayMs = start.delayMs;
   let height = start.height;
   let destroyed = false;
@@ -73,14 +59,16 @@ export function assLayer(
         canvas,
         ...('url' in source
           ? { subUrl: source.url }
-          : { subContent: source.header }),
+          : {
+              subContent: 'header' in source ? source.header : ASS_TEXT_HEADER,
+            }),
         queryFonts: false,
       });
       created.timeOffset = -delayMs / 1000;
       await created.ready;
       if (destroyed) return;
       void created.renderer.setLinePosition(height);
-      if ('header' in source)
+      if (!('url' in source))
         void created.renderer.configurePrune(PRUNE_AFTER_MS);
       if (waitingFonts.length)
         void created.renderer.addFonts(waitingFonts.splice(0));

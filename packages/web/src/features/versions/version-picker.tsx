@@ -330,27 +330,28 @@ export function VersionPickerProvider({
       },
     };
   }, []);
-  const item = request?.item;
-  useArtBackground(item, true);
+  useArtBackground(request?.item, true);
   const [artPages] = useSetting(settings.theme.artBackground);
   const wash = artPages.includes('item');
   const open = !!request;
+  // Kept while it closes, so it leaves the way it came.
+  const [last, setLast] = React.useState(request);
+  if (request && last !== request) setLast(request);
+  const showing = request ?? last;
+  const item = showing?.item;
   // A sheet over the player, or where a short screen leaves a dialog no room.
   const short = useMediaQuery('(max-height: 500px)');
   const touch = useMediaQuery('(pointer: coarse)') && !currentHost().tv;
-  // Kept while it closes, so it leaves the way it came.
-  const [sheet, setSheet] = React.useState(false);
-  const wantSheet = !!request?.playing || short;
-  if (request && sheet !== wantSheet) setSheet(wantSheet);
+  const sheet = !!showing?.playing || short;
   const restoreFocus = useRestoreFocus(open);
-  const versions = request && (
+  const versions = showing && (
     <Versions
-      key={request.item.Id}
-      request={request}
+      key={showing.item.Id}
+      request={showing}
       compact={sheet}
       onDone={() => setRequest(null)}
       onExternal={() => {
-        setExternal(request.item);
+        setExternal(showing.item);
         setRequest(null);
       }}
     />

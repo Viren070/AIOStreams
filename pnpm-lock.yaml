@@ -425,6 +425,8 @@ importers:
         specifier: ^0.8.3
         version: 0.8.3
 
+  packages/tizen: {}
+
   packages/ui:
     dependencies:
       '@headlessui/tailwindcss':
@@ -701,6 +703,8 @@ importers:
       uqr:
         specifier: ^0.1.3
         version: 0.1.3
+
+  packages/webos: {}
 
 packages:
 

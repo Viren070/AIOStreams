@@ -51,9 +51,25 @@ jobs:
         run: |
           gh workflow run --repo ${GITHUB_REPOSITORY} android-release.yml --ref ${TAG_NAME} -f tag=${TAG_NAME}
 
+      - name: Trigger Tizen Release
+        if: ${{ steps.release.outputs['packages/tizen--release_created'] }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ steps.release.outputs['packages/tizen--tag_name'] }}
+        run: |
+          gh workflow run --repo ${GITHUB_REPOSITORY} tizen-release.yml --ref ${TAG_NAME} -f tag=${TAG_NAME}
+
+      - name: Trigger webOS Release
+        if: ${{ steps.release.outputs['packages/webos--release_created'] }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ steps.release.outputs['packages/webos--tag_name'] }}
+        run: |
+          gh workflow run --repo ${GITHUB_REPOSITORY} webos-release.yml --ref ${TAG_NAME} -f tag=${TAG_NAME}
+
       # GitHub marks the newest release latest, and the README's release badge and link follow it.
       - name: Keep the server's release latest
-        if: ${{ steps.release.outputs['packages/desktop--release_created'] || steps.release.outputs['packages/smart-tv--release_created'] || steps.release.outputs['packages/android--release_created'] }}
+        if: ${{ steps.release.outputs['packages/desktop--release_created'] || steps.release.outputs['packages/smart-tv--release_created'] || steps.release.outputs['packages/android--release_created'] || steps.release.outputs['packages/tizen--release_created'] || steps.release.outputs['packages/webos--release_created'] }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

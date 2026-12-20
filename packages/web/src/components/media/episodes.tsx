@@ -35,7 +35,7 @@ import { DownloadButton } from '@/features/downloads/download-button';
 import { useDownloadOf } from '@/lib/downloads';
 import { useHold } from '@/hooks/use-hold';
 import { ScrollRoot } from '@/hooks/use-in-view';
-import { fadeIn } from './media-row';
+import { fadeIn } from './fade-in';
 import { NearCell, scrollParent } from './near-cell';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 

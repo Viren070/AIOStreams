@@ -423,8 +423,20 @@ msgstr ""
 msgid "A day"
 msgstr ""
 
+#: src/components/shell/new-app-notice.tsx
+msgid "A faster app takes this one's place, on TVs from 2018 on. It installs beside this one, the way you installed this one: the page this code opens has it."
+msgstr ""
+
 #: src/app/settings/cache.tsx
 msgid "A month"
+msgstr ""
+
+#: src/components/shell/new-app-notice.tsx
+msgid "A new app for LG TVs"
+msgstr ""
+
+#: src/components/shell/new-app-notice.tsx
+msgid "A new app for Samsung TVs"
 msgstr ""
 
 #: src/app/settings/_components/css-items.tsx
@@ -729,6 +741,10 @@ msgstr ""
 
 #: src/app/settings/apps.tsx
 msgid "App settings"
+msgstr ""
+
+#: src/app/settings/apps.tsx
+msgid "App's own renderer"
 msgstr ""
 
 #: src/app/settings/_components/css-items.tsx
@@ -1820,6 +1836,10 @@ msgstr ""
 msgid "Drawer"
 msgstr ""
 
+#: src/app/settings/apps.tsx
+msgid "Draws the app with its own renderer instead of the system's web view, which makes it faster throughout. The app restarts when you change this."
+msgstr ""
+
 #: src/app/item/_components/actions.tsx
 msgid "Drop"
 msgstr ""
@@ -2367,6 +2387,10 @@ msgstr ""
 msgid "Huge"
 msgstr ""
 
+#: src/components/shell/new-app-notice.tsx
+msgid "If this app doesn't update by itself, the page this code opens has the new one."
+msgstr ""
+
 #: src/app/settings/_components/version-settings.tsx
 msgid "Image"
 msgstr ""
@@ -2569,6 +2593,7 @@ msgid "Large"
 msgstr ""
 
 #: src/app/live-tv/_components/channel-details.tsx
+#: src/components/shell/new-app-notice.tsx
 #: src/components/shell/update-prompt.tsx
 msgid "Later"
 msgstr ""
@@ -2625,6 +2650,10 @@ msgstr ""
 msgid "Lets the TV's decoder keep picture and sound in step itself, which plays 4K and HDR more smoothly on some TVs. Turn it off if video stutters or stays black."
 msgstr ""
 
+#: src/app/settings/about.tsx
+msgid "LG TV app"
+msgstr ""
+
 #: src/app/settings/_components/licenses.tsx
 msgid "Licences"
 msgstr ""
@@ -2674,6 +2703,7 @@ msgstr ""
 msgid "Live TV"
 msgstr ""
 
+#: src/components/media/media-row/loading.tsx
 #: src/features/party/in-party.tsx
 msgid "Loading"
 msgstr ""
@@ -3302,6 +3332,7 @@ msgstr ""
 msgid "Off, the video jumps instead."
 msgstr ""
 
+#: src/components/shell/new-app-notice.tsx
 #: src/components/shell/usage-stats.tsx
 msgid "OK"
 msgstr ""
@@ -3992,7 +4023,7 @@ msgstr ""
 msgid "Press a key"
 msgstr ""
 
-#: src/lib/hosts/shell/android.ts
+#: src/lib/hosts/shell/leave.ts
 msgid "Press Back again to leave"
 msgstr ""
 
@@ -4067,6 +4098,14 @@ msgstr ""
 
 #: src/features/party/in-party.tsx
 msgid "QR code"
+msgstr ""
+
+#: src/features/party/in-party.tsx
+msgid "QR code of the invite"
+msgstr ""
+
+#: src/components/shell/new-app-notice.tsx
+msgid "QR code of the page with the new app"
 msgstr ""
 
 #: src/app/settings/player.tsx
@@ -4439,6 +4478,10 @@ msgstr ""
 #. A season and episode number, as in S01E04
 #: src/lib/format.ts
 msgid "S{s}E{e}"
+msgstr ""
+
+#: src/app/settings/about.tsx
+msgid "Samsung TV app"
 msgstr ""
 
 #: src/app/settings/subtitles.tsx
@@ -4849,6 +4892,10 @@ msgstr ""
 
 #: src/app/sign-in/page.tsx
 msgid "Sign in failed"
+msgstr ""
+
+#: src/components/shell/new-app-notice.tsx
+msgid "Sign in there, then you can delete this app."
 msgstr ""
 
 #: src/app/servers/page.tsx
@@ -5529,6 +5576,10 @@ msgstr ""
 
 #: src/app/settings/apps.tsx
 msgid "The movie or show whose page is open."
+msgstr ""
+
+#: src/components/shell/new-app-notice.tsx
+msgid "The next update replaces this app with a faster one. It keeps nothing this app saved on the TV, so you'll add your server and sign in again. Your profile's settings come back once you do."
 msgstr ""
 
 #: src/app/settings/player.tsx
@@ -6638,6 +6689,10 @@ msgstr ""
 
 #: src/app/item/_components/rating.tsx
 msgid "Your rating"
+msgstr ""
+
+#: src/components/shell/new-app-notice.tsx
+msgid "Your server: <0>{server}</0>"
 msgstr ""
 
 #: src/app/settings/cache.tsx

@@ -346,7 +346,7 @@ export const DOWNLOAD_SEARCHES = [1, 2, 3, 4, 6, 8] as const;
 
 /** Days a saved page is shown for while online; 0 has no limit. */
 export const CACHE_MAX_STALE_DAYS = [1, 3, 7, 14, 30, 0] as const;
-export const CACHE_SIZES_MB = [250, 500, 1000, 2000, 5000] as const;
+export const CACHE_SIZES_MB = [50, 100, 250, 500, 1000, 2000, 5000] as const;
 
 const parseFeatured = (raw = 'auto'): Featured =>
   raw === 'auto'
@@ -921,8 +921,13 @@ export const settings = {
     maxStaleDays: local(
       device<number>('aiostreams-web-cache-max-stale', 7, CACHE_MAX_STALE_DAYS)
     ),
+    // TVs give all their apps together around a gigabyte.
     maxSizeMb: local(
-      device<number>('aiostreams-web-cache-size', 500, CACHE_SIZES_MB)
+      device<number>(
+        'aiostreams-web-cache-size',
+        () => (onTv() ? 50 : 500),
+        CACHE_SIZES_MB
+      )
     ),
     categories: record(CACHE_CATEGORIES, (category) =>
       local(device<boolean>(`aiostreams-web-cache-${category}`, true))

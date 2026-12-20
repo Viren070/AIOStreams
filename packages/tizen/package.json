@@ -1,0 +1,10 @@
+{
+  "name": "@aiostreams/tizen",
+  "version": "0.17.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:inspectable": "node scripts/build.mjs --inspectable"
+  }
+}

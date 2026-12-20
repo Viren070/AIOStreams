@@ -41,6 +41,7 @@ jobs:
       - run: pnpm install --frozen-lockfile --filter "@aiostreams/web..."
       - run: pnpm -F @aiostreams/web build:standalone
         env:
+          LEAVE_OUT: webgpu-player,wasm
           APTABASE_APP_KEY: ${{ vars.APTABASE_APP_KEY }}
           APTABASE_HOST: ${{ vars.APTABASE_HOST }}
       - uses: actions/setup-java@v6
@@ -81,17 +82,34 @@ jobs:
           # Minutes since 2024, so every build, either channel, counts past the one before.
           code=$(( ($(date -u +%s) - 1704067200) / 60 ))
           # Without the configuration cache, which would keep the passwords.
-          ./gradlew --no-configuration-cache :app:assembleRelease \
-            -Paiostreams.version="$VERSION" -Paiostreams.versionCode="$code"
-          mkdir -p out
+          build() {
+            ./gradlew --no-configuration-cache :app:assembleRelease \
+              -Paiostreams.version="$VERSION" -Paiostreams.versionCode="$code" "$@"
+          }
+          sum() { sha256sum "$1" | cut -d' ' -f1; }
+          abis='arm64-v8a armeabi-v7a x86_64'
+          built=app/build/outputs/apk/release
           apks='{}'
-          for abi in arm64-v8a armeabi-v7a x86_64; do
-            name="aiostreams-android-$abi$SUFFIX.apk"
-            cp "app/build/outputs/apk/release/app-$abi-release.apk" "out/$name"
+          mkdir -p out
+          # For updates, packed whole: sha256 is of the APK inside.
+          build
+          for abi in $abis; do
+            name="aiostreams-android-$abi$SUFFIX.apk.xz"
+            xz --stdout --lzma2=preset=9,dict=8MiB "$built/app-$abi-release.apk" >"out/$name"
             apks=$(jq --arg abi "$abi" --arg name "$name" \
-              --arg sha256 "$(sha256sum "out/$name" | cut -d' ' -f1)" \
+              --arg sha256 "$(sum "$built/app-$abi-release.apk")" \
               --argjson size "$(stat -c %s "out/$name")" \
-              '.[$abi] = {name: $name, sha256: $sha256, size: $size}' <<<"$apks")
+              '.[$abi].packed = {name: $name, sha256: $sha256, size: $size}' <<<"$apks")
+          done
+          # To download by hand.
+          build -Paiostreams.compressLibs=true
+          for abi in $abis; do
+            name="aiostreams-android-$abi$SUFFIX.apk"
+            cp "$built/app-$abi-release.apk" "out/$name"
+            apks=$(jq --arg abi "$abi" --arg name "$name" \
+              --arg sha256 "$(sum "out/$name")" \
+              --argjson size "$(stat -c %s "out/$name")" \
+              '.[$abi] += {name: $name, sha256: $sha256, size: $size}' <<<"$apks")
           done
           jq -n --arg version "$VERSION" --argjson code "$code" --argjson apks "$apks" \
             '{version: $version, versionCode: $code, apks: $apks}' >out/update.json
@@ -111,7 +129,7 @@ jobs:
             gh release create "$FEED" --prerelease="$PRERELEASE" --latest=false --title "$TITLE" --notes-file notes.md
           fi
           # The APKs first, so update.json never names one that isn't there yet.
-          gh release upload "$FEED" packages/android/out/*.apk --clobber
+          gh release upload "$FEED" packages/android/out/*.apk packages/android/out/*.apk.xz --clobber
           gh release upload "$FEED" packages/android/out/update.json --clobber
       - name: Attach to the release
         if: inputs.release != ''

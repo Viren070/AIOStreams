@@ -1,0 +1,18 @@
+<Project Sdk="Tizen.NET.Sdk/1.2.1">
+  <!-- API 4, so that 2018 TVs run it too. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>tizen40</TargetFramework>
+    <TizenNetPackageVersion>4.0.0</TizenNetPackageVersion>
+    <AssemblyName>AIOStreams</AssemblyName>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <RendererDir Condition="'$(RendererDir)' == ''">$(MSBuildThisFileDirectory)..\..\..\renderer</RendererDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Inspectable)' == 'true'">
+    <DefineConstants>$(DefineConstants);INSPECTABLE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="$(RendererDir)\tizen\Renderer.Tizen.csproj" />
+  </ItemGroup>
+</Project>
