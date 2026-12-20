@@ -2,6 +2,7 @@ import { BiCheck } from 'react-icons/bi';
 import { Button } from '@aiostreams/ui/button';
 import { PillRow } from '@/components/pill-row';
 import { tab } from '@/lib/input';
+import { seasonTitle } from '@/lib/media-labels';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { ItemMenu } from './item-menu';
 
@@ -32,7 +33,7 @@ export function SeasonPills({
             {...tab(s.Id === selected, () => onSelect(s.Id!))}
             onClick={() => onSelect(s.Id!)}
           >
-            {s.Name}
+            {seasonTitle(s)}
           </Button>
         </ItemMenu>
       ))}
