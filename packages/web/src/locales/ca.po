@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-19 22:33+0000\n"
+"PO-Revision-Date: 2026-12-20 15:54+0000\n"
 "Last-Translator: Enric Pagès i Gassull <enpaga@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Catalan <https://hosted.weblate.org/projects/aiostreams/web-app/ca/>\n"
 "Language: ca\n"
@@ -425,7 +425,7 @@ msgstr "Un dia"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "A faster app takes this one's place, on TVs from 2018 on. It installs beside this one, the way you installed this one: the page this code opens has it."
-msgstr ""
+msgstr "Una aplicació més ràpida substitueix aquesta, en televisors del 2018 i més nous. S'instal·la a banda d'aquesta, tal com has instal·lat aquesta: és a la pàgina que s'obre amb aquest codi."
 
 #: src/app/settings/cache.tsx
 msgid "A month"
@@ -433,11 +433,11 @@ msgstr "Un mes"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "A new app for LG TVs"
-msgstr ""
+msgstr "Una nova aplicació per a televisors LG"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "A new app for Samsung TVs"
-msgstr ""
+msgstr "Una nova aplicació per a televisors Samsung"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "A new major version can change how it looks a lot."
@@ -730,7 +730,7 @@ msgstr "Configuració de l'aplicació"
 
 #: src/app/settings/apps.tsx
 msgid "App's own renderer"
-msgstr ""
+msgstr "Renderitzador integrat de l'aplicació"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Applied in this order, under your own CSS. Updates wait until you apply them."
@@ -5369,7 +5369,7 @@ msgstr "La pel·lícula o sèrie de la qual hi ha la pàgina oberta."
 
 #: src/components/shell/new-app-notice.tsx
 msgid "The next update replaces this app with a faster one. It keeps nothing this app saved on the TV, so you'll add your server and sign in again. Your profile's settings come back once you do."
-msgstr ""
+msgstr "La següent actualització substitueix aquesta aplicació amb una de més ràpida. No conserva res que aquesta aplicació hagi desat al televisor, o sigui que hauràs d'afegir altre cop el teu servidor i iniciar-hi la sessió. Els paràmetres del teu perfil es carregaran tan bon punt ho facis."
 
 #: src/app/settings/player.tsx
 msgid "The older way mpv draws, for Macs where the others fail. Some Dolby Vision videos show the wrong colours."
