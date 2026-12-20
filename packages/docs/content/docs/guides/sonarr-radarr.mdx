@@ -566,6 +566,37 @@ The sync resolves streams for selected catalog items before Plex scans them.
 If a provider has no supported direct-play file yet, the item is attempted
 again on later runs. Once Plex has indexed a file, playback uses that file.
 
+### Mount a virtual Plex library
+
+Add `"mode": "virtual"` to the operator-managed plan and keep the Plex account
+linked. In this mode, `directory` is the Plex-visible path of the mounted
+library. Use a separate Plex library and directory for virtual media. The
+default `"download"` mode still uses local files.
+
+On the Plex host, configure an rclone WebDAV remote pointing to
+`https://aiostreams.example/plex-webdav/plex/`. Use your AIOStreams
+configuration UUID as the WebDAV user and its password. Mount the remote at
+an empty directory readable by Plex:
+
+```sh
+rclone mount aiostreams-plex: /mnt/aiostreams-plex --read-only --vfs-cache-mode off
+```
+
+Set the Movies and TV libraries to the mount's `movies` and `shows`
+subdirectories. Run rclone as the Plex service user or configure the host's
+FUSE permissions to make the mount readable by that service. The companion
+sync requests a Plex scan after publishing the virtual tree. The mount
+must be available when Plex scans.
+
+During catalog sync, AIOStreams selects a direct-play source and probes one byte
+to verify its size and HTTP Range support. Sources that ignore Range are omitted
+and retried on subsequent syncs. AIOStreams streams requested ranges without
+staging a media file on disk. Plex's scanner and media analysis can read enough
+ranges to cover the entire video, especially for short files. Disable optional
+preview or detection jobs and automatic trash emptying on the virtual library
+if it may be unavailable during restart or a provider outage. The tree is
+rebuilt on startup and refreshes with the hourly task.
+
 ### Collections and playlists
 
 Set `"groups": true` in the sync configuration to import collections encountered

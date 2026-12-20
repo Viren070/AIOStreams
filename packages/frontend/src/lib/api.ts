@@ -295,6 +295,7 @@ function configAuth(uuid: string, password: string | null) {
 export interface PlexLinkStatus {
   configured: boolean;
   linked: boolean;
+  mode?: 'download' | 'virtual';
   plexUrl?: string;
   running?: boolean;
   lastRunAt?: number | null;

@@ -6,8 +6,13 @@ import {
   checkAuthToken,
   Permission,
   shareFilesystem,
+  UserRepository,
 } from '@aiostreams/core';
-import { parseBasicAuthHeader } from '../utils/basic-auth.js';
+import { canMountPlexLibrary } from '../plex-sync.js';
+import {
+  resolveConfigCredentials,
+  parseBasicAuthHeader,
+} from '../utils/basic-auth.js';
 
 const logger = createLogger('server:webdav');
 const router: Router = Router();
@@ -57,23 +62,49 @@ router.use((req, res, next) => {
   next();
 });
 
-router.all('/{*splat}', async (req, res, next) => {
+async function serve(
+  req: import('express').Request,
+  res: Response,
+  scope: 'library' | 'user'
+) {
   const clientIp = req.requestIp || req.ip || req.socket.remoteAddress;
-  try {
-    await handleWebdav(req, res, {
-      fs: shareFilesystem({
-        owner: String(res.locals.davOwner ?? ''),
-        clientIp,
-        scope: 'library',
-      }),
-      base: req.baseUrl,
-      path: req.path,
-      peer: clientIp,
-      logger,
-    });
-  } catch (err) {
-    next(err);
+  await handleWebdav(req, res, {
+    fs: shareFilesystem({
+      owner: String(res.locals.davOwner ?? ''),
+      clientIp,
+      scope,
+    }),
+    base: req.baseUrl,
+    path: req.path,
+    peer: clientIp,
+    logger,
+  });
+}
+
+router.all('/{*splat}', (req, res) => serve(req, res, 'library'));
+
+export const plexWebdavRouter: Router = Router();
+plexWebdavRouter.all('/{*splat}', async (req, res) => {
+  if (!appConfig.shares.webdav.enabled) {
+    res.sendStatus(404);
+    return;
   }
+  try {
+    const credentials = await resolveConfigCredentials(req, res, {
+      allowEncrypted: false,
+      allowSession: false,
+    });
+    if (!credentials || !(await canMountPlexLibrary(credentials.uuid))) {
+      unauthorized(res);
+      return;
+    }
+    await UserRepository.verifyUser(credentials.uuid, credentials.password);
+    res.locals.davOwner = credentials.uuid;
+  } catch {
+    unauthorized(res);
+    return;
+  }
+  await serve(req, res, 'user');
 });
 
 export default router;

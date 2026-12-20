@@ -9,10 +9,13 @@ export async function syncPlexLibrary(
   config,
   client,
   plexToken,
-  log = console
+  log = console,
+  writeItem = exportItem,
+  beforeRefresh = () => {}
 ) {
   const seen = new Set();
   let failures = 0;
+  let catalogFailed = false;
   const exports = new Map();
   const groups = new Map();
   const plex = plexClient(config.plexUrl, plexToken);
@@ -77,6 +80,7 @@ export async function syncPlexLibrary(
       }
     } catch (error) {
       failures++;
+      catalogFailed = true;
       log.error(`Catalog ${parent}: ${error.code ?? error.message}`);
     }
   }
@@ -95,7 +99,7 @@ export async function syncPlexLibrary(
 
   async function save(item, destination, series) {
     try {
-      const target = await exportItem(client, item, destination.directory, {
+      const target = await writeItem(client, item, destination.directory, {
         series,
       });
       if (target.created) log.log(target.path);
@@ -115,6 +119,8 @@ export async function syncPlexLibrary(
       log.error(`Item ${item.Id}: ${error.code ?? error.message}`);
     }
   }
+
+  if (beforeRefresh(catalogFailed) === false) return failures;
 
   // Refresh even after a partial run, so a prior failed Plex request is retried.
   for (const destination of [config.movies, config.shows].filter(Boolean)) {

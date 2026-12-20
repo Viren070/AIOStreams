@@ -97,10 +97,17 @@ export function PlexAccountLink() {
 
   React.useEffect(() => setToken(''), [uuid]);
   if (!uuid || !status.data?.configured) return null;
-  const { linked, plexUrl, running, lastRunAt, lastStatus } = status.data;
+  const { linked, plexUrl, running, lastRunAt, lastStatus, mode } = status.data;
 
   return (
     <SettingsCard title="Plex account" description={plexUrl}>
+      {mode === 'virtual' && (
+        <p className="text-sm text-[--muted]">
+          Virtual library. Mount <code>/plex-webdav/plex</code> on the Plex host
+          using your AIOStreams configuration credentials.
+        </p>
+      )}
+
       {linked ? (
         <>
           <p className="text-sm" role="status">
@@ -150,6 +157,8 @@ export function PlexAccountLink() {
 }
 
 export function PlexSyncSetup({ baseUrl }: { baseUrl: string }) {
+  const { uuid } = useUserData();
+  const [virtual, setVirtual] = React.useState(false);
   const [plexUrl, setPlexUrl] = React.useState('http://localhost:32400');
   const [catalogs, setCatalogs] = React.useState('');
   const [movies, setMovies] = React.useState<Library>({
@@ -192,16 +201,24 @@ export function PlexSyncSetup({ baseUrl }: { baseUrl: string }) {
       if (!catalogIds.length || !libraries.length) {
         throw new Error('Enter at least one catalog ID and one Plex library.');
       }
-      download(
-        {
-          jellyfinUrl: httpUrl(`${baseUrl.replace(/\/$/, '')}/jellyfin`).href,
-          plexUrl: httpUrl(plexUrl).href,
-          catalogIds,
-          groups,
-          ...Object.fromEntries(libraries),
-        },
-        'plex-sync.json'
-      );
+      const plan = {
+        plexUrl: httpUrl(plexUrl).href,
+        catalogIds,
+        groups,
+        ...Object.fromEntries(libraries),
+      };
+      if (virtual) {
+        if (!uuid) throw new Error('Open an AIOStreams configuration first.');
+        download({ [uuid]: { ...plan, mode: 'virtual' } }, 'plex-plans.json');
+      } else {
+        download(
+          {
+            ...plan,
+            jellyfinUrl: httpUrl(`${baseUrl.replace(/\/$/, '')}/jellyfin`).href,
+          },
+          'plex-sync.json'
+        );
+      }
       setError('');
     } catch (cause) {
       setError(
@@ -218,6 +235,20 @@ export function PlexSyncSetup({ baseUrl }: { baseUrl: string }) {
       title="Plex library sync"
       description="Choose your Plex server, source catalogs and destination libraries."
     >
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={virtual}
+          onChange={(event) => setVirtual(event.target.checked)}
+        />
+        Use a virtual WebDAV library
+      </label>
+      {virtual && (
+        <p className="text-xs text-[--muted]">
+          Use the mounted Plex paths below. Add the exported plan to the
+          server's AIOSTREAMS_PLEX_PLANS_FILE configuration.
+        </p>
+      )}
       <TextInput
         label="Plex server URL"
         type="url"
@@ -240,17 +271,21 @@ export function PlexSyncSetup({ baseUrl }: { baseUrl: string }) {
         />
         Sync collections and playlists
       </label>
-      <p className="text-xs text-[--muted]">
-        Run the companion sync with this file. Supply the AIOStreams session
-        token and any Plex token through the companion process environment.
-      </p>
+      {!virtual && (
+        <p className="text-xs text-[--muted]">
+          Run the companion sync with this file. Supply the AIOStreams session
+          token and any Plex token through the companion process environment.
+        </p>
+      )}
       {error && (
         <p role="alert" className="text-sm text-red-300">
           {error}
         </p>
       )}
       <Button type="button" onClick={exportConfig}>
-        Download sync configuration
+        {virtual
+          ? 'Download virtual library plan'
+          : 'Download sync configuration'}
       </Button>
     </SettingsCard>
   );

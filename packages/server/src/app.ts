@@ -41,7 +41,7 @@ import sabnzbdRouter from './routes/api/sabnzbd.js';
 import qbittorrentRouter from './routes/api/qbittorrent.js';
 import publicBlocklistRouter from './routes/blocklist.js';
 import plexRouter from './routes/api/plex.js';
-import webdavRouter from './routes/webdav.js';
+import webdavRouter, { plexWebdavRouter } from './routes/webdav.js';
 import { createJellyfinRouter } from './routes/jellyfin/index.js';
 import partyRouter from './party/routes.js';
 import { createNabRouter } from './routes/api/nab.js';
@@ -254,6 +254,7 @@ app.use('/builtins', builtinsRouter);
 
 app.use('/blocklist', publicBlocklistRouter);
 app.use('/webdav', webdavRouter);
+app.use('/plex-webdav', plexWebdavRouter);
 
 const jellyfinRouter = createJellyfinRouter();
 app.use('/jellyfin/p/:code', jellyfinRouter);

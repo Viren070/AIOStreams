@@ -1,4 +1,7 @@
-import { registerPlexSyncTasks } from './plex-sync.js';
+import {
+  registerPlexSyncTasks,
+  startPlexVirtualLibraries,
+} from './plex-sync.js';
 import 'zod/compile';
 import app from './app.js';
 import {
@@ -550,6 +553,7 @@ async function start() {
         logger.error('Failed to start server:', error);
         process.exit(1);
       }
+      startPlexVirtualLibraries();
       logger.info(
         `Server running on port ${appConfig.bootstrap.port}: ${JSON.stringify(server.address())}`
       );

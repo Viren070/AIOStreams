@@ -1,3 +1,4 @@
+import { clearPlexTree, createPlexTree } from './plex-virtual.js';
 import { randomUUID } from 'node:crypto';
 import {
   access,
@@ -48,6 +49,7 @@ const Plan = z
     }),
     catalogIds: z.array(z.string().min(1)).min(1),
     groups: z.boolean().optional(),
+    mode: z.enum(['download', 'virtual']).default('download'),
     movies: Destination.optional(),
     shows: Destination.optional(),
   })
@@ -107,6 +109,7 @@ export async function plexStatus(uuid: string) {
     configured: true,
     linked,
     plexUrl: plan.plexUrl,
+    mode: plan.mode,
     running: task?.running === true || !!task?.claimedBy,
     lastRunAt: task?.lastRunAt,
     lastStatus: task?.lastStatus,
@@ -184,11 +187,14 @@ export async function linkPlex(
   } finally {
     await rm(temporary, { force: true });
   }
+  if (plan.mode === 'virtual')
+    void TaskManager.runNow(`${TASK}-${uuid}`).catch(() => {});
   return plexStatus(uuid);
 }
 
 export async function unlinkPlex(uuid: string) {
   await rm(linkPath(uuid), { force: true });
+  clearPlexTree(uuid);
   return plexStatus(uuid);
 }
 
@@ -203,11 +209,19 @@ async function syncLink(uuid: string) {
     `${appConfig.bootstrap.internalUrl}/jellyfin`,
     link.sourceToken
   );
-  return syncPlexLibrary(plan, client, link.plexToken, {
-    log: () => {},
-    error: (message: string) =>
-      logger.warn({ uuid, message }, 'Plex sync item failed'),
-  });
+  const virtual = plan.mode === 'virtual' ? createPlexTree(uuid) : undefined;
+  return syncPlexLibrary(
+    plan,
+    client,
+    link.plexToken,
+    {
+      log: () => {},
+      error: (message: string) =>
+        logger.warn({ uuid, message }, 'Plex sync item failed'),
+    },
+    virtual?.add,
+    virtual?.publish
+  );
 }
 
 export async function runPlexSync(uuid: string) {
@@ -245,4 +259,21 @@ export async function registerPlexSyncTasks() {
       },
     });
   }
+}
+
+export function startPlexVirtualLibraries() {
+  for (const [uuid, plan] of Object.entries(plans)) {
+    if (plan.mode === 'virtual')
+      void TaskManager.runNow(`${TASK}-${uuid}`).catch(() => {});
+  }
+}
+
+export async function canMountPlexLibrary(uuid: string) {
+  return (
+    plans[uuid]?.mode === 'virtual' &&
+    (await access(linkPath(uuid)).then(
+      () => true,
+      () => false
+    ))
+  );
 }

@@ -1,3 +1,5 @@
+import type { PlexMediaItem, jellyfinClient } from './export-plex-movie.mjs';
+
 export interface PlexLibraryConfig {
   plexUrl: string;
   catalogIds: string[];
@@ -13,5 +15,12 @@ export function syncPlexLibrary(
     query?: Record<string, string | number | boolean>
   ) => Promise<unknown>,
   plexToken?: string,
-  log?: Pick<Console, 'log' | 'error'>
+  log?: Pick<Console, 'log' | 'error'>,
+  writeItem?: (
+    client: ReturnType<typeof jellyfinClient>,
+    item: PlexMediaItem,
+    directory: string,
+    options: { series?: PlexMediaItem }
+  ) => Promise<{ path: string; created: boolean }>,
+  beforeRefresh?: (catalogFailed: boolean) => boolean | void
 ): Promise<number>;

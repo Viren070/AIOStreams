@@ -44,7 +44,7 @@ export function jellyfinClient(server, token) {
   };
 }
 
-function moviePath(item) {
+export function moviePath(item) {
   const title = typeof item.Name === 'string' ? safeTitle(item.Name) : '';
   if (
     item.Type !== 'Movie' ||
@@ -59,7 +59,7 @@ function moviePath(item) {
   return join(folder, name);
 }
 
-function episodePath(episode, series) {
+export function episodePath(episode, series) {
   const title = safeTitle(series.Name);
   const { ParentIndexNumber: season, IndexNumber: number } = episode;
   if (
@@ -86,6 +86,29 @@ function episodePath(episode, series) {
   );
 }
 
+export async function resolvePlexSource(client, item, sourceId) {
+  const { MediaSources } = await client(
+    `Items/${encodeURIComponent(item.Id)}/PlaybackInfo`,
+    { IsPlayback: 'true' }
+  );
+  const source = MediaSources?.find(
+    (entry) =>
+      (!sourceId || entry.Id === sourceId) &&
+      entry.Type === 'Default' &&
+      entry.SupportsDirectPlay &&
+      !entry.IsInfiniteStream &&
+      containers.has(entry.Container) &&
+      /^https?:\/\//i.test(entry.Path)
+  );
+  if (!source) throw new Error('No compatible direct-play source was found.');
+
+  return {
+    url: source.Path,
+    headers: source.RequiredHttpHeaders ?? {},
+    extension: containers.get(source.Container),
+  };
+}
+
 export async function exportItem(
   client,
   item,
@@ -103,28 +126,14 @@ export async function exportItem(
     if (existing?.isFile())
       return { path: `${stem}.${extension}`, created: false };
   }
-  const { MediaSources } = await client(
-    `Items/${encodeURIComponent(item.Id)}/PlaybackInfo`,
-    { IsPlayback: 'true' }
-  );
-  const source = MediaSources?.find(
-    (entry) =>
-      (!sourceId || entry.Id === sourceId) &&
-      entry.Type === 'Default' &&
-      entry.SupportsDirectPlay &&
-      !entry.IsInfiniteStream &&
-      containers.has(entry.Container) &&
-      /^https?:\/\//i.test(entry.Path)
-  );
-  if (!source) throw new Error('No compatible direct-play source was found.');
-
-  const target = `${stem}.${containers.get(source.Container)}`;
+  const source = await resolvePlexSource(client, item, sourceId);
+  const target = `${stem}.${source.extension}`;
   await mkdir(library, { recursive: true });
   const staging = await mkdtemp(join(library, '.plex-export-'));
   try {
     const temporary = join(staging, 'download');
-    const sourceHeaders = source.RequiredHttpHeaders ?? {};
-    const response = await request(source.Path, {
+    const sourceHeaders = source.headers;
+    const response = await request(source.url, {
       headers: sourceHeaders,
       redirect: Object.keys(sourceHeaders).length ? 'error' : 'follow',
     });
