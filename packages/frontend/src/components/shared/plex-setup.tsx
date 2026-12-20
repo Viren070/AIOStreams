@@ -1,4 +1,13 @@
 import React from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { useUserData } from '@/context/userData';
+import {
+  getPlexLink,
+  removePlexLink,
+  savePlexLink,
+  syncPlexLink,
+} from '@/lib/api';
 import { Button } from '@aiostreams/ui/button';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { SettingsCard } from './settings-card';
@@ -57,6 +66,86 @@ function PlexLibrary({
         onValueChange={(section) => onChange({ ...library, section })}
       />
     </fieldset>
+  );
+}
+
+export function PlexAccountLink() {
+  const { uuid, password } = useUserData();
+  const [token, setToken] = React.useState('');
+  const queryClient = useQueryClient();
+  const queryKey = ['plex-link', uuid];
+  const status = useQuery({
+    queryKey,
+    queryFn: () => getPlexLink(uuid!, password),
+    enabled: !!uuid,
+    refetchInterval: (query) => (query.state.data?.linked ? 5000 : false),
+  });
+  const update = useMutation({
+    mutationFn: async (action: 'link' | 'unlink' | 'sync') => {
+      if (!uuid) throw new Error('Open an AIOStreams configuration first.');
+      if (action === 'link') await savePlexLink(uuid, password, token.trim());
+      else if (action === 'unlink') await removePlexLink(uuid, password);
+      else await syncPlexLink(uuid, password);
+    },
+    onSuccess: (_data, action) => {
+      setToken('');
+      void queryClient.invalidateQueries({ queryKey });
+      if (action === 'sync') toast.success('Sync requested.');
+    },
+    onError: (error) => toast.error(error.message),
+  });
+
+  React.useEffect(() => setToken(''), [uuid]);
+  if (!uuid || !status.data?.configured) return null;
+  const { linked, plexUrl, running, lastRunAt, lastStatus } = status.data;
+
+  return (
+    <SettingsCard title="Plex account" description={plexUrl}>
+      {linked ? (
+        <>
+          <p className="text-sm" role="status">
+            {running
+              ? 'Syncing…'
+              : lastRunAt
+                ? `Last sync: ${new Date(lastRunAt).toLocaleString()} (${lastStatus ?? 'unknown'})`
+                : 'Linked. The server syncs every hour.'}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              disabled={running || update.isPending}
+              onClick={() => update.mutate('sync')}
+            >
+              Sync now
+            </Button>
+            <Button
+              type="button"
+              disabled={running || update.isPending}
+              onClick={() => update.mutate('unlink')}
+            >
+              Unlink Plex
+            </Button>
+          </div>
+        </>
+      ) : (
+        <>
+          <TextInput
+            label="Plex access token"
+            type="password"
+            autoComplete="off"
+            value={token}
+            onValueChange={setToken}
+          />
+          <Button
+            type="button"
+            disabled={!token.trim() || update.isPending}
+            onClick={() => update.mutate('link')}
+          >
+            Link Plex
+          </Button>
+        </>
+      )}
+    </SettingsCard>
   );
 }
 

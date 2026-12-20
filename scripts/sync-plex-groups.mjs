@@ -1,22 +1,43 @@
+import { request as requestHttp } from 'node:http';
+import { request as requestHttps } from 'node:https';
+
 export function plexClient(server, token) {
   return async (path, query = {}, method = 'GET', pagination = {}) => {
     const url = new URL(path, server);
     url.search = new URLSearchParams(query);
     const headers = { Accept: 'application/json', ...pagination };
     if (token) headers['X-Plex-Token'] = token;
-    const response = await fetch(url, {
-      method,
-      headers,
-      redirect: 'error',
-      signal: AbortSignal.timeout(30_000),
+    const request = url.protocol === 'https:' ? requestHttps : requestHttp;
+    const response = await new Promise((resolve, reject) => {
+      const outgoing = request(
+        url,
+        {
+          method,
+          headers,
+          signal: AbortSignal.timeout(30_000),
+        },
+        resolve
+      );
+      outgoing.once('error', reject);
+      outgoing.end();
     });
-    if (!response.ok) {
-      await response.body?.cancel();
-      throw new Error(`Plex ${method} ${path}: HTTP ${response.status}`);
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      response.destroy();
+      throw new Error(`Plex ${method} ${path}: HTTP ${response.statusCode}`);
     }
-    return response.headers.get('content-type')?.includes('application/json')
-      ? (await response.json()).MediaContainer
-      : (await response.body?.cancel(), undefined);
+    if (!response.headers['content-type']?.includes('application/json')) {
+      response.destroy();
+      return;
+    }
+    const chunks = [];
+    let bytes = 0;
+    for await (const chunk of response) {
+      bytes += chunk.length;
+      if (bytes > 16 * 1024 * 1024)
+        throw new Error('Plex response is too large.');
+      chunks.push(chunk);
+    }
+    return JSON.parse(Buffer.concat(chunks).toString()).MediaContainer;
   };
 }
 

@@ -1,3 +1,4 @@
+import { registerPlexSyncTasks } from './plex-sync.js';
 import 'zod/compile';
 import app from './app.js';
 import {
@@ -517,6 +518,7 @@ async function start() {
     registerStreamTasks();
     registerReleaseBlocklistTasks();
     registerJellyfinTasks();
+    await registerPlexSyncTasks();
     // Otherwise sessions from the last run stay active forever.
     await recoverStreamSessions().catch((error) =>
       logger.warn('Failed to recover orphaned stream sessions:', error)

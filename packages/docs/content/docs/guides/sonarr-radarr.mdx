@@ -531,6 +531,41 @@ your available disk space. Add `--once` for a single run, or omit one library
 from the configuration to sync just movies or just shows. Anime episode
 numbering follows the source and must match the episode order configured in Plex.
 
+### Run the sync inside AIOStreams
+
+The operator can give a configuration its own Plex sync task. Set
+`AIOSTREAMS_PLEX_PLANS_FILE` to an absolute path to a JSON file writable by
+the AIOStreams service's operator. The file maps configuration UUIDs to
+plans. Each plan takes the Plex URL, catalog IDs and destinations from the
+standalone sync file. Paths are on the AIOStreams host or container:
+
+```json
+{
+  "00000000-0000-0000-0000-000000000000": {
+    "plexUrl": "http://plex:32400",
+    "catalogIds": ["movie-view-id", "series-view-id"],
+    "movies": { "directory": "/library/movies", "section": 1 },
+    "shows": { "directory": "/library/tv", "section": 2 },
+    "groups": true
+  }
+}
+```
+
+Restart AIOStreams after adding or editing a plan. In the matching user
+configuration, open **Other apps → Plex account**, enter a Plex access token
+that can manage the configured libraries, and select **Link Plex**. Select
+**Sync now** for the first run, or wait for the hourly task. Links are
+encrypted with the instance secret and kept in the adjacent
+`<plans-file>.links` directory. Mount the parent directory persistently and
+give the AIOStreams process permission to create and write the links directory.
+The service also needs write access to each export directory. Unlinking stops
+future runs and leaves exported media in place. Relink after changing your
+AIOStreams configuration password or moving the plan to a different Plex server.
+
+The sync resolves streams for selected catalog items before Plex scans them.
+If a provider has no supported direct-play file yet, the item is attempted
+again on later runs. Once Plex has indexed a file, playback uses that file.
+
 ### Collections and playlists
 
 Set `"groups": true` in the sync configuration to import collections encountered

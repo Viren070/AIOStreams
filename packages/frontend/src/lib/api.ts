@@ -292,6 +292,41 @@ function configAuth(uuid: string, password: string | null) {
     : { headers: { Authorization: basicAuthHeader(uuid, password) } };
 }
 
+export interface PlexLinkStatus {
+  configured: boolean;
+  linked: boolean;
+  plexUrl?: string;
+  running?: boolean;
+  lastRunAt?: number | null;
+  lastStatus?: string | null;
+}
+
+export function getPlexLink(uuid: string, password: string | null) {
+  return api<PlexLinkStatus>('/plex', configAuth(uuid, password));
+}
+
+export function savePlexLink(
+  uuid: string,
+  password: string | null,
+  token: string
+) {
+  return api<PlexLinkStatus>('PUT /plex', {
+    ...configAuth(uuid, password),
+    body: { token },
+  });
+}
+
+export function removePlexLink(uuid: string, password: string | null) {
+  return api<PlexLinkStatus>('DELETE /plex', configAuth(uuid, password));
+}
+
+export function syncPlexLink(uuid: string, password: string | null) {
+  return api<{ accepted: boolean }>(
+    'POST /plex/sync',
+    configAuth(uuid, password)
+  );
+}
+
 export interface ConfigSession {
   uuid: string;
   remembered: boolean;

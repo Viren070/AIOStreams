@@ -43,7 +43,7 @@ import {
 } from '@/components/menu/save-install';
 import { AppPreview } from '@/components/menu/app-preview';
 import { LinkedAccountsSection } from '@/components/menu/linked-accounts';
-import { PlexSyncSetup } from '@/components/shared/plex-setup';
+import { PlexAccountLink, PlexSyncSetup } from '@/components/shared/plex-setup';
 import { ProfileCard } from '@/components/menu/profile-card';
 import { ProfileList } from '@/components/menu/profiles/profile-list';
 import { JellyfinTrackers } from '@/components/menu/profiles/trackers';
@@ -375,6 +375,7 @@ function OtherAppsPage() {
           onOpenJellyfin={() => setPage('app')}
         />
       </SettingsCard>
+      <PlexAccountLink />
       <PlexSyncSetup
         baseUrl={status?.settings?.baseUrl || window.location.origin}
       />

@@ -1,10 +1,16 @@
+import { fileURLToPath } from 'node:url';
 import { resolve, relative } from 'node:path';
 import { plexClient, syncGroups } from './sync-plex-groups.mjs';
 import { readFile } from 'node:fs/promises';
 import { setTimeout } from 'node:timers/promises';
 import { exportItem, items, jellyfinClient } from './export-plex-movie.mjs';
 
-async function sync(config, client, plexToken) {
+export async function syncPlexLibrary(
+  config,
+  client,
+  plexToken,
+  log = console
+) {
   const seen = new Set();
   let failures = 0;
   const exports = new Map();
@@ -57,7 +63,7 @@ async function sync(config, client, plexToken) {
       }
     } catch (error) {
       failures++;
-      console.error(`Item ${entry.Id}: ${error.code ?? error.message}`);
+      log.error(`Item ${entry.Id}: ${error.code ?? error.message}`);
     }
   }
 
@@ -71,7 +77,7 @@ async function sync(config, client, plexToken) {
       }
     } catch (error) {
       failures++;
-      console.error(`Catalog ${parent}: ${error.code ?? error.message}`);
+      log.error(`Catalog ${parent}: ${error.code ?? error.message}`);
     }
   }
   if (config.groups) {
@@ -83,7 +89,7 @@ async function sync(config, client, plexToken) {
       }
     } catch (error) {
       failures++;
-      console.error(`Playlists: ${error.code ?? error.message}`);
+      log.error(`Playlists: ${error.code ?? error.message}`);
     }
   }
 
@@ -92,7 +98,7 @@ async function sync(config, client, plexToken) {
       const target = await exportItem(client, item, destination.directory, {
         series,
       });
-      if (target.created) console.log(target.path);
+      if (target.created) log.log(target.path);
       const path = resolve(
         destination.plexDirectory ?? destination.directory,
         relative(destination.directory, target.path)
@@ -106,7 +112,7 @@ async function sync(config, client, plexToken) {
         });
     } catch (error) {
       failures++;
-      console.error(`Item ${item.Id}: ${error.code ?? error.message}`);
+      log.error(`Item ${item.Id}: ${error.code ?? error.message}`);
     }
   }
 
@@ -116,7 +122,7 @@ async function sync(config, client, plexToken) {
       await plex(`/library/sections/${destination.section}/refresh`);
     } catch (error) {
       failures++;
-      console.error(`Plex section ${destination.section}: ${error.message}`);
+      log.error(`Plex section ${destination.section}: ${error.message}`);
     }
   }
   if (groups.size) {
@@ -124,55 +130,64 @@ async function sync(config, client, plexToken) {
       await syncGroups(plex, groups, exports);
     } catch (error) {
       failures++;
-      console.error(`Plex groups: ${error.code ?? error.message}`);
+      log.error(`Plex groups: ${error.code ?? error.message}`);
     }
   }
   return failures;
 }
 
-try {
-  const [filename, mode] = process.argv.slice(2);
-  const token = process.env.AIOSTREAMS_JELLYFIN_TOKEN;
-  if (!filename || !token || (mode && mode !== '--once'))
-    throw new Error(
-      'Usage: node scripts/sync-plex-library.mjs <config.json> [--once], with AIOSTREAMS_JELLYFIN_TOKEN set.'
-    );
-  const config = JSON.parse(await readFile(filename, 'utf8'));
-  if (
-    !Array.isArray(config.catalogIds) ||
-    !config.catalogIds.length ||
-    config.catalogIds.some((id) => typeof id !== 'string' || !id) ||
-    (!config.movies && !config.shows)
-  ) {
-    throw new Error('Configure catalogIds and at least one Plex library.');
-  }
-  for (const destination of [config.movies, config.shows].filter(Boolean)) {
-    if (
-      typeof destination.directory !== 'string' ||
-      !destination.directory ||
-      !/^\d+$/.test(destination.section)
-    ) {
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  try {
+    const [filename, mode] = process.argv.slice(2);
+    const token = process.env.AIOSTREAMS_JELLYFIN_TOKEN;
+    if (!filename || !token || (mode && mode !== '--once'))
       throw new Error(
-        'Each Plex library requires a directory and numeric section.'
+        'Usage: node scripts/sync-plex-library.mjs <config.json> [--once], with AIOSTREAMS_JELLYFIN_TOKEN set.'
       );
+    const config = JSON.parse(await readFile(filename, 'utf8'));
+    if (
+      !Array.isArray(config.catalogIds) ||
+      !config.catalogIds.length ||
+      config.catalogIds.some((id) => typeof id !== 'string' || !id) ||
+      (!config.movies && !config.shows)
+    ) {
+      throw new Error('Configure catalogIds and at least one Plex library.');
     }
-  }
-  const client = jellyfinClient(config.jellyfinUrl, token);
-  new URL(config.plexUrl);
-  const minutes = config.intervalMinutes ?? 60;
-  if (!Number.isFinite(minutes) || minutes < 1 || minutes > 1440) {
-    throw new Error('intervalMinutes must be between 1 and 1440.');
-  }
-  do {
-    const failures = await sync(config, client, process.env.PLEX_TOKEN);
-    console.log(`Plex sync finished with ${failures} failure(s).`);
-    if (mode === '--once') {
-      process.exitCode = failures ? 1 : 0;
-      break;
+    for (const destination of [config.movies, config.shows].filter(Boolean)) {
+      if (
+        typeof destination.directory !== 'string' ||
+        !destination.directory ||
+        !/^\d+$/.test(destination.section)
+      ) {
+        throw new Error(
+          'Each Plex library requires a directory and numeric section.'
+        );
+      }
     }
-    await setTimeout(minutes * 60_000);
-  } while (true);
-} catch (error) {
-  console.error(`Sync failed. ${error.code ?? error.message}`);
-  process.exitCode = 1;
+    const client = jellyfinClient(config.jellyfinUrl, token);
+    new URL(config.plexUrl);
+    const minutes = config.intervalMinutes ?? 60;
+    if (!Number.isFinite(minutes) || minutes < 1 || minutes > 1440) {
+      throw new Error('intervalMinutes must be between 1 and 1440.');
+    }
+    do {
+      const failures = await syncPlexLibrary(
+        config,
+        client,
+        process.env.PLEX_TOKEN
+      );
+      console.log(`Plex sync finished with ${failures} failure(s).`);
+      if (mode === '--once') {
+        process.exitCode = failures ? 1 : 0;
+        break;
+      }
+      await setTimeout(minutes * 60_000);
+    } while (true);
+  } catch (error) {
+    console.error(`Sync failed. ${error.code ?? error.message}`);
+    process.exitCode = 1;
+  }
 }
