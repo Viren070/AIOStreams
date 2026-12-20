@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-14 13:41+0000\n"
-"Last-Translator: Daniel Nylander <yeagersthlm2@users.noreply.hosted.weblate.org>\n"
+"PO-Revision-Date: 2026-12-20 15:54+0000\n"
+"Last-Translator: bittin1ddc447d824349b2 <bittin1ddc447d824349b2@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Swedish <https://hosted.weblate.org/projects/aiostreams/web-app/sv/>\n"
 "Language: sv\n"
 "MIME-Version: 1.0\n"
@@ -425,7 +425,7 @@ msgstr "En dag"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "A faster app takes this one's place, on TVs from 2018 on. It installs beside this one, the way you installed this one: the page this code opens has it."
-msgstr ""
+msgstr "En snabbare app ersätter den nuvarande på tv-apparater från 2018 och framåt. Den installeras vid sidan av den befintliga appen, på samma sätt som du installerade den: du hittar den på sidan som öppnas via den här koden."
 
 #: src/app/settings/cache.tsx
 msgid "A month"
@@ -433,11 +433,11 @@ msgstr "En månad"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "A new app for LG TVs"
-msgstr ""
+msgstr "En ny app för LG TVs"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "A new app for Samsung TVs"
-msgstr ""
+msgstr "En ny app för Samsung TVs"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "A new major version can change how it looks a lot."
@@ -730,7 +730,7 @@ msgstr "Appinställningar"
 
 #: src/app/settings/apps.tsx
 msgid "App's own renderer"
-msgstr ""
+msgstr "Appens egen renderingsmotor"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Applied in this order, under your own CSS. Updates wait until you apply them."
@@ -1765,7 +1765,7 @@ msgstr "Utdragspanel"
 
 #: src/app/settings/apps.tsx
 msgid "Draws the app with its own renderer instead of the system's web view, which makes it faster throughout. The app restarts when you change this."
-msgstr ""
+msgstr "Ritar appen med en egen renderare istället för systemets webbvy, vilket gör den snabbare rakt igenom. Appen startar om när du ändrar detta."
 
 #: src/app/item/_components/actions.tsx
 msgid "Drop"
@@ -2296,7 +2296,7 @@ msgstr "Enorm"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "If this app doesn't update by itself, the page this code opens has the new one."
-msgstr ""
+msgstr "Om den här appen inte uppdateras av sig själv, finns den nya versionen på sidan som öppnas via den här koden."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Image"
@@ -2552,7 +2552,7 @@ msgstr "Låter tv:ns avkodare synkronisera bild och ljud, vilket ger jämnare up
 
 #: src/app/settings/about.tsx
 msgid "LG TV app"
-msgstr ""
+msgstr "LG TV app"
 
 #: src/app/settings/_components/licenses.tsx
 msgid "Licences"
@@ -3935,13 +3935,12 @@ msgid "QR code"
 msgstr "QR-kod"
 
 #: src/features/party/in-party.tsx
-#, fuzzy
 msgid "QR code of the invite"
-msgstr "Dela inbjudan"
+msgstr "QR-kod för inbjudan"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "QR code of the page with the new app"
-msgstr ""
+msgstr "QR-kod till sidan med den nya appen"
 
 #: src/app/settings/player.tsx src/features/player/options.tsx
 msgid "Quality"
@@ -4302,7 +4301,7 @@ msgstr "S{s}A{e}"
 
 #: src/app/settings/about.tsx
 msgid "Samsung TV app"
-msgstr ""
+msgstr "Samsung TV app"
 
 #: src/app/settings/subtitles.tsx
 msgid "Sans serif"
@@ -4703,7 +4702,7 @@ msgstr "Det gick inte att logga in"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "Sign in there, then you can delete this app."
-msgstr ""
+msgstr "Logga in där, så kan du sedan ta bort den här appen."
 
 #: src/app/servers/page.tsx src/app/settings/account.tsx
 msgid "Sign out"
@@ -5369,7 +5368,7 @@ msgstr "Filmen eller serien vars sida är öppen."
 
 #: src/components/shell/new-app-notice.tsx
 msgid "The next update replaces this app with a faster one. It keeps nothing this app saved on the TV, so you'll add your server and sign in again. Your profile's settings come back once you do."
-msgstr ""
+msgstr "Nästa uppdatering ersätter den här appen med en snabbare version. Inget av det som sparats i den nuvarande appen på tv:n följer med, så du behöver lägga till din server och logga in på nytt. När du har gjort det återställs dina profilinställningar."
 
 #: src/app/settings/player.tsx
 msgid "The older way mpv draws, for Macs where the others fail. Some Dolby Vision videos show the wrong colours."
@@ -6457,7 +6456,7 @@ msgstr "Ditt betyg"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "Your server: <0>{server}</0>"
-msgstr ""
+msgstr "Din server: <0>{server}</0>"
 
 #: src/app/settings/cache.tsx
 msgid "Your watch history and totals."
