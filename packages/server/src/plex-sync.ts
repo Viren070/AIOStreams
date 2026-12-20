@@ -11,6 +11,7 @@ import {
 import { isAbsolute, join } from 'node:path';
 import {
   APIError,
+  ConfigStartupError,
   ErrorCode,
   TaskManager,
   appConfig,
@@ -234,7 +235,19 @@ export async function runPlexSync(uuid: string) {
 export async function registerPlexSyncTasks() {
   const filename = appConfig.bootstrap.plexPlansFile;
   if (!filename) return;
-  plans = Plans.parse(JSON.parse(await readFile(filename, 'utf8')));
+  try {
+    plans = Plans.parse(JSON.parse(await readFile(filename, 'utf8')));
+  } catch (error) {
+    throw new ConfigStartupError(
+      `Could not load AIOSTREAMS_PLEX_PLANS_FILE (${filename}): ${
+        error instanceof z.ZodError
+          ? z.prettifyError(error)
+          : error instanceof Error
+            ? error.message
+            : String(error)
+      }`
+    );
+  }
   linksDirectory = `${filename}.links`;
   await mkdir(linksDirectory, { recursive: true, mode: 0o700 });
   for (const uuid of Object.keys(plans)) {
