@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's own words outside the web app, in British English. Weblate adds the values-* copies. --><resources>
+    <string name="channel_downloads">Preuzimanja</string>
+    <plurals name="downloading_items">
+        <item quantity="one">Preuzima se %d stavka</item>
+        <item quantity="few">Preuzimaju se %d stavke</item>
+        <item quantity="other">Preuzima se %d stavki</item>
+    </plurals>
+    <string name="channel_updates">Ažuriranja</string>
+    <string name="updated_to">Ažurirano na verziju %1$s</string>
+    <string name="tap_to_open">Dodirni za otvaranje</string>
+    <string name="update_no_build">Nema verzije za procesor ovog uređaja</string>
+    <string name="update_damaged">Preuzeta datoteka je oštećena</string>
+    <string name="update_install_failed">Instalacija nije uspjela – %1$s</string>
+    <string name="update_feed_answered">Izvor ažuriranja vratio je status %1$d</string>
+    <string name="download_folder_title">Odaberi mapu za preuzimanja</string>
+    <string name="download_folder_free">%1$s · slobodno %2$s</string>
+    <string name="file_saved">Datoteka %1$s spremljena je u mapu Preuzimanja</string>
+    <string name="file_not_saved">Spremanje datoteke %1$s nije uspjelo</string>
+    <string name="webview_version_unknown">nepoznata</string>
+    <string name="webview_too_old">WebView na ovom uređaju je zastario. Instalirana je verzija %1$s, a aplikacija zahtijeva verziju %2$d ili noviju.</string>
+    <string name="webview_update">Ažuriraj Android System WebView ili operacijski sustav pa ponovno otvori aplikaciju.</string>
+</resources>

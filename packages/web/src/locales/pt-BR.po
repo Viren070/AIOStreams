@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-14 13:41+0000\n"
+"PO-Revision-Date: 2026-12-20 21:52+0000\n"
 "Last-Translator: Prokyro <prokyro@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/aiostreams/web-app/pt_BR/>\n"
 "Language: pt-BR\n"
@@ -423,9 +423,21 @@ msgstr "Um código é consultado no relay selecionado acima."
 msgid "A day"
 msgstr "Um dia"
 
+#: src/components/shell/new-app-notice.tsx
+msgid "A faster app takes this one's place, on TVs from 2018 on. It installs beside this one, the way you installed this one: the page this code opens has it."
+msgstr "Um app mais rápido vai substituir este nas TVs de 2018 em diante. Acesse a página pelo QR code e instale o novo app como antes, sem remover o atual."
+
 #: src/app/settings/cache.tsx
 msgid "A month"
 msgstr "Um mês"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "A new app for LG TVs"
+msgstr "Novo app para TVs LG"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "A new app for Samsung TVs"
+msgstr "Novo app para TVs Samsung"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "A new major version can change how it looks a lot."
@@ -715,6 +727,10 @@ msgstr "Idioma do aplicativo"
 #: src/app/settings/apps.tsx
 msgid "App settings"
 msgstr "Configurações do aplicativo"
+
+#: src/app/settings/apps.tsx
+msgid "App's own renderer"
+msgstr "Renderizador do app"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Applied in this order, under your own CSS. Updates wait until you apply them."
@@ -1747,6 +1763,10 @@ msgstr "Renderizar legendas pela placa de vídeo"
 msgid "Drawer"
 msgstr "Menu lateral"
 
+#: src/app/settings/apps.tsx
+msgid "Draws the app with its own renderer instead of the system's web view, which makes it faster throughout. The app restarts when you change this."
+msgstr "Usa o renderizador do app em vez do WebView do sistema para deixar toda a interface mais rápida. O app reinicia quando você altera essa opção."
+
 #: src/app/item/_components/actions.tsx
 msgid "Drop"
 msgstr "Abandonar"
@@ -2274,6 +2294,10 @@ msgstr "Como usar o app e o que cada configuração faz."
 msgid "Huge"
 msgstr "Muito grande"
 
+#: src/components/shell/new-app-notice.tsx
+msgid "If this app doesn't update by itself, the page this code opens has the new one."
+msgstr "Se a atualização automática não ocorrer, escaneie o código para acessar a página do novo app."
+
 #: src/app/settings/_components/version-settings.tsx
 msgid "Image"
 msgstr "Imagem"
@@ -2469,6 +2493,7 @@ msgid "Large"
 msgstr "Grande"
 
 #: src/app/live-tv/_components/channel-details.tsx
+#: src/components/shell/new-app-notice.tsx
 #: src/components/shell/update-prompt.tsx
 msgid "Later"
 msgstr "Mais tarde"
@@ -2525,6 +2550,10 @@ msgstr "Permite que o decodificador da TV sincronize imagem e som, deixando víd
 msgid "Lets the TV's decoder keep picture and sound in step itself, which plays 4K and HDR more smoothly on some TVs. Turn it off if video stutters or stays black."
 msgstr "Permite que o decodificador da TV sincronize imagem e som, deixando vídeos em 4K e HDR mais fluidos em alguns modelos. Desative se o vídeo travar ou a tela ficar preta."
 
+#: src/app/settings/about.tsx
+msgid "LG TV app"
+msgstr "App para TVs LG"
+
 #: src/app/settings/_components/licenses.tsx
 msgid "Licences"
 msgstr "Licenças"
@@ -2571,7 +2600,7 @@ msgstr "Ao vivo"
 msgid "Live TV"
 msgstr "TV ao vivo"
 
-#: src/features/party/in-party.tsx
+#: src/components/media/media-row/loading.tsx src/features/party/in-party.tsx
 msgid "Loading"
 msgstr "Carregando"
 
@@ -3166,7 +3195,7 @@ msgstr "Mesmo com esta opção desativada, o trailer terá som ao ser aberto."
 msgid "Off, the video jumps instead."
 msgstr "Desativado — o vídeo passa a dar pequenos saltos."
 
-#: src/components/shell/usage-stats.tsx
+#: src/components/shell/new-app-notice.tsx src/components/shell/usage-stats.tsx
 msgid "OK"
 msgstr "OK"
 
@@ -3833,7 +3862,7 @@ msgstr "Temas predefinidos"
 msgid "Press a key"
 msgstr "Pressione uma tecla"
 
-#: src/lib/hosts/shell/android.ts
+#: src/lib/hosts/shell/leave.ts
 msgid "Press Back again to leave"
 msgstr "Pressione Voltar novamente para sair"
 
@@ -3904,6 +3933,14 @@ msgstr "Restaura todos os atalhos para as configurações originais."
 #: src/features/party/in-party.tsx
 msgid "QR code"
 msgstr "Código QR"
+
+#: src/features/party/in-party.tsx
+msgid "QR code of the invite"
+msgstr "QR code do convite"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "QR code of the page with the new app"
+msgstr "QR code da página do novo app"
 
 #: src/app/settings/player.tsx src/features/player/options.tsx
 msgid "Quality"
@@ -4261,6 +4298,10 @@ msgstr "Duração"
 #: src/lib/format.ts
 msgid "S{s}E{e}"
 msgstr "S{s}E{e}"
+
+#: src/app/settings/about.tsx
+msgid "Samsung TV app"
+msgstr "App para TVs Samsung"
 
 #: src/app/settings/subtitles.tsx
 msgid "Sans serif"
@@ -4658,6 +4699,10 @@ msgstr "Entrar"
 #: src/app/sign-in/page.tsx
 msgid "Sign in failed"
 msgstr "Falha ao entrar"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "Sign in there, then you can delete this app."
+msgstr "Entre com sua conta no novo app. Depois, você pode desinstalar o atual."
 
 #: src/app/servers/page.tsx src/app/settings/account.tsx
 msgid "Sign out"
@@ -5320,6 +5365,10 @@ msgstr "Define a taxa máxima de transmissão (Mbps). Se uma versão ultrapassar
 #: src/app/settings/apps.tsx
 msgid "The movie or show whose page is open."
 msgstr "O filme ou série cuja página está aberta."
+
+#: src/components/shell/new-app-notice.tsx
+msgid "The next update replaces this app with a faster one. It keeps nothing this app saved on the TV, so you'll add your server and sign in again. Your profile's settings come back once you do."
+msgstr "Na próxima atualização, este app será substituído por um mais rápido. Os dados que ele salvou na TV não serão transferidos. Adicione seu servidor e entre novamente na sua conta para restaurar as configurações do seu perfil."
 
 #: src/app/settings/player.tsx
 msgid "The older way mpv draws, for Macs where the others fail. Some Dolby Vision videos show the wrong colours."
@@ -6404,6 +6453,10 @@ msgstr "Seus filtros rápidos"
 #: src/app/item/_components/rating.tsx
 msgid "Your rating"
 msgstr "Sua avaliação"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "Your server: <0>{server}</0>"
+msgstr "Seu servidor: <0>{server}</0>"
 
 #: src/app/settings/cache.tsx
 msgid "Your watch history and totals."

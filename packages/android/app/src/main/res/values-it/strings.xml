@@ -20,4 +20,5 @@
     <string name="webview_update">Aggiorna Android System WebView o il sistema, poi riapri l\'app.</string>
     <string name="download_folder_title">Scegli dove vanno i download</string>
     <string name="download_folder_free">%1$s · %2$s liberi</string>
+    <string name="renderer_gave_up">Il motore di rendering dell\'app non ha funzionato su questo dispositivo, quindi è stato disattivato</string>
 </resources>
