@@ -66,7 +66,11 @@ class App : CoreUIApplication
             Task.Delay(STARTED_MS).ContinueWith(_ => File.Delete(step));
             player = new TvPlayer(video, Send, ShowVideo);
             keyboard = new Keyboard(text => renderer?.Type(text), () => renderer?.Focus());
-            renderer.Failed += reason => Log.Write("failed: " + reason);
+            renderer.Failed += reason => EcoreMainloop.PostAndWakeUp(() =>
+            {
+                Log.Write("failed: " + reason);
+                ShowError(reason);
+            });
             renderer.Message += message => EcoreMainloop.PostAndWakeUp(() => OnMessage(message));
             renderer.Field += (text, kind, showsKeyboard) => EcoreMainloop.PostAndWakeUp(() =>
             {
