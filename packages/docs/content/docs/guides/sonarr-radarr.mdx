@@ -476,6 +476,26 @@ The parts that matter, whichever you picked:
 
 Over rclone the symlink is served as a `.rclonelink` file and materialised by `--links`; over FUSE and NFS it is a real symlink. The arrs treat both the same.
 
+## Export a movie from an AIOStreams catalog to Plex
+
+For movies already managed by Radarr, use the symlink import above. To add an
+individual movie from an AIOStreams catalog without Radarr, export it from the
+AIOStreams Jellyfin endpoint into the folder watched by your Plex Movies
+library. Run this from the AIOStreams checkout with Node.js 24 or newer:
+
+```sh
+node scripts/export-plex-movie.mjs https://aiostreams.example/jellyfin MOVIE_ID /library/movies
+```
+
+Set `AIOSTREAMS_JELLYFIN_TOKEN` in your environment to the access token for your
+AIOStreams Jellyfin session. Use the movie ID returned by that session's Items
+API. The script selects the first supported direct-play source in AIOStreams'
+order. Pass a PlaybackInfo source ID as the fourth argument to select a specific
+version. The export downloads the full video once and leaves any existing file
+in place. Run **Scan Library Files** in Plex after the export. Each invocation
+adds one movie. The Plex library will contain the movies you export or import
+with Radarr.
+
 ## What the arr sees
 
 The share has three trees, all read-only. Paths are shown as WebDAV URLs; under a mount they are the same tree from `usenet/` down.
