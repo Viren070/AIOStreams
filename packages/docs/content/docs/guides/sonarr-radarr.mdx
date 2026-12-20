@@ -595,7 +595,13 @@ staging a media file on disk. Plex's scanner and media analysis can read enough
 ranges to cover the entire video, especially for short files. Disable optional
 preview or detection jobs and automatic trash emptying on the virtual library
 if it may be unavailable during restart or a provider outage. The tree is
-rebuilt on startup and refreshes with the hourly task.
+rebuilt on startup and refreshes with the hourly task. While AIOStreams
+restarts, the `shows` and `movies` directories are missing from the mount.
+
+Virtual libraries need sources that play as plain HTTP. For Usenet, use the
+**AIOStreams** service (the built-in engine) with Newznab or NZBHydra2
+results. The **NNTP** service hands the NZB to the client instead, so these
+results have no URL and the sync omits them.
 
 ### Collections and playlists
 
