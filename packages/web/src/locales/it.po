@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-12 09:57+0000\n"
+"PO-Revision-Date: 2026-12-20 15:54+0000\n"
 "Last-Translator: Nicola Bortoletto <translate@nicolabortoletto.com>\n"
 "Language-Team: Italian <https://hosted.weblate.org/projects/aiostreams/web-app/it/>\n"
 "Language: it\n"
@@ -425,7 +425,7 @@ msgstr "Un giorno"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "A faster app takes this one's place, on TVs from 2018 on. It installs beside this one, the way you installed this one: the page this code opens has it."
-msgstr ""
+msgstr "Un'app più veloce sostituisce questa sulle TV dal 2018 in poi. Si installa accanto a questa, con la stessa procedura che hai usato per installarla: la trovi nella pagina che si apre con questo codice."
 
 #: src/app/settings/cache.tsx
 msgid "A month"
@@ -433,11 +433,11 @@ msgstr "Un mese"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "A new app for LG TVs"
-msgstr ""
+msgstr "Una nuova app per i TV LG"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "A new app for Samsung TVs"
-msgstr ""
+msgstr "Una nuova app per i TV Samsung"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "A new major version can change how it looks a lot."
@@ -730,7 +730,7 @@ msgstr "Impostazioni app"
 
 #: src/app/settings/apps.tsx
 msgid "App's own renderer"
-msgstr ""
+msgstr "Renderer integrato dell'app"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Applied in this order, under your own CSS. Updates wait until you apply them."
@@ -1765,7 +1765,7 @@ msgstr "Menu laterale"
 
 #: src/app/settings/apps.tsx
 msgid "Draws the app with its own renderer instead of the system's web view, which makes it faster throughout. The app restarts when you change this."
-msgstr ""
+msgstr "Visualizza l'app con un renderer proprio anziché con la web view di sistema, rendendola più veloce in ogni sezione. L'app si riavvia quando modifichi questa impostazione."
 
 #: src/app/item/_components/actions.tsx
 msgid "Drop"
@@ -2296,7 +2296,7 @@ msgstr "Molto grande"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "If this app doesn't update by itself, the page this code opens has the new one."
-msgstr ""
+msgstr "Se l'app non si aggiorna in autonomia, la nuova versione si trova nella pagina che si apre con questo codice."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Image"
@@ -2552,7 +2552,7 @@ msgstr "Consente al decoder del TV di mantenere autonomamente sincronizzati audi
 
 #: src/app/settings/about.tsx
 msgid "LG TV app"
-msgstr ""
+msgstr "App per TV LG"
 
 #: src/app/settings/_components/licenses.tsx
 msgid "Licences"
@@ -3935,13 +3935,12 @@ msgid "QR code"
 msgstr "Codice QR"
 
 #: src/features/party/in-party.tsx
-#, fuzzy
 msgid "QR code of the invite"
-msgstr "Condividi l'invito"
+msgstr "Codice QR dell'invito"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "QR code of the page with the new app"
-msgstr ""
+msgstr "Codice QR della pagina con la nuova app"
 
 #: src/app/settings/player.tsx src/features/player/options.tsx
 msgid "Quality"
@@ -4302,7 +4301,7 @@ msgstr "S{s}E{e}"
 
 #: src/app/settings/about.tsx
 msgid "Samsung TV app"
-msgstr ""
+msgstr "App per TV Samsung"
 
 #: src/app/settings/subtitles.tsx
 msgid "Sans serif"
@@ -4703,7 +4702,7 @@ msgstr "Accesso non riuscito"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "Sign in there, then you can delete this app."
-msgstr ""
+msgstr "Accedi lì, poi potrai eliminare questa app."
 
 #: src/app/servers/page.tsx src/app/settings/account.tsx
 msgid "Sign out"
@@ -5369,7 +5368,7 @@ msgstr "Il film o la serie di cui è aperta la pagina."
 
 #: src/components/shell/new-app-notice.tsx
 msgid "The next update replaces this app with a faster one. It keeps nothing this app saved on the TV, so you'll add your server and sign in again. Your profile's settings come back once you do."
-msgstr ""
+msgstr "Il prossimo aggiornamento sostituirà questa app con una più veloce. Non conserverà nulla di ciò che questa app ha salvato sul TV, quindi dovrai aggiungere di nuovo il server e accedere. Le impostazioni del tuo profilo verranno ripristinate dopo l'accesso."
 
 #: src/app/settings/player.tsx
 msgid "The older way mpv draws, for Macs where the others fail. Some Dolby Vision videos show the wrong colours."
@@ -6457,7 +6456,7 @@ msgstr "La tua valutazione"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "Your server: <0>{server}</0>"
-msgstr ""
+msgstr "Il tuo server: <0>{server}</0>"
 
 #: src/app/settings/cache.tsx
 msgid "Your watch history and totals."
