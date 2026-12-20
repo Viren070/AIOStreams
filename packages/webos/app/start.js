@@ -207,6 +207,8 @@
       emit({ type: 'player-event', name: 'restart' });
     }
 
+    const isHls = (url) => /\.m3u8$/i.test(url.split(/[?#]/)[0]);
+
     // The pipeline takes these three alone.
     function httpHeader(headers = {}) {
       const named = (name) =>
@@ -235,11 +237,9 @@
       const video = await ask({ type: 'video-window' });
       if (load !== loads) return;
       if (!video.id) return ended('error', 'the TV has no window for video');
-      const option = {
-        appId: app.id,
-        windowId: video.id,
-        useSeekableRanges: true,
-      };
+      const option = { appId: app.id, windowId: video.id };
+      if (message.live) option.mediaTransportType = isHls(url) ? 'HLS' : 'URI';
+      else option.useSeekableRanges = true;
       const header = httpHeader(message.headers);
       if (header) option.transmission = { httpHeader: header };
       const reply = await call(`${MEDIA}/load`, {

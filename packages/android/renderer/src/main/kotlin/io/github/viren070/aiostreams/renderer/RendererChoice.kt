@@ -8,8 +8,8 @@ import io.github.aiostreams.renderer.RendererView
 import java.io.File
 
 /**
- * Whether our own renderer shows the page in place of the WebView, as it does on a TV able to run it
- * unless turned off. Each keeps the page's storage in a place of its own, so a change takes it along.
+ * Whether our own renderer shows the page in place of the WebView, as it does on a TV unless turned off.
+ * Each keeps the page's storage in a place of its own, so a change takes it along.
  */
 class RendererChoice(private val context: Context, tv: Boolean, webViewUsable: () -> Boolean) {
     private val saved = context.getSharedPreferences("renderer", Context.MODE_PRIVATE)
@@ -17,7 +17,7 @@ class RendererChoice(private val context: Context, tv: Boolean, webViewUsable: (
     private val main = Handler(Looper.getMainLooper())
     private val settled = Runnable(::worked)
 
-    val offered = tv && RendererView.isSupported(context)
+    val offered = tv
     val chosen get() = offered && saved.getBoolean(CHOSEN, false)
 
     /** The page has run in the WebView with nothing chosen. */

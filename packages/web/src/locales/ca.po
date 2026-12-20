@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-15 05:26+0000\n"
+"PO-Revision-Date: 2026-12-20 21:52+0000\n"
 "Last-Translator: Enric Pagès i Gassull <enpaga@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Catalan <https://hosted.weblate.org/projects/aiostreams/web-app/ca/>\n"
 "Language: ca\n"
@@ -216,7 +216,7 @@ msgstr "{name} ha sortit de la sessió conjunta"
 #: src/app/settings/_components/css-items.tsx
 #: src/components/shell/theme-styles.tsx
 msgid "{name} was taken down from the community site, so it's off"
-msgstr "{name} ha estat retirat del lloc comú, o sigui que no hi és"
+msgstr "{name} ha estat retirat del lloc comú, o sigui que està desactivat"
 
 #: src/app/settings/streaming.tsx
 msgid "{network} (not connected)"
@@ -423,9 +423,21 @@ msgstr "El codi es cerca al repetidor escollit a dalt."
 msgid "A day"
 msgstr "Un dia"
 
+#: src/components/shell/new-app-notice.tsx
+msgid "A faster app takes this one's place, on TVs from 2018 on. It installs beside this one, the way you installed this one: the page this code opens has it."
+msgstr "Una aplicació més ràpida substitueix aquesta, en televisors del 2018 i més nous. S'instal·la a banda d'aquesta, tal com has instal·lat aquesta: és a la pàgina que s'obre amb aquest codi."
+
 #: src/app/settings/cache.tsx
 msgid "A month"
 msgstr "Un mes"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "A new app for LG TVs"
+msgstr "Una nova aplicació per a televisors LG"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "A new app for Samsung TVs"
+msgstr "Una nova aplicació per a televisors Samsung"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "A new major version can change how it looks a lot."
@@ -715,6 +727,10 @@ msgstr "Idioma de l'aplicació"
 #: src/app/settings/apps.tsx
 msgid "App settings"
 msgstr "Configuració de l'aplicació"
+
+#: src/app/settings/apps.tsx
+msgid "App's own renderer"
+msgstr "Renderitzador integrat de l'aplicació"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Applied in this order, under your own CSS. Updates wait until you apply them."
@@ -1741,11 +1757,15 @@ msgstr "Les descàrregues esperen una connexió wifi, o un altre xarxa sense lí
 
 #: src/app/settings/player.tsx
 msgid "Draw subtitles on the graphics card"
-msgstr "Dibuixa els subtítols a la targeta gràfica"
+msgstr "Renderitza els subtítols a la targeta gràfica"
 
 #: src/lib/i18n.ts
 msgid "Drawer"
 msgstr "Calaix"
+
+#: src/app/settings/apps.tsx
+msgid "Draws the app with its own renderer instead of the system's web view, which makes it faster throughout. The app restarts when you change this."
+msgstr "Renderitza l'aplicació amb el motor integrat en lloc del visor web del sistema, que el fa més ràpid. L'aplicació es reinicia si ho canvies."
 
 #: src/app/item/_components/actions.tsx
 msgid "Drop"
@@ -2089,7 +2109,7 @@ msgstr "Vés a la pàgina inicial"
 
 #: src/features/player/live.tsx
 msgid "Go live"
-msgstr "En directe"
+msgstr "Vés al directe"
 
 #: src/components/media/item-menu.tsx
 msgid "Go to show"
@@ -2248,55 +2268,59 @@ msgstr "Quant de temps es manté la pancarta de capçalera sobre un títol mentr
 
 #: src/app/settings/player.tsx
 msgid "How much of the video the player holds in memory: ahead, to ride out a slow connection, and behind, to seek back at once. Automatic sizes it from this device's memory."
-msgstr ""
+msgstr "Quantitat del vídeo que el reproductor manté en memòria: endavant, per aguantar connexions lentes, com enrere, per buscar enrere ràpidament. Automàtic n'adapta la mida a la memòria d'aquest dispositiu."
 
 #: src/app/settings/streaming.tsx
 msgid "How much of what was played stays saved, so going back or watching again needs no download. The oldest goes first."
-msgstr ""
+msgstr "Quantitat d'allò reproduït que queda desat, de tal manera que tornar enrere o tornar-ho a veure no necessita descàrregues. El més antic marxarà abans."
 
 #: src/app/settings/player.tsx
 msgid "How much the volume keys and the scroll wheel change the volume."
-msgstr ""
+msgstr "Quant modifiquen el volum les tecles de volum i la rodeta."
 
 #: src/app/settings/interface.tsx
 msgid "How the tabs sit over the page: as floating pills, on a bar across the top, or on nothing but a fade down from the top edge."
-msgstr ""
+msgstr "Com les pestanyes s'ajusten sobre la pàgina: com a pastilles flotants, en una barra a la part superior, o només un degradat des de la vora superior."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "How these work"
-msgstr ""
+msgstr "Com funcionen"
 
 #: src/app/settings/about.tsx
 msgid "How to use the app and what each setting does."
-msgstr ""
+msgstr "Com s'utilitza l'aplicació i què fa cada paràmetre."
 
 #: src/lib/subtitles/style.ts
 msgid "Huge"
-msgstr ""
+msgstr "Molt gran"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "If this app doesn't update by itself, the page this code opens has the new one."
+msgstr "Si aquesta aplicació no s'actualitza per sí sola, la pàgina que s'obre amb aquest codi té la nova versió."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Image"
-msgstr ""
+msgstr "Imatge"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Import"
-msgstr ""
+msgstr "Importa"
 
 #: src/app/settings/streaming.tsx
 msgid "Import a file"
-msgstr ""
+msgstr "Importa un fitxer"
 
 #: src/lib/discord.ts
 msgid "In Activity"
-msgstr ""
+msgstr "A Activitat"
 
 #: src/lib/discord.ts
 msgid "In Discover"
-msgstr ""
+msgstr "A Descobreix"
 
 #: src/lib/discord.ts
 msgid "In Favourites"
-msgstr ""
+msgstr "A Preferits"
 
 #: src/app/discover/page.tsx
 msgid "In progress"
@@ -2356,11 +2380,11 @@ msgstr "No té cap text de llicència."
 
 #: src/components/send-report.tsx
 msgid "It carries this device's details and the app's recent log. Passwords and tokens are left out."
-msgstr ""
+msgstr "Conté els detalls d'aquest dispositiu i els registres recents de l'aplicació. Les contrasenyes i tokens en queden exclosos."
 
 #: src/components/send-report.tsx
 msgid "It didn't reach the developer, only this server: {forwardError}"
-msgstr ""
+msgstr "No ha arribat al desenvolupador, només a aquest servidor: {forwardError}"
 
 #: src/app/settings/theme.tsx
 msgid "It will be undone unless you keep it."
@@ -2368,7 +2392,7 @@ msgstr "Si no ho conserves es descartarà."
 
 #: src/app/settings/about.tsx
 msgid "Its Metal and AVFoundation video outputs."
-msgstr ""
+msgstr "Les seves sortides de vídeo Metal i AVFoundation."
 
 #: src/app/settings/about.tsx
 msgid "Jellyfin API"
@@ -2404,7 +2428,7 @@ msgstr "Conserva"
 
 #: src/app/settings/playback.tsx
 msgid "Keep in step by changing speed"
-msgstr ""
+msgstr "Sincronitza canviant la velocitat"
 
 #: src/app/settings/streaming.tsx
 msgid "Keep on disk"
@@ -2412,78 +2436,79 @@ msgstr "Conserva al disc"
 
 #: src/features/party/in-party.tsx
 msgid "Keeping in step"
-msgstr ""
+msgstr "Sincronitzant"
 
 #: src/app/settings/player.tsx
 msgid "Keeps the sound going with the screen off, or when you leave the app."
-msgstr ""
+msgstr "Continua amb el so amb la pantalla apagada, o quan surts de l'aplicació."
 
 #: src/app/settings/player.tsx
 msgid "Keeps the sound going with the screen off, or when you leave without picture-in-picture."
-msgstr ""
+msgstr "Continua amb el so amb la pantalla apagada, o quan surts sense imatge dins d'imatge."
 
 #: src/app/settings/player.tsx
 msgid "Keeps the video playing in a small window when you leave the app."
-msgstr ""
+msgstr "Conserva el vídeo reproduint-se en una finestra petita quan surts de l'aplicació."
 
 #: src/app/settings/_components/common.tsx
 #: src/app/settings/_components/settings-card.tsx
 msgid "Kept on this device."
-msgstr ""
+msgstr "Conservat en aquest dispositiu."
 
 #: src/app/settings/_components/shortcut-settings.tsx
 msgid "Kept on this device. Select + and press a key to add it; a remote, a gamepad or the scroll wheel works too."
-msgstr ""
+msgstr "Conservat en aquest dispositiu. Escull + i prem una tecla per afegir-ho; un comandament remot, comandament de consola o la rodeta també serveix."
 
 #: src/components/shell/input-setup.tsx src/lib/input/actions.ts
 msgid "Keyboard shortcuts"
-msgstr ""
+msgstr "Dreceres de teclat"
 
 #: src/app/settings/page.tsx
 msgid "Keys, remotes and gamepads"
-msgstr ""
+msgstr "Tecles, comandaments a distància i de consola"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Label"
-msgstr ""
+msgstr "Etiqueta"
 
 #: src/app/settings/audio.tsx src/app/settings/interface.tsx
 #: src/app/settings/page.tsx src/app/settings/subtitles.tsx
 msgid "Language"
-msgstr ""
+msgstr "Idioma"
 
 #: src/app/settings/page.tsx
 msgid "Language and how subtitles look"
-msgstr ""
+msgstr "Idioma i aspecte dels subtítols"
 
 #: src/app/settings/page.tsx
 msgid "Language and navigation"
-msgstr ""
+msgstr "Idioma i navegació"
 
 #: src/app/settings/page.tsx
 msgid "Language and output"
-msgstr ""
+msgstr "Idioma i sortides"
 
 #: src/app/settings/browsing.tsx src/lib/subtitles/style.ts
 msgid "Large"
-msgstr ""
+msgstr "Gran"
 
 #: src/app/live-tv/_components/channel-details.tsx
+#: src/components/shell/new-app-notice.tsx
 #: src/components/shell/update-prompt.tsx
 msgid "Later"
-msgstr ""
+msgstr "Més tard"
 
 #: src/app.tsx
 msgid "Leave {from} to add {adding}?"
-msgstr ""
+msgstr "Vols deixar {from} per afegir {adding}?"
 
 #: src/app.tsx
 msgid "Leave {from} to open this on {target}?"
-msgstr ""
+msgstr "Deixar {from} per obrir-ho a {target}?"
 
 #: src/app/servers/page.tsx
 msgid "Leave off the profile picker"
-msgstr ""
+msgstr "Deixa el selector de perfils"
 
 #: src/features/party/in-party.tsx
 msgid "Leave the party"
@@ -2491,7 +2516,7 @@ msgstr "Sortir de la sessió conjunta"
 
 #: src/app.tsx
 msgid "Leave this server to add {adding}?"
-msgstr ""
+msgstr "Deixar aquest servidor per afegir {adding}?"
 
 #: src/app/settings/player.tsx
 msgid "Leaving the app"
@@ -2511,85 +2536,89 @@ msgstr "Menys impuls de diàlegs"
 
 #: src/features/party/in-party.tsx
 msgid "Let new people join"
-msgstr ""
+msgstr "Permet que s'hi uneixin noves persones"
 
 #: src/app/settings/streaming.tsx
 msgid "Lets peers connect to this device too, and asks the router to forward a port to it. The system may ask whether to allow it."
-msgstr ""
+msgstr "Permet que els parells també es connectin a aquest dispositiu, i demana a l'encaminador que hi desviï un port. El sistema pot preguntar si ho vols permetre."
 
 #: src/app/settings/player.tsx
 msgid "Lets the TV's decoder keep picture and sound in step itself, which plays 4K and HDR more smoothly on some TVs. Only for videos ExoPlayer plays. Turn it off if video stutters or stays black."
-msgstr ""
+msgstr "Permet que el descodificador de la TV mantingui la imatge i el so sincronitzats per sí mateix, que en algunes TV reprodueix 4K i HDR de manera més fluida. Només per a vídeos que reprodueix ExoPlayer. Desactiva-ho si el vídeo es veu negre o va a batzegades."
 
 #: src/app/settings/player.tsx
 msgid "Lets the TV's decoder keep picture and sound in step itself, which plays 4K and HDR more smoothly on some TVs. Turn it off if video stutters or stays black."
-msgstr ""
+msgstr "Permet que el descodificador de la TV mantingui la imatge i el so sincronitzats per sí mateix, que en algunes TV reprodueix 4K i HDR de manera més fluida. Desactiva-ho si el vídeo es veu negre o va a batzegades."
+
+#: src/app/settings/about.tsx
+msgid "LG TV app"
+msgstr "Aplicació per a televisors LG"
 
 #: src/app/settings/_components/licenses.tsx
 msgid "Licences"
-msgstr ""
+msgstr "Llicències"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Link a pack someone shares, in this app's format or the one Fusion and Nuvio use. It stays up to date with its author's changes."
-msgstr ""
+msgstr "Enllaça un paquet compartit per tercers, en el format d'aquesta aplicació o el que utilitzen Fusion i Nuvio. Es mantindrà actualitzat amb els canvis del seu autor."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Link quick filters someone shares. They stay up to date with their author's changes."
-msgstr ""
+msgstr "Enllaça els filtres ràpids compartits per tercers. Es mantindran actualitzats amb els canvis del seu autor."
 
 #: src/app/settings/theme.tsx
 msgid "Liquid glass"
-msgstr ""
+msgstr "Vidre líquid"
 
 #: src/app/settings/browsing.tsx
 msgid "List"
-msgstr ""
+msgstr "Llista"
 
 #: src/app/settings/subtitles.tsx
 msgid "List only my languages"
-msgstr ""
+msgstr "Mostra només els meus idiomes"
 
 #: src/app/search/page.tsx
 msgid "Listening…"
-msgstr ""
+msgstr "Escoltant…"
 
 #: src/app/settings/streaming.tsx
 msgid "Lists versions that play straight from a torrent's peers."
-msgstr ""
+msgstr "Mostra les versions que es reprodueixen directament des dels parells del torrent."
 
 #: src/app/settings/streaming.tsx
 msgid "Lists versions this device downloads from usenet itself, from the servers your setup names. Its connections count toward each server's limit."
-msgstr ""
+msgstr "Indica les versions que aquest dispositiu descarrega d'usenet, dels servidors anomenats a la teva configuració. Les seves connexions comptaran per als límits de cada servidor."
 
 #: src/features/player/live.tsx
 msgid "Live"
-msgstr ""
+msgstr "En directe"
 
 #: src/app/home/page.tsx src/app/live-tv/page.tsx src/app/settings/browsing.tsx
 #: src/app/settings/interface.tsx src/components/shell/layout.tsx
 #: src/lib/input/actions.ts
 msgid "Live TV"
-msgstr ""
+msgstr "TV en directe"
 
-#: src/features/party/in-party.tsx
+#: src/components/media/media-row/loading.tsx src/features/party/in-party.tsx
 msgid "Loading"
-msgstr ""
+msgstr "Carregant"
 
 #: src/app/settings/_components/pack-list.tsx src/app/settings/streaming.tsx
 msgid "Loading…"
-msgstr ""
+msgstr "Carregant…"
 
 #: src/features/player/controls.tsx
 msgid "Lock screen"
-msgstr ""
+msgstr "Pantalla de bloqueig"
 
 #: src/app/settings/apps.tsx
 msgid "Logs"
-msgstr ""
+msgstr "Registres"
 
 #: src/app/settings/page.tsx
 msgid "Look and feel"
-msgstr ""
+msgstr "Aparença"
 
 #: src/features/party/not-in-party.tsx
 msgid "Looking for the party…"
@@ -2597,7 +2626,7 @@ msgstr "Buscant la sessió conjunta…"
 
 #: src/app/settings/playback.tsx
 msgid "Looks for versions as soon as a title's page opens, so Play and the version list don't wait. Each title you open is looked up, even if you don't play it."
-msgstr ""
+msgstr "Cerca per versions tan bon punt s'obre la pàgina d'un títol, de tal manera que la reproducció i la llista de versions no s'han d'esperar. Cada títol que obres es cerca, fins i tot si no el reprodueixes."
 
 #: src/features/party/in-party.tsx
 msgid "Lost the connection to {relay}. Reconnecting… Your player carries on, and gets back in step once it's back."
@@ -2605,23 +2634,23 @@ msgstr "S'ha perdut la connexió amb {relay}. Reconnectant... El teu reproductor
 
 #: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Lower subtitles"
-msgstr ""
+msgstr "Baixa els subtítols"
 
 #: src/app/settings/player.tsx
 msgid "macOS draws the video, using less power, and shows Dolby Vision itself. Shaders and mpv's picture options do not apply."
-msgstr ""
+msgstr "macOS renderitza el vídeo, utilitzant menys recursos, i mostra Dolby Vision nativament. Els ombrejats i les opcions d'imatge mpv no apliquen."
 
 #: src/lib/i18n.ts
 msgid "Magenta"
-msgstr ""
+msgstr "Magenta"
 
 #: src/app/settings/audio.tsx
 msgid "Main"
-msgstr ""
+msgstr "Principal"
 
 #: src/app.tsx
 msgid "Manage servers"
-msgstr ""
+msgstr "Gestiona els servidors"
 
 #: src/app/settings/subtitles.tsx
 msgid "Many TVs show subtitles over HDR video far brighter than the picture, so TVs dim them by default."
@@ -2629,48 +2658,48 @@ msgstr "Molts televisors mostren els subtítols sobre vídeos HDR molt més bril
 
 #: src/features/versions/external-prompt.tsx
 msgid "Mark as watched"
-msgstr ""
+msgstr "Marca com a vist"
 
 #: src/app/settings/browsing.tsx
 msgid "Mark unaired episodes"
-msgstr ""
+msgstr "Marca els episodis no emesos"
 
 #: src/app/history/page.tsx src/app/item/_components/actions.tsx
 #: src/components/media/item-menu.tsx
 msgid "Mark unwatched"
-msgstr ""
+msgstr "Marca com a no vist"
 
 #: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
 msgid "Mark watched"
-msgstr ""
+msgstr "Marca com a vist"
 
 #: src/components/media/item-menu.tsx
 msgid "Mark watched up to here"
-msgstr ""
+msgstr "Marca com a vist fins aquí"
 
 #: src/lib/playback/external-return.ts
 msgid "Marked as watched"
-msgstr ""
+msgstr "Marca-ho com a vist"
 
 #: src/app/history/page.tsx
 msgid "Marked unwatched"
-msgstr ""
+msgstr "Marca-ho com a no vist"
 
 #: src/app/settings/player.tsx
 msgid "Match the video's frame rate"
-msgstr ""
+msgstr "Iguala la taxa de fotogrames del vídeo"
 
 #: src/components/shell/window-controls.tsx
 msgid "Maximise"
-msgstr ""
+msgstr "Maximitza"
 
 #: src/app/settings/browsing.tsx
 msgid "Medium"
-msgstr ""
+msgstr "Mig"
 
 #: src/lib/input/keys.ts
 msgid "Menu key"
-msgstr ""
+msgstr "Tecla de menú"
 
 #: src/app/settings/theme.tsx
 msgid "Menus, lists, fields and cards over the artwork sit on the glass surface instead of its colour. Slower devices can feel the extra drawing."
@@ -2678,45 +2707,45 @@ msgstr "Els menús, llistes, camps i targetes sobre els materials gràfics es co
 
 #: src/app/settings/browsing.tsx
 msgid "Merge continue watching and next up"
-msgstr ""
+msgstr "Fusiona continuar mirant i següent"
 
 #: src/features/party/chat.tsx
 msgid "Message"
-msgstr ""
+msgstr "Missatge"
 
 #: src/features/party/in-party.tsx
 msgid "Messages"
-msgstr ""
+msgstr "Missatges"
 
 #: src/app/settings/theme.tsx
 msgid "Midnight"
-msgstr ""
+msgstr "Mitjanit"
 
 #: src/features/player/controls.tsx
 msgid "Mini player"
-msgstr ""
+msgstr "Mini reproductor"
 
 #: src/components/shell/window-controls.tsx
 msgid "Minimise"
-msgstr ""
+msgstr "Minimitza"
 
 #: src/lib/format.ts
 msgid "Missing"
-msgstr ""
+msgstr "Pendent"
 
 #: src/lib/streams/index.ts
 msgid "Missing data"
-msgstr ""
+msgstr "Dades absents"
 
 #: src/app/settings/subtitles.tsx
 msgid "Monospace"
-msgstr ""
+msgstr "Monoespaiada"
 
 #: src/app/downloads/page.tsx src/app/item/_components/header.tsx
 #: src/components/media/episodes.tsx src/components/media/overview.tsx
 #: src/features/playlists/playlists.tsx src/features/versions/version-list.tsx
 msgid "More"
-msgstr ""
+msgstr "Més"
 
 #: src/features/party/chat.tsx
 msgid "More can be sent once the party is back."
@@ -2724,47 +2753,47 @@ msgstr "Podràs enviar-ne més quan torni la sessió conjunta."
 
 #: src/features/player/options.tsx
 msgid "More dialogue boost"
-msgstr ""
+msgstr "Més impuls de diàleg"
 
 #: src/components/media/hero.tsx
 msgid "More info"
-msgstr ""
+msgstr "Més informació"
 
 #: src/features/player/options.tsx
 msgid "More languages ({hidden})"
-msgstr ""
+msgstr "Més idiomes {hidden}"
 
 #: src/app/item/_components/similar.tsx
 msgid "More like this"
-msgstr ""
+msgstr "Més de similars"
 
 #: src/app/settings/_components/common.tsx
 msgid "Move {name} down"
-msgstr ""
+msgstr "Mou {name} cap a baix"
 
 #: src/app/settings/_components/common.tsx
 msgid "Move {name} up"
-msgstr ""
+msgstr "Mou {name} cap a dalt"
 
 #: src/app/settings/_components/version-settings.tsx
 #: src/features/playlists/playlists.tsx
 msgid "Move down"
-msgstr ""
+msgstr "Mou cap a baix"
 
 #: src/app/settings/_components/version-settings.tsx
 #: src/features/playlists/playlists.tsx
 msgid "Move up"
-msgstr ""
+msgstr "Mou cap a dalt"
 
 #: src/app/settings/_components/shortcut-settings.tsx
 msgid "Moves between what's on screen, and to Search and Home. A gamepad's d-pad and left stick move too."
-msgstr ""
+msgstr "Alterna entre el que hi ha en pantalla, i Cerca i Inici. En un comandament de consola, el control direccional i la palanca de control esquerra també serveixen."
 
 #: src/app/discover/page.tsx src/app/favourites/page.tsx
 #: src/app/search/page.tsx src/components/media/kind-tabs.tsx
 #: src/components/media/random-pick.tsx src/lib/format.ts
 msgid "Movies"
-msgstr ""
+msgstr "Pel·lícules"
 
 #: src/app/search/page.tsx
 msgid "Movies, shows, people or a link"
@@ -2772,124 +2801,124 @@ msgstr "Pel·lícules, sèries, persones o un enllaç"
 
 #: src/lib/input/actions.ts
 msgid "Moving around"
-msgstr ""
+msgstr "Navegació"
 
 #: src/app/settings/player.tsx
 msgid "mpv configuration"
-msgstr ""
+msgstr "Configuració mpv"
 
 #: src/app/settings/player.tsx
 msgid "mpv draws the video, with your mpv.conf and shaders."
-msgstr ""
+msgstr "mpv renderitza el vídeo, amb el teu mpv.conf i ombrejats."
 
 #: src/app/settings/player.tsx
 msgid "mpv inside this window, with this app's controls and playback settings. Your own mpv.conf, scripts and shaders work here too: put them in its mpv folder, under mpv below."
-msgstr ""
+msgstr "mpv dins aquesta finestra, amb els controls i paràmetres de reproducció d'aquesta aplicació. També funcionen aquí els teus propis mpv.con, scripts i ombrejadors: posa'ls a la seva carpeta de mpv, sota mpv d'aquí baix."
 
 #: src/app/settings/player.tsx
 msgid "mpv.conf, input.conf, scripts and shaders in this folder apply to the built-in mpv."
-msgstr ""
+msgstr "Els fitxers mpv.conf, input.conf, scripts i ombrejadors d'aquest directori s'apliquen al mpv integrat."
 
 #: src/features/player/picture-in-picture.tsx src/features/player/volume.tsx
 #: src/lib/input/actions.ts
 msgid "Mute"
-msgstr ""
+msgstr "Silenciar"
 
 #: src/lib/input/keys.ts
 msgid "Mute key"
-msgstr ""
+msgstr "Tecla de silenciar"
 
 #: src/app/settings/_components/version-settings.tsx
 #: src/components/media/sort-picker.tsx src/features/playlists/playlists.tsx
 msgid "Name"
-msgstr ""
+msgstr "Nom"
 
 #: src/app/settings/interface.tsx
 msgid "Navigation"
-msgstr ""
+msgstr "Navegació"
 
 #: src/app/sign-in/page.tsx
 msgid "Needed to switch to this profile."
-msgstr ""
+msgstr "Cal canviar a aquest perfil."
 
 #: src/app/downloads/page.tsx
 msgid "Needs attention"
-msgstr ""
+msgstr "Necessita atenció"
 
 #: src/app/settings/streaming.tsx
 msgid "Network"
-msgstr ""
+msgstr "Xarxa"
 
 #: src/app/settings/playback.tsx
 msgid "Never"
-msgstr ""
+msgstr "Mai"
 
 #: src/app/sign-in/page.tsx
 msgid "New code"
-msgstr ""
+msgstr "Nou codi"
 
 #: src/features/playlists/playlists.tsx
 msgid "New playlist"
-msgstr ""
+msgstr "Nova llista de reproducció"
 
 #: src/features/player/controls.tsx src/features/remote/remote-sheet.tsx
 #: src/lib/i18n.ts
 msgid "Next"
-msgstr ""
+msgstr "Següent"
 
 #: src/lib/input/actions.ts
 msgid "Next audio track"
-msgstr ""
+msgstr "Següent pista d'àudio"
 
 #: src/app/player/page.tsx src/features/player/controls.tsx
 #: src/lib/input/actions.ts
 msgid "Next channel"
-msgstr ""
+msgstr "Següent canal"
 
 #: src/lib/input/actions.ts
 msgid "Next chapter"
-msgstr ""
+msgstr "Següent capítol"
 
 #: src/app/settings/playback.tsx src/features/player/controls.tsx
 #: src/features/player/next-episode.tsx src/lib/input/actions.ts
 msgid "Next episode"
-msgstr ""
+msgstr "Següent episodi"
 
 #: src/features/player/next-episode.tsx
 msgid "Next in {playlistName}"
-msgstr ""
+msgstr "Següent a {playlistName}"
 
 #: src/app/calendar/page.tsx
 msgid "Next month"
-msgstr ""
+msgstr "Proper mes"
 
 #: src/lib/input/actions.ts
 msgid "Next subtitles"
-msgstr ""
+msgstr "Següents subtítols"
 
 #: src/lib/input/keys.ts
 msgid "Next track"
-msgstr ""
+msgstr "Següent pista"
 
 #: src/app/trailer/page.tsx src/features/player/controls.tsx
 msgid "Next trailer"
-msgstr ""
+msgstr "Següent tràiler"
 
 #: src/app/home/page.tsx src/app/settings/browsing.tsx
 msgid "Next up"
-msgstr ""
+msgstr "Tot seguit"
 
 #: src/app/settings/audio.tsx src/features/player/options.tsx
 msgid "Night mode"
-msgstr ""
+msgstr "Mode nocturn"
 
 #: src/app/settings/apps.tsx
 msgid "Nightly"
-msgstr ""
+msgstr "Compilació nocturna"
 
 #: src/app/settings/apps.tsx
 msgid "Nightly builds come from every change, ahead of releases, and can break."
-msgstr ""
+msgstr "Les compilacions nocturnes es generen amb cada canvi, abans dels llançaments, i poden fallar."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "No badges match."
@@ -2897,51 +2926,51 @@ msgstr "Cap distintiu coincident."
 
 #: src/components/media/no-catalogs.tsx
 msgid "No catalogs yet"
-msgstr ""
+msgstr "Encara no hi ha catàlegs"
 
 #: src/features/live-tv/channel-number.tsx
 msgid "No channel {typed}"
-msgstr ""
+msgstr "Cap canal {typed}"
 
 #: src/app/live-tv/page.tsx
 msgid "No channels in this group."
-msgstr ""
+msgstr "Aquest grup no té canals."
 
 #: src/app/item/_components/no-details.tsx
 msgid "No details for this title"
-msgstr ""
+msgstr "Aquest títol no té detalls"
 
 #: src/app/settings/account.tsx
 msgid "No device is waiting with that code."
-msgstr ""
+msgstr "Cap dispositiu en espera amb aquest codi."
 
 #: src/features/downloads/download-button.tsx
 msgid "No episodes to download there"
-msgstr ""
+msgstr "Aquí no hi ha cap episodi per descarregar"
 
 #: src/app/favourites/page.tsx
 msgid "No favourite channels yet."
-msgstr ""
+msgstr "Encara no hi ha canals preferits."
 
 #: src/app/settings/cache.tsx src/app/settings/streaming.tsx
 msgid "No limit"
-msgstr ""
+msgstr "Sense límit"
 
 #: src/features/player/subtitle-sync.tsx
 msgid "No line matches."
-msgstr ""
+msgstr "Cap línia coincident."
 
 #: src/app/live-tv/page.tsx
 msgid "No live TV here"
-msgstr ""
+msgstr "No hi ha cap TV en directe"
 
 #: src/features/party/chat.tsx
 msgid "No messages yet. Say hello."
-msgstr ""
+msgstr "Encara no hi ha missatges. Digues hola."
 
 #: src/features/remote/remote-sheet.tsx
 msgid "No other device is ready. Open the app on another device signed in here, and it shows up."
-msgstr ""
+msgstr "Cap altre dispositiu està preparat. Obre l'aplicació en un altre dispositiu connectat aquí, i apareixerà."
 
 #: src/lib/party/party.ts
 msgid "No party has that code on {relay}."
@@ -2949,23 +2978,23 @@ msgstr "Cap sessió conjunta té aquest codi a {relay}."
 
 #: src/lib/streams/index.ts
 msgid "No peer has the part being played"
-msgstr ""
+msgstr "Cap parell té la part que s'està reproduint"
 
 #: src/lib/streams/index.ts
 msgid "No peer sent the torrent's details"
-msgstr ""
+msgstr "Cap parell ha enviat els detalls del torrent"
 
 #: src/lib/streams/index.ts
 msgid "No peers found"
-msgstr ""
+msgstr "No s'ha trobat cap parell"
 
 #: src/features/player/use-play.ts
 msgid "No playable version was found"
-msgstr ""
+msgstr "No s'ha trobat cap versió que es pugui reproduir"
 
 #: src/features/playlists/playlists.tsx
 msgid "No playlists yet. Make one here, or add a title to one from its menu."
-msgstr ""
+msgstr "Encara no hi ha cap llista de reproducció. Crea'n una, o afegeix-hi una títol des del seu menú."
 
 #: src/lib/jellyfin/servers.ts
 msgid "No server answered at that address."
@@ -2973,85 +3002,85 @@ msgstr "Cap servidor ha respost en aquesta adreça."
 
 #: src/app/settings/page.tsx
 msgid "No setting matches."
-msgstr ""
+msgstr "No hi ha paràmetres coincidents."
 
 #: src/lib/subtitles/files.ts
 msgid "No subtitles were found in that file"
-msgstr ""
+msgstr "No s'han trobat subtítols en aquest fitxer"
 
 #: src/lib/streams/index.ts
 msgid "No usenet server could be reached"
-msgstr ""
+msgstr "No s'ha pogut contactar amb el servidor usenet"
 
 #: src/lib/party/follow.ts
 msgid "No version of {title} plays here."
-msgstr ""
+msgstr "Cap versió de {title} es reprodueix aquí."
 
 #: src/app/downloads/page.tsx
 msgid "No version was found to match. Pick one."
-msgstr ""
+msgstr "No s'ha trobat cap versió coincident. Escull-ne una."
 
 #: src/features/versions/version-list.tsx
 msgid "No versions match."
-msgstr ""
+msgstr "Cap versió coincideix."
 
 #: src/features/versions/version-list.tsx
 msgid "No versions were found."
-msgstr ""
+msgstr "No s'han trobat versions."
 
 #: src/app/settings/audio.tsx src/app/settings/subtitles.tsx
 msgid "None"
-msgstr ""
+msgstr "Cap"
 
 #: src/app/item/_components/no-details.tsx
 msgid "None of your addons has details for {id}. Add a metadata addon to your configuration, then refresh."
-msgstr ""
+msgstr "Cap dels teus complements té detalls per a {id}. Afegeix un complement de metadades a la teva configuració, i després actualitza."
 
 #: src/app/settings/streaming.tsx
 msgid "None yet, so traffic waits until one is added."
-msgstr ""
+msgstr "Encara cap, o sigui que el trànsit espera que se n'afegeixi algun."
 
 #: src/app/settings/subtitles.tsx src/features/player/keys.ts
 #: src/lib/subtitles/style.ts
 msgid "Normal"
-msgstr ""
+msgstr "Normal"
 
 #: src/features/player/keys.ts src/lib/input/actions.ts
 msgid "Normal speed"
-msgstr ""
+msgstr "Velocitat normal"
 
 #: src/features/versions/unaired-question.tsx
 msgid "Not aired yet"
-msgstr ""
+msgstr "Encara no s'ha emès"
 
 #: src/lib/hosts/shell/index.ts
 msgid "Not checked yet."
-msgstr ""
+msgstr "Encara sense comprovar."
 
 #: src/lib/hosts/shell/player.ts
 msgid "not found"
-msgstr ""
+msgstr "no trobat"
 
 #: src/app/settings/player.tsx
 msgid "Not found on this computer. Choose where {name} is installed."
-msgstr ""
+msgstr "No s'ha trobat en aquest ordinador. Escull on hi ha instal·lat {name}."
 
 #: src/app/settings/_components/css-items.tsx
 #: src/features/versions/external-prompt.tsx
 msgid "Not now"
-msgstr ""
+msgstr "Ara no"
 
 #: src/features/party/chat.tsx
 msgid "Not sent. Try again"
-msgstr ""
+msgstr "No s'ha enviat. Torna-ho a provar"
 
 #: src/app/settings/browsing.tsx src/app/settings/streaming.tsx
 msgid "Nothing"
-msgstr ""
+msgstr "Res"
 
 #: src/app/calendar/page.tsx
 msgid "Nothing airs this month from your shows or watchlist."
-msgstr ""
+msgstr "Aquest mes no s'emet cap de les teves sèries o elements de la llista de seguiment."
 
 #: src/app/downloads/page.tsx
 msgid "Nothing downloaded yet. Download a movie or episode from its page, or a whole season from the show's."
@@ -3059,74 +3088,74 @@ msgstr "Encara no s'ha descarregat res. Descarrega una pel·lícula o episodi de
 
 #: src/app/search/page.tsx
 msgid "Nothing found for “{query}”."
-msgstr ""
+msgstr "No s'ha trobat res per \"{query}\"."
 
 #: src/app/person/page.tsx
 msgid "Nothing found."
-msgstr ""
+msgstr "No s'ha trobat res."
 
 #: src/features/community/browser.tsx
 msgid "Nothing here runs on this version of the app yet."
-msgstr ""
+msgstr "Res d'aquí funciona encara amb aquesta versió de l'aplicació."
 
 #: src/features/playlists/playlists.tsx
 msgid "Nothing here yet. Add titles from their menu, or from the suggestions below."
-msgstr ""
+msgstr "Aquí encara no hi ha res. Afegeix títols des del seu menú, o dels suggeriments de sota."
 
 #: src/app/discover/page.tsx src/app/item/_components/collection.tsx
 msgid "Nothing here."
-msgstr ""
+msgstr "Res per aquí."
 
 #: src/features/remote/remote-sheet.tsx
 msgid "Nothing is playing there."
-msgstr ""
+msgstr "Aquí no s'està reproduint res."
 
 #: src/app/favourites/page.tsx src/components/media/random-pick.tsx
 msgid "Nothing marked as a favourite yet."
-msgstr ""
+msgstr "Encara no s'ha marcat res com a preferit."
 
 #: src/app/discover/page.tsx src/app/live-tv/page.tsx
 #: src/app/settings/_components/licenses.tsx
 #: src/app/settings/_components/version-settings.tsx src/app/settings/audio.tsx
 #: src/app/settings/browsing.tsx src/app/settings/theme.tsx
 msgid "Nothing matches."
-msgstr ""
+msgstr "No hi ha cap coincidència."
 
 #: src/features/party/not-in-party.tsx
 msgid "Nothing playing yet."
-msgstr ""
+msgstr "Encara no s'està reproduint res."
 
 #: src/app/player/page.tsx
 msgid "Nothing plays on this channel right now."
-msgstr ""
+msgstr "Ara mateix no s'està reproduint res en aquest canal."
 
 #: src/lib/hosts/shell/android.ts
 msgid "Nothing was heard"
-msgstr ""
+msgstr "No s'ha escoltat res"
 
 #: src/app/history/page.tsx
 msgid "Nothing watched yet."
-msgstr ""
+msgstr "Encara no hi ha res vist."
 
 #: src/features/party/in-party.tsx
 msgid "Nothing yet. Anything anyone plays now plays for everyone."
-msgstr ""
+msgstr "Encara res. Qualsevol cosa que algú reprodueixi, ara es reproduirà per a tothom."
 
 #: src/app.tsx
 msgid "Notifications"
-msgstr ""
+msgstr "Notificacions"
 
 #: src/app/history/_components/sessions.tsx
 msgid "Now playing"
-msgstr ""
+msgstr "Reproduint ara"
 
 #: src/features/player/subtitle-sync.tsx
 msgid "Now tap Heard when that line is spoken."
-msgstr ""
+msgstr "Ara, toca Escoltat quan es pronunciï aquesta línia."
 
 #: src/features/player/subtitle-sync.tsx
 msgid "Now tap Saw when that line shows."
-msgstr ""
+msgstr "Ara toca Vist quan es vegi la línia."
 
 #: src/features/player/subtitle-sync.tsx
 msgid "Now: {shown}"
@@ -3134,25 +3163,25 @@ msgstr "Ara: {shown}"
 
 #: src/app/settings/browsing.tsx src/app/settings/theme.tsx
 msgid "Nowhere"
-msgstr ""
+msgstr "Enlloc"
 
 #: src/lib/playback/links.ts
 msgid "NZB links can't play in the app yet."
-msgstr ""
+msgstr "Encara no es poden reproduir enllaços NZB a l'aplicació."
 
 #: src/app/settings/streaming.tsx
 msgid "NZB user agent"
-msgstr ""
+msgstr "Agent d'usuari NZB"
 
 #: src/app/settings/theme.tsx
 msgid "Ocean"
-msgstr ""
+msgstr "Oceà"
 
 #: src/app/settings/audio.tsx src/app/settings/streaming.tsx
 #: src/app/settings/subtitles.tsx src/features/player/options.tsx
 #: src/features/remote/remote-sheet.tsx src/lib/playback/sound.ts
 msgid "Off"
-msgstr ""
+msgstr "Desactivat"
 
 #: src/app/settings/theme.tsx
 msgid "Off for this visit, since the address ends in <0>?safe</0>. Fix or clear it here, then open the app without it."
@@ -3160,19 +3189,19 @@ msgstr "Desactivat per a aquesta visita, ja que l'adreça acaba en <0>?safe</0>.
 
 #: src/app/settings/browsing.tsx
 msgid "Off, a trailer still plays with sound once you open it whole."
-msgstr ""
+msgstr "Desactivat, un tràiler continuarà reproduint-se amb so així que l'obris del tot."
 
 #: src/features/party/in-party.tsx
 msgid "Off, the video jumps instead."
-msgstr ""
+msgstr "Desactivat, el vídeo fa un salt directament."
 
-#: src/components/shell/usage-stats.tsx
+#: src/components/shell/new-app-notice.tsx src/components/shell/usage-stats.tsx
 msgid "OK"
-msgstr ""
+msgstr "D'acord"
 
 #: src/app/settings/cache.tsx
 msgid "Older ones wait for the server instead. Without a connection, everything saved is shown."
-msgstr ""
+msgstr "Els anteriors, en canvi, esperen el servidor. Sense connexió, es mostra tot el que hi ha desat."
 
 #: src/features/party/in-party.tsx
 msgid "on {relay}"
@@ -3180,11 +3209,11 @@ msgstr "on {relay}"
 
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "On either side of the video, by the skip length."
-msgstr ""
+msgstr "En cada extrem del vídeo, per la longitud del salt."
 
 #: src/app/settings/browsing.tsx
 msgid "On home and in the navigation"
-msgstr ""
+msgstr "A l'inici i a la navegació"
 
 #: src/app/settings/browsing.tsx
 msgid "On home while the hero rotates, in search and in grids. Under a mouse a card pops out; with a keyboard or remote it opens out to its details."
@@ -3192,27 +3221,27 @@ msgstr "A l'inici mentre la pancarta de capçalera rota, a la cerca i en graelle
 
 #: src/lib/discord.ts
 msgid "On the calendar"
-msgstr ""
+msgstr "Al calendari"
 
 #: src/lib/discord.ts
 msgid "On the home page"
-msgstr ""
+msgstr "A la pàgina d'inici"
 
 #: src/features/party/not-in-party.tsx
 msgid "On this server"
-msgstr ""
+msgstr "En aquest servidor"
 
 #: src/app/settings/interface.tsx
 msgid "On wide screens"
-msgstr ""
+msgstr "A les pantalles amples"
 
 #: src/components/shell/usage-stats.tsx
 msgid "Once a day, the app sends an anonymous count with your type of device, system, app version, language, and country and region. Nothing that identifies you or what you watch is kept."
-msgstr ""
+msgstr "Un cop al dia, l'aplicació envia un comptador anònim que inclou el tipus de dispositiu, el sistema, la versió de l'aplicació, l'idioma, el país i la regió. No es desa res que et pugui identificar a tu, o el que mires."
 
 #: src/app/settings/_components/shortcut-settings.tsx
 msgid "Once one of the controls is selected, the arrow keys move between the controls instead."
-msgstr ""
+msgstr "Des que s'ha seleccionat un dels controls, les tecles de fletxa mouen entre els controls."
 
 #: src/app/settings/browsing.tsx
 msgid "Once you rest on a title for a moment. In the hero, only one you went to."
@@ -3220,31 +3249,31 @@ msgstr "Quan t'atures sobre un títol un moment. A la pancarta de capçalera, no
 
 #: src/app/settings/starting.tsx
 msgid "One at a time"
-msgstr ""
+msgstr "Un cada cop"
 
 #: src/app/settings/streaming.tsx
 msgid "One network only"
-msgstr ""
+msgstr "Només una xarxa"
 
 #: src/lib/subtitles/font-file.ts
 msgid "Only .ttf and .otf fonts can be added"
-msgstr ""
+msgstr "Només es poden afegir tipografies .ttf i .otf"
 
 #: src/lib/subtitles/files.ts
 msgid "Only {names} files can be added"
-msgstr ""
+msgstr "Només es poden afegir fitxers {names}"
 
 #: src/app/settings/subtitles.tsx
 msgid "Only forced"
-msgstr ""
+msgstr "Només forçat"
 
 #: src/features/party/in-party.tsx
 msgid "Only I control playback"
-msgstr ""
+msgstr "Només jo controlo la reproducció"
 
 #: src/app/settings/downloads.tsx
 msgid "Only on Wi-Fi"
-msgstr ""
+msgstr "Només per Wifi"
 
 #: src/features/party/not-in-party.tsx
 msgid "Only people signed in to this server can join."
@@ -3279,31 +3308,31 @@ msgstr ""
 #: src/app/downloads/page.tsx src/app/settings/apps.tsx
 #: src/app/settings/player.tsx
 msgid "Open folder"
-msgstr ""
+msgstr "Obre el directori"
 
 #: src/app/trailer/page.tsx
 msgid "Open its page"
-msgstr ""
+msgstr "Obre la seva pàgina"
 
 #: src/features/versions/version-list.tsx
 msgid "Open link"
-msgstr ""
+msgstr "Obre l'enllaç"
 
 #: src/lib/i18n.ts
 msgid "Open main menu"
-msgstr ""
+msgstr "Obre el menú principal"
 
 #: src/features/playlists/playlists.tsx
 msgid "Open playlist"
-msgstr ""
+msgstr "Obre la llista de reproducció"
 
 #: src/app/link/page.tsx
 msgid "Open settings"
-msgstr ""
+msgstr "Obre els paràmetres"
 
 #: src/app/downloads/page.tsx
 msgid "Open the app's downloads"
-msgstr ""
+msgstr "Obre les descàrregues de l'aplicació"
 
 #: src/lib/input/actions.ts
 msgid "Opens the menu of what is selected, as a right click does."
@@ -3540,7 +3569,7 @@ msgstr ""
 
 #: src/features/player/subtitle-sync.tsx
 msgid "Pick the line you heard at {heardAt}."
-msgstr ""
+msgstr "Escull la línia que has escoltat a {heardAt}."
 
 #: src/features/versions/version-list.tsx
 msgid "Pick the version to download."
@@ -3549,7 +3578,7 @@ msgstr ""
 #: src/app/settings/player.tsx src/features/player/options.tsx
 #: src/lib/input/actions.ts
 msgid "Picture-in-picture"
-msgstr ""
+msgstr "Imatge dins d'imatge"
 
 #: src/features/player/options.tsx
 msgid "Picture: {coming}"
@@ -3632,7 +3661,7 @@ msgstr ""
 
 #: src/app/search/page.tsx
 msgid "Play link"
-msgstr ""
+msgstr "Reprodueix l'enllaç"
 
 #: src/app/settings/playback.tsx
 msgid "Play lists the versions to choose from, but resuming goes back to the version you were watching. Hold Play to do the other: start the first version, or list them when resuming."
@@ -3681,7 +3710,7 @@ msgstr ""
 
 #: src/features/player/options.tsx
 msgid "Play the sound later"
-msgstr ""
+msgstr "Reprodueix el so més tard"
 
 #: src/app/settings/audio.tsx
 msgid "Play the version's default track first"
@@ -3693,68 +3722,68 @@ msgstr ""
 
 #: src/app/settings/streaming.tsx
 msgid "Play torrent versions?"
-msgstr ""
+msgstr "Reproduir versions de torrents?"
 
 #: src/app/settings/streaming.tsx
 msgid "Play usenet versions"
-msgstr ""
+msgstr "Reproduir versions d'usenet"
 
 #: src/app/settings/player.tsx
 msgid "Play versions in"
-msgstr ""
+msgstr "Reprodueix les versions en"
 
 #: src/lib/hosts/shell/player.ts
 msgid "Play with ExoPlayer"
-msgstr ""
+msgstr "Reproduir amb ExoPlayer"
 
 #: src/lib/hosts/shell/player.ts
 msgid "Play with mpv"
-msgstr ""
+msgstr "Reproduir amb mpv"
 
 #: src/lib/input/keys.ts
 msgid "Play/Pause"
-msgstr ""
+msgstr "Reprodueix/Pausa"
 
 #: src/app/settings/page.tsx src/lib/hosts/shell/exo-stats.ts
 #: src/lib/hosts/shell/player.ts src/lib/playback/webgpu.ts
 msgid "Playback"
-msgstr ""
+msgstr "Reproducció/Pausa"
 
 #: src/app/item/_components/trailer.tsx
 msgid "Playback controls"
-msgstr ""
+msgstr "Controls de reproducció"
 
 #: src/features/player/mini-player.tsx
 msgid "Playback failed"
-msgstr ""
+msgstr "Ha fallat la reproducció"
 
 #: src/app/link/page.tsx src/app/player/page.tsx
 msgid "Playback failed: {failure}"
-msgstr ""
+msgstr "Ha fallat la reproducció: {failure}"
 
 #: src/app/history/page.tsx
 msgid "Played here"
-msgstr ""
+msgstr "Reproduït aquí"
 
 #: src/app/settings/about.tsx src/app/settings/page.tsx
 #: src/app/settings/player.tsx src/lib/input/actions.ts
 msgid "Player"
-msgstr ""
+msgstr "Reproductor"
 
 #: src/app/settings/player.tsx
 msgid "Player link"
-msgstr ""
+msgstr "Enllaç al reproductor"
 
 #: src/app/settings/player.tsx
 msgid "Player window"
-msgstr ""
+msgstr "Finestra del reproductor"
 
 #: src/app/history/_components/sessions.tsx
 #: src/app/item/_components/trailer.tsx src/features/party/in-party.tsx
 #: src/features/player/chapters.tsx src/features/player/episodes.tsx
 #: src/features/playlists/playlists.tsx src/features/versions/version-list.tsx
 msgid "Playing"
-msgstr ""
+msgstr "Reproduint"
 
 #: src/app/settings/streaming.tsx
 msgid "Playing a torrent version joins the torrent. Everyone else in it, including anyone watching it, can see this device's address, and the device uploads to them while it plays. Whether that's allowed depends on where you live. A VPN, under Advanced, keeps your address out of it."
@@ -3766,7 +3795,7 @@ msgstr ""
 
 #: src/app/player/page.tsx
 msgid "Playing in picture-in-picture"
-msgstr ""
+msgstr "Reproduint en imatge dins d'imatge"
 
 #: src/features/versions/external-prompt.tsx
 msgid "Playing in your player"
@@ -3799,7 +3828,7 @@ msgstr "Reprodueix una mica més ràpid o lent per atrapar la resta del grup de 
 
 #: src/app/settings/player.tsx
 msgid "Plays Dolby Vision where the screen shows it. Turn it off to play the HDR10 picture most of these videos also carry, if Dolby Vision looks dim or flickers. Videos with no HDR10 picture still play in Dolby Vision."
-msgstr ""
+msgstr "Reprodueix en Dolby Vision on la pantalla ho mostra. Desactiva-ho per reproduir-ho amb la imatge HDR10 que contenen molts d'aquests vídeos, si Dolby Vision es veu apagada o fa pampallugues. Els vídeos que no continguin imatges HDR10 es seguiran veient en Dolby Vision."
 
 #: src/lib/input/actions.ts
 msgid "Plays faster for as long as the key is held, at the speed set in Playback settings."
@@ -3833,7 +3862,7 @@ msgstr ""
 msgid "Press a key"
 msgstr ""
 
-#: src/lib/hosts/shell/android.ts
+#: src/lib/hosts/shell/leave.ts
 msgid "Press Back again to leave"
 msgstr ""
 
@@ -3905,6 +3934,15 @@ msgstr ""
 msgid "QR code"
 msgstr ""
 
+#: src/features/party/in-party.tsx
+#, fuzzy
+msgid "QR code of the invite"
+msgstr "Codi o enllaç d'invitació"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "QR code of the page with the new app"
+msgstr ""
+
 #: src/app/settings/player.tsx src/features/player/options.tsx
 msgid "Quality"
 msgstr ""
@@ -3969,7 +4007,7 @@ msgstr ""
 
 #: src/components/media/scores.tsx src/components/media/sort-picker.tsx
 msgid "Rating"
-msgstr ""
+msgstr "Puntuació"
 
 #: src/features/party/chat.tsx
 msgid "React with {emoji}"
@@ -3990,7 +4028,7 @@ msgstr ""
 
 #: src/app/settings/player.tsx
 msgid "Reads and decodes the file itself and draws it on the graphics card, so it also plays formats this browser can't, such as HEVC, Dolby Vision, AC-3, E-AC-3, TrueHD and DTS. A version it can't play goes to this browser's own player."
-msgstr ""
+msgstr "Llegeix i descodifica el fitxer directament i el renderitza amb la targeta gràfica, i així pot reproduir formats que aquest navegador no podria, com ara HEVC, Dolby Vision, AC-3, E-AC-3, TrueHD i DTS. Quan noa versió no es pot reproduir, anirà al reproductor integrat d'aquest navegador."
 
 #: src/lib/format.ts
 msgid "Recap"
@@ -4262,6 +4300,10 @@ msgstr ""
 msgid "S{s}E{e}"
 msgstr ""
 
+#: src/app/settings/about.tsx
+msgid "Samsung TV app"
+msgstr ""
+
 #: src/app/settings/subtitles.tsx
 msgid "Sans serif"
 msgstr ""
@@ -4278,7 +4320,7 @@ msgstr ""
 
 #: src/app/settings/cache.tsx
 msgid "Save activity"
-msgstr ""
+msgstr "Desa l'activitat"
 
 #: src/app/settings/cache.tsx
 msgid "Save artwork"
@@ -4510,7 +4552,7 @@ msgstr ""
 
 #: src/app/settings/_components/common.tsx
 msgid "Shaders"
-msgstr ""
+msgstr "Ombrejats"
 
 #: src/app/settings/subtitles.tsx
 msgid "Shadow"
@@ -4613,7 +4655,7 @@ msgstr "Mostra una imatge del vídeo on apuntes, arrossegues o saltes a la barra
 
 #: src/app/settings/player.tsx
 msgid "Shows HDR video in HDR on a screen that can show it, instead of converting it to SDR. Leave it off on a screen without HDR."
-msgstr ""
+msgstr "Mostra els vídeos HDR en HDR en pantalles que ho poden mostrar, en lloc de convertir-ho a SDR. Deixa-ho desactivat amb pantalles que no tinguin HDR."
 
 #: src/app/settings/browsing.tsx
 msgid "Shows next episodes in the continue watching row, after what you are partway through."
@@ -4657,6 +4699,10 @@ msgstr ""
 
 #: src/app/sign-in/page.tsx
 msgid "Sign in failed"
+msgstr ""
+
+#: src/components/shell/new-app-notice.tsx
+msgid "Sign in there, then you can delete this app."
 msgstr ""
 
 #: src/app/servers/page.tsx src/app/settings/account.tsx
@@ -4988,11 +5034,11 @@ msgstr ""
 
 #: src/features/player/keys.ts
 msgid "Subtitles off"
-msgstr ""
+msgstr "Subtítols desactivats"
 
 #: src/lib/input/actions.ts
 msgid "Subtitles on or off"
-msgstr ""
+msgstr "Activa o desactiva els subtítols"
 
 #: src/lib/subtitles/delay.ts
 msgid "Subtitles retimed and synced: {amount}"
@@ -5121,11 +5167,11 @@ msgstr ""
 
 #: src/features/player/lock.tsx
 msgid "Tap to unlock"
-msgstr ""
+msgstr "Toca per desblocar"
 
 #: src/features/player/subtitle-sync.tsx
 msgid "Tap when you hear a line and when its subtitle shows, in either order."
-msgstr ""
+msgstr "Toca quan escoltis una línia i quan se'n mostri el subtítol, en qualsevol ordre."
 
 #: src/app/settings/_components/version-settings.tsx
 #: src/app/settings/subtitles.tsx
@@ -5311,7 +5357,7 @@ msgstr "el flux en directe s'ha aturat"
 
 #: src/app/settings/player.tsx
 msgid "The mini player keeps the video going over the pages while you look around. Tap it to open the player again, or close it with its cross."
-msgstr ""
+msgstr "El mini reproductor manté el vídeo per sobre les pàgines mentre navegues. Toca'l per obrir el reproductor un altre cop, o tanca'l amb la creu."
 
 #: src/app/settings/player.tsx
 msgid "The most a version may stream at. Above it, the server converts it down, which helps on a slow connection. Original plays every version as it is. The player's own quality menu changes this too."
@@ -5321,9 +5367,13 @@ msgstr ""
 msgid "The movie or show whose page is open."
 msgstr "La pel·lícula o sèrie de la qual hi ha la pàgina oberta."
 
+#: src/components/shell/new-app-notice.tsx
+msgid "The next update replaces this app with a faster one. It keeps nothing this app saved on the TV, so you'll add your server and sign in again. Your profile's settings come back once you do."
+msgstr "La següent actualització substitueix aquesta aplicació amb una de més ràpida. No conserva res que aquesta aplicació hagi desat al televisor, o sigui que hauràs d'afegir altre cop el teu servidor i iniciar-hi la sessió. Els paràmetres del teu perfil es carregaran tan bon punt ho facis."
+
 #: src/app/settings/player.tsx
 msgid "The older way mpv draws, for Macs where the others fail. Some Dolby Vision videos show the wrong colours."
-msgstr ""
+msgstr "La manera anterior de renderitzar mpv, per a Mac i en d'altres on falli. Alguns vídeos Dolby Vision mostren malament els colors."
 
 #: src/app/settings/_components/licenses.tsx
 msgid "The open-source software in this app, and the licence of each."
@@ -5392,7 +5442,7 @@ msgstr ""
 #. Follows "Playback failed:"
 #: src/lib/playback/transcoding.ts
 msgid "the server could not convert this version"
-msgstr ""
+msgstr "el servidor no ha pogut convertir aquesta versió"
 
 #. Follows "Playback failed:"
 #: src/lib/playback/use-player.ts
@@ -5423,7 +5473,7 @@ msgstr ""
 
 #: src/lib/hosts/tizen/player.ts
 msgid "the TV cannot play this format"
-msgstr ""
+msgstr "la TV no pot reproduir aquest format"
 
 #: src/lib/hosts/tizen/player.ts
 msgid "the TV could not load the stream"
@@ -5447,11 +5497,11 @@ msgstr ""
 
 #: src/features/downloads/download-button.tsx
 msgid "The whole show"
-msgstr ""
+msgstr "La sèrie sencera"
 
 #: src/app/settings/page.tsx
 msgid "Theme"
-msgstr ""
+msgstr "Tema"
 
 #: src/features/versions/version-badges.tsx
 msgid "There are no badges this app can read at that address."
@@ -5463,7 +5513,7 @@ msgstr "En aquesta adreça no hi ha filtres ràpids que pugui llegir aquesta apl
 
 #: src/router.tsx
 msgid "There is nothing here"
-msgstr ""
+msgstr "Aquí no hi ha res"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "These come before the packs' badges. Badges that share a group are alternatives: only the first that matches shows."
@@ -5487,11 +5537,11 @@ msgstr ""
 
 #: src/app/settings/subtitles.tsx
 msgid "Thick"
-msgstr ""
+msgstr "Gruixut"
 
 #: src/app/settings/subtitles.tsx
 msgid "Thin"
-msgstr ""
+msgstr "Prim"
 
 #: src/app/settings/audio.tsx
 msgid "This app decodes Dolby and DTS audio itself, which loses Atmos."
@@ -5520,23 +5570,23 @@ msgstr ""
 
 #: src/app/sign-in/page.tsx
 msgid "This code has expired."
-msgstr ""
+msgstr "Aquest codi ha caducat."
 
 #: src/lib/hosts/shell/index.ts
 msgid "This copy does not update itself."
-msgstr ""
+msgstr "Aquesta còpia no s'actualitza automàticament."
 
 #: src/lib/playback/links.ts
 msgid "This device can't play files by their path."
-msgstr ""
+msgstr "Aquest dispositiu no pot reproduir fitxers pel seu camí."
 
 #: src/lib/playback/links.ts
 msgid "This device can't play torrents."
-msgstr ""
+msgstr "Aquest dispositiu no pot reproduir torrents."
 
 #: src/lib/playback/links.ts
 msgid "This device can't play YouTube links."
-msgstr ""
+msgstr "Aquest dispositiu no pot reproduir enllaços de YouTube."
 
 #: src/lib/party/follow.ts
 msgid "This device couldn't read what the party is playing."
@@ -5544,7 +5594,7 @@ msgstr "Aquest dispositiu no ha pogut llegir què està mirant la sessió conjun
 
 #: src/lib/playback/shaders.ts
 msgid "This is a GLSL shader. Convert it to a .wgsl pass file first."
-msgstr ""
+msgstr "Aquest és un ombrejador GLSL. Converteix-lo abans en un fitxer de pas .wgsl."
 
 #: src/app/settings/subtitles.tsx
 msgid "This is how subtitles will look."
@@ -5576,7 +5626,7 @@ msgstr ""
 
 #: src/features/downloads/download-button.tsx
 msgid "This season"
-msgstr ""
+msgstr "Aquesta temporada"
 
 #: src/features/party/not-in-party.tsx
 msgid "This server"
@@ -5596,7 +5646,7 @@ msgstr ""
 
 #: src/components/media/no-catalogs.tsx
 msgid "This server shares no movie or show catalogs with this account."
-msgstr ""
+msgstr "Aquest servidor no comparteix catàlegs de pel·lícules o sèries amb aquest compte."
 
 #: src/app/settings/theme.tsx
 msgid "This server styles the app for everyone. Your own CSS applies on top of it."
@@ -5632,7 +5682,7 @@ msgstr ""
 
 #: src/app/link/page.tsx src/app/player/page.tsx
 msgid "This video didn't load."
-msgstr ""
+msgstr "Aquest vídeo no carrega."
 
 #: src/app/settings/about.tsx
 msgid "This web app with a player of its own, which plays what a browser can't, on Windows, Mac and Linux."
@@ -5644,68 +5694,68 @@ msgstr ""
 
 #: src/app/settings/cache.tsx
 msgid "Three days"
-msgstr ""
+msgstr "Tres dies"
 
 #: src/app/settings/interface.tsx
 msgid "Time format"
-msgstr ""
+msgstr "Format horari"
 
 #: src/app/settings/browsing.tsx
 msgid "Time on each title"
-msgstr ""
+msgstr "Temps en cada títol"
 
 #: src/features/player/options.tsx
 msgid "Timing"
-msgstr ""
+msgstr "Sincronització"
 
 #: src/lib/subtitles/style.ts
 msgid "Tiny"
-msgstr ""
+msgstr "Minúscul"
 
 #: src/app/history/page.tsx src/app/settings/browsing.tsx
 msgid "Title"
-msgstr ""
+msgstr "Títol"
 
 #: src/app/settings/apps.tsx src/app/settings/browsing.tsx
 #: src/app/settings/cache.tsx src/app/settings/theme.tsx
 msgid "Title pages"
-msgstr ""
+msgstr "Pàgines de títols"
 
 #: src/app/settings/interface.tsx
 msgid "Titles, synopses and version names stay in the language the server sends."
-msgstr ""
+msgstr "Els títols, les sinopsis i les versions queden en l'idioma que envia el servidor."
 
 #: src/app/calendar/page.tsx src/app/live-tv/page.tsx
 msgid "Today"
-msgstr ""
+msgstr "Avui"
 
 #: src/app/live-tv/page.tsx
 msgid "Tomorrow"
-msgstr ""
+msgstr "Demà"
 
 #: src/lib/hosts/shell/player.ts
 msgid "too many requests"
-msgstr ""
+msgstr "massa peticions"
 
 #: src/lib/party/party.ts
 msgid "Too many tries. Wait a moment and try again."
-msgstr ""
+msgstr "Massa intents. Espera una estona i torna-ho a provar."
 
 #: src/app/sign-in/page.tsx
 msgid "Too many tries. Wait a moment, then try again."
-msgstr ""
+msgstr "Massa intents. Espera una estona, i després torna-hi."
 
 #: src/app/settings/interface.tsx
 msgid "Top bar"
-msgstr ""
+msgstr "Barra superior"
 
 #: src/app/settings/interface.tsx
 msgid "Top tabs"
-msgstr ""
+msgstr "Pestanyes superiors"
 
 #: src/lib/playback/links.ts
 msgid "Torrent"
-msgstr ""
+msgstr "Torrent"
 
 #: src/lib/playback/controller.ts
 msgid "Track {n}"
@@ -5741,7 +5791,7 @@ msgstr ""
 #: src/features/versions/version-list.tsx src/lib/playback/failover.ts
 #: src/lib/playback/transcoding.ts src/lib/playback/use-player.ts
 msgid "Try again"
-msgstr ""
+msgstr "Torna-ho a provar"
 
 #: src/lib/party/party.ts
 msgid "Try starting the party again."
@@ -5761,7 +5811,7 @@ msgstr ""
 
 #: src/components/shell/usage-stats.tsx
 msgid "Turn off"
-msgstr ""
+msgstr "Desactiva"
 
 #: src/app/settings/streaming.tsx
 msgid "Turn on"
@@ -5777,11 +5827,11 @@ msgstr "Converteix altres tipus de so envoltant a Dolby Digital"
 
 #: src/app/settings/cache.tsx
 msgid "Turning one off also clears it."
-msgstr ""
+msgstr "Desactivar-lo també l'esborra."
 
 #: src/lib/input/actions.ts
 msgid "Turns it on or off for what is playing."
-msgstr ""
+msgstr "L'activa o desactiva al que s'està reproduint."
 
 #: src/app/settings/cache.tsx
 msgid "Two weeks"
@@ -5797,7 +5847,7 @@ msgstr ""
 
 #: src/components/media/episodes.tsx src/lib/format.ts
 msgid "Unaired"
-msgstr ""
+msgstr "No emès"
 
 #: src/app/settings/browsing.tsx
 msgid "Under posters"
@@ -6403,7 +6453,11 @@ msgstr ""
 
 #: src/app/item/_components/rating.tsx
 msgid "Your rating"
-msgstr ""
+msgstr "La teva puntuació"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "Your server: <0>{server}</0>"
+msgstr "El teu servidor: <0>{server}</0>"
 
 #: src/app/settings/cache.tsx
 msgid "Your watch history and totals."

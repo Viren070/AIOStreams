@@ -116,8 +116,8 @@ sealed class TvPlayer
             buffering = false;
             try { video = next.StreamInfo.GetVideoProperties(); }
             catch (Exception error) { Log.Write("player: video: " + error.Message); }
-            SendTracks();
-            Log.Write($"player: loaded {video?.Size.Width}x{video?.Size.Height} at {video?.Fps} fps, {Count(next.AudioTrackInfo.GetCount)} audio and {Count(next.SubtitleTrackInfo.GetCount)} subtitle tracks");
+            string tracks = SendTracks();
+            Log.Write($"player: loaded {video?.Size.Width}x{video?.Size.Height} at {video?.Fps} fps, {tracks}");
             Event("loaded");
             Event("restart");
             Report();
@@ -262,18 +262,23 @@ sealed class TvPlayer
         catch (InvalidOperationException) { return 0; }
     }
 
-    void SendTracks()
+    /// Returns the tracks' languages for the log.
+    string SendTracks()
     {
         var tracks = new List<object>();
+        var summary = new List<string>();
         void Add(string type, int count, Func<int, string> language)
         {
+            var codes = new List<string>();
             for (int i = 0; i < count; i++)
             {
+                string code = language(i);
+                codes.Add(string.IsNullOrEmpty(code) ? "?" : code);
                 tracks.Add(new Dictionary<string, object>
                 {
                     ["id"] = (i + 1).ToString(),
                     ["type"] = type,
-                    ["language"] = language(i),
+                    ["language"] = code,
                     ["default"] = type == "audio" && i == 0,
                     ["forced"] = false,
                     ["hearingImpaired"] = false,
@@ -281,10 +286,12 @@ sealed class TvPlayer
                     ["external"] = false,
                 });
             }
+            summary.Add($"{type} [{string.Join(", ", codes)}]");
         }
         Add("audio", Count(player.AudioTrackInfo.GetCount), player.AudioTrackInfo.GetLanguageCode);
         Add("subtitle", Count(player.SubtitleTrackInfo.GetCount), player.SubtitleTrackInfo.GetLanguageCode);
         send(new Dictionary<string, object> { ["type"] = "player-tracks", ["tracks"] = tracks });
+        return string.Join(", ", summary);
     }
 
     void OnMain(int load, Action action) => EcoreMainloop.PostAndWakeUp(() =>
