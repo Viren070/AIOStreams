@@ -1,0 +1,263 @@
+import React from 'react';
+import { Button } from '@aiostreams/ui/button';
+import { TextInput } from '@aiostreams/ui/text-input';
+import { SettingsCard } from './settings-card';
+
+function httpUrl(value: string) {
+  const url = new URL(value.trim());
+  if (
+    !['http:', 'https:'].includes(url.protocol) ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash
+  ) {
+    throw new Error(
+      'Enter an HTTP(S) URL without credentials or query parameters.'
+    );
+  }
+  return url;
+}
+
+function download(config: object, filename: string) {
+  const blob = new Blob([JSON.stringify(config, null, 2) + '\n'], {
+    type: 'application/json',
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+type Library = { directory: string; section: string };
+
+function PlexLibrary({
+  title,
+  library,
+  onChange,
+}: {
+  title: string;
+  library: Library;
+  onChange: (value: Library) => void;
+}) {
+  return (
+    <fieldset className="grid gap-2 sm:grid-cols-2">
+      <legend className="mb-2 text-sm font-medium">{title}</legend>
+      <TextInput
+        label="Media directory"
+        value={library.directory}
+        onValueChange={(directory) => onChange({ ...library, directory })}
+      />
+      <TextInput
+        label="Plex library section ID"
+        inputMode="numeric"
+        value={library.section}
+        onValueChange={(section) => onChange({ ...library, section })}
+      />
+    </fieldset>
+  );
+}
+
+export function PlexSyncSetup({ baseUrl }: { baseUrl: string }) {
+  const [plexUrl, setPlexUrl] = React.useState('http://localhost:32400');
+  const [catalogs, setCatalogs] = React.useState('');
+  const [movies, setMovies] = React.useState<Library>({
+    directory: '',
+    section: '',
+  });
+  const [shows, setShows] = React.useState<Library>({
+    directory: '',
+    section: '',
+  });
+  const [groups, setGroups] = React.useState(false);
+  const [error, setError] = React.useState('');
+
+  function exportConfig() {
+    try {
+      const catalogIds = [
+        ...new Set(
+          catalogs
+            .split(',')
+            .map((id) => id.trim())
+            .filter(Boolean)
+        ),
+      ];
+      const libraries = (
+        [
+          ['movies', movies],
+          ['shows', shows],
+        ] as const
+      ).flatMap(([type, { directory, section }]) => {
+        if (!directory && !section) return [];
+        if (!directory.trim() || !/^\d+$/.test(section.trim())) {
+          throw new Error(
+            'Enter a directory and numeric section ID for each library.'
+          );
+        }
+        return [
+          [type, { directory: directory.trim(), section: Number(section) }],
+        ];
+      });
+      if (!catalogIds.length || !libraries.length) {
+        throw new Error('Enter at least one catalog ID and one Plex library.');
+      }
+      download(
+        {
+          jellyfinUrl: httpUrl(`${baseUrl.replace(/\/$/, '')}/jellyfin`).href,
+          plexUrl: httpUrl(plexUrl).href,
+          catalogIds,
+          groups,
+          ...Object.fromEntries(libraries),
+        },
+        'plex-sync.json'
+      );
+      setError('');
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : 'Could not export configuration.'
+      );
+    }
+  }
+
+  return (
+    <SettingsCard
+      id="plex-sync"
+      title="Plex library sync"
+      description="Choose your Plex server, source catalogs and destination libraries."
+    >
+      <TextInput
+        label="Plex server URL"
+        type="url"
+        value={plexUrl}
+        onValueChange={setPlexUrl}
+      />
+      <TextInput
+        label="AIOStreams catalog IDs"
+        value={catalogs}
+        onValueChange={setCatalogs}
+        help="Comma-separated IDs from the AIOStreams Jellyfin UserViews API."
+      />
+      <PlexLibrary title="Movies" library={movies} onChange={setMovies} />
+      <PlexLibrary title="TV shows" library={shows} onChange={setShows} />
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={groups}
+          onChange={(event) => setGroups(event.target.checked)}
+        />
+        Sync collections and playlists
+      </label>
+      <p className="text-xs text-[--muted]">
+        Run the companion sync with this file. Supply the AIOStreams session
+        token and any Plex token through the companion process environment.
+      </p>
+      {error && (
+        <p role="alert" className="text-sm text-red-300">
+          {error}
+        </p>
+      )}
+      <Button type="button" onClick={exportConfig}>
+        Download sync configuration
+      </Button>
+    </SettingsCard>
+  );
+}
+
+export function PlexTunerSetup({ baseUrl }: { baseUrl: string }) {
+  const [tunerUrl, setTunerUrl] = React.useState('http://127.0.0.1:8098');
+  const [port, setPort] = React.useState('8098');
+  const [host, setHost] = React.useState('127.0.0.1');
+  const [deviceId, setDeviceId] = React.useState('');
+  const [error, setError] = React.useState('');
+
+  function exportConfig() {
+    try {
+      const url = httpUrl(tunerUrl);
+      if (url.protocol !== 'http:' || url.pathname !== '/') {
+        throw new Error('Enter an HTTP origin for the tuner.');
+      }
+      const listenerPort = Number(port);
+      if (
+        !/^[0-9a-f]{8}$/i.test(deviceId.trim()) ||
+        !/^\d+$/.test(port) ||
+        listenerPort < 1 ||
+        listenerPort > 65535 ||
+        !host.trim()
+      ) {
+        throw new Error(
+          'Enter a listen address, a port from 1 to 65535 and an eight-digit hexadecimal device ID.'
+        );
+      }
+      download(
+        {
+          jellyfinUrl: httpUrl(`${baseUrl.replace(/\/$/, '')}/jellyfin`).href,
+          liveTv: {
+            url: url.origin,
+            port: listenerPort,
+            host: host.trim(),
+            deviceId: deviceId.trim(),
+          },
+        },
+        'plex-tuner.json'
+      );
+      setError('');
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : 'Could not export configuration.'
+      );
+    }
+  }
+
+  return (
+    <SettingsCard
+      id="plex-tuner"
+      title="Plex Live TV tuner"
+      description="Prepare the companion tuner configuration for Plex Live TV & DVR."
+    >
+      <TextInput
+        label="Tuner URL reachable by Plex"
+        type="url"
+        value={tunerUrl}
+        onValueChange={setTunerUrl}
+      />
+      <div className="grid gap-2 sm:grid-cols-2">
+        <TextInput
+          label="Listen address"
+          value={host}
+          onValueChange={setHost}
+        />
+        <TextInput
+          label="Listen port"
+          inputMode="numeric"
+          value={port}
+          onValueChange={setPort}
+        />
+      </div>
+      <TextInput
+        label="Device ID"
+        value={deviceId}
+        onValueChange={setDeviceId}
+        placeholder="12345678"
+        help="A unique eight-digit hexadecimal ID for this tuner."
+      />
+      <p className="text-xs text-[--muted]">
+        Run the companion tuner with this file, then add it under Live TV &amp;
+        DVR in Plex.
+      </p>
+      {error && (
+        <p role="alert" className="text-sm text-red-300">
+          {error}
+        </p>
+      )}
+      <Button type="button" onClick={exportConfig}>
+        Download tuner configuration
+      </Button>
+    </SettingsCard>
+  );
+}

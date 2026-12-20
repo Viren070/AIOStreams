@@ -498,6 +498,8 @@ with Radarr.
 
 ## Sync AIOStreams catalogs to Plex automatically
 
+Open **Other apps → Plex library sync** in your AIOStreams configuration to
+download a starter sync file, or create one manually using the example below.
 Create separate **Movies** and **TV Shows** libraries in Plex. Use a dedicated
 folder for each library. Save a configuration file with the IDs of the
 AIOStreams Jellyfin views to sync (from `GET /UserViews`) and the numeric Plex
@@ -548,7 +550,9 @@ retained when the source group is deleted.
 
 The companion tuner reads channels, the programme guide and playback sources
 from the same AIOStreams Jellyfin account. Configure an M3U or Xtream source
-with Live TV in AIOStreams and add this object to the sync configuration:
+with Live TV in AIOStreams. Use **Dashboard → Settings → Media server → Plex
+Live TV tuner** to download a tuner configuration, or add this object to the
+sync configuration:
 
 ```json
 {
@@ -571,8 +575,8 @@ In Plex **Live TV & DVR**, add the tuner at the configured URL and use
 loopback. When Plex runs on another host or in a container, set `liveTv.host`
 to a private interface and use an address Plex can reach in `liveTv.url`.
 Restrict access to the tuner endpoint to Plex because the bridge plays channels
-using the configured account. The bridge remuxes a single HTTP(S) channel at a
-time to MPEG-TS. Use streams whose codecs Plex can decode.
+using the configured account. The bridge outputs one HTTP(S) channel at a time as MPEG-TS. It copies the
+video and encodes audio as 48 kHz MPEG Layer II for the Plex DVR.
 
 ## What the arr sees
 
