@@ -1,6 +1,7 @@
 import { createWriteStream } from 'node:fs';
 import { link, mkdir, mkdtemp, rm, stat } from 'node:fs/promises';
-import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { dirname, join, resolve } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 
 const containers = new Map([
@@ -27,14 +28,23 @@ async function request(url, options) {
   return response;
 }
 
-async function exportMovie(server, itemId, library, token, sourceId) {
+export function jellyfinClient(server, token) {
   const base = new URL(server.endsWith('/') ? server : `${server}/`);
-  const itemUrl = new URL(`Items/${encodeURIComponent(itemId)}`, base);
-  itemUrl.searchParams.set('Fields', 'ProviderIds');
-  const headers = { 'X-Emby-Token': token };
-  const item = await (
-    await request(itemUrl, { headers, redirect: 'error' })
-  ).json();
+  return async (path, query = {}) => {
+    const url = new URL(path, base);
+    url.search = new URLSearchParams(query);
+    const headers = { 'X-Emby-Token': token };
+    return (
+      await request(url, {
+        headers,
+        redirect: 'error',
+        signal: AbortSignal.timeout(120_000),
+      })
+    ).json();
+  };
+}
+
+function moviePath(item) {
   const title = typeof item.Name === 'string' ? safeTitle(item.Name) : '';
   if (
     item.Type !== 'Movie' ||
@@ -43,15 +53,59 @@ async function exportMovie(server, itemId, library, token, sourceId) {
   ) {
     throw new Error('Expected a movie with a title and production year.');
   }
+  const imdb = item.ProviderIds?.Imdb;
+  const name = `${title} (${item.ProductionYear})`;
+  const folder = /^tt\d+$/.test(imdb) ? `${name} {imdb-${imdb}}` : name;
+  return join(folder, name);
+}
 
-  const playbackUrl = new URL(
-    `Items/${encodeURIComponent(itemId)}/PlaybackInfo`,
-    base
+function episodePath(episode, series) {
+  const title = safeTitle(series.Name);
+  const { ParentIndexNumber: season, IndexNumber: number } = episode;
+  if (
+    !title ||
+    /^\.+$/.test(title) ||
+    !Number.isInteger(season) ||
+    season < 0 ||
+    !Number.isInteger(number) ||
+    number < 1
+  ) {
+    throw new Error('Expected a series title, season and episode number.');
+  }
+  const name = Number.isInteger(series.ProductionYear)
+    ? `${title} (${series.ProductionYear})`
+    : title;
+  const imdb = series.ProviderIds?.Imdb;
+  const folder = /^tt\d+$/.test(imdb) ? `${name} {imdb-${imdb}}` : name;
+  const seasonCode = String(season).padStart(2, '0');
+  const episodeCode = String(number).padStart(2, '0');
+  return join(
+    folder,
+    `Season ${seasonCode}`,
+    `${name} - s${seasonCode}e${episodeCode}`
   );
-  playbackUrl.searchParams.set('IsPlayback', 'true');
-  const { MediaSources } = await (
-    await request(playbackUrl, { headers, redirect: 'error' })
-  ).json();
+}
+
+export async function exportItem(
+  client,
+  item,
+  library,
+  { sourceId, series } = {}
+) {
+  const stem = join(
+    library,
+    series ? episodePath(item, series) : moviePath(item)
+  );
+  for (const extension of new Set(containers.values())) {
+    const existing = await stat(`${stem}.${extension}`).catch((error) => {
+      if (error.code !== 'ENOENT') throw error;
+    });
+    if (existing?.isFile()) return;
+  }
+  const { MediaSources } = await client(
+    `Items/${encodeURIComponent(item.Id)}/PlaybackInfo`,
+    { IsPlayback: 'true' }
+  );
   const source = MediaSources?.find(
     (entry) =>
       (!sourceId || entry.Id === sourceId) &&
@@ -61,14 +115,9 @@ async function exportMovie(server, itemId, library, token, sourceId) {
       containers.has(entry.Container) &&
       /^https?:\/\//i.test(entry.Path)
   );
-  if (!source)
-    throw new Error('No compatible direct-play movie source was found.');
+  if (!source) throw new Error('No compatible direct-play source was found.');
 
-  const imdb = item.ProviderIds?.Imdb;
-  const name = `${title} (${item.ProductionYear})`;
-  const folder = /^tt\d+$/.test(imdb) ? `${name} {imdb-${imdb}}` : name;
-  const targetDirectory = join(library, folder);
-  const filename = `${name}.${containers.get(source.Container)}`;
+  const target = `${stem}.${containers.get(source.Container)}`;
   await mkdir(library, { recursive: true });
   const staging = await mkdtemp(join(library, '.plex-export-'));
   try {
@@ -92,27 +141,38 @@ async function exportMovie(server, itemId, library, token, sourceId) {
     if ((await stat(temporary)).size === 0) {
       throw new Error('The source returned an empty video.');
     }
-    await mkdir(targetDirectory, { recursive: true });
-    const target = join(targetDirectory, filename);
-    await link(temporary, target);
-    console.log(target);
+    await mkdir(dirname(target), { recursive: true });
+    try {
+      await link(temporary, target);
+    } catch (error) {
+      if (error.code === 'EEXIST') return;
+      throw error;
+    }
+    return target;
   } finally {
     await rm(staging, { recursive: true, force: true });
   }
 }
 
-const [server, itemId, library, sourceId] = process.argv.slice(2);
-const token = process.env.AIOSTREAMS_JELLYFIN_TOKEN;
-if (!server || !itemId || !library || !token) {
-  console.error(
-    'Usage: AIOSTREAMS_JELLYFIN_TOKEN=… node scripts/export-plex-movie.mjs <Jellyfin URL> <movie ID> <Plex movies folder> [source ID]'
-  );
-  process.exitCode = 1;
-} else {
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  const [server, itemId, library, sourceId] = process.argv.slice(2);
+  const token = process.env.AIOSTREAMS_JELLYFIN_TOKEN;
   try {
-    await exportMovie(server, itemId, library, token, sourceId);
+    if (!server || !itemId || !library || !token) {
+      throw new Error(
+        'Usage: AIOSTREAMS_JELLYFIN_TOKEN=… node scripts/export-plex-movie.mjs <Jellyfin URL> <movie ID> <Plex movies folder> [source ID]'
+      );
+    }
+    const client = jellyfinClient(server, token);
+    const item = await client(`Items/${encodeURIComponent(itemId)}`, {
+      Fields: 'ProviderIds',
+    });
+    const target = await exportItem(client, item, library, { sourceId });
+    console.log(target ?? 'Movie already present.');
   } catch (error) {
-    // Fetch errors can contain a signed stream URL in their cause.
     console.error(`Export failed. ${error.code ?? error.message}`);
     process.exitCode = 1;
   }

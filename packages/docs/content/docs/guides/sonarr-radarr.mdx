@@ -496,6 +496,43 @@ in place. Run **Scan Library Files** in Plex after the export. Each invocation
 adds one movie. The Plex library will contain the movies you export or import
 with Radarr.
 
+## Sync AIOStreams catalogs to Plex automatically
+
+Create separate **Movies** and **TV Shows** libraries in Plex. Use a dedicated
+folder for each library. Save a configuration file with the IDs of the
+AIOStreams Jellyfin views to sync (from `GET /UserViews`) and the numeric Plex
+library section IDs (from `GET /library/sections`):
+
+```json
+{
+  "jellyfinUrl": "https://aiostreams.example/jellyfin",
+  "plexUrl": "http://localhost:32400",
+  "catalogIds": ["movie-view-id", "series-view-id"],
+  "movies": { "directory": "/library/movies", "section": 1 },
+  "shows": { "directory": "/library/tv", "section": 2 },
+  "intervalMinutes": 60
+}
+```
+
+Set `AIOSTREAMS_JELLYFIN_TOKEN` and, if Plex requires authentication,
+`PLEX_TOKEN` in the process environment. Run from the checkout:
+
+```sh
+node scripts/sync-plex-library.mjs plex-sync.json
+```
+
+The first sync starts immediately. Each run downloads the supported direct-play
+files to disk and requests a Plex scan. Subsequent runs keep existing files
+and add new titles or episodes, including anime exposed as movies or series.
+Files are retained when titles leave the catalog. Choose catalogs that fit
+your available disk space. Add `--once` for a single run, or omit one library
+from the configuration to sync just movies or just shows. Anime episode
+numbering follows the source and must match the episode order configured in Plex.
+
+Live TV uses Plex's tuner/DVR setup. Collections and playlists are groupings
+and are skipped by the file sync. Music and photos aren't exposed as browsable
+AIOStreams Jellyfin catalogs.
+
 ## What the arr sees
 
 The share has three trees, all read-only. Paths are shown as WebDAV URLs; under a mount they are the same tree from `usenet/` down.
