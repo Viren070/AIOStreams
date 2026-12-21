@@ -312,6 +312,23 @@ function along(
   return null;
 }
 
+function shownRect(from: HTMLElement): DOMRect {
+  const r = rectOf(from);
+  for (
+    let box = from.parentElement;
+    box && box !== document.body;
+    box = box.parentElement
+  ) {
+    if (!/auto|scroll/.test(getComputedStyle(box).overflowY)) continue;
+    const view = box.getBoundingClientRect();
+    if (r.bottom <= view.top)
+      return new DOMRect(r.x, view.top - r.height, r.width, r.height);
+    if (r.top >= view.bottom)
+      return new DOMRect(r.x, view.bottom, r.width, r.height);
+  }
+  return r;
+}
+
 /** Focus's nearest box that scrolls up and down and can still go `dir`. */
 function scrollerToward(from: HTMLElement, dir: Direction): Element | null {
   for (
@@ -335,7 +352,8 @@ function nearest(
 ): HTMLElement | null {
   // Sideways keeps to its own line, so focus stops at a row's end.
   const sideways = dir === 'left' || dir === 'right';
-  const rect = rectOf(from);
+  // Sideways, a hidden row's own items still lie in line with it.
+  const rect = sideways ? rectOf(from) : shownRect(from);
   const next = sideways && !everything ? along(from, rect, dir) : null;
   if (next) return next;
   const scored: Candidate[] = [];
