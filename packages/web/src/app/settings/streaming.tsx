@@ -240,19 +240,18 @@ function WireguardRow() {
   );
 }
 
-function NetworkSelect({ streams }: { streams: EngineStreams }) {
+function NetworkSelect({ find }: { find: () => Promise<Network[]> }) {
   const [network, setNetwork] = useSetting(settings.engine.network);
   const [networks, setNetworks] = React.useState<Network[] | null>(null);
   React.useEffect(() => {
     let live = true;
-    streams
-      .networks()
+    find()
       .catch((): Network[] => [])
       .then((found) => live && setNetworks(found));
     return () => {
       live = false;
     };
-  }, [streams]);
+  }, [find]);
   const options = (networks ?? []).map((n) => ({
     value: n.name,
     label: `${n.name} (${n.addresses.join(', ')})`,
@@ -282,7 +281,6 @@ export function StreamingCard() {
   const [vpn, setVpn] = useSetting(settings.engine.vpn);
   if (!streams || (!streams.torrent && !streams.usenet)) return null;
   const tv = !!host.tv;
-  const desktop = host.name === 'desktop';
   const torrents = streams.torrent && p2p;
   const usenets = streams.usenet && usenet;
   const vpnLabels = {
@@ -348,14 +346,16 @@ export function StreamingCard() {
           <Select
             label={t`VPN`}
             help={t`Sends this device's torrent and usenet traffic through a VPN. While the VPN isn't up, that traffic stops rather than leaving another way. Versions that play from a link go straight to the player and don't use it.`}
-            options={VPN_KINDS.filter((k) => k !== 'network' || desktop).map(
-              (k) => ({ value: k, label: vpnLabels[k] })
-            )}
+            options={VPN_KINDS.filter(
+              (k) => k !== 'network' || streams.networks
+            ).map((k) => ({ value: k, label: vpnLabels[k] }))}
             value={vpn}
             onValueChange={(v) => setVpn(v as VpnKind)}
           />
           {vpn === 'wireguard' && <WireguardRow />}
-          {vpn === 'network' && desktop && <NetworkSelect streams={streams} />}
+          {vpn === 'network' && streams.networks && (
+            <NetworkSelect find={streams.networks} />
+          )}
         </SettingsAdvanced>
       )}
     </SettingsCard>

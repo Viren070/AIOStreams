@@ -110,6 +110,7 @@ export function tizenHost(): Host | null {
       return tvAppIdentity('tizen', 'smart-tv', __APP_VERSION__ ?? undefined);
     },
     tv: true,
+    focusOpensKeyboard: true,
     // eslint-disable-next-line lingui/no-unlocalized-strings -- how the server lists the device
     device: () => ({ name: 'Samsung TV' }),
     system: () => ({

@@ -118,11 +118,6 @@ export const shellStreams: EngineStreams = {
       timeoutMs: 15_000,
     });
   },
-  networks() {
-    return ask({ type: 'engine-networks' }, 'engine-networks', {
-      timeoutMs: 15_000,
-    }).then((m) => m.networks);
-  },
   probe(url, headers) {
     const request = String(++requests);
     return ask(
@@ -136,6 +131,16 @@ export const shellStreams: EngineStreams = {
     );
   },
 };
+
+export const desktopStreams = Object.defineProperties(
+  {
+    networks: () =>
+      ask({ type: 'engine-networks' }, 'engine-networks', {
+        timeoutMs: 15_000,
+      }).then((m) => m.networks),
+  },
+  Object.getOwnPropertyDescriptors(shellStreams)
+) as EngineStreams;
 
 /** What the app's engines take from this device's settings. */
 export function engineSettings() {

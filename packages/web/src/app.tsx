@@ -60,9 +60,11 @@ export default function JellyfinWebApp() {
     const html = document.documentElement;
     document.body.classList.add('jellyfin-web');
     html.dataset.host = currentHost().name;
+    html.toggleAttribute('data-keyboard-pans', !!currentHost().keyboardPans);
     return () => {
       document.body.classList.remove('jellyfin-web');
       delete html.dataset.host;
+      html.removeAttribute('data-keyboard-pans');
     };
   }, []);
   useStableScrollbar();

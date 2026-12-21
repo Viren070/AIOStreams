@@ -17,6 +17,7 @@ let fullscreen = false;
 const androidDownloads = {
   ...shellDownloads,
   folder: { choose: () => appBridge()?.send({ type: 'download-folder' }) },
+  wifiOnly: true,
 };
 
 /**
@@ -145,6 +146,9 @@ export const androidHost = appHost({
   crashReports: shellCrashReports,
   nowPlaying: appNowPlaying,
   renderer: { choose: (own) => appBridge()?.send({ type: 'renderer', own }) },
+  returnLinks: true,
+  focusOpensKeyboard: true,
+  keyboardPans: true,
   // A TV has little storage and is always online.
   get downloads() {
     return appBridge()?.tv ? undefined : androidDownloads;

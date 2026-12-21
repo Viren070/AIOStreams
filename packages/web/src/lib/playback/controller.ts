@@ -60,7 +60,8 @@ export interface PlayerState {
 
 /**
  * What some players add to what a browser's video can do. `anyFormat` opens any container and codec; with
- * `pipControls` the page draws the controls in the app's picture-in-picture window.
+ * `pipControls` the page draws the controls in the app's picture-in-picture window; `launch` opens the user's own
+ * player in a window of its own.
  */
 export type PlayerFeature =
   | 'audio'
@@ -74,7 +75,8 @@ export type PlayerFeature =
   | 'skips'
   | 'controlsShown'
   | 'otherEngine'
-  | 'pipControls';
+  | 'pipControls'
+  | 'launch';
 
 export type PlayerOption =
   | 'engine-choice'

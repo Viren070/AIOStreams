@@ -125,7 +125,10 @@ export function WindowControls() {
   latest.current = { maximized, fullscreen, pip };
 
   React.useEffect(() => {
-    document.documentElement.dataset.platform = currentHost().app?.system;
+    const root = document.documentElement;
+    root.dataset.platform = currentHost().app?.system;
+    const buttons = native ? 'data-system-buttons' : 'data-page-buttons';
+    root.setAttribute(buttons, '');
     const taken = (e: MouseEvent): 'resize' | 'move' | null => {
       const { maximized, fullscreen, pip } = latest.current;
       if (e.button !== 0 || fullscreen || e.clientY > STRIP_PX) return null;
@@ -157,6 +160,7 @@ export function WindowControls() {
     window.addEventListener('pointerdown', onPointerDown, true);
     window.addEventListener('mousedown', onDown);
     return () => {
+      root.removeAttribute(buttons);
       window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('mousedown', onDown);
     };

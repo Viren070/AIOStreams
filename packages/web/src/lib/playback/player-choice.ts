@@ -140,7 +140,7 @@ export function chosenPlayer(): PlayerChoice {
   if (host.play) return { kind: 'app' };
   const id = settings.player.choice.read();
   const launched = LAUNCHED_PLAYERS.find((p) => p.id === id);
-  if (launched && host.name === 'desktop')
+  if (launched && host.playerFeatures?.includes('launch'))
     return { kind: 'launched', ...launched };
   const preset = linkPreset(id);
   if (preset) return { kind: 'link', ...preset };
@@ -195,8 +195,9 @@ export function playerOptions(
   return [
     {
       value: 'app',
-      label:
-        currentHost().name === 'desktop' ? t`Built-in mpv` : t`Built-in player`,
+      label: currentHost().playerOptions?.includes('mpv-folder')
+        ? t`Built-in mpv`
+        : t`Built-in player`,
     },
     ...LAUNCHED_PLAYERS.filter(
       (p) => p.id === current || launched.includes(p.id)

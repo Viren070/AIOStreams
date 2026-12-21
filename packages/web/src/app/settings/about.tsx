@@ -7,7 +7,7 @@ import { useSession } from '@/lib/jellyfin/session';
 import { settings, useSetting } from '@/lib/settings';
 import { chooseUsageStats, usageStatsOffered } from '@/lib/usage-stats';
 import { usageStatsText } from '@/components/shell/usage-stats';
-import { currentHost } from '@/lib/hosts';
+import { currentHost, inBrowser } from '@/lib/hosts';
 import { useShellInfo, type ShellInfo } from '@/lib/hosts/shell';
 import { serverAddress } from '@/lib/jellyfin/servers';
 import { useServerInfo } from '@/lib/jellyfin/server-info';
@@ -79,7 +79,7 @@ export function AboutSection() {
             </span>
           </SettingsRow>
         ))}
-        {currentHost().name === 'browser' && (
+        {inBrowser() && (
           <SettingsRow
             label={t`Desktop app`}
             help={t`This web app with a player of its own, which plays what a browser can't, on Windows, Mac and Linux.`}
@@ -171,7 +171,7 @@ function credits(
           },
         ]
       : []),
-    ...(shell?.platform === 'macos'
+    ...(currentHost().app?.system === 'macos'
       ? [
           {
             name: 'MPVKit',

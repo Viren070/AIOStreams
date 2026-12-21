@@ -33,6 +33,7 @@ function tvApp(name: 'tizen' | 'webos', system: string): Host {
       onlyBest: name === 'tizen',
     }),
     crashReports: shellCrashReports,
+    focusOpensKeyboard: name === 'tizen',
     back: leaveOnSecondBack,
     exit: () => appBridge()?.send({ type: 'exit' }),
   });

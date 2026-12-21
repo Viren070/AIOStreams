@@ -207,6 +207,12 @@ export interface Host {
   };
   /** What the app ships besides the page. */
   licenses?(): Promise<LicenseList | null>;
+  /** The system opens `aiostreams://` links in the app, so a player can bring the user back. */
+  returnLinks?: boolean;
+  /** Focusing a field can open the system's keyboard. */
+  focusOpensKeyboard?: boolean;
+  /** The system's keyboard pans the page up past its end. */
+  keyboardPans?: boolean;
   /** Full screen for a web view without the fullscreen API. */
   fullscreen?: { active(): boolean; set(on: boolean): void };
   /** The device's media volume and screen brightness, 0 to 1, which swipes on the video set. */
@@ -259,6 +265,9 @@ const browserHost: Host = {
   console: onConsole,
   keepAwake: keepScreenOn,
 };
+
+/** Neither one of the apps nor another app's wrapper. */
+export const inBrowser = (): boolean => currentHost() === browserHost;
 
 /**
  * Checked on every call, since some apps inject their bridge late or switch

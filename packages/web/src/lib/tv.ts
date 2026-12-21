@@ -14,8 +14,7 @@ export function setupTv(): void {
       .querySelector('meta[name="viewport"]')
       ?.setAttribute('content', 'width=1280, viewport-fit=cover');
   }
-  // webOS opens its keyboard on Select, and a read-only field never gets that.
-  if (currentHost().tv && currentHost().name !== 'webos') keyboardOnSelect();
+  if (currentHost().tv && currentHost().focusOpensKeyboard) keyboardOnSelect();
 }
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
@@ -33,9 +32,9 @@ const highlighted = (field: Field) =>
     ?.querySelector('[aria-selected="true"]');
 
 /**
- * Android TV opens the keyboard as soon as a field takes focus, and the
- * keyboard then takes the remote. A field stays read-only until Select, which
- * the WebView only hands the page for a field it can't type in.
+ * A keyboard that opens as a field takes focus takes the remote with it. A
+ * field stays read-only until Select, which Android's WebView only hands the
+ * page for a field it can't type in.
  */
 function keyboardOnSelect(): void {
   const waiting = new WeakSet<Field>();

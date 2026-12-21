@@ -291,6 +291,7 @@ function olderPlayer({
           ...SHARED.features,
           ...flagged,
           ...(pip ? ['pipControls' as const] : []),
+          'launch',
         ],
         options: [
           ...SHARED.options,
