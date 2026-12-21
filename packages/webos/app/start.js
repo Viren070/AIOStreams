@@ -21,6 +21,7 @@
       platform: 'webos',
       tv: true,
       player: { features: ['audio', 'anyFormat', 'miniPlayer'], options: [] },
+      renderer: { active: true, choice: false },
       version: app.version,
       systemVersion: os.webos_release,
       get device() {
