@@ -143,8 +143,6 @@ export type ShellMessage =
       ac3Encoder?: boolean;
       /** Whether the graphics card can upscale video itself. */
       superResolution?: boolean;
-      /** Whether the app's own renderer shows the page, where there is a choice. */
-      renderer?: boolean;
     }
   | {
       type: 'video-output';
@@ -227,6 +225,17 @@ export type MediaKey =
 
 export function appBridge(): ShellBridge | undefined {
   return window.aiostreamsApp;
+}
+
+/** Apps from before they said it name our renderer in their user agent, and offered the choice on Android TVs. */
+export function appRenderer(): { active: boolean; choice: boolean } {
+  const bridge = appBridge();
+  return (
+    bridge?.renderer ?? {
+      active: /\bAIOStreams\b/.test(navigator.userAgent),
+      choice: bridge?.platform === 'android' && !!bridge.tv,
+    }
+  );
 }
 
 const NO_PLAYER: AppPlayer = { features: [], options: [] };

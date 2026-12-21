@@ -18,7 +18,6 @@ import {
   type DiscordStatus,
   type Host,
 } from '@/lib/hosts';
-import { useShellInfo } from '@/lib/hosts/shell';
 import { applyLabel, updateStatus } from '@/lib/hosts/shell/updates';
 import {
   settings,
@@ -177,7 +176,12 @@ export function AppSection() {
   const server = useServerInfo();
   return (
     <>
-      {host.renderer && <RendererCard renderer={host.renderer} />}
+      {host.renderer?.choose && (
+        <RendererCard
+          active={host.renderer.active}
+          choose={host.renderer.choose}
+        />
+      )}
       {host.updates && <UpdatesCard updates={host.updates} />}
       {host.discord && <DiscordCard discord={host.discord} />}
       <SettingsCard name="troubleshooting" title={t`Troubleshooting`}>
@@ -262,20 +266,20 @@ function DiagnosticsRow({
 }
 
 function RendererCard({
-  renderer,
+  active,
+  choose,
 }: {
-  renderer: NonNullable<Host['renderer']>;
+  active: boolean;
+  choose(own: boolean): void;
 }) {
-  const chosen = useShellInfo()?.renderer;
-  if (chosen === undefined) return null;
   return (
     <SettingsCard name="renderer" holds="local">
       <Switch
         side="right"
         label={t`App's own renderer`}
         help={t`Draws the app with its own renderer instead of the system's web view, which makes it faster throughout. The app restarts when you change this.`}
-        value={chosen}
-        onValueChange={renderer.choose}
+        value={active}
+        onValueChange={choose}
       />
     </SettingsCard>
   );

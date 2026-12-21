@@ -187,8 +187,13 @@ export interface Host {
   crashReports?: CrashReports;
   /** Versions, paths and the recent log, for a bug report. */
   diagnostics?(server: string | null): Promise<string>;
-  /** Our renderer can show the page in place of the system's web view; choosing restarts the app. */
-  renderer?: { choose(own: boolean): void };
+  /** Our renderer, in an app that has it. */
+  renderer?: {
+    /** It draws this page, rather than the system's web view. */
+    active: boolean;
+    /** Where the app offers the switch; choosing restarts the app. */
+    choose?(own: boolean): void;
+  };
   discord?: AppDiscord;
   /** A window without a title bar, so the page moves it and draws its buttons. */
   window?: AppWindow;

@@ -1,5 +1,5 @@
 import type { Host } from '..';
-import { appBridge, appPlayer, ask } from './bridge';
+import { appBridge, appPlayer, appRenderer, ask } from './bridge';
 import { shellDiagnostics } from './reports';
 
 const gamepad: NonNullable<Host['gamepad']> = {
@@ -41,6 +41,14 @@ export function appHost(own: Host): Host {
       ask({ type: 'licenses' }, 'licenses', { timeoutMs: 30_000 }).catch(
         () => null
       ),
+    get renderer() {
+      const { active, choice } = appRenderer();
+      if (!choice) return active ? { active } : undefined;
+      return {
+        active,
+        choose: (own: boolean) => appBridge()?.send({ type: 'renderer', own }),
+      };
+    },
   };
   return Object.defineProperties(
     shared,

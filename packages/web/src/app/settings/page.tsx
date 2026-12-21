@@ -227,7 +227,10 @@ function appSection(host: Host): Section[] {
       },
     ];
   const { renderer, updates, discord, openLogs, diagnostics } = host;
-  if (!host.app || !(renderer || updates || discord || openLogs || diagnostics))
+  if (
+    !host.app ||
+    !(renderer?.choose || updates || discord || openLogs || diagnostics)
+  )
     return [];
   return [
     {

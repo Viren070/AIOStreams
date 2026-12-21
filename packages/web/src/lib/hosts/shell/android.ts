@@ -3,7 +3,7 @@ import type { Host } from '..';
 import { onSettingsChange, settings, type PlayerEngine } from '@/lib/settings';
 import { appHost, appNowPlaying } from './app-host';
 import { backGesture, backPressed } from './back-slide';
-import { appBridge, ask } from './bridge';
+import { appBridge, appRenderer, ask } from './bridge';
 import { shellCrashReports } from './reports';
 import { shellDownloads } from './downloads';
 import { leaveOnSecondBack } from './leave';
@@ -145,10 +145,14 @@ export const androidHost = appHost({
   updates: shellUpdates(true),
   crashReports: shellCrashReports,
   nowPlaying: appNowPlaying,
-  renderer: { choose: (own) => appBridge()?.send({ type: 'renderer', own }) },
   returnLinks: true,
-  focusOpensKeyboard: true,
-  keyboardPans: true,
+  // Our renderer opens its keyboard only on OK, and lays the page out above it.
+  get focusOpensKeyboard() {
+    return !appRenderer().active;
+  },
+  get keyboardPans() {
+    return !appRenderer().active;
+  },
   // A TV has little storage and is always online.
   get downloads() {
     return appBridge()?.tv ? undefined : androidDownloads;

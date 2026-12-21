@@ -19,6 +19,8 @@ export interface AppFacts {
   /** The Android app on a device with a speech recogniser. */
   voice?: boolean;
   player?: AppPlayer;
+  /** Whether our renderer draws this page, and whether the app lets the user switch it for the system's web view. */
+  renderer?: { active: boolean; choice: boolean };
   /** In apps without `player`: its `pictureInPicture` feature. */
   pip?: boolean;
   /** In apps without `player`: its `miniPlayer` feature. */
