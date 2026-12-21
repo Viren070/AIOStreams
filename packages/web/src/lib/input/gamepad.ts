@@ -1,3 +1,4 @@
+import { currentHost } from '@/lib/hosts';
 import { appBridge, type ShellMessage } from '@/lib/hosts/shell/bridge';
 import { dispatch, holdable, pressAndHold } from './dispatch';
 import { sendKey } from './focus';
@@ -98,9 +99,7 @@ export function startGamepads(): () => void {
   const bridge = appBridge();
   if (bridge?.gamepadButtons)
     return hearButtons((listener) => bridge.subscribe(listener));
-  // The Xbox web view turns its controller into keys itself.
-  if (!navigator.getGamepads || /Xbox/.test(navigator.userAgent))
-    return () => {};
+  if (!navigator.getGamepads || currentHost().console) return () => {};
   return pollGamepads();
 }
 

@@ -5,7 +5,7 @@ import { Button } from '@aiostreams/ui/button';
 import { Modal } from '@aiostreams/ui/modal';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { cn } from '@aiostreams/ui/core/styling';
-import { currentHost } from '@/lib/hosts';
+import { tvLayout } from '@/lib/device';
 import { useRestoreFocus } from '@/lib/input';
 import { PARTY_REACTIONS, settings, useSetting } from '@/lib/settings';
 import { SettingsRow } from './settings-card';
@@ -139,7 +139,7 @@ export function ReactionSetting() {
             </button>
           ))}
         </div>
-        {!currentHost().tv && (
+        {!tvLayout() && (
           <TextInput
             label={t`Or type one`}
             value={typed}

@@ -17,7 +17,7 @@ import { Combobox } from '@aiostreams/ui/combobox';
 import { ColorInput } from '@aiostreams/ui/color-input';
 import { copyToClipboard } from '@aiostreams/ui/utils/clipboard';
 import { useCommunity } from '@/lib/community';
-import { currentHost } from '@/lib/hosts';
+import { tvLayout } from '@/lib/device';
 import { useRestoreFocus } from '@/lib/input';
 import { formatLocale } from '@/lib/i18n';
 import { useFeature } from '@/lib/jellyfin/server-info';
@@ -60,7 +60,7 @@ function moved<T>(list: T[], from: number, by: -1 | 1): T[] {
 
 function EditButton({ onClick }: { onClick: () => void }) {
   // Typing patterns with a remote is not worth it; these follow the account.
-  if (currentHost().tv) return null;
+  if (tvLayout()) return null;
   return (
     <Button
       intent="gray-outline"
@@ -74,7 +74,7 @@ function EditButton({ onClick }: { onClick: () => void }) {
 }
 
 function TvNote() {
-  if (!currentHost().tv) return null;
+  if (!tvLayout()) return null;
   return (
     <span className="block">
       <Trans>Change these on a phone, a computer or in a browser.</Trans>

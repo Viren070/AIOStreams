@@ -1,4 +1,5 @@
-import { onPhone, settings } from '@/lib/settings';
+import { touchScreen } from '@/lib/device';
+import { settings } from '@/lib/settings';
 import type {
   EngineSource,
   EngineStream,
@@ -146,7 +147,7 @@ export function engineSettings() {
   return {
     upload: upload < 0 ? null : upload,
     cache: tv ? 0 : settings.engine.cache.read(),
-    incoming: settings.p2p.incoming.read() && !onPhone(),
+    incoming: settings.p2p.incoming.read() && !touchScreen(),
     clientVersion: appBridge()?.version ?? null,
     torrent: settings.p2p.enabled.read(),
     usenet: settings.usenet.enabled.read(),

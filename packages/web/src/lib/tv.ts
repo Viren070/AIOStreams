@@ -1,18 +1,21 @@
+import { tvLayout } from './device';
 import { currentHost } from './hosts';
 import { isTextField } from './input/focus';
 
 /**
- * A TV lays the page out at 1280 x 720 whatever its resolution, a size read
- * from across a room, which also gives it the wide layout.
+ * The TV layout lays the page out at 1280 x 720 whatever the screen's
+ * resolution, a size read from across a room, which also gives it the wide
+ * layout.
  */
 export function setupTv(): void {
-  if (!currentHost().tv) return;
-  document.documentElement.dataset.tv = '';
-  document
-    .querySelector('meta[name="viewport"]')
-    ?.setAttribute('content', 'width=1280, viewport-fit=cover');
+  if (tvLayout()) {
+    document.documentElement.dataset.tv = '';
+    document
+      .querySelector('meta[name="viewport"]')
+      ?.setAttribute('content', 'width=1280, viewport-fit=cover');
+  }
   // webOS opens its keyboard on Select, and a read-only field never gets that.
-  if (currentHost().name !== 'webos') keyboardOnSelect();
+  if (currentHost().tv && currentHost().name !== 'webos') keyboardOnSelect();
 }
 
 type Field = HTMLInputElement | HTMLTextAreaElement;

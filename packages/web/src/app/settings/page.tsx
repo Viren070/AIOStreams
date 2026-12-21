@@ -35,6 +35,7 @@ import { cn } from '@aiostreams/ui/core/styling';
 import { DonationModal } from '@aiostreams/ui/shared/donation-modal';
 import { useDisclosure } from '@aiostreams/ui/hooks/disclosure';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
+import { touchScreen, tvLayout } from '@/lib/device';
 import { currentHost } from '@/lib/hosts';
 import { shellHost } from '@/lib/hosts/shell';
 import { pickOnFocus } from '@/lib/input';
@@ -155,7 +156,7 @@ function sections(): Section[] {
       Content: ThemeSection,
     },
     // A touch screen has no keys to set, and a remote too few to move around.
-    ...(host.tv || matchMedia('(pointer: coarse)').matches
+    ...(host.tv || touchScreen()
       ? []
       : [
           {
@@ -628,7 +629,7 @@ function WideSettings({
                     key={s.id}
                     section={s}
                     start={!searching && s.id === active.id}
-                    ownFocus={!still || !!currentHost().tv}
+                    ownFocus={!still || tvLayout()}
                     onFocusTab={setFocused}
                     onBlurTab={onBlurTab}
                     onPickTab={onPickTab}

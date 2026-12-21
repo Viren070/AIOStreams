@@ -1,4 +1,5 @@
 import React from 'react';
+import { tvLayout } from '@/lib/device';
 import { currentHost } from '@/lib/hosts';
 import { appBridge } from '@/lib/hosts/shell/bridge';
 import { goBack, goBackInApp, navigate, to } from '@/lib/paths';
@@ -69,7 +70,7 @@ function framed(): boolean {
   return host.player ? !!appBridge()?.miniPlayer : !host.play;
 }
 
-export const canMinimise = (): boolean => !currentHost().tv && framed();
+export const canMinimise = (): boolean => !tvLayout() && framed();
 
 /** A page's preview, which TVs show too, needs the app's own player. */
 export const canPreview = (): boolean =>

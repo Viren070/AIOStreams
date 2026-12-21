@@ -16,8 +16,8 @@ import {
 } from 'react-icons/lu';
 import { LoadingSpinner } from '@aiostreams/ui/loading-spinner';
 import { cn } from '@aiostreams/ui/core/styling';
+import { touchScreen, tvLayout } from '@/lib/device';
 import { clock, clockTime, itemSubtitle, itemTitle } from '@/lib/format';
-import { currentHost } from '@/lib/hosts';
 import { appBridge } from '@/lib/hosts/shell/bridge';
 import type { PlayerController } from '@/lib/playback/controller';
 import { settings, useSetting } from '@/lib/settings';
@@ -135,7 +135,7 @@ export function PlayerControls({
 }) {
   const { state } = player;
   const latest = useLatest(player);
-  const tv = !!currentHost().tv;
+  const tv = tvLayout();
   const root = React.useRef<HTMLDivElement>(null);
   const bottomBar = React.useRef<HTMLDivElement>(null);
   // Where no pause screen takes over, the controls stay while paused.
@@ -143,9 +143,7 @@ export function PlayerControls({
   const { wake, hide, soon, brief } = rest;
   const [shown] = React.useState(() => createLive(false));
   // Some TVs' web views report a coarse pointer.
-  const [touch, setTouch] = React.useState(
-    () => !tv && matchMedia('(pointer: coarse)').matches
-  );
+  const [touch, setTouch] = React.useState(() => !tv && touchScreen());
   const [menus, setMenus] = React.useState(0);
   const onMenu = (open: boolean) => setMenus((n) => n + (open ? 1 : -1));
   const [locked, setLocked] = React.useState(false);

@@ -1,5 +1,5 @@
+import { tvLayout } from '@/lib/device';
 import type { JellyfinClient } from '@/lib/jellyfin/client';
-import { currentHost } from '@/lib/hosts';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 
 /** `maxWidth` is the widest the image is drawn at, in CSS pixels. */
@@ -49,7 +49,7 @@ function drawn() {
     measured = {
       reported,
       // A TV lays the page out 1280 wide and fits it to its screen, up or down.
-      ratio: currentHost().tv
+      ratio: tvLayout()
         ? Math.min(TV_MAX_RATIO, (screen.width * dppx) / innerWidth || dppx)
         : dppx,
       screenPx: Math.max(screen.width, screen.height) * dppx || Infinity,

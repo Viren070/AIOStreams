@@ -8,12 +8,11 @@ import { Switch } from '@aiostreams/ui/switch';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { Textarea } from '@aiostreams/ui/textarea';
 import { formatBytes, formatSpeed } from '@aiostreams/ui/core/format';
+import { touchScreen } from '@/lib/device';
 import { currentHost } from '@/lib/hosts';
-import { appBridge } from '@/lib/hosts/shell/bridge';
 import {
   settings,
   useSetting,
-  onPhone,
   NZB_USER_AGENT,
   ENGINE_CACHES,
   P2P_UPLOADS,
@@ -282,7 +281,7 @@ export function StreamingCard() {
   const [incoming, setIncoming] = useSetting(settings.p2p.incoming);
   const [vpn, setVpn] = useSetting(settings.engine.vpn);
   if (!streams || (!streams.torrent && !streams.usenet)) return null;
-  const tv = !!appBridge()?.tv;
+  const tv = !!host.tv;
   const desktop = host.name === 'desktop';
   const torrents = streams.torrent && p2p;
   const usenets = streams.usenet && usenet;
@@ -336,7 +335,7 @@ export function StreamingCard() {
       )}
       {(torrents || usenets) && (
         <SettingsAdvanced>
-          {torrents && !onPhone() && (
+          {torrents && !touchScreen() && (
             <Switch
               side="right"
               label={t`Accept incoming connections`}

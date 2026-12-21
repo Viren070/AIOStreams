@@ -4,6 +4,7 @@ import { createPortal, flushSync } from 'react-dom';
 import { cn } from '@aiostreams/ui/core/styling';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { SLIDE_RESIZE } from '@aiostreams/ui/carousel';
+import { tvLayout } from '@/lib/device';
 import { useSession } from '@/lib/jellyfin/session';
 import { useItem } from '@/lib/jellyfin/queries';
 import { currentHost } from '@/lib/hosts';
@@ -215,7 +216,7 @@ export function CardPreviewHost({ children }: { children: React.ReactNode }) {
   const pointer = useMediaQuery(
     '(min-width: 1024px) and (hover: hover) and (pointer: fine)'
   );
-  const on = enabled && (pointer || !!currentHost().tv);
+  const on = enabled && (pointer || tvLayout());
   const [shown, setShown] = React.useState<Shown | null>(null);
   const shownRef = React.useRef(shown);
   shownRef.current = shown;
@@ -480,7 +481,7 @@ function Preview({
   const [at] = React.useState(() =>
     target.byFocus ? beside(target.card) : place(target.card)
   );
-  const tv = !!currentHost().tv;
+  const tv = tvLayout();
   const [spot, setSpot] = React.useState<HTMLDivElement | null>(null);
   const box = React.useRef<HTMLDivElement>(null);
   const poster = React.useRef<HTMLDivElement>(null);

@@ -4,7 +4,7 @@ import React from 'react';
 import { toast } from 'sonner';
 import { Button } from '@aiostreams/ui/button';
 import { Modal } from '@aiostreams/ui/modal';
-import { currentHost } from '@/lib/hosts';
+import { tvLayout } from '@/lib/device';
 import { useRestoreFocus } from '@/lib/input';
 import {
   applyLabel,
@@ -26,7 +26,7 @@ export function UpdatePrompt() {
     offered.add(ready.version ?? '');
     const text = updateStatus(ready);
     // A remote can't reach a toast.
-    if (currentHost().tv) {
+    if (tvLayout()) {
       setAsking(text);
       return;
     }

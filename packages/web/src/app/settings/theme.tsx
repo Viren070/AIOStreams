@@ -14,6 +14,7 @@ import { Switch } from '@aiostreams/ui/switch';
 import { Select } from '@aiostreams/ui/select';
 import { Combobox } from '@aiostreams/ui/combobox';
 import { cn } from '@aiostreams/ui/core/styling';
+import { tvLayout } from '@/lib/device';
 import {
   settings,
   useSetting,
@@ -24,7 +25,6 @@ import {
 } from '@/lib/settings';
 import { canRefract } from '@/components/shell/glass-surface';
 import { useServerInfo } from '@/lib/jellyfin/server-info';
-import { currentHost } from '@/lib/hosts';
 import { focusOn, keyboardFocus } from '@/lib/input';
 import { SettingsCard } from './_components/settings-card';
 import { CssItems } from './_components/css-items';
@@ -148,7 +148,7 @@ export function ThemeSection() {
           </div>
         </div>
         <ColorInput
-          picker={!currentHost().tv}
+          picker={!tvLayout()}
           swatches={THEME_PRESETS.map((p) => ({
             value: p.accent,
             name: presetName(p.name),
@@ -159,7 +159,7 @@ export function ThemeSection() {
           onValueChange={(value) => pick({ accent: value, background })}
         />
         <ColorInput
-          picker={!currentHost().tv}
+          picker={!tvLayout()}
           swatches={THEME_PRESETS.map((p) => ({
             value: p.background,
             name: presetName(p.name),

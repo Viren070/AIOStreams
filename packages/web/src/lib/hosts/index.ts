@@ -4,6 +4,7 @@ import type { PlayerFeature } from '@/lib/playback/controller';
 import type { EngineFactory } from '@/lib/playback/engine';
 import type { BaseItemDto, SourceInfo } from '@/lib/jellyfin/types';
 import type { EngineStreams } from '@/lib/streams';
+import { onConsole } from './console';
 import { androidHost } from './jellyfin-android';
 import { jellyfinDesktopHost } from './jellyfin-desktop';
 import { nativeShellHost } from './native-shell';
@@ -80,8 +81,10 @@ export interface Host {
   name: string;
   /** Which of the AIOStreams apps this is; none in a browser or another app's wrapper. */
   app?: AppIdentity;
-  /** A TV, which gets the TV layout. */
+  /** A TV: nowhere to paste, no browser for links, a slow chip. `lib/device.ts` decides the layout. */
   tv?: boolean;
+  /** A games console, whose system turns its controller into keys. */
+  console?: boolean;
   /** The app's own name for this device, and its id where its player reports as it. */
   device?(): { id?: string; name?: string } | null;
   /** The system and the device's model, for a host the user agent doesn't name them in. */
@@ -148,7 +151,11 @@ export interface Host {
   ): Promise<void>;
 }
 
-const browserHost: Host = { name: 'browser', keepAwake: keepScreenOn };
+const browserHost: Host = {
+  name: 'browser',
+  console: onConsole,
+  keepAwake: keepScreenOn,
+};
 
 /**
  * Checked on every call, since some apps inject their bridge late or switch
