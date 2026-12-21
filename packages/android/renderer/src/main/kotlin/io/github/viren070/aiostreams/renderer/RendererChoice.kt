@@ -28,15 +28,23 @@ class RendererChoice(private val context: Context, tv: Boolean, webViewUsable: (
         if (moveDue && (!File(context.dataDir, "app_webview").exists() || !webViewUsable())) choose(true, null)
     }
 
-    /** Whether the last starts all ended within moments, as a crash in native code leaves no other trace. */
-    val keepsFailing get() = saved.getInt(STARTS, 0) >= MOST_FAILURES
+    /** Whether the last starts crashed within moments, as [crashed] tells of the run going at a time. */
+    fun keepsFailing(crashed: (at: Long) -> Boolean): Boolean {
+        val started = saved.getLong(STARTED, 0)
+        if (started != 0L) saved.edit(commit = true) {
+            remove(STARTED)
+            if (crashed(started)) putInt(FAILURES, saved.getInt(FAILURES, 0) + 1)
+        }
+        return saved.getInt(FAILURES, 0) >= MOST_FAILURES
+    }
 
     /** Takes effect as the next page starts, which is given `storage`. */
     fun choose(own: Boolean, storage: String?) {
         if (storage != null) handedOver.writeText(storage)
         saved.edit(commit = true) {
             putBoolean(CHOSEN, own)
-            remove(STARTS)
+            remove(STARTED)
+            remove(FAILURES)
         }
     }
 
@@ -47,20 +55,24 @@ class RendererChoice(private val context: Context, tv: Boolean, webViewUsable: (
         return handedOver.readText().also { handedOver.delete() }
     }
 
-    /** Counts as a failed start unless the page is still there a little later, or is left before that. */
+    /** Counts as failed if the app crashes before the page has been up a little while or been left. */
     fun starting() {
-        saved.edit(commit = true) { putInt(STARTS, saved.getInt(STARTS, 0) + 1) }
+        saved.edit(commit = true) { putLong(STARTED, System.currentTimeMillis()) }
         main.postDelayed(settled, SETTLED_MS)
     }
 
     fun worked() {
         main.removeCallbacks(settled)
-        saved.edit { remove(STARTS) }
+        saved.edit {
+            remove(STARTED)
+            remove(FAILURES)
+        }
     }
 
     private companion object {
         const val CHOSEN = "chosen"
-        const val STARTS = "starts"
+        const val STARTED = "started"
+        const val FAILURES = "failures"
         const val MOST_FAILURES = 2
         const val SETTLED_MS = 60_000L
     }

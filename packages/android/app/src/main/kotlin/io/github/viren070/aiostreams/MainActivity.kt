@@ -128,7 +128,7 @@ class MainActivity : ComponentActivity() {
         setTheme(R.style.Theme_AIOStreams)
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) splashScreen.setOnExitAnimationListener { it.remove() }
-        if (renderer.chosen && renderer.keepsFailing) stopUsingRenderer()
+        if (renderer.chosen && renderer.keepsFailing { Crashes.crashed(this, it) }) stopUsingRenderer()
         val own = renderer.chosen
         if (!own && !webViewUsable(this)) return setContentView(outdatedWebView(this))
         // The page is dark whatever the system's theme, so the bars keep light icons.
