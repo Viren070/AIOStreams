@@ -5,8 +5,7 @@ import { Button } from '@aiostreams/ui/button';
 import { Modal } from '@aiostreams/ui/modal';
 import { Switch } from '@aiostreams/ui/switch';
 import { Textarea } from '@aiostreams/ui/textarea';
-import { currentHost } from '@/lib/hosts';
-import { requestDiagnostics } from '@/lib/hosts/shell';
+import { currentHost, type Host } from '@/lib/hosts';
 import { useRestoreFocus } from '@/lib/input';
 import { lastPlayedLine } from '@/lib/last-played';
 import { useServerInfo } from '@/lib/jellyfin/server-info';
@@ -48,9 +47,10 @@ export function withContext(details: string): string {
 
 /** This device and the app's recent log, as Troubleshooting's report sends it. */
 export async function diagnosticsReport(
+  diagnostics: NonNullable<Host['diagnostics']>,
   server: string | null
 ): Promise<ReportContent> {
-  const text = await requestDiagnostics(server);
+  const text = await diagnostics(server);
   // The versions and the device, ahead of the log.
   const head = text.split('\n\n', 1)[0] ?? '';
   return { kind: 'report', summary: head, details: text };

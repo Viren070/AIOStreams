@@ -34,7 +34,6 @@ import { useLiveTvShown } from '@/features/live-tv/live-tv';
 import { useCanSwitch } from '@/lib/profiles';
 import { navigate, to } from '@/lib/paths';
 import { currentHost } from '@/lib/hosts';
-import { shellHost } from '@/lib/hosts/shell';
 import { useDiscordBrowsing } from '@/lib/discord';
 import { useServerEvents } from '@/features/remote/server-events';
 import { downloadsHost, useDownloadRunner } from '@/lib/downloads';
@@ -507,10 +506,11 @@ function PagesWork({
   useWebGpuWarmUp();
   useAction('search', () => navigate(to.search()));
   useAction('home', () => navigate(to.home));
+  const { updates } = currentHost();
   return (
     <>
       <DownloadRunner paused={playing} />
-      {shellHost() && <UpdatePrompt />}
+      {updates && <UpdatePrompt updates={updates} />}
       {usageStatsOffered() && <UsageStats />}
       {packagedTv() && <NewAppNotice />}
     </>

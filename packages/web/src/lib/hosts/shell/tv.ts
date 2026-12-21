@@ -2,6 +2,7 @@ import type { Host } from '..';
 import { tvAppIdentity } from '@/lib/hosts/tv-app';
 import { youTubeResolver } from '@/lib/hosts/youtube';
 import { appBridge, appPlayer } from './bridge';
+import { shellCrashReports, shellDiagnostics } from './reports';
 import { leaveOnSecondBack } from './leave';
 import { tvAppEngine } from './tv-player';
 
@@ -33,6 +34,8 @@ function tvApp(name: 'tizen' | 'webos', system: string): Host {
       // Tizen's player starts a master at its lowest variant, whatever the order.
       onlyBest: name === 'tizen',
     }),
+    crashReports: shellCrashReports,
+    diagnostics: shellDiagnostics,
     back: leaveOnSecondBack,
     exit: () => appBridge()?.send({ type: 'exit' }),
   };

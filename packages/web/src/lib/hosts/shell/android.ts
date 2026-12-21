@@ -3,10 +3,12 @@ import type { Host } from '..';
 import { onSettingsChange, settings, type PlayerEngine } from '@/lib/settings';
 import { backGesture, backPressed } from './back-slide';
 import { appBridge, appPlayer, ask } from './bridge';
+import { shellCrashReports, shellDiagnostics } from './reports';
 import { shellDownloads } from './downloads';
 import { leaveOnSecondBack } from './leave';
 import { shellStreams } from './streams';
 import { appEngine, keepSubtitleFont, setEngine } from './player';
+import { shellUpdates } from './updates';
 import { resolveYouTube } from './youtube';
 
 let fullscreen = false;
@@ -144,6 +146,10 @@ export const androidHost: Host = {
   get playerOptions() {
     return appPlayer().options;
   },
+  updates: shellUpdates(true),
+  crashReports: shellCrashReports,
+  diagnostics: shellDiagnostics,
+  renderer: { choose: (own) => appBridge()?.send({ type: 'renderer', own }) },
   // A TV has little storage and is always online.
   get downloads() {
     return appBridge()?.tv ? undefined : androidDownloads;

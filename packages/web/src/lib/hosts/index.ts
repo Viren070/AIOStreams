@@ -9,7 +9,8 @@ import { androidHost } from './jellyfin-android';
 import { jellyfinDesktopHost } from './jellyfin-desktop';
 import { nativeShellHost } from './native-shell';
 import { shellHost } from './shell';
-import type { MediaKey } from './shell/bridge';
+import type { UpdateChannelSetting } from '@/lib/settings';
+import type { MediaKey, ShellAnswer } from './shell/bridge';
 import { tizenHost } from './tizen';
 import { keepScreenOn } from './wake-lock';
 import { webosHost } from './webos';
@@ -66,16 +67,59 @@ export interface AppIdentity {
   system: string;
 }
 
-/**
- * The app the page runs in, from the bridge it injects. Anything left out
- * falls back to what a browser does.
- */
+export type UpdateState = ShellAnswer<'update-state'>;
+export type DiscordStatus = ShellAnswer<'discord-status'>;
+
+export interface AppUpdates {
+  /** The system's installer applies an update; otherwise the app restarts into it. */
+  installs: boolean;
+  check(channel: UpdateChannelSetting): void;
+  apply(): void;
+  useStatus(): UpdateState | null;
+}
+
+export interface CrashReports {
+  /** How the last run ended, if it crashed or was closed while in use and nobody has seen it yet. */
+  read(): Promise<CrashReport | null>;
+  seen(at: number): void;
+}
+
+export interface CrashReport {
+  at: number;
+  /** What fits on a screen, for a photo. */
+  summary: string;
+  details: string;
+  /** Only the page restarted; the app stayed open. */
+  page?: boolean;
+}
+
+export interface AppDiscord {
+  /** What Discord shows while nothing plays. */
+  show(presence: DiscordPresence | null): void;
+  check(): void;
+  useStatus(): DiscordStatus | null;
+}
+
+export interface DiscordPresence {
+  title: string;
+  subtitle: string | null;
+  imdb: string | null;
+  position: number;
+  duration: number | null;
+  paused: boolean;
+  browsing: boolean;
+}
+
 /** `fetch` past CORS, for what the page's own fetch can't read. */
 export type FetchPastCors = (
   url: string,
   init: { method?: string; headers: Record<string, string>; body?: string }
 ) => Promise<Response>;
 
+/**
+ * The app the page runs in, from the bridge it injects. Anything left out
+ * falls back to what a browser does.
+ */
 export interface Host {
   /** `data-host` on the page's root, which custom CSS matches, so it can't change. */
   name: string;
@@ -106,6 +150,19 @@ export interface Host {
   selectServer?(): void;
   /** The app's own settings, which get a tab. */
   settings?: { label: string; description: string; help: string; open(): void };
+  updates?: AppUpdates;
+  crashReports?: CrashReports;
+  /** Versions, paths and the recent log, for a bug report. */
+  diagnostics?(server: string | null): Promise<string>;
+  /** Our renderer can show the page in place of the system's web view; choosing restarts the app. */
+  renderer?: { choose(own: boolean): void };
+  discord?: AppDiscord;
+  /** A window without a title bar, so the page moves it and draws its buttons. */
+  window?: {
+    /** The system draws the buttons, over the page. */
+    systemButtons: boolean;
+  };
+  openLogs?(): void;
   /** Full screen for a web view without the fullscreen API. */
   fullscreen?: { active(): boolean; set(on: boolean): void };
   /** The device's media volume and screen brightness, 0 to 1, which swipes on the video set. */

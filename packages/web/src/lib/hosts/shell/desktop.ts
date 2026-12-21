@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import React from 'react';
-import type { Host } from '..';
+import type { AppDiscord, Host } from '..';
 import {
   appBridge,
   appPlayer,
@@ -11,16 +11,16 @@ import {
 } from './bridge';
 import { shellDownloads } from './downloads';
 import { appEngine, keepSubtitleFont } from './player';
+import { shellDiagnostics } from './reports';
 import { shellStreams } from './streams';
+import { shellUpdates } from './updates';
 import { resolveYouTube } from './youtube';
 
-export type DiscordStatus = ShellAnswer<'discord-status'>;
-
-export const useDiscordStatus = bridgeStore('discord-status').use;
-
-export function checkDiscord(): void {
-  appBridge()?.send({ type: 'discord-check' });
-}
+const discord: AppDiscord = {
+  show: (presence) => appBridge()?.send({ type: 'presence', presence }),
+  check: () => appBridge()?.send({ type: 'discord-check' }),
+  useStatus: bridgeStore('discord-status').use,
+};
 
 /** The browser's own menu only where it edits or copies; Shift still opens it. */
 function onContextMenu(e: MouseEvent) {
@@ -114,6 +114,13 @@ export const desktopHost: Host = {
   get playerOptions() {
     return appPlayer().options;
   },
+  updates: shellUpdates(false),
+  diagnostics: shellDiagnostics,
+  discord,
+  get window() {
+    return { systemButtons: appBridge()?.platform === 'macos' };
+  },
+  openLogs: () => appBridge()?.send({ type: 'open-logs' }),
   get playsFiles() {
     return !!appBridge()?.files;
   },

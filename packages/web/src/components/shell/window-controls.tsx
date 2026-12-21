@@ -18,9 +18,10 @@ const CORNER_PX = 12;
 const INTERACTIVE =
   'button, a, input, textarea, select, label, [role="slider"], [role="button"], [role="tab"], [role="menuitem"]';
 
-/** macOS draws its own. */
-export const pageDrawsWindowButtons = () =>
-  currentHost().name === 'desktop' && appBridge()?.platform !== 'macos';
+export const pageDrawsWindowButtons = () => {
+  const window = currentHost().window;
+  return !!window && !window.systemButtons;
+};
 
 function useWindowState() {
   const shell = appBridge()!;
@@ -124,7 +125,7 @@ export function BarWindowButtons() {
  */
 export function WindowControls() {
   const shell = appBridge()!;
-  const native = shell.platform === 'macos';
+  const native = !!currentHost().window?.systemButtons;
   const { maximized, fullscreen } = useWindowState();
   const pip = useAppPip();
   const latest = React.useRef({ maximized, fullscreen, pip });

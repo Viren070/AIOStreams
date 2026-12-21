@@ -36,7 +36,7 @@ import { DonationModal } from '@aiostreams/ui/shared/donation-modal';
 import { useDisclosure } from '@aiostreams/ui/hooks/disclosure';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { touchScreen, tvLayout } from '@/lib/device';
-import { currentHost } from '@/lib/hosts';
+import { currentHost, type Host } from '@/lib/hosts';
 import { pickOnFocus } from '@/lib/input';
 import { navigate, to } from '@/lib/paths';
 import { pageOpening } from '@/lib/page-open';
@@ -66,7 +66,7 @@ import { ThemeSection } from './theme';
 import { CacheSection } from './cache';
 import { DownloadsSection } from './downloads';
 import { AccountSection } from './account';
-import { AppSection, DesktopSection, AndroidSection } from './apps';
+import { AppSection, AppSettingsSection } from './apps';
 import { AboutSection } from './about';
 
 type Group = 'watching' | 'look' | 'app';
@@ -200,45 +200,7 @@ function sections(): Section[] {
       group: 'app' as const,
       Content: CacheSection,
     },
-    ...(host.name === 'desktop'
-      ? [
-          {
-            id: 'desktop',
-            label: t`Desktop app`,
-            description: t`Updates, Discord and troubleshooting`,
-            icon: LuMonitor,
-            group: 'app' as const,
-            holds: ['device'] as Holds[],
-            Content: DesktopSection,
-          },
-        ]
-      : []),
-    ...(host.name === 'android-app'
-      ? [
-          {
-            id: 'android',
-            label: t`Android app`,
-            description: t`Updates and troubleshooting`,
-            icon: host.tv ? LuTv : LuSmartphone,
-            group: 'app' as const,
-            holds: ['device'] as Holds[],
-            Content: AndroidSection,
-          },
-        ]
-      : []),
-    ...(host.settings
-      ? [
-          {
-            id: 'app',
-            label: host.settings.label,
-            description: host.settings.description,
-            icon: LuAppWindow,
-            group: 'app' as const,
-            holds: ['device'] as Holds[],
-            Content: AppSection,
-          },
-        ]
-      : []),
+    ...appSection(host),
     {
       id: 'about',
       label: t`About`,
@@ -246,6 +208,40 @@ function sections(): Section[] {
       icon: LuInfo,
       group: 'app' as const,
       Content: AboutSection,
+    },
+  ];
+}
+
+function appSection(host: Host): Section[] {
+  const holds: Holds[] = ['device'];
+  if (host.settings)
+    return [
+      {
+        id: 'app',
+        label: host.settings.label,
+        description: host.settings.description,
+        icon: LuAppWindow,
+        group: 'app',
+        holds,
+        Content: AppSettingsSection,
+      },
+    ];
+  const { renderer, updates, discord, openLogs, diagnostics } = host;
+  if (!host.app || !(renderer || updates || discord || openLogs || diagnostics))
+    return [];
+  return [
+    {
+      id: 'app',
+      label: host.app.label,
+      description: host.updates
+        ? host.discord
+          ? t`Updates, Discord and troubleshooting`
+          : t`Updates and troubleshooting`
+        : t`Troubleshooting`,
+      icon: host.tv ? LuTv : touchScreen() ? LuSmartphone : LuMonitor,
+      group: 'app',
+      holds,
+      Content: AppSection,
     },
   ];
 }
