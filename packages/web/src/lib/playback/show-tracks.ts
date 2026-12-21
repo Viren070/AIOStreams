@@ -30,9 +30,10 @@ interface ShowPick {
   subtitle?: string;
 }
 
-/** A channel's programmes share the channel's pick, as episodes share their show's. */
+/** A channel's programmes share the channel's pick, as episodes share their show's; a movie keeps its own. */
 function showOf(item: BaseItemDto): string | undefined {
   if (item.Type === 'Episode') return item.SeriesId ?? undefined;
+  if (item.Type === 'Movie') return item.Id ?? undefined;
   if (item.Type === 'TvChannel') return item.Id ?? undefined;
   if (item.Type === 'Program') return item.ChannelId ?? undefined;
 }
