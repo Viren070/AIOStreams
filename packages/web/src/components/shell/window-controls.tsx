@@ -8,7 +8,6 @@ import {
   VscScreenNormal,
 } from 'react-icons/vsc';
 import { cn } from '@aiostreams/ui/core/styling';
-import { appBridge } from '@/lib/hosts/shell/bridge';
 import { useAppPip } from '@/lib/hosts/shell/pip';
 import { currentHost } from '@/lib/hosts';
 
@@ -24,21 +23,15 @@ export const pageDrawsWindowButtons = () => {
 };
 
 function useWindowState() {
-  const shell = appBridge()!;
+  const appWindow = currentHost().window!;
   const [state, setState] = React.useState({
     maximized: false,
     fullscreen: false,
   });
-  React.useEffect(() => {
-    const unsubscribe = shell.subscribe((m) => {
-      if (m.type === 'window-state')
-        setState((s) => ({ ...s, maximized: m.maximized }));
-      else if (m.type === 'fullscreen')
-        setState((s) => ({ ...s, fullscreen: m.value }));
-    });
-    shell.send({ type: 'window-state' });
-    return unsubscribe;
-  }, [shell]);
+  React.useEffect(
+    () => appWindow.watch((changed) => setState((s) => ({ ...s, ...changed }))),
+    [appWindow]
+  );
   return state;
 }
 
@@ -51,7 +44,7 @@ function WindowButtons({
   fullscreen: boolean;
   inBar?: boolean;
 }) {
-  const shell = appBridge()!;
+  const appWindow = currentHost().window!;
   const button = cn(
     'flex items-center justify-center transition-colors hover:text-white',
     inBar
@@ -69,7 +62,7 @@ function WindowButtons({
         aria-label={t`Minimise`}
         tabIndex={-1}
         className={cn(button, plain)}
-        onClick={() => shell.send({ type: 'minimize' })}
+        onClick={appWindow.minimise}
       >
         <VscChromeMinimize />
       </button>
@@ -81,7 +74,7 @@ function WindowButtons({
           title="Exit full screen"
           tabIndex={-1}
           className={cn(button, plain)}
-          onClick={() => shell.send({ type: 'fullscreen', value: false })}
+          onClick={() => appWindow.setFullscreen(false)}
         >
           <VscScreenNormal />
         </button>
@@ -92,7 +85,7 @@ function WindowButtons({
           aria-label={maximized ? t`Restore` : t`Maximise`}
           tabIndex={-1}
           className={cn(button, plain)}
-          onClick={() => shell.send({ type: 'window-maximize' })}
+          onClick={appWindow.maximise}
         >
           {maximized ? <VscChromeRestore /> : <VscChromeMaximize />}
         </button>
@@ -103,7 +96,7 @@ function WindowButtons({
         aria-label={t`Close`}
         tabIndex={-1}
         className={cn(button, 'hover:bg-red-500 active:bg-red-600')}
-        onClick={() => shell.send({ type: 'close' })}
+        onClick={appWindow.close}
       >
         <VscChromeClose />
       </button>
@@ -124,15 +117,15 @@ export function BarWindowButtons() {
  * left to the page there. In picture-in-picture the player moves the window.
  */
 export function WindowControls() {
-  const shell = appBridge()!;
-  const native = !!currentHost().window?.systemButtons;
+  const appWindow = currentHost().window!;
+  const native = appWindow.systemButtons;
   const { maximized, fullscreen } = useWindowState();
   const pip = useAppPip();
   const latest = React.useRef({ maximized, fullscreen, pip });
   latest.current = { maximized, fullscreen, pip };
 
   React.useEffect(() => {
-    document.documentElement.dataset.platform = shell.platform;
+    document.documentElement.dataset.platform = currentHost().app?.system;
     const taken = (e: MouseEvent): 'resize' | 'move' | null => {
       const { maximized, fullscreen, pip } = latest.current;
       if (e.button !== 0 || fullscreen || e.clientY > STRIP_PX) return null;
@@ -157,11 +150,9 @@ export function WindowControls() {
             : e.clientX >= window.innerWidth - CORNER_PX
               ? 'ne'
               : 'n';
-        shell.send({ type: 'window-resize', edge });
-      } else
-        shell.send({
-          type: e.detail === 2 ? 'window-maximize' : 'window-drag',
-        });
+        appWindow.resize(edge);
+      } else if (e.detail === 2) appWindow.maximise();
+      else appWindow.drag();
     };
     window.addEventListener('pointerdown', onPointerDown, true);
     window.addEventListener('mousedown', onDown);
@@ -169,7 +160,7 @@ export function WindowControls() {
       window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('mousedown', onDown);
     };
-  }, [shell, native]);
+  }, [appWindow, native]);
 
   if (native) return null;
   return (

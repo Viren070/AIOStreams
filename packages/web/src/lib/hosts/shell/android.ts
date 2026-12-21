@@ -1,9 +1,10 @@
 import { t } from '@lingui/core/macro';
 import type { Host } from '..';
 import { onSettingsChange, settings, type PlayerEngine } from '@/lib/settings';
+import { appHost, appNowPlaying } from './app-host';
 import { backGesture, backPressed } from './back-slide';
-import { appBridge, appPlayer, ask } from './bridge';
-import { shellCrashReports, shellDiagnostics } from './reports';
+import { appBridge, ask } from './bridge';
+import { shellCrashReports } from './reports';
 import { shellDownloads } from './downloads';
 import { leaveOnSecondBack } from './leave';
 import { shellStreams } from './streams';
@@ -113,7 +114,7 @@ const watchNext: NonNullable<Host['watchNext']> = (items) =>
 export const saveMpvConfig = (text: string) =>
   mpvConfig({ type: 'mpv-config-save', text });
 
-export const androidHost: Host = {
+export const androidHost = appHost({
   name: 'android-app',
   get app() {
     const bridge = appBridge();
@@ -140,15 +141,9 @@ export const androidHost: Host = {
   },
   device: () => ({ id: appBridge()?.deviceId, name: appBridge()?.device }),
   player: appEngine,
-  get playerFeatures() {
-    return appPlayer().features;
-  },
-  get playerOptions() {
-    return appPlayer().options;
-  },
   updates: shellUpdates(true),
   crashReports: shellCrashReports,
-  diagnostics: shellDiagnostics,
+  nowPlaying: appNowPlaying,
   renderer: { choose: (own) => appBridge()?.send({ type: 'renderer', own }) },
   // A TV has little storage and is always online.
   get downloads() {
@@ -184,4 +179,4 @@ export const androidHost: Host = {
       }),
   },
   subtitleFont: keepSubtitleFont,
-};
+});

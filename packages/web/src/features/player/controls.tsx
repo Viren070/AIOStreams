@@ -19,7 +19,6 @@ import { cn } from '@aiostreams/ui/core/styling';
 import { touchScreen, tvLayout } from '@/lib/device';
 import { clock, clockTime, itemSubtitle, itemTitle } from '@/lib/format';
 import { currentHost } from '@/lib/hosts';
-import { appBridge } from '@/lib/hosts/shell/bridge';
 import type { PlayerController } from '@/lib/playback/controller';
 import { settings, useSetting } from '@/lib/settings';
 import { delayNotice, syncNotice } from '@/lib/subtitles/delay';
@@ -931,16 +930,9 @@ function SkipSegment({
 /** Hides the system's window buttons, drawn over the video, with the controls. */
 function useWindowButtons(visible: boolean) {
   React.useEffect(() => {
-    if (currentHost().window?.systemButtons)
-      appBridge()?.send({ type: 'window-buttons', visible });
+    currentHost().window?.showButtons(visible);
   }, [visible]);
-  React.useEffect(
-    () => () => {
-      if (currentHost().window?.systemButtons)
-        appBridge()?.send({ type: 'window-buttons', visible: true });
-    },
-    []
-  );
+  React.useEffect(() => () => currentHost().window?.showButtons(true), []);
 }
 
 /** Hides the controls when the mouse leaves the window. */

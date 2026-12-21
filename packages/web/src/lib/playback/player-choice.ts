@@ -2,7 +2,6 @@ import { t } from '@lingui/core/macro';
 import { currentHost } from '@/lib/hosts';
 import { settings } from '@/lib/settings';
 import { storage } from '@/lib/storage';
-import { appBridge } from '@/lib/hosts/shell/bridge';
 
 type Platform = 'ios' | 'android' | 'macos';
 
@@ -116,7 +115,7 @@ function migrate() {
 migrate();
 
 function platform(): Platform | null {
-  if (appBridge()?.platform === 'macos') return 'macos';
+  if (currentHost().app?.system === 'macos') return 'macos';
   const ua = navigator.userAgent;
   if (/android/i.test(ua)) return 'android';
   if (/iphone|ipad|ipod/i.test(ua)) return 'ios';

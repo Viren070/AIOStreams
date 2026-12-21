@@ -1,9 +1,10 @@
 import { t } from '@lingui/core/macro';
 import React from 'react';
-import type { AppDiscord, Host } from '..';
+import type { PageMessage } from '@/bridge';
+import type { AppDiscord, AppWindow } from '..';
+import { appHost, appNowPlaying } from './app-host';
 import {
   appBridge,
-  appPlayer,
   ask,
   bridgeStore,
   type ShellAnswer,
@@ -11,7 +12,6 @@ import {
 } from './bridge';
 import { shellDownloads } from './downloads';
 import { appEngine, keepSubtitleFont } from './player';
-import { shellDiagnostics } from './reports';
 import { shellStreams } from './streams';
 import { shellUpdates } from './updates';
 import { resolveYouTube } from './youtube';
@@ -33,7 +33,7 @@ function onContextMenu(e: MouseEvent) {
 let windowFullscreen = false;
 
 export function leaveWindowFullscreen(): void {
-  if (windowFullscreen) appBridge()?.send({ type: 'fullscreen', value: false });
+  if (windowFullscreen) appWindow.setFullscreen(false);
 }
 
 /** Follows the window's full screen, and keeps the browser's menu off the page. */
@@ -90,7 +90,32 @@ export function restartApp(): void {
   appBridge()?.send({ type: 'restart' });
 }
 
-export const desktopHost: Host = {
+const send = (message: PageMessage) => appBridge()?.send(message);
+
+const appWindow: AppWindow = {
+  get systemButtons() {
+    return appBridge()?.platform === 'macos';
+  },
+  watch(changed) {
+    const stop = appBridge()!.subscribe((m) => {
+      if (m.type === 'window-state') changed({ maximized: m.maximized });
+      else if (m.type === 'fullscreen') changed({ fullscreen: m.value });
+    });
+    send({ type: 'window-state' });
+    return stop;
+  },
+  minimise: () => send({ type: 'minimize' }),
+  maximise: () => send({ type: 'window-maximize' }),
+  close: () => send({ type: 'close' }),
+  setFullscreen: (value) => send({ type: 'fullscreen', value }),
+  drag: () => send({ type: 'window-drag' }),
+  resize: (edge) => send({ type: 'window-resize', edge }),
+  showButtons(visible) {
+    if (appWindow.systemButtons) send({ type: 'window-buttons', visible });
+  },
+};
+
+export const desktopHost = appHost({
   name: 'desktop',
   get app() {
     const bridge = appBridge();
@@ -108,19 +133,11 @@ export const desktopHost: Host = {
   },
   device: () => ({ name: appBridge()?.device }),
   player: appEngine,
-  get playerFeatures() {
-    return appPlayer().features;
-  },
-  get playerOptions() {
-    return appPlayer().options;
-  },
   updates: shellUpdates(false),
-  diagnostics: shellDiagnostics,
   discord,
-  get window() {
-    return { systemButtons: appBridge()?.platform === 'macos' };
-  },
-  openLogs: () => appBridge()?.send({ type: 'open-logs' }),
+  window: appWindow,
+  nowPlaying: appNowPlaying,
+  openLogs: () => send({ type: 'open-logs' }),
   get playsFiles() {
     return !!appBridge()?.files;
   },
@@ -139,8 +156,8 @@ export const desktopHost: Host = {
   },
   back: () => {
     if (!windowFullscreen) return false;
-    appBridge()?.send({ type: 'fullscreen', value: false });
+    appWindow.setFullscreen(false);
     return true;
   },
   subtitleFont: keepSubtitleFont,
-};
+});

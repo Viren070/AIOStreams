@@ -3,13 +3,14 @@ import type { DownloadsHost } from '@/lib/downloads/types';
 import type { PlayerFeature, PlayerOption } from '@/lib/playback/controller';
 import type { EngineFactory } from '@/lib/playback/engine';
 import type { BaseItemDto, SourceInfo } from '@/lib/jellyfin/types';
+import type { LicenseList } from '@/lib/licenses';
+import type { UpdateChannelSetting } from '@/lib/settings';
 import type { EngineStreams } from '@/lib/streams';
 import { onConsole } from './console';
 import { androidHost } from './jellyfin-android';
 import { jellyfinDesktopHost } from './jellyfin-desktop';
 import { nativeShellHost } from './native-shell';
 import { shellHost } from './shell';
-import type { UpdateChannelSetting } from '@/lib/settings';
 import type { MediaKey, ShellAnswer } from './shell/bridge';
 import { tizenHost } from './tizen';
 import { keepScreenOn } from './wake-lock';
@@ -110,6 +111,38 @@ export interface DiscordPresence {
   browsing: boolean;
 }
 
+export interface AppWindow {
+  /** The system draws the buttons, over the page. */
+  systemButtons: boolean;
+  watch(
+    changed: (state: { maximized?: boolean; fullscreen?: boolean }) => void
+  ): () => void;
+  minimise(): void;
+  /** Maximises the window, or gives it its size back. */
+  maximise(): void;
+  close(): void;
+  setFullscreen(on: boolean): void;
+  drag(): void;
+  resize(edge: 'n' | 'nw' | 'ne'): void;
+  /** Only where the system draws them. */
+  showButtons(shown: boolean): void;
+}
+
+/** What plays, and the user's choices for Discord and leaving the app. */
+export interface AppNowPlaying {
+  title: string;
+  subtitle: string | null;
+  imdb: string | null;
+  artwork: string | null;
+  previous: boolean;
+  next: boolean;
+  discord: boolean;
+  pip: boolean;
+  background: boolean;
+}
+
+export type VideoFrameEvent = ShellAnswer<'player-frame'>;
+
 /** `fetch` past CORS, for what the page's own fetch can't read. */
 export type FetchPastCors = (
   url: string,
@@ -158,11 +191,22 @@ export interface Host {
   renderer?: { choose(own: boolean): void };
   discord?: AppDiscord;
   /** A window without a title bar, so the page moves it and draws its buttons. */
-  window?: {
-    /** The system draws the buttons, over the page. */
-    systemButtons: boolean;
-  };
+  window?: AppWindow;
   openLogs?(): void;
+  /** Presses on the app's small video, which takes them before the page can. */
+  videoFrame?(listener: (event: VideoFrameEvent) => void): () => void;
+  nowPlaying?: {
+    show(item: AppNowPlaying | null): void;
+    listen(press: (key: MediaKey) => void): () => void;
+  };
+  /** The system's 12- or 24-hour clock, where the app can tell. */
+  clock24?: boolean;
+  /** Controllers' buttons as the app reads them, so the page leaves the gamepad API alone. */
+  gamepad?: {
+    listen(press: (input: string, down: boolean) => void): () => void;
+  };
+  /** What the app ships besides the page. */
+  licenses?(): Promise<LicenseList | null>;
   /** Full screen for a web view without the fullscreen API. */
   fullscreen?: { active(): boolean; set(on: boolean): void };
   /** The device's media volume and screen brightness, 0 to 1, which swipes on the video set. */

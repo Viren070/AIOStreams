@@ -8,7 +8,6 @@ import { tvLayout } from '@/lib/device';
 import { useSession } from '@/lib/jellyfin/session';
 import { useItem } from '@/lib/jellyfin/queries';
 import { currentHost } from '@/lib/hosts';
-import { appBridge } from '@/lib/hosts/shell/bridge';
 import { settings, useSetting } from '@/lib/settings';
 import { pageRtl } from '@/lib/direction';
 import { easeLayers, GLIDE_MS } from '@/lib/input/glide';
@@ -534,9 +533,8 @@ function Preview({
         latest.current.onClose();
     };
     document.addEventListener('pointermove', move);
-    const stop = appBridge()?.subscribe((m) => {
-      if (m.type === 'player-frame' && !('x' in m) && m.event === 'tap')
-        latest.current.open();
+    const stop = currentHost().videoFrame?.((m) => {
+      if (!('x' in m) && m.event === 'tap') latest.current.open();
     });
     return () => {
       document.removeEventListener('pointermove', move);

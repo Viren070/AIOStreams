@@ -48,7 +48,7 @@ import type { EngineStream } from '@/lib/streams';
 import { PlaybackReporter } from '@/lib/playback/reporter';
 import { usePlaybackBrightness } from '@/lib/playback/brightness';
 import { currentHost } from '@/lib/hosts';
-import { appBridge, appLog } from '@/lib/hosts/shell/bridge';
+import { appLog } from '@/lib/hosts/shell/bridge';
 import { useFeature } from '@/lib/jellyfin/server-info';
 import {
   leaveFullscreen,
@@ -1257,7 +1257,7 @@ export function PlayerSurface({
             live={live}
             onClose={onClose}
             onLeave={leaveAppPip}
-            onDrag={() => appBridge()?.send({ type: 'window-drag' })}
+            onDrag={() => currentHost().window?.drag()}
           />
         )}
       </div>
