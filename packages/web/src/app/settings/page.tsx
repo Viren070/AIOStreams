@@ -548,7 +548,7 @@ const WIDE_PAGE = cn(
  * their ordinary focus behaviour. Leave the same 24px each side as reveal. */
 function frameSetting(pane: HTMLElement, target: HTMLElement) {
   const item = target.closest<HTMLElement>('[data-ui=settings-card-item]');
-  if (!item || !pane.contains(item)) return;
+  if (!item || !pane.contains(item)) return null;
   const card = item.closest<HTMLElement>('[data-ui=settings-card]');
   const field = target.closest<HTMLElement>(
     '[data-ui=settings-card-item] > fieldset > *'
@@ -556,13 +556,11 @@ function frameSetting(pane: HTMLElement, target: HTMLElement) {
   const room = pane.clientHeight - 48;
   for (const box of [card, item, field]) {
     if (!box || !box.offsetHeight || box.offsetHeight > room) continue;
-    if (box.hasAttribute('data-nav-box')) return;
+    if (box.hasAttribute('data-nav-box')) return null;
     box.setAttribute('data-nav-box', '');
-    target.addEventListener('blur', () => box.removeAttribute('data-nav-box'), {
-      once: true,
-    });
-    return;
+    return box;
   }
+  return null;
 }
 
 function WideSettings({
@@ -598,6 +596,12 @@ function WideSettings({
   );
   const onBlurTab = React.useCallback(() => setFocused(null), []);
   const pane = React.useRef<HTMLDivElement>(null);
+  const framed = React.useRef<HTMLElement | null>(null);
+  const clearFrame = () => {
+    framed.current?.removeAttribute('data-nav-box');
+    framed.current = null;
+  };
+  const webos = currentHost().name === 'webos';
   React.useLayoutEffect(() => {
     pane.current?.scrollTo(0, 0);
   }, [shown]);
@@ -664,9 +668,14 @@ function WideSettings({
         <div
           ref={pane}
           className="min-w-0 overflow-y-auto"
+          onBlurCapture={webos ? clearFrame : undefined}
           onFocusCapture={
-            currentHost().name === 'webos'
-              ? (e) => frameSetting(e.currentTarget, e.target)
+            webos
+              ? (e) => {
+                  // Removing a focused control can skip blur on webOS.
+                  clearFrame();
+                  framed.current = frameSetting(e.currentTarget, e.target);
+                }
               : undefined
           }
         >
