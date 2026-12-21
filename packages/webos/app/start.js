@@ -80,6 +80,76 @@
     }
   );
 
+  // webOS overlays its keyboard without resizing the page. Keep the address
+  // visible until the user leaves the field, even if Back only hides the keys.
+  function editAddress(field) {
+    if (field.localName !== 'input') return;
+    const screen = field.closest('[data-name="servers"]');
+    if (!screen || screen.hasAttribute('data-webos-keyboard')) return;
+    screen.setAttribute('data-webos-keyboard', '');
+    // A pointer press focuses Connect before the click. Moving it under a
+    // held pointer would send the release to a different element.
+    let pressed = false;
+    const down = () => {
+      pressed = true;
+    };
+    const up = () => {
+      pressed = false;
+      if (document.activeElement !== field) reset();
+    };
+    const reset = () => {
+      screen.removeAttribute('data-webos-keyboard');
+      screen.removeEventListener('pointerdown', down, true);
+      screen.removeEventListener('pointerup', up, true);
+      screen.removeEventListener('pointercancel', up, true);
+    };
+    screen.addEventListener('pointerdown', down, true);
+    screen.addEventListener('pointerup', up, true);
+    screen.addEventListener('pointercancel', up, true);
+    field.addEventListener(
+      'blur',
+      () => {
+        if (!pressed) reset();
+      },
+      { once: true }
+    );
+  }
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.defaultPrevented)
+      editAddress(event.target);
+  });
+
+  // The Magic Remote sends a click instead of OK when its pointer is visible.
+  // Request the keyboard even if the page already focused the field.
+  document.addEventListener('click', (event) => {
+    if (!event.isTrusted || event.button !== 0 || !event.detail) return;
+    const field = event.target;
+    const area = field.localName === 'textarea';
+    if (
+      !area &&
+      (field.localName !== 'input' ||
+        !/^(text|url|search|email|password|tel|number)$/.test(field.type))
+    )
+      return;
+    // Let the page cancel the click or move focus first.
+    queueMicrotask(() => {
+      if (
+        event.defaultPrevented ||
+        document.activeElement !== field ||
+        field.disabled ||
+        field.readOnly ||
+        field.inputMode === 'none'
+      )
+        return;
+      const kind = area ? 'textarea' : field.inputMode || field.type;
+      editAddress(field);
+      // Back dismisses the keyboard without ending SDL text input. A second
+      // click needs a fresh start even when the field never lost focus.
+      host.field(kind, field.value, false);
+      host.field(kind, field.value, true);
+    });
+  });
+
   function take(message) {
     if (message.type.startsWith('player-')) return player.take(message);
     switch (message.type) {

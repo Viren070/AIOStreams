@@ -19,6 +19,15 @@
   }
 }
 
+/* The LG keyboard overlays the lower 41% of the screen without resizing the page. */
+[data-name='servers'][data-webos-keyboard] {
+  padding-top: 2vh;
+  padding-bottom: 43vh;
+}
+[data-name='servers'][data-webos-keyboard] [data-ui='auth-card'] {
+  max-width: 36rem;
+}
+
 /* A title's backdrop and the rotating hero scroll away at half the page's speed. */
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
