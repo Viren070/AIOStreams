@@ -100,6 +100,16 @@
   const isAddress = (field) =>
     field?.matches?.('[data-name="servers"] form[data-ui="auth-card"] input');
 
+  // LG can consume the keyup that opens the keyboard. Only latch dismissal,
+  // so the first Enter after OK still works even when flagged as a repeat.
+  let dismissing = false;
+  document.addEventListener(
+    'keyup',
+    (event) => {
+      if (event.key === 'Enter') dismissing = false;
+    },
+    true
+  );
   document.addEventListener('keydown', (event) => {
     if (
       event.key !== 'Enter' ||
@@ -109,9 +119,12 @@
       return;
     // Enter finishes editing without submitting. Leave OK to the renderer
     // unless LG flags it as a repeat after Back, which the renderer ignores.
+    if (!event.repeat) dismissing = false;
+    if (dismissing) return event.preventDefault();
     const open = keyboardOpen();
     if (!open && !event.repeat) return;
     event.preventDefault();
+    dismissing = open;
     host.keyboard(!open);
   });
 
