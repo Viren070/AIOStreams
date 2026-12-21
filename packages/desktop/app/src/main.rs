@@ -251,6 +251,38 @@ fn about() -> String {
     )
 }
 
+fn player_declaration() -> serde_json::Value {
+    let mut features = vec![
+        "audio",
+        "chapters",
+        "stats",
+        "headers",
+        "upscaling",
+        "anyFormat",
+        "miniPlayer",
+        "launch",
+    ];
+    if platform::PIP {
+        features.extend(["pictureInPicture", "pipControls"]);
+    }
+    let mut options = vec![
+        "mpv-folder",
+        "cache-size",
+        "hardware-decoding",
+        "dolby-vision",
+        "audio-device",
+        "audio-channels",
+        "passthrough",
+        "dialogue-boost",
+        "night-mode",
+        "audio-delay",
+    ];
+    if cfg!(target_os = "macos") {
+        options.push("video-output");
+    }
+    serde_json::json!({ "features": features, "options": options })
+}
+
 fn bridge_script(web: &Path) -> String {
     let shared = std::fs::read_to_string(web.join("bridge.js")).unwrap_or_else(|e| {
         platform::fatal(&format!("The web app's bridge.js could not be read: {e}"))
@@ -265,7 +297,7 @@ fn bridge_script(web: &Path) -> String {
             "__PLATFORM__",
             &serde_json::to_string(platform::PLATFORM).unwrap(),
         )
-        .replace("__PIP__", &platform::PIP.to_string())
+        .replace("__PLAYER__", &player_declaration().to_string())
         .replace(
             "__DEVICE__",
             &serde_json::to_string(&platform::device_name()).unwrap(),
