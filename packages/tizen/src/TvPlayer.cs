@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
 using ElmSharp;
@@ -9,6 +10,7 @@ using Tizen.Multimedia;
 sealed class TvPlayer
 {
     const double REPORT_SECONDS = 0.5;
+    const double START_SECONDS = 30;
 
     readonly Window window;
     readonly Action<object> send;
@@ -16,6 +18,8 @@ sealed class TvPlayer
     Player player;
     int loads;
     bool paused, buffering, seeking, loaded;
+    Stopwatch starting;
+    int? previousPosition;
     bool pageSubtitles;
     int? nextSeek;
     float speed = 1;
@@ -105,6 +109,14 @@ sealed class TvPlayer
             }
             showVideo(true);
             buffering = true;
+            // Live streams may have no clock. The page handles their recovery.
+            if (m.Flag("live") != true)
+            {
+                previousPosition = startMs > 0 ? null : 0;
+                starting = new Stopwatch();
+                if (!paused) starting.Start();
+            }
+            reporter = EcoreMainloop.AddTimer(REPORT_SECONDS, Tick);
             Report();
             await next.PrepareAsync();
             if (load != loads) return;
@@ -119,9 +131,8 @@ sealed class TvPlayer
             string tracks = SendTracks();
             Log.Write($"player: loaded {video?.Size.Width}x{video?.Size.Height} at {video?.Fps} fps, {tracks}");
             Event("loaded");
-            Event("restart");
+            if (starting == null) Event("restart");
             Report();
-            reporter = EcoreMainloop.AddTimer(REPORT_SECONDS, () => { Report(); return true; });
         }
         catch (Exception error)
         {
@@ -134,6 +145,8 @@ sealed class TvPlayer
         if (m.Flag("paused") is bool pause)
         {
             paused = pause;
+            if (pause) starting?.Stop();
+            else starting?.Start();
             var state = State;
             // Until then Load plays it as `paused` says: started during Load's seek, it never ends the seek.
             if (loaded && state == PlayerState.Playing && pause) player.Pause();
@@ -173,7 +186,8 @@ sealed class TvPlayer
         }
         if (load != loads) return;
         seeking = false;
-        Event("restart");
+        previousPosition = null;
+        if (loaded && starting == null) Event("restart");
         Report();
     }
 
@@ -187,6 +201,7 @@ sealed class TvPlayer
     void Close()
     {
         loads++;
+        starting = null;
         (seeking, nextSeek, video, loaded) = (false, null, null, false);
         if (reporter != IntPtr.Zero) EcoreMainloop.RemoveTimer(reporter);
         reporter = IntPtr.Zero;
@@ -205,6 +220,7 @@ sealed class TvPlayer
 
     void Ended(string reason, string error)
     {
+        if (starting != null) Stop();
         if (error != null) Log.Write("player: " + error);
         send(new Dictionary<string, object> { ["type"] = "player-ended", ["reason"] = reason, ["error"] = error });
     }
@@ -212,13 +228,35 @@ sealed class TvPlayer
     /// `restart` is the first frame after opening or seeking.
     void Event(string name) => send(new Dictionary<string, object> { ["type"] = "player-event", ["name"] = name });
 
+    bool Tick()
+    {
+        if (loaded) Report();
+        if (starting == null || paused || starting.Elapsed.TotalSeconds < START_SECONDS) return true;
+        reporter = IntPtr.Zero;
+        Ended("error", $"Playback did not start within {START_SECONDS} seconds");
+        return false;
+    }
+
+    // Start() can return while the first buffer is still filling. A nonzero
+    // resume or seek target alone isn't progress either.
+    void CheckStart(PlayerState state, int position)
+    {
+        if (starting == null || !loaded || paused || seeking || state != PlayerState.Playing || position <= 0) return;
+        if (position > previousPosition)
+        {
+            Log.Write($"player: playback started after {starting.ElapsedMilliseconds} ms");
+            starting = null;
+            Event("restart");
+        }
+        previousPosition = position;
+    }
+
     void Report()
     {
         var state = new Dictionary<string, object>
         {
             ["type"] = "player-state",
             ["paused"] = paused,
-            ["buffering"] = buffering,
             ["seeking"] = seeking,
             ["speed"] = (double)speed,
             ["idle"] = player == null,
@@ -228,7 +266,9 @@ sealed class TvPlayer
             // The player can change state between the check and these.
             try
             {
-                state["positionMs"] = player.GetPlayPosition();
+                int position = player.GetPlayPosition();
+                state["positionMs"] = position;
+                CheckStart(now, position);
                 state["durationMs"] = player.StreamInfo.GetDuration();
                 state["audio"] = Selected(Count(player.AudioTrackInfo.GetCount), () => player.AudioTrackInfo.Selected);
                 state["subtitle"] = Selected(Count(player.SubtitleTrackInfo.GetCount), () => player.SubtitleTrackInfo.Selected);
@@ -241,6 +281,7 @@ sealed class TvPlayer
             }
             catch (InvalidOperationException) { }
         }
+        state["buffering"] = buffering || (starting != null && !paused);
         send(state);
     }
 
