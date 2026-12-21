@@ -700,7 +700,6 @@ msgstr "Always shows subtitles, in your language when the version has them."
 msgid "An audio track you pick while watching a show sets the language for its other episodes. Picking what the settings above would play forgets it."
 msgstr "An audio track you pick while watching a show sets the language for its other episodes. Picking what the settings above would play forgets it."
 
-#: src/app/settings/page.tsx
 #: src/lib/hosts/jellyfin-android.ts
 #: src/lib/hosts/shell/android.ts
 msgid "Android app"
@@ -1150,7 +1149,7 @@ msgid "Check now"
 msgstr "Check now"
 
 #: src/app/settings/apps.tsx
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Checking…"
 msgstr "Checking…"
 
@@ -1349,7 +1348,7 @@ msgstr "Corner button"
 msgid "Could not add to {name}"
 msgstr "Could not add to {name}"
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Could not check: {error}"
 msgstr "Could not check: {error}"
 
@@ -1643,7 +1642,6 @@ msgid "Desert"
 msgstr "Desert"
 
 #: src/app/settings/about.tsx
-#: src/app/settings/page.tsx
 #: src/lib/hosts/shell/desktop.ts
 msgid "Desktop app"
 msgstr "Desktop app"
@@ -1806,7 +1804,7 @@ msgstr "Downloading"
 msgid "Downloading the start…"
 msgstr "Downloading the start…"
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Downloading version {version}…"
 msgstr "Downloading version {version}…"
 
@@ -2439,7 +2437,7 @@ msgstr "In the navigation only"
 msgid "In this collection"
 msgstr "In this collection"
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Install"
 msgstr "Install"
 
@@ -3186,7 +3184,7 @@ msgstr "Normal speed"
 msgid "Not aired yet"
 msgstr "Not aired yet"
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Not checked yet."
 msgstr "Not checked yet."
 
@@ -4405,7 +4403,7 @@ msgstr "Reset theme"
 msgid "Restart"
 msgstr "Restart"
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Restart now"
 msgstr "Restart now"
 
@@ -5794,7 +5792,7 @@ msgstr "This browser's own window of the video alone, without that bar, but with
 msgid "This code has expired."
 msgstr "This code has expired."
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "This copy does not update itself."
 msgstr "This copy does not update itself."
 
@@ -6012,6 +6010,7 @@ msgid "Tried in order for the subtitles the setting below shows."
 msgstr "Tried in order for the subtitles the setting below shows."
 
 #: src/app/settings/apps.tsx
+#: src/app/settings/page.tsx
 msgid "Troubleshooting"
 msgstr "Troubleshooting"
 
@@ -6140,7 +6139,7 @@ msgstr "Up next: {upNext}"
 msgid "Up to {MAX_FEATURED}, mixed together. Left empty, your first movie and show libraries are featured."
 msgstr "Up to {MAX_FEATURED}, mixed together. Left empty, your first movie and show libraries are featured."
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Up to date."
 msgstr "Up to date."
 
@@ -6249,11 +6248,11 @@ msgstr "UUID or alias"
 msgid "Version"
 msgstr "Version"
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Version {version} installs on the next start."
 msgstr "Version {version} installs on the next start."
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Version {version} is ready to install."
 msgstr "Version {version} is ready to install."
 
