@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { rangeBounds, verifiedRange } from './plex-range.js';
-import { clearPlexTree, createPlexTree } from './plex-virtual.js';
+import { clearPlexTree, createPlexTree, hasPlexTree } from './plex-virtual.js';
 
 vi.mock('@aiostreams/core', () => ({
   registerShareProvider: () => {},
@@ -40,5 +40,16 @@ describe('virtual Plex tree publication', () => {
     expect(stale.publish(false)).toBe(false);
     expect(createPlexTree('owner').publish(false)).toBe(true);
     expect(createPlexTree('owner').publish(true)).toBe(false);
+  });
+
+  it('reports a tree only once a build is published, and not after a clear', () => {
+    clearPlexTree('mount');
+    expect(hasPlexTree('mount')).toBe(false);
+    expect(createPlexTree('mount').publish(true)).toBe(false);
+    expect(hasPlexTree('mount')).toBe(false);
+    expect(createPlexTree('mount').publish(false)).toBe(true);
+    expect(hasPlexTree('mount')).toBe(true);
+    clearPlexTree('mount');
+    expect(hasPlexTree('mount')).toBe(false);
   });
 });

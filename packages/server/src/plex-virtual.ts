@@ -30,6 +30,10 @@ registerShareProvider({
   },
 });
 
+export function hasPlexTree(owner: string) {
+  return trees.has(owner);
+}
+
 export function clearPlexTree(owner: string) {
   generations.set(owner, (generations.get(owner) ?? 0) + 1);
   trees.delete(owner);
@@ -150,7 +154,9 @@ export function createPlexTree(owner: string) {
       return renewal;
     }
 
-    const modified = new Date();
+    // Rebuilding the tree must not make every file look changed to Plex and to
+    // the mount's caches, so the timestamp does not come from the build.
+    const modified = SHARE_EPOCH;
     const filename = basename(relative);
     const contentType =
       source.extension === 'mkv'

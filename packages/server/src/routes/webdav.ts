@@ -9,6 +9,7 @@ import {
   UserRepository,
 } from '@aiostreams/core';
 import { canMountPlexLibrary } from '../plex-sync.js';
+import { hasPlexTree } from '../plex-virtual.js';
 import {
   resolveConfigCredentials,
   parseBasicAuthHeader,
@@ -102,6 +103,13 @@ plexWebdavRouter.all('/{*splat}', async (req, res) => {
     res.locals.davOwner = credentials.uuid;
   } catch {
     unauthorized(res);
+    return;
+  }
+  // Until a build is published the mount would look empty, and a Plex scan of
+  // an empty folder can remove the library's items, so it is unavailable.
+  if (!hasPlexTree(res.locals.davOwner)) {
+    res.setHeader('Retry-After', '30');
+    res.sendStatus(503);
     return;
   }
   await serve(req, res, 'user');

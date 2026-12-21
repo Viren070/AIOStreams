@@ -36,6 +36,35 @@ describe('serialising Plex updates across replicas', () => {
     expect(seen).toEqual([true]);
   });
 
+  it('retries after the lock holder failed instead of skipping its own run', async () => {
+    let ran = 0;
+    let attempts = 0;
+    const lock = {
+      async withLock<T>(_key: string, fn: () => Promise<T>) {
+        attempts++;
+        // Waiters are rejected with the holder's error; this callback never ran.
+        if (attempts === 1) throw new Error('holder failed');
+        return { result: await fn(), cached: false };
+      },
+    };
+    await serialise(lock, 'k', async () => void ran++, options);
+    expect(ran).toBe(1);
+    expect(attempts).toBe(2);
+  });
+
+  it('does not run again when the lock failed after the callback succeeded', async () => {
+    let ran = 0;
+    const lock = {
+      async withLock<T>(_key: string, fn: () => Promise<T>): Promise<never> {
+        await fn();
+        // Releasing the lock or publishing the result failed.
+        throw new Error('redis disconnected');
+      },
+    };
+    await serialise(lock, 'k', async () => void ran++, options);
+    expect(ran).toBe(1);
+  });
+
   it('propagates a failure of its own callback', async () => {
     const lock = {
       async withLock<T>(_key: string, fn: () => Promise<T>) {

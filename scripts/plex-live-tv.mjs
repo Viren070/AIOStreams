@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -38,13 +39,22 @@ async function lineup(client, base) {
   }
   const reserved = new Set(entries.map((entry) => String(entry.ChannelNumber)));
   const numbers = new Set();
-  let nextNumber = 10000;
   const channels = entries.map((channel) => {
     const preferred = String(channel.ChannelNumber);
     let number = preferred;
     if (!/^\d+(?:\.\d+)?$/.test(preferred) || numbers.has(preferred)) {
-      while (reserved.has(String(nextNumber))) nextNumber++;
-      number = String(nextNumber++);
+      // Plex ties guide data to this number, so it comes from the channel's
+      // own id and survives channels being added, removed or reordered.
+      let candidate =
+        10000 +
+        (createHash('sha256')
+          .update(String(channel.Id))
+          .digest()
+          .readUInt32BE(0) %
+          90000);
+      while (reserved.has(String(candidate)) || numbers.has(String(candidate)))
+        candidate = candidate >= 99999 ? 10000 : candidate + 1;
+      number = String(candidate);
     }
     numbers.add(number);
     return {
@@ -217,9 +227,15 @@ try {
   let cached;
   const channels = async () => {
     if (!cached || Date.now() >= cached.expires) {
-      cached = { expires: Date.now() + 60_000, result: lineup(client, base) };
-      cached.result.catch(() => {
-        cached = undefined;
+      const entry = {
+        expires: Date.now() + 60_000,
+        result: lineup(client, base),
+      };
+      cached = entry;
+      // Only the lookup that still owns the cache may clear it: a newer one
+      // must not lose its result to an older one that fails late.
+      entry.result.catch(() => {
+        if (cached === entry) cached = undefined;
       });
     }
     return cached.result;
@@ -269,6 +285,8 @@ try {
         (row) => new URL(row.URL).pathname === path
       );
       if (!channel) return res.writeHead(404).end();
+      // A viewer that left while the lineup loaded must not take the tuner.
+      if (res.destroyed) return;
       if (active) return res.writeHead(503).end();
       active = true;
       try {

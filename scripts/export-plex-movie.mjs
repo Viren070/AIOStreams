@@ -49,6 +49,17 @@ export function jellyfinClient(server, token) {
   };
 }
 
+// Titles repeat across years and remakes, so the folder carries an identity
+// Plex can match on. Without an external id the item's own id keeps two
+// different items from sharing a folder, and stays the same on every export.
+function identity({ ProviderIds, Id }) {
+  const { Imdb: imdb, Tmdb: tmdb } = ProviderIds ?? {};
+  if (/^tt\d+$/.test(imdb)) return `{imdb-${imdb}}`;
+  if (/^\d+$/.test(tmdb)) return `{tmdb-${tmdb}}`;
+  const own = String(Id ?? '').replace(/[^\w-]/g, '');
+  return own ? `{aiostreams-${own}}` : '';
+}
+
 export function moviePath(item) {
   const title = typeof item.Name === 'string' ? safeTitle(item.Name) : '';
   if (
@@ -58,10 +69,9 @@ export function moviePath(item) {
   ) {
     throw new Error('Expected a movie with a title and production year.');
   }
-  const imdb = item.ProviderIds?.Imdb;
   const name = `${title} (${item.ProductionYear})`;
-  const folder = /^tt\d+$/.test(imdb) ? `${name} {imdb-${imdb}}` : name;
-  return join(folder, name);
+  const tag = identity(item);
+  return join(tag ? `${name} ${tag}` : name, name);
 }
 
 export function episodePath(episode, series) {
@@ -80,8 +90,8 @@ export function episodePath(episode, series) {
   const name = Number.isInteger(series.ProductionYear)
     ? `${title} (${series.ProductionYear})`
     : title;
-  const imdb = series.ProviderIds?.Imdb;
-  const folder = /^tt\d+$/.test(imdb) ? `${name} {imdb-${imdb}}` : name;
+  const tag = identity(series);
+  const folder = tag ? `${name} ${tag}` : name;
   const seasonCode = String(season).padStart(2, '0');
   const episodeCode = String(number).padStart(2, '0');
   return join(
@@ -215,9 +225,8 @@ export async function* items(client, path, query = {}) {
     // page, when none is reported) ends the listing.
     if (
       !page.Items.length ||
-      (Number.isInteger(page.TotalRecordCount)
-        ? start >= page.TotalRecordCount
-        : page.Items.length < limit)
+      (Number.isInteger(page.TotalRecordCount) &&
+        start >= page.TotalRecordCount)
     )
       return;
   }

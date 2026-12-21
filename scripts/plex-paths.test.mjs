@@ -33,3 +33,30 @@ test('episode paths reject traversal names and missing episode numbers', () => {
     episodePath({ ParentIndexNumber: 1, IndexNumber: 0 }, { Name: 'Series' })
   );
 });
+
+test('items without an IMDb id keep their own folder', () => {
+  const movie = (Id, ProviderIds) =>
+    moviePath({
+      Type: 'Movie',
+      Name: 'Remake',
+      ProductionYear: 2024,
+      Id,
+      ProviderIds,
+    });
+  assert.equal(
+    movie('a1', { Tmdb: '77' }),
+    join('Remake (2024) {tmdb-77}', 'Remake (2024)')
+  );
+  assert.notEqual(movie('a1'), movie('b2'));
+  assert.equal(movie('a1'), movie('a1'));
+  assert.equal(
+    movie('a/../1'),
+    join('Remake (2024) {aiostreams-a1}', 'Remake (2024)')
+  );
+  const episode = (Id) =>
+    episodePath(
+      { ParentIndexNumber: 1, IndexNumber: 1 },
+      { Name: 'Show', ProductionYear: 2020, Id }
+    );
+  assert.notEqual(episode('s1'), episode('s2'));
+});

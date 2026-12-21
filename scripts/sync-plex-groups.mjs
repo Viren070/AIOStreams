@@ -44,24 +44,36 @@ export function plexClient(server, token) {
 async function list(plex, path, query) {
   const entries = [];
   const size = 100;
-  for (let start = 0; ; start += size) {
+  for (let start = 0; ;) {
     const result = await plex(path, query, 'GET', {
       'X-Plex-Container-Start': String(start),
       'X-Plex-Container-Size': String(size),
     });
     const page = result?.Metadata ?? [];
     entries.push(...page);
-    if (page.length < size || start + size >= result.totalSize) return entries;
+    start += page.length;
+    // A server may answer with fewer entries than asked for, so only the
+    // total (or an empty page, when none is reported) ends the listing.
+    if (
+      !page.length ||
+      (Number.isInteger(result?.totalSize)
+        ? start >= result.totalSize
+        : page.length < size)
+    )
+      return entries;
   }
 }
 
-export async function syncGroups(plex, groups, exports) {
+export async function syncGroups(plex, groups, exports, configured = []) {
   const { machineIdentifier } = await plex('/identity');
   const uri = (keys) =>
     `server://${machineIdentifier}/com.plexapp.plugins.library/library/metadata/${keys.join(',')}`;
   const indexed = new Map();
-  const sections = new Set([...exports.values()].map((entry) => entry.section));
-  for (const section of sections) {
+  const exported = new Set([...exports.values()].map((entry) => entry.section));
+  // A configured section with nothing exported is still reconciled, so the
+  // members a group lost there are removed.
+  const sections = new Set([...exported, ...configured.map(String)]);
+  for (const section of exported) {
     const leafType = [...exports.values()].some(
       (entry) => entry.section === section && entry.show
     )
@@ -80,8 +92,11 @@ export async function syncGroups(plex, groups, exports) {
   const playlists = await list(plex, '/playlists');
   const collections = new Map();
   for (const group of groups.values()) {
-    const members = group.members.map((id) => exports.get(id));
-    if (members.some((entry) => !entry || !indexed.has(entry.path))) {
+    // A member that was never exported, for lack of a playable source or a
+    // configured library, is left out; only an exported one that Plex has not
+    // indexed yet makes the group wait.
+    const members = group.members.map((id) => exports.get(id)).filter(Boolean);
+    if (members.some((entry) => !indexed.has(entry.path))) {
       console.log(
         `Waiting for all members of "${group.Name}" to be indexed in Plex.`
       );
@@ -130,7 +145,19 @@ export async function syncGroups(plex, groups, exports) {
       const added =
         tail > 0 &&
         JSON.stringify(current.slice(tail)) === JSON.stringify(wanted);
-      if (!added) await plex(path, { uri: uri(wanted) }, 'PUT');
+      if (!added) {
+        await plex(path, { uri: uri(wanted) }, 'PUT');
+        // A server that skipped entries already in the playlist would leave
+        // it empty once the old ones are removed, so check what was added.
+        const known = new Set(entries.map((entry) => entry.playlistItemID));
+        const fresh = (await list(plex, path))
+          .filter((entry) => !known.has(entry.playlistItemID))
+          .map((entry) => String(entry.ratingKey));
+        if (JSON.stringify(fresh) !== JSON.stringify(wanted))
+          throw new Error(
+            `Plex did not add every entry to playlist "${title}"; its old entries were kept.`
+          );
+      }
       for (const entry of added ? entries.slice(0, tail) : entries)
         await plex(`${path}/${entry.playlistItemID}`, {}, 'DELETE');
     } else {

@@ -78,7 +78,9 @@ export function PlexAccountLink() {
     queryKey,
     queryFn: () => getPlexLink(uuid!, password),
     enabled: !!uuid,
-    refetchInterval: (query) => (query.state.data?.linked ? 5000 : false),
+    // The linked-accounts limiter allows 20 requests a minute, shared by every
+    // open tab, so the poll stays well under it.
+    refetchInterval: (query) => (query.state.data?.linked ? 15_000 : false),
   });
   const update = useMutation({
     mutationFn: async (action: 'link' | 'unlink' | 'sync') => {
@@ -96,7 +98,20 @@ export function PlexAccountLink() {
   });
 
   React.useEffect(() => setToken(''), [uuid]);
-  if (!uuid || !status.data?.configured) return null;
+  if (!uuid) return null;
+  // A failed request is not "Plex is not configured": show it and let it retry.
+  if (status.isError && !status.data)
+    return (
+      <SettingsCard title="Plex account">
+        <p className="text-sm text-red-300" role="alert">
+          Could not load the Plex status: {status.error.message}
+        </p>
+        <Button type="button" onClick={() => void status.refetch()}>
+          Retry
+        </Button>
+      </SettingsCard>
+    );
+  if (!status.data?.configured) return null;
   const { linked, plexUrl, running, lastRunAt, lastStatus, mode } = status.data;
 
   return (
@@ -194,9 +209,11 @@ export function PlexSyncSetup({ baseUrl }: { baseUrl: string }) {
             'Enter a directory and numeric section ID for each library.'
           );
         }
-        if (virtual && !/^(\/|[A-Za-z]:[\\/]|\\\\)/.test(directory.trim())) {
+        // The server checks these against its own filesystem, where a
+        // Windows drive or share path is not absolute.
+        if (virtual && !directory.trim().startsWith('/')) {
           throw new Error(
-            'Enter an absolute directory for each virtual library.'
+            'Enter an absolute directory, starting with /, for each virtual library.'
           );
         }
         return [

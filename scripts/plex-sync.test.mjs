@@ -141,7 +141,8 @@ test('a collection loses its members in a section the group no longer reaches', 
   assert.ok(calls.includes('DELETE /library/collections/9/items/77'));
 });
 
-function playlistPlex(entries, calls) {
+function playlistPlex(entries, calls, { suppress = false } = {}) {
+  let next = 900;
   return async (path, _query = {}, method = 'GET') => {
     calls.push(`${method} ${path}`);
     if (path === '/identity') return { machineIdentifier: 'm' };
@@ -151,7 +152,19 @@ function playlistPlex(entries, calls) {
         totalSize: 1,
       };
     if (path === '/playlists/3/items' && method === 'GET')
-      return { Metadata: entries, totalSize: entries.length };
+      return { Metadata: [...entries], totalSize: entries.length };
+    if (path === '/playlists/3/items' && method === 'PUT') {
+      if (!suppress) entries.push({ ratingKey: '5', playlistItemID: next++ });
+      return undefined;
+    }
+    const removed = path.match(/^\/playlists\/3\/items\/(\d+)$/);
+    if (removed && method === 'DELETE') {
+      const at = entries.findIndex(
+        (e) => String(e.playlistItemID) === removed[1]
+      );
+      if (at >= 0) entries.splice(at, 1);
+      return undefined;
+    }
     if (path.includes('/all'))
       return {
         Metadata: [
@@ -278,4 +291,122 @@ test('sources that need request headers are requested and their headers kept', a
   const source = await resolvePlexSource(client, { Id: 'i' });
   assert.deepEqual(options.body, { EnableRequiredHttpHeaders: true });
   assert.deepEqual(source.headers, { Referer: 'https://example' });
+});
+
+test('a playlist keeps its entries when Plex does not add the new ones', async () => {
+  const calls = [];
+  const entries = [{ ratingKey: '77', playlistItemID: 700 }];
+  await assert.rejects(
+    syncGroups(
+      playlistPlex(entries, calls, { suppress: true }),
+      playlist,
+      playlistExports
+    ),
+    /old entries were kept/
+  );
+  assert.equal(calls.filter((call) => call.startsWith('DELETE')).length, 0);
+  assert.equal(entries.length, 1);
+});
+
+test("a configured section with nothing exported loses a group's stale members", async () => {
+  const calls = [];
+  const plex = async (path, _query = {}, method = 'GET') => {
+    calls.push(`${method} ${path}`);
+    if (path === '/identity') return { machineIdentifier: 'm' };
+    if (path === '/playlists') return { Metadata: [], totalSize: 0 };
+    if (path === '/library/sections/2/collections')
+      return {
+        Metadata: [{ ratingKey: '9', title: 'Group [AIOStreams g]' }],
+        totalSize: 1,
+      };
+    if (path === '/library/collections/9/items' && method === 'GET')
+      return { Metadata: [{ ratingKey: '77' }], totalSize: 1 };
+    if (path === '/library/sections/1/collections')
+      return { Metadata: [], totalSize: 0 };
+    if (path.includes('/all'))
+      return {
+        Metadata: [
+          { ratingKey: '5', Media: [{ Part: [{ file: '/x/one.mkv' }] }] },
+        ],
+        totalSize: 1,
+      };
+    return undefined;
+  };
+  await syncGroups(
+    plex,
+    new Map([
+      ['g', { Id: 'g', Name: 'Group', Type: 'BoxSet', members: ['m1'] }],
+    ]),
+    new Map([['m1', { path: '/x/one.mkv', section: '1' }]]),
+    ['1', '2']
+  );
+  assert.ok(calls.includes('DELETE /library/collections/9/items/77'));
+});
+
+test('a Plex listing follows short pages until the total or an empty page', async () => {
+  const starts = [];
+  const plex = async (path, _query, _method, pagination) => {
+    if (path === '/identity') return { machineIdentifier: 'm' };
+    if (path !== '/playlists') return { Metadata: [], totalSize: 0 };
+    const start = Number(pagination['X-Plex-Container-Start']);
+    starts.push(start);
+    // The server returns 50 entries per request although 100 were asked for.
+    const Metadata = Array.from(
+      { length: Math.min(50, 120 - start) },
+      (_, i) => ({
+        ratingKey: String(start + i),
+        title: `Other ${start + i}`,
+      })
+    );
+    return { Metadata, totalSize: 120 };
+  };
+  await syncGroups(plex, new Map(), new Map());
+  assert.deepEqual(starts, [0, 50, 100]);
+});
+
+test('a catalogue listing without a total follows short pages to an empty page', async () => {
+  const starts = [];
+  const client = async (_path, { StartIndex }) => {
+    starts.push(StartIndex);
+    return {
+      Items:
+        StartIndex < 50
+          ? Array.from({ length: 25 }, (_, i) => ({ Id: `${StartIndex + i}` }))
+          : [],
+    };
+  };
+  const seen = [];
+  for await (const item of items(client, 'Items')) seen.push(item.Id);
+  assert.equal(seen.length, 50);
+  assert.deepEqual(starts, [0, 25, 50]);
+});
+
+test('a member that was never exported does not hold its group back', async () => {
+  const created = [];
+  const plex = async (path, query = {}, method = 'GET') => {
+    if (method === 'POST') created.push({ path, query });
+    if (path === '/identity') return { machineIdentifier: 'm' };
+    if (path === '/playlists') return { Metadata: [], totalSize: 0 };
+    if (path === '/library/sections/1/collections')
+      return { Metadata: [], totalSize: 0 };
+    if (path.includes('/all'))
+      return {
+        Metadata: [
+          { ratingKey: '5', Media: [{ Part: [{ file: '/x/one.mkv' }] }] },
+        ],
+        totalSize: 1,
+      };
+    return undefined;
+  };
+  await syncGroups(
+    plex,
+    new Map([
+      ['g', { Id: 'g', Name: 'Group', Type: 'BoxSet', members: ['m1', 'hls'] }],
+    ]),
+    new Map([['m1', { path: '/x/one.mkv', section: '1' }]])
+  );
+  assert.equal(created.length, 1);
+  assert.equal(created[0].path, '/library/collections');
+  // Only the exported member is in the collection.
+  assert.ok(created[0].query.uri.endsWith('/library/metadata/5'));
 });

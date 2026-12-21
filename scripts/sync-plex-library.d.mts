@@ -14,7 +14,7 @@ export function syncPlexLibrary(
   client: (
     path: string,
     query?: Record<string, string | number | boolean>,
-    options?: { signal?: AbortSignal }
+    options?: { signal?: AbortSignal; body?: unknown }
   ) => Promise<unknown>,
   plexToken?: string,
   log?: Pick<Console, 'log' | 'error'>,

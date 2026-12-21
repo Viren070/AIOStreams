@@ -142,7 +142,14 @@ export async function syncPlexLibrary(
     }
     if (groups.size) {
       try {
-        await syncGroups(plex, groups, exports);
+        await syncGroups(
+          plex,
+          groups,
+          exports,
+          [config.movies, config.shows]
+            .filter(Boolean)
+            .map((destination) => String(destination.section))
+        );
       } catch (error) {
         failures++;
         log.error(`Plex groups: ${error.code ?? error.message}`);
@@ -184,7 +191,9 @@ if (
       }
     }
     const client = jellyfinClient(config.jellyfinUrl, token);
-    new URL(config.plexUrl);
+    // Requests are made at absolute paths, so a path prefix would be dropped.
+    if (new URL(config.plexUrl).pathname !== '/')
+      throw new Error('plexUrl must be the server origin, without a path.');
     const minutes = config.intervalMinutes ?? 60;
     if (!Number.isFinite(minutes) || minutes < 1 || minutes > 1440) {
       throw new Error('intervalMinutes must be between 1 and 1440.');
