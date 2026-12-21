@@ -118,6 +118,21 @@ export const saveMpvConfig = (text: string) =>
 
 export const androidHost: Host = {
   name: 'android-app',
+  get app() {
+    const bridge = appBridge();
+    const tv = !!bridge?.tv;
+    return {
+      id: tv ? 'android-tv' : 'android',
+      get label() {
+        return t`Android app`;
+      },
+      // eslint-disable-next-line lingui/no-unlocalized-strings -- how the server lists sign-ins
+      clientName: tv ? 'AIOStreams Android TV' : 'AIOStreams Android',
+      version: bridge?.version,
+      release: 'android',
+      system: 'android',
+    };
+  },
   resolveYouTube,
   get streams() {
     const bridge = appBridge();

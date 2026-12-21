@@ -228,18 +228,6 @@ export function appBridge(): ShellBridge | undefined {
   return window.aiostreamsApp;
 }
 
-export type AppKind = 'android' | 'android-tv' | 'desktop' | 'tizen' | 'webos';
-
-export function appKind(): AppKind | null {
-  const bridge = appBridge();
-  if (!bridge) return null;
-  if (bridge.platform === 'tizen' || bridge.platform === 'webos')
-    return bridge.platform;
-  if (bridge.platform === 'android')
-    return bridge.tv ? 'android-tv' : 'android';
-  return 'desktop';
-}
-
 /** A line for the app's log, which its problem reports show; the console's in a browser. */
 export function appLog(level: 'info' | 'warn', message: string): void {
   const bridge = appBridge();

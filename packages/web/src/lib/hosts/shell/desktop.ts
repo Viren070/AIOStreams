@@ -1,3 +1,4 @@
+import { t } from '@lingui/core/macro';
 import React from 'react';
 import type { Host } from '..';
 import {
@@ -90,6 +91,20 @@ export function restartApp(): void {
 
 export const desktopHost: Host = {
   name: 'desktop',
+  get app() {
+    const bridge = appBridge();
+    return {
+      id: 'desktop',
+      get label() {
+        return t`Desktop app`;
+      },
+      // eslint-disable-next-line lingui/no-unlocalized-strings -- how the server lists sign-ins
+      clientName: 'AIOStreams Desktop',
+      version: bridge?.version,
+      release: 'desktop',
+      system: bridge?.platform ?? '',
+    };
+  },
   device: () => ({ name: appBridge()?.device }),
   player: appEngine,
   get playerFeatures() {

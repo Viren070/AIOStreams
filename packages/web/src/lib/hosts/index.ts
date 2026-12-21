@@ -52,6 +52,19 @@ export interface YouTubeStream {
   originalLanguage?: string;
 }
 
+export interface AppIdentity {
+  /** Usage counts go by it, so it can't change. */
+  id: string;
+  /** A getter, as the rest is read before the page has its language. */
+  label: string;
+  clientName: string;
+  version?: string;
+  /** Where the app's release tags start, as `android` in `android-v1.2.0`. */
+  release: string;
+  /** The system, as the server and reports name it: `windows`, `android`, `webos` and so on. */
+  system: string;
+}
+
 /**
  * The app the page runs in, from the bridge it injects. Anything left out
  * falls back to what a browser does.
@@ -65,6 +78,8 @@ export type FetchPastCors = (
 export interface Host {
   /** `data-host` on the page's root, which custom CSS matches, so it can't change. */
   name: string;
+  /** Which of the AIOStreams apps this is; none in a browser or another app's wrapper. */
+  app?: AppIdentity;
   /** A TV, which gets the TV layout. */
   tv?: boolean;
   /** The app's own name for this device, and its id where its player reports as it. */

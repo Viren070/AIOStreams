@@ -1,4 +1,5 @@
 import type { Host } from '..';
+import { tvAppIdentity } from '@/lib/hosts/tv-app';
 import { youTubeResolver } from '@/lib/hosts/youtube';
 import { appBridge } from './bridge';
 import { leaveOnSecondBack } from './leave';
@@ -8,6 +9,9 @@ import { tvAppEngine } from './tv-player';
 function tvApp(name: 'tizen' | 'webos', system: string): Host {
   return {
     name,
+    get app() {
+      return tvAppIdentity(name, name, appBridge()?.version);
+    },
     tv: true,
     device: () => ({ id: appBridge()?.deviceId, name: appBridge()?.device }),
     system: () => ({

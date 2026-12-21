@@ -8,13 +8,7 @@ import {
 import { useLatest } from '@/hooks/use-latest';
 import type { Host } from '..';
 import { androidHost, setupAndroid } from './android';
-import {
-  appBridge,
-  appKind,
-  ask,
-  bridgeStore,
-  type ShellAnswer,
-} from './bridge';
+import { appBridge, ask, bridgeStore, type ShellAnswer } from './bridge';
 import { desktopHost, setupDesktop } from './desktop';
 import { tizenAppHost, webosAppHost } from './tv';
 import { playerSettings } from './player';
@@ -100,12 +94,13 @@ export function ShellSetup() {
     checkForUpdates(channel);
     const unsubscribeSettings = onSettingsChange(apply);
     const unsubscribeUpscaling = onUpscalingChange(apply);
-    const kind = appKind();
-    const teardown = kind?.startsWith('android')
-      ? setupAndroid()
-      : kind === 'desktop'
-        ? setupDesktop()
-        : () => {};
+    const host = shellHost();
+    const teardown =
+      host === androidHost
+        ? setupAndroid()
+        : host === desktopHost
+          ? setupDesktop()
+          : () => {};
     shell.send({ type: 'player-sync' });
     return () => {
       unsubscribeSettings();

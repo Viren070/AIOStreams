@@ -5,8 +5,8 @@ import { Button } from '@aiostreams/ui/button';
 import { Modal } from '@aiostreams/ui/modal';
 import { Switch } from '@aiostreams/ui/switch';
 import { Textarea } from '@aiostreams/ui/textarea';
+import { currentHost } from '@/lib/hosts';
 import { requestDiagnostics } from '@/lib/hosts/shell';
-import { appBridge } from '@/lib/hosts/shell/bridge';
 import { useRestoreFocus } from '@/lib/input';
 import { lastPlayedLine } from '@/lib/last-played';
 import { useServerInfo } from '@/lib/jellyfin/server-info';
@@ -92,14 +92,14 @@ export function SendReportDialog({
     setError(undefined);
     try {
       const report = await content();
-      const bridge = appBridge();
+      const host = currentHost();
       const result = await client.post<Sent>('/AIOStreams/Reports', {
         ...report,
         details: cut(withContext(report.details)),
         note: note.trim(),
-        platform: bridge?.platform ?? 'web',
-        appVersion: bridge?.version ?? __APP_COMMIT__,
-        device: bridge?.device ?? navigator.userAgent,
+        platform: host.app?.system || 'web',
+        appVersion: host.app?.version ?? __APP_COMMIT__,
+        device: (host.app && host.device?.()?.name) || navigator.userAgent,
         forward,
       });
       setSent(result);
