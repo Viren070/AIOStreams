@@ -7,6 +7,7 @@
       platform: 'tizen',
       tv: true,
       player: { features: ['audio', 'anyFormat', 'miniPlayer'], options: [] },
+      renderer: { active: true, choice: false },
       ...__APP__,
     },
     send: (message) => port.postMessage(JSON.stringify(message)),
