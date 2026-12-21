@@ -1250,8 +1250,7 @@ export function PlayerSurface({
   if (pip)
     return (
       <div data-page="player" className="fixed inset-0">
-        {/* Android draws its own controls over the small window. */}
-        {currentHost().name === 'desktop' && (
+        {currentHost().playerFeatures?.includes('pipControls') && (
           <PictureInPicture
             player={controls}
             skipping={skipping}

@@ -1,7 +1,8 @@
 import { t } from '@lingui/core/macro';
-import type { PageMessage, ShellBridge } from '@/bridge';
+import type { AppPlayer, PageMessage, ShellBridge } from '@/bridge';
 import type { HostEvent } from '@/lib/downloads/types';
 import type { LicenseList } from '@/lib/licenses';
+import type { PlayerFeature } from '@/lib/playback/controller';
 import type { TimeRange } from '@/lib/playback/playhead';
 import type { Span } from '@/lib/subtitles/align';
 import type {
@@ -226,6 +227,79 @@ export type MediaKey =
 
 export function appBridge(): ShellBridge | undefined {
   return window.aiostreamsApp;
+}
+
+const NO_PLAYER: AppPlayer = { features: [], options: [] };
+
+export function appPlayer(): AppPlayer {
+  const bridge = appBridge();
+  if (!bridge) return NO_PLAYER;
+  return bridge.player ?? olderPlayer(bridge);
+}
+
+const SHARED: AppPlayer = {
+  features: ['audio', 'chapters', 'stats', 'headers', 'upscaling', 'anyFormat'],
+  options: [
+    'cache-size',
+    'hardware-decoding',
+    'dolby-vision',
+    'audio-channels',
+    'passthrough',
+    'dialogue-boost',
+    'night-mode',
+    'audio-delay',
+  ],
+};
+
+function olderPlayer({
+  platform,
+  tv,
+  pip,
+  miniPlayer,
+}: ShellBridge): AppPlayer {
+  const flagged: PlayerFeature[] = [
+    ...(miniPlayer ? ['miniPlayer' as const] : []),
+    ...(pip ? ['pictureInPicture' as const] : []),
+  ];
+  switch (platform) {
+    case 'tizen':
+    case 'webos':
+      return { features: ['audio', 'anyFormat', ...flagged], options: [] };
+    case 'android':
+      return {
+        features: [
+          ...SHARED.features,
+          ...flagged,
+          'skips',
+          'controlsShown',
+          'otherEngine',
+        ],
+        options: [
+          ...SHARED.options,
+          'engine-choice',
+          'mpv-config',
+          'background-play',
+          'gpu-subtitles',
+          'passthrough-auto',
+          'hdr-subtitle-brightness',
+          ...(tv ? (['frame-rate', 'tunneling'] as const) : []),
+        ],
+      };
+    default:
+      return {
+        features: [
+          ...SHARED.features,
+          ...flagged,
+          ...(pip ? ['pipControls' as const] : []),
+        ],
+        options: [
+          ...SHARED.options,
+          'mpv-folder',
+          'video-output',
+          'audio-device',
+        ],
+      };
+  }
 }
 
 /** A line for the app's log, which its problem reports show; the console's in a browser. */

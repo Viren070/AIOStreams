@@ -8,7 +8,13 @@ import {
 import { useLatest } from '@/hooks/use-latest';
 import type { Host } from '..';
 import { androidHost, setupAndroid } from './android';
-import { appBridge, ask, bridgeStore, type ShellAnswer } from './bridge';
+import {
+  appBridge,
+  appPlayer,
+  ask,
+  bridgeStore,
+  type ShellAnswer,
+} from './bridge';
 import { desktopHost, setupDesktop } from './desktop';
 import { tizenAppHost, webosAppHost } from './tv';
 import { playerSettings } from './player';
@@ -67,7 +73,8 @@ export function ShellSetup() {
     const shell = appBridge();
     if (!shell) return;
     // A page that loaded again doesn't know the mini player was open.
-    if (shell.miniPlayer) shell.send({ type: 'player-frame', frame: null });
+    if (appPlayer().features.includes('miniPlayer'))
+      shell.send({ type: 'player-frame', frame: null });
     const { updateChannel } = settings.app;
     let channel = updateChannel.read();
     let sent = '';

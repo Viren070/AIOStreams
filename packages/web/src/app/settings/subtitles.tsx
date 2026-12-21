@@ -229,8 +229,8 @@ export function SubtitlesSection() {
           value={bold}
           onValueChange={setBold}
         />
-        {/* The desktop app's mpv draws subtitles at the picture's own white. */}
-        {currentHost().name !== 'desktop' && (
+        {(currentHost().playerOptions?.includes('hdr-subtitle-brightness') ??
+          true) && (
           <DeviceOnly>
             <Select
               label={t`Brightness over HDR video`}

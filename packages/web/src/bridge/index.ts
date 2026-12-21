@@ -1,6 +1,13 @@
 import type { ShellMessage } from '@/lib/hosts/shell/bridge';
+import type { PlayerFeature, PlayerOption } from '@/lib/playback/controller';
 
 export type PageMessage = { type: string; [key: string]: unknown };
+
+/** What the page may ask of the app's player, and the settings it applies, whose rows the page shows. */
+export interface AppPlayer {
+  features: PlayerFeature[];
+  options: PlayerOption[];
+}
 
 export interface AppFacts {
   protocol: number;
@@ -11,9 +18,10 @@ export interface AppFacts {
   tv?: boolean;
   /** The Android app on a device with a speech recogniser. */
   voice?: boolean;
-  /** The app can play in picture-in-picture: the Android app where the device has it, and the Windows app. */
+  player?: AppPlayer;
+  /** In apps without `player`: its `pictureInPicture` feature. */
   pip?: boolean;
-  /** The app can draw its video small over the page, with `player-frame`. */
+  /** In apps without `player`: its `miniPlayer` feature. */
   miniPlayer?: boolean;
   /** The app streams torrents with its own engine. */
   torrents?: boolean;

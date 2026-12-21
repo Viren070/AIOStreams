@@ -3,7 +3,6 @@ import { touchScreen, tvLayout } from '@/lib/device';
 import { storage } from '@/lib/storage';
 import { CACHE_CATEGORIES } from '@/lib/cache/store';
 import { currentHost } from '@/lib/hosts';
-import { appBridge } from '@/lib/hosts/shell/bridge';
 import {
   readQuickFilterSettings,
   type QuickFilterSettings,
@@ -844,7 +843,10 @@ export const settings = {
     ),
     passthrough: device<Passthrough>(
       'aiostreams-web-audio-passthrough',
-      appBridge()?.platform === 'android' ? 'auto' : 'off',
+      () =>
+        currentHost().playerOptions?.includes('passthrough-auto')
+          ? 'auto'
+          : 'off',
       PASSTHROUGH,
       [
         'aiostreams-android-passthrough',

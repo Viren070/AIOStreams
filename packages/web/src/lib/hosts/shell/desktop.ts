@@ -3,13 +3,14 @@ import React from 'react';
 import type { Host } from '..';
 import {
   appBridge,
+  appPlayer,
   ask,
   bridgeStore,
   type ShellAnswer,
   type VideoOutput,
 } from './bridge';
 import { shellDownloads } from './downloads';
-import { appEngine, keepSubtitleFont, shellFeatures } from './player';
+import { appEngine, keepSubtitleFont } from './player';
 import { shellStreams } from './streams';
 import { resolveYouTube } from './youtube';
 
@@ -108,7 +109,10 @@ export const desktopHost: Host = {
   device: () => ({ name: appBridge()?.device }),
   player: appEngine,
   get playerFeatures() {
-    return shellFeatures();
+    return appPlayer().features;
+  },
+  get playerOptions() {
+    return appPlayer().options;
   },
   get playsFiles() {
     return !!appBridge()?.files;

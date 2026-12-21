@@ -1,6 +1,6 @@
 import type { JellyfinClient } from '@/lib/jellyfin/client';
 import type { DownloadsHost } from '@/lib/downloads/types';
-import type { PlayerFeature } from '@/lib/playback/controller';
+import type { PlayerFeature, PlayerOption } from '@/lib/playback/controller';
 import type { EngineFactory } from '@/lib/playback/engine';
 import type { BaseItemDto, SourceInfo } from '@/lib/jellyfin/types';
 import type { EngineStreams } from '@/lib/streams';
@@ -94,6 +94,8 @@ export interface Host {
   /** The player opens video files on the device by their path. */
   playsFiles?: boolean;
   playerFeatures?: readonly PlayerFeature[];
+  /** The settings the player applies; missing where the page's own settings apply. */
+  playerOptions?: readonly PlayerOption[];
   /** The app's own player takes over from the page and plays on through the `next` item ids. */
   play?(
     item: BaseItemDto,

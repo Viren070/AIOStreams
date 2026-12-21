@@ -1,7 +1,7 @@
 import type { Host } from '..';
 import { tvAppIdentity } from '@/lib/hosts/tv-app';
 import { youTubeResolver } from '@/lib/hosts/youtube';
-import { appBridge } from './bridge';
+import { appBridge, appPlayer } from './bridge';
 import { leaveOnSecondBack } from './leave';
 import { tvAppEngine } from './tv-player';
 
@@ -20,7 +20,13 @@ function tvApp(name: 'tizen' | 'webos', system: string): Host {
       model: appBridge()?.device ?? '',
     }),
     player: tvAppEngine,
-    playerFeatures: ['audio', 'anyFormat'],
+    get playerFeatures() {
+      return appPlayer().features;
+    },
+    // The page draws the subtitles.
+    get playerOptions() {
+      return [...appPlayer().options, 'hdr-subtitle-brightness' as const];
+    },
     // The renderer's requests aren't held to CORS.
     resolveYouTube: youTubeResolver((url, init) => fetch(url, init), {
       codecs: ['avc1', 'mp4a'],

@@ -37,7 +37,6 @@ import { useDisclosure } from '@aiostreams/ui/hooks/disclosure';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { touchScreen, tvLayout } from '@/lib/device';
 import { currentHost } from '@/lib/hosts';
-import { shellHost } from '@/lib/hosts/shell';
 import { pickOnFocus } from '@/lib/input';
 import { navigate, to } from '@/lib/paths';
 import { pageOpening } from '@/lib/page-open';
@@ -88,7 +87,10 @@ const groupLabel = (group: Group) =>
 
 function sections(): Section[] {
   const host = currentHost();
-  const picture = !!shellHost() || (!host.player && canPlayWithWebGpu());
+  const options = host.playerOptions ?? [];
+  const picture =
+    options.includes('hardware-decoding') ||
+    (!host.player && canPlayWithWebGpu());
   return [
     {
       id: 'playback',
@@ -113,7 +115,9 @@ function sections(): Section[] {
     {
       id: 'audio',
       label: t`Audio`,
-      description: shellHost() ? t`Language and output` : t`Language`,
+      description: options.includes('audio-channels')
+        ? t`Language and output`
+        : t`Language`,
       icon: LuVolume2,
       group: 'watching' as const,
       holds: ['server', 'device'],

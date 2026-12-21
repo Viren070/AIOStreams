@@ -2,16 +2,11 @@ import { t } from '@lingui/core/macro';
 import type { Host } from '..';
 import { onSettingsChange, settings, type PlayerEngine } from '@/lib/settings';
 import { backGesture, backPressed } from './back-slide';
-import { appBridge, ask } from './bridge';
+import { appBridge, appPlayer, ask } from './bridge';
 import { shellDownloads } from './downloads';
 import { leaveOnSecondBack } from './leave';
 import { shellStreams } from './streams';
-import {
-  appEngine,
-  keepSubtitleFont,
-  setEngine,
-  shellFeatures,
-} from './player';
+import { appEngine, keepSubtitleFont, setEngine } from './player';
 import { resolveYouTube } from './youtube';
 
 let fullscreen = false;
@@ -144,7 +139,10 @@ export const androidHost: Host = {
   device: () => ({ id: appBridge()?.deviceId, name: appBridge()?.device }),
   player: appEngine,
   get playerFeatures() {
-    return shellFeatures();
+    return appPlayer().features;
+  },
+  get playerOptions() {
+    return appPlayer().options;
   },
   // A TV has little storage and is always online.
   get downloads() {
