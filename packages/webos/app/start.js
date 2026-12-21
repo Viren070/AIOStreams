@@ -26,7 +26,11 @@
     const message = JSON.parse(event.data);
     if (message.type === 'luna-reply')
       replies.get(message.id)?.(message.payload);
-    else answers.get(message.type)?.shift()?.(message);
+    else if (message.type === 'keyboard-visibility') {
+      keyboardVisible = message.visible;
+      if (keyboardVisible) editAddress(document.activeElement);
+      else dismissAddress?.();
+    } else answers.get(message.type)?.shift()?.(message);
   };
 
   const ask = (message) =>
@@ -80,43 +84,54 @@
     }
   );
 
-  // webOS overlays its keyboard without resizing the page. Keep the address
-  // visible until the user leaves the field, even if Back only hides the keys.
+  // The keyboard overlays the page. Back can hide it without blurring
+  // the input. Older renderers only tell us when focus moves.
+  let keyboardVisible = false;
+  let dismissAddress;
   function editAddress(field) {
-    if (field.localName !== 'input') return;
+    if (field?.localName !== 'input') return;
     const screen = field.closest('[data-name="servers"]');
     if (!screen || screen.hasAttribute('data-webos-keyboard')) return;
     screen.setAttribute('data-webos-keyboard', '');
-    // A pointer press focuses Connect before the click. Moving it under a
-    // held pointer would send the release to a different element.
+
+    // Pressing Connect blurs the field before the click. Keep the button
+    // under the pointer until the release has a target.
     let pressed = false;
+    let dismissed = false;
     const down = () => {
       pressed = true;
     };
     const up = () => {
       pressed = false;
-      if (document.activeElement !== field) reset();
+      if (dismissed || document.activeElement !== field) dismiss();
     };
-    const reset = () => {
+    const dismiss = () => {
+      dismissed = true;
+      if (pressed) return;
       screen.removeAttribute('data-webos-keyboard');
       screen.removeEventListener('pointerdown', down, true);
       screen.removeEventListener('pointerup', up, true);
       screen.removeEventListener('pointercancel', up, true);
+      field.removeEventListener('blur', dismiss);
+      dismissAddress = undefined;
     };
+    dismissAddress = dismiss;
     screen.addEventListener('pointerdown', down, true);
     screen.addEventListener('pointerup', up, true);
     screen.addEventListener('pointercancel', up, true);
-    field.addEventListener(
-      'blur',
-      () => {
-        if (!pressed) reset();
-      },
-      { once: true }
-    );
+    field.addEventListener('blur', dismiss);
   }
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' && !event.defaultPrevented)
-      editAddress(event.target);
+    if (event.key !== 'Enter' || event.defaultPrevented) return;
+    const field = event.target;
+    if (field.localName !== 'input' || !field.closest('[data-name="servers"]'))
+      return;
+    // The on-screen Enter key would otherwise request the keyboard again.
+    // Finish editing without submitting the address or moving focus.
+    if (keyboardVisible) {
+      event.preventDefault();
+      host.field(field.inputMode || field.type, field.value, false);
+    } else editAddress(field);
   });
 
   // The Magic Remote sends a click instead of OK when its pointer is visible.
@@ -143,8 +158,8 @@
         return;
       const kind = area ? 'textarea' : field.inputMode || field.type;
       editAddress(field);
-      // Back dismisses the keyboard without ending SDL text input. A second
-      // click needs a fresh start even when the field never lost focus.
+      // Older renderers can leave SDL text input active after Back. Start
+      // a fresh session even when the field never lost focus.
       host.field(kind, field.value, false);
       host.field(kind, field.value, true);
     });
