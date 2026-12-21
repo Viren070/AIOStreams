@@ -6,7 +6,7 @@ import { Button } from '@aiostreams/ui/button';
 import { Modal } from '@aiostreams/ui/modal';
 import { cn } from '@aiostreams/ui/core/styling';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
-import { currentHost } from '@/lib/hosts';
+import { tvLayout } from '@/lib/device';
 import { useSession } from '@/lib/jellyfin/session';
 import { useEpisodes, useSeasons, openingSeason } from '@/lib/jellyfin/queries';
 import { posterUrl } from '@/lib/artwork/urls';
@@ -67,8 +67,7 @@ export const Seasons = React.memo(function Seasons({
   React.useEffect(() => () => onSeason(undefined), [onSeason]);
   // A show of one season is rated as the show, as is any show on a TV.
   const rateSeason =
-    !currentHost().tv &&
-    list.filter((s) => (s.IndexNumber ?? 0) > 0).length > 1;
+    !tvLayout() && list.filter((s) => (s.IndexNumber ?? 0) > 0).length > 1;
   const episodes = useEpisodes(series.Id!, seasonId);
   const items = episodes.data?.Items ?? [];
   const loading = seasons.isLoading || episodes.isLoading;

@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import { formatLocale } from './i18n';
 import { settings } from './settings';
-import { appBridge } from './hosts/shell/bridge';
+import { currentHost } from './hosts';
 import type { BaseItemDto } from './jellyfin/types';
 
 export const TICKS_PER_MS = 10_000;
@@ -229,7 +229,7 @@ export function airTime(iso: string): string | null {
  */
 export function hourCycle(): Pick<Intl.DateTimeFormatOptions, 'hourCycle'> {
   const picked = settings.interface.timeFormat.read();
-  const hours24 = picked === 'auto' ? appBridge()?.hours24 : picked === '24';
+  const hours24 = picked === 'auto' ? currentHost().clock24 : picked === '24';
   return hours24 === undefined ? {} : { hourCycle: hours24 ? 'h23' : 'h12' };
 }
 

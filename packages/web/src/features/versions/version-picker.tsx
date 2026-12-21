@@ -5,6 +5,7 @@ import { Drawer } from '@aiostreams/ui/drawer';
 import { Modal } from '@aiostreams/ui/modal';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { useQueryClient } from '@tanstack/react-query';
+import { useTouchScreen } from '@/lib/device';
 import {
   PRELOADED_MS,
   usePlaybackInfoOptions,
@@ -341,7 +342,7 @@ export function VersionPickerProvider({
   const item = showing?.item;
   // A sheet over the player, or where a short screen leaves a dialog no room.
   const short = useMediaQuery('(max-height: 500px)');
-  const touch = useMediaQuery('(pointer: coarse)') && !currentHost().tv;
+  const touch = useTouchScreen();
   const sheet = !!showing?.playing || short;
   const restoreFocus = useRestoreFocus(open);
   const versions = showing && (

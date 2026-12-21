@@ -2,7 +2,7 @@ import { t } from '@lingui/core/macro';
 import React from 'react';
 import { useRouterState } from '@tanstack/react-router';
 import { toast } from 'sonner';
-import { currentHost } from '@/lib/hosts';
+import { currentHost, inBrowser } from '@/lib/hosts';
 import { itemPath } from '@/lib/paths';
 import { PlaybackReporter } from './reporter';
 import { useRefreshAll } from '@/lib/jellyfin/watch-state';
@@ -19,9 +19,8 @@ export function externalReturnUrl(
   source: SourceInfo,
   template: string
 ): string | undefined {
-  const host = currentHost().name;
-  const app = host === 'desktop' || host === 'android-app';
-  if (!app && host !== 'browser') return undefined;
+  const app = !!currentHost().returnLinks;
+  if (!app && !inBrowser()) return undefined;
   // A player an intent link opens answers only the Android app that opened it.
   if (!app && template.startsWith('intent:')) return undefined;
   const path = itemPath(item);

@@ -1,17 +1,15 @@
 import { t } from '@lingui/core/macro';
 import type { Host } from '..';
 import { onSettingsChange, settings, type PlayerEngine } from '@/lib/settings';
+import { appHost, appNowPlaying } from './app-host';
 import { backGesture, backPressed } from './back-slide';
-import { appBridge, ask } from './bridge';
+import { appBridge, appRenderer, ask } from './bridge';
+import { shellCrashReports } from './reports';
 import { shellDownloads } from './downloads';
 import { leaveOnSecondBack } from './leave';
 import { shellStreams } from './streams';
-import {
-  appEngine,
-  keepSubtitleFont,
-  setEngine,
-  shellFeatures,
-} from './player';
+import { appEngine, keepSubtitleFont, setEngine } from './player';
+import { shellUpdates } from './updates';
 import { resolveYouTube } from './youtube';
 
 let fullscreen = false;
@@ -19,6 +17,7 @@ let fullscreen = false;
 const androidDownloads = {
   ...shellDownloads,
   folder: { choose: () => appBridge()?.send({ type: 'download-folder' }) },
+  wifiOnly: true,
 };
 
 /**
@@ -116,8 +115,23 @@ const watchNext: NonNullable<Host['watchNext']> = (items) =>
 export const saveMpvConfig = (text: string) =>
   mpvConfig({ type: 'mpv-config-save', text });
 
-export const androidHost: Host = {
+export const androidHost = appHost({
   name: 'android-app',
+  get app() {
+    const bridge = appBridge();
+    const tv = !!bridge?.tv;
+    return {
+      id: tv ? 'android-tv' : 'android',
+      get label() {
+        return t`Android app`;
+      },
+      // eslint-disable-next-line lingui/no-unlocalized-strings -- how the server lists sign-ins
+      clientName: tv ? 'AIOStreams Android TV' : 'AIOStreams Android',
+      version: bridge?.version,
+      release: 'android',
+      system: 'android',
+    };
+  },
   resolveYouTube,
   get streams() {
     const bridge = appBridge();
@@ -128,8 +142,16 @@ export const androidHost: Host = {
   },
   device: () => ({ id: appBridge()?.deviceId, name: appBridge()?.device }),
   player: appEngine,
-  get playerFeatures() {
-    return shellFeatures();
+  updates: shellUpdates(true),
+  crashReports: shellCrashReports,
+  nowPlaying: appNowPlaying,
+  returnLinks: true,
+  // Our renderer opens its keyboard only on OK, and lays the page out above it.
+  get focusOpensKeyboard() {
+    return !appRenderer().active;
+  },
+  get keyboardPans() {
+    return !appRenderer().active;
   },
   // A TV has little storage and is always online.
   get downloads() {
@@ -165,4 +187,4 @@ export const androidHost: Host = {
       }),
   },
   subtitleFont: keepSubtitleFont,
-};
+});

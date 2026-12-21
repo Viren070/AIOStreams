@@ -1,16 +1,11 @@
-import { t } from '@lingui/core/macro';
 import React from 'react';
-import {
-  settings,
-  onSettingsChange,
-  type UpdateChannelSetting,
-} from '@/lib/settings';
+import { settings, onSettingsChange } from '@/lib/settings';
 import { useLatest } from '@/hooks/use-latest';
 import type { Host } from '..';
 import { androidHost, setupAndroid } from './android';
 import {
   appBridge,
-  appKind,
+  appPlayer,
   ask,
   bridgeStore,
   type ShellAnswer,
@@ -21,59 +16,15 @@ import { playerSettings } from './player';
 import { engineSettings } from './streams';
 import { onUpscalingChange } from '@/lib/playback/upscaling';
 
-export type UpdateState = ShellAnswer<'update-state'>;
-
-export const useUpdateState = bridgeStore('update-state').use;
-
-export function checkForUpdates(channel: UpdateChannelSetting): void {
-  appBridge()?.send({
-    type: 'update-check',
-    channel: channel === 'installed' ? null : channel,
-  });
-}
-
-export function applyUpdate(): void {
-  appBridge()?.send({ type: 'update-apply' });
-}
-
-export const applyLabel = () =>
-  appBridge()?.platform === 'android' ? t`Install` : t`Restart now`;
-
-export function updateStatus(update: UpdateState | null): string {
-  const android = appBridge()?.platform === 'android';
-  switch (update?.state) {
-    case undefined:
-      return t`Not checked yet.`;
-    case 'off':
-      return t`This copy does not update itself.`;
-    case 'checking':
-      return t`Checking…`;
-    case 'downloading': {
-      const version = update.version ?? '';
-      return t`Downloading version ${version}…`;
-    }
-    case 'ready': {
-      const version = update.version ?? '';
-      return android
-        ? t`Version ${version} is ready to install.`
-        : t`Version ${version} installs on the next start.`;
-    }
-    case 'current':
-      return t`Up to date.`;
-    case 'error': {
-      const error = update.error ?? '';
-      return t`Could not check: ${error}`;
-    }
-  }
-}
-
 /** Keeps the app's player in step with this device's settings and checks for updates. */
 export function ShellSetup() {
   React.useEffect(() => {
     const shell = appBridge();
-    if (!shell) return;
+    const host = shellHost();
+    if (!shell || !host) return;
     // A page that loaded again doesn't know the mini player was open.
-    if (shell.miniPlayer) shell.send({ type: 'player-frame', frame: null });
+    if (appPlayer().features.includes('miniPlayer'))
+      shell.send({ type: 'player-frame', frame: null });
     const { updateChannel } = settings.app;
     let channel = updateChannel.read();
     let sent = '';
@@ -93,19 +44,19 @@ export function ShellSetup() {
       }
       if (updateChannel.read() !== channel) {
         channel = updateChannel.read();
-        checkForUpdates(channel);
+        host.updates?.check(channel);
       }
     };
     apply();
-    checkForUpdates(channel);
+    host.updates?.check(channel);
     const unsubscribeSettings = onSettingsChange(apply);
     const unsubscribeUpscaling = onUpscalingChange(apply);
-    const kind = appKind();
-    const teardown = kind?.startsWith('android')
-      ? setupAndroid()
-      : kind === 'desktop'
-        ? setupDesktop()
-        : () => {};
+    const teardown =
+      host === androidHost
+        ? setupAndroid()
+        : host === desktopHost
+          ? setupDesktop()
+          : () => {};
     shell.send({ type: 'player-sync' });
     return () => {
       unsubscribeSettings();
@@ -148,10 +99,6 @@ export function useShellInfo(): ShellInfo | null {
   return info;
 }
 
-export function chooseRenderer(own: boolean): void {
-  appBridge()?.send({ type: 'renderer', own });
-}
-
 /** The `aiostreams://` links the app is opened with, including the one that started it. */
 export function useShellLinks(onLink: (url: string) => void): void {
   const latest = useLatest(onLink);
@@ -164,44 +111,6 @@ export function useShellLinks(onLink: (url: string) => void): void {
     shell.send({ type: 'links-ready' });
     return unsubscribe;
   }, [latest]);
-}
-
-export function openLogs(): void {
-  appBridge()?.send({ type: 'open-logs' });
-}
-
-/** Versions, paths and the recent log, for a bug report. */
-export function requestDiagnostics(server: string | null): Promise<string> {
-  return ask(
-    { type: 'diagnostics', web: __APP_COMMIT__, server },
-    'diagnostics',
-    { timeoutMs: 5000 }
-  ).then((m) => m.text);
-}
-
-export interface CrashReport {
-  at: number;
-  /** What fits on a screen, for a photo. */
-  summary: string;
-  details: string;
-  /** Only the page restarted; the app stayed open. */
-  page?: boolean;
-}
-
-/** How the app's last run ended, if it crashed or was closed while in use and nobody has seen it yet. */
-export function requestCrashReport(): Promise<CrashReport | null> {
-  const platform = appBridge()?.platform;
-  if (platform !== 'android' && platform !== 'tizen' && platform !== 'webos')
-    return Promise.resolve(null);
-  return ask({ type: 'crash-report' }, 'crash-report', {
-    timeoutMs: 15000,
-  }).then(({ at, summary, details, page }) =>
-    at && summary ? { at, summary, details: details ?? summary, page } : null
-  );
-}
-
-export function crashReportSeen(at: number): void {
-  appBridge()?.send({ type: 'crash-seen', at });
 }
 
 /** The AIOStreams apps. */

@@ -1,4 +1,4 @@
-import { appBridge, type ShellMessage } from '@/lib/hosts/shell/bridge';
+import { currentHost, type Host } from '@/lib/hosts';
 import { dispatch, holdable, pressAndHold } from './dispatch';
 import { sendKey } from './focus';
 
@@ -95,12 +95,9 @@ function pressed(): Set<string> {
 }
 
 export function startGamepads(): () => void {
-  const bridge = appBridge();
-  if (bridge?.gamepadButtons)
-    return hearButtons((listener) => bridge.subscribe(listener));
-  // The Xbox web view turns its controller into keys itself.
-  if (!navigator.getGamepads || /Xbox/.test(navigator.userAgent))
-    return () => {};
+  const { gamepad } = currentHost();
+  if (gamepad) return hearButtons(gamepad.listen);
+  if (!navigator.getGamepads || currentHost().console) return () => {};
   return pollGamepads();
 }
 
@@ -110,7 +107,7 @@ export function startGamepads(): () => void {
  * Sticks and d-pads come as keys.
  */
 function hearButtons(
-  subscribe: (listener: (message: ShellMessage) => void) => () => void
+  listen: NonNullable<Host['gamepad']>['listen']
 ): () => void {
   const state = presses();
   const down = new Set<string>();
@@ -124,10 +121,9 @@ function hearButtons(
     state.update(down, performance.now());
     if (state.repeating()) timer = setTimeout(tick, REPEAT_MS);
   };
-  const stop = subscribe((m) => {
-    if (m.type !== 'gamepad') return;
-    if (m.down) down.add(m.input);
-    else down.delete(m.input);
+  const stop = listen((input, pressed) => {
+    if (pressed) down.add(input);
+    else down.delete(input);
     tick();
   });
   return () => {

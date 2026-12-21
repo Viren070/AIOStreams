@@ -7,9 +7,8 @@ import { useSession } from '@/lib/jellyfin/session';
 import { settings, useSetting } from '@/lib/settings';
 import { chooseUsageStats, usageStatsOffered } from '@/lib/usage-stats';
 import { usageStatsText } from '@/components/shell/usage-stats';
-import { currentHost } from '@/lib/hosts';
+import { currentHost, inBrowser } from '@/lib/hosts';
 import { useShellInfo, type ShellInfo } from '@/lib/hosts/shell';
-import { appKind } from '@/lib/hosts/shell/bridge';
 import { serverAddress } from '@/lib/jellyfin/servers';
 import { useServerInfo } from '@/lib/jellyfin/server-info';
 import { LicensesSetting } from './_components/licenses';
@@ -20,20 +19,6 @@ const REPO_URL = 'https://github.com/Viren070/AIOStreams';
 
 /** The desktop app's stable release, whose notes link each download. */
 const DESKTOP_DOWNLOAD_URL = `${REPO_URL}/releases/tag/desktop`;
-
-function appLabel(): string {
-  switch (appKind()) {
-    case 'android':
-    case 'android-tv':
-      return t`Android app`;
-    case 'tizen':
-      return t`Samsung TV app`;
-    case 'webos':
-      return t`LG TV app`;
-    default:
-      return t`Desktop app`;
-  }
-}
 
 const links = () => [
   {
@@ -73,7 +58,7 @@ export function AboutSection() {
     [t`Web app`, __APP_COMMIT__],
     ...(shell
       ? ([
-          [appLabel(), shell.app],
+          [currentHost().app?.label ?? shell.platform, shell.app],
           ...(shell.player && !shell.mpv
             ? [[t`Player`, shell.player]]
             : [
@@ -94,7 +79,7 @@ export function AboutSection() {
             </span>
           </SettingsRow>
         ))}
-        {currentHost().name === 'browser' && (
+        {inBrowser() && (
           <SettingsRow
             label={t`Desktop app`}
             help={t`This web app with a player of its own, which plays what a browser can't, on Windows, Mac and Linux.`}
@@ -186,7 +171,7 @@ function credits(
           },
         ]
       : []),
-    ...(shell?.platform === 'macos'
+    ...(currentHost().app?.system === 'macos'
       ? [
           {
             name: 'MPVKit',

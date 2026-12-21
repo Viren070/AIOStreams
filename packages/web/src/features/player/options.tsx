@@ -40,7 +40,7 @@ import {
   DropdownMenuLabel,
 } from '@aiostreams/ui/dropdown-menu';
 import { cn } from '@aiostreams/ui/core/styling';
-import { currentHost } from '@/lib/hosts';
+import { tvLayout } from '@/lib/device';
 import type { PlayerController, Track } from '@/lib/playback/controller';
 import {
   settings,
@@ -601,7 +601,7 @@ export function OptionButtons({
           subtitleLanguages(prefs),
           state.subtitle
         );
-  const tv = !!currentHost().tv;
+  const tv = tvLayout();
   const unread = useParty()?.unread ?? 0;
   const hidden = subtitles.hidden.length;
   // One at a time: a menu opened over another leaves the first open.

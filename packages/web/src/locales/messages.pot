@@ -699,9 +699,8 @@ msgstr ""
 msgid "An audio track you pick while watching a show sets the language for its other episodes. Picking what the settings above would play forgets it."
 msgstr ""
 
-#: src/app/settings/about.tsx
-#: src/app/settings/page.tsx
 #: src/lib/hosts/jellyfin-android.ts
+#: src/lib/hosts/shell/android.ts
 msgid "Android app"
 msgstr ""
 
@@ -1149,7 +1148,7 @@ msgid "Check now"
 msgstr ""
 
 #: src/app/settings/apps.tsx
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Checking…"
 msgstr ""
 
@@ -1348,7 +1347,7 @@ msgstr ""
 msgid "Could not add to {name}"
 msgstr ""
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Could not check: {error}"
 msgstr ""
 
@@ -1642,7 +1641,7 @@ msgid "Desert"
 msgstr ""
 
 #: src/app/settings/about.tsx
-#: src/app/settings/page.tsx
+#: src/lib/hosts/shell/desktop.ts
 msgid "Desktop app"
 msgstr ""
 
@@ -1804,7 +1803,7 @@ msgstr ""
 msgid "Downloading the start…"
 msgstr ""
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Downloading version {version}…"
 msgstr ""
 
@@ -2437,7 +2436,7 @@ msgstr ""
 msgid "In this collection"
 msgstr ""
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Install"
 msgstr ""
 
@@ -2592,6 +2591,10 @@ msgstr ""
 msgid "Large"
 msgstr ""
 
+#: src/app/settings/interface.tsx
+msgid "Larger, for reading from across the room and moving around with a remote or controller. Automatic uses it on TVs and games consoles. The app reloads to change it."
+msgstr ""
+
 #: src/app/live-tv/_components/channel-details.tsx
 #: src/components/shell/new-app-notice.tsx
 #: src/components/shell/update-prompt.tsx
@@ -2650,7 +2653,7 @@ msgstr ""
 msgid "Lets the TV's decoder keep picture and sound in step itself, which plays 4K and HDR more smoothly on some TVs. Turn it off if video stutters or stays black."
 msgstr ""
 
-#: src/app/settings/about.tsx
+#: src/lib/hosts/tv-app.ts
 msgid "LG TV app"
 msgstr ""
 
@@ -3180,7 +3183,7 @@ msgstr ""
 msgid "Not aired yet"
 msgstr ""
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Not checked yet."
 msgstr ""
 
@@ -3312,6 +3315,7 @@ msgid "Ocean"
 msgstr ""
 
 #: src/app/settings/audio.tsx
+#: src/app/settings/interface.tsx
 #: src/app/settings/streaming.tsx
 #: src/app/settings/subtitles.tsx
 #: src/features/player/options.tsx
@@ -3339,6 +3343,10 @@ msgstr ""
 
 #: src/app/settings/cache.tsx
 msgid "Older ones wait for the server instead. Without a connection, everything saved is shown."
+msgstr ""
+
+#: src/app/settings/interface.tsx
+msgid "On"
 msgstr ""
 
 #: src/features/party/in-party.tsx
@@ -4394,7 +4402,7 @@ msgstr ""
 msgid "Restart"
 msgstr ""
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Restart now"
 msgstr ""
 
@@ -4480,7 +4488,7 @@ msgstr ""
 msgid "S{s}E{e}"
 msgstr ""
 
-#: src/app/settings/about.tsx
+#: src/lib/hosts/tv-app.ts
 msgid "Samsung TV app"
 msgstr ""
 
@@ -5783,7 +5791,7 @@ msgstr ""
 msgid "This code has expired."
 msgstr ""
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "This copy does not update itself."
 msgstr ""
 
@@ -6001,6 +6009,7 @@ msgid "Tried in order for the subtitles the setting below shows."
 msgstr ""
 
 #: src/app/settings/apps.tsx
+#: src/app/settings/page.tsx
 msgid "Troubleshooting"
 msgstr ""
 
@@ -6053,6 +6062,10 @@ msgstr ""
 
 #: src/lib/input/actions.ts
 msgid "Turns it on or off for what is playing."
+msgstr ""
+
+#: src/app/settings/interface.tsx
+msgid "TV layout"
 msgstr ""
 
 #: src/app/settings/cache.tsx
@@ -6125,7 +6138,7 @@ msgstr ""
 msgid "Up to {MAX_FEATURED}, mixed together. Left empty, your first movie and show libraries are featured."
 msgstr ""
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Up to date."
 msgstr ""
 
@@ -6234,11 +6247,11 @@ msgstr ""
 msgid "Version"
 msgstr ""
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Version {version} installs on the next start."
 msgstr ""
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Version {version} is ready to install."
 msgstr ""
 

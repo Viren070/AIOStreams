@@ -11,24 +11,14 @@ import {
   SendReportDialog,
   withContext,
 } from '@/components/send-report';
-import { currentHost } from '@/lib/hosts';
 import {
-  openLogs,
-  requestDiagnostics,
-  applyLabel,
-  applyUpdate,
-  checkForUpdates,
-  chooseRenderer,
-  updateStatus,
-  useShellInfo,
-  useUpdateState,
-} from '@/lib/hosts/shell';
-import {
-  checkDiscord,
-  useDiscordStatus,
+  currentHost,
+  type AppDiscord,
+  type AppUpdates,
   type DiscordStatus,
-} from '@/lib/hosts/shell/desktop';
-import { appBridge } from '@/lib/hosts/shell/bridge';
+  type Host,
+} from '@/lib/hosts';
+import { applyLabel, updateStatus } from '@/lib/hosts/shell/updates';
 import {
   settings,
   useSetting,
@@ -38,9 +28,9 @@ import {
 import { useServerInfo } from '@/lib/jellyfin/server-info';
 import { SettingsCard, SettingsRow } from './_components/settings-card';
 
-function UpdatesCard() {
+function UpdatesCard({ updates }: { updates: AppUpdates }) {
   const [setting, setSetting] = useSetting(settings.app.updateChannel);
-  const update = useUpdateState();
+  const update = updates.useStatus();
   const channel =
     setting === 'installed' ? (update?.channel ?? 'stable') : setting;
   const busy = update?.state === 'checking' || update?.state === 'downloading';
@@ -57,10 +47,10 @@ function UpdatesCard() {
         value={channel}
         onValueChange={(v) => setSetting(v as 'stable' | 'nightly')}
       />
-      <SettingsRow label={t`Status`} help={updateStatus(update)}>
+      <SettingsRow label={t`Status`} help={updateStatus(update, updates)}>
         {update?.state === 'ready' ? (
-          <Button intent="white" className={button} onClick={applyUpdate}>
-            {applyLabel()}
+          <Button intent="white" className={button} onClick={updates.apply}>
+            {applyLabel(updates)}
           </Button>
         ) : (
           <Button
@@ -68,7 +58,7 @@ function UpdatesCard() {
             className={button}
             loading={busy}
             disabled={update?.state === 'off'}
-            onClick={() => checkForUpdates(setting)}
+            onClick={() => updates.check(setting)}
           >
             <Trans>Check now</Trans>
           </Button>
@@ -132,13 +122,13 @@ function DiscordEventSwitch({ event }: { event: DiscordEvent }) {
   );
 }
 
-function DiscordCard() {
+function DiscordCard({ discord }: { discord: AppDiscord }) {
   const [events] = useSetting(settings.app.discordEvents);
   const any = Object.values(events).some(Boolean);
-  const status = useDiscordStatus();
+  const status = discord.useStatus();
   React.useEffect(() => {
-    if (any) checkDiscord();
-  }, [any]);
+    if (any) discord.check();
+  }, [any, discord]);
   return (
     <SettingsCard
       name="discord"
@@ -154,7 +144,7 @@ function DiscordCard() {
           <Button
             intent="gray-outline"
             className="w-full rounded-full sm:w-auto"
-            onClick={checkDiscord}
+            onClick={discord.check}
           >
             <Trans>Check now</Trans>
           </Button>
@@ -164,7 +154,7 @@ function DiscordCard() {
   );
 }
 
-export function AppSection() {
+export function AppSettingsSection() {
   const app = currentHost().settings;
   return (
     <SettingsCard>
@@ -181,37 +171,52 @@ export function AppSection() {
   );
 }
 
-export function DesktopSection() {
+export function AppSection() {
+  const host = currentHost();
+  const server = useServerInfo();
   return (
     <>
-      <UpdatesCard />
-      <DiscordCard />
+      {host.renderer?.choose && (
+        <RendererCard
+          active={host.renderer.active}
+          choose={host.renderer.choose}
+        />
+      )}
+      {host.updates && <UpdatesCard updates={host.updates} />}
+      {host.discord && <DiscordCard discord={host.discord} />}
       <SettingsCard name="troubleshooting" title={t`Troubleshooting`}>
-        <SettingsRow
-          label={t`Logs`}
-          help={t`What the app did each day, kept for a week.`}
-        >
-          <Button
-            intent="gray-outline"
-            className="w-full rounded-full sm:w-auto"
-            onClick={openLogs}
+        {host.openLogs && (
+          <SettingsRow
+            label={t`Logs`}
+            help={t`What the app did each day, kept for a week.`}
           >
-            <Trans>Open folder</Trans>
-          </Button>
-        </SettingsRow>
-        <DiagnosticsRow />
+            <Button
+              intent="gray-outline"
+              className="w-full rounded-full sm:w-auto"
+              onClick={host.openLogs}
+            >
+              <Trans>Open folder</Trans>
+            </Button>
+          </SettingsRow>
+        )}
+        {host.diagnostics && (server.reports || !host.tv) && (
+          <DiagnosticsRow diagnostics={host.diagnostics} />
+        )}
       </SettingsCard>
     </>
   );
 }
 
-function DiagnosticsRow() {
+function DiagnosticsRow({
+  diagnostics,
+}: {
+  diagnostics: NonNullable<Host['diagnostics']>;
+}) {
   const server = useServerInfo();
   const [sending, setSending] = React.useState(false);
   // eslint-disable-next-line lingui/no-unlocalized-strings -- the report's own header
   const header = server.version && `AIOStreams ${server.version}`;
   const button = 'w-full rounded-full sm:w-auto';
-  if (!server.reports && appBridge()?.tv) return null;
   return (
     <SettingsRow
       label={t`Report a problem`}
@@ -232,12 +237,12 @@ function DiagnosticsRow() {
           </Button>
         )}
         {/* Nothing to paste into on a TV. */}
-        {!appBridge()?.tv && (
+        {!currentHost().tv && (
           <Button
             intent="gray-outline"
             className={button}
             onClick={() =>
-              requestDiagnostics(header)
+              diagnostics(header)
                 .then((text) =>
                   copyToClipboard(withContext(text), {
                     onSuccess: () => toast.success(t`Diagnostics copied`),
@@ -253,37 +258,29 @@ function DiagnosticsRow() {
       </div>
       <SendReportDialog
         open={sending}
-        content={() => diagnosticsReport(header)}
+        content={() => diagnosticsReport(diagnostics, header)}
         onClose={() => setSending(false)}
       />
     </SettingsRow>
   );
 }
 
-function RendererCard() {
-  const renderer = useShellInfo()?.renderer;
-  if (renderer === undefined) return null;
+function RendererCard({
+  active,
+  choose,
+}: {
+  active: boolean;
+  choose(own: boolean): void;
+}) {
   return (
     <SettingsCard name="renderer" holds="local">
       <Switch
         side="right"
         label={t`App's own renderer`}
         help={t`Draws the app with its own renderer instead of the system's web view, which makes it faster throughout. The app restarts when you change this.`}
-        value={renderer}
-        onValueChange={chooseRenderer}
+        value={active}
+        onValueChange={choose}
       />
     </SettingsCard>
-  );
-}
-
-export function AndroidSection() {
-  return (
-    <>
-      <RendererCard />
-      <UpdatesCard />
-      <SettingsCard name="troubleshooting" title={t`Troubleshooting`}>
-        <DiagnosticsRow />
-      </SettingsCard>
-    </>
   );
 }

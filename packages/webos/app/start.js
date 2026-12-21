@@ -15,8 +15,22 @@
   // The TV gave the pipeline to another app.
   const TAKEN = 600;
 
-  const listeners = new Set();
-  const emit = (message) => listeners.forEach((listener) => listener(message));
+  const emit = aiostreamsBridge.start({
+    facts: {
+      protocol: 2,
+      platform: 'webos',
+      tv: true,
+      player: { features: ['audio', 'anyFormat', 'miniPlayer'], options: [] },
+      renderer: { active: true, choice: false },
+      version: app.version,
+      systemVersion: os.webos_release,
+      get device() {
+        return device;
+      },
+    },
+    send: take,
+  });
+  if (!emit) return;
   const post = (message) => port.postMessage(JSON.stringify(message));
 
   const replies = new Map();
@@ -26,11 +40,7 @@
     const message = JSON.parse(event.data);
     if (message.type === 'luna-reply')
       replies.get(message.id)?.(message.payload);
-    else if (message.type === 'keyboard-visibility') {
-      keyboardVisible = message.visible;
-      if (keyboardVisible) editAddress(document.activeElement);
-      else dismissAddress?.();
-    } else answers.get(message.type)?.shift()?.(message);
+    else answers.get(message.type)?.shift()?.(message);
   };
 
   const ask = (message) =>
@@ -83,87 +93,6 @@
       });
     }
   );
-
-  // The keyboard overlays the page. Back can hide it without blurring
-  // the input. Older renderers only tell us when focus moves.
-  let keyboardVisible = false;
-  let dismissAddress;
-  function editAddress(field) {
-    if (field?.localName !== 'input') return;
-    const screen = field.closest('[data-name="servers"]');
-    if (!screen || screen.hasAttribute('data-webos-keyboard')) return;
-    screen.setAttribute('data-webos-keyboard', '');
-
-    // Pressing Connect blurs the field before the click. Keep the button
-    // under the pointer until the release has a target.
-    let pressed = false;
-    let dismissed = false;
-    const down = () => {
-      pressed = true;
-    };
-    const up = () => {
-      pressed = false;
-      if (dismissed || document.activeElement !== field) dismiss();
-    };
-    const dismiss = () => {
-      dismissed = true;
-      if (pressed) return;
-      screen.removeAttribute('data-webos-keyboard');
-      screen.removeEventListener('pointerdown', down, true);
-      screen.removeEventListener('pointerup', up, true);
-      screen.removeEventListener('pointercancel', up, true);
-      field.removeEventListener('blur', dismiss);
-      dismissAddress = undefined;
-    };
-    dismissAddress = dismiss;
-    screen.addEventListener('pointerdown', down, true);
-    screen.addEventListener('pointerup', up, true);
-    screen.addEventListener('pointercancel', up, true);
-    field.addEventListener('blur', dismiss);
-  }
-  document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Enter' || event.defaultPrevented) return;
-    const field = event.target;
-    if (field.localName !== 'input' || !field.closest('[data-name="servers"]'))
-      return;
-    // The on-screen Enter key would otherwise request the keyboard again.
-    // Finish editing without submitting the address or moving focus.
-    if (keyboardVisible) {
-      event.preventDefault();
-      host.field(field.inputMode || field.type, field.value, false);
-    } else editAddress(field);
-  });
-
-  // The Magic Remote sends a click instead of OK when its pointer is visible.
-  // Request the keyboard even if the page already focused the field.
-  document.addEventListener('click', (event) => {
-    if (!event.isTrusted || event.button !== 0 || !event.detail) return;
-    const field = event.target;
-    const area = field.localName === 'textarea';
-    if (
-      !area &&
-      (field.localName !== 'input' ||
-        !/^(text|url|search|email|password|tel|number)$/.test(field.type))
-    )
-      return;
-    // Let the page cancel the click or move focus first.
-    queueMicrotask(() => {
-      if (
-        event.defaultPrevented ||
-        document.activeElement !== field ||
-        field.disabled ||
-        field.readOnly ||
-        field.inputMode === 'none'
-      )
-        return;
-      const kind = area ? 'textarea' : field.inputMode || field.type;
-      editAddress(field);
-      // Older renderers can leave SDL text input active after Back. Start
-      // a fresh session even when the field never lost focus.
-      host.field(kind, field.value, false);
-      host.field(kind, field.value, true);
-    });
-  });
 
   function take(message) {
     if (message.type.startsWith('player-')) return player.take(message);
@@ -570,21 +499,4 @@
       isPlaying: () => !!media && loaded && !paused,
     };
   }
-
-  window.aiostreamsApp = Object.freeze({
-    protocol: 2,
-    platform: 'webos',
-    tv: true,
-    miniPlayer: true,
-    version: app.version,
-    systemVersion: os.webos_release,
-    get device() {
-      return device;
-    },
-    send: take,
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-  });
 })();

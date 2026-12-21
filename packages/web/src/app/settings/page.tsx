@@ -35,8 +35,8 @@ import { cn } from '@aiostreams/ui/core/styling';
 import { DonationModal } from '@aiostreams/ui/shared/donation-modal';
 import { useDisclosure } from '@aiostreams/ui/hooks/disclosure';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
-import { currentHost } from '@/lib/hosts';
-import { shellHost } from '@/lib/hosts/shell';
+import { touchScreen, tvLayout } from '@/lib/device';
+import { currentHost, type Host } from '@/lib/hosts';
 import { pickOnFocus } from '@/lib/input';
 import { navigate, to } from '@/lib/paths';
 import { pageOpening } from '@/lib/page-open';
@@ -66,7 +66,7 @@ import { ThemeSection } from './theme';
 import { CacheSection } from './cache';
 import { DownloadsSection } from './downloads';
 import { AccountSection } from './account';
-import { AppSection, DesktopSection, AndroidSection } from './apps';
+import { AppSection, AppSettingsSection } from './apps';
 import { AboutSection } from './about';
 
 type Group = 'watching' | 'look' | 'app';
@@ -87,7 +87,10 @@ const groupLabel = (group: Group) =>
 
 function sections(): Section[] {
   const host = currentHost();
-  const picture = !!shellHost() || (!host.player && canPlayWithWebGpu());
+  const options = host.playerOptions ?? [];
+  const picture =
+    options.includes('hardware-decoding') ||
+    (!host.player && canPlayWithWebGpu());
   return [
     {
       id: 'playback',
@@ -112,7 +115,9 @@ function sections(): Section[] {
     {
       id: 'audio',
       label: t`Audio`,
-      description: shellHost() ? t`Language and output` : t`Language`,
+      description: options.includes('audio-channels')
+        ? t`Language and output`
+        : t`Language`,
       icon: LuVolume2,
       group: 'watching' as const,
       holds: ['server', 'device'],
@@ -155,7 +160,7 @@ function sections(): Section[] {
       Content: ThemeSection,
     },
     // A touch screen has no keys to set, and a remote too few to move around.
-    ...(host.tv || matchMedia('(pointer: coarse)').matches
+    ...(host.tv || touchScreen()
       ? []
       : [
           {
@@ -195,45 +200,7 @@ function sections(): Section[] {
       group: 'app' as const,
       Content: CacheSection,
     },
-    ...(host.name === 'desktop'
-      ? [
-          {
-            id: 'desktop',
-            label: t`Desktop app`,
-            description: t`Updates, Discord and troubleshooting`,
-            icon: LuMonitor,
-            group: 'app' as const,
-            holds: ['device'] as Holds[],
-            Content: DesktopSection,
-          },
-        ]
-      : []),
-    ...(host.name === 'android-app'
-      ? [
-          {
-            id: 'android',
-            label: t`Android app`,
-            description: t`Updates and troubleshooting`,
-            icon: host.tv ? LuTv : LuSmartphone,
-            group: 'app' as const,
-            holds: ['device'] as Holds[],
-            Content: AndroidSection,
-          },
-        ]
-      : []),
-    ...(host.settings
-      ? [
-          {
-            id: 'app',
-            label: host.settings.label,
-            description: host.settings.description,
-            icon: LuAppWindow,
-            group: 'app' as const,
-            holds: ['device'] as Holds[],
-            Content: AppSection,
-          },
-        ]
-      : []),
+    ...appSection(host),
     {
       id: 'about',
       label: t`About`,
@@ -241,6 +208,43 @@ function sections(): Section[] {
       icon: LuInfo,
       group: 'app' as const,
       Content: AboutSection,
+    },
+  ];
+}
+
+function appSection(host: Host): Section[] {
+  const holds: Holds[] = ['device'];
+  if (host.settings)
+    return [
+      {
+        id: 'app',
+        label: host.settings.label,
+        description: host.settings.description,
+        icon: LuAppWindow,
+        group: 'app',
+        holds,
+        Content: AppSettingsSection,
+      },
+    ];
+  const { renderer, updates, discord, openLogs, diagnostics } = host;
+  if (
+    !host.app ||
+    !(renderer?.choose || updates || discord || openLogs || diagnostics)
+  )
+    return [];
+  return [
+    {
+      id: 'app',
+      label: host.app.label,
+      description: host.updates
+        ? host.discord
+          ? t`Updates, Discord and troubleshooting`
+          : t`Updates and troubleshooting`
+        : t`Troubleshooting`,
+      icon: host.tv ? LuTv : touchScreen() ? LuSmartphone : LuMonitor,
+      group: 'app',
+      holds,
+      Content: AppSection,
     },
   ];
 }
@@ -628,7 +632,7 @@ function WideSettings({
                     key={s.id}
                     section={s}
                     start={!searching && s.id === active.id}
-                    ownFocus={!still || !!currentHost().tv}
+                    ownFocus={!still || tvLayout()}
                     onFocusTab={setFocused}
                     onBlurTab={onBlurTab}
                     onPickTab={onPickTab}

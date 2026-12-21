@@ -4,7 +4,7 @@ import { Trans } from '@lingui/react/macro';
 import { toast } from 'sonner';
 import { Button } from '@aiostreams/ui/button';
 import { Modal } from '@aiostreams/ui/modal';
-import { currentHost } from '@/lib/hosts';
+import { tvLayout } from '@/lib/device';
 import { useRestoreFocus } from '@/lib/input';
 import { settings, useSetting } from '@/lib/settings';
 import { chooseUsageStats, sendUsageStats } from '@/lib/usage-stats';
@@ -39,7 +39,7 @@ export function UsageStats() {
   React.useEffect(() => {
     if (noticed || !on) return;
     // A remote can't reach a toast.
-    if (currentHost().tv) {
+    if (tvLayout()) {
       setAsking(true);
       return;
     }

@@ -1,6 +1,8 @@
 import { t } from '@lingui/core/macro';
+import type { AppPlayer, PageMessage, ShellBridge } from '@/bridge';
 import type { HostEvent } from '@/lib/downloads/types';
 import type { LicenseList } from '@/lib/licenses';
+import type { PlayerFeature } from '@/lib/playback/controller';
 import type { TimeRange } from '@/lib/playback/playhead';
 import type { Span } from '@/lib/subtitles/align';
 import type {
@@ -141,8 +143,6 @@ export type ShellMessage =
       ac3Encoder?: boolean;
       /** Whether the graphics card can upscale video itself. */
       superResolution?: boolean;
-      /** Whether the app's own renderer shows the page, where there is a choice. */
-      renderer?: boolean;
     }
   | {
       type: 'video-output';
@@ -223,58 +223,93 @@ export type MediaKey =
   | { action: 'seek'; position: number }
   | { action: 'skip'; offset: number };
 
-/** The AIOStreams apps' bridge to their player and system, on the desktop, Android and TVs. */
-interface ShellBridge {
-  protocol: number;
-  version: string;
-  /** `windows`, `macos`, `linux`, `android`, or `tizen` and `webos` for the TV apps. */
-  platform: string;
-  systemVersion?: string;
-  tv?: boolean;
-  /** The Android app on a device with a speech recogniser. */
-  voice?: boolean;
-  /** The app can play in picture-in-picture: the Android app where the device has it, and the Windows app. */
-  pip?: boolean;
-  /** The app can draw its video small over the page, with `player-frame`. */
-  miniPlayer?: boolean;
-  /** The app streams torrents with its own engine. */
-  torrents?: boolean;
-  /** The app streams usenet releases with its own engine. */
-  usenet?: boolean;
-  /** The app's player opens video files on the device by their path. */
-  files?: boolean;
-  /** The app sends a controller's buttons as `gamepad` messages. */
-  gamepadButtons?: boolean;
-  /** The system's 12- or 24-hour clock, where the app can tell. */
-  hours24?: boolean;
-  /** The device's name. */
-  device: string;
-  /** The app's own id for this device, where it keeps one. */
-  deviceId?: string;
-  send(message: { type: string; [key: string]: unknown }): void;
-  subscribe(listener: (message: ShellMessage) => void): () => void;
-}
-
-declare global {
-  interface Window {
-    aiostreamsApp?: ShellBridge;
-  }
-}
-
 export function appBridge(): ShellBridge | undefined {
   return window.aiostreamsApp;
 }
 
-export type AppKind = 'android' | 'android-tv' | 'desktop' | 'tizen' | 'webos';
-
-export function appKind(): AppKind | null {
+/** Apps from before they said it name our renderer in their user agent, and offered the choice on Android TVs. */
+export function appRenderer(): { active: boolean; choice: boolean } {
   const bridge = appBridge();
-  if (!bridge) return null;
-  if (bridge.platform === 'tizen' || bridge.platform === 'webos')
-    return bridge.platform;
-  if (bridge.platform === 'android')
-    return bridge.tv ? 'android-tv' : 'android';
-  return 'desktop';
+  return (
+    bridge?.renderer ?? {
+      active: /\bAIOStreams\b/.test(navigator.userAgent),
+      choice: bridge?.platform === 'android' && !!bridge.tv,
+    }
+  );
+}
+
+const NO_PLAYER: AppPlayer = { features: [], options: [] };
+
+export function appPlayer(): AppPlayer {
+  const bridge = appBridge();
+  if (!bridge) return NO_PLAYER;
+  return bridge.player ?? olderPlayer(bridge);
+}
+
+const SHARED: AppPlayer = {
+  features: ['audio', 'chapters', 'stats', 'headers', 'upscaling', 'anyFormat'],
+  options: [
+    'cache-size',
+    'hardware-decoding',
+    'dolby-vision',
+    'audio-channels',
+    'passthrough',
+    'dialogue-boost',
+    'night-mode',
+    'audio-delay',
+  ],
+};
+
+function olderPlayer({
+  platform,
+  tv,
+  pip,
+  miniPlayer,
+}: ShellBridge): AppPlayer {
+  const flagged: PlayerFeature[] = [
+    ...(miniPlayer ? ['miniPlayer' as const] : []),
+    ...(pip ? ['pictureInPicture' as const] : []),
+  ];
+  switch (platform) {
+    case 'tizen':
+    case 'webos':
+      return { features: ['audio', 'anyFormat', ...flagged], options: [] };
+    case 'android':
+      return {
+        features: [
+          ...SHARED.features,
+          ...flagged,
+          'skips',
+          'controlsShown',
+          'otherEngine',
+        ],
+        options: [
+          ...SHARED.options,
+          'engine-choice',
+          'mpv-config',
+          'background-play',
+          'gpu-subtitles',
+          'passthrough-auto',
+          'hdr-subtitle-brightness',
+          ...(tv ? (['frame-rate', 'tunneling'] as const) : []),
+        ],
+      };
+    default:
+      return {
+        features: [
+          ...SHARED.features,
+          ...flagged,
+          ...(pip ? ['pipControls' as const] : []),
+          'launch',
+        ],
+        options: [
+          ...SHARED.options,
+          'mpv-folder',
+          'video-output',
+          'audio-device',
+        ],
+      };
+  }
 }
 
 /** A line for the app's log, which its problem reports show; the console's in a browser. */
@@ -291,7 +326,7 @@ export type ShellAnswer<T extends ShellMessage['type']> = Extract<
 
 /** Sends `message` and resolves with the first `answer` it gets. */
 export function ask<T extends ShellMessage['type']>(
-  message: { type: string; [key: string]: unknown },
+  message: PageMessage,
   answer: T,
   opts: {
     timeoutMs?: number;
