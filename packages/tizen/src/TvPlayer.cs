@@ -18,9 +18,12 @@ sealed class TvPlayer
     CancellationTokenSource resolving;
 
     readonly Window window;
-    readonly Action<object> send;
+    readonly Action<Dictionary<string, object>> send;
     readonly Action<bool> showVideo;
     Player player;
+    // The page can replace a load while notifications are still in flight.
+    // Keep its ID through an internal Stop so the final error reaches its owner.
+    double loadId;
     int loads;
     bool paused, buffering, seeking, loaded;
     Stopwatch starting;
@@ -35,13 +38,19 @@ sealed class TvPlayer
     public TvPlayer(Window window, Action<object> send, Action<bool> showVideo)
     {
         this.window = window;
-        this.send = send;
+        this.send = message =>
+        {
+            message["loadId"] = loadId;
+            send(message);
+        };
         this.showVideo = showVideo;
     }
 
     public void Take(Dictionary<string, object> m)
     {
-        switch (m.Text("type"))
+        string type = m.Text("type");
+        if (type == "player-load" || type == "player-stop") loadId = m.Number("loadId") ?? 0;
+        switch (type)
         {
             case "player-load": _ = Load(m); break;
             case "player-set": Set(m); break;
@@ -142,12 +151,12 @@ sealed class TvPlayer
             if (load != loads) return;
             if (speed != 1) next.SetPlaybackRate(speed);
             if (!paused) next.Start();
-            loaded = true;
             buffering = false;
             try { video = next.StreamInfo.GetVideoProperties(); }
             catch (Exception error) { Log.Write("player: video: " + error.Message); }
             string tracks = SendTracks();
             Log.Write($"player: loaded {video?.Size.Width}x{video?.Size.Height} at {video?.Fps} fps, {tracks}");
+            loaded = true;
             Event("loaded");
             if (starting == null) Event("restart");
             Report();
@@ -243,7 +252,7 @@ sealed class TvPlayer
         var pending = resolving;
         resolving = null;
         pending?.Cancel();
-        (seeking, nextSeek, video, loaded) = (false, null, null, false);
+        (seeking, nextSeek, video, loaded, buffering) = (false, null, null, false, false);
         if (reporter != IntPtr.Zero) EcoreMainloop.RemoveTimer(reporter);
         reporter = IntPtr.Zero;
         if (player == null) return;
@@ -261,7 +270,7 @@ sealed class TvPlayer
 
     void Ended(string reason, string error)
     {
-        if (starting != null) Stop();
+        if (!loaded || starting != null) Stop();
         if (error != null) Log.Write("player: " + error);
         send(new Dictionary<string, object> { ["type"] = "player-ended", ["reason"] = reason, ["error"] = error });
     }
