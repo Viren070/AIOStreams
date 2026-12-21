@@ -24,6 +24,8 @@ export function syncPlexLibrary(
     directory: string,
     options: { series?: PlexMediaItem; timeoutMs?: number }
   ) => Promise<{ path: string; created: boolean }>,
-  beforeRefresh?: (catalogFailed: boolean) => boolean | void,
+  beforeRefresh?: (
+    catalogFailed: boolean
+  ) => boolean | void | Promise<boolean | void>,
   shared?: (run: () => Promise<void>) => Promise<void>
 ): Promise<number>;

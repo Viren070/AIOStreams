@@ -1,4 +1,5 @@
 import { clearPlexTree, createPlexTree } from './plex-virtual.js';
+import { serialise } from './plex-serialise.js';
 import { randomUUID } from 'node:crypto';
 import {
   access,
@@ -92,8 +93,9 @@ function linkPath(uuid: string) {
   return join(linksDirectory, uuid);
 }
 
-async function readLink(uuid: string): Promise<Link> {
-  const value = decryptString(await readFile(linkPath(uuid), 'utf8'));
+// The stored text identifies a link: every relink writes new ciphertext.
+function decodeLink(stored: string): Link {
+  const value = decryptString(stored);
   if (!value.success) throw new Error('Could not read the stored Plex link.');
   return JSON.parse(value.data) as Link;
 }
@@ -201,6 +203,9 @@ export async function linkPlex(
   } finally {
     await rm(temporary, { force: true });
   }
+  // The tree built under the previous link must not serve the new one, and a
+  // build still running for it must not publish.
+  clearPlexTree(uuid);
   if (plan.mode === 'virtual') void requestSync(uuid).catch(() => {});
   return plexStatus(uuid);
 }
@@ -212,8 +217,12 @@ export async function unlinkPlex(uuid: string) {
 }
 
 async function syncLink(uuid: string) {
-  const link = await readLink(uuid);
   const plan = plans[uuid];
+  // Created before the link is read, so its generation predates the link it
+  // is built from and an unlink or relink after that keeps it from publishing.
+  const virtual = plan.mode === 'virtual' ? createPlexTree(uuid) : undefined;
+  const stored = await readFile(linkPath(uuid), 'utf8');
+  const link = decodeLink(stored);
   const identity = await plexJson(plan, '/identity');
   if (identity?.machineIdentifier !== link.machineIdentifier) {
     throw new Error('The configured Plex server changed. Relink the account.');
@@ -222,7 +231,6 @@ async function syncLink(uuid: string) {
     `${appConfig.bootstrap.internalUrl}/jellyfin`,
     link.sourceToken
   );
-  const virtual = plan.mode === 'virtual' ? createPlexTree(uuid) : undefined;
   return syncPlexLibrary(
     plan,
     client,
@@ -233,17 +241,24 @@ async function syncLink(uuid: string) {
         logger.warn({ uuid, message }, 'Plex sync item failed'),
     },
     virtual?.add,
-    virtual?.publish,
-    // Every replica builds its own virtual tree, but the Plex-side refresh and
-    // group updates run one at a time across the cluster.
+    // Publication and the Plex-side writes need the link this run was
+    // authorised by, including when another replica replaced or removed it.
+    async (catalogFailed: boolean) => {
+      const current = await readFile(linkPath(uuid), 'utf8').then(
+        (value) => value === stored,
+        () => false
+      );
+      if (!current) return false;
+      return virtual ? virtual.publish(catalogFailed) : true;
+    },
+    // Every replica builds its own virtual tree and runs its own Plex-side
+    // refresh and group update, one replica at a time across the cluster.
     virtual
-      ? async (run: () => Promise<void>) => {
-          await DistributedLock.getInstance().withLock(
-            `plex-sync-${uuid}`,
-            run,
-            { ttl: 10 * 60_000, timeout: 10 * 60_000 }
-          );
-        }
+      ? (run: () => Promise<void>) =>
+          serialise(DistributedLock.getInstance(), `plex-sync-${uuid}`, run, {
+            ttl: 10 * 60_000,
+            timeout: 10 * 60_000,
+          })
       : undefined
   );
 }
@@ -252,7 +267,9 @@ export async function runPlexSync(uuid: string) {
   if (!(await plexStatus(uuid)).linked) {
     throw new APIError(ErrorCode.BAD_REQUEST, 400, 'Link Plex before syncing.');
   }
-  return TaskManager.runNow(`${TASK}-${uuid}`);
+  // A virtual library lives in every replica's memory, so a manual run is
+  // asked of the whole cluster. Download mode stays on a single owner.
+  return TaskManager.requestRun(`${TASK}-${uuid}`);
 }
 
 export async function registerPlexSyncTasks() {

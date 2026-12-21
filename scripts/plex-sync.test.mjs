@@ -136,3 +136,88 @@ test('a collection loses its members in a section the group no longer reaches', 
   );
   assert.ok(calls.includes('DELETE /library/collections/9/items/77'));
 });
+
+function playlistPlex(entries, calls) {
+  return async (path, _query = {}, method = 'GET') => {
+    calls.push(`${method} ${path}`);
+    if (path === '/identity') return { machineIdentifier: 'm' };
+    if (path === '/playlists')
+      return {
+        Metadata: [{ ratingKey: '3', title: 'List [AIOStreams p]' }],
+        totalSize: 1,
+      };
+    if (path === '/playlists/3/items' && method === 'GET')
+      return { Metadata: entries, totalSize: entries.length };
+    if (path.includes('/all'))
+      return {
+        Metadata: [
+          { ratingKey: '5', Media: [{ Part: [{ file: '/x/one.mkv' }] }] },
+        ],
+        totalSize: 1,
+      };
+    return undefined;
+  };
+}
+
+const playlist = new Map([
+  ['p', { Id: 'p', Name: 'List', Type: 'Playlist', members: ['m1'] }],
+]);
+const playlistExports = new Map([['m1', { path: '/x/one.mkv', section: '1' }]]);
+
+test('a playlist is never emptied while its entries are replaced', async () => {
+  const calls = [];
+  await syncGroups(
+    playlistPlex([{ ratingKey: '77', playlistItemID: 700 }], calls),
+    playlist,
+    playlistExports
+  );
+  const mutations = calls.filter((call) => !call.startsWith('GET'));
+  assert.deepEqual(mutations, [
+    'PUT /playlists/3/items',
+    'DELETE /playlists/3/items/700',
+  ]);
+});
+
+test('a run that stopped after adding only removes the old entries', async () => {
+  const calls = [];
+  await syncGroups(
+    playlistPlex(
+      [
+        { ratingKey: '77', playlistItemID: 700 },
+        { ratingKey: '5', playlistItemID: 701 },
+      ],
+      calls
+    ),
+    playlist,
+    playlistExports
+  );
+  assert.deepEqual(
+    calls.filter((call) => !call.startsWith('GET')),
+    ['DELETE /playlists/3/items/700']
+  );
+});
+
+test('a run authorised by a replaced link neither refreshes nor writes to Plex', async () => {
+  const calls = [];
+  const failures = await syncPlexLibrary(
+    {
+      plexUrl: 'http://127.0.0.1:1/',
+      catalogIds: ['c'],
+      movies: { directory: '/x', section: '1' },
+    },
+    library(() => ({ Items: [], TotalRecordCount: 0 })),
+    undefined,
+    silent,
+    async () => ({ path: '/x', created: false }),
+    async () => {
+      calls.push('checked');
+      return false;
+    },
+    async (run) => {
+      calls.push('refreshed');
+      await run();
+    }
+  );
+  assert.deepEqual(calls, ['checked']);
+  assert.equal(failures, 0);
+});

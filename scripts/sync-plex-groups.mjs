@@ -113,12 +113,26 @@ export async function syncGroups(plex, groups, exports) {
       if (existing.title !== title)
         await plex(`/playlists/${existing.ratingKey}`, { title }, 'PUT');
       const path = `/playlists/${existing.ratingKey}/items`;
-      const current = (await list(plex, path)).map((entry) =>
-        String(entry.ratingKey)
-      );
+      const entries = await list(plex, path);
+      const current = entries.map((entry) => String(entry.ratingKey));
       if (JSON.stringify(current) === JSON.stringify(wanted)) continue;
-      if (current.length) await plex(path, {}, 'DELETE');
-      if (wanted.length) await plex(path, { uri: uri(wanted) }, 'PUT');
+      // The playlist is never emptied: the new entries are added first and
+      // the old ones removed one by one, so a failure part way leaves a
+      // playlist with content instead of an empty one.
+      if (!wanted.length) {
+        await plex(path, {}, 'DELETE');
+        continue;
+      }
+      if (entries.some((entry) => entry.playlistItemID === undefined))
+        throw new Error(`Plex playlist "${title}" has entries without an id.`);
+      // A run that stopped after adding leaves the new entries at the end.
+      const tail = current.length - wanted.length;
+      const added =
+        tail > 0 &&
+        JSON.stringify(current.slice(tail)) === JSON.stringify(wanted);
+      if (!added) await plex(path, { uri: uri(wanted) }, 'PUT');
+      for (const entry of added ? entries.slice(0, tail) : entries)
+        await plex(`${path}/${entry.playlistItemID}`, {}, 'DELETE');
     } else {
       // Every exported section is reconciled, so a section the group no longer
       // reaches loses its stale members instead of keeping them.

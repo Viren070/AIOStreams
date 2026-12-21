@@ -128,7 +128,7 @@ export async function syncPlexLibrary(
     }
   }
 
-  if (beforeRefresh(catalogFailed) === false) return failures;
+  if ((await beforeRefresh(catalogFailed)) === false) return failures;
 
   // Refresh even after a partial run, so a prior failed Plex request is retried.
   await shared(async () => {
