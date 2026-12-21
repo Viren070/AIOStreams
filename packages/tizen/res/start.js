@@ -6,7 +6,7 @@
       protocol: 2,
       platform: 'tizen',
       tv: true,
-      miniPlayer: true,
+      player: { features: ['audio', 'anyFormat', 'miniPlayer'], options: [] },
       ...__APP__,
     },
     send: (message) => port.postMessage(JSON.stringify(message)),
