@@ -30,14 +30,18 @@ async function request(url, options) {
 
 export function jellyfinClient(server, token) {
   const base = new URL(server.endsWith('/') ? server : `${server}/`);
-  return async (path, query = {}, { signal } = {}) => {
+  // A JSON `body` makes the call a POST; without one it stays a GET.
+  return async (path, query = {}, { signal, body } = {}) => {
     const url = new URL(path, base);
     url.search = new URLSearchParams(query);
     const headers = { 'X-Emby-Token': token };
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
     const timeout = AbortSignal.timeout(120_000);
     return (
       await request(url, {
+        method: body === undefined ? 'GET' : 'POST',
         headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
         redirect: 'error',
         signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       })
@@ -91,7 +95,9 @@ export async function resolvePlexSource(client, item, sourceId, signal) {
   const { MediaSources } = await client(
     `Items/${encodeURIComponent(item.Id)}/PlaybackInfo`,
     { IsPlayback: 'true' },
-    { signal }
+    // Sources that need request headers are only offered to a caller that
+    // says it forwards them, and both readers do.
+    { signal, body: { EnableRequiredHttpHeaders: true } }
   );
   const source = MediaSources?.find(
     (entry) =>

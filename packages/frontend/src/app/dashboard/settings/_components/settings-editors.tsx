@@ -3,10 +3,12 @@ import { ArrInstancesEditor } from './arr-instances-editor';
 import { QueueRulesEditor } from './queue-rules-editor';
 import { ConnectPanel } from './connect-panel';
 import { PlexTunerSetup } from '@/components/shared/plex-setup';
-import { useConfigValue } from './use-config-value';
+import { useStatus } from '@/context/status';
 
 function PlexTunerPanel() {
-  const baseUrl = useConfigValue('bootstrap.baseUrl') || window.location.origin;
+  // `bootstrap.baseUrl` is not a settings key; the status response carries it.
+  const { status } = useStatus();
+  const baseUrl = status?.settings?.baseUrl || window.location.origin;
   return <PlexTunerSetup baseUrl={baseUrl} />;
 }
 

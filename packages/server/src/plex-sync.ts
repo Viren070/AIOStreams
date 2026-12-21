@@ -1,5 +1,6 @@
 import { clearPlexTree, createPlexTree } from './plex-virtual.js';
 import { serialise } from './plex-serialise.js';
+import { lockTag } from './routes/jellyfin/context.js';
 import { randomUUID } from 'node:crypto';
 import {
   access,
@@ -19,10 +20,12 @@ import {
   TaskManager,
   appConfig,
   createLogger,
+  UserRepository,
   decryptString,
   encryptString,
   isConfigUuid,
   mintToken,
+  ownerOf,
 } from '@aiostreams/core';
 import { z } from 'zod';
 import { plexClient } from '../../../scripts/sync-plex-groups.mjs';
@@ -184,6 +187,11 @@ export async function linkPlex(
   const encryptedPassword = encryptString(password);
   if (!encryptedPassword.success)
     throw new APIError(ErrorCode.ENCRYPTION_ERROR);
+  // The Jellyfin API only accepts a token whose lock tag matches the owner
+  // profile's PIN, so a PIN-protected owner needs it in the stored token. A
+  // later PIN change stops the token and the account has to be linked again.
+  const userData = await UserRepository.getUser(uuid, password);
+  if (!userData) throw new APIError(ErrorCode.USER_INVALID_DETAILS);
   const link = encryptString(
     JSON.stringify({
       plexToken,
@@ -191,6 +199,7 @@ export async function linkPlex(
         u: uuid,
         p: encryptedPassword.data,
         d: 'plex-sync',
+        l: lockTag(ownerOf(userData)) || undefined,
       }),
       machineIdentifier: identity.machineIdentifier,
     } satisfies Link)
@@ -231,6 +240,11 @@ async function syncLink(uuid: string) {
     `${appConfig.bootstrap.internalUrl}/jellyfin`,
     link.sourceToken
   );
+  const isCurrent = () =>
+    readFile(linkPath(uuid), 'utf8').then(
+      (value) => value === stored,
+      () => false
+    );
   return syncPlexLibrary(
     plan,
     client,
@@ -244,21 +258,23 @@ async function syncLink(uuid: string) {
     // Publication and the Plex-side writes need the link this run was
     // authorised by, including when another replica replaced or removed it.
     async (catalogFailed: boolean) => {
-      const current = await readFile(linkPath(uuid), 'utf8').then(
-        (value) => value === stored,
-        () => false
-      );
-      if (!current) return false;
+      if (!(await isCurrent())) return false;
       return virtual ? virtual.publish(catalogFailed) : true;
     },
     // Every replica builds its own virtual tree and runs its own Plex-side
     // refresh and group update, one replica at a time across the cluster.
     virtual
       ? (run: () => Promise<void>) =>
-          serialise(DistributedLock.getInstance(), `plex-sync-${uuid}`, run, {
-            ttl: 10 * 60_000,
-            timeout: 10 * 60_000,
-          })
+          serialise(
+            DistributedLock.getInstance(),
+            `plex-sync-${uuid}`,
+            async () => {
+              // Waiting for the lock can outlast the link, so check again
+              // before the first Plex write.
+              if (await isCurrent()) await run();
+            },
+            { ttl: 10 * 60_000, timeout: 10 * 60_000 }
+          )
       : undefined
   );
 }

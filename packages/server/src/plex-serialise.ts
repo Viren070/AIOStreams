@@ -4,7 +4,7 @@ type Lock = {
   withLock<T>(
     key: string,
     fn: () => Promise<T>,
-    options: { ttl: number; timeout: number }
+    options: { ttl: number; timeout: number; exclusive: boolean }
   ): Promise<{ result: T; cached: boolean }>;
 };
 
@@ -33,7 +33,7 @@ export async function serialise(
         // A lock that stores no result never releases the waiters that follow.
         return true;
       },
-      { ttl, timeout: remaining }
+      { ttl, timeout: remaining, exclusive: true }
     );
     if (!cached) return;
     // The holder's result stays readable for a moment after it finishes.

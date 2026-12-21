@@ -4,7 +4,7 @@ export function jellyfinClient(
 ): (
   path: string,
   query?: Record<string, string | number | boolean>,
-  options?: { signal?: AbortSignal }
+  options?: { signal?: AbortSignal; body?: unknown }
 ) => Promise<unknown>;
 
 interface PlexTitle {

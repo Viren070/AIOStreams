@@ -20,6 +20,22 @@ describe('serialising Plex updates across replicas', () => {
     expect(attempts).toBe(2);
   });
 
+  it('asks for a lock that never runs the callback outside it', async () => {
+    const seen: unknown[] = [];
+    const lock = {
+      async withLock<T>(
+        _key: string,
+        fn: () => Promise<T>,
+        given: { exclusive: boolean }
+      ) {
+        seen.push(given.exclusive);
+        return { result: await fn(), cached: false };
+      },
+    };
+    await serialise(lock, 'k', async () => {}, options);
+    expect(seen).toEqual([true]);
+  });
+
   it('propagates a failure of its own callback', async () => {
     const lock = {
       async withLock<T>(_key: string, fn: () => Promise<T>) {

@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { items } from './export-plex-movie.mjs';
+import {
+  items,
+  jellyfinClient,
+  resolvePlexSource,
+} from './export-plex-movie.mjs';
 import { syncGroups } from './sync-plex-groups.mjs';
 import { syncPlexLibrary } from './sync-plex-library.mjs';
 
@@ -220,4 +224,58 @@ test('a run authorised by a replaced link neither refreshes nor writes to Plex',
   );
   assert.deepEqual(calls, ['checked']);
   assert.equal(failures, 0);
+});
+
+test('a JSON body turns a Jellyfin call into a POST, and no body keeps it a GET', async () => {
+  const calls = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    calls.push({
+      method: options.method,
+      body: options.body,
+      type: options.headers['Content-Type'],
+    });
+    return Response.json({ ok: true });
+  };
+  try {
+    const client = jellyfinClient('http://127.0.0.1:1/', 'token');
+    await client(
+      'Items/a/PlaybackInfo',
+      { IsPlayback: 'true' },
+      { body: { EnableRequiredHttpHeaders: true } }
+    );
+    await client('Items');
+  } finally {
+    globalThis.fetch = original;
+  }
+  assert.deepEqual(calls, [
+    {
+      method: 'POST',
+      body: '{"EnableRequiredHttpHeaders":true}',
+      type: 'application/json',
+    },
+    { method: 'GET', body: undefined, type: undefined },
+  ]);
+});
+
+test('sources that need request headers are requested and their headers kept', async () => {
+  let options;
+  const client = async (_path, _query, given) => {
+    options = given;
+    return {
+      MediaSources: [
+        {
+          Id: 's',
+          Type: 'Default',
+          SupportsDirectPlay: true,
+          Container: 'mkv',
+          Path: 'https://cdn.example/a.mkv',
+          RequiredHttpHeaders: { Referer: 'https://example' },
+        },
+      ],
+    };
+  };
+  const source = await resolvePlexSource(client, { Id: 'i' });
+  assert.deepEqual(options.body, { EnableRequiredHttpHeaders: true });
+  assert.deepEqual(source.headers, { Referer: 'https://example' });
 });

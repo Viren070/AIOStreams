@@ -97,7 +97,8 @@ async function stream(client, id, res) {
     ({ MediaSources } = await client(
       `Items/${encodeURIComponent(id)}/PlaybackInfo`,
       { IsPlayback: 'true' },
-      { signal: lookup.signal }
+      // The tuner forwards the headers a source requires to ffmpeg.
+      { signal: lookup.signal, body: { EnableRequiredHttpHeaders: true } }
     ));
   } finally {
     res.off('close', cancel);
