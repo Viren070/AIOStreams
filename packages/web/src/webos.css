@@ -95,7 +95,10 @@
    and both entries, so a short viewport can still scroll. */
 @media (min-width: 64rem) {
   html[data-host='webos'] [data-page='calendar'] [data-ui='page-body'] {
-    height: 100vh;
+    /* Match FIT_WINDOW. The shell already pads the page for navigation. */
+    height: calc(
+      100dvh - var(--nav-bar) - var(--mini-bar, 0px) - var(--top-bar, 0px)
+    );
     padding-block: 1.5rem;
   }
   html[data-host='webos']
