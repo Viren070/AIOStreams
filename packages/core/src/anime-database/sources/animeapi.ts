@@ -80,6 +80,14 @@ export const animeApiSource: AnimeSource = {
         entry.tmdb = {
           ...(entry.tmdb ?? {}),
           type: raw.themoviedb_type ?? undefined,
+          movieId:
+            raw.themoviedb_type === 'movie'
+              ? (raw.themoviedb ?? undefined)
+              : undefined,
+          tvId:
+            raw.themoviedb_type === 'tv'
+              ? (raw.themoviedb ?? undefined)
+              : undefined,
           seasonId:
             typeof raw.themoviedb_season_id === 'number'
               ? raw.themoviedb_season_id
