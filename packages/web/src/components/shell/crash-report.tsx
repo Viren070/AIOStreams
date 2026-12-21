@@ -16,7 +16,7 @@ import { useServerInfo } from '@/lib/jellyfin/server-info';
 import { SendReportDialog, withContext } from '@/components/send-report';
 
 /** How the app's last run ended, when it crashed or was closed while in use, shown once on the next start. */
-export function CrashReportDialog() {
+export function CrashReportDialog({ canSend = true }: { canSend?: boolean }) {
   const [report, setReport] = React.useState<CrashReport | null>(null);
   const [sending, setSending] = React.useState(false);
   const info = useServerInfo();
@@ -63,7 +63,7 @@ export function CrashReportDialog() {
         {report.summary}
       </pre>
       <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-        {info.reports && (
+        {info.reports && canSend && (
           <Button
             intent="gray-outline"
             className="rounded-full"
