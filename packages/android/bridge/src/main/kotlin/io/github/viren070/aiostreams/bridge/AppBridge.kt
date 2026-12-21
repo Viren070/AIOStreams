@@ -29,8 +29,8 @@ data class AppIdentity(
 )
 
 /**
- * The page's `window.aiostreamsApp`, the desktop app's protocol carried by a
- * web message listener. Only pages from [origins] get it.
+ * The page's `window.aiostreamsApp`, the apps' protocol carried by a web
+ * message listener. Only pages from [origins] get it.
  */
 class AppBridge(
     webView: WebView,
@@ -49,7 +49,7 @@ class AppBridge(
             reply = replyProxy
             message.data?.let { readMessage(it, onMessage) }
         }
-        WebViewCompat.addDocumentStartJavaScript(webView, pageScript(identity, storage), origins)
+        WebViewCompat.addDocumentStartJavaScript(webView, pageScript(webView.context, identity, storage), origins)
     }
 
     /** Whether a page is listening. */
