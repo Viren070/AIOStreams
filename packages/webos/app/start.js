@@ -20,7 +20,7 @@
       protocol: 2,
       platform: 'webos',
       tv: true,
-      miniPlayer: true,
+      player: { features: ['audio', 'anyFormat', 'miniPlayer'], options: [] },
       version: app.version,
       systemVersion: os.webos_release,
       get device() {
