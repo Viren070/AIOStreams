@@ -14,10 +14,7 @@ data class AppIdentity(
     val tv: Boolean,
     /** A speech recogniser the page can ask for. */
     val voice: Boolean,
-    /** Picture-in-picture, which many TVs leave out. */
-    val pip: Boolean,
-    /** The video drawn small where the page leaves room, for its mini player and previews. */
-    val miniPlayer: Boolean,
+    val player: JsonObject,
     /** A controller's buttons sent as `gamepad` messages, so the page leaves the gamepad API alone. */
     val gamepadButtons: Boolean,
     /** The system's 24-hour clock setting, which the web view's time formats ignore. */
