@@ -284,6 +284,8 @@ export class DistributedLock {
       };
 
       const subscriber = (message: string) => {
+        // A late message must not answer a waiter the lock check has taken.
+        if (settled) return;
         settled = true;
         cleanup();
         const storedResult: StoredResult<T> = parseLockResult(message);
