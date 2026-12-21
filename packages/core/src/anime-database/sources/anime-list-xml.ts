@@ -190,8 +190,9 @@ export const animeListXmlSource: AnimeSource = {
           episodeMappings: mappings.length > 0 ? mappings : undefined,
         };
       }
-      if (tmdbTv !== null || tmdbSeason !== null || tmdbOffset !== null) {
+      if (tmdb !== null || tmdbSeason !== null || tmdbOffset !== null) {
         entry.tmdb = {
+          movieId: tmdbId ?? undefined,
           tvId: tmdbTv ?? undefined,
           seasonNumber: tmdbSeason,
           fromEpisode: tmdbOffset !== null ? tmdbOffset + 1 : null,

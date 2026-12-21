@@ -5,6 +5,7 @@ import path from 'node:path';
 import { before, test } from 'node:test';
 import { buildAnimeEntry } from '../anime-database/builder.js';
 import { mergeSources } from '../anime-database/merger.js';
+import { animeListXmlSource } from '../anime-database/sources/anime-list-xml.js';
 import { animeApiSource } from '../anime-database/sources/animeapi.js';
 import { fribbSource } from '../anime-database/sources/fribb.js';
 import { settingsStore } from '../config/index.js';
@@ -19,7 +20,10 @@ before(async (t) => {
   await settingsStore.initialise();
 });
 
-async function resolveAnime(mapping: unknown, animeApi?: object) {
+async function resolveAnime(
+  mapping: unknown,
+  extra?: { xml?: string; animeApi?: object }
+) {
   const dir = await mkdtemp(path.join(tmpdir(), 'anime-ids-'));
   try {
     const file = path.join(dir, 'fixture.json');
@@ -32,8 +36,15 @@ async function resolveAnime(mapping: unknown, animeApi?: object) {
     await writeFile(file, JSON.stringify([row]));
     const entries = await Array.fromAsync(fribbSource.parse(file));
     const batches = [{ sourceId: fribbSource.id, entries }];
-    if (animeApi) {
-      await writeFile(file, JSON.stringify([{ anidb: 1, ...animeApi }]));
+    if (extra?.xml) {
+      await writeFile(file, extra.xml);
+      batches.push({
+        sourceId: animeListXmlSource.id,
+        entries: await Array.fromAsync(animeListXmlSource.parse(file)),
+      });
+    }
+    if (extra?.animeApi) {
+      await writeFile(file, JSON.stringify([{ anidb: 1, ...extra.animeApi }]));
       batches.push({
         sourceId: animeApiSource.id,
         entries: await Array.fromAsync(animeApiSource.parse(file)),
@@ -83,10 +94,20 @@ test('selects the requested TMDB namespace and respects explicit IDs', async () 
   assert.equal(resolve('movie', 'tmdb:48').tmdbId, 48);
 });
 
+test('a standalone XML ID replaces only the Fribb movie mapping', async () => {
+  const xml =
+    '<anime-list><anime anidbid="1" tmdbid="23"></anime></anime-list>';
+  for (const mapping of [{ tv: 42 }, { tv: 42, movie: [22] }]) {
+    const resolve = await resolveAnime(mapping, { xml });
+    assert.equal(resolve('movie').tmdbId, 23);
+    assert.equal(resolve('series').tmdbId, 42);
+  }
+});
+
 test('a later TV mapping does not overwrite a movie ID', async () => {
   const resolve = await resolveAnime(
     { movie: [23] },
-    { themoviedb: 42, themoviedb_type: 'tv' }
+    { animeApi: { themoviedb: 42, themoviedb_type: 'tv' } }
   );
   assert.equal(resolve('movie').tmdbId, 23);
   assert.equal(resolve('series').tmdbId, 42);
