@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 using ElmSharp;
 using Tizen.Applications;
@@ -11,6 +13,9 @@ sealed class TvPlayer
 {
     const double REPORT_SECONDS = 0.5;
     const double START_SECONDS = 30;
+    static readonly Lazy<HttpClient> resolver = new Lazy<HttpClient>(() =>
+        new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }));
+    CancellationTokenSource resolving;
 
     readonly Window window;
     readonly Action<object> send;
@@ -100,13 +105,6 @@ sealed class TvPlayer
                 ["text"] = e.Text,
                 ["durationMs"] = (double)e.Duration,
             }));
-            next.SetSource(new MediaUriSource(url));
-            // A file of its own keeps it from the video's: reading a heavy ASS track stalls every call to it for seconds.
-            if (pageSubtitles)
-            {
-                try { next.SetSubtitle(Path.Combine(Application.Current.DirectoryInfo.Resource, "blank.srt")); }
-                catch (Exception error) { Log.Write("player: blank subtitles: " + error.Message); }
-            }
             showVideo(true);
             buffering = true;
             // Live streams may have no clock. The page handles their recovery.
@@ -118,6 +116,26 @@ sealed class TvPlayer
             }
             reporter = EcoreMainloop.AddTimer(REPORT_SECONDS, Tick);
             Report();
+            if (starting != null && from != null && from.UserInfo.Length == 0 &&
+                (from.Scheme == "http" || from.Scheme == "https") &&
+                from.AbsolutePath.Contains("/api/v1/debrid/playback/") &&
+                !(h is Dictionary<string, object> supplied && supplied.Count > 0))
+            {
+                using (var pending = new CancellationTokenSource())
+                {
+                    resolving = pending;
+                    try { url = await Resolve(from, pending.Token); }
+                    finally { if (resolving == pending) resolving = null; }
+                }
+                if (load != loads) return;
+            }
+            next.SetSource(new MediaUriSource(url));
+            // A file of its own keeps it from the video's: reading a heavy ASS track stalls every call to it for seconds.
+            if (pageSubtitles)
+            {
+                try { next.SetSubtitle(Path.Combine(Application.Current.DirectoryInfo.Resource, "blank.srt")); }
+                catch (Exception error) { Log.Write("player: blank subtitles: " + error.Message); }
+            }
             await next.PrepareAsync();
             if (load != loads) return;
             if (startMs > 0) await next.SetPlayPositionAsync(startMs, false);
@@ -138,6 +156,26 @@ sealed class TvPlayer
         {
             if (load == loads) Ended("error", error.Message);
         }
+    }
+
+    // Tizen can stall following the debrid redirect and repeats it for each range.
+    // This route rejects HEAD. Read only the response headers and keep signed URLs out of logs.
+    static async Task<string> Resolve(Uri source, CancellationToken token)
+    {
+        try
+        {
+            using (var response = await resolver.Value.GetAsync(source, HttpCompletionOption.ResponseHeadersRead, token))
+            {
+                if ((int)response.StatusCode != 307) return source.OriginalString;
+                Uri location = response.Headers.Location;
+                if (location != null && Uri.TryCreate(source, location, out Uri target) &&
+                    target.UserInfo.Length == 0 &&
+                    (target.Scheme == "https" || (source.Scheme == "http" && target.Scheme == "http")))
+                    return target.AbsoluteUri;
+            }
+        }
+        catch (HttpRequestException) { }
+        throw new InvalidOperationException("Could not resolve the playback link");
     }
 
     void Set(Dictionary<string, object> m)
@@ -202,6 +240,9 @@ sealed class TvPlayer
     {
         loads++;
         starting = null;
+        var pending = resolving;
+        resolving = null;
+        pending?.Cancel();
         (seeking, nextSeek, video, loaded) = (false, null, null, false);
         if (reporter != IntPtr.Zero) EcoreMainloop.RemoveTimer(reporter);
         reporter = IntPtr.Zero;
