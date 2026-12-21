@@ -2,6 +2,7 @@
 @import 'tailwindcss/components';
 @import 'tailwindcss/utilities';
 @import '@aiostreams/ui/theme.css';
+@import './webos.css';
 
 /* The room the floating nav bar takes, which pages keep free. */
 :root {

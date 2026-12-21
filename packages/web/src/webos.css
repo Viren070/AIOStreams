@@ -1,0 +1,312 @@
+/* webOS renders at a logical 720p. Leave room below the rotating hero for
+   a landscape row with its captions. The follow hero sizes its own rows. */
+@media (min-width: 64rem) and (max-width: 95.99rem) {
+  html[data-host='webos']
+    [data-page='home']
+    [data-ui='hero']:not([data-follow]) {
+    --hero-height: clamp(22rem, 53vh, 36rem);
+  }
+  html[data-host='webos']
+    [data-page='home']
+    [data-ui='hero']:not([data-follow])
+    [data-ui='hero-logo'] {
+    max-height: min(12vh, 7rem);
+  }
+  html[data-host='webos'] [data-ui='home-rows'] > * + * {
+    margin-top: 1.25rem;
+  }
+  html[data-host='webos']
+    :is([data-page='home'], [data-page='history'], [data-page='search'])
+    [data-shape='wide']
+    [data-ui='media-row-item'] {
+    flex-basis: clamp(15rem, 20vw, 22rem);
+  }
+  html[data-host='webos']
+    :is([data-page='home'], [data-page='search'])
+    [data-shape='poster']
+    [data-ui='media-row-item'] {
+    flex-basis: clamp(8.5rem, 11.5vw, 12.5rem);
+  }
+  html[data-host='webos']
+    :is([data-page='favourites'], [data-page='discover'], [data-page='search'])
+    [data-ui='page-body'] {
+    padding-top: calc(1rem + env(safe-area-inset-top));
+  }
+  html[data-host='webos']
+    :is([data-page='favourites'], [data-page='discover'])
+    [data-ui='page-body']
+    > div:first-child
+    > *
+    + * {
+    margin-top: 0.5rem;
+  }
+  html[data-host='webos'] [data-ui='discover-filters'] {
+    row-gap: 0.25rem;
+  }
+
+  /* Keep the same size ordering as CardGrid at the desktop breakpoint.
+     Auto-fill also limits the count on narrower screens. */
+  html[data-host='webos'] [data-ui='card-grid'][data-shape='poster'] {
+    --poster-width: 6.25rem;
+    grid-template-columns: repeat(auto-fill, minmax(var(--poster-width), 1fr));
+    row-gap: 0.5rem;
+  }
+  html[data-host='webos']
+    [data-ui='card-grid'][data-shape='poster'][data-size='small'] {
+    --poster-width: 5rem;
+  }
+  html[data-host='webos']
+    [data-ui='card-grid'][data-shape='poster'][data-size='large'] {
+    --poster-width: 7.75rem;
+  }
+  html[data-host='webos']
+    [data-ui='card-grid'][data-shape='poster']
+    [data-ui='poster-card-text'] {
+    margin-top: 0.25rem;
+  }
+  html[data-host='webos']
+    [data-ui='card-grid'][data-shape='poster']
+    [data-ui='poster-card-title'] {
+    line-height: 1rem;
+  }
+  html[data-host='webos']
+    [data-ui='card-grid'][data-shape='poster']
+    [data-ui='poster-card-subtitle'] {
+    line-height: 0.875rem;
+  }
+  html[data-host='webos']
+    [data-ui='card-preview']
+    div:has(> [data-ui='card-preview-meta']) {
+    padding: 0 0.5rem 0.5rem;
+  }
+  html[data-host='webos']
+    [data-ui='card-preview']
+    div:has(> [data-ui='card-preview-meta'])
+    > *
+    + * {
+    margin-top: 0.125rem;
+  }
+  html[data-host='webos'] [data-ui='card-preview-logo'] {
+    max-height: 1.75rem;
+  }
+}
+
+/* Use the month header's actual height. Reserve a minimum for the date
+   and both entries, so a short viewport can still scroll. */
+@media (min-width: 64rem) {
+  html[data-host='webos'] [data-page='calendar'] [data-ui='page-body'] {
+    height: 100vh;
+    padding-block: 1.5rem;
+  }
+  html[data-host='webos']
+    [data-page='calendar']
+    [data-ui='page-body']
+    > div:has([data-ui='calendar-grid']),
+  html[data-host='webos'] [data-ui='calendar-grid'] {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  html[data-host='webos']
+    [data-page='calendar']
+    div:has(> [data-ui='calendar-grid']) {
+    flex: 1;
+  }
+  html[data-host='webos'] [data-ui='calendar-grid'] > div:last-child {
+    flex: 1;
+    grid-auto-rows: minmax(5.25rem, 1fr);
+    row-gap: 0.25rem;
+  }
+  html[data-host='webos'] [data-ui='calendar-day'] {
+    height: auto;
+    padding: 0.125rem 0.25rem;
+  }
+  html[data-host='webos'] [data-ui='calendar-day'] > span {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  html[data-host='webos'] [data-ui='calendar-day'] > ol {
+    position: static;
+  }
+  html[data-host='webos'] [data-ui='calendar-entry'] {
+    position: relative;
+  }
+  html[data-host='webos'] [data-ui='calendar-entry'] p {
+    line-height: 1rem;
+  }
+  html[data-host='webos'] [data-ui='calendar-entry'] p + p {
+    line-height: 0.75rem;
+  }
+  html[data-host='webos'] [data-ui='calendar-day'] li + li {
+    margin-top: 0.125rem;
+  }
+  html[data-host='webos'] [data-ui='calendar-day'] li:nth-child(3) {
+    position: absolute;
+    top: 0.125rem;
+    inset-inline-end: 0.25rem;
+    margin-top: 0;
+    border-radius: 0.25rem;
+    color: white;
+    background: rgb(0 0 0 / 0.65);
+  }
+}
+
+/* The closed rail and its expanded buttons share a centre line. */
+html[data-host='webos']
+  [data-ui='tv-rail']:not([data-shape='floating'])
+  > [aria-hidden='true']
+  > span,
+html[data-host='webos']
+  [data-ui='tv-rail']:not([data-shape='floating'])
+  > [aria-hidden='true']
+  > div
+  > span {
+  width: 3rem;
+  height: 3rem;
+  align-self: center;
+  padding-inline: 0;
+  justify-content: center;
+}
+
+/* The settings columns have independent scroll containers. Keep scrolling
+   available when translated labels or additional options need more space. */
+@media (max-height: 51rem) {
+  html[data-host='webos'] [data-page='settings'] div:has(> .UI-Tabs__root) {
+    padding-top: calc(1rem + env(safe-area-inset-top));
+    gap: 0.75rem;
+  }
+}
+html[data-host='webos']
+  .UI-Tabs__root
+  > div:has(> [data-ui='settings-tabs'][role='tablist']) {
+  container: tv-categories / size;
+}
+html[data-host='webos']
+  .UI-Tabs__root
+  > div:has(> [data-ui='settings-panel'][role='tabpanel']) {
+  container: tv-options / size;
+}
+@container tv-categories (max-height: 43rem) {
+  [data-ui='settings-tabs'][role='tablist'] > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0.25rem;
+  }
+  [data-ui='settings-tab-group'] {
+    padding-block: 0.25rem;
+  }
+  [data-ui='settings-tab-group'] > p {
+    padding-block: 0.0625rem;
+  }
+  [data-ui='settings-tab'][role='tab'] {
+    height: auto;
+    min-height: clamp(1.875rem, 5.2cqh, 2.25rem);
+    padding-block: 0.125rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+@container tv-options (max-height: 49rem) {
+  [data-ui='settings-panel']:is([data-name='about'], [data-name='cache'])
+    > [data-ui='settings-card'] {
+    margin-top: 0.625rem;
+  }
+  [data-ui='settings-panel']:is([data-name='about'], [data-name='cache'])
+    [data-ui='settings-card-item'] {
+    padding-block: clamp(0.25rem, calc(4cqh - 1.375rem), 0.75rem);
+    overflow-wrap: anywhere;
+  }
+  [data-ui='settings-panel']:is([data-name='about'], [data-name='cache'])
+    [data-ui='settings-card-body'] {
+    margin-top: 0.375rem;
+  }
+}
+@container tv-options (min-width: 50rem) and (max-height: 49rem) {
+  [data-ui='settings-panel'][data-name='about']
+    [data-ui='settings-card']:not([data-name='usage-stats'])
+    [data-ui='settings-card-body'],
+  [data-ui='settings-panel'][data-name='cache'] [data-ui='settings-card-body'] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-ui='settings-panel'][data-name='about']
+    [data-name='credits']
+    [data-ui='settings-card-item']:last-child,
+  [data-ui='settings-panel'][data-name='cache']
+    [data-ui='settings-card']:not([data-name])
+    [data-ui='settings-card-item']:first-child {
+    grid-column: 1 / -1;
+  }
+  [data-ui='settings-panel'][data-name='cache']
+    [data-name='what-to-save']
+    > div:first-child {
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+  [data-ui='settings-panel'][data-name='about']
+    [data-ui='settings-card-item']:nth-child(2),
+  [data-ui='settings-panel']
+    [data-name='what-to-save']
+    [data-ui='settings-card-item']:nth-child(2) {
+    border-top: 0;
+  }
+  [data-ui='settings-panel'][data-name='about']
+    [data-ui='settings-card-item']:nth-child(even),
+  [data-ui='settings-panel']
+    [data-name='what-to-save']
+    [data-ui='settings-card-item']:nth-child(even) {
+    border-inline-start: 1px solid rgb(255 255 255 / 0.1);
+  }
+}
+
+/* Keep the list in D-pad order. Only put a select beside its label on a
+   wide pane, leaving space for help text and translated labels to wrap. */
+@container tv-options (max-height: 49rem) {
+  [data-ui='settings-panel'][role='tabpanel']:is(
+      [data-name='playback'],
+      [data-name='player'],
+      [data-name='audio'],
+      [data-name='subtitles'],
+      [data-name='interface'],
+      [data-name='browsing'],
+      [data-name='theme']
+    ) {
+    & > [data-ui='settings-header'] + [data-ui='settings-card'] {
+      margin-top: 0.75rem;
+    }
+    & [data-ui='settings-card-body'] {
+      margin-top: 0.375rem;
+    }
+    & [data-ui='settings-card-item'] {
+      padding-block: clamp(0.25rem, 0.9cqh, 0.75rem);
+      overflow-wrap: anywhere;
+    }
+    @container tv-options (min-width: 46rem) {
+      & [data-ui='settings-header'] > :has(> [data-ui='section-title']),
+      & [data-ui='settings-card'] > :has(> [data-ui='settings-card-title']) {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        column-gap: 0.75rem;
+      }
+      &
+        [data-ui='settings-card-item']
+        > .UI-BasicField__field:has(> div:first-child > label):has(
+          > .UI-Input__inputContainer > .UI-Select__root
+        ) {
+        display: grid;
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        column-gap: 1.25rem;
+        align-items: center;
+        & > .UI-Input__inputContainer {
+          grid-area: 1 / 2 / span 2;
+          min-width: 0;
+          margin-block: 0;
+        }
+        & > .UI-BasicField__fieldDetails {
+          margin-block: 0;
+        }
+      }
+    }
+  }
+}

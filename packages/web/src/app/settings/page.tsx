@@ -543,6 +543,28 @@ const WIDE_PAGE = cn(
   FIT_WINDOW
 );
 
+/** The remote reveals the outermost data-nav-box. Prefer an intact group,
+ * then a row, then one part of a language fieldset. Oversize controls keep
+ * their ordinary focus behaviour. Leave the same 24px each side as reveal. */
+function frameSetting(pane: HTMLElement, target: HTMLElement) {
+  const item = target.closest<HTMLElement>('[data-ui=settings-card-item]');
+  if (!item || !pane.contains(item)) return;
+  const card = item.closest<HTMLElement>('[data-ui=settings-card]');
+  const field = target.closest<HTMLElement>(
+    '[data-ui=settings-card-item] > fieldset > *'
+  );
+  const room = pane.clientHeight - 48;
+  for (const box of [card, item, field]) {
+    if (!box || !box.offsetHeight || box.offsetHeight > room) continue;
+    if (box.hasAttribute('data-nav-box')) return;
+    box.setAttribute('data-nav-box', '');
+    target.addEventListener('blur', () => box.removeAttribute('data-nav-box'), {
+      once: true,
+    });
+    return;
+  }
+}
+
 function WideSettings({
   all,
   active,
@@ -639,7 +661,15 @@ function WideSettings({
             <DonateButton onClick={onDonate} />
           </TabsList>
         </div>
-        <div ref={pane} className="min-w-0 overflow-y-auto">
+        <div
+          ref={pane}
+          className="min-w-0 overflow-y-auto"
+          onFocusCapture={
+            currentHost().name === 'webos'
+              ? (e) => frameSetting(e.currentTarget, e.target)
+              : undefined
+          }
+        >
           {searching ? (
             <SearchResults all={all} words={words} />
           ) : (
