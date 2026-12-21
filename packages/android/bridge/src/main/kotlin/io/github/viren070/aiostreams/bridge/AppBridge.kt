@@ -46,7 +46,8 @@ class AppBridge(
             reply = replyProxy
             message.data?.let { readMessage(it, onMessage) }
         }
-        WebViewCompat.addDocumentStartJavaScript(webView, pageScript(webView.context, identity, storage), origins)
+        val script = pageScript(webView.context, identity, storage, renderer = false)
+        WebViewCompat.addDocumentStartJavaScript(webView, script, origins)
     }
 
     /** Whether a page is listening. */

@@ -12,9 +12,9 @@ private const val HELLO = "hello"
 
 /**
  * Puts `window.aiostreamsApp` on a page, over its [PORT], with the web app's `bridge.js`. `storage` is what
- * another page had saved, as [Page.readStorage] gives it.
+ * another page had saved, as [Page.readStorage] gives it; `renderer` when our renderer draws the page.
  */
-fun pageScript(context: Context, identity: AppIdentity, storage: String?): String {
+fun pageScript(context: Context, identity: AppIdentity, storage: String?, renderer: Boolean): String {
     val bridge = context.assets.open("web/bridge.js").use { String(it.readBytes()) }
     return """
         (() => {
@@ -29,6 +29,7 @@ fun pageScript(context: Context, identity: AppIdentity, storage: String?): Strin
               tv: ${identity.tv},
               voice: ${identity.voice},
               player: ${identity.player},
+              renderer: { active: $renderer, choice: true },
               gamepadButtons: ${identity.gamepadButtons},
               hours24: ${identity.hours24},
               torrents: ${identity.torrents},
