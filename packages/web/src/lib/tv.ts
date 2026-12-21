@@ -52,6 +52,10 @@ function keyboardOnSelect(webos: boolean): void {
   let editing: Field | null = null;
   let opening: Field | null = null;
   let typingKey: string | null = null;
+  const stopEditing = () => {
+    editing = null;
+    typingKey = null;
+  };
   const hold = (field: Field) => {
     field.readOnly = true;
     waiting.add(field);
@@ -77,12 +81,12 @@ function keyboardOnSelect(webos: boolean): void {
       const field = asField(e.target);
       if (!managed(field)) return;
       // A USB key can hide the system keyboard before or after this event.
-      // Unlock before the browser inserts the character in either order.
+      // Unlock before the browser inserts or deletes text in either order.
       if (
         webos &&
         e.isTrusted &&
         e.code &&
-        e.key.length === 1 &&
+        (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete') &&
         !e.metaKey &&
         ((!e.ctrlKey && !e.altKey) || e.getModifierState('AltGraph'))
       ) {
@@ -94,10 +98,11 @@ function keyboardOnSelect(webos: boolean): void {
       // Moving through an open list's options leaves Select to pick one.
       if (
         (e.key === 'ArrowDown' || e.key === 'ArrowUp') &&
-        field.getAttribute('aria-expanded') === 'true' &&
-        !field.readOnly
-      )
-        hold(field);
+        field.getAttribute('aria-expanded') === 'true'
+      ) {
+        stopEditing();
+        if (!field.readOnly) hold(field);
+      }
       if (e.key !== 'Enter') return;
       // In an open list's filter, Enter picks the highlighted option; with none, it types.
       if (field.getAttribute('aria-expanded') === 'true' && highlighted(field))
@@ -133,10 +138,7 @@ function keyboardOnSelect(webos: boolean): void {
     if (!field) return;
     if (webos && managed(field)) hold(field);
     else release(field);
-    if (editing === field) {
-      editing = null;
-      typingKey = null;
-    }
+    if (editing === field) stopEditing();
   });
   if (webos) {
     document.addEventListener(
@@ -160,15 +162,14 @@ function keyboardOnSelect(webos: boolean): void {
     document.addEventListener(
       'keyboardStateChange',
       (e) => {
-        if (
-          (e as CustomEvent<{ visibility: boolean }>).detail?.visibility !==
-          false
-        )
-          return;
         const field = asField(document.activeElement);
-        if (managed(field) && field === editing && typingKey) return;
-        if (managed(field)) hold(field);
-        editing = null;
+        if (!managed(field) || field !== editing) return;
+        const visible = (e as CustomEvent<{ visibility: boolean }>).detail
+          ?.visibility;
+        // Voice input hides the keyboard, then shows its own UI. Only
+        // resume editing if focus stayed on the field the user activated.
+        if (visible === true) release(field);
+        else if (visible === false && !typingKey) hold(field);
       },
       true
     );
