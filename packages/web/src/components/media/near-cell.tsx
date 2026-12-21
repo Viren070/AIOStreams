@@ -2,8 +2,8 @@ import React from 'react';
 import { cn } from '@aiostreams/ui/core/styling';
 import { ScrollRoot, watch } from '@/hooks/use-in-view';
 
-// eslint-disable-next-line lingui/no-unlocalized-strings -- a root margin
-const DRAWN_MARGIN = '100% 0px';
+/** Sideways too, as a preview opening in a row pushes its last cards past the edge. */
+const DRAWN_MARGIN = '100%';
 
 /**
  * A cell of a long list or grid, drawing what it holds only near the screen,

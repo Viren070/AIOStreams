@@ -32,6 +32,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile --filter "@aiostreams/web..."
       - run: pnpm -F @aiostreams/web build:standalone
+        env:
+          LEAVE_OUT: webgpu-player,wasm
       - uses: actions/setup-java@v6
         with:
           distribution: temurin

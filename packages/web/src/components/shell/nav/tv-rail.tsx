@@ -4,7 +4,7 @@ import type { SidebarItem } from '@aiostreams/ui/shared/sidebar';
 import { cn } from '@aiostreams/ui/core/styling';
 import { BrandLogo } from '@/components/brand-logo';
 import { GlassSurface } from '@/components/shell/glass-surface';
-import { ENTER_CURRENT, NavEntry, select } from './common';
+import { ENTER_CURRENT, NavEntry } from './common';
 import { YouIcon } from './account';
 
 /** A TV's navigation down the side, which opens out with names while it has focus. */
@@ -31,6 +31,8 @@ export function TvRail({
     !open &&
     !floating &&
     'pointer-events-auto w-14 group-focus-within/rail:w-full';
+  // Centres the icon in the docked rail's shut width.
+  const pad = !floating && 'px-4';
   const entry = (item: SidebarItem) => {
     const Icon = item.iconType;
     return (
@@ -38,9 +40,9 @@ export function TvRail({
         key={item.id}
         item={item}
         icon={Icon && <Icon />}
-        onClick={select(item)}
+        onClick={item.onClick}
         labelClassName={label}
-        className={cn('w-full', reach)}
+        className={cn('w-full', reach, pad)}
       />
     );
   };
@@ -49,9 +51,9 @@ export function TvRail({
       aria-label={you.name}
       item={{ id: 'account', name: t`You` }}
       icon={<YouIcon />}
-      onClick={select(you)}
+      onClick={you.onClick}
       labelClassName={label}
-      className={cn('w-full', reach)}
+      className={cn('w-full', reach, pad)}
     />
   );
   const divider = <div className="mx-3 my-1 h-px flex-none bg-white/10" />;
@@ -86,7 +88,7 @@ export function TvRail({
     );
   }
   const logo = (
-    <BrandLogo className="mx-3.5 mb-6 h-8 w-6 flex-none object-contain" />
+    <BrandLogo className="mx-4 mb-6 h-8 w-6 flex-none object-contain" />
   );
   const glyph = (
     item: Pick<SidebarItem, 'id' | 'isCurrent'>,
@@ -95,7 +97,7 @@ export function TvRail({
     <span
       key={item.id}
       className={cn(
-        'flex h-12 flex-none items-center rounded-full px-3.5',
+        'flex h-12 flex-none items-center rounded-full px-4',
         item.isCurrent ? 'bg-white/10 text-white' : 'text-gray-400'
       )}
     >

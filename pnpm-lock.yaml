@@ -373,8 +373,8 @@ importers:
         specifier: ^0.3.1
         version: 0.3.1
       '@aiostreams/seanime-extensions':
-        specifier: ^0.10.3
-        version: 0.10.3
+        specifier: ^0.10.4
+        version: 0.10.4
       express:
         specifier: ^5.3.0
         version: 5.3.0(supports-color@7.2.0)
@@ -425,8 +425,10 @@ importers:
         specifier: ^0.8.3
         version: 0.8.3
 
+  packages/tizen: {}
+
   packages/ui:
-    devDependencies:
+    dependencies:
       '@headlessui/tailwindcss':
         specifier: ^0.2.2
         version: 0.2.2(tailwindcss@3.4.19(tsx@4.23.15)(yaml@2.9.1))
@@ -464,7 +466,7 @@ importers:
         specifier: ^1.5.1
         version: 1.5.1(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@radix-ui/react-select':
-        specifier: ^2.4.1
+        specifier: 2.4.1
         version: 2.4.1(patch_hash=d5877dfee3b4986948b7211090292e1dd527de7c82a67db13ee2e5d39700d1e7)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@radix-ui/react-separator':
         specifier: ^1.2.0
@@ -493,15 +495,6 @@ importers:
       '@tanstack/react-table':
         specifier: ^8.21.3
         version: 8.21.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@types/node':
-        specifier: ^24.19.2
-        version: 24.19.2
-      '@types/react':
-        specifier: ^19.3.0
-        version: 19.3.0
-      '@types/react-dom':
-        specifier: ^19.3.0
-        version: 19.3.0(@types/react@19.3.0)
       '@zag-js/number-input':
         specifier: 1.21.1
         version: 1.21.1
@@ -532,24 +525,15 @@ importers:
       motion:
         specifier: ^12.43.0
         version: 12.43.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      react:
-        specifier: ^19.3.1
-        version: 19.3.1
       react-colorful:
         specifier: ^5.8.1
         version: 5.8.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react-day-picker:
         specifier: ^10.0.2
         version: 10.0.2(@types/react@19.3.0)(react@19.3.1)
-      react-dom:
-        specifier: ^19.3.1
-        version: 19.3.1(react@19.3.1)
       react-dropzone:
         specifier: ^20.1.4
         version: 20.1.4(@types/react@19.3.0)(react@19.3.1)
-      react-hook-form:
-        specifier: ^7.91.0
-        version: 7.91.0(@types/react@19.3.0)(react@19.3.1)
       react-icons:
         specifier: ^5.7.0
         version: 5.7.0(react@19.3.1)
@@ -568,12 +552,31 @@ importers:
       tailwind-scrollbar-hide:
         specifier: ~1.1.7
         version: 1.1.7
-      tailwindcss:
-        specifier: ^3.4.19
-        version: 3.4.19(tsx@4.23.15)(yaml@2.9.1)
       tailwindcss-animate:
         specifier: ~1.0.7
         version: 1.0.7(tailwindcss@3.4.19(tsx@4.23.15)(yaml@2.9.1))
+    devDependencies:
+      '@types/node':
+        specifier: ^24.19.2
+        version: 24.19.2
+      '@types/react':
+        specifier: ^19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: ^19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+      react-hook-form:
+        specifier: ^7.91.0
+        version: 7.91.0(@types/react@19.3.0)(react@19.3.1)
+      tailwindcss:
+        specifier: ^3.4.19
+        version: 3.4.19(tsx@4.23.15)(yaml@2.9.1)
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
@@ -593,8 +596,8 @@ importers:
         specifier: workspace:*
         version: link:../ui
       '@aiostreams/webgpu-player':
-        specifier: ^0.5.2
-        version: 0.5.2
+        specifier: ^0.5.3
+        version: 0.5.3
       '@fontsource/inter':
         specifier: ^5.3.0
         version: 5.3.0
@@ -701,6 +704,8 @@ importers:
         specifier: ^0.1.3
         version: 0.1.3
 
+  packages/webos: {}
+
 packages:
 
   '@aiostreams/fsmux-fuse@0.3.1':
@@ -717,11 +722,11 @@ packages:
   '@aiostreams/release-parser@1.0.1':
     resolution: {integrity: sha512-gWkU+TOtOCHa28lR7pYUtEpi5XLAVzedfotrehdLjaAUnYFwRewG10DwdPWjAmY1Xn5i2+VNXxa5C/eWZhhREQ==}
 
-  '@aiostreams/seanime-extensions@0.10.3':
-    resolution: {integrity: sha512-1yoLXMz6DPyVRaeR8gY/mGYLQR3DdhcYOcPCI32vj8VJY0GfOdZxzMP+bCoU4EHY0lZmsa821P/ZZk95hG944Q==}
+  '@aiostreams/seanime-extensions@0.10.4':
+    resolution: {integrity: sha512-L78sJpfteINE0cz0EvrwwsEy7gi7xRd88zVZoueJUYuly6tAiKfywYPyBgnqery8L5TCl9G0DWpFUWyiZDi0ug==}
 
-  '@aiostreams/webgpu-player@0.5.2':
-    resolution: {integrity: sha512-eqFkip9SO4+X5rXgm1OePOi6A8UNYzG+FhLhDtay1YgFG86j9OoHjdxzZ2zfC9G1iTNSU5EeQtJiCSW1cbrSmg==}
+  '@aiostreams/webgpu-player@0.5.3':
+    resolution: {integrity: sha512-RJxgFLii1GSxtPteOqdzVhXah7AjH5VESznUFmY1grcVe/dnteCZZlLgVpd7VIdgZVjfyFNKHCwI15IJyD0taA==}
 
   '@alloc/quick-lru@5.3.0':
     resolution: {integrity: sha512-U4+70Pc5ZS9osnCBCE5Jha/ciHM+Yp+CNMNC/7HvYbNRk1Ldd+f7qO65W5qfhu/TCv+/ozljlXXe9Nj8419DMA==}
@@ -8104,9 +8109,9 @@ snapshots:
 
   '@aiostreams/release-parser@1.0.1': {}
 
-  '@aiostreams/seanime-extensions@0.10.3': {}
+  '@aiostreams/seanime-extensions@0.10.4': {}
 
-  '@aiostreams/webgpu-player@0.5.2': {}
+  '@aiostreams/webgpu-player@0.5.3': {}
 
   '@alloc/quick-lru@5.3.0': {}
 

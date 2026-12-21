@@ -1,3 +1,5 @@
+import type { SubtitleStyle } from '@/lib/settings';
+
 export interface Box {
   x: number;
   y: number;
@@ -12,6 +14,15 @@ export interface ShownFrame {
   height: number;
 }
 
+/** Where the video is and how fast it moves, 0 while it doesn't; its size and frame rate once known. */
+export interface VideoClock {
+  positionMs: number;
+  rate: number;
+  width?: number;
+  height?: number;
+  frameRate?: number;
+}
+
 export interface PictureSurface {
   /** In the page's pixels. */
   box(): Box;
@@ -19,6 +30,8 @@ export interface PictureSurface {
   /** Over the picture and under the controls. */
   insert(canvas: HTMLCanvasElement): void;
   frames(shown: (frame: ShownFrame) => void): () => void;
+  /** Each time the video's clock changes, for drawing that moves on by itself between them. */
+  clock?(changed: (clock: VideoClock) => void): () => void;
   /** A new frame size isn't a move; layers check that per frame. */
   watch(moved: () => void): () => void;
 }
@@ -29,6 +42,8 @@ export interface SubtitleLayer {
   /** Percent of the height from the bottom where lines the file leaves unplaced sit. */
   setHeight(percent: number): void;
   setScale(scale: number): void;
+  /** The user's look, where the layer's drawing takes one. */
+  setStyle?(style: SubtitleStyle): void;
   /** After a move the surface doesn't watch. */
   place(): void;
   destroy(): void;
@@ -38,6 +53,7 @@ export interface LayerStart {
   delayMs: number;
   height: number;
   scale: number;
+  style?: SubtitleStyle;
 }
 
 export function pictureBox(video: HTMLVideoElement, w: number, h: number): Box {
@@ -117,6 +133,8 @@ export function videoSurface(video: HTMLVideoElement): PictureSurface {
     },
   };
 }
+
+export type Overlay = ReturnType<typeof overlayCanvas>;
 
 /** `box` is where it was last placed; `moved` hears each move but the first. */
 export function overlayCanvas(surface: PictureSurface, moved?: () => void) {

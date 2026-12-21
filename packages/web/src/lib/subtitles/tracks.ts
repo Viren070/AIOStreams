@@ -59,7 +59,12 @@ export function bestOfTypes<T>(
 }
 
 type StreamFacts = Pick<MediaStream, 'Language' | 'IsForced'> &
-  Partial<Pick<MediaStream, 'Title' | 'DisplayTitle' | 'IsHearingImpaired'>>;
+  Partial<
+    Pick<
+      MediaStream,
+      'Title' | 'DisplayTitle' | 'IsHearingImpaired' | 'IsDefault'
+    >
+  >;
 
 const streamFacts = (s: StreamFacts): SubtitleFacts => ({
   title: s.Title ?? s.DisplayTitle,
@@ -111,15 +116,21 @@ export function preferredSubtitle<T extends StreamFacts>(
   subtitles: T[],
   prefs: PlaybackPrefs
 ): T | undefined {
-  if (prefs.SubtitleMode === 'None') return undefined;
-  const pool =
-    prefs.SubtitleMode === 'OnlyForced'
-      ? subtitles.filter((s) => forcedOnly(streamFacts(s)))
-      : subtitles;
+  const mode = prefs.SubtitleMode;
+  if (mode === 'None') return undefined;
+  const byDefault = !mode || mode === 'Default';
+  const pool = subtitles.filter((s) =>
+    mode === 'OnlyForced'
+      ? forcedOnly(streamFacts(s))
+      : byDefault
+        ? !!s.IsDefault || forcedOnly(streamFacts(s))
+        : true
+  );
   const languages = subtitleLanguages(prefs);
-  const first = languages.length
+  const inLanguages = languages.length
     ? firstInLanguages(languages, pool, (s) => s.Language)
     : pool[0];
+  const first = inLanguages ?? (byDefault ? pool[0] : undefined);
   if (!first) return undefined;
   return bestOfTypes(
     pool.filter(

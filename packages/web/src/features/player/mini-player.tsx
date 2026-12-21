@@ -4,10 +4,10 @@ import { LuPause, LuPlay, LuX } from 'react-icons/lu';
 import { LoadingSpinner } from '@aiostreams/ui/loading-spinner';
 import { cn } from '@aiostreams/ui/core/styling';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
+import { currentHost } from '@/lib/hosts';
 import { useSession } from '@/lib/jellyfin/session';
 import { landscapeUrl } from '@/lib/artwork/urls';
 import { itemSubtitle, itemTitle } from '@/lib/format';
-import { appBridge } from '@/lib/hosts/shell/bridge';
 import type { PlayerController } from '@/lib/playback/controller';
 import type { VideoFrame } from '@/lib/playback/engine';
 import { usePlayhead } from '@/lib/playback/playhead';
@@ -382,13 +382,11 @@ function CornerPlayer({ item, player, error, onVideoPlace }: MiniPlayerProps) {
     return () => clearTimeout(timer);
   }, [animate, layout]);
 
-  // The app takes presses on its video itself, as the page can't get them.
   const latestBox = React.useRef(layout.box);
   latestBox.current = layout.box;
   React.useEffect(
     () =>
-      appBridge()?.subscribe((m) => {
-        if (m.type !== 'player-frame') return;
+      currentHost().videoFrame?.((m) => {
         if (!('x' in m)) {
           if (m.event === 'tap') expandPlayback();
           else setAppDrag(true);
@@ -718,9 +716,8 @@ function DockedPlayer({
   React.useEffect(() => () => latestSetFrame.current?.(null), []);
   React.useEffect(
     () =>
-      appBridge()?.subscribe((m) => {
-        if (m.type === 'player-frame' && !('x' in m) && m.event === 'tap')
-          expandPlayback();
+      currentHost().videoFrame?.((m) => {
+        if (!('x' in m) && m.event === 'tap') expandPlayback();
       }),
     []
   );

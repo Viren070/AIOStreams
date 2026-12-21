@@ -6,6 +6,7 @@ import { Button } from '@aiostreams/ui/button';
 import { Badge } from '@aiostreams/ui/badge';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { cn } from '@aiostreams/ui/core/styling';
+import { tvLayout } from '@/lib/device';
 import { useSession } from '@/lib/jellyfin/session';
 import {
   libraryTypes,
@@ -55,7 +56,6 @@ import {
 import { NoCatalogs } from '@/components/media/no-catalogs';
 import { FILL_WINDOW, PAGE_TOP } from '@/components/shell/page';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
-import { currentHost } from '@/lib/hosts';
 
 const HERO_ITEMS = 8;
 const HERO_MAX = 10;
@@ -98,6 +98,10 @@ export function HomePage() {
     [resume.data, nextUp.data, mergeNextUp]
   );
   const continueLoading = resume.isLoading || (mergeNextUp && nextUp.isLoading);
+  const nextUpIds = React.useMemo(
+    () => new Set(nextUp.data?.Items?.map((item) => item.Id!)),
+    [nextUp.data]
+  );
 
   const all = views.data?.Items ?? [];
   const noCatalogs = views.isSuccess && !all.length;
@@ -140,7 +144,7 @@ export function HomePage() {
   const pointer = useMediaQuery(
     '(min-width: 1024px) and (hover: hover) and (pointer: fine)'
   );
-  const canFollow = pointer || !!currentHost().tv;
+  const canFollow = pointer || tvLayout();
   const follow = heroMode !== 'rotate' && canFollow;
 
   const rows = (
@@ -150,6 +154,7 @@ export function HomePage() {
         title={t`Continue watching`}
         items={continueItems}
         loading={continueLoading}
+        nextUp={nextUpIds}
         action={
           <Button
             size="sm"
@@ -168,6 +173,7 @@ export function HomePage() {
           title={t`Next up`}
           items={nextUp.data?.Items}
           loading={nextUp.isLoading}
+          nextUp={nextUpIds}
         />
       )}
       <LiveRow />
@@ -228,6 +234,7 @@ function EpisodeRow({
   title,
   items,
   loading,
+  nextUp,
   action,
 }: {
   id: string;
@@ -235,6 +242,7 @@ function EpisodeRow({
   title: string;
   items: BaseItemDto[] | null | undefined;
   loading: boolean;
+  nextUp: ReadonlySet<string>;
 }) {
   const { client } = useSession();
   const picker = useVersionPicker();
@@ -250,7 +258,7 @@ function EpisodeRow({
       {items?.map((item) => {
         const left = remainingMs(item);
         return (
-          <ItemMenu key={item.Id} item={item}>
+          <ItemMenu key={item.Id} item={item} offerDrop={nextUp.has(item.Id!)}>
             <WideCard
               onClick={() => {
                 const startMs = ticksToMs(item.UserData?.PlaybackPositionTicks);

@@ -4,37 +4,39 @@ import React from 'react';
 import { toast } from 'sonner';
 import { Button } from '@aiostreams/ui/button';
 import { Modal } from '@aiostreams/ui/modal';
-import { currentHost } from '@/lib/hosts';
+import { tvLayout } from '@/lib/device';
 import { useRestoreFocus } from '@/lib/input';
-import {
-  applyLabel,
-  applyUpdate,
-  updateStatus,
-  useUpdateState,
-} from '@/lib/hosts/shell';
+import type { AppUpdates } from '@/lib/hosts';
+import { applyLabel, updateStatus } from '@/lib/hosts/shell/updates';
 
 /** Offered once a run; Settings keeps offering them. */
 const offered = new Set<string>();
 
-export function UpdatePrompt() {
-  const update = useUpdateState();
+export function UpdatePrompt({ updates }: { updates: AppUpdates }) {
+  const update = updates.useStatus();
   const ready = update?.state === 'ready' ? update : null;
   const [asking, setAsking] = React.useState<string | null>(null);
   const restoreFocus = useRestoreFocus(!!asking);
   React.useEffect(() => {
     if (!ready || offered.has(ready.version ?? '')) return;
     offered.add(ready.version ?? '');
-    const text = updateStatus(ready);
+    const text = updateStatus(ready, updates);
     // A remote can't reach a toast.
-    if (currentHost().tv) {
+    if (tvLayout()) {
       setAsking(text);
       return;
     }
     toast.custom(
-      (id) => <UpdateCard text={text} onLater={() => toast.dismiss(id)} />,
+      (id) => (
+        <UpdateCard
+          updates={updates}
+          text={text}
+          onLater={() => toast.dismiss(id)}
+        />
+      ),
       { duration: Infinity }
     );
-  }, [ready]);
+  }, [ready, updates]);
   return (
     <Modal
       data-ui="dialog"
@@ -60,17 +62,25 @@ export function UpdatePrompt() {
           autoFocus
           onClick={() => {
             setAsking(null);
-            applyUpdate();
+            updates.apply();
           }}
         >
-          {applyLabel()}
+          {applyLabel(updates)}
         </Button>
       </div>
     </Modal>
   );
 }
 
-function UpdateCard({ text, onLater }: { text: string; onLater(): void }) {
+function UpdateCard({
+  updates,
+  text,
+  onLater,
+}: {
+  updates: AppUpdates;
+  text: string;
+  onLater(): void;
+}) {
   return (
     <div data-ui="update-toast" className="w-full space-y-3">
       <div>
@@ -94,9 +104,9 @@ function UpdateCard({ text, onLater }: { text: string; onLater(): void }) {
           size="sm"
           intent="white"
           className="rounded-full"
-          onClick={applyUpdate}
+          onClick={updates.apply}
         >
-          {applyLabel()}
+          {applyLabel(updates)}
         </Button>
       </div>
     </div>

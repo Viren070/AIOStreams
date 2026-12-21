@@ -10,7 +10,7 @@ import { Badge } from '@aiostreams/ui/badge';
 import { IconButton } from '@aiostreams/ui/button';
 import { Skeleton } from '@aiostreams/ui/skeleton';
 import { cn } from '@aiostreams/ui/core/styling';
-import { currentHost } from '@/lib/hosts';
+import { tvLayout } from '@/lib/device';
 import { useSession } from '@/lib/jellyfin/session';
 import { landscapeUrls } from '@/lib/artwork/urls';
 import {
@@ -35,7 +35,7 @@ import { DownloadButton } from '@/features/downloads/download-button';
 import { useDownloadOf } from '@/lib/downloads';
 import { useHold } from '@/hooks/use-hold';
 import { ScrollRoot } from '@/hooks/use-in-view';
-import { fadeIn } from './media-row';
+import { fadeIn } from './fade-in';
 import { NearCell, scrollParent } from './near-cell';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 
@@ -229,7 +229,7 @@ function EpisodeActions({
 }) {
   const { client } = useSession();
   const download = useDownloadOf(episode.Id);
-  const tv = !!currentHost().tv;
+  const tv = tvLayout();
   if (tv && play) return null;
   return (
     <div

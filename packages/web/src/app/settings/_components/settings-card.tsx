@@ -93,7 +93,8 @@ export function SettingsCard({
       for (const item of items) item.hidden = false;
     };
   });
-  if (!holdsIn(layer, holds)) return null;
+  if (!holdsIn(layer, holds) || !React.Children.toArray(children).length)
+    return null;
   const where = holds && !plain && holdsText(layer, holds, locked);
   if (where)
     description = description ? (

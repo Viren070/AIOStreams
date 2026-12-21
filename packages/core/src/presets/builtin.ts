@@ -232,7 +232,7 @@ export class BuiltinAddonPreset extends Preset {
       id: 'torrentLookup',
       name: '.torrent Lookups',
       description:
-        "When the `.torrent` of a result that came without an info hash is fetched to find it: before showing results, in the background so the next search has it, or only when it's played. Uses the instance's setting when left empty. A private tracker's results are only fetched when played.",
+        "When the `.torrent` of a result that came without an info hash is fetched to find it: before showing results, in the background so the next search has it, or only when it's played. Uses the instance's setting when left empty.",
       type: 'select',
       required: false,
       showInSimpleMode: false,

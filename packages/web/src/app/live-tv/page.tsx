@@ -5,6 +5,7 @@ import { cn } from '@aiostreams/ui/core/styling';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { Skeleton } from '@aiostreams/ui/skeleton';
 import { LuffyError } from '@aiostreams/ui/shared/luffy-error';
+import { tvLayout } from '@/lib/device';
 import { useLiveTvView } from '@/lib/jellyfin/queries';
 import {
   ALL,
@@ -29,7 +30,6 @@ import {
   useNow,
   type LiveView,
 } from '@/features/live-tv/live-tv';
-import { currentHost } from '@/lib/hosts';
 import { airTime, dayLabel } from '@/lib/format';
 import { toast } from 'sonner';
 import { lastVersions } from '@/lib/playback/sources';
@@ -52,7 +52,12 @@ import {
 } from '@/lib/input';
 import { NumberEntry, useNumberEntry } from '@/features/live-tv/channel-number';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
-import { PAGE_TOP, PageHeader, PageMessage } from '@/components/shell/page';
+import {
+  FIT_WINDOW,
+  PAGE_TOP,
+  PageHeader,
+  PageMessage,
+} from '@/components/shell/page';
 import { fitsAsPills, PillTabs } from '@/components/pill-tabs';
 import { Combobox } from '@aiostreams/ui/combobox';
 import { Select } from '@aiostreams/ui/select';
@@ -79,13 +84,10 @@ const GUIDE_DAYS = 7;
 /** Moving through the list waits this long before the details follow. */
 const DETAILS_DELAY_MS = 150;
 
-/** The window less the bars around the page, so only the list scrolls. */
-const PAGE_HEIGHT =
-  'h-[calc(100dvh-var(--nav-bar)-var(--mini-bar,0px)-var(--top-bar,0px))]';
 const PAGE = cn(
   'relative z-[1] flex flex-col gap-4 px-4 lg:ps-0 lg:pe-10',
   PAGE_TOP,
-  PAGE_HEIGHT
+  FIT_WINDOW
 );
 
 const midnight = (at: number) => new Date(at).setHours(0, 0, 0, 0);
@@ -174,7 +176,7 @@ export function LiveTvPage({
   const shownView: LiveView =
     requestedView === 'guide' || requestedView === 'list'
       ? requestedView
-      : (lastView() ?? (currentHost().tv ? 'list' : 'guide'));
+      : (lastView() ?? (tvLayout() ? 'list' : 'guide'));
   // Without a guide every row would be empty. A guide catalog marks the view, and
   // programmes from channels' own metas show on the lineup's first page.
   const lineupStart = useChannelPages(ALL, { enabled: !!view.data });

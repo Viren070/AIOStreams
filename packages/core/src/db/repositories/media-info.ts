@@ -1,11 +1,6 @@
 import { getDb } from '../db.js';
-import { join, raw, sql, type SqlFragment } from '../sql.js';
-import {
-  asPacked,
-  asPackedBase64,
-  packInfo,
-  unpackInfo,
-} from './media-info-codec.js';
+import { join, sql, type SqlFragment } from '../sql.js';
+import { packInfo, unpackInfo } from './media-info-codec.js';
 import {
   MEDIA_INFO_VERSION,
   type MediaInfoRecord,
@@ -19,8 +14,6 @@ export type MediaInfoOrigin = 'local' | 'stremthru' | 'realdebrid';
 export type StoredFile = Omit<MediaInfoRow, 'info'> & {
   info?: MediaInfoRecord;
 };
-
-export type PackedRow = Omit<MediaInfoRow, 'info'> & { packed: string };
 
 export interface MediaInfoRow {
   releaseKey: string;
@@ -116,36 +109,14 @@ export class MediaInfoRepository {
     return (await this.rowsByKeys(releaseKeys)).map(toRow);
   }
 
-  /** Records left packed, in base64, as another instance reads them. */
-  static async getPackedByKeys(releaseKeys: string[]): Promise<PackedRow[]> {
-    const pg = getDb().dialect === 'postgres';
-    // Postgres sends bytea as hex text, twice the bytes, to be decoded here.
-    const info = raw(pg ? `encode(info, 'base64')` : 'info');
-    return (await this.rowsByKeys(releaseKeys, info)).map((r) => ({
-      releaseKey: r.release_key,
-      file: r.file,
-      origin: r.origin,
-      releaseFiles: Number(r.release_files),
-      size: r.size === null ? null : Number(r.size),
-      packed: pg
-        ? asPackedBase64(r.info as string)
-        : asPacked(r.info).toString('base64'),
-      version: Number(r.version),
-      title: r.title,
-    }));
-  }
-
-  private static async rowsByKeys(
-    releaseKeys: string[],
-    info = raw('info')
-  ): Promise<DbRow[]> {
+  private static async rowsByKeys(releaseKeys: string[]): Promise<DbRow[]> {
     const wanted = [...new Set(releaseKeys.filter(Boolean))];
     const out: DbRow[] = [];
     for (let i = 0; i < wanted.length; i += CHUNK) {
       out.push(
         ...(await getDb().query<DbRow>(
           sql`SELECT release_key, file, origin, release_files, size,
-                     ${info} AS info, version, title
+                     info, version, title
                 FROM media_info WHERE ${keyIn(wanted.slice(i, i + CHUNK))}`
         ))
       );
@@ -202,14 +173,44 @@ export class MediaInfoRepository {
     return out;
   }
 
-  /** Whether this instance has probed the file with the current prober. */
+  /** Whether this instance has probed the file with the current prober, kept or not. */
   static async hasCurrent(releaseKey: string, file: string): Promise<boolean> {
     const rows = await getDb().query<{ version: number | string }>(
       sql`SELECT version FROM media_info
            WHERE release_key = ${releaseKey} AND file = ${file}
-             AND origin = ${LOCAL_ORIGIN}`
+             AND origin = ${LOCAL_ORIGIN}
+          UNION ALL
+          SELECT version FROM media_info_probed
+           WHERE release_key = ${releaseKey} AND file = ${file}`
     );
     return rows.some((r) => Number(r.version) >= MEDIA_INFO_VERSION);
+  }
+
+  /** Release keys holding files from these origins, in order, after `after`. */
+  static async releaseKeysAfter(
+    after: string,
+    limit: number,
+    origins: string[]
+  ): Promise<string[]> {
+    const rows = await getDb().query<{ release_key: string }>(
+      sql`SELECT DISTINCT release_key FROM media_info
+           WHERE release_key > ${after}
+             AND origin IN (${join(origins.map((o) => sql`${o}`))})
+           ORDER BY release_key LIMIT ${limit}`
+    );
+    return rows.map((r) => r.release_key);
+  }
+  /** Notes a probe whose tracks weren't kept here. */
+  static async markProbed(releaseKeys: string[], file: string): Promise<void> {
+    if (releaseKeys.length === 0) return;
+    const now = Date.now();
+    await getDb().exec(
+      sql`INSERT INTO media_info_probed (release_key, file, version, probed_at)
+          VALUES ${join(releaseKeys.map((k) => sql`(${k}, ${file}, ${MEDIA_INFO_VERSION}, ${now})`))}
+          ON CONFLICT(release_key, file) DO UPDATE SET
+            version = excluded.version,
+            probed_at = excluded.probed_at`
+    );
   }
 
   /** `entry` carries the entry's NZB URL, which must not leave the server. */

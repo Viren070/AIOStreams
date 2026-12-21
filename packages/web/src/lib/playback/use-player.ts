@@ -259,7 +259,7 @@ export function usePlayer(
     const picks = chooseTracks(
       tracks,
       latestServers.current,
-      { audio, subtitle: shown },
+      audio,
       latest.current.prefs,
       latest.current.source,
       !!engine.picksTracks

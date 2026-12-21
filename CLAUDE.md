@@ -40,6 +40,8 @@ The frontend uses rsbuild (not Vite/webpack directly) — `pnpm -F frontend dev`
 - `packages/desktop` — the desktop app (Windows, Linux and macOS): a Cargo workspace, outside the pnpm build, that serves `web`'s standalone build in a transparent web view (WebView2 via tao/wry on Windows, WebKitGTK 6 via GTK 4 on Linux, WKWebView via tao/wry on macOS) over libmpv and exposes a checked JSON bridge to mpv as `window.aiostreamsApp`. See its README.
 - `packages/android` — the Android app: a Gradle project, outside the pnpm build, that serves `web`'s standalone build from its APK in a WebView over libmpv and speaks the desktop app's bridge as `window.aiostreamsApp`. See its README.
 - `packages/smart-tv` — packages `web`'s standalone build (relative asset paths) as an LG webOS `.ipk` and a Samsung Tizen `.wgt`; manifests and icons only, outside the root `pnpm build`. The web app detects the TVs at runtime (`src/lib/hosts/webos/`, `tizen/`). See its README.
+- `packages/tizen` — the Samsung TV app: a .NET Tizen app for Tizen 4 and later, outside the pnpm build, in which AIOStreams/renderer draws `web`'s standalone build over the TV's player, speaking the apps' protocol as the platform `tizen`. See its README.
+- `packages/webos` — the LG TV app: a native webOS app, outside the pnpm build, in which AIOStreams/renderer draws `web`'s standalone build over the TV's media pipeline, while its `app/start.js` speaks the apps' protocol as the platform `webos` over Luna. See its README.
 - `packages/docs` — the docs site (separate build).
 
 ### Request flow

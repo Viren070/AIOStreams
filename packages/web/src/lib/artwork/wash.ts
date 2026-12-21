@@ -110,7 +110,7 @@ const smoothstep = (a: number, b: number, x: number) => {
 };
 
 /** The wash of `rgba`, the art drawn at GRID_W x GRID_H. */
-export function makeWash(rgba: Uint8ClampedArray): Wash {
+export function* makeWash(rgba: Uint8ClampedArray): Generator<void, Wash> {
   const n = GRID_W * GRID_H;
   const r = new Float32Array(n);
   const g = new Float32Array(n);
@@ -121,9 +121,11 @@ export function makeWash(rgba: Uint8ClampedArray): Wash {
     b[i] = toLinear[rgba[i * 4 + 2]];
   }
   const scratch = new Float32Array(n);
-  blur(r, scratch);
-  blur(g, scratch);
-  blur(b, scratch);
+  for (const channel of [r, g, b]) {
+    yield;
+    blur(channel, scratch);
+  }
+  yield;
 
   let mean = 0;
   for (let i = 0; i < n; i++)
@@ -201,13 +203,19 @@ const noise = new Float32Array(NOISE * NOISE * 3);
   for (let i = 0; i < noise.length; i++) noise[i] = rand() - rand();
 }
 
+const ROWS_AT_ONCE = 45;
+
 /**
  * The wash drawn out to WASH_W x WASH_H, dithered: a smooth dark gradient
  * stretched across a screen otherwise shows its 8-bit steps as bands.
  */
-export function drawWash(wash: Wash, out: Uint8ClampedArray) {
+export function* drawWash(
+  wash: Wash,
+  out: Uint8ClampedArray
+): Generator<void, void> {
   const { rgb } = wash;
   for (let y = 0; y < WASH_H; y++) {
+    if (y && y % ROWS_AT_ONCE === 0) yield;
     const g = Math.min(
       GRID_H - 1,
       Math.max(0, ((y + 0.5) * GRID_H) / WASH_H - 0.5)

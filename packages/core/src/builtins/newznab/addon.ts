@@ -3,7 +3,7 @@ import { ParsedId } from '../../utils/id-parser.js';
 import { constants, createLogger } from '../../utils/index.js';
 import { Torrent, NZB } from '../../debrid/index.js';
 import { SearchMetadata } from '../base/debrid.js';
-import { hashNzbUrl } from '../../debrid/utils.js';
+import { hashNzbUrl, prowlarrNzbHash } from '../../debrid/utils.js';
 import { toUnixSeconds, usenetKey } from '../../release-blocklist/index.js';
 import { BaseNabApi, SearchResultItem } from '../base/nab/api.js';
 import {
@@ -74,7 +74,10 @@ export class NewznabAddon extends BaseNabAddon<NewznabAddonConfig, NewznabApi> {
       if (seenNzbs.has(nzbUrl)) continue;
       seenNzbs.add(nzbUrl);
 
-      const md5 = hashNzbUrl(nzbUrl);
+      const hash =
+        result.prowlarrindexer && result.guid
+          ? prowlarrNzbHash(nzbUrl, result.prowlarrindexer.name, result.guid)
+          : hashNzbUrl(nzbUrl);
 
       let date = result.pubDate?.toString();
       if (typeof result.newznab?.usenetdate === 'string') {
@@ -87,7 +90,7 @@ export class NewznabAddon extends BaseNabAddon<NewznabAddonConfig, NewznabApi> {
       });
       const nzb: NZB = {
         confirmed: meta.searchType === 'id',
-        hash: md5,
+        hash,
         nzb: nzbUrl,
         age: age,
         title: result.title,

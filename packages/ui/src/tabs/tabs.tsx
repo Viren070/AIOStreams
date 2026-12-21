@@ -1,6 +1,6 @@
 import * as TabsPrimitive from '@radix-ui/react-tabs';
 import { cva } from 'class-variance-authority';
-import { motion, useReducedMotion } from 'motion/react';
+import { useReducedMotion } from 'motion/react';
 import * as React from 'react';
 import { cn, ComponentAnatomy, defineStyleAnatomy } from '../core/styling';
 
@@ -37,13 +37,35 @@ export const TabsAnatomy = defineStyleAnatomy({
 /** How the active tab is marked, which decides what slides between tabs. */
 export type TabsVariant = 'underline' | 'pill';
 
+/** Within its list, so the list scrolling between moves doesn't throw a slide off. */
+interface Spot {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 interface TabsContextValue extends ComponentAnatomy<typeof TabsAnatomy> {
-  layoutId?: string;
+  lastSpot?: React.RefObject<Spot | null>;
   variant?: TabsVariant;
   indicatorClass?: string;
 }
 
 const __TabsAnatomyContext = React.createContext<TabsContextValue>({});
+
+const SLIDE = { duration: 250, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)' };
+
+function spotOf(el: HTMLElement): Spot {
+  const box = el.getBoundingClientRect();
+  const list = el.closest('[role=tablist]');
+  const at = list?.getBoundingClientRect();
+  return {
+    x: box.left - (at?.left ?? 0) + (list?.scrollLeft ?? 0),
+    y: box.top - (at?.top ?? 0) + (list?.scrollTop ?? 0),
+    width: box.width,
+    height: box.height,
+  };
+}
 
 /** Apart from the classes, so the marker moving renders only the triggers. */
 const __TabsMarkedContext = React.createContext<string | undefined>(undefined);
@@ -85,8 +107,7 @@ export const Tabs = React.forwardRef<HTMLDivElement, TabsProps>(
     } = props;
 
     // Tracked here rather than read from each trigger's data-state, so only
-    // the active trigger renders the marker and the layout animation has a
-    // single source of truth.
+    // the active trigger renders the marker.
     const [uncontrolledTab, setUncontrolledTab] = React.useState(defaultValue);
     const activeTab = valueProp !== undefined ? valueProp : uncontrolledTab;
 
@@ -98,25 +119,19 @@ export const Tabs = React.forwardRef<HTMLDivElement, TabsProps>(
       [onValueChange, valueProp]
     );
 
-    // Scoped per Tabs instance so two tab sets on one page don't animate
-    // into each other.
-    const uniqueId = React.useId();
-    const layoutId = React.useMemo(
-      () =>
-        animated ? `tab-indicator-${uniqueId.replace(/:/g, '')}` : undefined,
-      [uniqueId, animated]
-    );
+    const spot = React.useRef<Spot | null>(null);
+    const lastSpot = animated ? spot : undefined;
 
     const anatomy = React.useMemo(
       () => ({
         listClass,
         triggerClass,
         contentClass,
-        layoutId,
+        lastSpot,
         variant,
         indicatorClass,
       }),
-      [listClass, triggerClass, contentClass, layoutId, variant, indicatorClass]
+      [listClass, triggerClass, contentClass, lastSpot, variant, indicatorClass]
     );
 
     return (
@@ -178,13 +193,35 @@ export const TabsTrigger = React.forwardRef<
 >((props, ref) => {
   const { className, children, ...rest } = props;
 
-  const { triggerClass, layoutId, variant, indicatorClass } =
+  const { triggerClass, lastSpot, variant, indicatorClass } =
     React.useContext(__TabsAnatomyContext);
   const markedTab = React.useContext(__TabsMarkedContext);
   const reducedMotion = useReducedMotion();
 
   const isMarked = markedTab === rest.value;
-  const animated = !reducedMotion && !!layoutId;
+  const animated = !reducedMotion && !!lastSpot;
+  const marker = React.useRef<HTMLSpanElement>(null);
+  const showsMarker = animated && isMarked;
+
+  React.useLayoutEffect(() => {
+    const el = marker.current;
+    if (!showsMarker || !el || !lastSpot) return;
+    const to = spotOf(el);
+    if (!to.width || !to.height) return;
+    const from = lastSpot.current;
+    lastSpot.current = to;
+    if (!from) return;
+    const [dx, dy] = [from.x - to.x, from.y - to.y];
+    const [sx, sy] = [from.width / to.width, from.height / to.height];
+    if (!dx && !dy && sx === 1 && sy === 1) return;
+    el.animate(
+      [
+        { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` },
+        { transform: 'none' },
+      ],
+      SLIDE
+    );
+  }, [showsMarker, lastSpot]);
 
   // The static active style has to give way, or it would show at the
   // destination before the marker arrives. `cn` is tailwind-merge, so this
@@ -208,11 +245,11 @@ export const TabsTrigger = React.forwardRef<
       {...rest}
     >
       {children}
-      {animated && isMarked && (
-        <motion.span
-          layoutId={layoutId}
-          transition={{ type: 'spring', stiffness: 500, damping: 38 }}
+      {showsMarker && (
+        <span
+          ref={marker}
           className={cn(
+            'origin-top-left',
             variant === 'pill'
               ? 'absolute inset-0 -z-10 rounded-[inherit] bg-[--subtle]'
               : 'absolute bottom-0 start-0 end-0 h-0.5 bg-[--brand]',

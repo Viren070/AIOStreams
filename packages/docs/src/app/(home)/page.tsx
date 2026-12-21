@@ -232,6 +232,7 @@ const FEATURES: Feature[] = [
       'Navigation along the top, down the side or in a corner, on solid, frosted or liquid glass',
       'Themes, and your own accent and background colours',
       'Hundreds of documented CSS hooks, with examples',
+      'Styles, badges and quick filters others share on the community site',
     ],
     link: { label: 'Themes and custom CSS', href: '/reference/web-app-css' },
     media: {

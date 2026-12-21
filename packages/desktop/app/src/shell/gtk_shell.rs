@@ -423,11 +423,18 @@ pub fn run(app: App) {
     presses.connect_pressed({
         let webview = webview.downgrade();
         move |gesture, _, x, y| {
-            // WebKitGTK 6 leaves a mouse's back and forward buttons to the app.
-            match (gesture.current_button(), webview.upgrade()) {
-                (8, Some(w)) => return w.go_back(),
-                (9, Some(w)) => return w.go_forward(),
-                _ => {}
+            // WebKitGTK 6 leaves a mouse's back and forward buttons to the app,
+            // but still hands the page their press and release as the main
+            // button's, which a carousel row takes for a drag. Claimed, the
+            // page never sees them.
+            let button = gesture.current_button();
+            if let (8 | 9, Some(w)) = (button, webview.upgrade()) {
+                gesture.set_state(gtk4::EventSequenceState::Claimed);
+                return if button == 8 {
+                    w.go_back()
+                } else {
+                    w.go_forward()
+                };
             }
             let (Some(shell), Some(device)) = (shell(), gesture.current_event_device()) else {
                 return;

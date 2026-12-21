@@ -20,6 +20,8 @@ import {
 import { TextInput } from '@aiostreams/ui/text-input';
 import { cn } from '@aiostreams/ui/core/styling';
 import { useDebounce } from '@aiostreams/ui/hooks/debounce';
+import { tvLayout } from '@/lib/device';
+import { webosKeyboardOnSelect } from '@/lib/tv';
 import { currentHost, type Hearing } from '@/lib/hosts';
 import { useAction } from '@/lib/input';
 import { useSession } from '@/lib/jellyfin/session';
@@ -49,6 +51,7 @@ import { ItemMenu } from '@/components/media/item-menu';
 import { PeopleRow } from '@/components/media/people';
 
 const SUGGESTIONS = 5;
+const SEARCH_AFTER_MS = 1000;
 
 function nameWords(text: string): string[] {
   return (
@@ -63,13 +66,17 @@ function nameWords(text: string): string[] {
 export function SearchPage({ initialTerm }: { initialTerm: string }) {
   const { client, user } = useSession();
   const [term, setTerm] = React.useState(initialTerm);
-  // A term picked rather than typed, which searches at once and suggests nothing.
+  // A term picked rather than typed, which suggests nothing.
   const [chosen, setChosen] = React.useState(initialTerm);
+  const [searched, setSearched] = React.useState(initialTerm);
   const typed = term.trim();
-  const debounced = useDebounce(typed, 400);
+  React.useEffect(() => {
+    const timer = setTimeout(() => setSearched(typed), SEARCH_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [typed]);
   // A link plays rather than searches, and isn't kept as a recent search.
   const link = React.useMemo(() => parseLink(typed), [typed]);
-  const query = link ? '' : typed === chosen ? typed : debounced;
+  const query = link || !typed ? '' : searched;
   const [combine] = useSetting(settings.interface.combineSearch);
   // One search per kind, so neither fills the other's result limit.
   const mixed = useSearch(query, 'Movie,Series', combine);
@@ -99,11 +106,12 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
     const next = picked.trim();
     setTerm(next);
     setChosen(next);
+    setSearched(next);
     history.add(next);
   };
   const voice = useVoice(choose, setTerm);
   // A remote reaches the microphone in one press, and the keyboard only on Select.
-  const voiceFirst = !!voice && !!currentHost().tv;
+  const voiceFirst = !!voice && tvLayout();
 
   // Keeps the term in the address, so back returns to the same results.
   React.useEffect(() => {
@@ -170,7 +178,7 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
         {voiceFirst && voice.button}
         <TextInput
           autoFocus={!voiceFirst}
-          readOnly={currentHost().name === 'webos' || undefined}
+          readOnly={webosKeyboardOnSelect() || undefined}
           type="search"
           autoComplete="off"
           enterKeyHint="search"
@@ -245,7 +253,7 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
                     </ContextMenuItem>
                   </ContextMenuContent>
                 </ContextMenu>
-                {!currentHost().tv && (
+                {!tvLayout() && (
                   <IconButton
                     size="sm"
                     intent="gray-basic"
@@ -534,7 +542,7 @@ function useVoice(
       <IconButton
         data-ui="search-voice"
         data-listening={!!hearing || undefined}
-        autoFocus={!!currentHost().tv}
+        autoFocus={tvLayout()}
         intent={hearing ? 'primary' : 'gray-subtle'}
         className="relative rounded-full"
         icon={<BiMicrophone className="text-xl" />}

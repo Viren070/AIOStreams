@@ -100,6 +100,15 @@ export const FormatterTemplateShape = z.object({
   description: formatterTemplate(),
 });
 
+/** Something applied from elsewhere, with what the user said about its updates. */
+const AppliedEntry = z.object({
+  id: z.string(),
+  version: z.string(),
+  url: z.string().optional(),
+  dismissedVersion: z.string().optional(), // dismissed update notification up to this version
+  ignored: z.boolean().optional(), // permanently ignore all future update notifications
+});
+
 const Formatter = z.object({
   id: z.enum(constants.FORMATTERS),
   selectedSaved: z.string().optional(),
@@ -768,16 +777,10 @@ export const UserDataSchema = z.object({
   addonLogo: z.string().url().optional(),
   addonBackground: z.string().url().optional(),
   addonDescription: z.string().min(1).optional(),
-  appliedTemplates: z
-    .array(
-      z.object({
-        id: z.string(),
-        version: z.string(),
-        url: z.string().optional(),
-        dismissedVersion: z.string().optional(), // dismissed update notification up to this version
-        ignored: z.boolean().optional(), // permanently ignore all future update notifications
-      })
-    )
+  appliedTemplates: z.array(AppliedEntry).optional(),
+  /** Community formatters installed as saved formatters, for their updates. */
+  appliedFormatters: z
+    .array(AppliedEntry.extend({ saved: z.string() }))
     .optional(),
   excludedResolutions: z.array(Resolutions).optional(),
   includedResolutions: z.array(Resolutions).optional(),
@@ -1432,6 +1435,7 @@ export const ParsedFileSchema = z.object({
   videoIndex: z.number().int().nonnegative().optional(),
   dvProfile: z.number().int().nonnegative().optional(),
   dvCompatibilityId: z.number().int().nonnegative().optional(),
+  dvLevel: z.number().int().nonnegative().optional(),
   subbed: z.boolean().optional(),
   dubbed: z.boolean().optional(),
   title: z.string().optional(),
@@ -1972,10 +1976,10 @@ const StatusResponseSchema = z.object({
     alternateDesign: z.boolean(),
     protected: z.boolean(),
     community: z.object({
-      formatters: z.enum(['off', 'open', 'approval']),
-      templates: z.enum(['off', 'open', 'approval']),
-      minAccountAge: z.number(),
+      url: z.string().nullable(),
     }),
+    /** Read by the community site to confirm who runs a listed instance. */
+    communityListing: z.string().optional(),
     oidc: z.object({
       enabled: z.boolean(),
       buttonLabel: z.string(),

@@ -36,6 +36,7 @@ Standard Jellyfin clients ignore all of these, so offering them never breaks one
       "reports": 1
     },
     "css": null,
+    "community": "https://community.aiostreams.org",
     "parties": { "relay": "off", "defaultRelay": null },
     "reports": { "forward": true }
   }
@@ -51,6 +52,7 @@ Standard Jellyfin clients ignore all of these, so offering them never breaks one
 | `features`     | name to version number | Turns on the parts below; a missing name, or no `aiostreams` object, means "off"      |
 | `version`      | object of strings      | Shows the build in About and diagnostics: `commit` on nightly or dev, else `tag`      |
 | `css`          | text or `null`         | Applies it on every screen, before the user's own custom CSS, unless they turn it off |
+| `community`    | URL or `null`          | Browses CSS shared there and checks the CSS added from it for updates                 |
 | `parties`      | object                 | Who the server's [party relay](#watch-parties) admits, and the relay it suggests      |
 | `reports`      | object or `null`       | Whether the server keeps [reports](#reports), and passes them on to the developer     |
 

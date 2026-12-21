@@ -1,17 +1,28 @@
+import { tvLayout } from './device';
 import { currentHost } from './hosts';
 import { isTextField } from './input/focus';
 
 /**
- * A TV lays the page out at 1280 x 720 whatever its resolution, a size read
- * from across a room, which also gives it the wide layout.
+ * The TV layout lays the page out at 1280 x 720 whatever the screen's
+ * resolution, a size read from across a room, which also gives it the wide
+ * layout.
  */
 export function setupTv(): void {
-  if (!currentHost().tv) return;
-  document.documentElement.dataset.tv = '';
-  document
-    .querySelector('meta[name="viewport"]')
-    ?.setAttribute('content', 'width=1280, viewport-fit=cover');
-  keyboardOnSelect(currentHost().name === 'webos');
+  if (tvLayout()) {
+    document.documentElement.dataset.tv = '';
+    document
+      .querySelector('meta[name="viewport"]')
+      ?.setAttribute('content', 'width=1280, viewport-fit=cover');
+  }
+  const host = currentHost();
+  if (host.tv && host.focusOpensKeyboard)
+    keyboardOnSelect(host.name === 'webos');
+}
+
+/** The webOS browser opens its keyboard on focus. The native renderer handles Select itself. */
+export function webosKeyboardOnSelect(): boolean {
+  const host = currentHost();
+  return host.name === 'webos' && !!host.tv && !!host.focusOpensKeyboard;
 }
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
@@ -30,8 +41,8 @@ const highlighted = (field: Field) =>
 
 /**
  * Android TV needs a read-only field to receive Select before opening its keyboard.
- * On webOS, Search and Browse filters also keep the field read-only until Select
- * or a pointer press, so moving focus alone leaves the remote available.
+ * In the webOS browser only Search and Browse filters wait for Select or a pointer
+ * press, so moving focus alone leaves the remote available.
  */
 function keyboardOnSelect(webos: boolean): void {
   const waiting = new WeakSet<Field>();
@@ -51,7 +62,13 @@ function keyboardOnSelect(webos: boolean): void {
   };
   document.addEventListener('focusin', (e) => {
     const field = asField(e.target);
-    if (!managed(field) || field === opening || field === editing || (!webos && field.readOnly)) return;
+    if (
+      !managed(field) ||
+      field === opening ||
+      field === editing ||
+      (!webos && field.readOnly)
+    )
+      return;
     hold(field);
   });
   document.addEventListener(
@@ -122,9 +139,13 @@ function keyboardOnSelect(webos: boolean): void {
     }
   });
   if (webos) {
-    document.addEventListener('keyup', (e) => {
-      if (e.code === typingKey) typingKey = null;
-    }, true);
+    document.addEventListener(
+      'keyup',
+      (e) => {
+        if (e.code === typingKey) typingKey = null;
+      },
+      true
+    );
     document.addEventListener(
       'pointerdown',
       (e) => {
@@ -139,7 +160,10 @@ function keyboardOnSelect(webos: boolean): void {
     document.addEventListener(
       'keyboardStateChange',
       (e) => {
-        if ((e as CustomEvent<{ visibility: boolean }>).detail?.visibility !== false)
+        if (
+          (e as CustomEvent<{ visibility: boolean }>).detail?.visibility !==
+          false
+        )
           return;
         const field = asField(document.activeElement);
         if (managed(field) && field === editing && typingKey) return;

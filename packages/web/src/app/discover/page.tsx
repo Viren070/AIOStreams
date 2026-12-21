@@ -16,7 +16,7 @@ import {
   type ItemFilter,
 } from '@/lib/jellyfin/queries';
 import { useInView } from '@/hooks/use-in-view';
-import { currentHost } from '@/lib/hosts';
+import { webosKeyboardOnSelect } from '@/lib/tv';
 import { libraryLabel } from '@/lib/format';
 import { navigate, to } from '@/lib/paths';
 import { lastCatalog, rememberCatalog } from '@/lib/settings';
@@ -133,7 +133,7 @@ function GenreFilter({
     return (
       <Combobox
         data-ui="genre-picker"
-        webosFilter={currentHost().name === 'webos'}
+        webosFilter={webosKeyboardOnSelect()}
         aria-label={t`Filter`}
         placeholder={t`Search`}
         emptyMessage={t`Nothing matches.`}
@@ -197,7 +197,7 @@ function CatalogPicker({
   return (
     <Combobox
       data-ui="catalog-picker"
-      webosFilter={currentHost().name === 'webos'}
+      webosFilter={webosKeyboardOnSelect()}
       aria-label={t`Catalog`}
       placeholder={t`Search`}
       emptyMessage={t`Nothing matches.`}

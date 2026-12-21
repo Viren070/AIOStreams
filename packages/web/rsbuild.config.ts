@@ -1,11 +1,17 @@
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { formatter } from '@lingui/format-po';
-import { defineConfig, loadEnv, type RsbuildConfig } from '@rsbuild/core';
+import {
+  defineConfig,
+  loadEnv,
+  type RsbuildConfig,
+  type RsbuildPlugin,
+} from '@rsbuild/core';
 import { pluginReact } from '@rsbuild/plugin-react';
+import { pluginBridge } from './bridge-plugin';
 import { LICENSES_FILE, pluginLicenses } from './licenses-plugin';
 
 const { parsed } = loadEnv({ prefixes: ['PUBLIC_'] });
@@ -120,6 +126,29 @@ function webGpuPlayer() {
   };
 }
 
+/**
+ * Folders of `static/` an app's build leaves out, as `LEAVE_OUT=webgpu-player,wasm`: the WebGPU engine
+ * where the app has a player of its own, libass's where it draws subtitles itself.
+ */
+const LEFT_OUT = new Set(
+  (process.env.LEAVE_OUT ?? '').split(',').filter(Boolean)
+);
+
+function pluginLeaveOut(): RsbuildPlugin {
+  return {
+    name: 'leave-out',
+    setup(api) {
+      api.onAfterBuild(() => {
+        for (const folder of LEFT_OUT)
+          rmSync(join(api.context.distPath, 'static', folder), {
+            recursive: true,
+            force: true,
+          });
+      });
+    },
+  };
+}
+
 /** Set by the apps' release builds only, so forks and local builds send nothing. */
 function usageStats(standalone: boolean) {
   const appKey = process.env.APTABASE_APP_KEY;
@@ -179,8 +208,14 @@ export default defineConfig(async ({ envMode }) => {
     },
   };
   if (standalone) {
+    const hasEngine = !LEFT_OUT.has('webgpu-player');
     return {
-      plugins: [pluginReact(), pluginLicenses([engine.root])],
+      plugins: [
+        pluginReact(),
+        pluginLicenses(hasEngine ? [engine.root] : []),
+        pluginLeaveOut(),
+        pluginBridge(),
+      ],
       source,
       tools,
       html: {
@@ -194,7 +229,7 @@ export default defineConfig(async ({ envMode }) => {
         copy: [
           ...BUNDLED_ICONS,
           ...(pageIcons ? WEB_APP_FILES : []),
-          engine.copy,
+          ...(hasEngine ? [engine.copy] : []),
         ],
       },
       server: { port: devServerPort + 1 },

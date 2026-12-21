@@ -44,6 +44,7 @@ jobs:
       - run: pnpm install --frozen-lockfile --filter "@aiostreams/web..."
       - run: pnpm -F @aiostreams/web build:standalone
         env:
+          LEAVE_OUT: webgpu-player,wasm
           APTABASE_APP_KEY: ${{ vars.APTABASE_APP_KEY }}
           APTABASE_HOST: ${{ vars.APTABASE_HOST }}
       - uses: actions/upload-artifact@v7

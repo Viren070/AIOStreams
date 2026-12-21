@@ -2,6 +2,7 @@ import type { MediaTrack, ParsedFile, ParsedStream } from '../db/schemas.js';
 import { constants, getSimpleTextHash, hasTrackLists } from '../utils/index.js';
 import type { TitleMetadata } from '../debrid/base.js';
 import { withPlayPath } from '../debrid/utils.js';
+import { unwrapProxyUrl } from '../proxy/token.js';
 import { applyMediaInfo } from '../media-info/apply.js';
 import { mediaInfoIdentity, storedMediaInfoFor } from '../media-info/lookup.js';
 import { nzbUrlKey } from '../media-info/identity.js';
@@ -332,7 +333,8 @@ function fileKey(stream: ParsedStream): string {
   if (stream.ytId) return `yt:${stream.ytId}`;
   if (stream.externalUrl) return `external:${stream.externalUrl}`;
   if (stream.filename) return `file:${stream.filename}|${stream.size ?? ''}`;
-  return `url:${stream.url ?? ''}`;
+  // Our proxy URLs are encrypted afresh on each run; key on the upstream URL.
+  return `url:${unwrapProxyUrl(stream.url ?? '')}`;
 }
 
 /** Its release key, else its file, hashed as URLs can carry credentials. */

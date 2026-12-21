@@ -1,4 +1,5 @@
 import { drift, glideBy, glideTo, headedTo } from './glide';
+import { noteMove } from './pace';
 import { pageRtl } from '@/lib/direction';
 
 export type Direction = 'up' | 'down' | 'left' | 'right';
@@ -311,6 +312,23 @@ function along(
   return null;
 }
 
+function shownRect(from: HTMLElement): DOMRect {
+  const r = rectOf(from);
+  for (
+    let box = from.parentElement;
+    box && box !== document.body;
+    box = box.parentElement
+  ) {
+    if (!/auto|scroll/.test(getComputedStyle(box).overflowY)) continue;
+    const view = box.getBoundingClientRect();
+    if (r.bottom <= view.top)
+      return new DOMRect(r.x, view.top - r.height, r.width, r.height);
+    if (r.top >= view.bottom)
+      return new DOMRect(r.x, view.bottom, r.width, r.height);
+  }
+  return r;
+}
+
 /** Focus's nearest box that scrolls up and down and can still go `dir`. */
 function scrollerToward(from: HTMLElement, dir: Direction): Element | null {
   for (
@@ -334,10 +352,13 @@ function nearest(
 ): HTMLElement | null {
   // Sideways keeps to its own line, so focus stops at a row's end.
   const sideways = dir === 'left' || dir === 'right';
-  const rect = rectOf(from);
+  // Sideways, a hidden row's own items still lie in line with it.
+  const rect = sideways ? rectOf(from) : shownRect(from);
   const next = sideways && !everything ? along(from, rect, dir) : null;
   if (next) return next;
   const scored: Candidate[] = [];
+  // Up or down, a list of tabs leads only to what's in line.
+  const list = sideways ? null : from.closest('[role=tablist]');
   const els = everything
     ? [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
         (el) => !el.closest('[data-nav-out]')
@@ -347,7 +368,8 @@ function nearest(
     if (el === from || el.contains(from) || from.contains(el)) continue;
     const to = rectOf(el);
     const way = distance(rect, to, dir);
-    if (way) scored.push({ ...way, el, rect: to });
+    if (way && (way.inLine || !list || list.contains(el)))
+      scored.push({ ...way, el, rect: to });
   }
   scored.sort((a, b) => a.score - b.score);
   // A box that can still scroll that way keeps focus, as what it scrolled past lies over what's beyond its edge.
@@ -638,9 +660,31 @@ function first(root: Element): HTMLElement | null {
       (el) => onScreen(el) && canFocus(el) && !el.closest('nav')
     ) ??
     all(area).find((el) => onScreen(el) && canFocus(el)) ??
-    all(root).find((el) => canFocus(el));
+    firstIn(root);
   const box = el?.closest<HTMLElement>('[data-nav-enter]');
   return (box && enterAt(box)) ?? el ?? null;
+}
+
+export function firstIn(box: Element): HTMLElement | null {
+  const all = [...box.querySelectorAll<HTMLElement>(FOCUSABLE)];
+  return all.find((el) => canFocus(el)) ?? null;
+}
+
+/** A tab toward the panel it controls goes to the panel's first control, wherever that sits. */
+function intoPanel(from: HTMLElement, dir: Direction): HTMLElement | null {
+  const id =
+    from.getAttribute('role') === 'tab' && from.getAttribute('aria-controls');
+  const panel = id ? document.getElementById(id) : null;
+  if (!panel || panel.hidden) return null;
+  const tab = from.getBoundingClientRect();
+  const box = panel.getBoundingClientRect();
+  const toward = {
+    left: box.right <= tab.left,
+    right: box.left >= tab.right,
+    up: box.bottom <= tab.top,
+    down: box.top >= tab.bottom,
+  }[dir];
+  return toward ? firstIn(panel) : null;
 }
 
 function enterAt(box: HTMLElement): HTMLElement | null {
@@ -783,6 +827,7 @@ export function scrollStep(dir: 'up' | 'down'): void {
     box && box !== document.body && box !== document.documentElement;
     box = box.parentElement
   ) {
+    if (box.hasAttribute('data-nav-snap')) return;
     if (!/auto|scroll/.test(getComputedStyle(box).overflowY)) continue;
     if (
       dy < 0
@@ -838,6 +883,7 @@ export function navSide(value: string | undefined): Direction | undefined {
 
 /** Moves focus to the nearest thing that way; nothing focused starts at the first. */
 export function move(dir: Direction): boolean {
+  noteMove();
   const root = scope();
   const from = document.activeElement;
   if (
@@ -881,7 +927,7 @@ export function move(dir: Direction): boolean {
     const inside = nearest(within, from, dir);
     if (inside && entered.contains(inside)) near = inside;
   }
-  near ??= nearest(within, from, dir);
+  near ??= intoPanel(from, dir) ?? nearest(within, from, dir);
   const wait = waitsFor(within, rectOf(from), near, dir);
   bars = null;
   drifts = [];

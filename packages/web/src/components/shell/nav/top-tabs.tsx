@@ -13,7 +13,7 @@ import { GlassSurface } from '@/components/shell/glass-surface';
 import { useScrollAway } from '@/components/shell/page-scroll';
 import { HistoryButtons } from '@/components/shell/history-buttons';
 import { useLatest } from '@/hooks/use-latest';
-import { ENTER_CURRENT, NavEntry, onBar, select } from './common';
+import { ENTER_CURRENT, NavEntry, onBar } from './common';
 import { AVATAR_BUTTON, YouIcon } from './account';
 import { TopAccountMenu } from './top-account-menu';
 
@@ -116,7 +116,7 @@ export function TopTabs({
   const entry = (
     item: Pick<SidebarItem, 'id' | 'name' | 'isCurrent'>,
     icon: React.ReactNode,
-    onClick: React.MouseEventHandler<HTMLButtonElement>,
+    onClick: React.MouseEventHandler<HTMLButtonElement> | undefined,
     {
       named = false,
       shown = false,
@@ -180,7 +180,7 @@ export function TopTabs({
     onBar(item) || (!!item.id && roomy.slice(0, fitting).includes(item.id));
   const tab = (item: SidebarItem) => {
     const Icon = item.iconType;
-    return entry(item, Icon && <Icon />, select(item), {
+    return entry(item, Icon && <Icon />, item.onClick, {
       named: names,
       shown: inBar(item),
     });
@@ -196,7 +196,7 @@ export function TopTabs({
     );
     if ([...(pages ?? [])].some((el) => !el.getClientRects().length))
       setMenuOpen(true);
-    else select(you)(e);
+    else you.onClick?.(e);
   };
   const SettingsIcon = settings.iconType;
   const logo = (
@@ -234,7 +234,7 @@ export function TopTabs({
         data-ui="top-tabs-actions"
         className="flex items-center gap-1"
       >
-        {entry(settings, SettingsIcon && <SettingsIcon />, select(settings), {
+        {entry(settings, SettingsIcon && <SettingsIcon />, settings.onClick, {
           shown: true,
         })}
         {entry(

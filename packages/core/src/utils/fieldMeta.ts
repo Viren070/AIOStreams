@@ -88,6 +88,7 @@ type IgnoredKeys =
   | 'ip'
   | 'addonCategories'
   | 'appliedTemplates'
+  | 'appliedFormatters'
   | 'alwaysPrecache'
   | 'precacheCondition';
 

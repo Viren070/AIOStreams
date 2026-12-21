@@ -7,9 +7,9 @@ import { Button } from '@aiostreams/ui/button';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { cn } from '@aiostreams/ui/core/styling';
 import type { PartyListing } from '@aiostreams/core';
+import { tvLayout } from '@/lib/device';
 import { clock } from '@/lib/format';
 import { formatLocale } from '@/lib/i18n';
-import { currentHost } from '@/lib/hosts';
 import { focusOn } from '@/lib/input';
 import { useSession } from '@/lib/jellyfin/session';
 import {
@@ -277,7 +277,7 @@ export function JoinPreview({
   // A remote is on Join as soon as there is something to join.
   React.useEffect(() => {
     const join = joinButton.current;
-    if (join && found && !found.full && currentHost().tv) focusOn(join);
+    if (join && found && !found.full && tvLayout()) focusOn(join);
   }, [found]);
   return (
     <Section name="preview">

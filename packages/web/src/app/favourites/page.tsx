@@ -19,7 +19,7 @@ import { useSearchParam } from '@/hooks/use-search-param';
 import { PageBody, PageHeader } from '@/components/shell/page';
 import { PillTabs } from '@/components/pill-tabs';
 import { MixedGrid } from '@/components/media/mixed-grid';
-import { CardGrid } from '@/components/media/media-row';
+import { CardGrid } from '@/components/media/card-grid';
 import { ChannelCard } from '@/features/live-tv/channel-card';
 import { BATCH } from '@/features/live-tv/channel-list';
 import { openRandom } from '@/components/media/random-pick';

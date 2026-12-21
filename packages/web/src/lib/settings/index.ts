@@ -1,8 +1,12 @@
 import { HEADER_PRESETS } from '@aiostreams/core/src/utils/http/header-presets';
+import { touchScreen, tvLayout } from '@/lib/device';
 import { storage } from '@/lib/storage';
 import { CACHE_CATEGORIES } from '@/lib/cache/store';
-import { appBridge } from '@/lib/hosts/shell/bridge';
-import { readQuickFilters, type QuickFilter } from '@/lib/versions';
+import { currentHost } from '@/lib/hosts';
+import {
+  readQuickFilterSettings,
+  type QuickFilterSettings,
+} from '@/lib/versions';
 import { readBadgeSettings, type BadgeSettings } from '@/lib/badges';
 import {
   type Setting,
@@ -89,6 +93,9 @@ export const START_PAGES = [
 ] as const;
 export type StartPage = (typeof START_PAGES)[number];
 
+export const TV_LAYOUTS = ['auto', 'on', 'off'] as const;
+export type TvLayout = (typeof TV_LAYOUTS)[number];
+
 export const TV_NAVIGATIONS = ['rail', 'top'] as const;
 export type TvNavigation = (typeof TV_NAVIGATIONS)[number];
 
@@ -128,6 +135,36 @@ export function settingsSnapshot(): Record<string, unknown> {
 }
 
 export const MAX_CUSTOM_CSS = 20_000;
+
+export const MAX_CSS_ITEMS = 20;
+
+/**
+ * CSS from the community site or an address, applied before your own. Every
+ * device loads the exact CSS by its hash, so only its reference is synced.
+ */
+export interface CssItem {
+  kind: 'community' | 'url';
+  /** The community item's id, or the address. */
+  ref: string;
+  name: string;
+  /** The community version applied. */
+  version?: string;
+  hash: string;
+  on: boolean;
+}
+
+function isCssItem(value: unknown): value is CssItem {
+  const v = value as Partial<CssItem> | null;
+  return (
+    !!v &&
+    (v.kind === 'community' || v.kind === 'url') &&
+    typeof v.ref === 'string' &&
+    typeof v.name === 'string' &&
+    typeof v.hash === 'string' &&
+    typeof v.on === 'boolean' &&
+    (v.version === undefined || typeof v.version === 'string')
+  );
+}
 
 export const CUSTOM_CSS_OFF = new URLSearchParams(window.location.search).has(
   'safe'
@@ -169,7 +206,7 @@ export const SUBTITLE_SIZES = [
   'huge',
 ] as const;
 export type SubtitleSize = (typeof SUBTITLE_SIZES)[number];
-/** `default` keeps the player's own font. */
+/** `default` keeps the player's own font; `file` is the font file a device keeps. */
 export const SUBTITLE_FONTS = [
   'default',
   'sans-serif',
@@ -178,10 +215,12 @@ export const SUBTITLE_FONTS = [
   'serif-monospace',
   'casual',
   'cursive',
+  'file',
 ] as const;
 export type SubtitleFont = (typeof SUBTITLE_FONTS)[number];
 export const SUBTITLE_OUTLINES = ['none', 'thin', 'normal', 'thick'] as const;
 export type SubtitleOutline = (typeof SUBTITLE_OUTLINES)[number];
+export const HDR_SUBTITLE_BRIGHTNESSES = [100, 90, 80, 70, 60, 50, 40] as const;
 /** Where mpv's usual line, 3% up, meets the bottom edge. */
 export const SUBTITLE_POSITION_MIN = -3;
 export const SUBTITLE_POSITION_MAX = 30;
@@ -189,6 +228,8 @@ export const SUBTITLE_POSITION_MAX = 30;
 export interface SubtitleStyle {
   size: SubtitleSize;
   font: SubtitleFont;
+  /** The name of this device's font file; empty without one. */
+  fontFile: string;
   bold: boolean;
   textColor: string;
   outline: SubtitleOutline;
@@ -201,6 +242,8 @@ export interface SubtitleStyle {
   overrideStyled: boolean;
   /** Percent of the height to raise subtitles by. */
   position: number;
+  /** Percent of their colours kept over HDR video. */
+  hdrBrightness: number;
 }
 
 const isPercent = (value: number) => value >= 0 && value <= 100;
@@ -236,9 +279,6 @@ export const PARTY_REACTIONS = ['👍', '😂', '😮', '😢', '❤️', '🔥'
 
 export const CACHE_SIZES = ['auto', '128', '256', '512', '1000'] as const;
 export type CacheSize = (typeof CACHE_SIZES)[number];
-
-export const onPhone = () =>
-  appBridge()?.platform === 'android' && !appBridge()?.tv;
 
 export const P2P_UPLOADS = [
   0, 250_000, 1_000_000, 2_000_000, 5_000_000, 10_000_000, -1,
@@ -307,7 +347,7 @@ export const DOWNLOAD_SEARCHES = [1, 2, 3, 4, 6, 8] as const;
 
 /** Days a saved page is shown for while online; 0 has no limit. */
 export const CACHE_MAX_STALE_DAYS = [1, 3, 7, 14, 30, 0] as const;
-export const CACHE_SIZES_MB = [250, 500, 1000, 2000, 5000] as const;
+export const CACHE_SIZES_MB = [50, 100, 250, 500, 1000, 2000, 5000] as const;
 
 const parseFeatured = (raw = 'auto'): Featured =>
   raw === 'auto'
@@ -321,6 +361,7 @@ const subtitleLook = {
     'aiostreams-web-subtitle-size',
   ]),
   font: syncedChoice<SubtitleFont>('subtitleFont', SUBTITLE_FONTS, 'default'),
+  fontFile: local(device<string>('aiostreams-web-subtitle-font-file', '')),
   bold: syncedFlag('subtitleBold', false, ['aiostreams-web-subtitle-bold']),
   textColor: syncedColor('subtitleColor', '#ffffff', [
     'aiostreams-web-subtitle-text-color',
@@ -350,6 +391,12 @@ const subtitleLook = {
     (v) => v >= SUBTITLE_POSITION_MIN && v <= SUBTITLE_POSITION_MAX,
     ['aiostreams-web-subtitle-position']
   ),
+  // TVs draw subtitles over HDR video well above the picture's white.
+  hdrBrightness: device<number>(
+    'aiostreams-web-subtitle-hdr-brightness',
+    () => (currentHost().tv ? 80 : 100),
+    HDR_SUBTITLE_BRIGHTNESSES
+  ),
 };
 
 const segment = record(SEGMENT_TYPES, (type) =>
@@ -358,13 +405,11 @@ const segment = record(SEGMENT_TYPES, (type) =>
   ])
 );
 
-const onTv = () => document.documentElement.hasAttribute('data-tv');
-
 // Off on touch screens, where nothing rests on a card.
 const trailer = record(TRAILER_SPOTS, (spot) =>
   device<boolean>(
     `aiostreams-web-interface-trailers-${spot}`,
-    () => onTv() || matchMedia('(hover: hover) and (pointer: fine)').matches
+    () => tvLayout() || matchMedia('(hover: hover) and (pointer: fine)').matches
   )
 );
 
@@ -438,7 +483,7 @@ export const settings = {
         return lines.length ? lines.join(',') : 'none';
       }
     ),
-    mergeNextUp: syncedFlag('mergeNextUp'),
+    mergeNextUp: syncedFlag('mergeNextUp', true),
     combineSearch: syncedFlag('combineSearch'),
     blurSpoilers: syncedFlag('blurSpoilers'),
     heroMode: syncedChoice<HeroMode>('heroMode', HERO_MODES, 'rotate'),
@@ -465,7 +510,7 @@ export const settings = {
     trailers: group(trailer),
     trailerSound: device<boolean>(
       'aiostreams-web-interface-trailer-sound',
-      onTv
+      tvLayout
     ),
     startPage: device<StartPage>(
       'aiostreams-web-interface-start-page',
@@ -479,7 +524,12 @@ export const settings = {
       TOUCH_NAVIGATIONS,
       ['aiostreams-web-touch-navigation']
     ),
-    /** How a TV shows the navigation. */
+    tvLayout: device<TvLayout>(
+      'aiostreams-web-interface-tv-layout',
+      'auto',
+      TV_LAYOUTS
+    ),
+    /** How the TV layout shows the navigation. */
     tvNavigation: device<TvNavigation>(
       'aiostreams-web-interface-tv-navigation',
       'rail',
@@ -534,6 +584,18 @@ export const settings = {
       (value) => (value.trim() ? value.slice(0, MAX_CUSTOM_CSS) : undefined)
     ),
     serverCss: syncedFlag('serverCss', true),
+    cssItems: synced<CssItem[]>(
+      'cssItems',
+      (raw) => {
+        try {
+          const list: unknown = raw && JSON.parse(raw);
+          if (Array.isArray(list))
+            return list.filter(isCssItem).slice(0, MAX_CSS_ITEMS);
+        } catch {}
+        return [];
+      },
+      (value) => (value.length ? JSON.stringify(value) : undefined)
+    ),
     /** What the navigation bars and glass panels sit on. */
     glassSurface: device<GlassSurface>(
       'aiostreams-web-theme-glass-surface',
@@ -568,10 +630,13 @@ export const settings = {
     ]),
     segment,
     segmentActions: group(segment),
-    quickFilters: synced<QuickFilter[]>(
+    quickFilters: synced<QuickFilterSettings>(
       'versionFilters',
-      readQuickFilters,
-      (value) => (value.length ? JSON.stringify(value) : undefined)
+      readQuickFilterSettings,
+      (value) =>
+        value.links.length || value.filters.length
+          ? JSON.stringify(value)
+          : undefined
     ),
     badges: synced<BadgeSettings>(
       'versionBadges',
@@ -689,7 +754,7 @@ export const settings = {
     /** Bytes a second sent to peers; -1 has no cap. */
     upload: device<number>(
       'aiostreams-web-p2p-upload',
-      () => (appBridge()?.tv ? 0 : onPhone() ? 250_000 : 2_000_000),
+      () => (currentHost().tv ? 0 : touchScreen() ? 250_000 : 2_000_000),
       P2P_UPLOADS
     ),
     incoming: local(device<boolean>('aiostreams-web-p2p-incoming', false)),
@@ -707,7 +772,7 @@ export const settings = {
     /** Bytes of what was played kept on disk, torrent and usenet versions together. */
     cache: device<number>(
       'aiostreams-web-engine-cache',
-      () => (onPhone() ? 2_000_000_000 : 5_000_000_000),
+      () => (touchScreen() ? 2_000_000_000 : 5_000_000_000),
       ENGINE_CACHES
     ),
     vpn: local(device<VpnKind>('aiostreams-web-vpn', 'off', VPN_KINDS)),
@@ -778,7 +843,10 @@ export const settings = {
     ),
     passthrough: device<Passthrough>(
       'aiostreams-web-audio-passthrough',
-      appBridge()?.platform === 'android' ? 'auto' : 'off',
+      () =>
+        currentHost().playerOptions?.includes('passthrough-auto')
+          ? 'auto'
+          : 'off',
       PASSTHROUGH,
       [
         'aiostreams-android-passthrough',
@@ -860,8 +928,13 @@ export const settings = {
     maxStaleDays: local(
       device<number>('aiostreams-web-cache-max-stale', 7, CACHE_MAX_STALE_DAYS)
     ),
+    // TVs give all their apps together around a gigabyte.
     maxSizeMb: local(
-      device<number>('aiostreams-web-cache-size', 500, CACHE_SIZES_MB)
+      device<number>(
+        'aiostreams-web-cache-size',
+        () => (currentHost().tv ? 50 : 500),
+        CACHE_SIZES_MB
+      )
     ),
     categories: record(CACHE_CATEGORIES, (category) =>
       local(device<boolean>(`aiostreams-web-cache-${category}`, true))

@@ -1,4 +1,4 @@
-import { appBridge, type ShellMessage } from '@/lib/hosts/shell/bridge';
+import { currentHost, type Host } from '@/lib/hosts';
 import { dispatch, holdable, pressAndHold } from './dispatch';
 import { sendKey } from './focus';
 
@@ -72,13 +72,16 @@ function presses() {
   };
 }
 
-// Older engines return a GamepadList, which has no array methods.
-const gamepads = () => Array.from(navigator.getGamepads());
+// Older engines return a GamepadList, which has no array methods. Outside the
+// standard mapping an axis can rest at -1.
+const gamepads = () =>
+  Array.from(navigator.getGamepads()).filter(
+    (pad): pad is Gamepad => pad?.mapping === 'standard'
+  );
 
 function pressed(): Set<string> {
   const down = new Set<string>();
   for (const pad of gamepads()) {
-    if (!pad) continue;
     pad.buttons.forEach((button, i) => {
       if (button.pressed && BUTTONS[i]) down.add(BUTTONS[i]);
     });
@@ -92,12 +95,9 @@ function pressed(): Set<string> {
 }
 
 export function startGamepads(): () => void {
-  const bridge = appBridge();
-  if (bridge?.gamepadButtons)
-    return hearButtons((listener) => bridge.subscribe(listener));
-  // The Xbox web view turns its controller into keys itself.
-  if (!navigator.getGamepads || /Xbox/.test(navigator.userAgent))
-    return () => {};
+  const { gamepad } = currentHost();
+  if (gamepad) return hearButtons(gamepad.listen);
+  if (!navigator.getGamepads || currentHost().console) return () => {};
   return pollGamepads();
 }
 
@@ -107,7 +107,7 @@ export function startGamepads(): () => void {
  * Sticks and d-pads come as keys.
  */
 function hearButtons(
-  subscribe: (listener: (message: ShellMessage) => void) => () => void
+  listen: NonNullable<Host['gamepad']>['listen']
 ): () => void {
   const state = presses();
   const down = new Set<string>();
@@ -121,10 +121,9 @@ function hearButtons(
     state.update(down, performance.now());
     if (state.repeating()) timer = setTimeout(tick, REPEAT_MS);
   };
-  const stop = subscribe((m) => {
-    if (m.type !== 'gamepad') return;
-    if (m.down) down.add(m.input);
-    else down.delete(m.input);
+  const stop = listen((input, pressed) => {
+    if (pressed) down.add(input);
+    else down.delete(input);
     tick();
   });
   return () => {
@@ -143,9 +142,9 @@ function pollGamepads(): () => void {
     if (!document.hasFocus()) return state.letGo(true);
     state.update(pressed(), now);
   };
-  const connected = () => gamepads().some(Boolean);
+  const connected = () => gamepads().length > 0;
   const start = () => {
-    if (!frame) frame = requestAnimationFrame(poll);
+    if (!frame && connected()) frame = requestAnimationFrame(poll);
   };
   const stop = () => {
     if (connected()) return;
@@ -155,7 +154,7 @@ function pollGamepads(): () => void {
   };
   window.addEventListener('gamepadconnected', start);
   window.addEventListener('gamepaddisconnected', stop);
-  if (connected()) start();
+  start();
   return () => {
     window.removeEventListener('gamepadconnected', start);
     window.removeEventListener('gamepaddisconnected', stop);

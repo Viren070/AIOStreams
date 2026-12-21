@@ -4,7 +4,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { BiErrorCircle, BiSearch, BiX } from 'react-icons/bi';
 import { Alert } from '@aiostreams/ui/alert';
 import { Card } from '@aiostreams/ui/card';
-import { IconButton } from '@aiostreams/ui/button';
+import { Button, IconButton } from '@aiostreams/ui/button';
 import { Select } from '@aiostreams/ui/select';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { Tooltip } from '@aiostreams/ui/tooltip';
@@ -36,6 +36,7 @@ import {
   useMediaInfoSummary,
   useProbeAttempts,
   useProbedFiles,
+  useShareStored,
   type MediaInfoKind,
   type MediaInfoSummary,
   type ProbeAttempt,
@@ -86,6 +87,7 @@ const ORIGIN_NAME: Record<string, string> = {
 
 const OUTCOME: Record<ProbeOutcome, { label: string; dot: string }> = {
   stored: { label: 'Stored', dot: 'bg-emerald-500' },
+  sent: { label: 'Sent, not stored', dot: 'bg-teal-400' },
   applied: { label: 'Used, not stored', dot: 'bg-sky-400' },
   empty: { label: 'No tracks', dot: 'bg-amber-500' },
   failed: { label: 'Failed', dot: 'bg-red-400' },
@@ -244,7 +246,11 @@ function sourceRows(summary: MediaInfoSummary): SourceRow[] {
   const rows: SourceRow[] = [
     {
       name: 'Probed here',
-      note: summary.probing ? undefined : 'Probing is off',
+      note: !summary.probing
+        ? 'Probing is off'
+        : summary.storingProbes
+          ? undefined
+          : 'Sent to the community site, not stored',
       files: origin('local')?.files ?? 0,
       lastDay: origin('local')?.lastDay ?? 0,
       filled: lookups.bySource.local ?? 0,
@@ -286,6 +292,41 @@ function sourceRows(summary: MediaInfoSummary): SourceRow[] {
 const count = (n: number | undefined) =>
   n === undefined ? '–' : formatCompact(n);
 
+function ShareStored({
+  stored,
+}: {
+  stored: MediaInfoSummary['sharing']['stored'];
+}) {
+  const share = useShareStored();
+  const status = stored?.running
+    ? `Sending: ${formatCompact(stored.files)} files so far`
+    : stored?.error
+      ? `Stopped: ${stored.error}`
+      : stored?.finishedAt
+        ? `Sent ${formatCompact(stored.files)} files ${relativeTime(stored.finishedAt)}`
+        : 'Send the tracks stored here, so other instances can show them too.';
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/5 pt-3">
+      <p className="text-xs text-[--muted]">{status}</p>
+      <Button
+        size="sm"
+        intent="gray-outline"
+        rounded
+        loading={stored?.running || share.isPending}
+        onClick={() =>
+          share
+            .mutateAsync()
+            .catch((err: any) =>
+              toast.error(err?.message ?? 'Could not start sending')
+            )
+        }
+      >
+        Send to the community site
+      </Button>
+    </div>
+  );
+}
+
 function SourcesCard({ summary }: { summary: MediaInfoSummary }) {
   return (
     <Card className="space-y-3 p-4">
@@ -315,10 +356,8 @@ function SourcesCard({ summary }: { summary: MediaInfoSummary }) {
           </React.Fragment>
         ))}
       </div>
-      {summary.serving && (
-        <p className="text-xs text-[--muted]">
-          Shared read-only with other instances.
-        </p>
+      {summary.sharing.enabled && (
+        <ShareStored stored={summary.sharing.stored} />
       )}
     </Card>
   );

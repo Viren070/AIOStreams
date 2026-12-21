@@ -340,6 +340,11 @@ async function failImport(
   });
 }
 
+interface Imported {
+  files: UsenetLibraryFile[];
+  status: 'available' | 'degraded';
+}
+
 /**
  * Import an NZB into the library
  */
@@ -359,8 +364,7 @@ async function importNzb(
     fresh?: boolean;
     /** Persist only plausible playback targets (resolve) vs the full tree. */
     eligibleOnly?: boolean;
-    /** Drop the row on job abort, it was created for this resolve only. */
-    deleteOnAbort?: boolean;
+    dropWithoutVerdict?: boolean;
     /**
      * Mark unexpected (non-verdict) errors on the row instead of leaving it
      * `inspecting` for a later retry: manual rows are user-visible and polled
@@ -379,10 +383,7 @@ async function importNzb(
     releaseKey?: string;
   },
   jobSignal: AbortSignal
-): Promise<{
-  files: UsenetLibraryFile[];
-  status: 'available' | 'degraded';
-}> {
+): Promise<Imported> {
   const { nzbHash, nzb, name, owner, source, origin, nzbUrl } = spec;
   const postedAt = nzb.posted ?? undefined;
   const grabLabel = indexerLabelFor(spec.indexer, nzbUrl);
@@ -404,7 +405,7 @@ async function importNzb(
   };
   // No verdict was reached: a resolve's row goes, a manual row still needs a final state.
   const leaveForRetry = async (reason: string, code: string) => {
-    if (spec.deleteOnAbort) {
+    if (spec.dropWithoutVerdict) {
       await UsenetLibraryRepository.delete(nzbHash).catch(() => {});
     } else if (spec.internalErrorsFailRow) {
       await UsenetLibraryRepository.markFailed(
@@ -589,15 +590,8 @@ async function importNzb(
     scheduleArrHoldExpiryNudge(nzbHash, origin);
     return { files, status: degraded ? 'degraded' : 'available' };
   } catch (err) {
-    if (jobSignal.aborted) {
-      // Aborted because every waiter is gone (parallel failover won, players
-      // disconnected): the NZB was never proven unstreamable, so don't leave
-      // a dead "inspecting" row behind for a resolve-created entry. The grab
-      // was neither proven good nor bad, so no outcome is recorded either.
-      if (spec.deleteOnAbort) {
-        UsenetLibraryRepository.delete(nzbHash).catch(() => {});
-      }
-    } else {
+    // An abort proves the grab neither good nor bad.
+    if (!jobSignal.aborted) {
       if (spec.internalErrorsFailRow && !(err instanceof DebridError)) {
         // Verdicts above already persisted their failure; anything else would
         // leave the row wedged in `inspecting`.
@@ -700,6 +694,14 @@ export async function resolveFileList(
   status?: UsenetLibraryEntry['status'];
 }> {
   if (cached?.length) return { files: cached, nzbHash };
+  // A link grabbed before names its post, even with no entry made or kept.
+  const known =
+    (await UsenetLibraryRepository.aliasTarget(nzbHash).catch(
+      () => undefined
+    )) ?? nzbHash;
+  const running = inspectScheduler.join<Imported>(known, 'interactive', signal);
+  if (running) return importedFiles(known, running);
+  await assertNotBlocklisted(known);
 
   const importStart = Date.now();
   let xml: Buffer;
@@ -766,6 +768,11 @@ export async function resolveFileList(
     existing.files.length
   ) {
     UsenetLibraryRepository.touch(contentHash).catch(() => {});
+    await holdRelease(
+      contentHash,
+      xml,
+      existing.password ?? extractNzbPassword(nzb.meta, playbackInfo.filename)
+    ).catch(() => undefined);
     return {
       files: toDebridFiles(existing.files),
       nzbHash: contentHash,
@@ -773,43 +780,16 @@ export async function resolveFileList(
     };
   }
 
-  const contentKey = nzbContentKey(contentHash);
-  if (contentKey) {
-    const verdict = await ReleaseBlocklistRepository.evaluateKeys(
-      [contentKey],
-      blocklistEvalOptions()
-    )
-      .then((verdicts) => verdicts.get(contentKey))
-      .catch(() => undefined);
-    if (verdict?.filtered) {
-      logger.debug(
-        { hash: contentHash, key: contentKey, reason: verdict.reason },
-        'skipping nzb: post is blocklisted'
-      );
-      throw new DebridError(
-        `nzb is blocklisted (${verdict.reason ?? verdict.verdict})`,
-        {
-          statusCode: 404,
-          statusText: 'Not Found',
-          code: 'NOT_FOUND',
-          headers: {},
-          body: null,
-          type: 'api_error',
-        }
-      );
-    }
-  }
+  await assertNotBlocklisted(contentHash);
   const existedBefore = !!existing;
 
-  let imported: {
-    files: UsenetLibraryFile[];
-    status: 'available' | 'degraded';
-  };
-  try {
-    imported = await inspectScheduler.schedule({
+  return importedFiles(
+    contentHash,
+    inspectScheduler.schedule({
       contentHash,
       priority: 'interactive',
-      signal,
+      // No signal: a grabbed NZB's import must outlive a lost failover race,
+      // or every later resolve grabs it again.
       run: (jobSignal) =>
         importNzb(
           {
@@ -822,7 +802,7 @@ export async function resolveFileList(
             origin: 'playback',
             nzbUrl: playbackInfo.nzb,
             eligibleOnly: true,
-            deleteOnAbort: !existedBefore,
+            dropWithoutVerdict: !existedBefore,
             timings: { importStart, grabbedAt, parsedAt },
             indexer: playbackInfo.indexer,
             grabMs: grabbedAt - importStart,
@@ -831,15 +811,38 @@ export async function resolveFileList(
           },
           jobSignal
         ),
-    });
+    })
+  );
+}
+
+/**
+ * Hands the engine a library entry's release it lost or never had, so the
+ * stream doesn't grab the NZB again.
+ */
+async function holdRelease(
+  hash: string,
+  xml: Buffer,
+  password: string | undefined
+): Promise<void> {
+  const engine = await usenetEngine();
+  if (!engine || (await engine.get(hash))) return;
+  noteCheck(hash, (await engine.add(xml, password)).damage);
+}
+
+async function importedFiles(
+  nzbHash: string,
+  imported: Promise<Imported>
+): Promise<{
+  files: DebridFile[];
+  nzbHash: string;
+  status: Imported['status'];
+}> {
+  try {
+    const { files, status } = await imported;
+    return { files: toDebridFiles(files), nzbHash, status };
   } catch (err) {
     throw toDebridError(err);
   }
-  return {
-    files: toDebridFiles(imported.files),
-    nzbHash: contentHash,
-    status: imported.status,
-  };
 }
 
 /** Every removal path goes through here so the engine forgets the release too. */
@@ -1116,7 +1119,7 @@ async function assertNotBlocklisted(nzbHash: string): Promise<void> {
   if (!verdict?.filtered) return;
   logger.debug(
     { hash: nzbHash, key: contentKey, reason: verdict.reason },
-    'refusing nzb add: post is blocklisted'
+    'refusing nzb: post is blocklisted'
   );
   throw new DebridError(
     `nzb is blocklisted (${verdict.reason ?? verdict.verdict})`,

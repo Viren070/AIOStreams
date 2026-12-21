@@ -116,7 +116,7 @@ const StackPage = React.memo(function StackPage({
       className={cn(
         className,
         !open &&
-          'invisible absolute inset-x-0 top-0 [content-visibility:hidden]'
+          'absolute inset-x-0 top-0 [content-visibility:hidden] supports-[not_(content-visibility:hidden)]:invisible'
       )}
     >
       <PageShown.Provider value={open && shown}>

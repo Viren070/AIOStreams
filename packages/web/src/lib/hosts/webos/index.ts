@@ -1,5 +1,6 @@
 import type { Host } from '..';
 import { serviceFetch } from './service';
+import { tvAppIdentity } from '@/lib/hosts/tv-app';
 import { youTubeResolver } from '@/lib/hosts/youtube';
 
 interface WebOSSystem {
@@ -34,7 +35,11 @@ function device(): { name: string } {
 
 const host: Host = {
   name: 'webos',
+  get app() {
+    return tvAppIdentity('webos', 'smart-tv', __APP_VERSION__ ?? undefined);
+  },
   tv: true,
+  focusOpensKeyboard: true,
   device,
   system: () => {
     const { modelName, platformVersion } = deviceInfo();

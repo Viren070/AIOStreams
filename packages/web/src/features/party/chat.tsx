@@ -5,7 +5,7 @@ import { LuSend } from 'react-icons/lu';
 import { IconButton } from '@aiostreams/ui/button';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { cn } from '@aiostreams/ui/core/styling';
-import { currentHost } from '@/lib/hosts';
+import { tvLayout } from '@/lib/device';
 import { settings, useSetting } from '@/lib/settings';
 import {
   PARTY_OUTBOX,
@@ -42,7 +42,7 @@ function Reactions({ live, compact }: { live: boolean; compact: boolean }) {
 }
 
 export function Chat({ state }: { state: PartyState }) {
-  const tv = !!currentHost().tv;
+  const tv = tvLayout();
   const [text, setText] = React.useState('');
   const list = React.useRef<HTMLDivElement>(null);
   /** Following the newest message, unless scrolled up to read. */

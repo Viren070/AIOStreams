@@ -5,27 +5,27 @@ import { toast } from 'sonner';
 import { Button } from '@aiostreams/ui/button';
 import { Modal } from '@aiostreams/ui/modal';
 import { copyToClipboard } from '@aiostreams/ui/utils/clipboard';
-import { currentHost } from '@/lib/hosts';
-import {
-  crashReportSeen,
-  requestCrashReport,
-  type CrashReport,
-} from '@/lib/hosts/shell';
-import { appBridge } from '@/lib/hosts/shell/bridge';
+import { currentHost, type CrashReport, type CrashReports } from '@/lib/hosts';
 import { useServerInfo } from '@/lib/jellyfin/server-info';
 import { SendReportDialog, withContext } from '@/components/send-report';
 
 /** How the app's last run ended, when it crashed or was closed while in use, shown once on the next start. */
-export function CrashReportDialog() {
+export function CrashReportDialog({
+  reports,
+  canSend = true,
+}: {
+  reports: CrashReports;
+  canSend?: boolean;
+}) {
   const [report, setReport] = React.useState<CrashReport | null>(null);
   const [sending, setSending] = React.useState(false);
   const info = useServerInfo();
   React.useEffect(() => {
-    requestCrashReport().then(setReport, () => undefined);
-  }, []);
+    reports.read().then(setReport, () => undefined);
+  }, [reports]);
   if (!report) return null;
   const close = () => {
-    crashReportSeen(report.at);
+    reports.seen(report.at);
     setReport(null);
   };
   if (sending)
@@ -63,7 +63,7 @@ export function CrashReportDialog() {
         {report.summary}
       </pre>
       <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
-        {info.reports && (
+        {info.reports && canSend && (
           <Button
             intent="gray-outline"
             className="rounded-full"
@@ -87,7 +87,7 @@ export function CrashReportDialog() {
             <Trans>Save report</Trans>
           </Button>
         )}
-        {!appBridge()?.tv && (
+        {!currentHost().tv && (
           <Button
             intent="gray-outline"
             className="rounded-full"

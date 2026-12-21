@@ -12,7 +12,7 @@ import { pageRtl } from '@/lib/direction';
 import { useLatest } from '@/hooks/use-latest';
 import { GlassSurface } from '@/components/shell/glass-surface';
 import { BarWindowButtons } from '@/components/shell/window-controls';
-import { NavEntry, select } from './common';
+import { NavEntry } from './common';
 import { AVATAR_BUTTON, YouIcon } from './account';
 
 /** As long as the surface's transition. */
@@ -174,7 +174,7 @@ export function TopAccountMenu({
   const choose =
     (item: SidebarItem) => (e: React.MouseEvent<HTMLButtonElement>) => {
       onClose();
-      select(item)(e);
+      item.onClick?.(e);
     };
   const box =
     start &&

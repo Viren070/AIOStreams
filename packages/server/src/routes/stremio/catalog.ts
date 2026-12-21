@@ -39,6 +39,11 @@ router.get(
     try {
       const { type, id } = req.params;
       const extras = rawExtras(req);
+      const parsedExtras = new ExtrasParser(extras);
+      // Stremio reads the Live TV guide (`date`) and the Calendar
+      // (`calendarVideosIds`) from `metasDetailed`, not `metas`.
+      const detailed =
+        parsedExtras.has('date') || parsedExtras.has('calendarVideosIds');
 
       res
         .status(200)
@@ -47,7 +52,7 @@ router.get(
             await (
               await new AIOStreams(req.userData).initialise()
             ).getCatalog(type, id, extras),
-            new ExtrasParser(extras).has('date')
+            detailed
           )
         );
     } catch (error) {
