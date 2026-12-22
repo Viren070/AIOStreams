@@ -59,12 +59,15 @@ class ExternalPlayers(private val activity: ComponentActivity, private val onRet
         // MX Player leaves the position out after playing to the end.
         val position = PlayerExtras.millis(extras, PlayerExtras.POSITION)
             ?: PlayerExtras.millis(extras, PlayerExtras.VLC_POSITION)
+        val duration = PlayerExtras.millis(extras, PlayerExtras.DURATION)
+            ?: PlayerExtras.millis(extras, PlayerExtras.VLC_DURATION)
         val mark = when {
             extras.getString(PlayerExtras.END_BY) == PlayerExtras.COMPLETED -> "finished=1"
             position != null && position > 0 -> "position=${position / 1000.0}"
             else -> return
         }
-        onReturn("$back&$mark")
+        val length = duration?.takeIf { it > 0 }?.let { "&duration=${it / 1000.0}" }.orEmpty()
+        onReturn("$back&$mark$length")
     }
 
     private companion object {
