@@ -45,6 +45,7 @@ export {
 } from './focus';
 export { startGamepads } from './gamepad';
 export { isHurried, QUICK_MS } from './pace';
+export { markOrigins } from './origin';
 export { regainFocus } from './regain';
 export { returnFocus } from './return';
 export { focusDialog, useStart } from './start';
