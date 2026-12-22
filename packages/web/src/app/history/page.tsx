@@ -313,7 +313,7 @@ function Days({
 }) {
   const days = React.useMemo(() => groupByDay(entries), [entries]);
   return (
-    <div className="space-y-8">
+    <div data-nav-start className="space-y-8">
       {days.map((day) => (
         <section key={day.key} data-ui="history-day" className="space-y-3">
           <div className="flex flex-wrap items-baseline gap-x-3">
@@ -775,7 +775,7 @@ function HistoryTable({
             </tr>
           </thead>
           <tbody>
-            {entries.map((entry) => {
+            {entries.map((entry, i) => {
               const item = entry.item;
               return (
                 <tr
@@ -794,7 +794,7 @@ function HistoryTable({
                       />
                     </td>
                   )}
-                  <td className="p-3">
+                  <td data-nav-start={i === 0 || undefined} className="p-3">
                     <Anchor
                       href={href(itemPath(item))}
                       className="flex items-center gap-3 hover:underline"

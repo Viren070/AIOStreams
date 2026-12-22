@@ -139,6 +139,7 @@ function DownloadRow({
     <div
       data-ui="download"
       data-state={state}
+      data-nav-start
       className="flex items-start gap-3 rounded-xl border border-white/5 bg-white/[0.03] p-2 sm:items-center sm:pe-3"
     >
       <button

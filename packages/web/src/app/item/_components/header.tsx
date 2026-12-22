@@ -45,7 +45,7 @@ import {
 import { useEpisodeChoice } from '@/features/downloads/choose-episodes';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { useHold } from '@/hooks/use-hold';
-import { focusDialog, useDialogStart } from '@/lib/input';
+import { focusDialog, useStart } from '@/lib/input';
 import { CachedImage } from '@/components/cached-image';
 import { trailersOf } from '@/lib/playback/trailers';
 import {
@@ -217,7 +217,7 @@ export function Header({
   const shown = useQuickActions(item, target);
   const [more, setMore] = React.useState(false);
   const moreBox = React.useRef<HTMLDivElement>(null);
-  useDialogStart(moreBox, more);
+  useStart(moreBox, more);
   const holdRestart = useHold(
     target ? () => picker.play(target, { startMs: 0, held: true }) : undefined
   );

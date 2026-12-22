@@ -841,7 +841,7 @@ export function Hero({
           inert={!!role}
           className={slideClass(role)}
         >
-          <div data-ui="hero-content" className={HERO_CONTENT}>
+          <div data-ui="hero-content" data-nav-start className={HERO_CONTENT}>
             <HeroDetails
               item={item}
               overviewClass="line-clamp-2 sm:line-clamp-3 sm:text-base"
