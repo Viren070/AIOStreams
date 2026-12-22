@@ -169,11 +169,30 @@ export interface PlaySupport {
   usenet: boolean;
 }
 
+const ADAPTER_WAIT_MS = 5000;
+let adapter: boolean | undefined;
+let askingAdapter: Promise<boolean> | undefined;
+
+/** Whether WebGPU gives an adapter, which its API alone doesn't promise. */
+export function askGpuAdapter(): Promise<boolean> {
+  const { gpu } = navigator as Navigator & {
+    gpu?: { requestAdapter(): Promise<unknown> };
+  };
+  askingAdapter ??= Promise.race([
+    gpu ? gpu.requestAdapter().then(Boolean, () => false) : false,
+    new Promise<boolean>((resolve) =>
+      setTimeout(resolve, ADAPTER_WAIT_MS, false)
+    ),
+  ]).then((found) => (adapter = found));
+  return askingAdapter;
+}
+
 /** Each version is still checked as it opens. */
 export const canPlayWithWebGpu = () =>
   !currentHost().tv &&
   isSecureContext &&
   'gpu' in navigator &&
+  adapter !== false &&
   typeof VideoDecoder === 'function' &&
   typeof AudioWorkletNode === 'function';
 
