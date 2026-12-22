@@ -52,6 +52,7 @@ import {
   calculateAbsoluteEpisode,
   isNonAnimeAbsoluteEligible,
   isPredominantlyLatin,
+  titleContainsAirDate,
 } from '../utils/general.js';
 import { MetadataService } from '../../metadata/service.js';
 import { MetadataTitle, TitleConflict } from '../../metadata/utils.js';
@@ -656,6 +657,9 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
    * Runs the configured fallback queries for a series episode when none of
    * `results` is a release of it. Returns the matches of the first fallback to
    * find any, or undefined when `results` should be kept.
+   *
+   * On a match, sets `metadata.airDates` to the episode's local air date when it
+   * has none, for picking the file out of a pack whose files are named by date.
    */
   protected async searchFallbackQueries<R>(
     parsedId: ParsedId,
@@ -669,32 +673,52 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
       confirmed?: boolean;
       /** Queries that already ran, not to be repeated. */
       tried?: string[];
+      /** Whether an error should fail the whole search, not just the fallback. */
+      isFatal?: (error: unknown) => boolean;
     }
   ): Promise<R[] | undefined> {
     const enabled = appConfig.builtins.scrape.fallbackQueries;
     if (
       !enabled.length ||
       parsedId.mediaType !== 'series' ||
-      !parsedId.episode ||
-      filterMatchingReleases(
-        results,
-        options.nameOf,
-        metadata,
-        options.confirmed
-      ).length > 0
+      !parsedId.episode
     ) {
       return undefined;
     }
 
-    const airDate = metadata.episodeAirDate ?? metadata.episodeLocalAirDate;
+    const localAirDate =
+      metadata.episodeAirDate ?? metadata.episodeLocalAirDate;
+    const airDates = metadata.airDates?.length
+      ? metadata.airDates
+      : localAirDate
+        ? [localAirDate]
+        : [];
+    const parse = (result: R) =>
+      parseTorrentTitleCached(options.nameOf(result) ?? '');
     // these searches bring up the show's other episodes too, and a date is all
     // that tells the ones released by date apart
     const isOtherDate = (result: R) => {
-      const parsed = parseTorrentTitleCached(options.nameOf(result) ?? '');
+      const { date, episodes } = parse(result);
+      return !!date && !episodes?.length && !airDates.includes(date);
+    };
+    // an indexer can answer a dated query with a release that has no date
+    const namesEpisode = (result: R) => {
+      const { date, episodes, seasons } = parse(result);
       return (
-        !!parsed.date && !parsed.episodes?.length && parsed.date !== airDate
+        !!(date || episodes?.length || seasons?.length) ||
+        titleContainsAirDate(options.nameOf(result) ?? '', airDates)
       );
     };
+
+    const matches = filterMatchingReleases(
+      results,
+      options.nameOf,
+      metadata,
+      options.confirmed
+    );
+    if (matches.some((result) => !airDates.length || !isOtherDate(result))) {
+      return undefined;
+    }
 
     const tried = new Set(options.tried);
     for (const fallback of FALLBACK_QUERIES) {
@@ -712,13 +736,27 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
           await options.search(queries),
           options.nameOf,
           metadata
-        ).filter((result) => !isOtherDate(result));
+        ).filter(
+          (result) =>
+            !isOtherDate(result) &&
+            (fallback !== 'airDate' || namesEpisode(result))
+        );
         this.logger.info(`Ran ${fallback} fallback queries`, {
           queries,
           matches: found.length,
         });
-        if (found.length > 0) return found;
+        if (found.length > 0) {
+          // a release numbered as the episode may still be dated a day off, and
+          // would be discarded for it once the date is set
+          const datesAgree = found.every((result) => {
+            const { date } = parse(result);
+            return !date || airDates.includes(date);
+          });
+          if (airDates.length && datesAgree) metadata.airDates = airDates;
+          return found;
+        }
       } catch (error) {
+        if (options.isFatal?.(error)) throw error;
         this.logger.warn(
           `The ${fallback} fallback queries failed: ${error instanceof Error ? error.message : String(error)}`
         );

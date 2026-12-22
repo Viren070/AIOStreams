@@ -711,7 +711,10 @@ export class MetadataService {
                 episodeReleased = referenceAirDate;
                 // cinemeta gives a UTC instant, the others the local date
                 const localAirDate =
-                  tvdbEp?.airDate || skyhookEp?.airDate || tmdbEp?.airDate;
+                  (id.type === 'themoviedbId' ? tmdbEp?.airDate : undefined) ||
+                  tvdbEp?.airDate ||
+                  skyhookEp?.airDate ||
+                  tmdbEp?.airDate;
                 episodeLocalAirDate = localAirDate
                   ? localAirDate.slice(0, 10)
                   : cinemetaReleased

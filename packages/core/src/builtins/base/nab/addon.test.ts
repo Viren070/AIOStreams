@@ -81,7 +81,9 @@ describe('BaseNabAddon fallback queries', () => {
         metadata: SearchMetadata
       ) => Promise<{ results: Release[]; meta: { searchType: string } }>;
     };
-    const { results, meta } = await addon.performSearch(parsedId, metadata);
+    const { results, meta } = await addon.performSearch(parsedId, {
+      ...metadata,
+    });
     return { searches, results, searchType: meta.searchType };
   }
 

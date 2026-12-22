@@ -135,6 +135,8 @@ export class EasynewsSearchAddon extends BaseDebridAddon<EasynewsSearchAddonConf
 
     logger.info(`Performing Easynews search`, { queries });
 
+    const isAuthError = (error: unknown) =>
+      error instanceof EasynewsApiError && error.status === 401;
     const validResults: EasynewsSearchResult[] = [];
     const search = async (searchQueries: string[]) => {
       const searchPromises = searchQueries.map(async (query) => {
@@ -150,10 +152,8 @@ export class EasynewsSearchAddon extends BaseDebridAddon<EasynewsSearchAddonConf
           );
           return result;
         } catch (error) {
+          if (isAuthError(error)) throw error;
           if (error instanceof EasynewsApiError) {
-            if (error.status === 401) {
-              throw error;
-            }
             logger.error(`Easynews API error: ${error.message}`, {
               status: error.status,
             });
@@ -182,6 +182,7 @@ export class EasynewsSearchAddon extends BaseDebridAddon<EasynewsSearchAddonConf
         nameOf: (item) => item.title,
         titleLanguages,
         tried: queries,
+        isFatal: isAuthError,
       })) ?? items;
 
     if (validResults.length === 0) {

@@ -9,9 +9,11 @@ import type { ParsedId } from '../../utils/id-parser.js';
 import { BaseDebridAddon, type SearchMetadata } from './debrid.js';
 import StreamParser from '../../parser/streams.js';
 import type { Stream, ParsedStream } from '../../db/schemas.js';
-import type {
-  TorrentWithSelectedFile,
-  NZBWithSelectedFile,
+import {
+  parseFileNames,
+  selectFileInTorrentOrNZB,
+  type TorrentWithSelectedFile,
+  type NZBWithSelectedFile,
 } from '../../debrid/utils.js';
 
 type SelectedFile = TorrentWithSelectedFile | NZBWithSelectedFile;
@@ -142,7 +144,7 @@ describe('BaseDebridAddon fallback queries', () => {
     {
       results = [] as Release[],
       id = parsedId,
-      meta = metadata,
+      meta = { ...metadata },
       ...options
     }: {
       results?: Release[];
@@ -150,6 +152,7 @@ describe('BaseDebridAddon fallback queries', () => {
       meta?: SearchMetadata;
       confirmed?: boolean;
       tried?: string[];
+      isFatal?: (error: unknown) => boolean;
     } = {}
   ) {
     const queries: string[] = [];
@@ -232,6 +235,63 @@ describe('BaseDebridAddon fallback queries', () => {
     assert.equal((await run({}, { results })).queries.length, 2);
   });
 
+  it('runs when the results are only of another date', async () => {
+    const results = releases('Test.Show.2024.05.06.1080p.WEB.H264-GRP');
+    assert.equal((await run({}, { results })).queries.length, 2);
+    const dated = releases('Test.Show.2024.05.13.1080p.WEB.H264-GRP');
+    assert.deepEqual((await run({}, { results: dated })).queries, []);
+  });
+
+  it('accepts any of the air dates of a date-based show', async () => {
+    const results = releases('Test.Show.2024.05.14.1080p.WEB.H264-GRP');
+    const meta = {
+      ...metadata,
+      isDateBased: true,
+      episodeAirDate: '2024-05-13',
+      airDates: ['2024-05-13', '2024-05-14'],
+    };
+    assert.deepEqual((await run({}, { results, meta })).queries, []);
+  });
+
+  it('takes only releases that name the episode from the air date', async () => {
+    await enableFallbacks('airDate');
+    const undated = 'Test.Show.1080p.WEB.H264-GRP';
+    const dated = 'Test.Show.13.05.24.1080p.WEB.H264-GRP';
+    const numbered = 'Test.Show.S2024E12.1080p.WEB.H264-GRP';
+    const { found } = await run({
+      'Test Show 2024 05 13': releases(undated, dated, numbered),
+    });
+    assert.deepEqual(found, [dated, numbered]);
+  });
+
+  it('picks the file of the air date out of a pack it found', async () => {
+    const pack = 'Test.Show.COMPLETE.1080p.WEB.H264-GRP';
+    const files = [
+      { index: 0, name: 'Test.Show.2024.05.13.1080p.mkv', size: 1024 },
+      { index: 1, name: 'Test.Show.2024.05.14.1080p.mkv', size: 2048 },
+    ];
+    const meta = { ...metadata };
+    await run({}, { meta });
+    assert.equal(meta.airDates, undefined);
+
+    await run({ 'Test Show': releases(pack) }, { meta });
+    const file = await selectFileInTorrentOrNZB(
+      { ...makeTorrent(), title: pack },
+      { id: 1, status: 'cached', files },
+      await parseFileNames([pack, ...files.map(({ name }) => name)]),
+      meta
+    );
+    assert.equal(file?.index, 0);
+  });
+
+  it('leaves the air dates unset when a numbered match is dated otherwise', async () => {
+    const release = 'Test.Show.S2024E12.2024.05.12.1080p.WEB.H264-GRP';
+    const meta = { ...metadata };
+    const { found } = await run({ 'Test Show': releases(release) }, { meta });
+    assert.deepEqual(found, [release]);
+    assert.equal(meta.airDates, undefined);
+  });
+
   it('trusts the titles of ID search results', async () => {
     const results = releases('Le.Magazine.S2024E12.1080p.WEB.H264-GRP');
     assert.equal((await run({}, { results })).queries.length, 2);
@@ -258,6 +318,13 @@ describe('BaseDebridAddon fallback queries', () => {
     assert.equal(
       (await run({ 'Test Show': new Error('indexer down') })).found,
       undefined
+    );
+  });
+
+  it('fails the search on a fatal error', async () => {
+    await assert.rejects(
+      run({ 'Test Show': new Error('bad login') }, { isFatal: () => true }),
+      /bad login/
     );
   });
 
