@@ -78,7 +78,11 @@ export class HebSyncPreset extends Preset {
       library: false,
       // Subtitles only: a personal link also relists the person's streams, which
       // AIOStreams already gets from their own stream addons.
-      resources: options.resources || this.METADATA.SUPPORTED_RESOURCES,
+      // An empty list would mean every resource to buildResources, so it falls
+      // back to subtitles too.
+      resources: options.resources?.length
+        ? options.resources
+        : this.METADATA.SUPPORTED_RESOURCES,
       timeout: options.timeout || this.METADATA.TIMEOUT,
       preset: {
         id: '',
@@ -115,7 +119,8 @@ export class HebSyncPreset extends Preset {
     if (options.url?.endsWith('/manifest.json')) {
       return options.url;
     }
-    const host = (options.url || this.DEFAULT_URL).replace(/\/$/, '');
+    // HEBSYNC_URL may be set but empty, leaving no default URL.
+    const host = (options.url || this.DEFAULT_URL || SITE).replace(/\/$/, '');
     return `${host}/manifest.json`;
   }
 }
