@@ -27,10 +27,16 @@ export function episodeTitle(
   { Name, IndexNumber }: NumberedItem,
   number: string | null
 ): string {
-  const title = Name ?? '';
+  let title = Name ?? '';
+  const trimmed = title.trim();
+  if (trimmed.toUpperCase() === 'TBA') {
+    title = t({
+      comment: 'Placeholder for an episode whose title has not yet been announced',
+      message: 'TBA',
+    });
+  }
   if (number == null) return title;
   const label = t`Episode ${number}`;
-  const trimmed = title.trim();
   if (
     !trimmed ||
     trimmed === label ||
