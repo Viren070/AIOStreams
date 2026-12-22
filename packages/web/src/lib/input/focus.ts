@@ -874,6 +874,18 @@ export function navigationBack(): {
   return { entry, dir: navSide(nav.dataset.navBack)! };
 }
 
+/** From further down a page, the way into its `data-nav-top` box, which Back moves onto before the navigation. */
+export function pageTop(): HTMLElement | null {
+  const from = document.activeElement;
+  if (!(from instanceof HTMLElement)) return null;
+  const top = from
+    .closest('[data-page]')
+    ?.querySelector<HTMLElement>('[data-nav-top]');
+  if (!top || top.contains(from)) return null;
+  const to = firstIn(top);
+  return to && entry(to, from);
+}
+
 /** A side a `data-nav-*` mark names; `start` and `end` follow the page's direction. */
 export function navSide(value: string | undefined): Direction | undefined {
   if (value === 'start') return pageRtl() ? 'right' : 'left';

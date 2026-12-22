@@ -31,7 +31,7 @@ export function PageHeader({
   bar?: React.ReactNode;
 }) {
   return (
-    <div data-ui="page-header" className="flex flex-col gap-4">
+    <div data-ui="page-header" data-nav-top className="flex flex-col gap-4">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h1 data-ui="page-title" className="min-w-0 text-3xl font-bold">
           {title}

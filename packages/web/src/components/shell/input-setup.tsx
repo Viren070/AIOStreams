@@ -11,12 +11,14 @@ import {
   groupActions,
   groupLabel,
   isTextField,
+  focusOn,
   keysOf,
   move,
   moveTo,
   navigationBack,
   onAction,
   openMenu,
+  pageTop,
   returnFocus,
   scrollStep,
   startGamepads,
@@ -34,9 +36,9 @@ interface History {
   back(): void;
 }
 
-/** Back where no page takes it: into a TV's navigation, out of a field, out of full screen, then a page back. */
+/** Back where no page takes it: up to the page's top and into a TV's navigation, out of a field, out of full screen, then a page back. */
 function back(history: History): boolean {
-  if (toNavigation()) return true;
+  if (towardNavigation()) return true;
   const el = document.activeElement;
   if (isTextField(el)) {
     el.blur();
@@ -50,10 +52,13 @@ function back(history: History): boolean {
   return true;
 }
 
-function toNavigation(): boolean {
+function towardNavigation(): boolean {
   const back = navigationBack();
-  if (back) moveTo(back.entry, back.dir);
-  return !!back;
+  if (!back) return false;
+  const top = pageTop();
+  if (top) focusOn(top);
+  else moveTo(back.entry, back.dir);
+  return true;
 }
 
 /**
