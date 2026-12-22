@@ -98,6 +98,8 @@ export type EngineEvent =
   | { type: 'chapters'; chapters: Chapter[] }
   /** The file's tracks are listed, so the user's picks can apply. */
   | { type: 'loaded' }
+  /** A track change starts a fresh conversion of the current file. */
+  | { type: 'reloading' }
   | { type: 'ended' }
   | {
       type: 'failed';

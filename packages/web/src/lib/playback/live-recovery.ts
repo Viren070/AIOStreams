@@ -51,8 +51,11 @@ export function useLiveRecovery(
   actions: Actions
 ): LiveRecovery | null {
   const latest = useLatest(actions);
-  const [outage] = React.useState(() => new Outage(latest));
-  React.useEffect(() => () => outage.reset(), [outage, file]);
+  // Go live can replace a silent load while the page is already waiting.
+  // Start a new watchdog even if the engine reports no change in state.
+  const [attempt, nextAttempt] = React.useReducer((n: number) => n + 1, 0);
+  const [outage] = React.useState(() => new Outage(latest, nextAttempt));
+  React.useEffect(() => () => outage.clear(), [outage, file]);
 
   // While reopening, only the playhead says it plays again.
   const { started, waiting, paused, error } = state;
@@ -67,7 +70,7 @@ export function useLiveRecovery(
       started ? STALL_LIMIT_MS : START_LIMIT_MS
     );
     return () => clearTimeout(stuck);
-  }, [outage, live, started, waiting, paused, error]);
+  }, [outage, attempt, live, started, waiting, paused, error]);
 
   return live ? outage : null;
 }
@@ -88,7 +91,10 @@ class Outage implements LiveRecovery {
   private healthy: Timer;
   private progress: ReturnType<typeof setInterval> | undefined;
 
-  constructor(private readonly actions: { readonly current: Actions }) {}
+  constructor(
+    private readonly actions: { readonly current: Actions },
+    private readonly nextAttempt: () => void
+  ) {}
 
   dropped(why: string): void {
     const now = Date.now();
@@ -131,6 +137,11 @@ class Outage implements LiveRecovery {
   }
 
   reset(): void {
+    this.clear();
+    this.nextAttempt();
+  }
+
+  clear(): void {
     this.end();
     this.reopenedAt = 0;
     this.played = false;

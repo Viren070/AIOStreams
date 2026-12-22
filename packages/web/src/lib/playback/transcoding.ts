@@ -238,6 +238,7 @@ export function transcodingEngine(
       }
     };
     const reopen = () => {
+      emit({ type: 'reloading' });
       engine.setSubtitle(null);
       void open(positionMs);
     };

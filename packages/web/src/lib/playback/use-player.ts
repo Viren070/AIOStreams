@@ -306,6 +306,13 @@ export function usePlayer(
 
   handle.current = (event) => {
     switch (event.type) {
+      case 'reloading':
+        if (recovery) {
+          recovery.reset();
+          setRetry(undefined);
+          patch({ error: null, waiting: true });
+        }
+        return;
       case 'state':
         return patch(event.state);
       case 'position':
