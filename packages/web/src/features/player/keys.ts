@@ -162,9 +162,9 @@ export function usePlayerKeys(keys: PlayerKeys): void {
       step(sign);
       return 'quiet';
     };
-    // A remote's own volume keys set a TV's volume, so Up and Down change channel or bring the controls back.
+    // In the TV layout Up and Down change channel or bring the controls back, as a remote has its own volume keys.
     const upDown = (sign: number): Outcome => {
-      if (!currentHost().tv) return nudgeVolume(sign);
+      if (!tvLayout()) return nudgeVolume(sign);
       // Down moves down the list, to the next channel.
       if (!k().visible() && k().zap?.step) return zapStep(-sign);
       focusControls();
