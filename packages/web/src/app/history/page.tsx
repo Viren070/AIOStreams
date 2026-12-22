@@ -14,6 +14,12 @@ import {
 import { Badge } from '@aiostreams/ui/badge';
 import { Button, IconButton } from '@aiostreams/ui/button';
 import { Checkbox } from '@aiostreams/ui/checkbox';
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from '@aiostreams/ui/context-menu';
 import { DropdownMenu, DropdownMenuItem } from '@aiostreams/ui/dropdown-menu';
 import { Skeleton } from '@aiostreams/ui/skeleton';
 import { LuffyError } from '@aiostreams/ui/shared/luffy-error';
@@ -43,6 +49,7 @@ import {
 } from '@/lib/format';
 import { href, itemPath, navigate, to } from '@/lib/paths';
 import { currentHost } from '@/lib/hosts';
+import { tvLayout } from '@/lib/device';
 import { PageBody, PageHeader } from '@/components/shell/page';
 import { SessionsRow } from './_components/sessions';
 import { PillTabs } from '@/components/pill-tabs';
@@ -370,8 +377,8 @@ function DayTile({
   );
   const episodeCount = sorted.length;
   const many = episodeCount > 1;
-  const titleHref = href(
-    to.item(tile.show && item.SeriesId ? item.SeriesId : item.Id!)
+  const titlePath = to.item(
+    tile.show && item.SeriesId ? item.SeriesId : item.Id!
   );
   const range = many
     ? `${episodeCode(sorted[0].item.ParentIndexNumber, sorted[0].item.IndexNumber)} – ${episodeCode(
@@ -379,8 +386,15 @@ function DayTile({
         sorted[sorted.length - 1].item.IndexNumber
       )}`
     : null;
+  const tv = tvLayout();
+  const name = tile.show ? item.SeriesName || item.Name : item.Name;
+  const toggle = () => setOpen((v) => !v);
+  const toggleLabel = open ? t`Hide episodes` : t`Show episodes`;
+  const poster = (
+    <Poster src={(width) => posterUrl(client, item, { maxWidth: width })} />
+  );
 
-  return (
+  const box = (
     <div
       data-ui="history-tile"
       data-open={open || undefined}
@@ -389,19 +403,47 @@ function DayTile({
         open && 'md:col-span-2 2xl:col-span-3'
       )}
     >
-      <div className="flex gap-3 p-3">
-        <Anchor href={titleHref} className="w-14 flex-none">
-          <Poster
-            src={(width) => posterUrl(client, item, { maxWidth: width })}
-          />
-        </Anchor>
-        <div className="min-w-0 flex-1 space-y-0.5">
-          <Anchor
-            href={titleHref}
-            className="block truncate font-semibold hover:underline"
+      <div
+        data-nav-box={tv || undefined}
+        className={cn('flex gap-3 p-3', tv && 'relative')}
+      >
+        {tv && many ? (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-label={toggleLabel}
+            onClick={toggle}
+            data-nav-card
+            data-focus="own"
+            className={cn('w-14 flex-none', ROW_LINK, 'after:rounded-xl')}
           >
-            {tile.show ? item.SeriesName || item.Name : item.Name}
+            {poster}
+          </button>
+        ) : (
+          <Anchor
+            href={href(titlePath)}
+            aria-label={name ?? undefined}
+            data-nav-card={tv || undefined}
+            data-focus={tv ? 'own' : undefined}
+            className={cn(
+              'w-14 flex-none',
+              tv && [ROW_LINK, 'after:rounded-xl']
+            )}
+          >
+            {poster}
           </Anchor>
+        )}
+        <div className="min-w-0 flex-1 space-y-0.5">
+          {tv ? (
+            <p className="truncate font-semibold">{name}</p>
+          ) : (
+            <Anchor
+              href={href(titlePath)}
+              className="block truncate font-semibold hover:underline"
+            >
+              {name}
+            </Anchor>
+          )}
           {names && (
             <p className="truncate text-xs text-[--muted]">
               {names.get(first.userId)}
@@ -420,52 +462,86 @@ function DayTile({
           )}
           {!many && <EntryLine entry={first} showName={tile.show} />}
         </div>
-        <div className="flex flex-none flex-col items-end justify-between">
-          {many ? (
-            <IconButton
-              size="xs"
-              intent="gray-basic"
-              icon={open ? <BiChevronUp /> : <BiChevronDown />}
-              aria-label={open ? t`Hide episodes` : t`Show episodes`}
-              onClick={() => setOpen((v) => !v)}
-            />
-          ) : (
-            <EntryMenu entries={[first]} />
-          )}
-          {many && <EntryMenu entries={sorted} />}
-        </div>
+        {(many || !tv) && (
+          <div className="flex flex-none flex-col items-end justify-between">
+            {!many ? (
+              <EntryMenu entries={[first]} />
+            ) : tv ? (
+              <span className="flex size-6 items-center justify-center text-gray-300">
+                {open ? <BiChevronUp /> : <BiChevronDown />}
+              </span>
+            ) : (
+              <>
+                <IconButton
+                  size="xs"
+                  intent="gray-basic"
+                  icon={open ? <BiChevronUp /> : <BiChevronDown />}
+                  aria-label={toggleLabel}
+                  onClick={toggle}
+                />
+                <EntryMenu entries={sorted} />
+              </>
+            )}
+          </div>
+        )}
       </div>
       {open && (
         <div className="grid grid-cols-1 gap-2 border-t border-white/5 p-3 sm:grid-cols-2 lg:grid-cols-3">
           {sorted.map((entry) => (
-            <div
-              key={entry.itemKey}
-              data-ui="history-entry"
-              className="flex items-center gap-3 rounded-lg bg-gray-900/60 p-2"
-            >
-              <Anchor
-                href={href(itemPath(entry.item))}
-                className="w-24 flex-none"
-              >
-                <div className="relative aspect-video overflow-hidden rounded-md bg-gray-900">
-                  <Artwork
-                    src={(width) =>
-                      landscapeUrls(client, entry.item, { maxWidth: width })
-                    }
-                    alt=""
-                  />
-                </div>
-              </Anchor>
-              <div className="min-w-0 flex-1">
-                <EntryLine entry={entry} showName />
-              </div>
-              <EntryMenu entries={[entry]} />
-            </div>
+            <EntryRow key={entry.itemKey} entry={entry} />
           ))}
         </div>
       )}
     </div>
   );
+  if (!tv) return box;
+  return (
+    <HeldEntryMenu
+      entries={many ? sorted : [first]}
+      onOpen={many ? () => navigate(titlePath) : undefined}
+    >
+      {box}
+    </HeldEntryMenu>
+  );
+}
+
+const ROW_LINK =
+  "after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[--ring] [[data-tv]_&]:focus-visible:after:ring-[3px]";
+
+function EntryRow({ entry }: { entry: HistoryEntry }) {
+  const { client } = useSession();
+  const tv = tvLayout();
+  const row = (
+    <div
+      data-ui="history-entry"
+      data-nav-box={tv || undefined}
+      className={cn(
+        'flex items-center gap-3 rounded-lg bg-gray-900/60 p-2',
+        tv && 'relative'
+      )}
+    >
+      <Anchor
+        href={href(itemPath(entry.item))}
+        data-nav-card={tv || undefined}
+        data-focus={tv ? 'own' : undefined}
+        className={cn('w-24 flex-none', tv && [ROW_LINK, 'after:rounded-lg'])}
+      >
+        <div className="relative aspect-video overflow-hidden rounded-md bg-gray-900">
+          <Artwork
+            src={(width) =>
+              landscapeUrls(client, entry.item, { maxWidth: width })
+            }
+            alt=""
+          />
+        </div>
+      </Anchor>
+      <div className="min-w-0 flex-1">
+        <EntryLine entry={entry} showName />
+      </div>
+      {!tv && <EntryMenu entries={[entry]} />}
+    </div>
+  );
+  return tv ? <HeldEntryMenu entries={[entry]}>{row}</HeldEntryMenu> : row;
 }
 
 function EntryLine({
@@ -523,8 +599,8 @@ function Poster({ src }: { src: ArtworkSource }) {
   );
 }
 
-/** Edits one entry, or every episode in a folded tile. */
-function EntryMenu({ entries }: { entries: HistoryEntry[] }) {
+/** What can be done to one entry, or every episode in a folded tile. */
+function useEntryActions(entries: HistoryEntry[], onOpen?: () => void) {
   const { user } = useSession();
   const full = useFeature('history');
   const activity = useActivity(full);
@@ -557,6 +633,28 @@ function EntryMenu({ entries }: { entries: HistoryEntry[] }) {
       { onSuccess: () => toast.success(t`Removed from history`) }
     );
 
+  const open =
+    onOpen ??
+    (entries.length === 1
+      ? () => navigate(itemPath(entries[0].item))
+      : undefined);
+  return [
+    open && { label: t`Open`, run: open, className: undefined },
+    watched.length > 0 && {
+      label: t`Mark unwatched`,
+      run: () => void unmark(),
+      className: undefined,
+    },
+    full && {
+      label: t`Remove from history`,
+      run: remove,
+      className: 'text-red-300',
+    },
+  ].filter((a) => !!a);
+}
+
+function EntryMenu({ entries }: { entries: HistoryEntry[] }) {
+  const actions = useEntryActions(entries);
   return (
     <DropdownMenu
       data-ui="history-entry-menu"
@@ -570,22 +668,41 @@ function EntryMenu({ entries }: { entries: HistoryEntry[] }) {
         />
       }
     >
-      {entries.length === 1 && (
-        <DropdownMenuItem onClick={() => navigate(itemPath(entries[0].item))}>
-          <Trans>Open</Trans>
+      {actions.map((a) => (
+        <DropdownMenuItem key={a.label} onClick={a.run} className={a.className}>
+          {a.label}
         </DropdownMenuItem>
-      )}
-      {watched.length > 0 && (
-        <DropdownMenuItem onClick={() => void unmark()}>
-          <Trans>Mark unwatched</Trans>
-        </DropdownMenuItem>
-      )}
-      {full && (
-        <DropdownMenuItem onClick={remove} className="text-red-300">
-          <Trans>Remove from history</Trans>
-        </DropdownMenuItem>
-      )}
+      ))}
     </DropdownMenu>
+  );
+}
+
+/** A remote can't reach a button inside a tile, so a held Select opens this. */
+function HeldEntryMenu({
+  entries,
+  onOpen,
+  children,
+}: {
+  entries: HistoryEntry[];
+  onOpen?: () => void;
+  children: React.ReactElement;
+}) {
+  const actions = useEntryActions(entries, onOpen);
+  return (
+    <ContextMenu modal={false}>
+      <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
+      <ContextMenuContent data-ui="history-entry-menu">
+        {actions.map((a) => (
+          <ContextMenuItem
+            key={a.label}
+            onClick={a.run}
+            className={a.className}
+          >
+            {a.label}
+          </ContextMenuItem>
+        ))}
+      </ContextMenuContent>
+    </ContextMenu>
   );
 }
 
