@@ -235,8 +235,8 @@ export function usePlayer(
   const liveSource = !!source.IsInfiniteStream;
   const recovery = useLiveRecovery(liveSource, url, state, {
     reopen,
-    failed: async (error, retry) => {
-      if (await latest.current.onLiveFailed?.()) return;
+    failed: async (error, current, retry) => {
+      if ((await latest.current.onLiveFailed?.(current)) || !current()) return;
       patch({
         waiting: false,
         error:
@@ -291,6 +291,7 @@ export function usePlayer(
       setRetry({
         label: retry.label,
         run: () => {
+          recovery?.reset();
           restart();
           retry.run();
         },
@@ -305,6 +306,13 @@ export function usePlayer(
 
   handle.current = (event) => {
     switch (event.type) {
+      case 'reloading':
+        if (recovery) {
+          recovery.trackChange(event.pending);
+          setRetry(undefined);
+          patch(event.pending ? { error: null } : { waiting: true });
+        }
+        return;
       case 'state':
         return patch(event.state);
       case 'position':
@@ -342,6 +350,7 @@ export function usePlayer(
         );
       }
       case 'failed': {
+        if (recovery?.changingTrack) return;
         if (recovery && event.unsupported && !recovery.played)
           return recovery.unsupported(event.error);
         // Another engine's offer comes first for a source that never played here.
@@ -361,6 +370,7 @@ export function usePlayer(
           positionMs !== undefined && now.loaded
             ? { audio: now.audio, subtitle: now.subtitle }
             : null;
+        recovery?.reset();
         active.current.close();
         const next = use(engineAt.current + 1);
         const file = latestFile.current(positionMs ?? startMs);
@@ -460,6 +470,7 @@ export function usePlayer(
   React.useEffect(() => {
     setRetry(undefined);
     setStatsPage(null);
+    recovery?.reset();
     timing.clearRetimed();
     const file = latestFile.current(startMs);
     if (file.volume) patch(file.volume);
@@ -634,6 +645,11 @@ export function usePlayer(
     sound: engine.sound,
     fit: engine.fits,
     retry,
-    goLive: liveSource ? reopen : undefined,
+    goLive: recovery
+      ? () => {
+          recovery.reset();
+          reopen();
+        }
+      : undefined,
   };
 }

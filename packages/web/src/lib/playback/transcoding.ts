@@ -26,6 +26,10 @@ export interface Transcode {
   played?: boolean;
 }
 
+// Match the live startup allowance. A pending track change suspends
+// the normal stall timer until the server answers.
+const LIVE_TRACK_TIMEOUT_MS = 20_000;
+
 export interface TranscodeServer {
   /** `subtitle` -1 burns in none. */
   open(
@@ -155,6 +159,7 @@ export function transcodingEngine(
     // A text subtitle to show once the next conversion opens.
     let wanted: string | null | undefined;
     let generation = 0;
+    let changeTimer: ReturnType<typeof setTimeout> | undefined;
 
     const engine: PlayerEngine = inner((event) => {
       switch (event.type) {
@@ -200,9 +205,37 @@ export function transcodingEngine(
       }
     }, opts);
 
-    const open = async (from: number) => {
+    const open = async (from: number, changingTrack = false) => {
       if (!file) return;
       const at = ++generation;
+      clearTimeout(changeTimer);
+      const finishChange = () => {
+        if (!changingTrack) return;
+        changingTrack = false;
+        clearTimeout(changeTimer);
+        emit({ type: 'reloading', pending: false });
+      };
+      const fail = (error: unknown) => {
+        finishChange();
+        appLog('warn', `player: no conversion: ${String(error)}`);
+        emit({
+          type: 'failed',
+          error: t({
+            comment: 'Follows "Playback failed:"',
+            message: 'the server could not convert this version',
+          }),
+          retry: { label: t`Try again`, run: () => void open(from) },
+        });
+      };
+      if (changingTrack && file.source.IsInfiniteStream) {
+        changeTimer = setTimeout(() => {
+          if (at !== generation) return;
+          // Jellyfin can open a live stream before replying. Retire this
+          // conversion but let the response supply the IDs for close().
+          generation++;
+          fail(new Error('live track change timed out'));
+        }, LIVE_TRACK_TIMEOUT_MS);
+      }
       try {
         const next = await server.open(
           file.source,
@@ -212,6 +245,7 @@ export function transcodingEngine(
         if (at !== generation) return server.close(next);
         if (current) server.close(current);
         current = next;
+        finishChange();
         emit({ type: 'state', state: { audio, subtitle: burned } });
         engine.load({
           ...file,
@@ -225,21 +259,13 @@ export function transcodingEngine(
           },
         });
       } catch (error) {
-        if (at !== generation) return;
-        appLog('warn', `player: no conversion: ${String(error)}`);
-        emit({
-          type: 'failed',
-          error: t({
-            comment: 'Follows "Playback failed:"',
-            message: 'the server could not convert this version',
-          }),
-          retry: { label: t`Try again`, run: () => void open(from) },
-        });
+        if (at === generation) fail(error);
       }
     };
     const reopen = () => {
+      emit({ type: 'reloading', pending: true });
       engine.setSubtitle(null);
-      void open(positionMs);
+      void open(positionMs, true);
     };
 
     return {
@@ -274,6 +300,7 @@ export function transcodingEngine(
       },
       close() {
         generation++;
+        clearTimeout(changeTimer);
         engine.close();
         if (current) server.close(current);
         current = null;

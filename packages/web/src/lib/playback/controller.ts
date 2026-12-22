@@ -230,7 +230,7 @@ export interface PlayerOptions {
   /** That player moved on to what it was given with `queueNext`. */
   onAdvance?: (next: QueuedItem) => void;
   /** Moves on from a live source that kept failing; false when there is nothing else to play. */
-  onLiveFailed?: () => Promise<boolean>;
+  onLiveFailed?: (current: () => boolean) => Promise<boolean>;
   /** Plays the next version from `positionMs`; false when there is nothing else to play. */
   onFailover?: (positionMs: number) => Promise<boolean>;
   /** The engine in the app serving the file, whose stats get a page. */

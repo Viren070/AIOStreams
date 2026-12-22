@@ -472,10 +472,11 @@ function useNextLiveVersion(
 ) {
   const queryClient = useQueryClient();
   const infoOptions = usePlaybackInfoOptions();
-  return async (): Promise<boolean> => {
+  return async (current: () => boolean): Promise<boolean> => {
     const info = await queryClient
       .fetchQuery(infoOptions(item.Id!))
       .catch(() => undefined);
+    if (!current()) return false;
     const versions = playableSources(info);
     const index = versions.findIndex((v) => v.Id === source.Id) + 1;
     const next = versions[index];
