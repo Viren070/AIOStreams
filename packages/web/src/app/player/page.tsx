@@ -116,7 +116,7 @@ import {
   useDocumentPip,
 } from '@/lib/playback/document-pip';
 import { PictureInPicture } from '@/features/player/picture-in-picture';
-import { noteChannelPlayed } from '@/features/live-tv/live-tv';
+import { endOf, noteChannelPlayed } from '@/features/live-tv/live-tv';
 import { useZap, type Zap } from '@/features/player/live';
 import { useAction } from '@/lib/input';
 import { MiniPlayer, type MiniVideoPlace } from '@/features/player/mini-player';
@@ -929,14 +929,25 @@ function Player({
       minimise();
     else stop();
   };
+  const openedAt = React.useMemo(() => Date.now(), [item.Id]);
   const onEnded = React.useCallback(() => {
-    if (!playlistItemId) return ended.onEnded();
-    const state = party.state();
-    const more = !!state && state.queue.length > state.playingIndex + 1;
-    party.request(
-      more ? { type: 'NextItem', playlistItemId } : { type: 'Stop' }
-    );
-  }, [playlistItemId, ended]);
+    if (playlistItemId) {
+      const state = party.state();
+      const more = !!state && state.queue.length > state.playingIndex + 1;
+      return party.request(
+        more ? { type: 'NextItem', playlistItemId } : { type: 'Stop' }
+      );
+    }
+    // A catch-up of a programme still on air ends where its channel is now.
+    const channel = item.Type === 'Program' && item.ChannelId;
+    if (channel && item.EndDate && openedAt < endOf(item))
+      return playOn({
+        itemId: channel,
+        sourceId: lastVersions.get(channel)?.id ?? '',
+        startMs: 0,
+      });
+    ended.onEnded();
+  }, [playlistItemId, ended, item, openedAt]);
   const nextLiveVersion = useNextLiveVersion(item, source, playlist);
   const nextVersion = useNextVersion(item, source, playlist);
   const zap = useZap(item.Id!, item.Type === 'TvChannel');
