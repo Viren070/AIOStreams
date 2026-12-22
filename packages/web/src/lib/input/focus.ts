@@ -603,8 +603,9 @@ function wrapped(from: HTMLElement, dir: Direction): HTMLElement | null {
   if (!grid || (dir !== 'left' && dir !== 'right')) return null;
   let cell: Element | null = from;
   while (cell && cell.parentElement !== grid) cell = cell.parentElement;
+  const onward = getComputedStyle(grid).direction === 'rtl' ? 'left' : 'right';
   const step = (el: Element) =>
-    dir === 'right' ? el.nextElementSibling : el.previousElementSibling;
+    dir === onward ? el.nextElementSibling : el.previousElementSibling;
   for (let next = cell && step(cell); next; next = step(next)) {
     const el = next.matches(FOCUSABLE)
       ? (next as HTMLElement)
