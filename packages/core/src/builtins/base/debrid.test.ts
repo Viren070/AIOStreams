@@ -1,8 +1,12 @@
-import { describe, it } from 'node:test';
+import { before, beforeEach, describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 // Use the normal core entry point to initialise the builtins' dependency graph.
 import '../../index.js';
-import { BaseDebridAddon } from './debrid.js';
+import { settingsStore } from '../../config/index.js';
+import { SettingsRepository } from '../../db/repositories/settings.js';
+import { createLogger } from '../../logging/logger.js';
+import type { ParsedId } from '../../utils/id-parser.js';
+import { BaseDebridAddon, type SearchMetadata } from './debrid.js';
 import StreamParser from '../../parser/streams.js';
 import type { Stream, ParsedStream } from '../../db/schemas.js';
 import type {
@@ -77,5 +81,192 @@ describe('BaseDebridAddon seeder metadata', () => {
       },
       undefined
     );
+  });
+});
+
+describe('BaseDebridAddon fallback queries', () => {
+  type Release = { title: string };
+
+  const parsedId = {
+    type: 'imdbId',
+    value: 'tt0000001',
+    mediaType: 'series',
+    season: '2024',
+    episode: '12',
+  } as unknown as ParsedId;
+
+  const metadata: SearchMetadata = {
+    primaryTitle: 'Test Show',
+    titles: ['Test Show'],
+    season: 2024,
+    episode: 12,
+    tvdbId: 1,
+    episodeLocalAirDate: '2024-05-13',
+  };
+
+  const releases = (...titles: string[]): Release[] =>
+    titles.map((title) => ({ title }));
+
+  let stored: { key: string; value: string }[] = [];
+  async function enableFallbacks(...fallbacks: string[]) {
+    stored = [
+      {
+        key: 'builtins.scrape.fallbackQueries',
+        value: JSON.stringify(fallbacks),
+      },
+    ];
+    await settingsStore.reload({ emit: false });
+  }
+
+  before(() => {
+    mock.method(SettingsRepository, 'getAll', async () => stored);
+    mock.method(SettingsRepository, 'getVersion', async () => 0);
+  });
+
+  beforeEach(() => enableFallbacks('title', 'airDate'));
+
+  const addon = Object.assign(Object.create(BaseDebridAddon.prototype), {
+    logger: createLogger('test'),
+  }) as {
+    searchFallbackQueries: (
+      parsedId: ParsedId,
+      metadata: SearchMetadata,
+      results: Release[],
+      options: object
+    ) => Promise<Release[] | undefined>;
+  };
+
+  /** Runs the fallbacks over an indexer answering each query from `index`. */
+  async function run(
+    index: Record<string, Release[] | Error>,
+    {
+      results = [] as Release[],
+      id = parsedId,
+      meta = metadata,
+      ...options
+    }: {
+      results?: Release[];
+      id?: ParsedId;
+      meta?: SearchMetadata;
+      confirmed?: boolean;
+      tried?: string[];
+    } = {}
+  ) {
+    const queries: string[] = [];
+    const found = await addon.searchFallbackQueries(id, meta, results, {
+      search: async (batch: string[]) => {
+        queries.push(...batch);
+        return batch.flatMap((query) => {
+          const answer = index[query] ?? [];
+          if (answer instanceof Error) throw answer;
+          return answer;
+        });
+      },
+      nameOf: (release: Release) => release.title,
+      titleLanguages: ['default'],
+      ...options,
+    });
+    return { queries, found: found?.map((release) => release.title) };
+  }
+
+  it('is off by default', async () => {
+    stored = [];
+    await settingsStore.reload({ emit: false });
+    assert.deepEqual(await run({}), { queries: [], found: undefined });
+  });
+
+  it('searches the air date first and stops when it finds a release', async () => {
+    const release = 'Test.Show.2024.05.13.GERMAN.1080p.WEB.H264-GRP';
+    assert.deepEqual(await run({ 'Test Show 2024 05 13': releases(release) }), {
+      queries: ['Test Show 2024 05 13'],
+      found: [release],
+    });
+  });
+
+  it('goes on to the title when the air date finds nothing', async () => {
+    const release = 'Test.Show.INTEGRALE.2021.MULTI.1080p.WEB.H264-GRP';
+    assert.deepEqual(await run({ 'Test Show': releases(release) }), {
+      queries: ['Test Show 2024 05 13', 'Test Show'],
+      found: [release],
+    });
+  });
+
+  it('runs only the enabled fallbacks', async () => {
+    await enableFallbacks('airDate');
+    assert.deepEqual((await run({})).queries, ['Test Show 2024 05 13']);
+    await enableFallbacks('title');
+    assert.deepEqual((await run({})).queries, ['Test Show']);
+  });
+
+  it('drops releases of other shows, episodes and dates', async () => {
+    const release = 'Test.Show.13.05.2024.GERMAN.1080p.WEB.H264-GRP';
+    const { found } = await run({
+      'Test Show': releases(
+        'Another.Programme.2024.05.13.1080p.WEB.H264-GRP',
+        'Test.Show.S2024E11.1080p.WEB.H264-GRP',
+        'Test.Show.S2023E12.1080p.WEB.H264-GRP',
+        'Test.Show.2024.05.06.GERMAN.1080p.WEB.H264-GRP',
+        release
+      ),
+    });
+    assert.deepEqual(found, [release]);
+  });
+
+  it('keeps out dated releases when the air date is unknown', async () => {
+    assert.deepEqual(
+      await run(
+        { 'Test Show': releases('Test.Show.2024.05.13.1080p.WEB.H264-GRP') },
+        { meta: { ...metadata, episodeLocalAirDate: undefined } }
+      ),
+      { queries: ['Test Show'], found: undefined }
+    );
+  });
+
+  it('does not run when a result is a release of the episode', async () => {
+    const results = releases('Test.Show.S2024E12.1080p.WEB.H264-GRP');
+    assert.deepEqual((await run({}, { results })).queries, []);
+  });
+
+  it('runs when the results are all of something else', async () => {
+    const results = releases('Test.Show.S2024E11.1080p.WEB.H264-GRP');
+    assert.equal((await run({}, { results })).queries.length, 2);
+  });
+
+  it('trusts the titles of ID search results', async () => {
+    const results = releases('Le.Magazine.S2024E12.1080p.WEB.H264-GRP');
+    assert.equal((await run({}, { results })).queries.length, 2);
+    assert.equal(
+      (await run({}, { results, confirmed: true })).queries.length,
+      0
+    );
+  });
+
+  it('does not repeat queries that already ran', async () => {
+    assert.deepEqual(
+      (await run({}, { tried: ['Test Show 2024 05 13'] })).queries,
+      ['Test Show']
+    );
+  });
+
+  it('goes on when a fallback fails', async () => {
+    const release = 'Test.Show.COMPLETE.1080p.WEB.H264-GRP';
+    const { found } = await run({
+      'Test Show 2024 05 13': new Error('indexer down'),
+      'Test Show': releases(release),
+    });
+    assert.deepEqual(found, [release]);
+    assert.equal(
+      (await run({ 'Test Show': new Error('indexer down') })).found,
+      undefined
+    );
+  });
+
+  it('skips the air date for anime, and movies entirely', async () => {
+    assert.deepEqual(
+      (await run({}, { meta: { ...metadata, isAnime: true } })).queries,
+      ['Test Show']
+    );
+    const id = { ...parsedId, mediaType: 'movie' };
+    assert.deepEqual((await run({}, { id })).queries, []);
   });
 });
