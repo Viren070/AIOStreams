@@ -13,7 +13,7 @@ import { appLog } from '@/lib/hosts/shell/bridge';
 import { streamRows } from '@/lib/streams';
 import { useLatest } from '@/hooks/use-latest';
 import type { Chapter } from './chapters';
-import { useFailover } from './failover';
+import { useFailover, type Retry } from './failover';
 import { useLiveRecovery } from './live-recovery';
 import {
   initialState,
@@ -36,6 +36,7 @@ import type {
   StatsRow,
 } from './engine';
 import { usePlayheadWriter } from './playhead';
+import { shortOfTitle } from './sources';
 import { thumbnailFeed } from './thumbnails';
 import { chooseTracks, serverFacts, trackFacts } from './track-picks';
 import { createLive } from '@/lib/live-value';
@@ -280,28 +281,37 @@ export function usePlayer(
     if (laterSubtitles?.length) addLater.current();
   }, [laterSubtitles, addLater]);
 
+  const showFailure = (error: string, retry: Retry) => {
+    patch({ error });
+    setRetry({
+      label: retry.label,
+      run: () => {
+        restart();
+        retry.run();
+      },
+    });
+  };
   const failover = useFailover(!liveSource, startMs, state, {
     positionMs: () => playhead.positionMs,
     load: (at) => {
       restart();
       engine.load(latestFile.current(at));
     },
-    failed: (error, retry) => {
-      patch({ error });
-      setRetry({
-        label: retry.label,
-        run: () => {
-          restart();
-          retry.run();
-        },
-      });
-    },
+    failed: showFailure,
     cleared: () => {
       patch({ error: null });
       setRetry(undefined);
     },
     next: (at) => latest.current.onFailover?.(at) ?? Promise.resolve(false),
   });
+  const runtimeMs = opts.runtimeMs ?? 0;
+  const clip =
+    !liveSource && state.loaded && shortOfTitle(state.durationMs, runtimeMs);
+  // With nothing to fail over to it plays on, as its notice says why.
+  React.useEffect(() => {
+    if (clip && settings.failover.enabled.read())
+      void latest.current.onFailover?.(startMs);
+  }, [clip, latest, startMs]);
 
   handle.current = (event) => {
     switch (event.type) {
@@ -326,6 +336,17 @@ export function usePlayer(
       }
       case 'ended': {
         if (recovery) return recovery.dropped('ended');
+        if (shortOfTitle(live.current.durationMs, runtimeMs))
+          return showFailure(
+            t({
+              comment: 'Follows "Playback failed:"',
+              message: 'the version played a short clip instead of the title',
+            }),
+            {
+              label: t`Try again`,
+              run: () => engine.load(latestFile.current(startMs)),
+            }
+          );
         const at = playhead.positionMs;
         if (live.current.durationMs - at <= EARLY_END_MS)
           return latest.current.onEnded();
