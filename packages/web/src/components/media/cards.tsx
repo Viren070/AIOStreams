@@ -479,7 +479,7 @@ export function PosterCard(props: PosterCardProps) {
               className="truncate text-sm font-medium"
               title={title}
             >
-              {title}
+              <bdi>{title}</bdi>
             </p>
           )}
           {showSubtitle && (
@@ -583,7 +583,7 @@ export function WideCard(props: WideCardProps) {
             className="truncate font-semibold"
             title={title}
           >
-            {title}
+            <bdi>{title}</bdi>
           </p>
           {subtitle && (
             <p

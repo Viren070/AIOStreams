@@ -7,7 +7,7 @@ import { Button, IconButton } from '@aiostreams/ui/button';
 import { cn } from '@aiostreams/ui/core/styling';
 import { GlassSurface } from '@/components/shell/glass-surface';
 import { useVersionPicker } from '@/features/versions/version-picker';
-import { episodeCode, pickable } from '@/lib/format';
+import { episodeCode, pickable, seasonLabel } from '@/lib/format';
 import { focusOn, useAction, usingKeys } from '@/lib/input';
 import { useAllEpisodes } from '@/lib/jellyfin/queries';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
@@ -71,6 +71,9 @@ function rangeOf(episodes: BaseItemDto[], { from, to }: Ends): BaseItemDto[] {
   return episodes.slice(Math.min(a[0], b[0]), Math.max(a[1], b[1]) + 1);
 }
 
+const seasonOf = (e: BaseItemDto) =>
+  seasonLabel({ Name: e.SeasonName, IndexNumber: e.ParentIndexNumber });
+
 const codeOf = (e: BaseItemDto) =>
   episodeCode(e.ParentIndexNumber, e.IndexNumber) || e.Name || '';
 
@@ -82,10 +85,10 @@ function rangeLabel(episodes: BaseItemDto[], range: BaseItemDto[]): string {
   const wholeSeasons =
     episodes[at - 1]?.SeasonId !== first.SeasonId &&
     episodes[end + 1]?.SeasonId !== last.SeasonId &&
-    !!first.SeasonName &&
-    !!last.SeasonName;
+    !!seasonOf(first) &&
+    !!seasonOf(last);
   const [start, stop] = wholeSeasons
-    ? [first.SeasonName!, last.SeasonName!]
+    ? [seasonOf(first), seasonOf(last)]
     : [codeOf(first), codeOf(last)];
   return start === stop ? start : `${start} – ${stop}`;
 }

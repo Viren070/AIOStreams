@@ -158,6 +158,7 @@ msgid "{label}: {shown}"
 msgstr ""
 
 #: src/app/downloads/page.tsx
+#: src/app/home/page.tsx
 #: src/app/live-tv/_components/channel-details.tsx
 #: src/components/media/card-preview.tsx
 #: src/components/media/episodes.tsx
@@ -224,6 +225,10 @@ msgstr ""
 
 #: src/app/settings/streaming.tsx
 msgid "{network} (not connected)"
+msgstr ""
+
+#: src/components/media/episodes.tsx
+msgid "{number}. {name}"
 msgstr ""
 
 #: src/app/settings/_components/gesture-settings.tsx
@@ -1319,6 +1324,10 @@ msgstr ""
 msgid "Continue watching"
 msgstr ""
 
+#: src/lib/format.ts
+msgid "Continuing"
+msgstr ""
+
 #: src/app/settings/player.tsx
 msgid "Controls"
 msgstr ""
@@ -1875,6 +1884,10 @@ msgstr ""
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Edit"
+msgstr ""
+
+#: src/lib/format.ts
+msgid "Ended"
 msgstr ""
 
 #: src/features/player/controls.tsx
@@ -4650,7 +4663,12 @@ msgid "Searching"
 msgstr ""
 
 #: src/features/player/pause-screen.tsx
+#: src/lib/format.ts
 msgid "Season {season}"
+msgstr ""
+
+#: src/app/item/_components/seasons.tsx
+msgid "Seasons"
 msgstr ""
 
 #: src/components/media/item-menu.tsx
@@ -5106,6 +5124,7 @@ msgid "Space to use"
 msgstr ""
 
 #: src/features/player/pause-screen.tsx
+#: src/lib/format.ts
 msgid "Specials"
 msgstr ""
 
@@ -5412,6 +5431,11 @@ msgstr ""
 
 #: src/features/player/subtitle-sync.tsx
 msgid "Tap when you hear a line and when its subtitle shows, in either order."
+msgstr ""
+
+#. An episode whose title is still to be announced
+#: src/lib/format.ts
+msgid "TBA"
 msgstr ""
 
 #: src/app/settings/_components/version-settings.tsx

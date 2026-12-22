@@ -32,6 +32,7 @@ import {
   duration,
   episodeCode,
   ticksToMs,
+  seriesStatus,
   untilLabel,
 } from '@/lib/format';
 import { Overview } from '@/components/media/overview';
@@ -103,7 +104,7 @@ const MetaRow = React.memo(function MetaRow({ item }: { item: BaseItemDto }) {
   }
   if (scoresOf(item).length) parts.push(['score', <Scores item={item} />]);
   if (item.Type === 'Series' && item.Status) {
-    parts.push(['status', item.Status]);
+    parts.push(['status', seriesStatus(item.Status)]);
   }
   if (!parts.length) return null;
   return (

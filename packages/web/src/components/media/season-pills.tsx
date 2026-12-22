@@ -8,6 +8,7 @@ import {
 import { Button } from '@aiostreams/ui/button';
 import { PillRow } from '@/components/pill-row';
 import { tab } from '@/lib/input';
+import { seasonLabel } from '@/lib/format';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import type { SeasonMark } from '@/features/downloads/choose-episodes';
 import { ItemMenu } from './item-menu';
@@ -50,7 +51,7 @@ export function SeasonPills({
             {...tab(s.Id === selected, () => onSelect(s.Id!))}
             onClick={() => onPress(s.Id!)}
           >
-            {s.Name}
+            {seasonLabel(s)}
           </Button>
         </ItemMenu>
       ))}
