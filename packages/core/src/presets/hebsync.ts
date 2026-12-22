@@ -1,6 +1,10 @@
 import { Addon, Option, UserData } from '../db/index.js';
-import { Preset, baseOptions } from './preset.js';
-import { constants, SUBTITLES_RESOURCE } from '../utils/index.js';
+import { CacheKeyRequestOptions, Preset, baseOptions } from './preset.js';
+import {
+  constants,
+  getSimpleTextHash,
+  SUBTITLES_RESOURCE,
+} from '../utils/index.js';
 import { config as appConfig } from '../config/index.js';
 
 const SITE = 'https://hebsync.vago.co.il';
@@ -91,6 +95,12 @@ export class HebSyncPreset extends Preset {
     };
   }
 
+  static override getCacheKey(
+    options: CacheKeyRequestOptions
+  ): string | undefined {
+    return hebsyncCacheKey(options);
+  }
+
   private static generateManifestUrl(options: Record<string, any>): string {
     return hebsyncManifestUrl(options, this.DEFAULT_URL);
   }
@@ -142,4 +152,21 @@ export function hebsyncManifestUrl(
     );
   }
   return url.toString();
+}
+
+/**
+ * With a personal link, cache and lock keys use its hash, so the link itself
+ * is never stored as a key while each person's results stay apart. The public
+ * manifest URL holds nothing secret and keeps the default key.
+ */
+export function hebsyncCacheKey({
+  resource,
+  type,
+  id,
+  options,
+  extras,
+}: CacheKeyRequestOptions): string | undefined {
+  const link = String(options.installLink ?? '').trim();
+  if (!link) return undefined;
+  return `hebsync-${resource}-${type}-${id}-${extras ?? ''}-${getSimpleTextHash(link)}`;
 }
