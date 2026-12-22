@@ -68,7 +68,7 @@ export function SortPicker({
   return (
     <div
       data-ui="sort-picker"
-      className="flex flex-none items-center rounded-full bg-white/[0.08]"
+      className="over-art flex flex-none items-center rounded-full bg-white/[0.08]"
     >
       <FilterChip
         name="sort"

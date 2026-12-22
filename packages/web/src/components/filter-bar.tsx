@@ -34,7 +34,7 @@ export function BarButton({
       type="button"
       data-ui="bar-button"
       {...props}
-      className={cn(CHIP, FILLED, 'disabled:opacity-60', className)}
+      className={cn('over-art', CHIP, FILLED, 'disabled:opacity-60', className)}
     >
       {icon}
       {children}
@@ -88,7 +88,7 @@ export function FilterChip<T>({
         aria-expanded={open}
         aria-label={bare ? t`${label}: ${shown}` : undefined}
         onClick={() => setOpen(true)}
-        className={cn(CHIP, FILLED, className)}
+        className={cn('over-art', CHIP, FILLED, className)}
       >
         {face(false)}
       </button>

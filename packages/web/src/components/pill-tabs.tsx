@@ -46,7 +46,7 @@ export function PillTabs<T>({
         ? tabList
         : { role: 'radiogroup', 'data-nav-enter': '[aria-checked=true]' })}
       className={cn(
-        'flex w-fit max-w-full flex-none gap-1 overflow-x-auto rounded-full bg-gray-900 p-1 [scrollbar-width:none]',
+        'over-art flex w-fit max-w-full flex-none gap-1 overflow-x-auto rounded-full bg-gray-900 p-1 [scrollbar-width:none]',
         className
       )}
     >
@@ -59,7 +59,7 @@ export function PillTabs<T>({
             data-selected={selected || undefined}
             size="xs"
             intent={selected ? 'white' : 'gray-basic'}
-            className="h-7 rounded-full px-3"
+            className="over-art h-7 rounded-full px-3"
             aria-label={option.icon ? option.label : undefined}
             {...(pick === 'focus'
               ? tab(selected, () => onChange(option.value))
