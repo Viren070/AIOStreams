@@ -25,6 +25,7 @@ import {
   NO_SERVER_INFO,
   ServerInfoProvider,
   useServerInfoQuery,
+  useShareServerInfo,
 } from './lib/jellyfin/server-info';
 import {
   currentServer,
@@ -321,6 +322,7 @@ function Session({
     () => ({ ...(infoQuery.data ?? NO_SERVER_INFO), ...branding }),
     [infoQuery.data, branding]
   );
+  useShareServerInfo(info);
   React.useEffect(() => {
     document.title = info.name || 'AIOStreams';
   }, [info.name]);

@@ -10,7 +10,7 @@ import {
   CUSTOM_CSS_OFF,
   type CssItem,
 } from '@/lib/settings';
-import { useServerInfo } from '@/lib/jellyfin/server-info';
+import { useServerInfo, useSharedServerInfo } from '@/lib/jellyfin/server-info';
 import { clearArtBackground } from '@/lib/artwork/background';
 import { appTag } from '@/lib/community';
 import { checkCssItems, loadCss, storedCss } from '@/lib/css-items';
@@ -27,6 +27,8 @@ function useItemCss(items: CssItem[], community: string | null): string[] {
       queryKey: ['css-item', item.hash],
       queryFn: () => loadCss(item, community),
       initialData: storedCss(item.hash) ?? undefined,
+      // An answer made before the community site is known would be kept for good.
+      enabled: item.kind !== 'community' || !!community,
       staleTime: Infinity,
       gcTime: Infinity,
       retry: 1,
@@ -40,7 +42,7 @@ function useTakedownCheck(
   items: CssItem[],
   setItems: (next: CssItem[]) => void
 ) {
-  const server = useServerInfo();
+  const server = useSharedServerInfo();
   React.useEffect(() => {
     const fromSite = items.filter(
       (item) => item.kind === 'community' && item.on
@@ -73,7 +75,7 @@ export function ThemeStyles() {
   const [items, setItems] = useSetting(settings.theme.cssItems);
   const [blurSpoilers] = useSetting(settings.interface.blurSpoilers);
   const [artPages] = useSetting(settings.theme.artBackground);
-  const server = useServerInfo();
+  const server = useSharedServerInfo();
   const itemCss = useItemCss(items, server.community);
   useTakedownCheck(items, setItems);
   const artOff = !artPages.length;
