@@ -205,9 +205,9 @@ export function usePlayerKeys(keys: PlayerKeys): void {
       if (target) focusOn(target);
     };
 
-    const playKey = (toggle: () => void): Outcome => {
+    const quietly = (act: () => void): Outcome => {
       const quiet = !k().visible();
-      toggle();
+      act();
       if (quiet) return 'quiet';
     };
     const skip = (sign: number, repeat: boolean): Outcome => {
@@ -223,27 +223,29 @@ export function usePlayerKeys(keys: PlayerKeys): void {
       'player.controls': () => {
         if (keyboardFocus()) return false;
         if (k().endScrub(true)) return;
+        const { skipSegment } = k();
         if (
+          skipSegment &&
           k().root.current?.querySelector(
             '[data-ui=skip-segment][data-visible]'
           )
         )
-          return call(k().skipSegment);
+          return quietly(skipSegment);
         // Play then takes the next press.
         if (k().visible() || (k().live && !player().state.paused))
           return focusControls();
-        return playKey(() => k().togglePlay());
+        return quietly(() => k().togglePlay());
       },
       'player.playPause': () =>
-        playKey(() => {
+        quietly(() => {
           if (!k().endScrub(true)) k().togglePlay();
         }),
       'player.play': () =>
-        playKey(() => {
+        quietly(() => {
           if (!k().endScrub(true) && player().state.paused) k().togglePlay();
         }),
       'player.pause': () =>
-        playKey(() => {
+        quietly(() => {
           if (!player().state.paused) k().togglePlay();
         }),
       'player.stop': () => k().onBack(),
@@ -261,7 +263,10 @@ export function usePlayerKeys(keys: PlayerKeys): void {
       },
       'player.previousChapter': () => chapterStep(-1),
       'player.nextChapter': () => chapterStep(1),
-      'player.skipSegment': () => call(k().skipSegment),
+      'player.skipSegment': () => {
+        const { skipSegment } = k();
+        return skipSegment ? quietly(skipSegment) : false;
+      },
       'player.previous': () => call(k().onPrevious),
       'player.next': () => call(k().onNext),
       'player.volumeUp': () => upDown(1),
