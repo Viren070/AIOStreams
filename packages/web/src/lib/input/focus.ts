@@ -663,13 +663,13 @@ function onScreen(el: HTMLElement): boolean {
 }
 
 export function startOf(root: ParentNode = document): HTMLElement | null {
+  // Not one in a view hidden at this screen's size.
   const mark = [...root.querySelectorAll<HTMLElement>('[data-nav-start]')].find(
-    (m) => !m.closest('[inert]')
+    (m) => !m.closest('[inert]') && m.getClientRects().length > 0
   );
-  const el = mark?.matches(FOCUSABLE)
-    ? mark
-    : mark?.querySelector<HTMLElement>(FOCUSABLE);
-  return el && canFocus(el) ? el : null;
+  if (!mark) return null;
+  if (!mark.matches(FOCUSABLE)) return firstIn(mark);
+  return canFocus(mark) ? mark : null;
 }
 
 /** The page's start, else the first thing on screen in its main content, before any navigation there. */

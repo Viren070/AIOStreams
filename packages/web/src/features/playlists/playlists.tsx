@@ -50,7 +50,7 @@ import {
   progressOf,
   ticksToMs,
 } from '@/lib/format';
-import { focusDialog, navWait, useDialogStart } from '@/lib/input';
+import { focusDialog, navWait, useStart } from '@/lib/input';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { Artwork, ProgressBar, WatchedMark } from '@/components/media/cards';
 import { useVersionPicker } from '@/features/versions/version-picker';
@@ -240,12 +240,14 @@ function NameForm({
   action,
   onSave,
   onCancel,
+  start,
 }: {
   initial?: string;
   placeholder: string;
   action: string;
   onSave(name: string): Promise<unknown> | void;
   onCancel?: () => void;
+  start?: boolean;
 }) {
   const [name, setName] = React.useState(initial);
   const [saving, setSaving] = React.useState(false);
@@ -253,6 +255,7 @@ function NameForm({
   return (
     <form
       data-ui="playlist-name-form"
+      data-nav-start={start || undefined}
       className="flex items-center gap-2"
       onSubmit={(e) => {
         e.preventDefault();
@@ -317,7 +320,7 @@ function PlaylistIndex({
   const edits = usePlaylistEdits();
   const list = playlists.data ?? [];
   const box = React.useRef<HTMLDivElement>(null);
-  useDialogStart(box, !playlists.isLoading);
+  useStart(box, !playlists.isLoading);
   const start = list.some((p) => p.Id === left) ? left : list[0]?.Id;
   return (
     <>
@@ -327,6 +330,7 @@ function PlaylistIndex({
           placeholder={t`New playlist`}
           action={t`Create`}
           onSave={(name) => edits.create(name, []).then(onOpen)}
+          start={playlists.isSuccess && !list.length}
         />
       </div>
       {playlists.isLoading ? (
@@ -473,7 +477,7 @@ function PlaylistView({
   const failed = (error: Error) => toast.error(error.message);
   const listRef = React.useRef<HTMLDivElement>(null);
   const hasPlaying = !!playing && list.some((e) => e.Id === playing);
-  useDialogStart(listRef, !entries.isLoading);
+  useStart(listRef, !entries.isLoading);
   React.useEffect(() => {
     if (!hasPlaying) return;
     const timer = setTimeout(() => {
@@ -807,7 +811,7 @@ function AddToPlaylist({
     setDone(null);
   }
   const box = React.useRef<HTMLDivElement>(null);
-  useDialogStart(box, open && !done && !playlists.isLoading);
+  useStart(box, open && !done && !playlists.isLoading);
   const last = open ? lastPlaylist.get(user.Id!) : null;
   const list = React.useMemo(() => {
     const all = playlists.data ?? [];
@@ -884,6 +888,7 @@ function AddToPlaylist({
                 )
                 .then((id) => setDone({ id, name, fresh: true }))
             }
+            start={playlists.isSuccess && !list.length}
           />
           <div
             ref={box}

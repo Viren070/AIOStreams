@@ -16,7 +16,7 @@ import {
   JellyfinError,
   type JellyfinClient,
 } from '@/lib/jellyfin/client';
-import { useAction } from '@/lib/input';
+import { useAction, useStart } from '@/lib/input';
 import { configureUrl } from '@/lib/paths';
 import { useServerInfo } from '@/lib/jellyfin/server-info';
 import type { SavedServer } from '@/lib/jellyfin/servers';
@@ -105,8 +105,11 @@ export function Screen({
   className?: string;
   children: React.ReactNode;
 }) {
+  const box = React.useRef<HTMLDivElement>(null);
+  useStart(box, true);
   return (
     <div
+      ref={box}
       data-page="sign-in"
       data-name={name}
       className="relative flex min-h-screen items-center justify-center bg-[radial-gradient(ellipse_at_top,rgba(99,102,241,0.18),transparent_60%)] px-4 pb-[max(3rem,env(safe-area-inset-bottom))] pt-[max(3rem,env(safe-area-inset-top))]"
@@ -343,6 +346,7 @@ export function Unreachable({
       <motion.div
         {...RISE}
         data-ui="auth-card"
+        data-nav-start
         className={cn(AUTH_CARD, 'text-center')}
       >
         <h1 data-ui="page-title" className="text-xl font-semibold">
@@ -436,6 +440,7 @@ function QuickConnectPage({
       <motion.div
         {...RISE}
         data-ui="auth-card"
+        data-nav-start
         className={cn(AUTH_CARD, 'text-center')}
       >
         <h1 data-ui="page-title" className="text-xl font-semibold">
@@ -785,6 +790,7 @@ export function UserPicker({
                 </motion.h1>
                 <motion.div
                   data-ui="user-picker"
+                  data-nav-start
                   className="flex flex-wrap justify-center gap-6"
                   initial="hidden"
                   animate="shown"

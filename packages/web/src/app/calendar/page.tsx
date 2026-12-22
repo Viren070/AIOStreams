@@ -129,17 +129,32 @@ function EpisodeRow({
 
 const SHOWN_PER_DAY = 2;
 
+function airingDays(
+  days: Date[],
+  month: number,
+  byDay: Map<string, BaseItemDto[]>
+) {
+  const today = dayKey(new Date());
+  const shown = days.filter(
+    (d) => d.getMonth() === month && byDay.has(dayKey(d))
+  );
+  const upcoming = shown.findIndex((d) => dayKey(d) >= today);
+  return { today, shown, at: upcoming === -1 ? shown.length : upcoming };
+}
+
 function DayCell({
   day,
   items,
   outside,
   today,
+  start,
   onOpen,
 }: {
   day: Date;
   items: BaseItemDto[];
   outside: boolean;
   today: boolean;
+  start: boolean;
   onOpen(): void;
 }) {
   const { client } = useSession();
@@ -151,6 +166,7 @@ function DayCell({
     <div
       data-ui="calendar-day"
       data-today={today || undefined}
+      data-nav-start={start || undefined}
       role={items.length ? 'button' : undefined}
       tabIndex={items.length ? 0 : undefined}
       onClick={items.length ? onOpen : undefined}
@@ -255,7 +271,8 @@ function MonthGrid({
   byDay: Map<string, BaseItemDto[]>;
   onOpen(day: Date): void;
 }) {
-  const today = dayKey(new Date());
+  const { today, shown, at } = airingDays(days, month, byDay);
+  const startDay = shown[at] ?? shown[0];
   return (
     <div
       data-ui="calendar-grid"
@@ -279,6 +296,7 @@ function MonthGrid({
             items={byDay.get(dayKey(d)) ?? []}
             outside={d.getMonth() !== month}
             today={dayKey(d) === today}
+            start={d === startDay}
             onOpen={() => onOpen(d)}
           />
         ))}
@@ -301,12 +319,8 @@ function Agenda({
   byDay: Map<string, BaseItemDto[]>;
   current: boolean;
 }) {
-  const today = dayKey(new Date());
-  const shown = days.filter(
-    (d) => d.getMonth() === month && byDay.has(dayKey(d))
-  );
-  const upcoming = shown.findIndex((d) => dayKey(d) >= today);
-  const at = upcoming === -1 ? shown.length : upcoming;
+  const { today, shown, at } = airingDays(days, month, byDay);
+  const startDay = shown[at] ?? shown[0];
   const airsToday = at < shown.length && dayKey(shown[at]) === today;
   const start = React.useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -347,6 +361,7 @@ function Agenda({
           <section
             ref={i === at && airsToday ? start : undefined}
             data-today={dayKey(d) === today || undefined}
+            data-nav-start={d === startDay || undefined}
             className={cn('space-y-2', START)}
           >
             <h2
