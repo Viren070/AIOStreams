@@ -131,6 +131,47 @@ function UserAgentInput() {
   );
 }
 
+/* eslint-disable lingui/no-unlocalized-strings -- wg-quick's own names */
+const WIREGUARD_KEYS = [
+  'PrivateKey',
+  'Address',
+  'DNS',
+  'ListenPort',
+  'Table',
+  'PreUp',
+  'PostUp',
+  'PreDown',
+  'PostDown',
+  'SaveConfig',
+  'FwMark',
+  'PublicKey',
+  'PresharedKey',
+  'AllowedIPs',
+  'Endpoint',
+  'PersistentKeepalive',
+].join('|');
+/* eslint-enable lingui/no-unlocalized-strings */
+const WIREGUARD_LINE = new RegExp(
+  `\\s*(\\[(?:Interface|Peer)\\]|(?:${WIREGUARD_KEYS})\\s*=)`,
+  'gi'
+);
+
+/** Puts back the lines a one-line keyboard drops. */
+function wireguardLines(text: string): string {
+  if (text.includes('\n')) return text;
+  return (
+    text
+      .replace(WIREGUARD_LINE, '\n$1')
+      // MTU can turn up inside a key; keys hold no spaces.
+      .replace(/\s*(MTU\s+=)/gi, '\n$1')
+      .replace(
+        /(\]|\s)\s*(MTU=)/gi,
+        (_, before: string, key: string) => `${before.trim()}\n${key}`
+      )
+      .trim()
+  );
+}
+
 function WireguardModal({
   open,
   onClose,
@@ -159,7 +200,7 @@ function WireguardModal({
         <Textarea
           label={t`File`}
           value={text}
-          onValueChange={setText}
+          onValueChange={(next) => setText(wireguardLines(next))}
           rows={8}
           spellCheck={false}
           className="font-mono text-sm"
@@ -171,7 +212,8 @@ function WireguardModal({
           hidden
           onChange={(e) => {
             const chosen = e.target.files?.[0];
-            if (chosen) void chosen.text().then(setText);
+            if (chosen)
+              void chosen.text().then((read) => setText(wireguardLines(read)));
             e.target.value = '';
           }}
         />
