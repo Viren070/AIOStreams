@@ -26,12 +26,17 @@ export interface Transcode {
   played?: boolean;
 }
 
+// Match the live startup allowance. A pending track change suspends
+// the normal stall timer until the server answers.
+const LIVE_TRACK_TIMEOUT_MS = 20_000;
+
 export interface TranscodeServer {
   /** `subtitle` -1 burns in none. */
   open(
     source: SourceInfo,
     audio: number | undefined,
-    subtitle: number
+    subtitle: number,
+    signal?: AbortSignal
   ): Promise<Transcode>;
   close(transcode: Transcode): void;
 }
@@ -48,21 +53,25 @@ export function transcodeServer(
   maxBitrate?: number
 ): TranscodeServer {
   return {
-    async open(source, audio, subtitle) {
-      const info = await client.post<PlaybackInfoResponse>(
+    async open(source, audio, subtitle, signal) {
+      const info = await client.request<PlaybackInfoResponse>(
+        'POST',
         `/Items/${itemId}/PlaybackInfo`,
         {
-          UserId: userId,
-          DeviceProfile: deviceProfile(maxBitrate),
-          MediaSourceId: source.Id,
-          AudioStreamIndex: audio,
-          SubtitleStreamIndex: subtitle,
-          ...(maxBitrate && { MaxStreamingBitrate: maxBitrate }),
-          EnableDirectPlay: false,
-          EnableDirectStream: false,
-          AutoOpenLiveStream: true,
-        },
-        { userId }
+          signal,
+          query: { userId },
+          body: {
+            UserId: userId,
+            DeviceProfile: deviceProfile(maxBitrate),
+            MediaSourceId: source.Id,
+            AudioStreamIndex: audio,
+            SubtitleStreamIndex: subtitle,
+            ...(maxBitrate && { MaxStreamingBitrate: maxBitrate }),
+            EnableDirectPlay: false,
+            EnableDirectStream: false,
+            AutoOpenLiveStream: true,
+          },
+        }
       );
       const sources = info.MediaSources ?? [];
       const found = sources.find((s) => s.Id === source.Id) ?? sources[0];
@@ -155,6 +164,7 @@ export function transcodingEngine(
     // A text subtitle to show once the next conversion opens.
     let wanted: string | null | undefined;
     let generation = 0;
+    let cancelChange: (() => void) | undefined;
 
     const engine: PlayerEngine = inner((event) => {
       switch (event.type) {
@@ -203,16 +213,52 @@ export function transcodingEngine(
     const open = async (from: number, changingTrack = false) => {
       if (!file) return;
       const at = ++generation;
+      cancelChange?.();
+      cancelChange = undefined;
+      let timer: ReturnType<typeof setTimeout> | undefined;
       const finishChange = () => {
         if (!changingTrack) return;
         changingTrack = false;
+        clearTimeout(timer);
+        cancelChange = undefined;
         emit({ type: 'reloading', pending: false });
       };
+      const fail = (error: unknown) => {
+        finishChange();
+        appLog('warn', `player: no conversion: ${String(error)}`);
+        emit({
+          type: 'failed',
+          error: t({
+            comment: 'Follows "Playback failed:"',
+            message: 'the server could not convert this version',
+          }),
+          retry: { label: t`Try again`, run: () => void open(from) },
+        });
+      };
+      const controller =
+        changingTrack && file.source.IsInfiniteStream
+          ? new AbortController()
+          : undefined;
+      if (controller) {
+        cancelChange = () => {
+          clearTimeout(timer);
+          controller.abort();
+        };
+        timer = setTimeout(() => {
+          if (at !== generation) return;
+          // Some hosts ignore abort. Retire this request before recovery
+          // so a late conversion is closed instead of taking over.
+          generation++;
+          cancelChange?.();
+          fail(new Error('live track change timed out'));
+        }, LIVE_TRACK_TIMEOUT_MS);
+      }
       try {
         const next = await server.open(
           file.source,
           indexOf(audio),
-          indexOf(burned) ?? -1
+          indexOf(burned) ?? -1,
+          controller?.signal
         );
         if (at !== generation) return server.close(next);
         if (current) server.close(current);
@@ -231,17 +277,7 @@ export function transcodingEngine(
           },
         });
       } catch (error) {
-        if (at !== generation) return;
-        finishChange();
-        appLog('warn', `player: no conversion: ${String(error)}`);
-        emit({
-          type: 'failed',
-          error: t({
-            comment: 'Follows "Playback failed:"',
-            message: 'the server could not convert this version',
-          }),
-          retry: { label: t`Try again`, run: () => void open(from) },
-        });
+        if (at === generation) fail(error);
       }
     };
     const reopen = () => {
@@ -282,6 +318,8 @@ export function transcodingEngine(
       },
       close() {
         generation++;
+        cancelChange?.();
+        cancelChange = undefined;
         engine.close();
         if (current) server.close(current);
         current = null;
