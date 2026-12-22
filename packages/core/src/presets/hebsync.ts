@@ -112,26 +112,14 @@ const linkError = (name: string) =>
 /**
  * The manifest HebSync is called at: the personal link when given, otherwise
  * the URL override or the configured default, with `/manifest.json` added only
- * when its path lacks it (a query string is kept).
+ * when its path lacks it (a query string is kept). The URL field is always
+ * checked, since it is exported even when the personal link is used.
  */
 export function hebsyncManifestUrl(
   options: Record<string, any>,
   defaultUrl: string
 ): string {
   const name = options.name || 'HebSync';
-  const link = String(options.installLink ?? '').trim();
-  if (link) {
-    let url: URL;
-    try {
-      url = new URL(link);
-    } catch {
-      throw new Error(linkError(name));
-    }
-    if (url.protocol !== 'https:' || !url.pathname.endsWith('/manifest.json')) {
-      throw new Error(linkError(name));
-    }
-    return url.toString();
-  }
   let url: URL;
   try {
     // HEBSYNC_URL may be set but empty, leaving no default URL.
@@ -145,13 +133,36 @@ export function hebsyncManifestUrl(
     url.pathname = url.pathname.replace(/\/?$/, '/manifest.json');
   }
   // A personal link (/u/<sealed config>/manifest.json) here would survive
-  // exported templates, which only drop password options.
-  if (url.pathname.split('/').includes('u')) {
+  // exported templates, which only drop password options. Checked even when
+  // a personal link is also given, and after decoding so %75 or %2F can't hide it.
+  let path: string;
+  try {
+    path = decodeURIComponent(url.pathname);
+  } catch {
+    throw new Error(
+      `${name}: the URL should be a full address, such as ${SITE}`
+    );
+  }
+  if (path.split('/').includes('u')) {
     throw new Error(
       `${name}: put your personal link in the Personal link field, which is kept out of exported settings.`
     );
   }
-  return url.toString();
+  const link = String(options.installLink ?? '').trim();
+  if (!link) return url.toString();
+  let personal: URL;
+  try {
+    personal = new URL(link);
+  } catch {
+    throw new Error(linkError(name));
+  }
+  if (
+    personal.protocol !== 'https:' ||
+    !personal.pathname.endsWith('/manifest.json')
+  ) {
+    throw new Error(linkError(name));
+  }
+  return personal.toString();
 }
 
 /**

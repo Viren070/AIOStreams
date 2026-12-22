@@ -51,6 +51,33 @@ describe('HebSync manifest URL', () => {
     );
   });
 
+  it('rejects a personal link in the URL field even when also given as the personal link', () => {
+    assert.throws(
+      () =>
+        hebsyncManifestUrl({ url: PERSONAL, installLink: PERSONAL }, DEFAULT),
+      /Personal link field/
+    );
+  });
+
+  it('rejects a percent-encoded personal link in the URL field', () => {
+    for (const url of [
+      'https://hebsync.vago.co.il/%75/SEALED/manifest.json',
+      'https://hebsync.vago.co.il/x%2Fu%2FSEALED/manifest.json',
+    ]) {
+      assert.throws(
+        () => hebsyncManifestUrl({ url }, DEFAULT),
+        /Personal link field/
+      );
+    }
+  });
+
+  it('keeps a public URL alongside a personal link', () => {
+    assert.equal(
+      hebsyncManifestUrl({ url: DEFAULT, installLink: PERSONAL }, DEFAULT),
+      PERSONAL
+    );
+  });
+
   it('rejects a personal link that is not https or not a manifest', () => {
     for (const installLink of [
       'hebsync.vago.co.il/configure',
