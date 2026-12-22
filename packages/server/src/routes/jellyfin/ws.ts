@@ -10,6 +10,7 @@ import {
   sharedBackend,
   SharedTx,
   userDataFromRow,
+  type UserItemDataDto,
   type WatchScope,
 } from '@aiostreams/core';
 import {
@@ -29,6 +30,8 @@ const logger = createLogger('jellyfin');
 const MAX_SOCKETS_PER_USER = 16;
 const MAX_SOCKETS_TOTAL = 50_000;
 const KEEPALIVE_SECONDS = 60;
+/* Jellyfin's own window: marking a whole season is then one push, not one per episode. */
+const CHANGES_WINDOW_MS = 500;
 
 const SOCKET_PATH =
   /^\/jellyfin(?:\/([^/?]+)\/([^/?]+))?(?:\/(?:emby|mediabrowser))?\/(?:socket|websocket)(?:\?|$)/i;
@@ -137,16 +140,27 @@ export function attachJellyfinWebSocket(server: HttpServer): void {
   });
   const replicated = !!appConfig.bootstrap.redisUri;
 
+  // Each history's changes in the open window, the latest per item.
+  const waiting = new Map<string, Map<string, UserItemDataDto>>();
+  const announce = () => {
+    const tx = new SharedTx();
+    for (const [key, items] of waiting)
+      tx.send([key], Buffer.from(JSON.stringify([...items.values()])));
+    waiting.clear();
+    changes.broadcast(tx);
+  };
+
   getWatchStateProvider().onChange((scope, rows) => {
     const key = scopeKey(scope);
     if (!replicated && !byScope.get(key)?.size) return;
-    const UserDataList = rows.map((row) => {
+    // Never extended, so changes that keep coming still go out.
+    if (!waiting.size) setTimeout(announce, CHANGES_WINDOW_MS).unref();
+    let items = waiting.get(key);
+    if (!items) waiting.set(key, (items = new Map()));
+    for (const row of rows) {
       const id = itemIdForWatchRow(row);
-      return userDataFromRow(id, row, row.snapshot?.runtimeMs);
-    });
-    const tx = new SharedTx();
-    tx.send([key], Buffer.from(JSON.stringify(UserDataList)));
-    changes.broadcast(tx);
+      items.set(id, userDataFromRow(id, row, row.snapshot?.runtimeMs));
+    }
   });
 
   wss.on(

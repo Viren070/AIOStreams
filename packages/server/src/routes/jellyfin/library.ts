@@ -23,6 +23,9 @@ import {
   findCatalog,
   genreId,
   genreOptions,
+  hyphenless,
+  itemKeyFor,
+  userDataFromRow,
   getCatalogPage,
   getWatchStateProvider,
   isLeafEntry,
@@ -43,6 +46,7 @@ import {
   type ContentKind,
   stripInternal,
   type JellyfinItem,
+  type UserItemDataDto,
   type MetaPreview,
   type ViewEntry,
   type WatchKind,
@@ -67,7 +71,7 @@ import {
   decodeItemForRequest,
   isBoxsetCatalog,
   isBoxsetEntry,
-  episodesForSeries,
+  episodeList,
   itemForId,
   itemFromDescriptor,
   itemsFromPreviews,
@@ -77,6 +81,7 @@ import {
   seasonsForSeries,
   userViews,
   viewItems,
+  type EpisodeList,
 } from './items.js';
 import { metahubPoster } from './images.js';
 import { getMeta } from './resolve.js';
@@ -264,28 +269,55 @@ function pageFilter(
   };
 }
 
-function applyUserFilters(req: Request, items: JellyfinItem[]): JellyfinItem[] {
+type FilteredUserData = Pick<
+  UserItemDataDto,
+  'Played' | 'IsFavorite' | 'PlaybackPositionTicks'
+>;
+
+/** The request's user data filters as one test, or null when it has none. */
+function userFilter(
+  req: Request
+): ((ud: FilteredUserData | undefined) => boolean) | null {
   const filters = qlist(req, 'Filters').map((f) => f.toLowerCase());
   const isPlayed = qb(req, 'IsPlayed');
   const isFavorite = qb(req, 'IsFavorite');
-  const ud = (i: JellyfinItem) =>
-    i.UserData as
-      | {
-          Played: boolean;
-          IsFavorite: boolean;
-          PlaybackPositionTicks: number;
-        }
-      | undefined;
-  let out = items;
+  const tests: ((ud: FilteredUserData | undefined) => boolean)[] = [];
   if (filters.includes('isplayed') || isPlayed === true)
-    out = out.filter((i) => ud(i)?.Played);
+    tests.push((ud) => !!ud?.Played);
   if (filters.includes('isunplayed') || isPlayed === false)
-    out = out.filter((i) => !ud(i)?.Played);
+    tests.push((ud) => !ud?.Played);
   if (filters.includes('isfavorite') || isFavorite === true)
-    out = out.filter((i) => ud(i)?.IsFavorite);
+    tests.push((ud) => !!ud?.IsFavorite);
   if (filters.includes('isresumable'))
-    out = out.filter((i) => (ud(i)?.PlaybackPositionTicks ?? 0) > 0);
-  return out;
+    tests.push((ud) => (ud?.PlaybackPositionTicks ?? 0) > 0);
+  return tests.length ? (ud) => tests.every((test) => test(ud)) : null;
+}
+
+function applyUserFilters(req: Request, items: JellyfinItem[]): JellyfinItem[] {
+  const keep = userFilter(req);
+  if (!keep) return items;
+  return items.filter((i) => keep(i.UserData as FilteredUserData | undefined));
+}
+
+/** One page of a show's or season's episodes; only the page is built. */
+async function episodePage(
+  req: Request,
+  list: EpisodeList | null,
+  startIndex: number,
+  limit: number
+): Promise<{ items: JellyfinItem[]; total: number }> {
+  if (!list) return { items: [], total: 0 };
+  const keep = userFilter(req);
+  const rows = keep ? await list.rowsOf(list.entries) : undefined;
+  const entries =
+    keep && rows
+      ? list.entries.filter(({ ref }) => {
+          const key = itemKeyFor(ref);
+          return keep(userDataFromRow(key, rows.get(key)));
+        })
+      : list.entries;
+  const page = entries.slice(startIndex, startIndex + limit);
+  return { items: await list.build(page, rows), total: entries.length };
 }
 
 /* Catalog order is the only order that means anything; Random is the one sort honoured. */
@@ -550,18 +582,13 @@ async function handleItems(
       : false;
   if (pd?.k === 'series' && !collectionParent) {
     if (types?.has('episode') || recursive) {
-      const r = await episodesForSeries(ctx, pd);
-      const eps = applyUserFilters(req, r?.episodes ?? []);
-      send(
+      const { items, total } = await episodePage(
         req,
-        res,
-        filterByType(eps, types ?? new Set(['episode'])).slice(
-          startIndex,
-          startIndex + limit
-        ),
-        eps.length,
-        startIndex
+        await episodeList(ctx, pd),
+        startIndex,
+        !types || types.has('episode') ? limit : 0
       );
+      send(req, res, items, total, startIndex);
       return;
     }
     const seasons = (await seasonsForSeries(ctx, pd))?.seasons ?? [];
@@ -575,17 +602,13 @@ async function handleItems(
     return;
   }
   if (pd?.k === 'season') {
-    const eps = applyUserFilters(
+    const { items, total } = await episodePage(
       req,
-      (await episodesForSeries(ctx, pd, pd.s))?.episodes ?? []
+      await episodeList(ctx, pd, pd.s),
+      startIndex,
+      limit
     );
-    send(
-      req,
-      res,
-      eps.slice(startIndex, startIndex + limit),
-      eps.length,
-      startIndex
-    );
+    send(req, res, items, total, startIndex);
     return;
   }
   if (
@@ -1145,14 +1168,18 @@ async function datedForSeries(
   const key = `${ctx.scope()}|${d.t}|${d.i}`;
   const cached = await datedEpisodes.get(key).catch(() => undefined);
   if (cached) return cached;
-  const res = await episodesForSeries(ctx, d);
-  if (!res) return [];
+  const list = await episodeList(ctx, d);
+  if (!list) return [];
   const from = now - DATED_PAST_DAYS * DAY_MS;
   const to = now + DATED_FUTURE_DAYS * DAY_MS;
-  const dated = res.episodes.filter((e) => {
-    const at = premiereOf(e);
-    return e.ParentIndexNumber !== 0 && at >= from && at <= to;
-  });
+  const dated = await list.build(
+    list.entries.filter(({ group, video }) => {
+      const at = video.released
+        ? new Date(String(video.released)).getTime()
+        : NaN;
+      return group.season !== 0 && at >= from && at <= to;
+    })
+  );
   void datedEpisodes.set(key, dated, DATED_TTL).catch(() => undefined);
   return dated;
 }
@@ -1369,32 +1396,28 @@ router.get(
     let season = fromSeason?.s;
     const seasonNum = qs(req, 'Season');
     if (season == null && seasonNum) season = Number(seasonNum);
-    let eps = (await episodesForSeries(ctx, show, season))?.episodes ?? [];
+    const list = await episodeList(ctx, show, season);
+    let eps = list?.entries ?? [];
+    const indexOf = (id: string) => {
+      const wanted = hyphenless(id);
+      return eps.findIndex((entry) => list?.idOf(entry) === wanted);
+    };
     const startItemId = qs(req, 'StartItemId');
     if (startItemId) {
-      const idx = eps.findIndex(
-        (e) => e.Id === startItemId.replace(/-/g, '').toLowerCase()
-      );
+      const idx = indexOf(startItemId);
       if (idx >= 0) eps = eps.slice(idx);
     }
     const adjacentTo = qs(req, 'AdjacentTo');
     if (adjacentTo) {
-      const idx = eps.findIndex(
-        (e) => e.Id === adjacentTo.replace(/-/g, '').toLowerCase()
-      );
+      const idx = indexOf(adjacentTo);
       if (idx >= 0) eps = eps.slice(Math.max(0, idx - 1), idx + 2);
     }
     const startIndex = Math.max(0, qi(req, 'StartIndex', 0));
     const limit = qs(req, 'Limit')
       ? Math.max(1, qi(req, 'Limit', eps.length))
       : eps.length;
-    send(
-      req,
-      res,
-      eps.slice(startIndex, startIndex + limit),
-      eps.length,
-      startIndex
-    );
+    const page = eps.slice(startIndex, startIndex + limit);
+    send(req, res, (await list?.build(page)) ?? [], eps.length, startIndex);
   })
 );
 

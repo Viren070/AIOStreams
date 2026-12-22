@@ -16,6 +16,7 @@ import {
 import {
   encodeItemId,
   genreId,
+  isPackedId,
   personId,
   PLAYLISTS_FOLDER_ID,
   resolveMarkerId,
@@ -833,7 +834,7 @@ export function buildEpisode(
   rememberImages(id, images);
 
   const extra = readVideoEnrichment(video);
-  const sharedId = sharedEpisodeId(descriptor);
+  const sharedId = isPackedId(id) ? undefined : sharedEpisodeId(descriptor);
   const runtimeMs = extra.runtimeMs ?? parseRuntimeMs(meta.runtime);
   const premiere = toIso(video.released);
   const unaired = isUnairedVideo(video);

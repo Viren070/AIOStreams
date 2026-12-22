@@ -216,6 +216,7 @@ export interface WatchStateProvider {
   record(scope: WatchScope, event: WatchEvent): Promise<WatchStateRow | null>;
   /** Forgets playback of `itemKeys`, or of the whole history; favourites stay. */
   clear(scope: WatchScope, itemKeys?: string[]): Promise<number>;
+  /** Hears every change but a position saved mid-play, which the stop follows. */
   onChange(listener: WatchChangeListener): () => void;
   flush(): Promise<void>;
 }

@@ -507,6 +507,78 @@ export async function seasonsForSeries(
   return { meta, seriesItem, seasons };
 }
 
+/** One of a show's episodes, not yet built into an item. */
+export interface EpisodeEntry {
+  group: SeasonGroup;
+  video: SeasonGroup['videos'][number];
+  ref: ContentRef;
+}
+
+export interface EpisodeList {
+  meta: ParsedMeta;
+  seriesItem: JellyfinItem;
+  entries: EpisodeEntry[];
+  idOf(entry: EpisodeEntry): string;
+  /** The entries' watch rows, by {@link itemKeyFor} of each one's `ref`. */
+  rowsOf(entries: EpisodeEntry[]): Promise<Map<string, WatchStateRow>>;
+  /** `rows` when the caller has read them already. */
+  build(
+    entries: EpisodeEntry[],
+    rows?: Map<string, WatchStateRow>
+  ): Promise<JellyfinItem[]>;
+}
+
+/**
+ * A show's episodes, or a season's, as entries to pick from before building:
+ * an item costs far more than its entry, and a long show has thousands.
+ */
+export async function episodeList(
+  ctx: JellyfinRequestContext,
+  d: { t: string; i: string },
+  season?: number
+): Promise<EpisodeList | null> {
+  const meta = await getMeta(ctx, d.t, d.i);
+  if (!meta) return null;
+  const seriesItem = buildContentItem(ctx.build, { ...meta, type: d.t });
+  const entries = groupSeasons(meta, true)
+    .filter((group) => season == null || group.season === season)
+    .flatMap((group) =>
+      group.videos.map((video) => ({
+        group,
+        video,
+        ref: episodeRef(meta, group, video),
+      }))
+    );
+  const rowsOf = (picked: EpisodeEntry[]) =>
+    watchRowsFor(
+      ctx.watch,
+      picked.map((entry) => entry.ref)
+    );
+  return {
+    meta,
+    seriesItem,
+    entries,
+    idOf: ({ group, video }) =>
+      encodeItemId(episodeDescriptor(meta, group, video)),
+    rowsOf,
+    build: async (picked, rows) => {
+      if (!picked.length) return [];
+      const states = rows ?? (await rowsOf(picked));
+      return picked.map(({ group, video, ref }) =>
+        buildEpisode(
+          ctx.build,
+          meta,
+          seriesItem,
+          group,
+          video,
+          states.get(itemKeyFor(ref))
+        )
+      );
+    },
+  };
+}
+
+/** Every episode built, for a caller that needs them all. */
 export async function episodesForSeries(
   ctx: JellyfinRequestContext,
   d: { t: string; i: string },
@@ -516,26 +588,10 @@ export async function episodesForSeries(
   seriesItem: JellyfinItem;
   episodes: JellyfinItem[];
 } | null> {
-  const meta = await getMeta(ctx, d.t, d.i);
-  if (!meta) return null;
-  const seriesItem = buildContentItem(ctx.build, { ...meta, type: d.t });
-  const groups = groupSeasons(meta, true).filter(
-    (g) => season == null || g.season === season
-  );
-  const pairs = groups.flatMap((g) => g.videos.map((v) => ({ g, v })));
-  const refs = pairs.map(({ g, v }) => episodeRef(meta, g, v));
-  const states = await watchRowsFor(ctx.watch, refs);
-  const episodes = pairs.map(({ g, v }, i) =>
-    buildEpisode(
-      ctx.build,
-      meta,
-      seriesItem,
-      g,
-      v,
-      states.get(itemKeyFor(refs[i]))
-    )
-  );
-  return { meta, seriesItem, episodes };
+  const list = await episodeList(ctx, d, season);
+  if (!list) return null;
+  const { meta, seriesItem, entries } = list;
+  return { meta, seriesItem, episodes: await list.build(entries) };
 }
 
 /**
