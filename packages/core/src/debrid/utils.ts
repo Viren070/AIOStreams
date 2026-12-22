@@ -31,6 +31,8 @@ import {
 import { normaliseCountryCode } from '../utils/countries.js';
 import { partial_ratio } from 'fuzzball';
 import { ParsedResult } from '@aiostreams/release-parser';
+import { breathe } from '../offload/index.js';
+import { warmTitles } from '../offload/titles.js';
 import { parseTorrentTitleCached } from '../parser/title.js';
 import { unwrapProxyUrl } from '../proxy/token.js';
 import { ServiceCapabilityToggles } from '../db/schemas.js';
@@ -424,12 +426,11 @@ export async function parseFileNames(
   names: Iterable<string>
 ): Promise<Map<string, ParsedResult>> {
   const parsed = new Map<string, ParsedResult>();
-  for (const name of names) {
-    if (parsed.has(name)) continue;
+  const wanted = new Set(names);
+  await warmTitles(wanted);
+  for (const name of wanted) {
     parsed.set(name, parseTorrentTitleCached(name));
-    if (parsed.size % 200 === 0) {
-      await new Promise((resolve) => setImmediate(resolve));
-    }
+    if (parsed.size % 200 === 0) await breathe();
   }
   return parsed;
 }

@@ -255,6 +255,10 @@ export const Env = cleanEnv(process.env, {
     default: 100,
     desc: 'Maximum number of cache keys per Redis MGET',
   }),
+  WORKER_THREAD: bool({
+    default: true,
+    desc: 'Parse release names and pack media info in a worker thread, so large searches hold up other requests less. Uses about 50 MB more memory.',
+  }),
   DATABASE_POOL_SIZE: num({
     default: 10,
     desc: 'Maximum PostgreSQL connections this instance opens. Request traffic, the background tasks and the watch-state import all draw from this pool, so an instance serving many clients wants more than the default. Ignored for SQLite, which has a single connection.',

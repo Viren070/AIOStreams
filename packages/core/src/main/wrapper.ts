@@ -42,6 +42,8 @@ import {
   DistributedLock,
   requestLockType,
 } from '../utils/index.js';
+import { breathe } from '../offload/index.js';
+import { warmTitles } from '../offload/titles.js';
 import { Preset, PresetManager } from '../presets/index.js';
 import {
   track,
@@ -390,10 +392,16 @@ export class Wrapper {
     const parser = new (this.preset.getParser())(this.addon);
     let invalidateCache: boolean = false;
     try {
-      const parsedStreams = streams
-        .flatMap((stream: Stream) => parser.parse(stream))
-        .filter((stream: any) => !stream.skip);
-      if (parsedStreams.every((stream) => 'skip' in stream || stream.error)) {
+      await warmTitles(
+        streams.flatMap((s: Stream) => s.behaviorHints?.filename ?? [])
+      );
+      const parsedStreams: ParsedStream[] = [];
+      for (const [i, stream] of (streams as Stream[]).entries()) {
+        if (i && i % 50 === 0) await breathe();
+        const parsed = parser.parse(stream);
+        if (!('skip' in parsed)) parsedStreams.push(parsed);
+      }
+      if (parsedStreams.every((stream) => stream.error)) {
         invalidateCache = true;
       }
       logger.debug(
@@ -404,7 +412,7 @@ export class Wrapper {
         },
         'parsed streams'
       );
-      return parsedStreams as ParsedStream[];
+      return parsedStreams;
     } catch (error) {
       invalidateCache = true;
       throw error;

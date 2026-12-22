@@ -55,6 +55,7 @@ import { stripTitleDisambiguators } from '../../metadata/conflicts.js';
 import { countryToReleaseTag } from '../../utils/countries.js';
 import type { Logger } from '../../logging/logger.js';
 import pLimit from 'p-limit';
+import { warmTitles } from '../../offload/titles.js';
 import { cleanTitle, normaliseTitle } from '../../parser/utils.js';
 import { NzbDavConfig, NzbDAVService } from '../../debrid/nzbdav.js';
 import { AltmountConfig, AltmountService } from '../../debrid/altmount.js';
@@ -264,11 +265,10 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
     }
 
     if (torrentResults.some((t) => !t.hash)) {
+      const unhashed = torrentResults.filter((t) => !t.hash);
+      await warmTitles(unhashed.map((t) => t.title ?? ''));
       const worth = new Set(
-        filterTorrentsBeforeFetch(
-          torrentResults.filter((t) => !t.hash),
-          searchMetadata
-        )
+        filterTorrentsBeforeFetch(unhashed, searchMetadata)
       );
       torrentResults = await findHashes(torrentResults, {
         lookup:

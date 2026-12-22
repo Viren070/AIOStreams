@@ -1,4 +1,5 @@
-﻿import { StremThru, StremThruError } from 'stremthru';
+﻿import { breathe } from '../offload/index.js';
+import { StremThru, StremThruError } from 'stremthru';
 import {
   Env,
   appConfig,
@@ -372,9 +373,12 @@ export class StremThruService
           }),
         }));
 
-        newResults.forEach((item) => {
-          this.checkCacheSet(item);
-        });
+        // Each is encoded here and now, before the flags set below that belong
+        // to this user alone.
+        for (const [i, item] of newResults.entries()) {
+          if (i && i % 25 === 0) await breathe();
+          void this.checkCacheSet(item);
+        }
       } catch (error) {
         if (error instanceof StremThruError) {
           throw convertStremThruError(error);

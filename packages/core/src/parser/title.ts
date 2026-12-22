@@ -83,6 +83,26 @@ export function parseTorrentTitleCached(title: string): ParsedResult {
   return parsed;
 }
 
+/** The names, repost suffixes stripped, that parsing would not find cached. */
+export function uncachedTitles(titles: Iterable<string>): string[] {
+  const names = new Set<string>();
+  // Past half the cache, the first would be evicted before they are read.
+  const limit = maxEntries / 2;
+  for (const title of titles) {
+    const name = stripRepostSuffixes(title);
+    if (!cache.has(name)) names.add(name);
+    if (names.size >= limit) break;
+  }
+  return [...names];
+}
+
+/** Stores a parse made elsewhere, of a name from {@link uncachedTitles}. */
+export function cacheParsedTitle(name: string, parsed: ParsedResult): void {
+  if (cache.has(name)) return;
+  makeRoom(cache, maxEntries);
+  cache.set(name, parsed);
+}
+
 /** Entry count, for cache reporting. */
 export function parsedTitleCacheSize(): number {
   return cache.size;

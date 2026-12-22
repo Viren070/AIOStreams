@@ -30,6 +30,8 @@ import {
   parseFileNames,
 } from '../../debrid/index.js';
 import { ParsedResult } from '@aiostreams/release-parser';
+import { breathe } from '../../offload/index.js';
+import { warmTitles } from '../../offload/titles.js';
 import { parseTorrentTitleCached } from '../../parser/title.js';
 import { preprocessTitle, normaliseTitle } from '../../parser/utils.js';
 export {
@@ -141,6 +143,7 @@ export async function processTorrents(
 
   // Pre-compute title parsing once, shared across all parallel service calls.
   const sharedParsedTitlesMap = new Map<string, ParsedResult>();
+  await warmTitles(torrents.map((t) => t.title ?? ''));
   for (const t of torrents) {
     const key = t.title ?? '';
     if (!sharedParsedTitlesMap.has(key)) {
@@ -340,7 +343,8 @@ async function processTorrentsForDebridService(
     status: DebridDownload['status'] | undefined;
     parsedTitle: ParsedResult;
   }[] = [];
-  for (const torrent of torrents) {
+  for (const [i, torrent] of torrents.entries()) {
+    if (i && i % 100 === 0) await breathe();
     const magnetCheckResult = torrent.hash
       ? magnetCheckMap.get(torrent.hash)
       : undefined;
@@ -416,6 +420,7 @@ async function processTorrentsForDebridService(
   });
 
   for (let i = 0; i < validTorrents.length; i++) {
+    if (i && i % 50 === 0) await breathe();
     const { torrent, magnetCheckResult, status } = validTorrents[i];
     let file: DebridFile | undefined;
 
@@ -589,6 +594,7 @@ export async function processNZBs(
 
   // Pre-compute NZB title parsing once, shared across all parallel service calls.
   const sharedParsedNzbTitlesMap = new Map<string, ParsedResult>();
+  await warmTitles(nzbs.map((n) => n.title ?? ''));
   for (const n of nzbs) {
     const key = n.title ?? '';
     if (!sharedParsedNzbTitlesMap.has(key)) {

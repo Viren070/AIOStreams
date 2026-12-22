@@ -1,4 +1,5 @@
-﻿import { constants } from '../index.js';
+﻿import { breathe } from '../offload/index.js';
+import { constants } from '../index.js';
 import { config as appConfig } from '../config/index.js';
 import {
   Meta,
@@ -175,14 +176,16 @@ export class StremioTransformer {
 
     const start = Date.now();
 
-    transformedStreams = await Promise.all(
-      streams.map((stream: ParsedStream, index: number) =>
-        this.convertParsedStreamToStream(stream, formatter, index, {
+    transformedStreams = [];
+    for (const [index, stream] of streams.entries()) {
+      if (index && index % 50 === 0) await breathe();
+      transformedStreams.push(
+        await this.convertParsedStreamToStream(stream, formatter, index, {
           disableAutoplay: disableAutoplay ?? false,
           provideStreamData: provideStreamData ?? false,
         })
-      )
-    );
+      );
+    }
 
     logger.info(
       `Transformed ${streams.length} streams using ${this.userData.formatter.id} formatter in ${getTimeTakenSincePoint(start)}`
