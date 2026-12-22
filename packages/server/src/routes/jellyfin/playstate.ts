@@ -192,6 +192,7 @@ function tracksOf(req: Request): PlayingTracks {
 }
 
 const LATE_TICK_MS = 30_000;
+const CLIP_SHARE = 1 / 4;
 
 async function record(
   ctx: JellyfinRequestContext,
@@ -257,9 +258,12 @@ async function record(
 
   // one meta call on start and stop, none on the 5-10 s progress ticks
   const item = await itemFromDescriptor(ctx, d).catch(() => null);
+  const known = await durationFor(ctx, d, itemId, item, opts.mediaSourceId);
+  // Far shorter than the title, it measured something played in its place, as a notice clip.
   const durationMs =
-    opts.durationMs ??
-    (await durationFor(ctx, d, itemId, item, opts.mediaSourceId));
+    opts.durationMs && !(known && opts.durationMs < known * CLIP_SHARE)
+      ? opts.durationMs
+      : known;
   const event: WatchEvent = {
     type,
     identity,
