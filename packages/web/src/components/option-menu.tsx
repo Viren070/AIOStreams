@@ -201,7 +201,7 @@ function MenuRows<T>({
     <div
       ref={scroller}
       onScroll={windowed ? follow : undefined}
-      className="min-h-0 overflow-y-auto overscroll-contain [scrollbar-width:thin]"
+      className="min-h-0 min-w-full overflow-y-auto overscroll-contain [scrollbar-width:thin]"
       // eslint-disable-next-line lingui/no-unlocalized-strings -- a CSS length
       style={windowed ? { width: `calc(${longest}ch + 5rem)` } : undefined}
     >
