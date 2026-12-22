@@ -593,6 +593,7 @@ function WideSettings({
         value={searching ? '' : shown}
         onValueChange={open}
         activationMode="manual"
+        orientation="vertical"
         marked={
           focused ??
           (picked.over === shown && !searching ? picked.id : undefined)
@@ -615,6 +616,7 @@ function WideSettings({
           <TabsList
             data-ui="settings-tabs"
             data-nav-enter="[role=tab][data-state=active]"
+            loop={false}
             className="min-h-0 overflow-y-auto"
           >
             {grouped(all).map(([group, items]) => (
