@@ -1,6 +1,12 @@
 ﻿import { config as appConfig } from '../config/index.js';
 import { RedisClientType, RESP_TYPES } from 'redis';
-import { zstdCompress, zstdDecompress } from 'node:zlib';
+import {
+  constants as zlib,
+  zstdCompress,
+  zstdCompressSync,
+  zstdDecompress,
+  zstdDecompressSync,
+} from 'node:zlib';
 import { promisify } from 'node:util';
 import { REDIS_PREFIX } from './index.js';
 import { createLogger } from '../logging/logger.js';
@@ -30,16 +36,32 @@ const ZSTD_MAGIC = 0xfd2fb528;
 const isCompressed = (raw: Buffer): boolean =>
   raw.length >= 4 && raw.readUInt32LE(0) === ZSTD_MAGIC;
 
-function encodeValue(value: unknown): string | Promise<Buffer> {
+/** Up to here, handing the work to the thread pool costs more than doing it. */
+const SYNC_COMPRESS_MAX = 32 * 1024;
+const SYNC_DECOMPRESS_MAX = 8 * 1024;
+
+export function encodeValue(value: unknown): string | Buffer | Promise<Buffer> {
   const json = JSON.stringify(value);
-  return json.length < COMPRESS_THRESHOLD
-    ? json
-    : compress(Buffer.from(json, 'utf8'));
+  if (json.length < COMPRESS_THRESHOLD) return json;
+  const bytes = Buffer.from(json, 'utf8');
+  // Told the size, zstd sets up for that much and not for megabytes, which is
+  // most of the cost here. The lowest level packs these values about as small.
+  const options = {
+    params: { [zlib.ZSTD_c_compressionLevel]: 1 },
+    pledgedSrcSize: bytes.length,
+  };
+  return bytes.length <= SYNC_COMPRESS_MAX
+    ? zstdCompressSync(bytes, options)
+    : compress(bytes, options);
 }
 
-async function decodeValue<V>(raw: Buffer | string): Promise<V> {
+export async function decodeValue<V>(raw: Buffer | string): Promise<V> {
   if (typeof raw === 'string') return JSON.parse(raw) as V;
-  const json = isCompressed(raw) ? await decompress(raw) : raw;
+  const json = !isCompressed(raw)
+    ? raw
+    : raw.length <= SYNC_DECOMPRESS_MAX
+      ? zstdDecompressSync(raw)
+      : await decompress(raw);
   return JSON.parse(json.toString('utf8')) as V;
 }
 
@@ -689,7 +711,7 @@ export class RedisCacheBackend<K, V> implements CacheBackend<K, V> {
     };
     const payload = encodeValue(value);
     const { encoding } = RedisCacheBackend;
-    if (typeof payload === 'string') {
+    if (!(payload instanceof Promise)) {
       encoding.delete(redisKey);
       return enqueue(payload);
     }
