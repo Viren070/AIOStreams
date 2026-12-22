@@ -37,6 +37,8 @@ export interface LiveRecovery {
   unsupported(error: string): void;
   /** A new source or an explicit player action starts a fresh attempt. */
   reset(): void;
+  trackChange(pending: boolean): void;
+  readonly changingTrack: boolean;
   readonly played: boolean;
 }
 
@@ -60,7 +62,8 @@ export function useLiveRecovery(
   // While reopening, only the playhead says it plays again.
   const { started, waiting, paused, error } = state;
   React.useEffect(() => {
-    if (!live || error || paused || outage.reopening) return;
+    if (!live || error || paused || outage.reopening || outage.changingTrack)
+      return;
     if (started && !waiting) {
       outage.playing();
       return;
@@ -80,6 +83,7 @@ type Timer = ReturnType<typeof setTimeout> | undefined;
 class Outage implements LiveRecovery {
   played = false;
   reopening = false;
+  changingTrack = false;
   // The retired player can still report an error during fallback or while
   // the user is deciding whether to try again.
   private finished?: symbol;
@@ -98,7 +102,12 @@ class Outage implements LiveRecovery {
 
   dropped(why: string): void {
     const now = Date.now();
-    if (this.finished || now - this.reopenedAt < STALE_EVENT_MS) return;
+    if (
+      this.changingTrack ||
+      this.finished ||
+      now - this.reopenedAt < STALE_EVENT_MS
+    )
+      return;
     this.stopTimers();
     if (!this.tries) this.since = now;
     const tries = this.played ? DELAYS_MS.length : UNPLAYED_TRIES;
@@ -141,7 +150,17 @@ class Outage implements LiveRecovery {
     this.nextAttempt();
   }
 
+  // The old engine still owns the picture until the server answers.
+  // Keep the channel's play history if the requested conversion fails.
+  trackChange(pending: boolean): void {
+    this.end();
+    this.reopenedAt = 0;
+    this.changingTrack = pending;
+    this.nextAttempt();
+  }
+
   clear(): void {
+    this.changingTrack = false;
     this.end();
     this.reopenedAt = 0;
     this.played = false;

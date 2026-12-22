@@ -308,9 +308,9 @@ export function usePlayer(
     switch (event.type) {
       case 'reloading':
         if (recovery) {
-          recovery.reset();
+          recovery.trackChange(event.pending);
           setRetry(undefined);
-          patch({ error: null, waiting: true });
+          patch(event.pending ? { error: null } : { waiting: true });
         }
         return;
       case 'state':
@@ -350,6 +350,7 @@ export function usePlayer(
         );
       }
       case 'failed': {
+        if (recovery?.changingTrack) return;
         if (recovery && event.unsupported && !recovery.played)
           return recovery.unsupported(event.error);
         // Another engine's offer comes first for a source that never played here.

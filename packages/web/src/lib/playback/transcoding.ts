@@ -200,9 +200,14 @@ export function transcodingEngine(
       }
     }, opts);
 
-    const open = async (from: number) => {
+    const open = async (from: number, changingTrack = false) => {
       if (!file) return;
       const at = ++generation;
+      const finishChange = () => {
+        if (!changingTrack) return;
+        changingTrack = false;
+        emit({ type: 'reloading', pending: false });
+      };
       try {
         const next = await server.open(
           file.source,
@@ -212,6 +217,7 @@ export function transcodingEngine(
         if (at !== generation) return server.close(next);
         if (current) server.close(current);
         current = next;
+        finishChange();
         emit({ type: 'state', state: { audio, subtitle: burned } });
         engine.load({
           ...file,
@@ -226,6 +232,7 @@ export function transcodingEngine(
         });
       } catch (error) {
         if (at !== generation) return;
+        finishChange();
         appLog('warn', `player: no conversion: ${String(error)}`);
         emit({
           type: 'failed',
@@ -238,9 +245,9 @@ export function transcodingEngine(
       }
     };
     const reopen = () => {
-      emit({ type: 'reloading' });
+      emit({ type: 'reloading', pending: true });
       engine.setSubtitle(null);
-      void open(positionMs);
+      void open(positionMs, true);
     };
 
     return {
