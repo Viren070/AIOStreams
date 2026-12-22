@@ -89,7 +89,8 @@ export function rangeReader(
         return new Uint8Array(await response.arrayBuffer());
       } catch (error) {
         failed();
-        throw new ReadError(String(error), false);
+        // Keep the harvest limit for repeated body failures.
+        throw error;
       }
     };
     return { body, bytes, failed };
