@@ -2,7 +2,12 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 // Use the normal core entry point to initialise the preset dependency graph.
 import '../index.js';
-import { hebsyncCacheKey, hebsyncManifestUrl } from './hebsync.js';
+import {
+  hebsyncBaseOptions,
+  hebsyncCacheKey,
+  hebsyncManifestUrl,
+} from './hebsync.js';
+import { redactPresetOptions } from '../utils/index.js';
 
 const DEFAULT = 'https://hebsync.vago.co.il';
 const PERSONAL = 'https://hebsync.vago.co.il/u/SEALED/manifest.json';
@@ -150,5 +155,25 @@ describe('HebSync cache key', () => {
     assert.ok(mine && !mine.includes('SEALED'));
     assert.notEqual(mine, theirs);
     assert.equal(mine, request(PERSONAL));
+  });
+});
+
+describe('HebSync exports', () => {
+  it('keeps both the personal link and the URL override out', () => {
+    const options = {
+      name: 'HebSync',
+      url: PERSONAL,
+      installLink: PERSONAL,
+    };
+    const exported = redactPresetOptions(
+      options,
+      hebsyncBaseOptions([
+        { id: 'name', name: 'Name', type: 'string' },
+        { id: 'url', name: 'URL', type: 'url' },
+        { id: 'resources', name: 'Resources', type: 'multi-select' },
+      ]).concat({ id: 'installLink', name: 'Link', type: 'password' })
+    );
+    assert.equal(JSON.stringify(exported).includes('SEALED'), false);
+    assert.equal(exported.name, 'HebSync');
   });
 });

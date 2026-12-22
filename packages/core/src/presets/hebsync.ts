@@ -14,15 +14,15 @@ export class HebSyncPreset extends Preset {
     const supportedResources = [SUBTITLES_RESOURCE];
 
     const options: Option[] = [
-      // No Resources picker: HebSync is subtitles-only, and a personal link
-      // also serves streams, so the generated addon always uses subtitles.
-      ...baseOptions(
-        'HebSync',
-        supportedResources,
-        appConfig.presets.hebsync.defaultTimeout ??
-          appConfig.presets.defaultTimeout,
-        appConfig.presets.hebsync.url
-      ).filter((option) => option.id !== 'resources'),
+      ...hebsyncBaseOptions(
+        baseOptions(
+          'HebSync',
+          supportedResources,
+          appConfig.presets.hebsync.defaultTimeout ??
+            appConfig.presets.defaultTimeout,
+          appConfig.presets.hebsync.url
+        )
+      ),
       {
         // A password, not a url: the personal link holds the person's sealed
         // debrid configuration, and only password options stay out of exported
@@ -108,6 +108,22 @@ export class HebSyncPreset extends Preset {
 
 const linkError = (name: string) =>
   `${name}: the personal link should be a full https:// address ending in /manifest.json, from ${SITE}/configure`;
+
+/**
+ * The base options without a Resources picker (HebSync is subtitles-only, and
+ * a personal link also serves streams). The URL override becomes a password
+ * option: exports drop only those, and a personal link can reach the URL field
+ * by batch edit or import without passing through hebsyncManifestUrl.
+ */
+export function hebsyncBaseOptions(options: Option[]): Option[] {
+  return options
+    .filter((option) => option.id !== 'resources')
+    .map((option) =>
+      option.id === 'url' && option.type === 'url'
+        ? { ...option, type: 'password' }
+        : option
+    );
+}
 
 /**
  * The wrapper finds the resource base by cutting the whole URL at its last
