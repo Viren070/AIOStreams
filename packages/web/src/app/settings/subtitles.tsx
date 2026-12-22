@@ -171,8 +171,8 @@ export function SubtitlesSection() {
           )}
           <Switch
             side="right"
-            label={t`Remember picks per show`}
-            help={t`Subtitles you pick or turn off while watching a show stay that way for its other episodes. Picking what the settings above would show forgets it.`}
+            label={t`Remember picks`}
+            help={t`Subtitles you pick or turn off stay that way the next time you watch that title, and in a show's other episodes. Picking what the settings above would show forgets it.`}
             value={prefs.RememberSubtitleSelections !== false}
             onValueChange={(v) => update({ RememberSubtitleSelections: v })}
           />

@@ -701,7 +701,7 @@ msgid "Always shows subtitles, in your language when the version has them."
 msgstr ""
 
 #: src/app/settings/audio.tsx
-msgid "An audio track you pick while watching a show sets the language for its other episodes. Picking what the settings above would play forgets it."
+msgid "An audio track you pick plays again the next time you watch that title, and in a show's other episodes. Picking what the settings above would play forgets it."
 msgstr ""
 
 #: src/lib/hosts/jellyfin-android.ts
@@ -4270,7 +4270,7 @@ msgstr ""
 
 #: src/app/settings/audio.tsx
 #: src/app/settings/subtitles.tsx
-msgid "Remember picks per show"
+msgid "Remember picks"
 msgstr ""
 
 #: src/app/live-tv/_components/channel-details.tsx
@@ -5281,7 +5281,7 @@ msgid "Subtitles the version marks as default or forced, in your language when i
 msgstr ""
 
 #: src/app/settings/subtitles.tsx
-msgid "Subtitles you pick or turn off while watching a show stay that way for its other episodes. Picking what the settings above would show forgets it."
+msgid "Subtitles you pick or turn off stay that way the next time you watch that title, and in a show's other episodes. Picking what the settings above would show forgets it."
 msgstr ""
 
 #: src/features/player/keys.ts

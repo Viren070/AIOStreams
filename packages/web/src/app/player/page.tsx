@@ -69,10 +69,10 @@ import { serverChapters, trickplayFeed } from '@/lib/playback/trickplay';
 import { useNowPlaying } from '@/lib/playback/now-playing';
 import { usePlayingAnime } from '@/lib/playback/upscaling';
 import {
-  useShowPicks,
-  useShowTrackPicks,
-  withShowPick,
-} from '@/lib/playback/show-tracks';
+  useRememberedPicks,
+  useRememberPicks,
+  withRememberedPick,
+} from '@/lib/playback/remembered-tracks';
 import type {
   PlayerOptions,
   PlayerController,
@@ -241,7 +241,7 @@ export function PlayerPage({
     enabled: !local && !!named,
   });
   const playback = usePlaybackPrefs();
-  const picks = useShowPicks();
+  const picks = useRememberedPicks();
   useSessionPage(mini);
 
   // Pinned once found: a refreshed version list must not restart playback.
@@ -336,7 +336,7 @@ export function PlayerPage({
       item: item.data,
       source,
       playSessionId: info.data?.PlaySessionId ?? null,
-      prefs: withShowPick(playback.prefs, picks.data, item.data),
+      prefs: withRememberedPick(playback.prefs, picks.data, item.data),
       launched: player.kind === 'launched' ? player : undefined,
       local,
       youTube: youTube.data ?? undefined,
@@ -1077,7 +1077,7 @@ function Player({
           }
     );
   const queue = useQueue(item, next.playlist);
-  const controls = useShowTrackPicks(player, item, source);
+  const controls = useRememberPicks(player, item, source);
   // Here rather than in a view, so it skips in picture-in-picture too.
   const skipping = useSegmentSkip({
     items: segments,
