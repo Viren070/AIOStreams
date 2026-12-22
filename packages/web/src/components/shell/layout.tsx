@@ -45,7 +45,7 @@ import {
   playbackNow,
   usePlayback,
 } from '@/lib/playback/session';
-import { playsWithWebGpu } from '@/lib/playback/player-choice';
+import { askGpuAdapter, playsWithWebGpu } from '@/lib/playback/player-choice';
 import { warmWebGpu } from '@/lib/playback/webgpu';
 import { settings, useSetting } from '@/lib/settings';
 import { useAction } from '@/lib/input';
@@ -118,15 +118,12 @@ export function PageBackground({ router }: { router: AnyRouter }) {
   );
 }
 
-/** Phones and TVs leave it to their first video. */
+/** Phones leave the warm-up to their first video. */
 function useWebGpuWarmUp() {
   React.useEffect(() => {
-    if (
-      !playsWithWebGpu() ||
-      currentHost().tv ||
-      !matchMedia('(pointer: fine)').matches
-    )
-      return;
+    if (!playsWithWebGpu()) return;
+    void askGpuAdapter();
+    if (!matchMedia('(pointer: fine)').matches) return;
     const timer = setTimeout(
       () => void warmWebGpu(() => !!playbackNow()),
       WARM_UP_AFTER_MS
