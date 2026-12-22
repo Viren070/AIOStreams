@@ -41,6 +41,7 @@ import {
   usePreloadVersions,
   useVersionPicker,
 } from '@/features/versions/version-picker';
+import { useEpisodeChoice } from '@/features/downloads/choose-episodes';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { useHold } from '@/hooks/use-hold';
 import { focusDialog, useDialogStart } from '@/lib/input';
@@ -219,6 +220,10 @@ export function Header({
   const holdRestart = useHold(
     target ? () => picker.play(target, { startMs: 0, held: true }) : undefined
   );
+  const choosing = !!useEpisodeChoice()?.choosing;
+  React.useEffect(() => {
+    if (choosing) setMore(false);
+  }, [choosing]);
 
   return (
     <div
