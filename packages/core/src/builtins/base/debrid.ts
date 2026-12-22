@@ -700,7 +700,10 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
         ])
       : undefined;
     const logicalEpisode = useLogicalAnimeCoordinates
-      ? calculateLogicalEpisode(externalEpisode, animeEntry)
+      ? calculateLogicalEpisode(externalEpisode, animeEntry, {
+          idType: parsedId.type,
+          enriched: false,
+        })
       : externalEpisode;
 
     // Seasonless anime IDs can be enriched to a provider season below. Compare

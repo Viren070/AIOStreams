@@ -1,4 +1,17 @@
 import type { AnimeEntry } from '../anime-database/index.js';
+import type { IdType } from './id-parser.js';
+
+const ENTRY_EPISODE_ID_TYPES = new Set<IdType>([
+  'malId',
+  'kitsuId',
+  'anilistId',
+  'anidbId',
+]);
+
+export interface LogicalEpisodeOptions {
+  idType?: IdType;
+  enriched?: boolean;
+}
 
 const SEASON_WORD_PATTERNS = [
   'season',
@@ -61,12 +74,33 @@ export function extractLogicalSeasonFromTitles(
 }
 
 export function getAnimeEntryStartEpisode(
-  animeEntry?: AnimeEntry | null
+  animeEntry?: AnimeEntry | null,
+  options?: LogicalEpisodeOptions
 ): number | undefined {
-  const raw =
-    animeEntry?.imdb?.fromEpisode ??
-    animeEntry?.tvdb?.fromEpisode ??
-    animeEntry?.tmdb?.fromEpisode;
+  let raw: number | null | undefined;
+  if (options?.idType) {
+    if (ENTRY_EPISODE_ID_TYPES.has(options.idType)) {
+      raw = options.enriched
+        ? (animeEntry?.imdb?.fromEpisode ?? animeEntry?.tvdb?.fromEpisode)
+        : undefined;
+    } else if (options.idType === 'imdbId') {
+      raw = animeEntry?.imdb?.fromEpisode;
+    } else if (options.idType === 'thetvdbId') {
+      raw = animeEntry?.tvdb?.fromEpisode;
+    } else if (options.idType === 'themoviedbId') {
+      raw = animeEntry?.tmdb?.fromEpisode;
+    } else {
+      raw =
+        animeEntry?.imdb?.fromEpisode ??
+        animeEntry?.tvdb?.fromEpisode ??
+        animeEntry?.tmdb?.fromEpisode;
+    }
+  } else {
+    raw =
+      animeEntry?.imdb?.fromEpisode ??
+      animeEntry?.tvdb?.fromEpisode ??
+      animeEntry?.tmdb?.fromEpisode;
+  }
 
   if (raw === undefined || raw === null) return undefined;
 
@@ -76,11 +110,12 @@ export function getAnimeEntryStartEpisode(
 
 export function calculateLogicalEpisode(
   externalEpisode?: number,
-  animeEntry?: AnimeEntry | null
+  animeEntry?: AnimeEntry | null,
+  options?: LogicalEpisodeOptions
 ): number | undefined {
   if (!externalEpisode) return externalEpisode;
 
-  const fromEpisode = getAnimeEntryStartEpisode(animeEntry);
+  const fromEpisode = getAnimeEntryStartEpisode(animeEntry, options);
   if (!fromEpisode || fromEpisode <= 1 || externalEpisode < fromEpisode) {
     return externalEpisode;
   }

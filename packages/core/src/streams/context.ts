@@ -119,6 +119,7 @@ export class StreamContext {
 
   // User data reference
   private readonly userData: UserData;
+  private readonly _episodeEnriched: boolean;
 
   private constructor(
     type: string,
@@ -129,6 +130,7 @@ export class StreamContext {
       isAnime: boolean;
       animeEntry: AnimeEntry | null;
       queryType: string;
+      episodeEnriched: boolean;
     }
   ) {
     this.type = type;
@@ -138,6 +140,7 @@ export class StreamContext {
     this.isAnime = options.isAnime;
     this.animeEntry = options.animeEntry;
     this.queryType = options.queryType;
+    this._episodeEnriched = options.episodeEnriched;
   }
 
   /**
@@ -156,6 +159,7 @@ export class StreamContext {
     const animeDb = AnimeDatabase.getInstance();
 
     let animeEntry: AnimeEntry | null = null;
+    let episodeEnriched = false;
     if (parsedId) {
       animeEntry = await animeDb.getEntryById(
         parsedId.type,
@@ -167,7 +171,9 @@ export class StreamContext {
 
       // Enrich parsedId with anime entry data if available and no season specified
       if (animeEntry && !parsedId.season) {
+        const beforeEpisode = parsedId.episode;
         enrichParsedIdWithAnimeEntry(parsedId, animeEntry);
+        episodeEnriched = parsedId.episode !== beforeEpisode;
       }
     }
 
@@ -190,6 +196,7 @@ export class StreamContext {
       isAnime,
       animeEntry,
       queryType,
+      episodeEnriched,
     });
   }
 
@@ -226,7 +233,10 @@ export class StreamContext {
             ])
           : undefined;
         const logicalEpisode = useLogicalAnimeCoordinates
-          ? calculateLogicalEpisode(externalEpisode, this.animeEntry)
+          ? calculateLogicalEpisode(externalEpisode, this.animeEntry, {
+              idType: this.parsedId?.type,
+              enriched: this._episodeEnriched,
+            })
           : externalEpisode;
 
         // Calculate absolute episode for anime and eligible non-anime titles

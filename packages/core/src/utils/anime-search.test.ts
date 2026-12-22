@@ -45,6 +45,46 @@ describe('anime search metadata helpers', () => {
     assert.equal(calculateLogicalEpisode(25, animeEntry), 12);
   });
 
+  it('selects the fromEpisode offset matching the request coordinate system', () => {
+    const tmdbVsImdb = {
+      type: 'TV',
+      tmdb: { seasonNumber: 5, seasonId: 1, fromEpisode: 1 },
+      imdb: { seasonNumber: 3, fromEpisode: 14 },
+    } as unknown as AnimeEntry;
+    assert.equal(
+      calculateLogicalEpisode(14, tmdbVsImdb, { idType: 'themoviedbId' }),
+      14
+    );
+
+    const tvdbVsImdb = {
+      type: 'TV',
+      tvdb: { seasonNumber: 3, seasonId: 1, fromEpisode: 14 },
+      imdb: { seasonNumber: 3, fromEpisode: 1 },
+    } as unknown as AnimeEntry;
+    assert.equal(
+      calculateLogicalEpisode(14, tvdbVsImdb, { idType: 'thetvdbId' }),
+      1
+    );
+    const enrichedKitsu = {
+      type: 'TV',
+      tvdb: { seasonNumber: 3, seasonId: 1, fromEpisode: 14 },
+    } as unknown as AnimeEntry;
+    assert.equal(
+      calculateLogicalEpisode(14, enrichedKitsu, {
+        idType: 'kitsuId',
+        enriched: false,
+      }),
+      14
+    );
+    assert.equal(
+      calculateLogicalEpisode(14, enrichedKitsu, {
+        idType: 'kitsuId',
+        enriched: true,
+      }),
+      1
+    );
+  });
+
   it('keeps sequel-specific titles while deriving base-title search candidates', () => {
     const animeEntry = {
       title: 'Bungo Stray Dogs 4th Season',

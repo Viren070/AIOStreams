@@ -6,6 +6,7 @@ import {
   normaliseParsedMediaInfo,
   ParsedMediaInfo,
 } from '../../../utils/index.js';
+import { RateLimitedError } from '../../../utils/http/index.js';
 import { config as appConfig } from '../../../config/index.js';
 import {
   BaseDebridAddon,
@@ -81,7 +82,10 @@ interface SearchResultMetadata {
 }
 
 function isRateLimitError(error: unknown): boolean {
-  return error instanceof NabApiError && error.code === 429;
+  return (
+    error instanceof RateLimitedError ||
+    (error instanceof NabApiError && error.code === 429)
+  );
 }
 
 export abstract class BaseNabAddon<
@@ -193,29 +197,30 @@ export abstract class BaseNabAddon<
     );
     if (categories?.length) queryParams.cat = categories.join(',');
 
-    if (
-      !preferQuerySearch &&
-      // prefer tvdb ID over imdb ID for series
-      parsedId.mediaType === 'series' &&
-      searchCapabilities.supportedParams.includes('tvdbid') &&
-      metadata.tvdbId
-    ) {
-      queryParams.tvdbid = metadata.tvdbId.toString();
-    } else if (
-      searchCapabilities.supportedParams.includes('imdbid') &&
-      metadata.imdbId
-    )
-      queryParams.imdbid = metadata.imdbId.replace('tt', '');
-    else if (
-      searchCapabilities.supportedParams.includes('tmdbid') &&
-      metadata.tmdbId
-    )
-      queryParams.tmdbid = metadata.tmdbId.toString();
-    else if (
-      searchCapabilities.supportedParams.includes('tvdbid') &&
-      metadata.tvdbId
-    )
-      queryParams.tvdbid = metadata.tvdbId.toString();
+    if (!preferQuerySearch) {
+      if (
+        // prefer tvdb ID over imdb ID for series
+        parsedId.mediaType === 'series' &&
+        searchCapabilities.supportedParams.includes('tvdbid') &&
+        metadata.tvdbId
+      ) {
+        queryParams.tvdbid = metadata.tvdbId.toString();
+      } else if (
+        searchCapabilities.supportedParams.includes('imdbid') &&
+        metadata.imdbId
+      )
+        queryParams.imdbid = metadata.imdbId.replace('tt', '');
+      else if (
+        searchCapabilities.supportedParams.includes('tmdbid') &&
+        metadata.tmdbId
+      )
+        queryParams.tmdbid = metadata.tmdbId.toString();
+      else if (
+        searchCapabilities.supportedParams.includes('tvdbid') &&
+        metadata.tvdbId
+      )
+        queryParams.tvdbid = metadata.tvdbId.toString();
+    }
 
     // A TVDB ID search uses TVDB numbering when metadata resolved it.
     const searchSeason =
@@ -363,7 +368,7 @@ export abstract class BaseNabAddon<
       this.logger.debug('Performing queries', { queries });
       const searchResult = await this.fetchQueryBatch(
         searchFunction,
-        queryParams,
+        primaryParams,
         queries,
         queryLimit
       );
@@ -371,6 +376,25 @@ export abstract class BaseNabAddon<
         throw searchResult.rateLimitError;
       }
       results = searchResult.results;
+      if (results.length === 0 && fallbackParams) {
+        this.logger.debug(
+          'No results for initial query search, retrying with alternate season/episode params',
+          { season: queryParams.season, episode: queryParams.ep }
+        );
+        const fallbackResult = await this.fetchQueryBatch(
+          searchFunction,
+          fallbackParams,
+          queries,
+          queryLimit
+        );
+        if (
+          fallbackResult.rateLimitError &&
+          fallbackResult.results.length === 0
+        ) {
+          throw fallbackResult.rateLimitError;
+        }
+        results = fallbackResult.results;
+      }
     } else {
       results = await this.fetchResults(searchFunction, primaryParams);
       if (results.length === 0 && fallbackParams) {

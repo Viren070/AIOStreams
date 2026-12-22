@@ -65,6 +65,12 @@ function getValidationFailureReason(
       }
     }
   }
+  const matchesExternalPair =
+    metadata.externalSeason !== undefined &&
+    metadata.externalEpisode !== undefined &&
+    !!parsed.seasons?.includes(metadata.externalSeason) &&
+    !!parsed.episodes?.includes(metadata.externalEpisode);
+  if (matchesExternalPair) return null;
   if (isSeasonWrong(parsed, metadata)) return 'season';
   if (isEpisodeWrong(parsed, metadata)) return 'episode';
   return null;
