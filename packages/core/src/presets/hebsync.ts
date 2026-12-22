@@ -10,13 +10,15 @@ export class HebSyncPreset extends Preset {
     const supportedResources = [SUBTITLES_RESOURCE];
 
     const options: Option[] = [
+      // No Resources picker: HebSync is subtitles-only, and a personal link
+      // also serves streams, so the generated addon always uses subtitles.
       ...baseOptions(
         'HebSync',
         supportedResources,
         appConfig.presets.hebsync.defaultTimeout ??
           appConfig.presets.defaultTimeout,
         appConfig.presets.hebsync.url
-      ),
+      ).filter((option) => option.id !== 'resources'),
       {
         // A password, not a url: the personal link holds the person's sealed
         // debrid configuration, and only password options stay out of exported
@@ -76,13 +78,7 @@ export class HebSyncPreset extends Preset {
       manifestUrl: this.generateManifestUrl(options),
       enabled: true,
       library: false,
-      // Subtitles only: a personal link also relists the person's streams, which
-      // AIOStreams already gets from their own stream addons.
-      // An empty list would mean every resource to buildResources, so it falls
-      // back to subtitles too.
-      resources: options.resources?.length
-        ? options.resources
-        : this.METADATA.SUPPORTED_RESOURCES,
+      resources: [SUBTITLES_RESOURCE],
       timeout: options.timeout || this.METADATA.TIMEOUT,
       preset: {
         id: '',
@@ -96,31 +92,54 @@ export class HebSyncPreset extends Preset {
   }
 
   private static generateManifestUrl(options: Record<string, any>): string {
-    const link = String(options.installLink ?? '').trim();
-    if (link) {
-      let url: URL;
-      try {
-        url = new URL(link);
-      } catch {
-        throw new Error(
-          `${options.name || 'HebSync'}: the personal link should be a full https:// address ending in /manifest.json, from ${SITE}/configure`
-        );
-      }
-      if (
-        url.protocol !== 'https:' ||
-        !url.pathname.endsWith('/manifest.json')
-      ) {
-        throw new Error(
-          `${options.name || 'HebSync'}: the personal link should be a full https:// address ending in /manifest.json, from ${SITE}/configure`
-        );
-      }
-      return url.toString();
-    }
-    if (options.url?.endsWith('/manifest.json')) {
-      return options.url;
-    }
-    // HEBSYNC_URL may be set but empty, leaving no default URL.
-    const host = (options.url || this.DEFAULT_URL || SITE).replace(/\/$/, '');
-    return `${host}/manifest.json`;
+    return hebsyncManifestUrl(options, this.DEFAULT_URL);
   }
+}
+
+const linkError = (name: string) =>
+  `${name}: the personal link should be a full https:// address ending in /manifest.json, from ${SITE}/configure`;
+
+/**
+ * The manifest HebSync is called at: the personal link when given, otherwise
+ * the URL override or the configured default, with `/manifest.json` added only
+ * when its path lacks it (a query string is kept).
+ */
+export function hebsyncManifestUrl(
+  options: Record<string, any>,
+  defaultUrl: string
+): string {
+  const name = options.name || 'HebSync';
+  const link = String(options.installLink ?? '').trim();
+  if (link) {
+    let url: URL;
+    try {
+      url = new URL(link);
+    } catch {
+      throw new Error(linkError(name));
+    }
+    if (url.protocol !== 'https:' || !url.pathname.endsWith('/manifest.json')) {
+      throw new Error(linkError(name));
+    }
+    return url.toString();
+  }
+  let url: URL;
+  try {
+    // HEBSYNC_URL may be set but empty, leaving no default URL.
+    url = new URL(String(options.url || defaultUrl || SITE));
+  } catch {
+    throw new Error(
+      `${name}: the URL should be a full address, such as ${SITE}`
+    );
+  }
+  if (!url.pathname.endsWith('/manifest.json')) {
+    url.pathname = url.pathname.replace(/\/?$/, '/manifest.json');
+  }
+  // A personal link (/u/<sealed config>/manifest.json) here would survive
+  // exported templates, which only drop password options.
+  if (url.pathname.split('/').includes('u')) {
+    throw new Error(
+      `${name}: put your personal link in the Personal link field, which is kept out of exported settings.`
+    );
+  }
+  return url.toString();
 }
