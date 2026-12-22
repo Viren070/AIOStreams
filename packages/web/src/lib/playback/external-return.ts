@@ -57,8 +57,9 @@ export function useExternalReturn() {
 
     for (const key of MARKS) inHash.delete(key);
     const rest = inHash.toString();
+    // The router reads its place in the history from the entry's state.
     window.history.replaceState(
-      null,
+      window.history.state,
       '',
       `${window.location.pathname}${hashPath}${rest ? `?${rest}` : ''}`
     );

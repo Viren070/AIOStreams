@@ -120,11 +120,14 @@ export function setNavigator(fn: Push, fresh: Restart): void {
   restart = fresh;
 }
 
+/** Whether `path` names the page shown, whatever its query. */
+export const isShown = (path: string) =>
+  path.split('?')[0] === location.hash.slice(1).split('?')[0];
+
 export function navigate(path: string, opts: NavigateOptions = {}) {
-  const pathname = path.split('?')[0];
   const opensTitle =
-    pathname.startsWith(to.item('')) &&
-    pathname !== location.hash.slice(1).split('?')[0] &&
+    path.startsWith(to.item('')) &&
+    !isShown(path) &&
     !opts.replace &&
     !opts.keepScroll;
   if (opensTitle || opts.over)
