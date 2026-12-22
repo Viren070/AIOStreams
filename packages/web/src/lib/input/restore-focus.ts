@@ -21,7 +21,12 @@ export function useRestoreFocus(open: boolean): (e: Event) => void {
     opener.current = active?.closest('[role=menu]') ? outsideMenu : active;
   }, [open]);
   return React.useCallback((e: Event) => {
-    if (!(opener.current instanceof HTMLElement)) return;
+    // A page left for another has its own start.
+    if (
+      !(opener.current instanceof HTMLElement) ||
+      opener.current.closest('[inert]')
+    )
+      return;
     e.preventDefault();
     opener.current.focus({ preventScroll: true });
   }, []);
