@@ -14,7 +14,7 @@ import {
   QueryClientProvider,
 } from '@tanstack/react-query';
 import JellyfinWebApp from './app';
-import { persister } from './lib/cache';
+import { persister } from './lib/cache/persister';
 import { followReachable } from './lib/jellyfin/connection';
 import { startI18n } from './lib/i18n';
 import { setupTv } from './lib/tv';
