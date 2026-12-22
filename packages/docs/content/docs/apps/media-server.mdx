@@ -132,6 +132,8 @@ Two settings under **Jellyfin apps**, on **AIOStreams app → Setup**, control t
 
 A title's versions are reused for a few minutes, so opening it and then playing it searches once.
 
+An app tells the server which containers and codecs its device can play directly. **Respect Device Capabilities**, under **Filters → Miscellaneous**, can move the versions a device can't play to the bottom, or hide them, before **Versions per item** applies. It is off by default, and each device gets its own list.
+
 Anything an addon sent with nothing to play, such as a notice, an error, or a link to its own website, is listed after the versions, along with any statistics you have switched on. Stremio offers these as links to open in a browser, which a Jellyfin app has no way to do, so only their text is any use there, and playing one gets you a short clip saying so. The [AIOStreams app](/apps) shows them as text too, with a button to open any link. They do not count towards **Versions per item**, and errors follow your **Hide Errors** setting.
 
 ### Audio and subtitle tracks
