@@ -218,6 +218,8 @@ export interface PlayerOptions {
   headers?: Record<string, string>;
   startMs: number;
   onEnded(): void;
+  /** The title's own, to tell a clip played in its place. */
+  runtimeMs?: number;
   prefs: PlaybackPrefs;
   subtitleStyle?: SubtitleStyle;
   /** Where an external subtitle is, when not the server's address, as for a download. */

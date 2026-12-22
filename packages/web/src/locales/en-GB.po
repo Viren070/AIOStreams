@@ -5753,6 +5753,11 @@ msgstr "the TV's player failed ({code})"
 msgid "The usenet servers refused the sign-in"
 msgstr "The usenet servers refused the sign-in"
 
+#. Follows "Playback failed:"
+#: src/lib/playback/use-player.ts
+msgid "the version played a short clip instead of the title"
+msgstr "the version played a short clip instead of the title"
+
 #: src/lib/playback/player-choice.ts
 msgid "the video app Android picks"
 msgstr "the video app Android picks"

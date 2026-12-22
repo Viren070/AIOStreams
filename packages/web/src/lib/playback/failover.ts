@@ -35,7 +35,7 @@ export function nextVersions(
     .filter((v) => v.Id !== source.Id && !tried?.has(v.Id!));
 }
 
-interface Retry {
+export interface Retry {
   label: string;
   run(): void;
 }
