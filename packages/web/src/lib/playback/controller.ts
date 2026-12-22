@@ -123,6 +123,18 @@ export type SyncOutcome = { asked: boolean } & (
 
 export type SyncStatus = 'hand' | 'synced' | 'retimed' | 'unmatched' | 'speed';
 
+export interface PlayerStats {
+  pages: Track[];
+  page: string | null;
+  show(page: string | null): void;
+  /** The shown page's, for a player that doesn't draw its own. */
+  rows: Live<StatsRow[] | undefined>;
+}
+
+/** Shows the first page of statistics, or hides them. */
+export const toggleStats = (stats: PlayerStats) =>
+  stats.show(stats.page ? null : stats.pages[0].id);
+
 /** One set of controls over whichever player the page runs in. */
 export interface PlayerController {
   state: PlayerState;
@@ -170,13 +182,7 @@ export interface PlayerController {
   setFrame?: (frame: VideoFrame | null) => void;
   /** The file's chapters, where the player reads them. */
   chapters?: Chapter[];
-  /** `rows` are the shown page's, for a player that doesn't draw its own. */
-  stats?: {
-    pages: Track[];
-    page: string | null;
-    show(page: string | null): void;
-    rows: Live<StatsRow[] | undefined>;
-  };
+  stats?: PlayerStats;
   /** Loads a subtitle file from this device; `types` are the extensions it reads. */
   subtitleFiles?: {
     types: readonly string[];
