@@ -900,6 +900,25 @@ let lastMove: { from: HTMLElement; to: HTMLElement; dir: Direction } | null =
  */
 const cameFrom = new WeakMap<Element, HTMLElement>();
 
+/** Such boxes Back brought focus into, which the next Back goes on from rather than out of. */
+const backedInto = new WeakSet<Element>();
+
+function returnFrom(exit: HTMLElement, dir: Direction): boolean {
+  const came = cameFrom.get(exit);
+  if (!came?.isConnected || !canFocus(came)) return false;
+  moveTo(came, dir);
+  // A jump, not a step, so the other way from there is found afresh.
+  lastMove = null;
+  return true;
+}
+
+/** Back out of a `data-nav-exit` box a move brought focus into, to where it came from. */
+export function backOut(): boolean {
+  const exit = document.activeElement?.closest<HTMLElement>('[data-nav-exit]');
+  const dir = navSide(exit?.dataset.navExit);
+  return !!exit && !!dir && !backedInto.has(exit) && returnFrom(exit, dir);
+}
+
 /**
  * From a page the navigation leads to, its entry there, which Back moves onto
  * first; `data-nav-back` marks the way it lies from the page.
@@ -954,13 +973,7 @@ export function move(dir: Direction): boolean {
   }
   const exit = from.closest<HTMLElement>('[data-nav-exit]');
   const out = navSide(exit?.dataset.navExit) === dir;
-  const came = out ? cameFrom.get(exit!) : undefined;
-  if (came?.isConnected && canFocus(came)) {
-    moveTo(came, dir);
-    // A jump, not a step, so the other way from there is found afresh.
-    lastMove = null;
-    return true;
-  }
+  if (out && returnFrom(exit!, dir)) return true;
   // Going back the way it came returns to where it was.
   const back =
     lastMove?.to === from &&
@@ -1004,14 +1017,22 @@ export function move(dir: Direction): boolean {
 }
 
 /** Focuses `to` as a move `dir` would, so the other way comes back. */
-export function moveTo(to: HTMLElement, dir: Direction): void {
+export function moveTo(
+  to: HTMLElement,
+  dir: Direction,
+  { byBack = false }: { byBack?: boolean } = {}
+): void {
   const from = document.activeElement;
+  const box = to.closest<HTMLElement>('[data-nav-exit]');
+  const exit = box && !box.contains(from) && navSide(box.dataset.navExit);
+  if (exit) {
+    if (byBack) backedInto.add(box);
+    else backedInto.delete(box);
+  }
   if (!(from instanceof HTMLElement) || from === document.body) {
     lastMove = null;
     return focusOn(to);
   }
-  const box = to.closest<HTMLElement>('[data-nav-exit]');
-  const exit = box && !box.contains(from) && navSide(box.dataset.navExit);
   if (exit) cameFrom.set(box, from);
   // Into such a box, only its exit leads back.
   lastMove = { from, to, dir: exit ? OPPOSITE[exit] : dir };

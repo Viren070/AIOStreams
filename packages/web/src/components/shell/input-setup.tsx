@@ -8,6 +8,7 @@ import { currentHost } from '@/lib/hosts';
 import {
   actionText,
   activate,
+  backOut,
   groupActions,
   groupLabel,
   isTextField,
@@ -38,9 +39,9 @@ interface History {
   back(): void;
 }
 
-/** Back where no page takes it: up to the page's top and into a TV's navigation, out of a field, out of full screen, then a page back. */
+/** Back where no page takes it: out of a navigation a move led into, up to the page's top and into a TV's navigation, out of a field, out of full screen, then a page back. */
 function back(history: History): boolean {
-  if (towardNavigation()) return true;
+  if (backOut() || towardNavigation()) return true;
   const el = document.activeElement;
   if (isTextField(el)) {
     el.blur();
@@ -59,7 +60,7 @@ function towardNavigation(): boolean {
   if (!back) return false;
   const top = pageTop();
   if (top) focusOn(top);
-  else moveTo(back.entry, back.dir);
+  else moveTo(back.entry, back.dir, { byBack: true });
   return true;
 }
 
