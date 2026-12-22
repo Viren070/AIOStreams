@@ -18,6 +18,7 @@ import {
   airsLater,
   duration,
   episodeMarks,
+  episodeName,
   progressOf,
   remainingMs,
   ticksToMs,
@@ -54,8 +55,9 @@ function episodeNumber(episode: BaseItemDto): string | null {
 /** `1. Pilot`, as a season's list shows it: the season is already picked. */
 export function seasonEpisodeTitle(episode: BaseItemDto): string {
   const number = episodeNumber(episode);
-  if (number == null) return episode.Name ?? '';
-  return episode.Name ? `${number}. ${episode.Name}` : t`Episode ${number}`;
+  const name = episodeName(episode);
+  if (number == null) return name ?? '';
+  return name ? t`${number}. ${name}` : t`Episode ${number}`;
 }
 
 function lengthLabel(episode: BaseItemDto): string {

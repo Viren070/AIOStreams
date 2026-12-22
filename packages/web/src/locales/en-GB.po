@@ -158,6 +158,7 @@ msgid "{label}: {shown}"
 msgstr "{label}: {shown}"
 
 #: src/app/downloads/page.tsx
+#: src/app/home/page.tsx
 #: src/app/live-tv/_components/channel-details.tsx
 #: src/components/media/card-preview.tsx
 #: src/components/media/episodes.tsx
@@ -225,6 +226,10 @@ msgstr "{name} was taken down from the community site, so it's off"
 #: src/app/settings/streaming.tsx
 msgid "{network} (not connected)"
 msgstr "{network} (not connected)"
+
+#: src/components/media/episodes.tsx
+msgid "{number}. {name}"
+msgstr "{number}. {name}"
 
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "{off} off"
@@ -1319,6 +1324,10 @@ msgstr "Continue"
 msgid "Continue watching"
 msgstr "Continue watching"
 
+#: src/lib/format.ts
+msgid "Continuing"
+msgstr "Continuing"
+
 #: src/app/settings/player.tsx
 msgid "Controls"
 msgstr "Controls"
@@ -1876,6 +1885,10 @@ msgstr "Each filter shows as a pill above the version list. Its search is words 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Edit"
 msgstr "Edit"
+
+#: src/lib/format.ts
+msgid "Ended"
+msgstr "Ended"
 
 #: src/features/player/controls.tsx
 msgid "Ends at {endsAt}"
@@ -4650,8 +4663,13 @@ msgid "Searching"
 msgstr "Searching"
 
 #: src/features/player/pause-screen.tsx
+#: src/lib/format.ts
 msgid "Season {season}"
 msgstr "Season {season}"
+
+#: src/app/item/_components/seasons.tsx
+msgid "Seasons"
+msgstr "Seasons"
 
 #: src/components/media/item-menu.tsx
 msgid "See the download"
@@ -5106,6 +5124,7 @@ msgid "Space to use"
 msgstr "Space to use"
 
 #: src/features/player/pause-screen.tsx
+#: src/lib/format.ts
 msgid "Specials"
 msgstr "Specials"
 
@@ -5413,6 +5432,11 @@ msgstr "Tap to unlock"
 #: src/features/player/subtitle-sync.tsx
 msgid "Tap when you hear a line and when its subtitle shows, in either order."
 msgstr "Tap when you hear a line and when its subtitle shows, in either order."
+
+#. An episode whose title is still to be announced
+#: src/lib/format.ts
+msgid "TBA"
+msgstr "TBA"
 
 #: src/app/settings/_components/version-settings.tsx
 #: src/app/settings/subtitles.tsx

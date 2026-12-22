@@ -14,6 +14,7 @@ import {
   useMayDownload,
 } from '@/lib/downloads';
 import { navigate, to } from '@/lib/paths';
+import { seasonLabel } from '@/lib/format';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { useVersionPicker } from '@/features/versions/version-picker';
 import { useEpisodeChoice } from './choose-episodes';
@@ -142,7 +143,7 @@ export function ShowDownloadMenu({
   const episodes = useEpisodesToDownload();
   const mayDownload = useMayDownload();
   const choice = useEpisodeChoice();
-  const seasonName = season?.Name;
+  const seasonName = season && seasonLabel(season);
   if (!mayDownload) return null;
   const run = (opts: { seasonId?: string; unwatched?: boolean }) =>
     void episodes(series.Id!, opts).then(
@@ -170,7 +171,7 @@ export function ShowDownloadMenu({
       {season && (
         <>
           <DropdownMenuItem onClick={() => run({ seasonId: season.Id! })}>
-            {season.Name ?? t`This season`}
+            {seasonName || t`This season`}
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => run({ seasonId: season.Id!, unwatched: true })}
