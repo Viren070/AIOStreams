@@ -73,7 +73,7 @@ sealed class TvPlayer
             if (property?.CanWrite == true)
                 property.SetValue(player, Activator.CreateInstance(property.PropertyType, 2000, 2000));
         }
-        catch (Exception error) { Log.Write("player: live buffer: " + error.GetType().Name); }
+        catch (Exception error) { Log.Write("player: live buffer: " + (error.InnerException ?? error).GetType().Name); }
     }
 
     async Task Load(Dictionary<string, object> m)
