@@ -176,4 +176,25 @@ describe('HebSync exports', () => {
     assert.equal(JSON.stringify(exported).includes('SEALED'), false);
     assert.equal(exported.name, 'HebSync');
   });
+
+  it('also drops the URL when HEBSYNC_URL lists several URLs', () => {
+    // The URL option baseOptions builds when HEBSYNC_URL lists several URLs.
+    const [url] = hebsyncBaseOptions([
+      {
+        id: 'url',
+        name: 'URL',
+        type: 'select-with-custom',
+        default: 'undefined',
+        showInSimpleMode: true,
+        options: [
+          { label: 'https://hebsync.vago.co.il', value: 'undefined' },
+          { label: 'https://self.example', value: 'https://self.example' },
+        ],
+      },
+    ]).filter((option) => option.id === 'url');
+    assert.equal(url.type, 'password');
+    assert.equal(url.options, undefined);
+    const exported = redactPresetOptions({ url: PERSONAL }, [url]);
+    assert.equal(exported.url, undefined);
+  });
 });

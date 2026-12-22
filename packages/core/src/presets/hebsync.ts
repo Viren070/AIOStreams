@@ -119,8 +119,16 @@ export function hebsyncBaseOptions(options: Option[]): Option[] {
   return options
     .filter((option) => option.id !== 'resources')
     .map((option) =>
-      option.id === 'url' && option.type === 'url'
-        ? { ...option, type: 'password' }
+      option.id === 'url'
+        ? // Also replaces the select-with-custom picker baseOptions builds when
+          // HEBSYNC_URL lists several URLs; the override is then typed in.
+          {
+            ...option,
+            type: 'password',
+            options: undefined,
+            default: undefined,
+            showInSimpleMode: false,
+          }
         : option
     );
 }
