@@ -21,6 +21,9 @@ export function rangeReader(
   fetchFile: FetchPastCors = (address, init) => fetch(address, init)
 ): ByteReader {
   let target = url;
+  // TV fetch returns the final URL but can leave redirected false. Never
+  // replay caller-supplied headers to a new address on that signal alone.
+  const plain = !Object.keys(headers).length;
   /** Null past the end of the file. */
   const ask = async (start: number, end: number) => {
     const asked = target;
@@ -37,6 +40,25 @@ export function rangeReader(
       throw new ReadError(String(error), false);
     }
     if (response.redirected) target = response.url;
+    else if (
+      plain &&
+      response.status === 206 &&
+      response.url &&
+      response.url !== asked
+    ) {
+      try {
+        const next = new URL(response.url);
+        if (
+          !next.username &&
+          !next.password &&
+          (next.protocol === 'https:' ||
+            (next.protocol === 'http:' && new URL(asked).protocol === 'http:'))
+        )
+          target = next.href;
+      } catch {
+        // A host can omit a usable final address. Keep the original route.
+      }
+    }
     if (response.status === 416) {
       void response.body?.cancel();
       return null;
@@ -138,11 +160,9 @@ export class SideReader implements ByteReader, ReadPace {
 
   private pace(): void {
     this.lanes = this.playing && !this.hurried ? 1 : HURRY_LANES;
-    this.gapMs = !this.playing
-      ? 0
-      : this.hurried
-        ? HURRY_GAP_MS
-        : PLAYING_GAP_MS;
+    // Buffering, seeking and pausing all stop the TV clock. Keep the
+    // catch-up lanes, but don't dispatch an unlimited burst while stopped.
+    this.gapMs = this.lanes === 1 ? PLAYING_GAP_MS : HURRY_GAP_MS;
     this.wake();
   }
 
