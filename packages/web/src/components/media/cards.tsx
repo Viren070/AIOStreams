@@ -12,8 +12,8 @@ import {
   wasShown,
 } from '@/lib/artwork/drawn';
 import { canShrink, shrinkArtwork } from '@/lib/artwork/shrink';
-import { currentHost } from '@/lib/hosts';
 import { drawnRatio } from '@/lib/artwork/urls';
+import { tvLayout } from '@/lib/device';
 import { settings, useSetting } from '@/lib/settings';
 import { CachedImage } from '@/components/cached-image';
 import { Anchor } from '@/components/anchor';
@@ -31,7 +31,7 @@ interface Box {
 
 function deviceSize(entry: ResizeObserverEntry) {
   // The device-pixel box leaves out a TV's fit to its screen.
-  const box = !currentHost().tv && entry.devicePixelContentBoxSize?.[0];
+  const box = !tvLayout() && entry.devicePixelContentBoxSize?.[0];
   const ratio = drawnRatio();
   return box
     ? { width: box.inlineSize, height: box.blockSize }

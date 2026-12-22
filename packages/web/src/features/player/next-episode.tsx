@@ -3,8 +3,8 @@ import { Trans } from '@lingui/react/macro';
 import React from 'react';
 import { toast } from 'sonner';
 import { useQueryClient } from '@tanstack/react-query';
+import { tvLayout } from '@/lib/device';
 import { useSession } from '@/lib/jellyfin/session';
-import { currentHost } from '@/lib/hosts';
 import { usePlaybackInfoOptions } from '@/lib/jellyfin/playback-info';
 import { usePlaylistName, useUpNext, type UpNext } from '@/lib/playlists';
 import type { PartyNeighbours } from '@/lib/party/follow';
@@ -458,7 +458,7 @@ export function useUpNextPrompt({
   const card = React.useRef<HTMLDivElement>(null);
   // A remote is on it as it comes up, rather than a press away.
   React.useEffect(() => {
-    if (!shown || !currentHost().tv || keyboardFocus()) return;
+    if (!shown || !tvLayout() || keyboardFocus()) return;
     const play = card.current?.querySelector<HTMLElement>('[data-name=play]');
     if (play) focusOn(play);
   }, [shown]);

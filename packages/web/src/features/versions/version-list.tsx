@@ -23,6 +23,7 @@ import { TextInput } from '@aiostreams/ui/text-input';
 import { Tooltip } from '@aiostreams/ui/tooltip';
 import { copyToClipboard } from '@aiostreams/ui/utils/clipboard';
 import { useQueryClient } from '@tanstack/react-query';
+import { tvLayout } from '@/lib/device';
 import { useSession } from '@/lib/jellyfin/session';
 import { useFeature } from '@/lib/jellyfin/server-info';
 import {
@@ -258,7 +259,7 @@ export function Versions({
     '(max-height: 500px) and (pointer: coarse)'
   );
   const filtering =
-    sources.length >= FILTER_FROM && !currentHost().tv && !phoneLandscape;
+    sources.length >= FILTER_FROM && !tvLayout() && !phoneLandscape;
   const loadError = info.error?.message ?? '';
   const searchAgain = canRefresh && (
     <Tooltip
@@ -699,45 +700,54 @@ function Notice({ notice }: { notice: SourceInfo }) {
       data-ui="version-notice"
       data-type={type}
       className={cn(
-        'flex items-start gap-3 rounded-xl border p-3',
+        'flex items-start rounded-xl border',
         error
           ? 'border-red-500/20 bg-red-950/20'
           : 'border-dashed border-white/10'
       )}
     >
-      <span
-        className={cn(
-          'mt-0.5 flex-none text-lg',
-          error ? 'text-red-300' : 'text-[--muted]'
-        )}
+      <div
+        tabIndex={0}
+        data-ui="version-notice-text"
+        data-focus="own"
+        className="flex min-w-0 flex-1 items-start gap-3 rounded-xl p-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[--ring]"
       >
-        {NOTICE_ICONS[type] ?? <BiInfoCircle />}
-      </span>
-      <div className="min-w-0 flex-1 select-text space-y-1 whitespace-pre-line text-sm [overflow-wrap:anywhere]">
-        {name.trim() && (
-          <p className={cn('font-medium', error && 'text-red-300')}>
-            {name.trim()}
-          </p>
-        )}
-        {description.trim() && (
-          <p className="text-[--muted]">{description.trim()}</p>
-        )}
+        <span
+          className={cn(
+            'mt-0.5 flex-none text-lg',
+            error ? 'text-red-300' : 'text-[--muted]'
+          )}
+        >
+          {NOTICE_ICONS[type] ?? <BiInfoCircle />}
+        </span>
+        <div className="min-w-0 flex-1 select-text space-y-1 whitespace-pre-line text-sm [overflow-wrap:anywhere]">
+          {name.trim() && (
+            <p className={cn('font-medium', error && 'text-red-300')}>
+              {name.trim()}
+            </p>
+          )}
+          {description.trim() && (
+            <p className="text-[--muted]">{description.trim()}</p>
+          )}
+        </div>
       </div>
       {externalUrl && (
-        <Tooltip
-          trigger={
-            <IconButton
-              size="sm"
-              intent="gray-basic"
-              className="flex-none rounded-full"
-              icon={<BiLinkExternal />}
-              aria-label={t`Open link`}
-              onClick={() => window.open(externalUrl, '_blank', 'noopener')}
-            />
-          }
-        >
-          <Trans>Open link</Trans>
-        </Tooltip>
+        <div className="flex-none p-2">
+          <Tooltip
+            trigger={
+              <IconButton
+                size="sm"
+                intent="gray-basic"
+                className="rounded-full"
+                icon={<BiLinkExternal />}
+                aria-label={t`Open link`}
+                onClick={() => window.open(externalUrl, '_blank', 'noopener')}
+              />
+            }
+          >
+            <Trans>Open link</Trans>
+          </Tooltip>
+        </div>
       )}
     </div>
   );

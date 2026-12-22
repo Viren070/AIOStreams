@@ -60,9 +60,11 @@ export default function JellyfinWebApp() {
     const html = document.documentElement;
     document.body.classList.add('jellyfin-web');
     html.dataset.host = currentHost().name;
+    html.toggleAttribute('data-keyboard-pans', !!currentHost().keyboardPans);
     return () => {
       document.body.classList.remove('jellyfin-web');
       delete html.dataset.host;
+      html.removeAttribute('data-keyboard-pans');
     };
   }, []);
   useStableScrollbar();
@@ -86,7 +88,7 @@ export default function JellyfinWebApp() {
           <ThemeStyles />
           <InputSetup router={webRouter} />
           {shellHost() && <ShellSetup />}
-          {currentHost().name === 'desktop' && <WindowControls />}
+          {currentHost().window && <WindowControls />}
           {__STANDALONE__ ? <Standalone /> : <Served />}
         </MotionConfig>
       </ThemeProvider>
@@ -301,6 +303,7 @@ function Session({
   const { phase, signIn, signInWithQuickConnect, switchUser, signOut, retry } =
     useSessionPhase(base, askAll);
   const changeServer = leave ?? currentHost().selectServer;
+  const { crashReports } = currentHost();
 
   React.useEffect(() => currentHost().start?.({ base }), [base]);
 
@@ -386,7 +389,7 @@ function Session({
         >
           <RouterProvider router={webRouter} />
           {/* Inside a session, which its report is sent through. */}
-          {shellHost() && <CrashReportDialog />}
+          {crashReports && <CrashReportDialog reports={crashReports} />}
         </SessionProvider>
       );
       break;
@@ -409,6 +412,9 @@ function Session({
           )}
         </motion.div>
       </AnimatePresence>
+      {crashReports && !ready && (
+        <CrashReportDialog reports={crashReports} canSend={false} />
+      )}
     </ServerInfoProvider>
   );
 }

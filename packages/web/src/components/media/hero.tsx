@@ -8,6 +8,7 @@ import { Button, IconButton } from '@aiostreams/ui/button';
 import { Skeleton } from '@aiostreams/ui/skeleton';
 import { cn } from '@aiostreams/ui/core/styling';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
+import { tvLayout } from '@/lib/device';
 import { useSession } from '@/lib/jellyfin/session';
 import { settings, useSetting } from '@/lib/settings';
 import { currentHost } from '@/lib/hosts';
@@ -963,7 +964,7 @@ function FollowDetails({ item }: { item: BaseItemDto }) {
       // Three lines kept, so the title does not jump as details arrive.
       overviewClass="line-clamp-3 h-[3lh] sm:text-base"
       // On a TV it shows the card with focus, which Select already opens.
-      actions={!currentHost().tv}
+      actions={!tvLayout()}
     />
   );
 }

@@ -105,7 +105,7 @@ export interface EngineStreams {
   /** What the disk cache holds and may hold, emptied first with `clear`. */
   cache(clear: boolean): Promise<{ used: number; limit: number }>;
   /** The network adapters the engines' traffic can be bound to. */
-  networks(): Promise<Network[]>;
+  networks?(): Promise<Network[]>;
   /** Asks for an address's first byte, which an addon's link serves once it has resolved it. */
   probe(url: string, headers?: Record<string, string>): Promise<Probed>;
 }

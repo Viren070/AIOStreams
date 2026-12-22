@@ -3,6 +3,7 @@ import { Trans } from '@lingui/react/macro';
 import { Select } from '@aiostreams/ui/select';
 import { Switch } from '@aiostreams/ui/switch';
 import { Slider } from '@aiostreams/ui/slider';
+import { tvLayout } from '@/lib/device';
 import {
   shownFont,
   subtitleCss,
@@ -217,7 +218,7 @@ export function SubtitlesSection() {
           />
         </DeviceOnly>
         <ColorInput
-          picker={!currentHost().tv}
+          picker={!tvLayout()}
           label={t`Colour`}
           value={textColor}
           onValueChange={setTextColor}
@@ -228,8 +229,8 @@ export function SubtitlesSection() {
           value={bold}
           onValueChange={setBold}
         />
-        {/* The desktop app's mpv draws subtitles at the picture's own white. */}
-        {currentHost().name !== 'desktop' && (
+        {(currentHost().playerOptions?.includes('hdr-subtitle-brightness') ??
+          true) && (
           <DeviceOnly>
             <Select
               label={t`Brightness over HDR video`}
@@ -279,7 +280,7 @@ export function SubtitlesSection() {
           onValueChange={setShadow}
         />
         <ColorInput
-          picker={!currentHost().tv}
+          picker={!tvLayout()}
           label={t`Colour`}
           value={outlineColor}
           onValueChange={setOutlineColor}
@@ -292,7 +293,7 @@ export function SubtitlesSection() {
         plain
       >
         <ColorInput
-          picker={!currentHost().tv}
+          picker={!tvLayout()}
           label={t`Colour`}
           value={backgroundColor}
           onValueChange={setBackgroundColor}

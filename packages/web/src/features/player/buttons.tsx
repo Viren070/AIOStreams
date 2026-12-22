@@ -2,7 +2,7 @@ import React from 'react';
 import { Button, type ButtonProps } from '@aiostreams/ui/button';
 import { cn } from '@aiostreams/ui/core/styling';
 import { Tooltip } from '@aiostreams/ui/tooltip';
-import { currentHost } from '@/lib/hosts';
+import { tvLayout } from '@/lib/device';
 import { createLive, useLive, type Live } from '@/lib/live-value';
 
 const FOCUS_FILL =
@@ -39,7 +39,7 @@ export function ControlButton({
   }, [open, shown]);
   return (
     <Tooltip
-      open={open && !currentHost().tv}
+      open={open && !tvLayout()}
       onOpenChange={setOpen}
       trigger={
         <button
@@ -91,7 +91,7 @@ export function PlayerAction({
   className,
   ...props
 }: Omit<ButtonProps, 'intent'> & { primary?: boolean }) {
-  const tv = !!currentHost().tv;
+  const tv = tvLayout();
   return (
     <Button
       intent={tv ? 'white-outline' : primary ? 'white' : 'gray-outline'}

@@ -15,8 +15,22 @@
   // The TV gave the pipeline to another app.
   const TAKEN = 600;
 
-  const listeners = new Set();
-  const emit = (message) => listeners.forEach((listener) => listener(message));
+  const emit = aiostreamsBridge.start({
+    facts: {
+      protocol: 2,
+      platform: 'webos',
+      tv: true,
+      player: { features: ['audio', 'anyFormat', 'miniPlayer'], options: [] },
+      renderer: { active: true, choice: false },
+      version: app.version,
+      systemVersion: os.webos_release,
+      get device() {
+        return device;
+      },
+    },
+    send: take,
+  });
+  if (!emit) return;
   const post = (message) => port.postMessage(JSON.stringify(message));
 
   const replies = new Map();
@@ -485,21 +499,4 @@
       isPlaying: () => !!media && loaded && !paused,
     };
   }
-
-  window.aiostreamsApp = Object.freeze({
-    protocol: 2,
-    platform: 'webos',
-    tv: true,
-    miniPlayer: true,
-    version: app.version,
-    systemVersion: os.webos_release,
-    get device() {
-      return device;
-    },
-    send: take,
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-  });
 })();

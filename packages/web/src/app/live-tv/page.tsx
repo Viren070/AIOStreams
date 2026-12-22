@@ -5,6 +5,7 @@ import { cn } from '@aiostreams/ui/core/styling';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { Skeleton } from '@aiostreams/ui/skeleton';
 import { LuffyError } from '@aiostreams/ui/shared/luffy-error';
+import { tvLayout } from '@/lib/device';
 import { useLiveTvView } from '@/lib/jellyfin/queries';
 import {
   ALL,
@@ -29,7 +30,6 @@ import {
   useNow,
   type LiveView,
 } from '@/features/live-tv/live-tv';
-import { currentHost } from '@/lib/hosts';
 import { airTime, dayLabel } from '@/lib/format';
 import { toast } from 'sonner';
 import { lastVersions } from '@/lib/playback/sources';
@@ -176,7 +176,7 @@ export function LiveTvPage({
   const shownView: LiveView =
     requestedView === 'guide' || requestedView === 'list'
       ? requestedView
-      : (lastView() ?? (currentHost().tv ? 'list' : 'guide'));
+      : (lastView() ?? (tvLayout() ? 'list' : 'guide'));
   // Without a guide every row would be empty. A guide catalog marks the view, and
   // programmes from channels' own metas show on the lineup's first page.
   const lineupStart = useChannelPages(ALL, { enabled: !!view.data });

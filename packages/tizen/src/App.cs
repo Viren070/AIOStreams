@@ -114,7 +114,9 @@ class App : CoreUIApplication
             ["device"] = "Samsung " + Model,
             ["deviceId"] = Info("http://tizen.org/system/tizenid"),
         };
-        return File.ReadAllText(Path.Combine(DirectoryInfo.Resource, "start.js")).Replace("__APP__", Json.Write(app));
+        string bridge = File.ReadAllText(Path.Combine(DirectoryInfo.Resource, "web", "bridge.js"));
+        string own = File.ReadAllText(Path.Combine(DirectoryInfo.Resource, "start.js")).Replace("__APP__", Json.Write(app));
+        return $"(() => {{\n{bridge}\n{own}\n}})();";
     }
 
     void Send(object message) => renderer?.Post(Json.Write(message));

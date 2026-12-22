@@ -58,8 +58,11 @@ export interface PlayerState {
   pictureInPicture?: boolean;
 }
 
-/** What some players add to what a browser's video can do. */
-/** `anyFormat`: opens any container and codec. */
+/**
+ * What some players add to what a browser's video can do. `anyFormat` opens any container and codec; with
+ * `pipControls` the page draws the controls in the app's picture-in-picture window; `launch` opens the user's own
+ * player in a window of its own.
+ */
 export type PlayerFeature =
   | 'audio'
   | 'chapters'
@@ -67,7 +70,34 @@ export type PlayerFeature =
   | 'headers'
   | 'upscaling'
   | 'anyFormat'
-  | 'pictureInPicture';
+  | 'pictureInPicture'
+  | 'miniPlayer'
+  | 'skips'
+  | 'controlsShown'
+  | 'otherEngine'
+  | 'pipControls'
+  | 'launch';
+
+export type PlayerOption =
+  | 'engine-choice'
+  | 'mpv-folder'
+  | 'mpv-config'
+  | 'video-output'
+  | 'background-play'
+  | 'cache-size'
+  | 'hardware-decoding'
+  | 'dolby-vision'
+  | 'frame-rate'
+  | 'tunneling'
+  | 'gpu-subtitles'
+  | 'audio-device'
+  | 'audio-channels'
+  | 'passthrough'
+  | 'passthrough-auto'
+  | 'dialogue-boost'
+  | 'night-mode'
+  | 'audio-delay'
+  | 'hdr-subtitle-brightness';
 
 /** Engines that list a file's audio tracks let the page's own video switch them. */
 export const browserFeatures: readonly PlayerFeature[] = [

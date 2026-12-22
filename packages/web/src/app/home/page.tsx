@@ -6,6 +6,7 @@ import { Button } from '@aiostreams/ui/button';
 import { Badge } from '@aiostreams/ui/badge';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { cn } from '@aiostreams/ui/core/styling';
+import { tvLayout } from '@/lib/device';
 import { useSession } from '@/lib/jellyfin/session';
 import {
   libraryTypes,
@@ -55,7 +56,6 @@ import {
 import { NoCatalogs } from '@/components/media/no-catalogs';
 import { FILL_WINDOW, PAGE_TOP } from '@/components/shell/page';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
-import { currentHost } from '@/lib/hosts';
 
 const HERO_ITEMS = 8;
 const HERO_MAX = 10;
@@ -144,7 +144,7 @@ export function HomePage() {
   const pointer = useMediaQuery(
     '(min-width: 1024px) and (hover: hover) and (pointer: fine)'
   );
-  const canFollow = pointer || !!currentHost().tv;
+  const canFollow = pointer || tvLayout();
   const follow = heroMode !== 'rotate' && canFollow;
 
   const rows = (

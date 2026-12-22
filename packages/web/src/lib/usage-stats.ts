@@ -1,7 +1,6 @@
 /* eslint-disable lingui/no-unlocalized-strings -- values the statistics keep, never shown */
 import { i18n } from '@lingui/core';
 import { currentHost } from '@/lib/hosts';
-import { appBridge, appKind } from '@/lib/hosts/shell/bridge';
 import { settings } from '@/lib/settings';
 import { storage } from '@/lib/storage';
 
@@ -11,18 +10,11 @@ type Target = { appKey: string; host: string; appVersion: string };
 
 const COMMIT = __APP_COMMIT__.split(' ')[0];
 
-function appName(): string | null {
-  const kind = appKind();
-  if (kind) return kind;
-  const host = currentHost().name;
-  return host === 'webos' || host === 'tizen' ? host : null;
-}
-
 function target(): Target | null {
   const build = __USAGE_STATS__;
-  if (!build || !appName()) return null;
-  const appVersion = appBridge()?.version ?? __APP_VERSION__ ?? __APP_COMMIT__;
-  return { ...build, appVersion };
+  const app = currentHost().app;
+  if (!build || !app) return null;
+  return { ...build, appVersion: app.version ?? __APP_COMMIT__ };
 }
 
 export const usageStatsOffered = (): boolean => target() !== null;
@@ -118,7 +110,7 @@ type Sent = Partial<ReturnType<typeof today>>;
  */
 async function send(): Promise<void> {
   const to = target();
-  const app = appName();
+  const app = currentHost().app;
   if (
     !to ||
     !app ||
@@ -135,7 +127,7 @@ async function send(): Promise<void> {
     ] as const
   ).filter(([, period]) => sent[period] !== now[period]);
   if (!due.length) return;
-  const os = await system(appBridge()?.platform ?? currentHost().name);
+  const os = await system(app.system);
   const browser = engine();
   const sessionId = `${Math.floor(Date.now() / 1000)}${String(
     Math.floor(Math.random() * 1e8)
@@ -164,7 +156,7 @@ async function send(): Promise<void> {
           isDebug: import.meta.env.DEV,
           sdkVersion: 'aiostreams-web',
         },
-        props: { app },
+        props: { app: app.id },
       }),
     });
     if (!res.ok) return;

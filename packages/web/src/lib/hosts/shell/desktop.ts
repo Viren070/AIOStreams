@@ -1,5 +1,8 @@
+import { t } from '@lingui/core/macro';
 import React from 'react';
-import type { Host } from '..';
+import type { PageMessage } from '@/bridge';
+import type { AppDiscord, AppWindow } from '..';
+import { appHost, appNowPlaying } from './app-host';
 import {
   appBridge,
   ask,
@@ -8,17 +11,16 @@ import {
   type VideoOutput,
 } from './bridge';
 import { shellDownloads } from './downloads';
-import { appEngine, keepSubtitleFont, shellFeatures } from './player';
-import { shellStreams } from './streams';
+import { appEngine, keepSubtitleFont } from './player';
+import { desktopStreams } from './streams';
+import { shellUpdates } from './updates';
 import { resolveYouTube } from './youtube';
 
-export type DiscordStatus = ShellAnswer<'discord-status'>;
-
-export const useDiscordStatus = bridgeStore('discord-status').use;
-
-export function checkDiscord(): void {
-  appBridge()?.send({ type: 'discord-check' });
-}
+const discord: AppDiscord = {
+  show: (presence) => appBridge()?.send({ type: 'presence', presence }),
+  check: () => appBridge()?.send({ type: 'discord-check' }),
+  useStatus: bridgeStore('discord-status').use,
+};
 
 /** The browser's own menu only where it edits or copies; Shift still opens it. */
 function onContextMenu(e: MouseEvent) {
@@ -31,7 +33,7 @@ function onContextMenu(e: MouseEvent) {
 let windowFullscreen = false;
 
 export function leaveWindowFullscreen(): void {
-  if (windowFullscreen) appBridge()?.send({ type: 'fullscreen', value: false });
+  if (windowFullscreen) appWindow.setFullscreen(false);
 }
 
 /** Follows the window's full screen, and keeps the browser's menu off the page. */
@@ -88,20 +90,62 @@ export function restartApp(): void {
   appBridge()?.send({ type: 'restart' });
 }
 
-export const desktopHost: Host = {
+const send = (message: PageMessage) => appBridge()?.send(message);
+
+const appWindow: AppWindow = {
+  get systemButtons() {
+    return appBridge()?.platform === 'macos';
+  },
+  watch(changed) {
+    const stop = appBridge()!.subscribe((m) => {
+      if (m.type === 'window-state') changed({ maximized: m.maximized });
+      else if (m.type === 'fullscreen') changed({ fullscreen: m.value });
+    });
+    send({ type: 'window-state' });
+    return stop;
+  },
+  minimise: () => send({ type: 'minimize' }),
+  maximise: () => send({ type: 'window-maximize' }),
+  close: () => send({ type: 'close' }),
+  setFullscreen: (value) => send({ type: 'fullscreen', value }),
+  drag: () => send({ type: 'window-drag' }),
+  resize: (edge) => send({ type: 'window-resize', edge }),
+  showButtons(visible) {
+    if (appWindow.systemButtons) send({ type: 'window-buttons', visible });
+  },
+};
+
+export const desktopHost = appHost({
   name: 'desktop',
+  get app() {
+    const bridge = appBridge();
+    return {
+      id: 'desktop',
+      get label() {
+        return t`Desktop app`;
+      },
+      // eslint-disable-next-line lingui/no-unlocalized-strings -- how the server lists sign-ins
+      clientName: 'AIOStreams Desktop',
+      version: bridge?.version,
+      release: 'desktop',
+      system: bridge?.platform ?? '',
+    };
+  },
   device: () => ({ name: appBridge()?.device }),
   player: appEngine,
-  get playerFeatures() {
-    return shellFeatures();
-  },
+  updates: shellUpdates(false),
+  discord,
+  window: appWindow,
+  nowPlaying: appNowPlaying,
+  openLogs: () => send({ type: 'open-logs' }),
+  returnLinks: true,
   get playsFiles() {
     return !!appBridge()?.files;
   },
   resolveYouTube,
   get streams() {
     const bridge = appBridge();
-    return bridge?.torrents || bridge?.usenet ? shellStreams : undefined;
+    return bridge?.torrents || bridge?.usenet ? desktopStreams : undefined;
   },
   downloads: {
     ...shellDownloads,
@@ -113,8 +157,8 @@ export const desktopHost: Host = {
   },
   back: () => {
     if (!windowFullscreen) return false;
-    appBridge()?.send({ type: 'fullscreen', value: false });
+    appWindow.setFullscreen(false);
     return true;
   },
   subtitleFont: keepSubtitleFont,
-};
+});

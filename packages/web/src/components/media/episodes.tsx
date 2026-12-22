@@ -10,7 +10,7 @@ import { Badge } from '@aiostreams/ui/badge';
 import { IconButton } from '@aiostreams/ui/button';
 import { Skeleton } from '@aiostreams/ui/skeleton';
 import { cn } from '@aiostreams/ui/core/styling';
-import { currentHost } from '@/lib/hosts';
+import { tvLayout } from '@/lib/device';
 import { episodeTitle } from '@/lib/media-labels';
 import { useSession } from '@/lib/jellyfin/session';
 import { landscapeUrls } from '@/lib/artwork/urls';
@@ -228,7 +228,7 @@ function EpisodeActions({
 }) {
   const { client } = useSession();
   const download = useDownloadOf(episode.Id);
-  const tv = !!currentHost().tv;
+  const tv = tvLayout();
   if (tv && play) return null;
   return (
     <div
