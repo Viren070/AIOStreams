@@ -372,18 +372,21 @@ function nearest(
       scored.push({ ...way, el, rect: to });
   }
   scored.sort((a, b) => a.score - b.score);
+  const within = (box: Element | null) =>
+    box &&
+    pick(
+      scored.filter((way) => box.contains(way.el)),
+      from,
+      rect,
+      dir,
+      sideways
+    );
+  // A tab's panel keeps focus while it has anything that way, though another column lies nearer.
+  const panel = sideways ? null : from.closest('[role=tabpanel]');
   // A box that can still scroll that way keeps focus, as what it scrolled past lies over what's beyond its edge.
   const own = sideways ? null : scrollerToward(from, dir);
   const found =
-    (own &&
-      pick(
-        scored.filter((way) => own.contains(way.el)),
-        from,
-        rect,
-        dir,
-        sideways
-      )) ||
-    pick(scored, from, rect, dir, sideways);
+    within(panel) || within(own) || pick(scored, from, rect, dir, sideways);
   // Something only out of sight or far off that way.
   return found || everything || sideways
     ? found
