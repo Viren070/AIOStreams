@@ -30,6 +30,7 @@ import {
   focusOn,
   inputCount,
   keyboardFocus,
+  moveTo,
   noteInput,
   useAction,
 } from '@/lib/input';
@@ -478,6 +479,29 @@ export function useUpNextPrompt({
       const el = keyboardFocus();
       if (!el || !card.current?.contains(el)) return false;
       setDismissed(true);
+    },
+    shown
+  );
+  // The controls fill the screen, so no move would cross between them and the card.
+  useAction(
+    'nav.up',
+    () => {
+      const play = card.current?.querySelector<HTMLElement>('[data-name=play]');
+      if (!play || !keyboardFocus()?.matches('[data-ui=seek-bar]'))
+        return false;
+      moveTo(play, 'up');
+    },
+    shown
+  );
+  useAction(
+    'nav.down',
+    () => {
+      const bar = document.querySelector<HTMLElement>(
+        '[data-ui=player-controls][data-visible] [data-ui=seek-bar]'
+      );
+      const el = keyboardFocus();
+      if (!bar || !el || !card.current?.contains(el)) return false;
+      moveTo(bar, 'down');
     },
     shown
   );
