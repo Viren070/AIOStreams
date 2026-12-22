@@ -22,3 +22,6 @@ minimumReleaseAgeExclude:
 patchedDependencies:
   '@radix-ui/react-select@2.4.1': patches/@radix-ui__react-select@2.4.1.patch
   stremthru: patches/stremthru.patch
+
+overrides:
+  webdav>minimatch: ^11.0.10
