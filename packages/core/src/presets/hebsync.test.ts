@@ -73,6 +73,13 @@ describe('HebSync manifest URL', () => {
     );
   });
 
+  it('encodes query slashes and drops the fragment of a personal link', () => {
+    assert.equal(
+      hebsyncManifestUrl({ installLink: `${PERSONAL}?p=a/b#/x` }, DEFAULT),
+      `${PERSONAL}?p=a%2Fb`
+    );
+  });
+
   it('rejects a personal link in the exportable URL field', () => {
     assert.throws(
       () => hebsyncManifestUrl({ url: PERSONAL }, DEFAULT),

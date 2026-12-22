@@ -110,6 +110,15 @@ const linkError = (name: string) =>
   `${name}: the personal link should be a full https:// address ending in /manifest.json, from ${SITE}/configure`;
 
 /**
+ * The wrapper finds the resource base by cutting the whole URL at its last
+ * '/', so a slash in the query or fragment would land resource paths inside it.
+ */
+function tidyQuery(url: URL): void {
+  url.search = url.search.replaceAll('/', '%2F');
+  url.hash = '';
+}
+
+/**
  * The manifest HebSync is called at: the personal link when given, otherwise
  * the URL override or the configured default, with `/manifest.json` added only
  * when its path lacks it (a query string is kept). The URL field is always
@@ -132,10 +141,7 @@ export function hebsyncManifestUrl(
   if (!url.pathname.endsWith('/manifest.json')) {
     url.pathname = url.pathname.replace(/\/?$/, '/manifest.json');
   }
-  // The wrapper finds the resource base by cutting the whole URL at its last
-  // '/', so a slash in the query would land resource paths inside it.
-  url.search = url.search.replaceAll('/', '%2F');
-  url.hash = '';
+  tidyQuery(url);
   // A personal link (/u/<sealed config>/manifest.json) here would survive
   // exported templates, which only drop password options. Checked even when
   // a personal link is also given, after decoding so %75 or %2F can't hide it,
@@ -173,6 +179,7 @@ export function hebsyncManifestUrl(
   ) {
     throw new Error(linkError(name));
   }
+  tidyQuery(personal);
   return personal.toString();
 }
 
