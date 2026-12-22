@@ -22,7 +22,11 @@ const PROGRESS_CHECKS = 2;
 
 interface Actions {
   reopen(): void;
-  failed(error: string | null, retry?: () => void): Promise<void>;
+  failed(
+    error: string | null,
+    current: () => boolean,
+    retry?: () => void
+  ): Promise<void>;
   showNotice(shown: boolean): void;
   positionMs(): number;
 }
@@ -31,6 +35,8 @@ export interface LiveRecovery {
   dropped(why: string): void;
   /** Gives up at once on a source the engine can't read. */
   unsupported(error: string): void;
+  /** A new source or an explicit player action starts a fresh attempt. */
+  reset(): void;
   readonly played: boolean;
 }
 
@@ -73,7 +79,7 @@ class Outage implements LiveRecovery {
   reopening = false;
   // The retired player can still report an error during fallback or while
   // the user is deciding whether to try again.
-  private finished = false;
+  private finished?: symbol;
   private tries = 0;
   private since = 0;
   private reopenedAt = 0;
@@ -92,8 +98,7 @@ class Outage implements LiveRecovery {
     const tries = this.played ? DELAYS_MS.length : UNPLAYED_TRIES;
     if (this.tries >= tries || now - this.since > OUTAGE_LIMIT_MS) {
       appLog('warn', `live: ${why}; giving up after ${this.tries} reopens`);
-      this.end();
-      void this.actions.current.failed(null, () => this.reopen());
+      this.fail(null, () => this.reopen());
       return;
     }
     const delay = DELAYS_MS[this.tries++];
@@ -108,8 +113,7 @@ class Outage implements LiveRecovery {
   unsupported(error: string): void {
     if (this.finished) return;
     appLog('warn', `live: unsupported: ${error}`);
-    this.end();
-    void this.actions.current.failed(error);
+    this.fail(error);
   }
 
   playing(): void {
@@ -128,12 +132,12 @@ class Outage implements LiveRecovery {
 
   reset(): void {
     this.end();
-    this.finished = false;
+    this.reopenedAt = 0;
     this.played = false;
   }
 
   private reopen(): void {
-    this.finished = false;
+    this.finished = undefined;
     this.reopening = true;
     this.reopenedAt = Date.now();
     this.timer = setTimeout(
@@ -152,8 +156,19 @@ class Outage implements LiveRecovery {
     }, 1_000);
   }
 
+  private fail(error: string | null, retry?: () => void): void {
+    this.end();
+    const failure = Symbol();
+    this.finished = failure;
+    void this.actions.current.failed(
+      error,
+      () => this.finished === failure,
+      retry
+    );
+  }
+
   private end(): void {
-    this.finished = true;
+    this.finished = undefined;
     this.stopTimers();
     this.hideNotice();
     this.tries = 0;
