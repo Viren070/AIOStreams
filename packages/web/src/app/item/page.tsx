@@ -134,7 +134,7 @@ export function ItemPage({
             <EpisodeChoiceProvider series={data}>
               <Header item={data} season={season} hero={hero} />
               {data.Type === 'BoxSet' && <Collection parent={data} />}
-              <AfterHeader>
+              <AfterHeader loading={item.isPlaceholderData}>
                 {data.Type === 'Series' && (
                   <Seasons
                     series={data}
