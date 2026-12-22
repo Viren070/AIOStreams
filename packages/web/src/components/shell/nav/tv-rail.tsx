@@ -4,31 +4,35 @@ import type { SidebarItem } from '@aiostreams/ui/shared/sidebar';
 import { cn } from '@aiostreams/ui/core/styling';
 import { BrandLogo } from '@/components/brand-logo';
 import { GlassSurface } from '@/components/shell/glass-surface';
+import type { RailNames } from '@/lib/settings';
 import { ENTER_CURRENT, NavEntry } from './common';
 import { YouIcon } from './account';
 
-/** A TV's navigation down the side, which opens out with names while it has focus. */
+/** A TV's navigation down the side, which can open out with names while it has focus. */
 export function TvRail({
   items,
   footerItems,
   you,
-  open,
+  names,
   floating = false,
 }: {
   items: SidebarItem[];
   footerItems: SidebarItem[];
   you: SidebarItem;
-  /** Always shows the names. */
-  open: boolean;
+  names: RailNames;
   floating?: boolean;
 }) {
+  const open = names === 'always';
+  const opens = names === 'auto';
   const label =
-    open || !floating
-      ? undefined
-      : 'opacity-0 transition-opacity group-focus-within/rail:opacity-100';
+    names === 'never'
+      ? 'sr-only'
+      : opens && floating
+        ? 'opacity-0 transition-opacity group-focus-within/rail:opacity-100'
+        : undefined;
   // Shut, the clear panel is clipped to its icons; its buttons keep pointer events and the icons' width, which focus moves need.
   const reach =
-    !open &&
+    opens &&
     !floating &&
     'pointer-events-auto w-14 group-focus-within/rail:w-full';
   // Centres the icon in the docked rail's shut width.
@@ -57,7 +61,7 @@ export function TvRail({
     />
   );
   const divider = <div className="mx-3 my-1 h-px flex-none bg-white/10" />;
-  const shade = !open && (
+  const shade = opens && (
     <div className="pointer-events-none fixed inset-y-0 start-0 -z-10 w-[36rem] bg-gradient-to-r from-black via-black/85 to-transparent rtl:bg-gradient-to-l opacity-0 transition-opacity duration-200 will-change-[opacity] group-focus-within/rail:opacity-100" />
   );
   if (floating) {
@@ -75,7 +79,12 @@ export function TvRail({
         <GlassSurface
           className={cn(
             'flex flex-col gap-1 rounded-[1.875rem] p-1.5 transition-[width] duration-200',
-            open ? 'w-56' : 'w-[calc(4rem+2px)] group-focus-within/rail:w-56'
+            open
+              ? 'w-56'
+              : cn(
+                  'w-[calc(4rem+2px)]',
+                  opens && 'group-focus-within/rail:w-56'
+                )
           )}
         >
           {account}
@@ -113,13 +122,13 @@ export function TvRail({
       data-nav-exit="end"
       className={cn(
         'group/rail absolute inset-y-0 start-0',
-        open
-          ? 'w-full'
-          : 'pointer-events-none w-64 focus-within:pointer-events-auto'
+        opens
+          ? 'pointer-events-none w-64 focus-within:pointer-events-auto'
+          : 'w-full'
       )}
     >
       {shade}
-      {!open && (
+      {opens && (
         // The open panel fades in over these, as a changing width lays the page out every frame.
         <div
           aria-hidden
@@ -139,7 +148,7 @@ export function TvRail({
       <div
         className={cn(
           'flex h-full flex-col gap-1 px-3 py-8',
-          !open &&
+          opens &&
             'opacity-0 transition-opacity duration-200 will-change-[opacity] [clip-path:inset(0_calc(100%-5rem)_0_0)] group-focus-within/rail:opacity-100 group-focus-within/rail:[clip-path:none]'
         )}
       >
