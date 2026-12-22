@@ -41,7 +41,12 @@ import {
 } from '@aiostreams/ui/dropdown-menu';
 import { cn } from '@aiostreams/ui/core/styling';
 import { tvLayout } from '@/lib/device';
-import type { PlayerController, Track } from '@/lib/playback/controller';
+import {
+  toggleStats,
+  type PlayerController,
+  type PlayerStats,
+  type Track,
+} from '@/lib/playback/controller';
 import {
   settings,
   useSetting,
@@ -290,6 +295,19 @@ const FIT_ICONS: Record<VideoFit, React.ReactNode> = {
   crop: <LuCrop />,
   stretch: <LuStretchHorizontal />,
 };
+
+function StatsButton({ stats }: { stats: PlayerStats }) {
+  return (
+    <ControlButton
+      name="statistics"
+      label={t`Statistics`}
+      aria-pressed={!!stats.page}
+      onClick={() => toggleStats(stats)}
+    >
+      <LuActivity />
+    </ControlButton>
+  );
+}
 
 function FitButton({ notice }: { notice: (text: string) => void }) {
   const [fit, setFit] = useSetting(settings.video.fit);
@@ -790,17 +808,20 @@ export function OptionButtons({
           )}
         </ControlButton>
       )}
-      {player.stats && (
-        <Menu
-          name="statistics"
-          label={t`Statistics`}
-          icon={<LuActivity />}
-          options={[{ id: '', label: t`Off` }, ...player.stats.pages]}
-          value={player.stats.page}
-          onSelect={player.stats.show}
-          {...menuState('statistics')}
-        />
-      )}
+      {player.stats &&
+        (player.stats.pages.length === 1 ? (
+          <StatsButton stats={player.stats} />
+        ) : (
+          <Menu
+            name="statistics"
+            label={t`Statistics`}
+            icon={<LuActivity />}
+            options={[{ id: '', label: t`Off` }, ...player.stats.pages]}
+            value={player.stats.page}
+            onSelect={player.stats.show}
+            {...menuState('statistics')}
+          />
+        ))}
       {player.togglePictureInPicture && !tv && (
         <ControlButton
           name="picture-in-picture"

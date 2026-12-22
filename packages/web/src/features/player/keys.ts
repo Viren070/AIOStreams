@@ -15,7 +15,7 @@ import {
   type ActionId,
 } from '@/lib/input';
 import { useLatest } from '@/hooks/use-latest';
-import type { PlayerController } from '@/lib/playback/controller';
+import { toggleStats, type PlayerController } from '@/lib/playback/controller';
 import { canUpscale } from '@/lib/playback/player-choice';
 import { pickUpscaling, upscalingOn } from '@/lib/playback/upscaling';
 import { settings } from '@/lib/settings';
@@ -281,7 +281,7 @@ export function usePlayerKeys(keys: PlayerKeys): void {
       'player.stats': () => {
         const { stats } = player();
         if (!stats) return false;
-        stats.show(stats.page ? null : stats.pages[0].id);
+        toggleStats(stats);
       },
       'player.upscaling': () => {
         if (!canUpscale()) return false;
