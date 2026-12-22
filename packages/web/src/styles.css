@@ -221,8 +221,9 @@ html.playing [data-ui='window-controls'] {
   opacity: 0;
   pointer-events: none;
 }
-html.playing:has([data-ui='player-controls'][data-visible])
-  [data-ui='window-controls'] {
+/* Classes, not data-ui: style invalidation goes by attribute name, so any data-ui
+   element added would restyle all of them. */
+html.playing:has(.player-controls[data-visible]) .window-controls {
   opacity: 1;
   pointer-events: auto;
 }
@@ -231,7 +232,7 @@ html.playing [data-ui='window-controls'][data-fullscreen] {
   display: none;
 }
 /* So does the player's top bar, unless a modal or drawer covers it. */
-html:has([data-ui='player-window-buttons']):not(
+html:has(.player-window-buttons):not(
     :has(
       :is(
         .UI-Modal__overlay,
@@ -240,7 +241,7 @@ html:has([data-ui='player-window-buttons']):not(
       )[data-state='open']
     )
   )
-  [data-ui='window-controls'] {
+  .window-controls {
   display: none;
 }
 /* The top bar holds them while it shows, where nothing covers it. */
@@ -254,7 +255,7 @@ html:has([data-ui='player-window-buttons']):not(
         )[data-state='open']
       )
     )
-    [data-ui='window-controls'] {
+    .window-controls {
     display: none;
   }
 }
@@ -523,7 +524,9 @@ html[data-art-wash]:not(.playing)
   ) {
   background-color: rgb(0 0 0 / 0.28);
 }
-html[data-art-wash]:not(.playing) [data-ui='sort-picker'] [data-ui='filter-chip'] {
+html[data-art-wash]:not(.playing)
+  [data-ui='sort-picker']
+  [data-ui='filter-chip'] {
   background-color: transparent;
 }
 /* A menu's list of text lies over whatever the page shows behind it. */

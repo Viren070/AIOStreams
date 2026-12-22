@@ -568,7 +568,7 @@ export function PlayerControls({
           {pageDrawsWindowButtons() && !state.fullscreen && (
             <div
               data-ui="player-window-buttons"
-              className="flex items-center gap-1"
+              className="player-window-buttons flex items-center gap-1"
             >
               <BarWindowButtons />
             </div>
@@ -865,7 +865,7 @@ function ControlsLayer({
         data-waiting={waiting || undefined}
         // The next episode card moves above the bar as its peer.
         className={cn(
-          'group/controls peer fixed inset-0 z-10 select-none',
+          'player-controls group/controls peer fixed inset-0 z-10 select-none',
           !visible && 'cursor-none'
         )}
         onFocus={() => {
