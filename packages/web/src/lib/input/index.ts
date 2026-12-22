@@ -39,6 +39,7 @@ export {
   navWait,
   navigationBack,
   openMenu,
+  pageTop,
   scrollStep,
   type Direction,
 } from './focus';
