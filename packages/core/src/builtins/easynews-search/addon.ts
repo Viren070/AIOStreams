@@ -122,10 +122,11 @@ export class EasynewsSearchAddon extends BaseDebridAddon<EasynewsSearchAddonConf
       return [];
     }
 
+    const titleLanguages = getTitleLanguagesForUrl(EASYNEWS_BASE, this.id);
     const queries = this.buildQueries(parsedId, metadata, {
       addYear: parsedId.mediaType === 'movie',
       addSeasonEpisode: parsedId.mediaType === 'series',
-      titleLanguages: getTitleLanguagesForUrl(EASYNEWS_BASE, this.id),
+      titleLanguages,
     });
 
     if (queries.length === 0) {
@@ -134,40 +135,54 @@ export class EasynewsSearchAddon extends BaseDebridAddon<EasynewsSearchAddonConf
 
     logger.info(`Performing Easynews search`, { queries });
 
-    const searchPromises = queries.map(async (query) => {
-      const start = Date.now();
-      try {
-        const result = await this.api.search({
-          query,
-          paginate: this.userData.paginate,
-        });
-        logger.info(
-          `Easynews search for "${query}" took ${getTimeTakenSincePoint(start)}`,
-          { results: result.results.length }
-        );
-        return result;
-      } catch (error) {
-        if (error instanceof EasynewsApiError) {
-          if (error.status === 401) {
-            throw error;
-          }
-          logger.error(`Easynews API error: ${error.message}`, {
-            status: error.status,
+    const validResults: EasynewsSearchResult[] = [];
+    const search = async (searchQueries: string[]) => {
+      const searchPromises = searchQueries.map(async (query) => {
+        const start = Date.now();
+        try {
+          const result = await this.api.search({
+            query,
+            paginate: this.userData.paginate,
           });
-        } else {
-          logger.error(
-            `Easynews search error: ${error instanceof Error ? error.message : String(error)}`
+          logger.info(
+            `Easynews search for "${query}" took ${getTimeTakenSincePoint(start)}`,
+            { results: result.results.length }
           );
+          return result;
+        } catch (error) {
+          if (error instanceof EasynewsApiError) {
+            if (error.status === 401) {
+              throw error;
+            }
+            logger.error(`Easynews API error: ${error.message}`, {
+              status: error.status,
+            });
+          } else {
+            logger.error(
+              `Easynews search error: ${error instanceof Error ? error.message : String(error)}`
+            );
+          }
+          return null;
         }
-        return null;
-      }
-    });
+      });
 
-    const allResults = await Promise.all(searchPromises);
+      const allResults = await Promise.all(searchPromises);
 
-    const validResults = allResults.filter(
-      (r): r is EasynewsSearchResult => r !== null
-    );
+      const newResults = allResults.filter(
+        (r): r is EasynewsSearchResult => r !== null
+      );
+      validResults.push(...newResults);
+      return newResults.flatMap((r) => r.results);
+    };
+
+    let items = await search(queries);
+    items =
+      (await this.searchFallbackQueries(parsedId, metadata, items, {
+        search,
+        nameOf: (item) => item.title,
+        titleLanguages,
+        tried: queries,
+      })) ?? items;
 
     if (validResults.length === 0) {
       return [];
@@ -175,8 +190,6 @@ export class EasynewsSearchAddon extends BaseDebridAddon<EasynewsSearchAddonConf
 
     // use download info from first successful result
     const downloadInfo = validResults[0].downloadInfo;
-
-    const items = validResults.flatMap((r) => r.results);
 
     // Deduplicate by hash
     const seenHashes = new Set<string>();

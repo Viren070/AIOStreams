@@ -32,6 +32,7 @@ import { Meta } from '../db/schemas.js';
 import { TVDBMetadata } from './tvdb.js';
 import { parseDuration } from '../parser/utils.js';
 import {
+  cinemetaReleasedToLocalDate,
   resolveEpisodeFacts,
   EpisodeResolution,
   CinemetaVideo,
@@ -571,6 +572,7 @@ export class MetadataService {
             // that agree on which episode the request points at.
             let episodeTitles: MetadataTitle[] | undefined;
             let episodeReleased: string | undefined;
+            let episodeLocalAirDate: string | undefined;
             let tvdbSeason: number | undefined;
             let tvdbEpisode: number | undefined;
             let episodeYear: number | undefined;
@@ -707,6 +709,14 @@ export class MetadataService {
                 ].every((date) => agreesWithRequest(date ?? undefined))
               ) {
                 episodeReleased = referenceAirDate;
+                // cinemeta gives a UTC instant, the others the local date
+                const localAirDate =
+                  tvdbEp?.airDate || skyhookEp?.airDate || tmdbEp?.airDate;
+                episodeLocalAirDate = localAirDate
+                  ? localAirDate.slice(0, 10)
+                  : cinemetaReleased
+                    ? cinemetaReleasedToLocalDate(cinemetaReleased)
+                    : undefined;
               }
 
               // the mapping's season is wrong often enough that it is only
@@ -870,6 +880,7 @@ export class MetadataService {
               episodeAirDates: episodeFacts?.episodeAirDates,
               episodeAirDate: episodeFacts?.episodeAirDates?.[0],
               episodeReleased,
+              episodeLocalAirDate,
               tvdbSeason,
               tvdbEpisode,
               resolvedSeasonNumber: episodeFacts?.resolvedSeasonNumber,

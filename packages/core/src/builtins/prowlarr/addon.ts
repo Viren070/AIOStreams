@@ -204,33 +204,44 @@ export class ProwlarrAddon extends BaseDebridAddon<ProwlarrAddonConfig> {
       return [];
     }
 
-    const queries = this.buildQueries(parsedId, metadata, {
-      titleLanguages: getTitleLanguagesForUrl(this.userData.url, this.id),
-    });
+    const titleLanguages = getTitleLanguagesForUrl(this.userData.url, this.id);
+    const queries = this.buildQueries(parsedId, metadata, { titleLanguages });
     if (queries.length === 0) {
       return [];
     }
 
-    const searchPromises = queries.map((q) =>
-      queryLimit(async () => {
-        const start = Date.now();
-        const data = await this.api.search({
-          query: q,
-          indexerIds: chosenIndexers.map((indexer) => indexer.id),
-          type: 'search',
-          limit: 2000,
-        });
-        this.logger.info(
-          `Prowlarr ${protocol} search for ${q} took ${getTimeTakenSincePoint(start)}`,
-          {
-            results: data.length,
-          }
-        );
-        return data;
-      })
+    const search = async (searchQueries: string[]) => {
+      const searchPromises = searchQueries.map((q) =>
+        queryLimit(async () => {
+          const start = Date.now();
+          const data = await this.api.search({
+            query: q,
+            indexerIds: chosenIndexers.map((indexer) => indexer.id),
+            type: 'search',
+            limit: 2000,
+          });
+          this.logger.info(
+            `Prowlarr ${protocol} search for ${q} took ${getTimeTakenSincePoint(start)}`,
+            {
+              results: data.length,
+            }
+          );
+          return data;
+        })
+      );
+      const allResults = await Promise.all(searchPromises);
+      return allResults.flat();
+    };
+
+    const results = await search(queries);
+    return (
+      (await this.searchFallbackQueries(parsedId, metadata, results, {
+        search,
+        nameOf: (result) => result.title,
+        titleLanguages,
+        tried: queries,
+      })) ?? results
     );
-    const allResults = await Promise.all(searchPromises);
-    return allResults.flat();
   }
 
   protected async _searchTorrents(parsedId: ParsedId): Promise<Torrent[]> {

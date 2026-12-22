@@ -22,6 +22,10 @@ import {
   usesCapability,
 } from '../../utils/index.js';
 import { config as appConfig } from '../../config/index.js';
+import {
+  FALLBACK_QUERIES,
+  type FallbackQuery,
+} from '../../config/schema/builtins.js';
 import { findHashes } from '../../torrent/metainfo/index.js';
 import {
   BuiltinDebridServices,
@@ -41,6 +45,7 @@ import {
 import {
   processTorrents,
   processNZBs,
+  filterMatchingReleases,
   filterTorrentsBeforeFetch,
 } from '../utils/debrid.js';
 import {
@@ -55,6 +60,7 @@ import { countryToReleaseTag } from '../../utils/countries.js';
 import type { Logger } from '../../logging/logger.js';
 import pLimit from 'p-limit';
 import { cleanTitle, normaliseTitle } from '../../parser/utils.js';
+import { parseTorrentTitleCached } from '../../parser/title.js';
 import { NzbDavConfig, NzbDAVService } from '../../debrid/nzbdav.js';
 import { AltmountConfig, AltmountService } from '../../debrid/altmount.js';
 import { formatHours } from '../../formatters/utils.js';
@@ -74,6 +80,8 @@ export interface SearchMetadata extends TitleMetadata {
   ongoingSeason?: boolean;
   /** episodeAirDates[0] — used for query generation on date-based shows. */
   episodeAirDate?: string;
+  /** Local air date of the requested episode, known for shows that aren't date-based too. */
+  episodeLocalAirDate?: string;
   /** First episode number of the resolved season (>1 means continuous absolute numbering). */
   resolvedSeasonFirstEpisode?: number;
   /** Scene-mapping search titles, best (non-identity) first. */
@@ -441,6 +449,8 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
       /** @deprecated Use titleLanguages instead. */
       useAllTitles?: boolean;
       titleLanguages?: string[];
+      /** Build only this fallback's queries for a series, see searchFallbackQueries. */
+      fallback?: FallbackQuery;
     }
   ): string[] {
     const { addYear, addSeasonEpisode } = {
@@ -565,6 +575,28 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
         ? [...titles, ...variantTitles]
         : titles;
 
+      const addAirDateQuery = (airDate?: string) => {
+        const [yyyy, mm, dd] = airDate?.split('-') ?? [];
+        if (yyyy && mm && dd) {
+          const sceneAlias = metadata.sceneTitles?.[0];
+          const dateTitles = sceneAlias
+            ? [...new Set([cleanTitle(sceneAlias), ...titles])]
+            : titles;
+          addQuery(`${titlePlaceholder} ${yyyy} ${mm} ${dd}`, dateTitles);
+        }
+      };
+
+      if (options?.fallback === 'airDate') {
+        addAirDateQuery(
+          metadata.episodeAirDate ?? metadata.episodeLocalAirDate
+        );
+        return queries;
+      }
+      if (options?.fallback === 'title') {
+        addQuery(titlePlaceholder, seriesTitles);
+        return queries;
+      }
+
       // season numbers are meaningless in release names when episodes are
       // numbered continuously across seasons
       const continuousAbsolute = (metadata.resolvedSeasonFirstEpisode ?? 1) > 1;
@@ -611,20 +643,88 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
         );
       }
       // date-based releases are named by air date
-      if (metadata.isDateBased && metadata.episodeAirDate) {
-        const [yyyy, mm, dd] = metadata.episodeAirDate.split('-');
-        if (yyyy && mm && dd) {
-          const sceneAlias = metadata.sceneTitles?.[0];
-          const dateTitles = sceneAlias
-            ? [...new Set([cleanTitle(sceneAlias), ...titles])]
-            : titles;
-          addQuery(`${titlePlaceholder} ${yyyy} ${mm} ${dd}`, dateTitles);
-        }
+      if (metadata.isDateBased) {
+        addAirDateQuery(metadata.episodeAirDate);
       }
     } else {
       addQuery(titlePlaceholder);
     }
     return queries;
+  }
+
+  /**
+   * Runs the configured fallback queries for a series episode when none of
+   * `results` is a release of it. Returns the matches of the first fallback to
+   * find any, or undefined when `results` should be kept.
+   */
+  protected async searchFallbackQueries<R>(
+    parsedId: ParsedId,
+    metadata: SearchMetadata,
+    results: R[],
+    options: {
+      search: (queries: string[]) => Promise<R[]>;
+      nameOf: (result: R) => string | undefined;
+      titleLanguages: string[];
+      /** Whether `results` came from an ID search, so their titles aren't checked. */
+      confirmed?: boolean;
+      /** Queries that already ran, not to be repeated. */
+      tried?: string[];
+    }
+  ): Promise<R[] | undefined> {
+    const enabled = appConfig.builtins.scrape.fallbackQueries;
+    if (
+      !enabled.length ||
+      parsedId.mediaType !== 'series' ||
+      !parsedId.episode ||
+      filterMatchingReleases(
+        results,
+        options.nameOf,
+        metadata,
+        options.confirmed
+      ).length > 0
+    ) {
+      return undefined;
+    }
+
+    const airDate = metadata.episodeAirDate ?? metadata.episodeLocalAirDate;
+    // these searches bring up the show's other episodes too, and a date is all
+    // that tells the ones released by date apart
+    const isOtherDate = (result: R) => {
+      const parsed = parseTorrentTitleCached(options.nameOf(result) ?? '');
+      return (
+        !!parsed.date && !parsed.episodes?.length && parsed.date !== airDate
+      );
+    };
+
+    const tried = new Set(options.tried);
+    for (const fallback of FALLBACK_QUERIES) {
+      if (!enabled.includes(fallback)) continue;
+      // anime isn't released by air date
+      if (fallback === 'airDate' && metadata.isAnime) continue;
+      const queries = this.buildQueries(parsedId, metadata, {
+        titleLanguages: options.titleLanguages,
+        fallback,
+      }).filter((query) => !tried.has(query));
+      if (queries.length === 0) continue;
+
+      try {
+        const found = filterMatchingReleases(
+          await options.search(queries),
+          options.nameOf,
+          metadata
+        ).filter((result) => !isOtherDate(result));
+        this.logger.info(`Ran ${fallback} fallback queries`, {
+          queries,
+          matches: found.length,
+        });
+        if (found.length > 0) return found;
+      } catch (error) {
+        this.logger.warn(
+          `The ${fallback} fallback queries failed: ${error instanceof Error ? error.message : String(error)}`
+        );
+      }
+    }
+    return undefined;
   }
 
   protected abstract _searchTorrents(parsedId: ParsedId): Promise<Torrent[]>;
@@ -792,6 +892,7 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
       isDateBased: metadata.isDateBased,
       airDates: metadata.episodeAirDates,
       episodeAirDate: metadata.episodeAirDate,
+      episodeLocalAirDate: metadata.episodeLocalAirDate,
       resolvedSeasonFirstEpisode: metadata.resolvedSeasonFirstEpisode,
       tvdbSeason: metadata.tvdbSeason,
       tvdbEpisode: metadata.tvdbEpisode,

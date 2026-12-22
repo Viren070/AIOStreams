@@ -44,12 +44,11 @@ export abstract class TrbBaseAddon<
       return [];
     }
 
-    const queries = this.buildQueries(parsedId, metadata, {
-      titleLanguages: getTitleLanguagesForUrl(
-        this.site.getConfig().url,
-        this.id
-      ),
-    });
+    const titleLanguages = getTitleLanguagesForUrl(
+      this.site.getConfig().url,
+      this.id
+    );
+    const queries = this.buildQueries(parsedId, metadata, { titleLanguages });
     const imdbId = normaliseImdbId(metadata.imdbId);
     if (imdbId) {
       queries.push(imdbId);
@@ -72,78 +71,89 @@ export abstract class TrbBaseAddon<
       categories,
     });
 
-    const searchPromises = queries.map((q) =>
-      queryLimit(async () => {
-        const start = Date.now();
+    const search = async (searchQueries: string[]) => {
+      const searchPromises = searchQueries.map((q) =>
+        queryLimit(async () => {
+          const start = Date.now();
 
-        this.logger.debug(`Fetching first page for query "${q}"`);
-        const firstPageResponse = await this.api.search({
-          query: q,
-          page: 1,
-          categories,
-        });
+          this.logger.debug(`Fetching first page for query "${q}"`);
+          const firstPageResponse = await this.api.search({
+            query: q,
+            page: 1,
+            categories,
+          });
 
-        const { total, pageSize } = firstPageResponse;
-        let allResults = [...firstPageResponse.results];
+          const { total, pageSize } = firstPageResponse;
+          let allResults = [...firstPageResponse.results];
 
-        const totalPages = Math.min(
-          Math.ceil(total / pageSize),
-          this.site.getConfig().pageLimit
-        );
+          const totalPages = Math.min(
+            Math.ceil(total / pageSize),
+            this.site.getConfig().pageLimit
+          );
 
-        if (totalPages <= 1) {
+          if (totalPages <= 1) {
+            this.logger.info(
+              `${this.site.name} search for ${q} took ${getTimeTakenSincePoint(start)}`,
+              {
+                results: allResults.length,
+                pages: 1,
+              }
+            );
+            return allResults;
+          }
+
+          // page 1 was already fetched above
+          const pageNumbers = Array.from(
+            { length: totalPages - 1 },
+            (_, i) => i + 2
+          );
+
+          this.logger.debug(
+            `Fetching ${pageNumbers.length} additional pages in parallel for query "${q}"`
+          );
+
+          const pagePromises = pageNumbers.map(async (pageNum) => {
+            const { results } = await this.api.search({
+              query: q,
+              page: pageNum,
+              categories,
+            });
+            this.logger.debug(`Fetched page ${pageNum} for query "${q}"`, {
+              newResults: results.length,
+            });
+            return results;
+          });
+
+          const remainingResults = await Promise.all(pagePromises);
+          allResults.push(...remainingResults.flat());
+
           this.logger.info(
             `${this.site.name} search for ${q} took ${getTimeTakenSincePoint(start)}`,
             {
               results: allResults.length,
-              pages: 1,
+              pages: totalPages,
             }
           );
           return allResults;
-        }
-
-        // page 1 was already fetched above
-        const pageNumbers = Array.from(
-          { length: totalPages - 1 },
-          (_, i) => i + 2
-        );
-
-        this.logger.debug(
-          `Fetching ${pageNumbers.length} additional pages in parallel for query "${q}"`
-        );
-
-        const pagePromises = pageNumbers.map(async (pageNum) => {
-          const { results } = await this.api.search({
-            query: q,
-            page: pageNum,
-            categories,
-          });
-          this.logger.debug(`Fetched page ${pageNum} for query "${q}"`, {
-            newResults: results.length,
-          });
-          return results;
-        });
-
-        const remainingResults = await Promise.all(pagePromises);
-        allResults.push(...remainingResults.flat());
-
-        this.logger.info(
-          `${this.site.name} search for ${q} took ${getTimeTakenSincePoint(start)}`,
-          {
-            results: allResults.length,
-            pages: totalPages,
-          }
-        );
-        return allResults;
-      })
-    );
-
-    const allResults = await Promise.all(searchPromises);
-    const results = allResults
-      .flat()
-      .filter(
-        (result) => !result.imdbId || !imdbId || result.imdbId === imdbId
+        })
       );
+
+      const allResults = await Promise.all(searchPromises);
+      return allResults
+        .flat()
+        .filter(
+          (result) => !result.imdbId || !imdbId || result.imdbId === imdbId
+        );
+    };
+
+    let results = await search(queries);
+    results =
+      (await this.searchFallbackQueries(parsedId, metadata, results, {
+        search,
+        nameOf: (result) => result.name,
+        titleLanguages,
+        tried: queries,
+      })) ?? results;
 
     const seenTorrents = new Set<string>();
     const torrents: Torrent[] = [];
