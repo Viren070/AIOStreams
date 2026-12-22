@@ -71,6 +71,9 @@ type Timer = ReturnType<typeof setTimeout> | undefined;
 class Outage implements LiveRecovery {
   played = false;
   reopening = false;
+  // The retired player can still report an error during fallback or while
+  // the user is deciding whether to try again.
+  private finished = false;
   private tries = 0;
   private since = 0;
   private reopenedAt = 0;
@@ -83,7 +86,7 @@ class Outage implements LiveRecovery {
 
   dropped(why: string): void {
     const now = Date.now();
-    if (now - this.reopenedAt < STALE_EVENT_MS) return;
+    if (this.finished || now - this.reopenedAt < STALE_EVENT_MS) return;
     this.stopTimers();
     if (!this.tries) this.since = now;
     const tries = this.played ? DELAYS_MS.length : UNPLAYED_TRIES;
@@ -103,12 +106,14 @@ class Outage implements LiveRecovery {
   }
 
   unsupported(error: string): void {
+    if (this.finished) return;
     appLog('warn', `live: unsupported: ${error}`);
     this.end();
     void this.actions.current.failed(error);
   }
 
   playing(): void {
+    if (this.finished) return;
     if (this.reopening) appLog('info', 'live: playing again');
     this.played = true;
     this.reopening = false;
@@ -123,10 +128,12 @@ class Outage implements LiveRecovery {
 
   reset(): void {
     this.end();
+    this.finished = false;
     this.played = false;
   }
 
   private reopen(): void {
+    this.finished = false;
     this.reopening = true;
     this.reopenedAt = Date.now();
     this.timer = setTimeout(
@@ -146,6 +153,7 @@ class Outage implements LiveRecovery {
   }
 
   private end(): void {
+    this.finished = true;
     this.stopTimers();
     this.hideNotice();
     this.tries = 0;
