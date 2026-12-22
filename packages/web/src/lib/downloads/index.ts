@@ -8,7 +8,6 @@ import { closePlayback, playbackNow, titleOf } from '@/lib/playback/session';
 import { requiredHeaders } from '@/lib/playback/stream';
 import { requestItem } from '@/lib/jellyfin/queries';
 import { requestPlaybackInfo } from '@/lib/jellyfin/playback-info';
-import { textSubtitles } from '@/lib/subtitles/tracks';
 import { useSession } from '@/lib/jellyfin/session';
 import { onSettingsChange, settings } from '@/lib/settings';
 import { pickable } from '@/lib/format';
@@ -108,24 +107,22 @@ const DOWNLOAD_PROFILE = {
   ],
 };
 
-/** A version from the list has the player's WebVTT subtitles; asks for it again as a download. */
+/** Asked for by name: the server adds addon subtitles to the named version only. */
 async function forDownload(
   client: JellyfinClient,
   download: Download,
   source: SourceInfo
 ): Promise<SourceInfo> {
-  const converted = textSubtitles(source).some((s) =>
-    /Stream\.vtt(\?|$)/.test(s.DeliveryUrl ?? '')
-  );
-  if (!converted || !settings.downloads.subtitles.read()) return source;
   const info = await requestPlaybackInfo(
     client,
     download.userId,
     download.item.Id!,
     {
+      sourceId: source.Id!,
       profile: DOWNLOAD_PROFILE,
       support: downloadSupport(),
       purpose: 'download',
+      addonSubtitles: settings.downloads.subtitles.read(),
     }
   ).catch(() => null);
   return (
@@ -141,6 +138,7 @@ async function place(
 ): Promise<void> {
   const source = await forDownload(client, download, picked);
   const series = await seriesOf(client, download.userId, download.item);
+  if (!allDownloads().some((d) => d.id === download.id)) return;
   const { job, subtitleStreams } = hostJob(
     client,
     download.id,
@@ -454,6 +452,7 @@ export function useDownloadRunner(paused: boolean): void {
           profile: DOWNLOAD_PROFILE,
           support: downloadSupport(),
           purpose: 'download',
+          addonSubtitles: false,
         }
       );
       const sources = playableSources(info);
