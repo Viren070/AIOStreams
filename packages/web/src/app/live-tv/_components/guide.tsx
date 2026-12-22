@@ -337,7 +337,7 @@ export function Guide({
       aria-rowcount={total}
       // One surface with the sticky channels and times that hide what scrolls under them.
       className={cn(
-        'relative overflow-auto overscroll-contain rounded-xl bg-[--background] [scrollbar-width:thin]',
+        'over-art relative overflow-auto overscroll-contain rounded-xl bg-[--background] [scrollbar-width:thin]',
         className
       )}
       onKeyDown={onKeyDown}
