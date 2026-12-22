@@ -46,6 +46,7 @@ import { currentHost } from '@/lib/hosts';
 import { PageBody, PageHeader } from '@/components/shell/page';
 import { SessionsRow } from './_components/sessions';
 import { PillTabs } from '@/components/pill-tabs';
+import { BarButton } from '@/components/filter-bar';
 import { Artwork, type ArtworkSource } from '@/components/media/cards';
 import { UserAvatar } from '@/components/user-avatar';
 import type { HistoryEntry, WebUser } from '@/lib/jellyfin/types';
@@ -97,29 +98,30 @@ export function HistoryPage() {
     <PageBody>
       <PageHeader
         title={<Trans>Activity</Trans>}
-        actions={
+        bar={
           <>
-            <div
-              data-ui="history-view"
-              className="flex gap-1 rounded-full bg-gray-900 p-1"
-            >
-              <IconButton
-                size="xs"
-                intent={view === 'days' ? 'white' : 'gray-basic'}
-                className="rounded-full"
-                icon={<BiGridAlt />}
-                aria-label={t`Group by day`}
-                onClick={() => setView('days')}
+            <PillTabs<View>
+              pick="press"
+              name="history-view"
+              options={[
+                { value: 'days', label: t`Group by day`, icon: <BiGridAlt /> },
+                { value: 'table', label: t`Table`, icon: <BiListUl /> },
+              ]}
+              value={view}
+              onChange={setView}
+            />
+            {full && (
+              <PillTabs
+                pick="press"
+                name="source"
+                options={[
+                  { value: false, label: t`Everything` },
+                  { value: true, label: t`Played here` },
+                ]}
+                value={localOnly}
+                onChange={setLocalOnly}
               />
-              <IconButton
-                size="xs"
-                intent={view === 'table' ? 'white' : 'gray-basic'}
-                className="rounded-full"
-                icon={<BiListUl />}
-                aria-label={t`Table`}
-                onClick={() => setView('table')}
-              />
-            </div>
+            )}
             {full && <ExportButton />}
             {full && selected && <ResetButton owner={selected} />}
           </>
@@ -135,18 +137,6 @@ export function HistoryPage() {
           users={users}
           selected={userId}
           onSelect={setUserId}
-        />
-      )}
-
-      {full && (
-        <PillTabs
-          name="source"
-          options={[
-            { value: false, label: t`Everything` },
-            { value: true, label: t`Played here` },
-          ]}
-          value={localOnly}
-          onChange={setLocalOnly}
         />
       )}
 
@@ -625,7 +615,7 @@ function ResetButton({ owner }: { owner: WebUser }) {
       <Button
         size="sm"
         intent="alert-subtle"
-        className="rounded-full"
+        className="flex-none rounded-full"
         loading={clear.isPending}
         onClick={confirm.open}
       >
@@ -663,16 +653,9 @@ function ExportButton() {
     }
   };
   return (
-    <Button
-      size="sm"
-      intent="gray-outline"
-      className="rounded-full"
-      loading={busy}
-      leftIcon={<BiDownload />}
-      onClick={run}
-    >
+    <BarButton icon={<BiDownload />} disabled={busy} onClick={run}>
       <Trans>Export</Trans>
-    </Button>
+    </BarButton>
   );
 }
 
