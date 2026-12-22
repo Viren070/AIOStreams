@@ -14,6 +14,7 @@ import {
 } from '../parser/streamExpression.js';
 import { StreamContext } from './context.js';
 import { makeRoom } from '../utils/lru.js';
+import { matchPatterns } from '../offload/patterns.js';
 
 const logger = createLogger('precomputer');
 
@@ -280,6 +281,34 @@ class StreamPrecomputer {
     const signature = getSimpleTextHash(
       JSON.stringify(regexes.map((r) => [r.pattern, r.name, r.score]))
     );
+    // Either name may contain any character, so no separator is safe.
+    const keyOf = (stream: ParsedStream) =>
+      JSON.stringify([stream.filename, stream.folderName ?? '']);
+    const unseen = new Set<string>();
+    for (const stream of streamsToProcess) {
+      if (!stream.filename) continue;
+      if (rankedRegexResults.has(signature + keyOf(stream))) continue;
+      unseen.add(stream.filename);
+      if (stream.folderName) unseen.add(stream.folderName);
+    }
+    const offloaded = await matchPatterns(
+      regexes.map((r) => r.pattern),
+      unseen
+    );
+    /** The patterns either name matches; those the worker missed are tested here. */
+    const matchedBy = (filename: string, folderName?: string) => {
+      const file = offloaded.get(filename);
+      const folder = folderName ? offloaded.get(folderName) : [];
+      if (file && folder) {
+        const either = new Set([...file, ...folder]);
+        return regexes.filter((_, i) => either.has(i));
+      }
+      return regexes.filter(
+        ({ regex }) =>
+          regexTest(regex, filename) ||
+          (folderName && regexTest(regex, folderName))
+      );
+    };
     const matches = new Map<string, RankedRegexMatch>();
     let cacheHits = 0;
     let cacheMisses = 0;
@@ -288,8 +317,7 @@ class StreamPrecomputer {
       if (!stream.filename) {
         continue;
       }
-      // Either name may contain any character, so no separator is safe.
-      const key = JSON.stringify([stream.filename, stream.folderName ?? '']);
+      const key = keyOf(stream);
       let match = matches.get(key);
       if (!match) {
         if (
@@ -309,14 +337,12 @@ class StreamPrecomputer {
           cacheMisses++;
           const matched: string[] = [];
           let totalScore = 0;
-          for (const { regex, name, score } of regexes) {
-            if (
-              regexTest(regex, stream.filename) ||
-              (stream.folderName && regexTest(regex, stream.folderName))
-            ) {
-              if (name) matched.push(name);
-              totalScore += score;
-            }
+          for (const { name, score } of matchedBy(
+            stream.filename,
+            stream.folderName
+          )) {
+            if (name) matched.push(name);
+            totalScore += score;
           }
           match = { matched, totalScore };
           if (

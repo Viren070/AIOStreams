@@ -3,6 +3,7 @@ import {
   deflateRecord,
   inflateRecord,
 } from '../db/repositories/media-info-codec.js';
+import { compileRegexSync, regexTest } from '../utils/regex.js';
 
 /**
  * CPU-bound work that runs in the worker. Keep this module's imports light and
@@ -12,6 +13,13 @@ export const jobs = {
   parseTitles: (names: string[]) => names.map((n) => parseTorrentTitle(n)),
   inflateRecords: (packed: PackedBuffers) => unjoin(packed).map(inflateRecord),
   deflateRecords: (texts: string[]) => join(texts.map(deflateRecord)),
+  /** For each name, the positions of the patterns it matches. */
+  matchPatterns: (input: { patterns: string[]; names: string[] }) => {
+    const regexes = input.patterns.map(compileRegexSync);
+    return input.names.map((name) =>
+      regexes.flatMap((regex, i) => (regexTest(regex, name) ? [i] : []))
+    );
+  },
 };
 
 export type Jobs = typeof jobs;

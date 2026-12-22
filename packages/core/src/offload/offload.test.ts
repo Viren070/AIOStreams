@@ -45,6 +45,17 @@ describe('offload', () => {
     parts.forEach((part, i) => assert.ok(part.equals(back[i])));
   });
 
+  it('matches patterns as testing them one by one does', () => {
+    const patterns = ['/remux/i', '/\\b2160p\\b/g', 'web-?dl', '/^x/y'];
+    const names = ['A.2160p.REMUX', 'x.web-dl.2160p', 'none', 'A.2160p'];
+    assert.deepEqual(jobs.matchPatterns({ patterns, names }), [
+      [0, 1],
+      [1, 2, 3],
+      [],
+      [1],
+    ]);
+  });
+
   it('lists each name not parsed yet once, without its repost suffix', () => {
     const name = 'Uncached.Movie.2021.1080p.WEB-DL.H.264-GRP';
     assert.deepEqual(uncachedTitles([name, name]), [name]);
