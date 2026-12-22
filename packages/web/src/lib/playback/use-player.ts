@@ -62,7 +62,7 @@ function serverSubtitles(
       const url = urlOf ? urlOf(stream) : subtitleUrl(client, stream);
       const assUrl =
         !urlOf && stream.Codec === 'ass'
-          ? subtitleUrl(client, stream, { original: true })
+          ? subtitleUrl(client, stream, { format: 'original' })
           : null;
       return url
         ? [
