@@ -44,6 +44,7 @@ import { ArgentinaTVPreset } from './argentinaTv.js';
 import { OpenSubtitlesV3PlusPreset } from './opensubtitles-v3-plus.js';
 import { SubSourcePreset } from './subsource.js';
 import { SubDLPreset } from './subdl.js';
+import { HebSyncPreset } from './hebsync.js';
 import { AISearchPreset } from './aiSearch.js';
 import { FKStreamPreset } from './fkstream.js';
 import { FlixStreamsPreset } from './flixStreams.js';
@@ -176,6 +177,7 @@ let PRESET_LIST: string[] = [
   'opensubtitles-v3-plus',
   'subsource',
   'subdl',
+  'hebsync',
   'subhero',
   'aiosubtitle',
   'ai-companion',
@@ -307,6 +309,8 @@ export class PresetManager {
         return SubSourcePreset;
       case 'subdl':
         return SubDLPreset;
+      case 'hebsync':
+        return HebSyncPreset;
       case 'ai-search':
         return AISearchPreset;
       case 'aiosubtitle':
