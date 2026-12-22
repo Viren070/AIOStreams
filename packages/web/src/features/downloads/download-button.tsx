@@ -16,6 +16,7 @@ import {
 import { navigate, to } from '@/lib/paths';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { useVersionPicker } from '@/features/versions/version-picker';
+import { useEpisodeChoice } from './choose-episodes';
 
 /** Fills with the download; spins while there is nothing to measure yet. */
 export function ProgressRing({ percent }: { percent: number | null }) {
@@ -127,7 +128,7 @@ export function DownloadButton({
   );
 }
 
-/** A show's downloads: the season on screen or all of it, everything or what is unwatched. */
+/** A show's downloads: the season on screen or all of it, everything, what is unwatched, or a range picked on the page. */
 export function ShowDownloadMenu({
   series,
   season,
@@ -140,6 +141,7 @@ export function ShowDownloadMenu({
   const picker = useVersionPicker();
   const episodes = useEpisodesToDownload();
   const mayDownload = useMayDownload();
+  const choice = useEpisodeChoice();
   const seasonName = season?.Name;
   if (!mayDownload) return null;
   const run = (opts: { seasonId?: string; unwatched?: boolean }) =>
@@ -155,6 +157,7 @@ export function ShowDownloadMenu({
       data-ui="download-menu"
       trigger={
         <IconButton
+          ref={choice?.opener}
           data-ui="item-action"
           data-name="download"
           intent="gray-subtle"
@@ -184,6 +187,11 @@ export function ShowDownloadMenu({
       <DropdownMenuItem onClick={() => run({ unwatched: true })}>
         <Trans>Everything unwatched</Trans>
       </DropdownMenuItem>
+      {choice && (
+        <DropdownMenuItem onClick={choice.start}>
+          <Trans>Choose episodes</Trans>
+        </DropdownMenuItem>
+      )}
     </DropdownMenu>
   );
   return (
