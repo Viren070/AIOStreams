@@ -15,7 +15,7 @@ import { useSession } from '@/lib/jellyfin/session';
 import { posterUrl } from '@/lib/artwork/urls';
 import { airTime, dayLabel, duration, episodeCode } from '@/lib/format';
 import { useSetFavorite } from '@/lib/jellyfin/watch-state';
-import { useDockRef } from '@/lib/playback/dock';
+import { useDockedVideoShown, useDockRef } from '@/lib/playback/dock';
 import {
   airedShare,
   airingAt,
@@ -36,7 +36,7 @@ function timeRange(p: BaseItemDto): string {
 
 /**
  * Where the playing channel shows, which the mini player draws its video into.
- * Before anything plays, the channel's art stands in.
+ * Until the video shows, the channel's art stands in.
  */
 export function Preview({
   channel,
@@ -53,6 +53,7 @@ export function Preview({
 }) {
   const { client } = useSession();
   const dock = useDockRef();
+  const shown = useDockedVideoShown() && playing;
   const art =
     (programme && posterUrl(client, programme, { maxWidth: 640 })) ??
     (channel && posterUrl(client, channel, { maxWidth: 320 }));
@@ -62,25 +63,31 @@ export function Preview({
       type="button"
       data-ui="live-preview"
       data-playing={playing || undefined}
+      data-video-shown={shown || undefined}
       aria-label={playing ? t`Full screen` : t`Watch`}
       className={cn(
-        'relative aspect-video w-full overflow-hidden rounded-2xl bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white',
+        'group relative aspect-video w-full overflow-hidden rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white',
         className
       )}
       onClick={onPress}
     >
-      {!playing && art && (
-        <CachedImage
-          src={art}
-          alt=""
-          className={cn(
-            'absolute inset-0 h-full w-full',
-            programme
-              ? 'object-cover opacity-50'
-              : 'object-contain p-10 opacity-60'
-          )}
-        />
-      )}
+      <span
+        data-name="art"
+        className="absolute inset-0 bg-black transition-opacity duration-500 group-data-[video-shown]:opacity-0"
+      >
+        {art && (
+          <CachedImage
+            src={art}
+            alt=""
+            className={cn(
+              'absolute inset-0 h-full w-full',
+              programme
+                ? 'object-cover opacity-50'
+                : 'object-contain p-10 opacity-60'
+            )}
+          />
+        )}
+      </span>
       {!playing && (
         <span className="absolute inset-0 flex items-center justify-center">
           <span className="flex size-14 items-center justify-center rounded-full bg-black/60 text-3xl">

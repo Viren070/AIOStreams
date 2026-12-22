@@ -7,6 +7,12 @@ const dock = createLive<HTMLElement | null>(null);
 
 export const useDock = () => useLive(dock);
 
+const videoShown = createLive(false);
+
+export const useDockedVideoShown = () => useLive(videoShown);
+
+export const setDockedVideoShown = (shown: boolean) => videoShown.set(shown);
+
 /** For the element a page shows a preview in, while it is mounted and its page shown. */
 export function useDockRef(): React.RefCallback<HTMLElement> {
   const shown = usePageShown();
