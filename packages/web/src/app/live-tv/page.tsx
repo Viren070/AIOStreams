@@ -381,6 +381,9 @@ export function LiveTvPage({
   const numberShown = numbers.typed && (
     <NumberEntry typed={numbers.typed} className="fixed z-50" />
   );
+  // Another day opens at the same time of day.
+  const nowOn = (offset: number) =>
+    new Date(now).setDate(new Date(now).getDate() + offset);
   const viewSwitch = wide && hasGuide && (
     <PillTabs
       pick="press"
@@ -391,6 +394,8 @@ export function LiveTvPage({
       ]}
       value={shownView}
       onChange={(next) => {
+        const playingRow = channels.findIndex((c) => c.Id === playingId);
+        if (playingRow >= 0) place(playingRow, nowOn(dayOffset));
         rememberView(next);
         navigate(to.live({ group: requested, view: next }), {
           replace: true,
@@ -433,11 +438,7 @@ export function LiveTvPage({
                 value={dayOffset}
                 onChange={(offset) => {
                   setDayOffset(offset);
-                  // Another day opens at the same time of day.
-                  place(
-                    active,
-                    new Date(now).setDate(new Date(now).getDate() + offset)
-                  );
+                  place(active, nowOn(offset));
                 }}
               />
             )}
