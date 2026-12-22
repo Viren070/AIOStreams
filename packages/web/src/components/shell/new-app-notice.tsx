@@ -6,7 +6,6 @@ import { Modal } from '@aiostreams/ui/modal';
 import { QrCode } from '@/components/qr-code';
 import { tizenHost } from '@/lib/hosts/tizen';
 import { webosHost } from '@/lib/hosts/webos';
-import { useRestoreFocus } from '@/lib/input';
 import { useSession } from '@/lib/jellyfin/session';
 import { serverAddress } from '@/lib/jellyfin/servers';
 import { storage } from '@/lib/storage';
@@ -22,7 +21,6 @@ export function NewAppNotice() {
   const tv = packagedTv();
   const { client } = useSession();
   const [open, setOpen] = React.useState(() => !storage.get(SEEN));
-  const restoreFocus = useRestoreFocus(open);
   const close = (seen: boolean) => {
     if (seen) storage.set(SEEN, true);
     setOpen(false);
@@ -34,7 +32,6 @@ export function NewAppNotice() {
       data-name="new-app"
       open={open}
       onOpenChange={(next) => !next && close(false)}
-      onCloseAutoFocus={restoreFocus}
       title={
         tv === 'webos' ? t`A new app for LG TVs` : t`A new app for Samsung TVs`
       }

@@ -20,7 +20,6 @@ import { LoadingSpinner } from '@aiostreams/ui/loading-spinner';
 import { cn } from '@aiostreams/ui/core/styling';
 import { clock, itemSubtitle, itemTitle, ticksToMs } from '@/lib/format';
 import { landscapeUrl, posterUrl } from '@/lib/artwork/urls';
-import { useRestoreFocus } from '@/lib/input';
 import { trackLabel } from '@/lib/playback/controller';
 import { itemPath, navigate } from '@/lib/paths';
 import { useRemoteDevices } from '@/lib/jellyfin/history';
@@ -74,7 +73,6 @@ const GUTTER = 'ps-4 pe-[max(1rem,env(safe-area-inset-right))]';
 
 export function RemoteSheet() {
   const { open, opening, following } = useSheet();
-  const restoreFocus = useRestoreFocus(open);
   const devices = useRemoteDevices({
     pollMs: open ? OPEN_POLL_MS : following ? FOLLOW_POLL_MS : undefined,
     enabled: open || !!following,
@@ -106,7 +104,6 @@ export function RemoteSheet() {
         data-name="remote"
         open={open}
         onOpenChange={(next) => !next && closeRemote()}
-        onCloseAutoFocus={restoreFocus}
         title={session?.DeviceName || t`Play on another device`}
         side="right"
         size="sm"

@@ -6,7 +6,6 @@ import { Button } from '@aiostreams/ui/button';
 import { LoadingSpinner } from '@aiostreams/ui/loading-spinner';
 import { Modal } from '@aiostreams/ui/modal';
 import { TextInput } from '@aiostreams/ui/text-input';
-import { useRestoreFocus } from '@/lib/input';
 import { ScrollRoot, useInView } from '@/hooks/use-in-view';
 import { loadLicenses, type Library } from '@/lib/licenses';
 import { SettingsRow } from './settings-card';
@@ -25,7 +24,6 @@ const details = (l: Library) =>
 
 export function LicensesSetting() {
   const [open, setOpen] = React.useState(false);
-  const restoreFocus = useRestoreFocus(open);
   return (
     <>
       <SettingsRow
@@ -45,7 +43,6 @@ export function LicensesSetting() {
         data-name="licenses"
         open={open}
         onOpenChange={setOpen}
-        onCloseAutoFocus={restoreFocus}
         title={t`Licences`}
         contentClass="max-w-2xl"
       >

@@ -26,7 +26,6 @@ import { PageBody } from '@/components/shell/page';
 import { Artwork } from '@/components/media/cards';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { Anchor } from '@/components/anchor';
-import { useRestoreFocus } from '@/lib/input';
 
 function monthKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -373,7 +372,6 @@ export function CalendarPage({ month }: { month?: string }) {
   const first = parseMonth(month);
   const days = gridDays(first, React.useMemo(weekStart, []));
   const [openDay, setOpenDay] = React.useState<Date | null>(null);
-  const restoreFocus = useRestoreFocus(!!openDay);
   // A day either side, for dates that arrive as midnight UTC.
   const from = new Date(days[0]);
   from.setDate(from.getDate() - 1);
@@ -494,7 +492,6 @@ export function CalendarPage({ month }: { month?: string }) {
         data-name="calendar-day"
         open={!!openDay}
         onOpenChange={(open) => !open && setOpenDay(null)}
-        onCloseAutoFocus={restoreFocus}
         title={openDay ? longDay(openDay) : undefined}
         contentClass="max-w-lg"
       >

@@ -5,7 +5,6 @@ import { toast } from 'sonner';
 import { Button } from '@aiostreams/ui/button';
 import { Modal } from '@aiostreams/ui/modal';
 import { tvLayout } from '@/lib/device';
-import { useRestoreFocus } from '@/lib/input';
 import type { AppUpdates } from '@/lib/hosts';
 import { applyLabel, updateStatus } from '@/lib/hosts/shell/updates';
 
@@ -16,7 +15,6 @@ export function UpdatePrompt({ updates }: { updates: AppUpdates }) {
   const update = updates.useStatus();
   const ready = update?.state === 'ready' ? update : null;
   const [asking, setAsking] = React.useState<string | null>(null);
-  const restoreFocus = useRestoreFocus(!!asking);
   React.useEffect(() => {
     if (!ready || offered.has(ready.version ?? '')) return;
     offered.add(ready.version ?? '');
@@ -43,7 +41,6 @@ export function UpdatePrompt({ updates }: { updates: AppUpdates }) {
       data-name="update"
       open={!!asking}
       onOpenChange={(open) => !open && setAsking(null)}
-      onCloseAutoFocus={restoreFocus}
       title={t`Update ready`}
       description={asking}
       contentClass="max-w-md"

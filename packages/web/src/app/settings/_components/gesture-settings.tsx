@@ -5,7 +5,6 @@ import { Button } from '@aiostreams/ui/button';
 import { Modal } from '@aiostreams/ui/modal';
 import { Switch } from '@aiostreams/ui/switch';
 import { currentHost } from '@/lib/hosts';
-import { useRestoreFocus } from '@/lib/input';
 import { GESTURES, settings, useSetting, type Gesture } from '@/lib/settings';
 import { SettingsRow } from './settings-card';
 
@@ -41,7 +40,6 @@ function gesturesHere(): Gesture[] {
 export function GestureSettings() {
   const [gestures, setGestures] = useSetting(settings.controls.gestures);
   const [open, setOpen] = React.useState(false);
-  const restoreFocus = useRestoreFocus(open);
   const here = gesturesHere();
   const off = here.filter((g) => !gestures[g]).length;
   const toggle = (gesture: Gesture) => {
@@ -80,7 +78,6 @@ export function GestureSettings() {
         data-name="gestures"
         open={open}
         onOpenChange={setOpen}
-        onCloseAutoFocus={restoreFocus}
         title={t`Gestures`}
         contentClass="max-w-md"
       >

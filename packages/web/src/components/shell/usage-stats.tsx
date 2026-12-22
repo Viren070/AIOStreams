@@ -5,7 +5,6 @@ import { toast } from 'sonner';
 import { Button } from '@aiostreams/ui/button';
 import { Modal } from '@aiostreams/ui/modal';
 import { tvLayout } from '@/lib/device';
-import { useRestoreFocus } from '@/lib/input';
 import { settings, useSetting } from '@/lib/settings';
 import { chooseUsageStats, sendUsageStats } from '@/lib/usage-stats';
 
@@ -30,7 +29,6 @@ export function UsageStats() {
   const [on] = useSetting(settings.app.usageStats);
   const [noticed] = useSetting(settings.app.usageStatsNoticed);
   const [asking, setAsking] = React.useState(false);
-  const restoreFocus = useRestoreFocus(asking);
   const close = React.useCallback((keepOn: boolean) => {
     chooseUsageStats(keepOn);
     setAsking(false);
@@ -82,7 +80,6 @@ export function UsageStats() {
       data-name="usage-stats"
       open={asking}
       onOpenChange={(open) => !open && close(true)}
-      onCloseAutoFocus={restoreFocus}
       title={t`Usage statistics`}
       description={<NoticeText />}
       contentClass="max-w-md"

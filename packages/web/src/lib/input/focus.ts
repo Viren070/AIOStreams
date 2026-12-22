@@ -115,9 +115,11 @@ export function ownsKey(el: Element | null, input: string): boolean {
   return false;
 }
 
+export const topDialog = (): Element | null => openDialogs().at(-1) ?? null;
+
 /** The open dialog on top, or the page. */
 function scope(): Element {
-  return openDialogs().at(-1) ?? document.body;
+  return topDialog() ?? document.body;
 }
 
 /** Out of reach by its markup alone, before anything is measured. */
@@ -137,8 +139,23 @@ const rectOf = (el: HTMLElement) => {
 const shifted = (r: DOMRect, x: number, y: number) =>
   new DOMRect(r.x + x, r.y + y, r.width, r.height);
 
-/** Scrolls under way around focus during a search, measured from where they end. */
+/** Scrolls under way around what is measured, measured from where they end. */
 let drifts: [Element, number, number][] = [];
+
+function noteDrifts(el: Element): void {
+  for (let box = el.parentElement; box; box = box.parentElement) {
+    const [x, y] = drift(box);
+    if (x || y) drifts.push([box, x, y]);
+  }
+}
+
+/** Where `el` lies once scrolls under way end. */
+export function placeOf(el: HTMLElement): DOMRect {
+  noteDrifts(el);
+  const rect = rectOf(el);
+  drifts = [];
+  return rect;
+}
 
 function settled(el: Element, r: DOMRect): DOMRect {
   let dx = 0;
@@ -154,7 +171,10 @@ function settled(el: Element, r: DOMRect): DOMRect {
   return dx || dy ? shifted(r, dx, dy) : r;
 }
 
-function canFocus(el: HTMLElement, rect = el.getBoundingClientRect()): boolean {
+export function canFocus(
+  el: HTMLElement,
+  rect = el.getBoundingClientRect()
+): boolean {
   if (ruledOut(el) || !rect.width || !rect.height) return false;
   const style = getComputedStyle(el);
   return style.visibility !== 'hidden' && style.pointerEvents !== 'none';
@@ -668,6 +688,25 @@ function first(root: Element): HTMLElement | null {
   return (box && enterAt(box)) ?? el ?? null;
 }
 
+/** What lies nearest where `at` was, keeping to its row. */
+export function nearestTo(at: DOMRect, root: Element): HTMLElement | null {
+  const x = at.x + at.width / 2;
+  const y = at.y + at.height / 2;
+  let best: HTMLElement | null = null;
+  let bestBy = Infinity;
+  for (const el of root.querySelectorAll<HTMLElement>(FOCUSABLE)) {
+    if (ruledOut(el) || !onScreen(el)) continue;
+    const r = rectOf(el);
+    const by =
+      Math.abs(r.x + r.width / 2 - x) + 2 * Math.abs(r.y + r.height / 2 - y);
+    if (by < bestBy && canFocus(el, r)) {
+      best = el;
+      bestBy = by;
+    }
+  }
+  return best;
+}
+
 export function firstIn(box: Element): HTMLElement | null {
   const all = [...box.querySelectorAll<HTMLElement>(FOCUSABLE)];
   return all.find((el) => canFocus(el)) ?? null;
@@ -929,10 +968,7 @@ export function move(dir: Direction): boolean {
       ? lastMove.from
       : null;
   bars = new Map();
-  for (let box = from.parentElement; box; box = box.parentElement) {
-    const [x, y] = drift(box);
-    if (x || y) drifts.push([box, x, y]);
-  }
+  noteDrifts(from);
   // Any other way stays in such a box, as what it covers lies beside it.
   const within = exit && !out ? exit : root;
   let near = back && canFocus(back) ? back : null;

@@ -50,12 +50,7 @@ import {
   progressOf,
   ticksToMs,
 } from '@/lib/format';
-import {
-  focusDialog,
-  navWait,
-  useDialogStart,
-  useRestoreFocus,
-} from '@/lib/input';
+import { focusDialog, navWait, useDialogStart } from '@/lib/input';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { Artwork, ProgressBar, WatchedMark } from '@/components/media/cards';
 import { useVersionPicker } from '@/features/versions/version-picker';
@@ -147,7 +142,6 @@ export function PlaylistSheet({
     setLeft(shown);
     setShown(null);
   };
-  const restoreFocus = useRestoreFocus(open);
   return (
     <Drawer
       data-ui="dialog"
@@ -160,7 +154,6 @@ export function PlaylistSheet({
         toList();
       }}
       onOpenAutoFocus={focusDialog}
-      onCloseAutoFocus={restoreFocus}
       title={t`Playlists`}
       headerClass="sr-only"
       side="right"
@@ -813,7 +806,6 @@ function AddToPlaylist({
     setShownFor(items);
     setDone(null);
   }
-  const restoreFocus = useRestoreFocus(open);
   const box = React.useRef<HTMLDivElement>(null);
   useDialogStart(box, open && !done && !playlists.isLoading);
   const last = open ? lastPlaylist.get(user.Id!) : null;
@@ -845,7 +837,6 @@ function AddToPlaylist({
       open={open}
       onOpenChange={(next) => !next && onClose()}
       onOpenAutoFocus={focusDialog}
-      onCloseAutoFocus={restoreFocus}
       title={t`Add to playlist`}
       description={items?.length === 1 ? fullTitle(items[0]) : undefined}
       contentClass="max-w-md"
