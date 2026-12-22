@@ -27,8 +27,10 @@ export function rangeReader(
   /** Null past the end of the file. */
   const ask = async (start: number, end: number) => {
     const asked = target;
+    let destination = asked;
     const failed = () => {
-      target = url;
+      // An older body can fail after another request has refreshed the URL.
+      if (target === destination) target = url;
     };
     let response: Response;
     try {
@@ -39,7 +41,7 @@ export function rangeReader(
       failed();
       throw new ReadError(String(error), false);
     }
-    if (response.redirected) target = response.url;
+    if (response.redirected) destination = response.url;
     else if (
       plain &&
       response.status === 206 &&
@@ -54,11 +56,12 @@ export function rangeReader(
           (next.protocol === 'https:' ||
             (next.protocol === 'http:' && new URL(asked).protocol === 'http:'))
         )
-          target = next.href;
+          destination = next.href;
       } catch {
         // A host can omit a usable final address. Keep the original route.
       }
     }
+    if (target === asked) target = destination;
     if (response.status === 416) {
       void response.body?.cancel();
       return null;
@@ -75,15 +78,24 @@ export function rangeReader(
         seconds > 0 ? seconds * 1000 : 0
       );
     }
-    return response;
+    const body = response.body?.getReader();
+    const bytes = async () => {
+      try {
+        return new Uint8Array(await response.arrayBuffer());
+      } catch (error) {
+        failed();
+        throw new ReadError(String(error), false);
+      }
+    };
+    return { body, bytes, failed };
   };
   return {
     async read(start, length) {
       const size = Math.min(length, CHUNK);
-      const response = await ask(start, start + size - 1);
-      if (!response) return new Uint8Array();
-      const body = response.body?.getReader();
-      if (!body) return new Uint8Array(await response.arrayBuffer());
+      const result = await ask(start, start + size - 1);
+      if (!result) return new Uint8Array();
+      const { body, bytes, failed } = result;
+      if (!body) return bytes();
       const parts: Uint8Array[] = [];
       let got = 0;
       try {
@@ -94,6 +106,7 @@ export function rangeReader(
           got += value.length;
         }
       } catch (error) {
+        failed();
         // What came before the cut is kept; the rest is asked for again.
         if (!got) throw new ReadError(String(error), false);
       }
@@ -101,16 +114,17 @@ export function rangeReader(
       return concat(parts, Math.min(got, size));
     },
     async *stream(start, length) {
-      const response = await ask(start, start + length - 1);
-      if (!response) return;
-      const body = response.body?.getReader();
+      const result = await ask(start, start + length - 1);
+      if (!result) return;
+      const { body, bytes, failed } = result;
       if (!body) {
-        yield new Uint8Array(await response.arrayBuffer());
+        yield await bytes();
         return;
       }
       try {
         for (;;) {
           const { done, value } = await body.read().catch((error) => {
+            failed();
             throw new ReadError(String(error), false);
           });
           if (done) return;
