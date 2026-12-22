@@ -134,7 +134,9 @@ export function hebsyncManifestUrl(
   }
   // A personal link (/u/<sealed config>/manifest.json) here would survive
   // exported templates, which only drop password options. Checked even when
-  // a personal link is also given, and after decoding so %75 or %2F can't hide it.
+  // a personal link is also given, after decoding so %75 or %2F can't hide it,
+  // and case-insensitively because HebSync's routes are. So a public URL
+  // override can't have a /u/ segment either.
   let path: string;
   try {
     path = decodeURIComponent(url.pathname);
@@ -143,9 +145,9 @@ export function hebsyncManifestUrl(
       `${name}: the URL should be a full address, such as ${SITE}`
     );
   }
-  if (path.split('/').includes('u')) {
+  if (path.split('/').some((segment) => segment.toLowerCase() === 'u')) {
     throw new Error(
-      `${name}: put your personal link in the Personal link field, which is kept out of exported settings.`
+      `${name}: put your personal link in the Personal link field, which is kept out of exported settings (the URL field can't contain a /u/ segment).`
     );
   }
   const link = String(options.installLink ?? '').trim();

@@ -62,6 +62,7 @@ describe('HebSync manifest URL', () => {
   it('rejects a percent-encoded personal link in the URL field', () => {
     for (const url of [
       'https://hebsync.vago.co.il/%75/SEALED/manifest.json',
+      'https://hebsync.vago.co.il/U/SEALED/manifest.json',
       'https://hebsync.vago.co.il/x%2Fu%2FSEALED/manifest.json',
     ]) {
       assert.throws(
