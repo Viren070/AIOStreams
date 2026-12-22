@@ -136,8 +136,16 @@ sealed class TvPlayer
             paused = pause;
             var state = State;
             // Until then Load plays it as `paused` says: started during Load's seek, it never ends the seek.
-            if (loaded && state == PlayerState.Playing && pause) player.Pause();
-            else if (loaded && (state == PlayerState.Paused || state == PlayerState.Ready) && !pause) player.Start();
+            try
+            {
+                if (loaded && state == PlayerState.Playing && pause) player.Pause();
+                else if (loaded && (state == PlayerState.Paused || state == PlayerState.Ready) && !pause) player.Start();
+            }
+            catch (InvalidOperationException error)
+            {
+                paused = !pause;
+                Log.Write("player: " + error.Message);
+            }
         }
         if (m.Number("speed") is double rate)
         {
