@@ -35,8 +35,7 @@ export interface TranscodeServer {
   open(
     source: SourceInfo,
     audio: number | undefined,
-    subtitle: number,
-    signal?: AbortSignal
+    subtitle: number
   ): Promise<Transcode>;
   close(transcode: Transcode): void;
 }
@@ -53,25 +52,21 @@ export function transcodeServer(
   maxBitrate?: number
 ): TranscodeServer {
   return {
-    async open(source, audio, subtitle, signal) {
-      const info = await client.request<PlaybackInfoResponse>(
-        'POST',
+    async open(source, audio, subtitle) {
+      const info = await client.post<PlaybackInfoResponse>(
         `/Items/${itemId}/PlaybackInfo`,
         {
-          signal,
-          query: { userId },
-          body: {
-            UserId: userId,
-            DeviceProfile: deviceProfile(maxBitrate),
-            MediaSourceId: source.Id,
-            AudioStreamIndex: audio,
-            SubtitleStreamIndex: subtitle,
-            ...(maxBitrate && { MaxStreamingBitrate: maxBitrate }),
-            EnableDirectPlay: false,
-            EnableDirectStream: false,
-            AutoOpenLiveStream: true,
-          },
-        }
+          UserId: userId,
+          DeviceProfile: deviceProfile(maxBitrate),
+          MediaSourceId: source.Id,
+          AudioStreamIndex: audio,
+          SubtitleStreamIndex: subtitle,
+          ...(maxBitrate && { MaxStreamingBitrate: maxBitrate }),
+          EnableDirectPlay: false,
+          EnableDirectStream: false,
+          AutoOpenLiveStream: true,
+        },
+        { userId }
       );
       const sources = info.MediaSources ?? [];
       const found = sources.find((s) => s.Id === source.Id) ?? sources[0];
@@ -164,7 +159,7 @@ export function transcodingEngine(
     // A text subtitle to show once the next conversion opens.
     let wanted: string | null | undefined;
     let generation = 0;
-    let cancelChange: (() => void) | undefined;
+    let changeTimer: ReturnType<typeof setTimeout> | undefined;
 
     const engine: PlayerEngine = inner((event) => {
       switch (event.type) {
@@ -213,14 +208,11 @@ export function transcodingEngine(
     const open = async (from: number, changingTrack = false) => {
       if (!file) return;
       const at = ++generation;
-      cancelChange?.();
-      cancelChange = undefined;
-      let timer: ReturnType<typeof setTimeout> | undefined;
+      clearTimeout(changeTimer);
       const finishChange = () => {
         if (!changingTrack) return;
         changingTrack = false;
-        clearTimeout(timer);
-        cancelChange = undefined;
+        clearTimeout(changeTimer);
         emit({ type: 'reloading', pending: false });
       };
       const fail = (error: unknown) => {
@@ -235,21 +227,12 @@ export function transcodingEngine(
           retry: { label: t`Try again`, run: () => void open(from) },
         });
       };
-      const controller =
-        changingTrack && file.source.IsInfiniteStream
-          ? new AbortController()
-          : undefined;
-      if (controller) {
-        cancelChange = () => {
-          clearTimeout(timer);
-          controller.abort();
-        };
-        timer = setTimeout(() => {
+      if (changingTrack && file.source.IsInfiniteStream) {
+        changeTimer = setTimeout(() => {
           if (at !== generation) return;
-          // Some hosts ignore abort. Retire this request before recovery
-          // so a late conversion is closed instead of taking over.
+          // Jellyfin can open a live stream before replying. Retire this
+          // conversion but let the response supply the IDs for close().
           generation++;
-          cancelChange?.();
           fail(new Error('live track change timed out'));
         }, LIVE_TRACK_TIMEOUT_MS);
       }
@@ -257,8 +240,7 @@ export function transcodingEngine(
         const next = await server.open(
           file.source,
           indexOf(audio),
-          indexOf(burned) ?? -1,
-          controller?.signal
+          indexOf(burned) ?? -1
         );
         if (at !== generation) return server.close(next);
         if (current) server.close(current);
@@ -318,8 +300,7 @@ export function transcodingEngine(
       },
       close() {
         generation++;
-        cancelChange?.();
-        cancelChange = undefined;
+        clearTimeout(changeTimer);
         engine.close();
         if (current) server.close(current);
         current = null;
