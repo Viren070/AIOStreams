@@ -12,8 +12,12 @@ export const LAUNCHED_PLAYERS = [{ id: 'mpv', name: 'mpv' }] as const;
 const ANDROID_EXTRAS =
   'S.title={title};i.position={positionMs};S.aiostreams.return={returnUrl}';
 
-const androidIntent = (target: string) =>
-  `intent://{url}#Intent;${target};type=video/*;scheme={scheme};${ANDROID_EXTRAS};end`;
+/** Vimu's own: its start is read as an int, and its own resume point would win over it. */
+const VIMU_EXTRAS =
+  'S.forcename={title};i.startfrom={positionMs};B.forceresume=false;S.forcedsrt={srt};S.aiostreams.return={returnUrl}';
+
+const androidIntent = (target: string, extras = ANDROID_EXTRAS) =>
+  `intent://{url}#Intent;${target};type=video/*;scheme={scheme};${extras};end`;
 
 /**
  * Players opened by a link, on the platforms whose apps take one. An id can
@@ -26,6 +30,7 @@ export const LINK_PLAYERS: readonly {
   target?: string;
   template: string;
   platforms: readonly Platform[];
+  tvOnly?: boolean;
 }[] = [
   {
     id: 'vlc',
@@ -51,6 +56,14 @@ export const LINK_PLAYERS: readonly {
     name: 'mpv',
     template: androidIntent('package=is.xyz.mpv'),
     platforms: ['android'],
+  },
+  {
+    id: 'vimu',
+    // eslint-disable-next-line lingui/no-unlocalized-strings -- an app's name
+    name: 'Vimu',
+    template: androidIntent('package=net.gtvbox.videoplayer', VIMU_EXTRAS),
+    platforms: ['android'],
+    tvOnly: true,
   },
   {
     id: 'android-app',
@@ -227,7 +240,8 @@ export function playerOptions(
     ...LINK_PLAYERS.filter(
       (p) =>
         p === linkPreset(p.id) &&
-        (p.id === current || (os && p.platforms.includes(os)))
+        (p.id === current ||
+          (os && p.platforms.includes(os) && (!p.tvOnly || !!currentHost().tv)))
     ).map((p) => ({ value: p.id, label: p.name })),
     { value: CUSTOM_LINK, label: t`Custom link` },
   ];
@@ -264,8 +278,9 @@ function fillParam(
  * Fills a player link: `{url}` or `{encodedUrl}`, and optionally `{scheme}`
  * (the address's), `{position}` (seconds to start at) or `{positionMs}`,
  * `{title}` (with the episode for an episode), `{returnUrl}` (where a player
- * that reports back sends the position it stopped at), `{filename}` and
- * `{subtitles}` (its parameter repeated once per external subtitle).
+ * that reports back sends the position it stopped at), `{filename}`,
+ * `{subtitles}` (its parameter repeated once per external subtitle) and
+ * `{srt}` (the one the settings start with, as SRT).
  */
 export function playerLink(
   template: string,
@@ -276,9 +291,12 @@ export function playerLink(
     returnUrl?: string;
     filename?: string;
     subtitles?: string[];
+    srt?: string;
   } = {}
 ): string {
-  const startMs = Math.floor(opts.startMs ?? 0);
+  // Some players read a start of 2 to 99 as a percentage.
+  const start = Math.floor(opts.startMs ?? 0);
+  const startMs = start < 100 ? 0 : start;
   let filled = template
     .replace('{scheme}', new URL(url, location.href).protocol.slice(0, -1))
     .replace('{positionMs}', String(startMs))
@@ -291,6 +309,7 @@ export function playerLink(
   );
   filled = fillParam(filled, 'filename', opts.filename ? [opts.filename] : []);
   filled = fillParam(filled, 'subtitles', opts.subtitles ?? []);
+  filled = fillParam(filled, 'srt', opts.srt ? [opts.srt] : []);
   const link = filled.includes('{encodedUrl}')
     ? filled.replace('{encodedUrl}', encodeURIComponent(url))
     : filled.includes('{url}')
