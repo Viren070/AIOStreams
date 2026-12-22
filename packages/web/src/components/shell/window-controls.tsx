@@ -184,7 +184,7 @@ export function WindowControls() {
           data-ui="window-controls"
           data-fullscreen={fullscreen || undefined}
           data-modal-passthrough
-          className="pointer-events-auto fixed right-2 top-0 z-[9999] flex h-10 items-center gap-1 transition-opacity duration-300"
+          className="window-controls pointer-events-auto fixed right-2 top-0 z-[9999] flex h-10 items-center gap-1 transition-opacity duration-300"
         >
           <WindowButtons maximized={maximized} fullscreen={fullscreen} />
         </div>
