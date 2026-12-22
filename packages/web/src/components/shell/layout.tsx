@@ -325,7 +325,7 @@ export function WebLayout() {
                     items={items}
                     footerItems={[settingsItem]}
                     you={you}
-                    open={named}
+                    names={railNames}
                   />
                 ) : (
                   <Sidebar
@@ -352,7 +352,7 @@ export function WebLayout() {
                   items={items}
                   footerItems={[settingsItem]}
                   you={you}
-                  open={named}
+                  names={railNames}
                   floating
                 />
               ))}
