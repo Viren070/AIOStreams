@@ -20,17 +20,19 @@ export function rangeReader(
   headers: Record<string, string> = {},
   fetchFile: FetchPastCors = (address, init) => fetch(address, init)
 ): ByteReader {
-  let target = url;
+  // Use identity so a late response cannot restore an expired destination
+  // after another read has already returned to the same resolver URL.
+  let target = { url };
   // TV fetch returns the final URL but can leave redirected false. Never
   // replay caller-supplied headers to a new address on that signal alone.
   const plain = !Object.keys(headers).length;
   /** Null past the end of the file. */
   const ask = async (start: number, end: number) => {
-    const asked = target;
+    let route = target;
+    const asked = route.url;
     let destination = asked;
     const failed = () => {
-      // An older body can fail after another request has refreshed the URL.
-      if (target === destination) target = url;
+      if (target === route) target = { url };
     };
     let response: Response;
     try {
@@ -61,7 +63,10 @@ export function rangeReader(
         // A host can omit a usable final address. Keep the original route.
       }
     }
-    if (target === asked) target = destination;
+    if (target === route && destination !== asked) {
+      route = { url: destination };
+      target = route;
+    }
     if (response.status === 416) {
       void response.body?.cancel();
       return null;
