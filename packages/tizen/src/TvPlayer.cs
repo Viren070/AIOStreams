@@ -81,18 +81,18 @@ sealed class TvPlayer
         catch (Exception error) { Log.Write("player: frame: " + error.Message); }
     }
 
-    async Task Load(Dictionary<string, object> m)
+    async Task Load(Dictionary<string, object> m, Stopwatch resumeRetry = null, string resolvedUrl = null)
     {
         Close();
         int load = ++loads;
-        string url = Loopback.Playable(m.Text("url"));
+        string url = resolvedUrl ?? Loopback.Playable(m.Text("url"));
         int startMs = (int)(m.Number("startMs") ?? 0);
         // Its address can hold a key.
         Log.Write("player: loading from " + (Uri.TryCreate(url, UriKind.Absolute, out Uri from) ? from.Host : "?"));
-        var next = new Player();
-        player = next;
         try
         {
+            var next = new Player();
+            player = next;
             next.Display = new Display(window);
             Show(next);
             // The player takes these two headers alone.
@@ -120,12 +120,12 @@ sealed class TvPlayer
             if (m.Flag("live") != true)
             {
                 previousPosition = startMs > 0 ? null : 0;
-                starting = new Stopwatch();
+                starting = resumeRetry ?? new Stopwatch();
                 if (!paused) starting.Start();
             }
             reporter = EcoreMainloop.AddTimer(REPORT_SECONDS, Tick);
             Report();
-            if (starting != null && from != null && from.UserInfo.Length == 0 &&
+            if (resolvedUrl == null && starting != null && from != null && from.UserInfo.Length == 0 &&
                 (from.Scheme == "http" || from.Scheme == "https") &&
                 from.AbsolutePath.Contains("/api/v1/debrid/playback/") &&
                 !(h is Dictionary<string, object> supplied && supplied.Count > 0))
@@ -147,7 +147,19 @@ sealed class TvPlayer
             }
             await next.PrepareAsync();
             if (load != loads) return;
-            if (startMs > 0) await next.SetPlayPositionAsync(startMs, false);
+            if (startMs > 0)
+            {
+                try { await next.SetPlayPositionAsync(startMs, false); }
+                catch (InvalidOperationException) when (load == loads && resumeRetry == null &&
+                    starting != null && starting.Elapsed.TotalSeconds < START_SECONDS)
+                {
+                    // A failed resume can leave even State unreadable. Retry the
+                    // same position once on a fresh player within the original budget.
+                    Log.Write("player: retrying resume on a fresh player");
+                    await Load(m, starting, url);
+                    return;
+                }
+            }
             if (load != loads) return;
             if (speed != 1) next.SetPlaybackRate(speed);
             if (!paused) next.Start();
@@ -265,12 +277,13 @@ sealed class TvPlayer
             if (last.State == PlayerState.Ready || last.State == PlayerState.Paused) last.Unprepare();
         }
         catch (Exception error) { Log.Write("player: closing: " + error.Message); }
-        last.Dispose();
+        try { last.Dispose(); }
+        catch (InvalidOperationException error) { Log.Write("player: disposing: " + error.Message); }
     }
 
     void Ended(string reason, string error)
     {
-        if (!loaded || starting != null) Stop();
+        if (reason == "error" || !loaded || starting != null) Stop();
         if (error != null) Log.Write("player: " + error);
         send(new Dictionary<string, object> { ["type"] = "player-ended", ["reason"] = reason, ["error"] = error });
     }
