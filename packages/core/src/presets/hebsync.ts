@@ -132,11 +132,15 @@ export function hebsyncManifestUrl(
   if (!url.pathname.endsWith('/manifest.json')) {
     url.pathname = url.pathname.replace(/\/?$/, '/manifest.json');
   }
+  // The wrapper finds the resource base by cutting the whole URL at its last
+  // '/', so a slash in the query would land resource paths inside it.
+  url.search = url.search.replaceAll('/', '%2F');
+  url.hash = '';
   // A personal link (/u/<sealed config>/manifest.json) here would survive
   // exported templates, which only drop password options. Checked even when
   // a personal link is also given, after decoding so %75 or %2F can't hide it,
-  // and case-insensitively because HebSync's routes are. So a public URL
-  // override can't have a /u/ segment either.
+  // and case-insensitively because HebSync's routes are. A public instance
+  // mounted at /u (/u/manifest.json) is fine; /u/<anything>/... is not.
   let path: string;
   try {
     path = decodeURIComponent(url.pathname);
@@ -145,9 +149,14 @@ export function hebsyncManifestUrl(
       `${name}: the URL should be a full address, such as ${SITE}`
     );
   }
-  if (path.split('/').some((segment) => segment.toLowerCase() === 'u')) {
+  const segments = path.split('/');
+  if (
+    segments.some(
+      (segment, i) => segment.toLowerCase() === 'u' && i < segments.length - 2
+    )
+  ) {
     throw new Error(
-      `${name}: put your personal link in the Personal link field, which is kept out of exported settings (the URL field can't contain a /u/ segment).`
+      `${name}: put your personal link in the Personal link field, which is kept out of exported settings (the URL field can't contain a /u/<config>/ path).`
     );
   }
   const link = String(options.installLink ?? '').trim();

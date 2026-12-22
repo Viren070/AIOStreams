@@ -37,6 +37,35 @@ describe('HebSync manifest URL', () => {
     );
   });
 
+  it('encodes slashes in the query and drops the fragment', () => {
+    assert.equal(
+      hebsyncManifestUrl(
+        { url: 'https://self.example/hs/?p=a/b#frag' },
+        DEFAULT
+      ),
+      'https://self.example/hs/manifest.json?p=a%2Fb'
+    );
+  });
+
+  it('accepts a public instance mounted at /u', () => {
+    assert.equal(
+      hebsyncManifestUrl({ url: 'https://self.example/u/' }, DEFAULT),
+      'https://self.example/u/manifest.json'
+    );
+  });
+
+  it('rejects a personal link under a mount prefix or a /u/<x>/ base', () => {
+    for (const url of [
+      'https://self.example/hs/u/SEALED/manifest.json',
+      'https://self.example/u/hs/',
+    ]) {
+      assert.throws(
+        () => hebsyncManifestUrl({ url }, DEFAULT),
+        /Personal link field/
+      );
+    }
+  });
+
   it('uses a personal link from the password field as given', () => {
     assert.equal(
       hebsyncManifestUrl({ installLink: ` ${PERSONAL} ` }, DEFAULT),
