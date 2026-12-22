@@ -461,8 +461,7 @@ html[data-art-wash][data-art-glass]:not(.playing)
     .UI-Modal__content,
     .UI-Drawer__content,
     [data-ui='settings-card-body'],
-    [data-ui='settings-tab-group'],
-    [data-ui='pill-tabs']
+    [data-ui='settings-tab-group']
   ) {
   border: 1px solid rgb(255 255 255 / 0.1);
   background-color: rgb(14 14 18 / 0.55);
@@ -486,8 +485,7 @@ html[data-art-wash][data-art-glass='liquid']:not(.playing)
     .UI-Modal__content,
     .UI-Drawer__content,
     [data-ui='settings-card-body'],
-    [data-ui='settings-tab-group'],
-    [data-ui='pill-tabs']
+    [data-ui='settings-tab-group']
   ) {
   background-color: rgb(14 14 18 / 0.12);
   border-color: rgb(255 255 255 / 0.14);
@@ -505,6 +503,32 @@ html[data-art-wash][data-art-glass='liquid']:not(.playing)
     inset 12px 12px 24px -16px rgb(255 255 255 / 0.16),
     inset -12px -12px 24px -16px rgb(0 0 0 / 0.32),
     0 12px 32px -12px rgb(0 0 0 / 0.6);
+}
+/* Over the art wash, the page's colour shows through its controls. */
+html[data-art-wash]:not(.playing) [data-ui='pill-tabs'] {
+  background-color: rgb(0 0 0 / 0.28);
+}
+html[data-art-wash]:not(.playing) [data-ui='pill-tab'][data-selected] {
+  background-color: rgb(235 235 235);
+  color: rgb(20 20 20);
+}
+html[data-art-wash]:not(.playing) [data-ui='pill-tab']:not([data-selected]) {
+  color: rgb(255 255 255 / 0.75);
+}
+html[data-art-wash]:not(.playing)
+  :is(
+    [data-ui='filter-chip'],
+    [data-ui='bar-button'],
+    [data-ui='sort-picker']
+  ) {
+  background-color: rgb(0 0 0 / 0.28);
+}
+html[data-art-wash]:not(.playing) [data-ui='sort-picker'] [data-ui='filter-chip'] {
+  background-color: transparent;
+}
+/* A menu's list of text lies over whatever the page shows behind it. */
+.glass-surface[data-ui='grow-menu-surface']:not([data-surface='solid']) {
+  background-color: rgb(14 14 18 / 0.8);
 }
 /* Fields sit recessed in the glass rather than being glass themselves. */
 html[data-art-wash][data-art-glass]:not(.playing) .UI-Input__root {

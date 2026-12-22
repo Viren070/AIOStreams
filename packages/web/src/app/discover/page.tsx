@@ -1,8 +1,6 @@
 import { plural, t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import React from 'react';
-import { Button } from '@aiostreams/ui/button';
-import { Combobox } from '@aiostreams/ui/combobox';
 import { Skeleton } from '@aiostreams/ui/skeleton';
 import { LuffyError } from '@aiostreams/ui/shared/luffy-error';
 import { useSession } from '@/lib/jellyfin/session';
@@ -16,7 +14,6 @@ import {
   type ItemFilter,
 } from '@/lib/jellyfin/queries';
 import { useInView } from '@/hooks/use-in-view';
-import { libraryLabel } from '@/lib/format';
 import { navigate, to } from '@/lib/paths';
 import { lastCatalog, rememberCatalog } from '@/lib/settings';
 import { useFeature, useServerInfo } from '@/lib/jellyfin/server-info';
@@ -27,11 +24,13 @@ import {
   type SortKey,
 } from '@/components/media/sort-picker';
 import { useSearchParam } from '@/hooks/use-search-param';
-import { tab, tabList } from '@/lib/input';
-import { fitsAsPills, PillTabs } from '@/components/pill-tabs';
+import { FilterChip } from '@/components/filter-bar';
+import { PillTabs } from '@/components/pill-tabs';
+import type { MenuSection } from '@/components/option-menu';
 import { MixedGrid } from '@/components/media/mixed-grid';
 import { NoCatalogs } from '@/components/media/no-catalogs';
 import { PageBody, PageHeader, PageMessage } from '@/components/shell/page';
+import { TitlePicker } from '@/components/shell/title-picker';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 
 const FILTERS: { value: ItemFilter | undefined; label: string }[] = [
@@ -114,8 +113,7 @@ function kindOf(view: BaseItemDto | undefined): Kind | undefined {
 
 /**
  * A catalog's genre extra is whatever filter it offers under that name: genres,
- * but also years, services or languages. A few short options read as pills;
- * a long list gets a searchable picker.
+ * but also years, services or languages.
  */
 function GenreFilter({
   genres,
@@ -128,89 +126,49 @@ function GenreFilter({
   value: string | null;
   onChange(name: string | null): void;
 }) {
-  if (!fitsAsPills(genres.map((g) => g.Name ?? ''))) {
-    return (
-      <Combobox
-        data-ui="genre-picker"
-        aria-label={t`Filter`}
-        placeholder={t`Search`}
-        emptyMessage={t`Nothing matches.`}
-        keepOpenOnSelect={false}
-        className="rounded-full"
-        fieldClass="sm:w-56"
-        options={[
-          ...(withAll
-            ? [{ value: ALL, label: t`All`, textValue: t`All` }]
-            : []),
-          ...genres.map((g) => ({
-            value: g.Name ?? '',
-            label: g.Name ?? '',
-            textValue: g.Name ?? '',
-          })),
-        ]}
-        value={[value ?? ALL]}
-        onValueChange={(next) =>
-          onChange(!next[0] || next[0] === ALL ? null : next[0])
-        }
-      />
-    );
-  }
   return (
-    <div
-      data-ui="genre-pills"
-      {...tabList}
-      className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 scrollbar-hide lg:mx-0 lg:flex-wrap lg:px-0"
-    >
-      {[...(withAll ? [{ Id: 'all', Name: null }] : []), ...genres].map(
-        (genre) => (
-          <Button
-            key={genre.Id ?? 'all'}
-            data-ui="genre-pill"
-            data-selected={value === genre.Name || undefined}
-            size="sm"
-            intent={value === genre.Name ? 'white' : 'gray-subtle'}
-            className="flex-none rounded-full"
-            {...tab(value === genre.Name, () => onChange(genre.Name ?? null))}
-            onClick={() => onChange(genre.Name ?? null)}
-          >
-            {genre.Name ?? t`All`}
-          </Button>
-        )
-      )}
-    </div>
+    <FilterChip
+      name="genre"
+      label={t`Filter`}
+      bare
+      sections={[
+        {
+          options: [
+            ...(withAll ? [{ value: ALL, label: t`All` }] : []),
+            ...genres.map((g) => ({
+              value: g.Name ?? '',
+              label: g.Name ?? '',
+            })),
+          ],
+        },
+      ]}
+      value={value ?? ALL}
+      onChange={(next) => onChange(next === ALL ? null : next)}
+    />
   );
 }
 
-/** Every catalog, whatever its type. */
-function CatalogPicker({
-  views,
-  viewId,
-  onChange,
-}: {
-  views: BaseItemDto[];
-  viewId: string;
-  onChange(id: string): void;
-}) {
-  if (views.length < 2) return null;
-  return (
-    <Combobox
-      data-ui="catalog-picker"
-      aria-label={t`Catalog`}
-      placeholder={t`Search`}
-      emptyMessage={t`Nothing matches.`}
-      keepOpenOnSelect={false}
-      className="rounded-full"
-      fieldClass="sm:w-64"
-      options={views.map((v) => ({
-        value: v.Id!,
-        label: v.Name ?? '',
-        // Unique, or two catalogs of one name are numbered and neither picks.
-        textValue: `${v.Name ?? ''} ${v.Id}`,
-      }))}
-      value={[viewId]}
-      onValueChange={(next) => next[0] && onChange(next[0])}
-    />
-  );
+/** A catalog with no kind of its own goes with the kind shown, which filters it. */
+function catalogSections(
+  views: BaseItemDto[],
+  current: Kind
+): MenuSection<string>[] {
+  const sections = [...KINDS]
+    .sort((a, b) => Number(b.kind === current) - Number(a.kind === current))
+    .map((k) => ({
+      title: k.label,
+      options: views
+        .filter(
+          (v) =>
+            kindOf(v) === k.kind ||
+            (k.kind === current && !kindOf(v) && current !== 'BoxSet')
+        )
+        .map((v) => ({ value: v.Id!, label: v.Name ?? '' })),
+    }))
+    .filter((section) => section.options.length);
+  return sections.length > 1
+    ? sections
+    : sections.map(({ options }) => ({ options }));
 }
 
 export function DiscoverPage({
@@ -243,12 +201,6 @@ export function DiscoverPage({
   // A catalog with no kind of its own holds any kind, so every tab offers it
   // and filters it.
   const untyped = all.some((v) => !kindOf(v));
-  const siblings = all.filter(
-    (v) =>
-      kindOf(v) === current ||
-      (!kindOf(v) && current !== 'BoxSet') ||
-      v.Id === viewId
-  );
   const offered = KINDS.filter(
     (k) =>
       k.kind === current ||
@@ -284,7 +236,6 @@ export function DiscoverPage({
     stock || !pages.hasNextPage
       ? pages.data?.pages.at(-1)?.TotalRecordCount
       : undefined;
-  const label = view ? libraryLabel(view) : undefined;
 
   React.useEffect(() => {
     if (view) rememberCatalog(viewId, current);
@@ -349,56 +300,76 @@ export function DiscoverPage({
     [items.length, viewId, genre, current, filter]
   );
 
-  const genreFilter = pickable.length > 0 && (
-    <GenreFilter
-      genres={pickable}
-      withAll={withAll}
-      value={genre ?? (withAll ? null : (opening?.Name ?? null))}
-      onChange={(name) =>
-        navigate(
-          to.discover(viewId, {
-            genre: name ?? undefined,
-            kind: kindOf(view) === current ? undefined : current,
-            ...kept,
-          })
-        )
-      }
-    />
-  );
-  const genrePills = fitsAsPills(pickable.map((g) => g.Name ?? ''));
+  const name = view?.Name ?? t`Discover`;
 
   return (
     <PageBody>
       <div className="space-y-6">
         <PageHeader
-          title={view?.Name ?? t`Discover`}
-          beside={
-            <>
-              {label && (
-                <span data-ui="discover-label" className="text-[--muted]">
-                  {label}
-                </span>
-              )}
-              {total != null && !filter && (
-                <span
-                  data-ui="discover-count"
-                  className="text-sm text-[--muted]"
-                >
-                  {plural(total, { one: '# title', other: '# titles' })}
-                </span>
-              )}
-            </>
-          }
-          actions={
-            <>
-              <CatalogPicker
-                views={siblings}
-                viewId={viewId}
+          title={
+            all.length > 1 ? (
+              <TitlePicker
+                title={name}
+                label={t`Catalog`}
+                sections={catalogSections(all, current)}
+                value={viewId}
                 onChange={(id) =>
                   open(id, kindFor(all.find((v) => v.Id === id)))
                 }
               />
-              {!genrePills && genreFilter}
+            ) : (
+              name
+            )
+          }
+          beside={
+            total != null &&
+            !filter && (
+              <span data-ui="discover-count" className="text-[--muted]">
+                {plural(total, { one: '# title', other: '# titles' })}
+              </span>
+            )
+          }
+          bar={
+            <>
+              {offered.length > 1 && (
+                <PillTabs
+                  pick="press"
+                  name="kind"
+                  options={offered.map((k) => ({
+                    value: k.kind,
+                    label: k.label,
+                  }))}
+                  value={current}
+                  onChange={switchKind}
+                />
+              )}
+              {pickable.length > 0 && (
+                <GenreFilter
+                  genres={pickable}
+                  withAll={withAll}
+                  value={
+                    genreItem?.Name ??
+                    genre ??
+                    (withAll ? null : (opening?.Name ?? null))
+                  }
+                  onChange={(name) =>
+                    navigate(
+                      to.discover(viewId, {
+                        genre: name ?? undefined,
+                        kind: kindOf(view) === current ? undefined : current,
+                        ...kept,
+                      })
+                    )
+                  }
+                />
+              )}
+              <PillTabs
+                pick="press"
+                name="filter"
+                options={filters}
+                value={filter}
+                onChange={setFilterParam}
+              />
               {stock && (
                 <SortPicker
                   keys={LIBRARY_SORTS}
@@ -409,24 +380,6 @@ export function DiscoverPage({
             </>
           }
         />
-
-        <div data-ui="discover-filters" className="flex flex-col gap-3">
-          {offered.length > 1 && (
-            <PillTabs
-              name="kind"
-              options={offered.map((k) => ({ value: k.kind, label: k.label }))}
-              value={current}
-              onChange={switchKind}
-            />
-          )}
-          {genrePills && genreFilter}
-          <PillTabs
-            name="filter"
-            options={filters}
-            value={filter}
-            onChange={setFilterParam}
-          />
-        </div>
 
         {pages.isError ? (
           <LuffyError title={t`Could not load this catalog`} />

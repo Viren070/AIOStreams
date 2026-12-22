@@ -241,7 +241,11 @@ export function ProgrammeDetails({
     <section
       data-ui="programme-details"
       data-airing={airing || undefined}
-      className={cn('flex min-h-0 min-w-0 flex-col gap-2', className)}
+      // Above the guide on a short screen, a line of title and no overview leave room for the buttons.
+      className={cn(
+        'flex min-h-0 min-w-0 flex-col gap-2 overflow-hidden [&>*]:flex-none',
+        className
+      )}
     >
       <p
         data-name="channel"
@@ -252,7 +256,10 @@ export function ProgrammeDetails({
         )}
         {channel.Name}
       </p>
-      <h2 data-name="programme" className="line-clamp-2 text-2xl font-bold">
+      <h2
+        data-name="programme"
+        className="line-clamp-2 text-2xl font-bold [@media(max-height:52rem)]:line-clamp-1"
+      >
         {programme?.Name ?? channel.Name}
       </h2>
       {programme && (
@@ -271,7 +278,10 @@ export function ProgrammeDetails({
         </div>
       )}
       {programme?.Overview && (
-        <p className="line-clamp-3 max-w-2xl text-sm text-gray-300">
+        <p
+          data-name="overview"
+          className="line-clamp-3 max-w-2xl text-sm text-gray-300 [@media(max-height:52rem)]:hidden"
+        >
           {programme.Overview}
         </p>
       )}
