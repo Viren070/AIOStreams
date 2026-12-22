@@ -18,7 +18,6 @@ import { ColorInput } from '@aiostreams/ui/color-input';
 import { copyToClipboard } from '@aiostreams/ui/utils/clipboard';
 import { useCommunity } from '@/lib/community';
 import { tvLayout } from '@/lib/device';
-import { useRestoreFocus } from '@/lib/input';
 import { formatLocale } from '@/lib/i18n';
 import { useFeature } from '@/lib/jellyfin/server-info';
 import { addPackLink, isAddress, usePackItems } from '@/lib/packs';
@@ -186,7 +185,6 @@ function QuickFiltersModal({
   const [importError, setImportError] = React.useState<string>();
   const hasFields = useFeature('versions');
   const { base } = useCommunity();
-  const restoreFocus = useRestoreFocus(open);
   React.useEffect(() => {
     if (!open) return;
     setDraft({
@@ -245,7 +243,6 @@ function QuickFiltersModal({
       data-name="quick-filters"
       open={open}
       onOpenChange={(next) => !next && onClose()}
-      onCloseAutoFocus={restoreFocus}
       title={t`Quick filters`}
       description={
         <>
@@ -512,7 +509,6 @@ function BadgesModal({
   const [pasted, setPasted] = React.useState('');
   const [importError, setImportError] = React.useState<string>();
   const [sample, setSample] = React.useState('');
-  const restoreFocus = useRestoreFocus(open);
   React.useEffect(() => {
     if (!open) return;
     setDraft(saved);
@@ -570,7 +566,6 @@ function BadgesModal({
       data-name="badges"
       open={open}
       onOpenChange={(next) => !next && onClose()}
-      onCloseAutoFocus={restoreFocus}
       title={t`Badges`}
       description={
         <Trans>

@@ -6,7 +6,6 @@ import { Modal } from '@aiostreams/ui/modal';
 import { Switch } from '@aiostreams/ui/switch';
 import { Textarea } from '@aiostreams/ui/textarea';
 import { currentHost, type Host } from '@/lib/hosts';
-import { useRestoreFocus } from '@/lib/input';
 import { lastPlayedLine } from '@/lib/last-played';
 import { useServerInfo } from '@/lib/jellyfin/server-info';
 import { settingsSnapshot } from '@/lib/settings';
@@ -79,7 +78,6 @@ export function SendReportDialog({
   const [sending, setSending] = React.useState(false);
   const [error, setError] = React.useState<string>();
   const [sent, setSent] = React.useState<Sent | null>(null);
-  const restoreFocus = useRestoreFocus(open);
   React.useEffect(() => {
     if (!open) return;
     setNote('');
@@ -116,7 +114,6 @@ export function SendReportDialog({
       data-name="send-report"
       open={open}
       onOpenChange={(next) => !next && onClose()}
-      onCloseAutoFocus={restoreFocus}
       title={t`Send a report`}
       description={
         sent

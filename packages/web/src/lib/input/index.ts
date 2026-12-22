@@ -45,8 +45,8 @@ export {
 } from './focus';
 export { startGamepads } from './gamepad';
 export { isHurried, QUICK_MS } from './pace';
+export { regainFocus } from './regain';
 export { returnFocus } from './return';
-export { useRestoreFocus } from './restore-focus';
 export { focusDialog, useDialogStart } from './dialog-start';
 export { startSubmitButtons } from './submit-buttons';
 export { pickOnFocus, tab, tabList } from './tabs';

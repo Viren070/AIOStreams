@@ -1,7 +1,6 @@
 import { t } from '@lingui/core/macro';
 import { Drawer } from '@aiostreams/ui/drawer';
 import { cn } from '@aiostreams/ui/core/styling';
-import { useRestoreFocus } from '@/lib/input';
 import type { Invite as PartyInvite } from '@/lib/party/invite';
 import { useParty, type PartyState } from '@/lib/party/party';
 import { closePartySheet, useSheet } from './sheet-state';
@@ -13,7 +12,6 @@ import { InParty } from './in-party';
 export function PartySheet() {
   const { open, opening } = useSheet();
   const state = useParty();
-  const restoreFocus = useRestoreFocus(open);
   const invite =
     opening.invite && !isCurrent(opening.invite, state)
       ? opening.invite
@@ -24,7 +22,6 @@ export function PartySheet() {
       data-name="party"
       open={open}
       onOpenChange={(next) => !next && closePartySheet()}
-      onCloseAutoFocus={restoreFocus}
       title={
         invite ? t`Join a party` : state ? t`Watch party` : t`Watch together`
       }

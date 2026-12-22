@@ -28,7 +28,6 @@ import {
 } from '@/lib/playback/sources';
 import { usePlay } from '@/features/player/use-play';
 import { currentHost } from '@/lib/hosts';
-import { useRestoreFocus } from '@/lib/input';
 import { airsLater, itemSubtitle, itemTitle, ticksToMs } from '@/lib/format';
 import { itemPath, navigate, to } from '@/lib/paths';
 import { settings, useSetting } from '@/lib/settings';
@@ -344,7 +343,6 @@ export function VersionPickerProvider({
   const short = useMediaQuery('(max-height: 500px)');
   const touch = useTouchScreen();
   const sheet = !!showing?.playing || short;
-  const restoreFocus = useRestoreFocus(open);
   const versions = showing && (
     <Versions
       key={showing.item.Id}
@@ -367,7 +365,6 @@ export function VersionPickerProvider({
           open={open}
           onOpenChange={(open) => !open && setRequest(null)}
           onOpenAutoFocus={touch ? focusSelf : undefined}
-          onCloseAutoFocus={restoreFocus}
           title={item ? itemTitle(item) : t`Versions`}
           headerClass="sr-only"
           side="right"
@@ -384,7 +381,6 @@ export function VersionPickerProvider({
           open={open}
           onOpenChange={(open) => !open && setRequest(null)}
           onOpenAutoFocus={touch ? focusSelf : undefined}
-          onCloseAutoFocus={restoreFocus}
           title={item ? itemTitle(item) : undefined}
           description={
             item?.Type === 'Episode'

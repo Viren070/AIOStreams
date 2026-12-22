@@ -16,7 +16,6 @@ import {
   pickable,
 } from '@/lib/format';
 import { landscapeUrl, posterUrl } from '@/lib/artwork/urls';
-import { useRestoreFocus } from '@/lib/input';
 import { itemPath, navigate } from '@/lib/paths';
 import { useFetchNextUp } from '@/lib/jellyfin/queries';
 import { useSession } from '@/lib/jellyfin/session';
@@ -139,8 +138,6 @@ function heading(source: RandomSource | null) {
 
 export function RandomPick() {
   const { open, source, id } = useOpening();
-  const restoreFocus = useRestoreFocus(open);
-  // Run once the dialog has handed focus back, so a dialog it opens returns there.
   const pending = React.useRef<(() => void) | null>(null);
   const act = React.useCallback((run: () => void) => {
     pending.current = run;
@@ -152,8 +149,7 @@ export function RandomPick() {
       data-name="random"
       open={open}
       onOpenChange={(next) => !next && closeRandom()}
-      onCloseAutoFocus={(e) => {
-        restoreFocus(e);
+      onCloseAutoFocus={() => {
         const run = pending.current;
         pending.current = null;
         run?.();
