@@ -6,7 +6,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { tvLayout } from '@/lib/device';
 import { useSession } from '@/lib/jellyfin/session';
 import { usePlaybackInfoOptions } from '@/lib/jellyfin/playback-info';
-import { usePlaylistName, useUpNext, type UpNext } from '@/lib/playlists';
+import {
+  useFollowing,
+  usePlaylistName,
+  useUpNext,
+  type UpNext,
+} from '@/lib/playlists';
 import type { PartyNeighbours } from '@/lib/party/follow';
 import { landscapeUrl } from '@/lib/artwork/urls';
 import {
@@ -227,6 +232,7 @@ export function useUpNextPrompt({
   /** `previous`, `next`, or the id of a title picked from a list. */
   const [loading, setLoading] = React.useState<string | null>(null);
   const past = useLatest(pastPrompt);
+  const following = useLatest(useFollowing());
   const playOne = React.useCallback(
     async (key: string, target: BaseItemDto | null, playlist?: string) => {
       if (!target || leaving.current) return false;
@@ -244,34 +250,49 @@ export function useUpNextPrompt({
         leaving.current = true;
         if (finishing) finish();
       };
-      const go = (sourceId: string) =>
+      const go = (title: BaseItemDto, sourceId: string) =>
         moveOn({
-          itemId: target.Id!,
+          itemId: title.Id!,
           sourceId,
-          startMs: resumeMs(target),
+          startMs: resumeMs(title),
           playlist,
         });
-      // A downloaded title plays its own file, as Play does.
-      const local = downloaded(target);
-      if (local) {
-        leave();
-        go(local.source!.Id!);
-        return true;
-      }
       setLoading(key);
-      const code = episodeCode(target.ParentIndexNumber, target.IndexNumber);
-      const name = code || target.Name || '';
-      toast.loading(t`Finding versions of ${name}…`, {
-        id: NOTICE,
-      });
       try {
-        const info = await queryClient.fetchQuery(infoOptions(target.Id!));
-        if (wanted.current !== key) return true;
-        leave();
-        const version = carryOn(playableSources(info), source, fallbackFirst);
-        if (version) go(version.Id!);
-        else listVersionsFromPlayer(versionsPath(target, playlist));
-        return true;
+        let title = target;
+        let after: BaseItemDto[] | undefined;
+        for (;;) {
+          // A downloaded title plays its own file, as Play does.
+          const local = downloaded(title);
+          if (local) {
+            leave();
+            go(title, local.source!.Id!);
+            return true;
+          }
+          const code = episodeCode(title.ParentIndexNumber, title.IndexNumber);
+          const name = code || title.Name || '';
+          toast.loading(t`Finding versions of ${name}…`, { id: NOTICE });
+          const info = await queryClient.fetchQuery(infoOptions(title.Id!));
+          if (wanted.current !== key) return true;
+          const versions = playableSources(info);
+          if (!versions.length && key === 'next' && playlist) {
+            if (!after) {
+              const rest = await following.current(item, playlist);
+              if (wanted.current !== key) return true;
+              after = rest.slice(rest.findIndex((e) => e.Id === title.Id) + 1);
+            }
+            const passed = after.shift();
+            if (passed) {
+              title = passed;
+              continue;
+            }
+          }
+          leave();
+          const version = carryOn(versions, source, fallbackFirst);
+          if (version) go(title, version.Id!);
+          else listVersionsFromPlayer(versionsPath(title, playlist));
+          return true;
+        }
       } catch {
         if (wanted.current !== key) return true;
         toast.error(
@@ -291,11 +312,13 @@ export function useUpNextPrompt({
     [
       queryClient,
       infoOptions,
+      item,
       source,
       fallbackFirst,
       group,
       downloaded,
       past,
+      following,
       finish,
     ]
   );
