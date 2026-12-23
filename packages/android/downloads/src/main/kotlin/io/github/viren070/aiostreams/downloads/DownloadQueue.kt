@@ -230,7 +230,7 @@ class DownloadQueue(
         val beside = workers.submit<Unit> {
             for (file in extras) {
                 try {
-                    fetcher.fetch(file.url, file.headers, place(folder, file.path), stop) { _, _ -> }
+                    fetcher.fetch(file.url, file.headers, place(folder, file.path), stop, Fetcher.EXTRA_RETRY_SECONDS) { _, _ -> }
                 } catch (e: Failed) {
                     // Art or a subtitle missing never costs the video.
                     AppLog.w(TAG, "download ${spec.id}: skipped ${file.path}: ${e.message}")
@@ -259,7 +259,7 @@ class DownloadQueue(
     /** A torrent's or usenet release's file comes from the app's engine, held open while it is fetched. */
     private fun fetchVideo(id: String, file: SpecFile, target: File, stop: AtomicBoolean, report: (Long, Long?) -> Unit) {
         val held = file.held()
-        if (held == null || target.exists()) return fetcher.fetch(file.url, file.headers, target, stop, report)
+        if (held == null || target.exists()) return fetcher.fetch(file.url, file.headers, target, stop, report = report)
         val links = engine ?: throw Failed("this app can't download torrents or usenet releases")
         val key = "$id/${file.path}"
         val url = try {
@@ -268,7 +268,7 @@ class DownloadQueue(
             throw Failed(e.message ?: "the file wasn't ready")
         }
         try {
-            fetcher.fetch(url, file.headers, target, stop, report)
+            fetcher.fetch(url, file.headers, target, stop, report = report)
         } finally {
             links.release(key)
         }
