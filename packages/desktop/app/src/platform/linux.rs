@@ -17,6 +17,12 @@ use libloading::Library;
 
 use super::small::{Small, event};
 
+mod hdr;
+mod subsurface;
+mod video;
+
+pub use hdr::update as update_hdr;
+
 /// Custom protocols are served from `<scheme>://localhost` on Linux.
 pub const APP_URL: &str = "aiostreams://localhost/";
 pub const PLATFORM: &str = "linux";
@@ -75,15 +81,15 @@ pub fn listen_links(data_dir: &Path, deliver: impl Fn(String) + Send + 'static) 
 type ProcFn = unsafe extern "C" fn(*const c_char) -> *mut c_void;
 
 /// OpenGL's function lookup, through EGL or GLX, whichever GTK made current.
-struct Gl {
+pub(super) struct Gl {
     egl_get_proc: Option<ProcFn>,
-    egl_current: Option<unsafe extern "C" fn() -> *mut c_void>,
-    egl_display: Option<unsafe extern "C" fn() -> *mut c_void>,
+    pub(super) egl_current: Option<unsafe extern "C" fn() -> *mut c_void>,
+    pub(super) egl_display: Option<unsafe extern "C" fn() -> *mut c_void>,
     glx_get_proc: Option<ProcFn>,
     _libs: Vec<Library>,
 }
 
-fn gl() -> &'static Gl {
+pub(super) fn gl() -> &'static Gl {
     static GL: OnceLock<Gl> = OnceLock::new();
     GL.get_or_init(|| {
         // SAFETY: system libraries whose initialisers do not depend on us.
@@ -111,7 +117,10 @@ fn gl() -> &'static Gl {
     })
 }
 
-unsafe extern "C" fn get_proc_address(_ctx: *mut c_void, name: *const c_char) -> *mut c_void {
+pub(super) unsafe extern "C" fn get_proc_address(
+    _ctx: *mut c_void,
+    name: *const c_char,
+) -> *mut c_void {
     let gl = gl();
     // SAFETY: plain lookups with the name mpv passed.
     unsafe {
@@ -126,7 +135,7 @@ unsafe extern "C" fn get_proc_address(_ctx: *mut c_void, name: *const c_char) ->
 }
 
 /// The render node of the GPU behind GTK's current EGL context, held open for the app's life.
-fn render_node() -> Option<c_int> {
+pub(super) fn render_node() -> Option<c_int> {
     static NODE: OnceLock<Option<std::fs::File>> = OnceLock::new();
     const DEVICE_EXT: c_int = 0x322C;
     const DRM_RENDER_NODE_FILE_EXT: c_int = 0x3377;
@@ -168,40 +177,6 @@ fn render_node() -> Option<c_int> {
     node.as_ref().map(std::os::fd::AsRawFd::as_raw_fd)
 }
 
-/// The framebuffer GTK bound for this frame; a GLArea draws into its own.
-fn current_fbo() -> i32 {
-    const DRAW_FRAMEBUFFER_BINDING: u32 = 0x8CA6;
-    type GetIntegerv = unsafe extern "C" fn(u32, *mut c_int);
-    // SAFETY: looked up for the current context, with glGetIntegerv's type.
-    unsafe {
-        let f = get_proc_address(std::ptr::null_mut(), c"glGetIntegerv".as_ptr());
-        if f.is_null() {
-            return 0;
-        }
-        let get: GetIntegerv = std::mem::transmute(f);
-        let mut fbo: c_int = 0;
-        get(DRAW_FRAMEBUFFER_BINDING, &mut fbo);
-        fbo
-    }
-}
-
-/// For a frame with no render context, whose buffer would show whatever was left in it.
-fn clear() {
-    const COLOR_BUFFER_BIT: u32 = 0x4000;
-    type ClearColor = unsafe extern "C" fn(f32, f32, f32, f32);
-    type Clear = unsafe extern "C" fn(u32);
-    // SAFETY: looked up for the current context, with gl.h's types.
-    unsafe {
-        let color = get_proc_address(std::ptr::null_mut(), c"glClearColor".as_ptr());
-        let clear = get_proc_address(std::ptr::null_mut(), c"glClear".as_ptr());
-        if color.is_null() || clear.is_null() {
-            return;
-        }
-        std::mem::transmute::<*mut c_void, ClearColor>(color)(0.0, 0.0, 0.0, 1.0);
-        std::mem::transmute::<*mut c_void, Clear>(clear)(COLOR_BUFFER_BIT);
-    }
-}
-
 /// Looked up by name, since GTK may be built without one of the backends.
 fn native_display(display: &gtk4::gdk::Display) -> Option<NativeDisplay> {
     type Get = unsafe extern "C" fn(*mut c_void) -> *mut c_void;
@@ -226,11 +201,78 @@ fn native_display(display: &gtk4::gdk::Display) -> Option<NativeDisplay> {
 }
 
 type Render = Rc<RefCell<Option<RenderContext>>>;
+type Frames = Rc<RefCell<Option<video::FrameRenderer>>>;
 
 thread_local! {
-    static AREA: RefCell<Option<gtk4::GLArea>> = const { RefCell::new(None) };
+    static OFFLOAD: RefCell<Option<gtk4::GraphicsOffload>> = const { RefCell::new(None) };
+    static PICTURE: RefCell<Option<gtk4::Picture>> = const { RefCell::new(None) };
+    static WINDOW: RefCell<Option<gtk4::Window>> = const { RefCell::new(None) };
+    static SUBSURFACE: RefCell<Option<Box<subsurface::WaylandSubsurface>>> = const { RefCell::new(None) };
+    static FRAMES: RefCell<Option<Frames>> = const { RefCell::new(None) };
     static RENDER: RefCell<Option<Render>> = const { RefCell::new(None) };
     static MPV: RefCell<Option<Arc<Mpv>>> = const { RefCell::new(None) };
+    static HDR_ON: Cell<bool> = const { Cell::new(false) };
+    static HDR_PEAK: Cell<Option<u32>> = const { Cell::new(None) };
+    static MINI_PLAYER: Cell<bool> = const { Cell::new(false) };
+    static DRAW_GEN: Cell<u64> = const { Cell::new(0) };
+}
+
+const HDR_SUBSURFACE_CSS: &str = "
+window.hdr-subsurface,
+window.background.hdr-subsurface,
+window.csd.hdr-subsurface,
+window.hdr-subsurface > overlay,
+window.hdr-subsurface #video {
+    background-color: transparent;
+    background-image: none;
+}";
+
+fn show_subsurface(
+    offload: &gtk4::GraphicsOffload,
+    picture: &gtk4::Picture,
+    parent_needs_commit: bool,
+) {
+    picture.set_paintable(None::<&gdk::Paintable>);
+    if offload.enabled() != gtk4::GraphicsOffloadEnabled::Disabled {
+        offload.set_enabled(gtk4::GraphicsOffloadEnabled::Disabled);
+    }
+    if gtk4::minor_version() >= 16 {
+        offload.set_property("black-background", false);
+    }
+    WINDOW.with(|w| {
+        if let Some(win) = w.borrow().as_ref()
+            && !win.has_css_class("hdr-subsurface")
+        {
+            win.add_css_class("hdr-subsurface");
+        }
+    });
+    if parent_needs_commit {
+        offload.queue_draw();
+    }
+}
+
+fn hide_subsurface() {
+    let was_mapped = SUBSURFACE.with(|s| s.borrow_mut().as_mut().is_some_and(|sub| sub.hide()));
+    WINDOW.with(|w| {
+        if let Some(win) = w.borrow().as_ref()
+            && win.has_css_class("hdr-subsurface")
+        {
+            win.remove_css_class("hdr-subsurface");
+        }
+    });
+    OFFLOAD.with(|o| {
+        if let Some(offload) = o.borrow().as_ref() {
+            if gtk4::minor_version() >= 16 {
+                offload.set_property("black-background", true);
+            }
+            if offload.enabled() != gtk4::GraphicsOffloadEnabled::Enabled {
+                offload.set_enabled(gtk4::GraphicsOffloadEnabled::Enabled);
+            }
+            if was_mapped {
+                offload.queue_draw();
+            }
+        }
+    });
 }
 
 /// Files loaded so far, so a release timed from an earlier stop leaves a later file's context.
@@ -238,35 +280,145 @@ static LOADS: AtomicU64 = AtomicU64::new(0);
 static IDLE: AtomicBool = AtomicBool::new(true);
 const RELEASE_AFTER: Duration = Duration::from_secs(30);
 
-/// Draws the next frame when it is due, not in mpv's own wait, which would hold up the UI thread.
-fn update_video() {
-    let Some(area) = AREA.with(|a| a.borrow().clone()) else {
-        return;
-    };
-    let Some(render) = RENDER.with(|r| r.borrow().clone()) else {
+fn draw_now() {
+    DRAW_GEN.set(DRAW_GEN.get().wrapping_add(1));
+    let (Some(offload), Some(picture), Some(frames), Some(render)) = (
+        OFFLOAD.with(|o| o.borrow().clone()),
+        PICTURE.with(|p| p.borrow().clone()),
+        FRAMES.with(|f| f.borrow().clone()),
+        RENDER.with(|r| r.borrow().clone()),
+    ) else {
         return;
     };
     let render = render.borrow();
     let Some(r) = render.as_ref() else {
+        hide_subsurface();
+        picture.set_paintable(None::<&gdk::Paintable>);
         return;
     };
-    // mpv's render calls need its OpenGL context current, and GTK may have left another.
-    area.make_current();
-    if !r.update() {
+    let (rect, scale) = offload
+        .native()
+        .and_then(|native| {
+            let surface = native.surface()?;
+            let bounds = offload.compute_bounds(&native)?;
+            let (tx, ty) = native.surface_transform();
+            let rect = subsurface::SurfaceRect {
+                x: (f64::from(bounds.x()) + tx).round() as i32,
+                y: (f64::from(bounds.y()) + ty).round() as i32,
+                width: f64::from(bounds.width()).round().max(1.0) as i32,
+                height: f64::from(bounds.height()).round().max(1.0) as i32,
+            };
+            Some((rect, surface.scale()))
+        })
+        .unwrap_or_else(|| {
+            (
+                subsurface::SurfaceRect {
+                    x: 0,
+                    y: 0,
+                    width: offload.width(),
+                    height: offload.height(),
+                },
+                f64::from(offload.scale_factor()),
+            )
+        });
+    let width = (f64::from(rect.width) * scale).round() as i32;
+    let height = (f64::from(rect.height) * scale).round() as i32;
+    if width <= 0 || height <= 0 {
         return;
     }
+    let mut frames = frames.borrow_mut();
+    let Some(frames) = frames.as_mut() else {
+        return;
+    };
+    let use_subsurface = HDR_ON.get() && !MINI_PLAYER.get();
+    let output = SUBSURFACE.with(|s| {
+        let mut sub = s.borrow_mut();
+        let wayland = if use_subsurface {
+            sub.as_deref_mut().map(|sub| (sub, rect, HDR_PEAK.get()))
+        } else {
+            None
+        };
+        frames.draw(r, &offload.display(), width, height, wayland)
+    });
+    match output {
+        Some(video::FrameOutput::WaylandSubsurface {
+            parent_needs_commit,
+        }) => {
+            show_subsurface(&offload, &picture, parent_needs_commit);
+        }
+        Some(video::FrameOutput::Texture(texture)) => {
+            hide_subsurface();
+            picture.set_paintable(Some(&texture));
+        }
+        None => {}
+    }
+}
+
+/// Draws the next frame when it is due, not in mpv's own wait, which would hold up the UI thread.
+fn update_video() {
+    let (Some(offload), Some(frames), Some(render)) = (
+        OFFLOAD.with(|o| o.borrow().clone()),
+        FRAMES.with(|f| f.borrow().clone()),
+        RENDER.with(|r| r.borrow().clone()),
+    ) else {
+        return;
+    };
+    {
+        let frames = frames.borrow();
+        let Some(f) = frames.as_ref() else {
+            return;
+        };
+        // mpv's render calls need its OpenGL context current, and GTK may have left another.
+        f.make_current();
+    }
+    let next = {
+        let render = render.borrow();
+        let Some(r) = render.as_ref() else {
+            return;
+        };
+        if !r.update() {
+            return;
+        }
+        r.next_frame_in()
+    };
     // A frame drawn in one refresh shows at the next; the timer can fire late.
-    let refresh = area
+    let refresh = offload
         .frame_clock()
         .map(|c| c.refresh_info(0).0)
         .filter(|&us| us > 0)
         .unwrap_or(16_667);
     let lead = Duration::from_micros(refresh as u64) + Duration::from_millis(2);
-    match r.next_frame_in().and_then(|wait| wait.checked_sub(lead)) {
+    match next.and_then(|wait| wait.checked_sub(lead)) {
         Some(wait) if !wait.is_zero() => {
-            glib::timeout_add_local_once(wait, move || area.queue_render());
+            let generation = DRAW_GEN.get().wrapping_add(1);
+            DRAW_GEN.set(generation);
+            glib::timeout_add_local_once(wait, move || {
+                if DRAW_GEN.get() == generation {
+                    draw_now();
+                }
+            });
         }
-        _ => area.queue_render(),
+        _ => draw_now(),
+    }
+}
+
+fn on_hdr_mode(on: bool, peak_nits: Option<u32>) {
+    let peak_changed = HDR_PEAK.replace(peak_nits) != peak_nits;
+    HDR_ON.set(on);
+    if !on {
+        hide_subsurface();
+    }
+    let changed = FRAMES.with(|f| {
+        f.borrow()
+            .as_ref()
+            .is_some_and(|frames| frames.borrow_mut().as_mut().is_some_and(|f| f.set_hdr(on)))
+    });
+    if changed {
+        // Give mpv's async target-prim/target-trc property changes a moment to take effect
+        // before forcing a redraw (playing video already redraws via `on_update`).
+        glib::timeout_add_local_once(Duration::from_millis(50), draw_now);
+    } else if on && peak_changed && !IDLE.load(Ordering::SeqCst) {
+        glib::idle_add_once(draw_now);
     }
 }
 
@@ -285,15 +437,17 @@ fn pointer(gesture: &gtk4::GestureDrag) -> Option<(f64, f64)> {
 
 fn round(corners: &gtk4::CssProvider, (top, bottom): (f64, f64)) {
     corners.load_from_string(&format!(
-        "#video {{ border-radius: {top}px {top}px {bottom}px {bottom}px; }}"
+        "#video {{ background-color: #000000; border-radius: {top}px {top}px {bottom}px {bottom}px; }}"
     ));
 }
 
-/// The GLArea mpv's render API draws into, beneath the web view, or over it where
-/// the page's mini player leaves room.
+/// The offloaded video picture mpv's render API draws into, beneath the web view,
+/// or over it where the page's mini player leaves room.
 pub struct VideoSurface {
     overlay: gtk4::Overlay,
-    area: gtk4::GLArea,
+    offload: gtk4::GraphicsOffload,
+    picture: gtk4::Picture,
+    frames: Frames,
     render: Render,
     small: Rc<RefCell<Option<Small>>>,
     corners: gtk4::CssProvider,
@@ -304,16 +458,28 @@ pub struct VideoSurface {
 impl VideoSurface {
     pub fn new() -> Result<Self, String> {
         let overlay = gtk4::Overlay::new();
-        let area = gtk4::GLArea::new();
-        area.set_auto_render(false);
-        area.set_widget_name("video");
-        area.set_overflow(gtk4::Overflow::Hidden);
+        let picture = gtk4::Picture::new();
+        picture.set_content_fit(gtk4::ContentFit::Fill);
+        picture.set_can_shrink(true);
+        picture.set_hexpand(true);
+        picture.set_vexpand(true);
+        let offload = gtk4::GraphicsOffload::new(Some(&picture));
+        offload.set_enabled(gtk4::GraphicsOffloadEnabled::Enabled);
+        if gtk4::minor_version() >= 16 {
+            offload.set_property("black-background", true);
+        }
+        offload.set_widget_name("video");
+        offload.set_overflow(gtk4::Overflow::Hidden);
+        offload.set_hexpand(true);
+        offload.set_vexpand(true);
         // Not the overlay's main child, which would size the window by where it sits.
-        overlay.add_overlay(&area);
-        AREA.with(|a| *a.borrow_mut() = Some(area.clone()));
+        overlay.add_overlay(&offload);
+        OFFLOAD.with(|o| *o.borrow_mut() = Some(offload.clone()));
+        PICTURE.with(|p| *p.borrow_mut() = Some(picture.clone()));
         let corners = gtk4::CssProvider::new();
+        round(&corners, (0.0, 0.0));
         gtk4::style_context_add_provider_for_display(
-            &WidgetExt::display(&area),
+            &WidgetExt::display(&offload),
             &corners,
             gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION,
         );
@@ -323,7 +489,9 @@ impl VideoSurface {
             let small = small.clone();
             move |_, widget| {
                 let small = small.borrow();
-                let s = small.as_ref().filter(|_| widget.is::<gtk4::GLArea>())?;
+                let s = small
+                    .as_ref()
+                    .filter(|_| widget.is::<gtk4::GraphicsOffload>())?;
                 let px = |v: f64| v.round() as i32;
                 Some(gdk::Rectangle::new(
                     px(s.at.0),
@@ -390,31 +558,17 @@ impl VideoSurface {
                 }
             }
         });
-        area.add_controller(drag);
+        offload.add_controller(drag);
 
+        let frames: Frames = Rc::default();
+        FRAMES.with(|f| *f.borrow_mut() = Some(frames.clone()));
         let render: Render = Rc::default();
         RENDER.with(|r| *r.borrow_mut() = Some(render.clone()));
-        area.connect_render({
-            let render = render.clone();
-            move |area, _| {
-                match render.borrow().as_ref() {
-                    Some(r) => {
-                        let scale = area.scale_factor();
-                        r.draw(
-                            current_fbo(),
-                            area.width() * scale,
-                            area.height() * scale,
-                            true,
-                        );
-                    }
-                    None => clear(),
-                }
-                glib::Propagation::Stop
-            }
-        });
         Ok(Self {
             overlay,
-            area,
+            offload,
+            picture,
+            frames,
             render,
             small,
             corners,
@@ -429,7 +583,47 @@ impl VideoSurface {
 
     pub fn set_page(&self, page: &impl IsA<gtk4::Widget>) {
         self.overlay.set_child(Some(page));
-        self.area.insert_before(&self.overlay, Some(page));
+        self.offload.insert_before(&self.overlay, Some(page));
+    }
+
+    /// Hooks Wayland HDR surface feedback, direct HDR subsurface, and resize redraws once realised.
+    pub fn attach_window(&self, window: &gtk4::Window) {
+        WINDOW.with(|w| *w.borrow_mut() = Some(window.clone()));
+        let css = gtk4::CssProvider::new();
+        css.load_from_string(HDR_SUBSURFACE_CSS);
+        gtk4::style_context_add_provider_for_display(
+            &WidgetExt::display(window),
+            &css,
+            gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION + 1,
+        );
+        let bind = |window: &gtk4::Window| {
+            let Some(surface) = window.surface() else {
+                return;
+            };
+            let sub = subsurface::WaylandSubsurface::attach(&surface, || {
+                if !IDLE.load(Ordering::SeqCst) {
+                    draw_now();
+                }
+            });
+            let has_sub = sub.is_some();
+            SUBSURFACE.with(|s| *s.borrow_mut() = sub);
+            hdr::attach_surface(&surface, has_sub);
+            surface.connect_layout(|_, _, _| {
+                if !IDLE.load(Ordering::SeqCst) {
+                    glib::idle_add_once(draw_now);
+                }
+            });
+            surface.connect_scale_notify(|_| {
+                if !IDLE.load(Ordering::SeqCst) {
+                    glib::idle_add_once(draw_now);
+                }
+            });
+        };
+        if window.is_realized() {
+            bind(window);
+        } else {
+            window.connect_realize(bind);
+        }
     }
 
     /// Hears clicks and drags on the small video, for the page.
@@ -439,30 +633,38 @@ impl VideoSurface {
 
     /// Over the page in `frame`, in the page's pixels; none puts it back beneath, filling the window.
     pub fn frame(&self, frame: Option<VideoFrame>) {
+        let mini = frame.is_some();
+        MINI_PLAYER.set(mini);
+        if mini {
+            hide_subsurface();
+        }
+        hdr::set_direct_subsurface_suspended(mini);
         let next = frame.map(|frame| Small::new(&frame, self.small.borrow().as_ref()));
         round(&self.corners, next.as_ref().map_or((0.0, 0.0), |s| s.radii));
         let lifted = next.as_ref().is_some_and(|s| !s.hidden);
         let gliding = next.as_ref().is_some_and(Small::gliding);
         *self.small.borrow_mut() = next;
-        let on_top = self.area.next_sibling().is_none();
+        let on_top = self.offload.next_sibling().is_none();
         if let Some(page) = self.overlay.child()
             && lifted != on_top
         {
             if lifted {
-                self.area.insert_after(&self.overlay, Some(&page));
+                self.offload.insert_after(&self.overlay, Some(&page));
             } else {
-                self.area.insert_before(&self.overlay, Some(&page));
+                self.offload.insert_before(&self.overlay, Some(&page));
             }
         }
         self.overlay.queue_allocate();
-        self.area.queue_render();
+        if !IDLE.load(Ordering::SeqCst) {
+            glib::idle_add_once(draw_now);
+        }
         if gliding && !self.gliding.replace(true) {
             let (small, overlay, going) = (
                 self.small.clone(),
                 self.overlay.downgrade(),
                 self.gliding.clone(),
             );
-            self.area.add_tick_callback(move |_, _| {
+            self.offload.add_tick_callback(move |_, _| {
                 let more = small.borrow_mut().as_mut().is_some_and(Small::step);
                 if let Some(overlay) = overlay.upgrade() {
                     overlay.queue_allocate();
@@ -478,32 +680,70 @@ impl VideoSurface {
     }
 
     pub fn attach(&self, mpv: Arc<Mpv>) {
+        hdr::attach_mpv(mpv.clone(), on_hdr_mode);
         MPV.with(|m| *m.borrow_mut() = Some(mpv));
-        self.area.connect_unrealize({
-            let render = self.render.clone();
-            move |area| {
-                area.make_current();
+        self.offload.connect_unrealize({
+            let (frames, render, picture) = (
+                self.frames.clone(),
+                self.render.clone(),
+                self.picture.clone(),
+            );
+            move |_| {
+                hide_subsurface();
+                picture.set_paintable(None::<&gdk::Paintable>);
+                if let Some(f) = frames.borrow().as_ref() {
+                    f.make_current();
+                }
                 render.borrow_mut().take();
+                if let Some(f) = frames.borrow_mut().as_mut() {
+                    f.clear_wl_buffers();
+                }
+                frames.borrow_mut().take();
+                SUBSURFACE.with(|s| s.borrow_mut().take());
             }
         });
     }
 
     /// The render context goes before mpv, with its OpenGL context current.
     pub fn shutdown(&self) {
-        self.area.make_current();
+        hide_subsurface();
+        hdr::shutdown();
+        self.picture.set_paintable(None::<&gdk::Paintable>);
+        if let Some(f) = self.frames.borrow().as_ref() {
+            f.make_current();
+        }
         self.render.borrow_mut().take();
+        if let Some(f) = self.frames.borrow_mut().as_mut() {
+            f.clear_wl_buffers();
+        }
+        self.frames.borrow_mut().take();
+        SUBSURFACE.with(|s| s.borrow_mut().take());
+        WINDOW.with(|w| w.borrow_mut().take());
     }
 
     pub fn resize(&self, _width: u32, _height: u32) {}
 }
 
-fn make_render(area: &gtk4::GLArea, render: &Render, mpv: Arc<Mpv>) {
-    area.make_current();
-    if let Some(e) = area.error() {
-        return log::error!("OpenGL context: {e}");
+fn make_render(offload: &gtk4::GraphicsOffload, frames: &Frames, render: &Render, mpv: Arc<Mpv>) {
+    let display_gdk = offload.display();
+    {
+        let mut guard = frames.borrow_mut();
+        if guard.is_none() {
+            match video::FrameRenderer::new(&display_gdk) {
+                Ok(mut f) => {
+                    f.set_hdr(HDR_ON.get());
+                    *guard = Some(f);
+                }
+                Err(e) => return log::error!("{e}"),
+            }
+        }
+        if let Some(f) = guard.as_ref() {
+            f.make_current();
+        }
     }
-    let display = native_display(&area.display());
-    let gl = area.context().map(|c| {
+    let display = native_display(&display_gdk);
+    let gl = frames.borrow().as_ref().map(|f| {
+        let c = f.context();
         let (major, minor) = c.version();
         format!("{:?} {major}.{minor}", c.api())
     });
@@ -515,14 +755,14 @@ fn make_render(area: &gtk4::GLArea, render: &Render, mpv: Arc<Mpv>) {
         display,
         render_node(),
         true, // advanced control
-        8,    // a GtkGLArea's default framebuffer is 8 bits a channel
+        if HDR_ON.get() { 16 } else { 8 },
     ) {
         Ok(mut ctx) => {
             ctx.on_update(|| {
                 glib::idle_add_once(update_video);
             });
             *render.borrow_mut() = Some(ctx);
-            area.queue_render();
+            draw_now();
         }
         Err(e) => log::error!("{e}"),
     }
@@ -532,14 +772,15 @@ fn make_render(area: &gtk4::GLArea, render: &Render, mpv: Arc<Mpv>) {
 /// while nothing plays: one sets up every hardware decoder mpv has, in video memory.
 pub fn prepare_video() {
     LOADS.fetch_add(1, Ordering::SeqCst);
-    let area = AREA.with(|a| a.borrow().clone());
+    let offload = OFFLOAD.with(|o| o.borrow().clone());
+    let frames = FRAMES.with(|f| f.borrow().clone());
     let render = RENDER.with(|r| r.borrow().clone());
     let mpv = MPV.with(|m| m.borrow().clone());
-    if let (Some(area), Some(render), Some(mpv)) = (area, render, mpv)
+    if let (Some(offload), Some(frames), Some(render), Some(mpv)) = (offload, frames, render, mpv)
         && render.borrow().is_none()
-        && area.is_realized()
+        && offload.is_realized()
     {
-        make_render(&area, &render, mpv);
+        make_render(&offload, &frames, &render, mpv);
     }
 }
 
@@ -552,28 +793,57 @@ pub fn player_idle(idle: bool) {
     }
     let loads = LOADS.load(Ordering::SeqCst);
     glib::idle_add_once(move || {
-        let Some(area) = AREA.with(|a| a.borrow().clone()) else {
-            return;
-        };
-        area.queue_render();
+        hide_subsurface();
+        if let Some(picture) = PICTURE.with(|p| p.borrow().clone()) {
+            picture.set_paintable(None::<&gdk::Paintable>);
+        }
         glib::timeout_add_local_once(RELEASE_AFTER, move || {
             if !IDLE.load(Ordering::SeqCst) || LOADS.load(Ordering::SeqCst) != loads {
                 return;
             }
-            let Some(render) = RENDER.with(|r| r.borrow().clone()) else {
+            let (Some(frames), Some(render)) = (
+                FRAMES.with(|f| f.borrow().clone()),
+                RENDER.with(|r| r.borrow().clone()),
+            ) else {
                 return;
             };
-            area.make_current();
+            if let Some(f) = frames.borrow().as_ref() {
+                f.make_current();
+            }
             if render.borrow_mut().take().is_some() {
                 log::info!("mpv render context released");
-                area.queue_render();
+                hide_subsurface();
+                if let Some(picture) = PICTURE.with(|p| p.borrow().clone()) {
+                    picture.set_paintable(None::<&gdk::Paintable>);
+                }
             }
+            reclaim_idle_frames(frames, loads);
         });
     });
 }
 
+fn reclaim_idle_frames(frames: Frames, loads: u64) {
+    if !IDLE.load(Ordering::SeqCst) || LOADS.load(Ordering::SeqCst) != loads {
+        return;
+    }
+    let pending = frames
+        .borrow_mut()
+        .as_mut()
+        .is_some_and(video::FrameRenderer::release_idle);
+    if pending {
+        glib::timeout_add_local_once(Duration::from_secs(1), move || {
+            reclaim_idle_frames(frames, loads);
+        });
+    }
+}
+
 pub fn mpv_options(_video: &VideoSurface) -> Vec<(&'static str, String)> {
-    let mut options = vec![("vo", "libmpv".into()), ("hwdec", "auto-safe".into())];
+    let mut options = vec![
+        ("vo", "libmpv".into()),
+        ("hwdec", "auto-safe".into()),
+        // mpv's default lets picture subtitles reach 1000 nits on an HDR screen.
+        ("image-subs-hdr-peak", "sdr".into()),
+    ];
     // mpv leaves it off with an FFmpeg before libavformat 63, as only some of its TLS libraries
     // find the system's certificates there. The Flatpak runtime's does.
     if std::path::Path::new("/.flatpak-info").exists() {
