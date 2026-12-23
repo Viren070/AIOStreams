@@ -71,7 +71,7 @@ function timeLeft(download: Download, speed: number | undefined): string {
   const { bytes, total } = download;
   if (!speed || !total) return '';
   const left = duration(((total - bytes) / speed) * 1000);
-  return t`${left} left`;
+  return left && t`${left} left`;
 }
 
 function DownloadRow({
