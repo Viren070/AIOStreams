@@ -184,6 +184,8 @@ pub fn run(app: App) {
     let window = builder
         .build(&event_loop)
         .unwrap_or_else(|e| platform::fatal(&format!("could not open a window: {e}")));
+    #[cfg(windows)]
+    platform::fill_when_maximized(&window);
     let size = window.inner_size();
     #[cfg(target_os = "macos")]
     let _fullscreen_left = platform::on_fullscreen_left(&window, {
