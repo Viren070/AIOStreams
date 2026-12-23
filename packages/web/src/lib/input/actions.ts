@@ -80,7 +80,7 @@ export const ACTIONS = {
   search: {
     label: msg`Search`,
     group: 'navigation',
-    keys: ['/', 'BrowserSearch'],
+    keys: ['/', 'BrowserSearch', 'GamepadView'],
   },
   home: { label: msg`Home`, group: 'navigation', keys: ['H', 'BrowserHome'] },
 
@@ -92,7 +92,7 @@ export const ACTIONS = {
   'player.playPause': {
     label: msg`Play or pause`,
     group: 'player',
-    keys: ['Space', 'K', 'MediaPlayPause', 'GamepadX'],
+    keys: ['Space', 'K', 'MediaPlayPause', 'GamepadX', 'GamepadMenu'],
   },
   'player.play': { label: msg`Play`, group: 'player', keys: ['MediaPlay'] },
   'player.pause': { label: msg`Pause`, group: 'player', keys: ['MediaPause'] },
@@ -121,13 +121,13 @@ export const ACTIONS = {
     label: msg`Previous chapter`,
     group: 'player',
     needs: 'chapters',
-    keys: ['PageDown', 'ChannelDown'],
+    keys: ['PageDown', 'ChannelDown', 'GamepadLT'],
   },
   'player.nextChapter': {
     label: msg`Next chapter`,
     group: 'player',
     needs: 'chapters',
-    keys: ['PageUp', 'ChannelUp'],
+    keys: ['PageUp', 'ChannelUp', 'GamepadRT'],
   },
   'player.skipSegment': {
     label: msg`Skip the intro or credits`,
