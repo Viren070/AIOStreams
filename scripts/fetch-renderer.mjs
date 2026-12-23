@@ -1,6 +1,12 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 
 export async function fetchRenderer(root) {
@@ -24,12 +30,15 @@ export async function fetchRenderer(root) {
   const dir = join(root, 'renderer-libs');
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir);
-  const { status, error } = spawnSync('tar', ['-xzf', '-'], {
+  // From a pipe, Windows' tar silently skips a zip's first entries.
+  const file = join(dir, 'archive');
+  writeFileSync(file, archive);
+  const { status, error } = spawnSync('tar', ['-xf', 'archive'], {
     cwd: dir,
-    input: archive,
-    stdio: ['pipe', 'inherit', 'inherit'],
+    stdio: 'inherit',
   });
   if (error) throw error;
   if (status !== 0) throw new Error(`tar exited with ${status}`);
+  rmSync(file);
   return dir;
 }

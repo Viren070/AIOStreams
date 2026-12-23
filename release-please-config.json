@@ -20,6 +20,7 @@
         "packages/android",
         "packages/tizen",
         "packages/webos",
+        "packages/apple",
         "packages/web",
         "packages/docs",
         ".github"
