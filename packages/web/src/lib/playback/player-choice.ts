@@ -3,7 +3,7 @@ import { currentHost } from '@/lib/hosts';
 import { settings } from '@/lib/settings';
 import { storage } from '@/lib/storage';
 
-type Platform = 'ios' | 'android' | 'macos';
+type Platform = 'ios' | 'tvos' | 'android' | 'macos';
 
 /** Players the desktop app starts and drives itself, as it names them. */
 export const LAUNCHED_PLAYERS = [{ id: 'mpv', name: 'mpv' }] as const;
@@ -82,7 +82,7 @@ export const LINK_PLAYERS: readonly {
     name: 'Infuse',
     template:
       'infuse://x-callback-url/play?url={encodedUrl}&filename={filename}&sub={subtitles}&position={position}&x-success={returnUrl}',
-    platforms: ['ios', 'macos'],
+    platforms: ['ios', 'tvos', 'macos'],
   },
   {
     id: 'outplayer',
@@ -91,6 +91,22 @@ export const LINK_PLAYERS: readonly {
     template:
       'outplayer://x-callback-url/play?url={encodedUrl}&position={position}&subtitle={subtitles}&x-cancel={returnUrl}&x-success={returnUrl}',
     platforms: ['ios'],
+  },
+  {
+    id: 'senplayer',
+    // eslint-disable-next-line lingui/no-unlocalized-strings -- an app's name
+    name: 'SenPlayer',
+    template:
+      'senplayer://x-callback-url/play?x-success={returnUrl}&url={encodedUrl}&sub={subtitles}&name={title}&position={position}',
+    platforms: ['ios', 'tvos'],
+  },
+  {
+    id: 'vidhub',
+    // eslint-disable-next-line lingui/no-unlocalized-strings -- an app's name
+    name: 'VidHub',
+    template:
+      'open-vidhub://x-callback-url/play?x-success={returnUrl}&url={encodedUrl}&filename={title}&sub={subtitles}&position={position}',
+    platforms: ['ios', 'tvos'],
   },
   {
     id: 'iina',
@@ -127,8 +143,11 @@ function migrate() {
 }
 migrate();
 
+const PLATFORMS: readonly string[] = ['ios', 'tvos', 'android', 'macos'];
+
 function platform(): Platform | null {
-  if (currentHost().app?.system === 'macos') return 'macos';
+  const system = currentHost().app?.system;
+  if (system && PLATFORMS.includes(system)) return system as Platform;
   const ua = navigator.userAgent;
   if (/android/i.test(ua)) return 'android';
   if (/iphone|ipad|ipod/i.test(ua)) return 'ios';
