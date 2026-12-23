@@ -228,6 +228,9 @@ const TitleMetadataSchema = z.object({
   tvdbEpisode: z.number().optional(),
   // local air dates ('YYYY-MM-DD') of the requested episode for date-based shows
   airDates: z.array(z.string()).optional(),
+  // local air date for shows that aren't date-based, set once a fallback query
+  // found a match; only checked on names without an episode number
+  fallbackAirDate: z.string().optional(),
   isDateBased: z.boolean().optional(),
   originalLanguage: z.string().optional(),
 });

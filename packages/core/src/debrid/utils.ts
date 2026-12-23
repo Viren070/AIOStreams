@@ -188,7 +188,7 @@ export function buildResolveKey(
 ): string {
   const { type, hash, fileIndex } = playbackInfo;
   const nzb = playbackInfo.type === 'usenet' ? playbackInfo.nzb : undefined;
-  const { season, episode, absoluteEpisode, airDates } =
+  const { season, episode, absoluteEpisode, airDates, fallbackAirDate } =
     playbackInfo.metadata ?? {};
   const parts: (string | number)[] = [
     prefix,
@@ -202,7 +202,7 @@ export function buildResolveKey(
     season ?? '-',
     episode ?? '-',
     absoluteEpisode ?? '-',
-    airDates?.[0] ?? '-',
+    airDates?.[0] ?? fallbackAirDate ?? '-',
     filename ?? '-',
   ];
   if (flags !== undefined) {
@@ -348,14 +348,26 @@ export const isSeasonWrong = (
   }
   return false;
 };
+/** The air dates a dated release or file must match, if any are known. */
+const requiredAirDates = (
+  parsed: ParsedResult,
+  metadata?: TitleMetadata
+): string[] => {
+  if (metadata?.airDates?.length) return metadata.airDates;
+  // one numbered as the episode may be dated a day off
+  return metadata?.fallbackAirDate && !parsed.episodes?.length
+    ? [metadata.fallbackAirDate]
+    : [];
+};
 export const isEpisodeWrong = (
   parsed: ParsedResult,
   metadata?: TitleMetadata
 ) => {
   // a parsed release date is authoritative when the requested air date is known
   const parsedDate = parsed.date || undefined;
-  if (parsedDate && metadata?.airDates?.length) {
-    return !metadata.airDates.includes(parsedDate);
+  const airDates = requiredAirDates(parsed, metadata);
+  if (parsedDate && airDates.length) {
+    return !airDates.includes(parsedDate);
   }
   if (!parsed.episodes?.length || !metadata?.episode) return false;
   // in tvdb's season the request's own episode number belongs to another cour
@@ -625,8 +637,9 @@ export async function selectFileInTorrentOrNZB(
     }
 
     const parsedDate = parsed?.date || undefined;
-    if (parsedDate && metadata?.airDates?.length) {
-      if (metadata.airDates.includes(parsedDate)) {
+    const airDates = requiredAirDates(parsed, metadata);
+    if (parsedDate && airDates.length) {
+      if (airDates.includes(parsedDate)) {
         score += 800;
         fileReport.scoreBreakdown.episodeMatchType = 'date';
         fileReport.scoreBreakdown.episodeScore = 800;

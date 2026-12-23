@@ -7,6 +7,7 @@ import { SettingsRepository } from '../../db/repositories/settings.js';
 import { createLogger } from '../../logging/logger.js';
 import type { ParsedId } from '../../utils/id-parser.js';
 import { BaseDebridAddon, type SearchMetadata } from './debrid.js';
+import { filterMatchingReleases } from '../utils/debrid.js';
 import StreamParser from '../../parser/streams.js';
 import type { Stream, ParsedStream } from '../../db/schemas.js';
 import {
@@ -264,32 +265,58 @@ describe('BaseDebridAddon fallback queries', () => {
     assert.deepEqual(found, [dated, numbered]);
   });
 
-  it('picks the file of the air date out of a pack it found', async () => {
-    const pack = 'Test.Show.COMPLETE.1080p.WEB.H264-GRP';
+  const pack = 'Test.Show.COMPLETE.1080p.WEB.H264-GRP';
+  const numberedOtherDate = 'Test.Show.S2024E12.2024.05.12.1080p.WEB.H264-GRP';
+
+  /** The file picked from a pack in which another date's file is larger. */
+  async function pickFromPack(meta: SearchMetadata) {
     const files = [
       { index: 0, name: 'Test.Show.2024.05.13.1080p.mkv', size: 1024 },
       { index: 1, name: 'Test.Show.2024.05.14.1080p.mkv', size: 2048 },
     ];
-    const meta = { ...metadata };
-    await run({}, { meta });
-    assert.equal(meta.airDates, undefined);
-
-    await run({ 'Test Show': releases(pack) }, { meta });
     const file = await selectFileInTorrentOrNZB(
       { ...makeTorrent(), title: pack },
       { id: 1, status: 'cached', files },
       await parseFileNames([pack, ...files.map(({ name }) => name)]),
       meta
     );
-    assert.equal(file?.index, 0);
+    return file?.index;
+  }
+
+  it('picks the file of the air date out of a pack it found', async () => {
+    const meta = { ...metadata };
+    await run({ 'Test Show': releases(pack) }, { meta });
+    assert.equal(await pickFromPack(meta), 0);
   });
 
-  it('leaves the air dates unset when a numbered match is dated otherwise', async () => {
-    const release = 'Test.Show.S2024E12.2024.05.12.1080p.WEB.H264-GRP';
+  it('picks it when a numbered match is dated otherwise too', async () => {
     const meta = { ...metadata };
-    const { found } = await run({ 'Test Show': releases(release) }, { meta });
-    assert.deepEqual(found, [release]);
-    assert.equal(meta.airDates, undefined);
+    const { found } = await run(
+      { 'Test Show': releases(pack, numberedOtherDate) },
+      { meta }
+    );
+    assert.deepEqual(found, [pack, numberedOtherDate]);
+    assert.equal(await pickFromPack(meta), 0);
+  });
+
+  it('keeps numbered releases of another search dated otherwise', async () => {
+    const meta = { ...metadata };
+    await run({ 'Test Show': releases(pack) }, { meta });
+    const otherDate = 'Test.Show.2024.05.12.1080p.WEB.H264-GRP';
+    assert.deepEqual(
+      filterMatchingReleases(
+        releases(numberedOtherDate, otherDate),
+        ({ title }) => title,
+        meta
+      ),
+      releases(numberedOtherDate)
+    );
+  });
+
+  it('leaves the air date unset when nothing matches', async () => {
+    const meta = { ...metadata };
+    await run({}, { meta });
+    assert.deepEqual(meta, metadata);
   });
 
   it('trusts the titles of ID search results', async () => {

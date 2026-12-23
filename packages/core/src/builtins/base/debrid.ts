@@ -382,6 +382,7 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
       tvdbSeason: searchMetadata.tvdbSeason,
       tvdbEpisode: searchMetadata.tvdbEpisode,
       airDates: searchMetadata.airDates,
+      fallbackAirDate: searchMetadata.fallbackAirDate,
       isDateBased: searchMetadata.isDateBased,
       imdbId: searchMetadata.imdbId,
       tmdbId: searchMetadata.tmdbId,
@@ -658,8 +659,8 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
    * `results` is a release of it. Returns the matches of the first fallback to
    * find any, or undefined when `results` should be kept.
    *
-   * On a match, sets `metadata.airDates` to the episode's local air date when it
-   * has none, for picking the file out of a pack whose files are named by date.
+   * On a match, sets `metadata.fallbackAirDate` when the show has no `airDates`,
+   * for picking the file out of a pack whose files are named by date.
    */
   protected async searchFallbackQueries<R>(
     parsedId: ParsedId,
@@ -746,13 +747,9 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
           matches: found.length,
         });
         if (found.length > 0) {
-          // a release numbered as the episode may still be dated a day off, and
-          // would be discarded for it once the date is set
-          const datesAgree = found.every((result) => {
-            const { date } = parse(result);
-            return !date || airDates.includes(date);
-          });
-          if (airDates.length && datesAgree) metadata.airDates = airDates;
+          if (!metadata.airDates?.length) {
+            metadata.fallbackAirDate = localAirDate;
+          }
           return found;
         }
       } catch (error) {
