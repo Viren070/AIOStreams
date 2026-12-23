@@ -18,6 +18,7 @@ import {
   NZB,
   selectFileInTorrentOrNZB,
   hashNzbUrl,
+  canonicalNzbHash,
   parseFileNames,
   selectableFileNames,
 } from '../../debrid/utils.js';
@@ -935,6 +936,7 @@ async function importNzbInBackground(args: {
   xml: Buffer;
   name: string;
   sourceUrl?: string;
+  indexer?: string;
   owner?: string;
   origin: UsenetLibraryOrigin;
   category?: string;
@@ -958,6 +960,7 @@ async function importNzbInBackground(args: {
             source: 'manual',
             origin: args.origin,
             nzbUrl: args.sourceUrl,
+            indexer: args.indexer,
             category: args.category,
             fresh: args.fresh,
             internalErrorsFailRow: true,
@@ -986,6 +989,8 @@ async function importNzbInBackground(args: {
  */
 export async function addUsenetNzb(opts: {
   url?: string;
+  /** Optional dashboard-only resolver. The authenticated URL is transient. */
+  resolveUrl?: (url: string) => Promise<string | undefined>;
   xml?: string | Buffer;
   name?: string;
   owner?: string;
@@ -1026,11 +1031,13 @@ export async function addUsenetNzb(opts: {
   const startedAt = Date.now();
   let xml: Buffer;
   let grabMs: number | undefined;
+  let resolvedUrl: string | undefined;
   if (opts.xml != null) {
     xml = Buffer.isBuffer(opts.xml) ? opts.xml : Buffer.from(opts.xml);
   } else {
     try {
-      xml = await fetchNzb(opts.url!);
+      resolvedUrl = await opts.resolveUrl?.(opts.url!);
+      xml = await fetchNzb(resolvedUrl ?? opts.url!);
     } catch (err) {
       recordGrabOutcome({
         indexer: indexerLabelFor(undefined, opts.url),
@@ -1061,9 +1068,10 @@ export async function addUsenetNzb(opts: {
       nzbHash
   );
 
-  // Uploaded NZBs have no indexer URL to fetch them from again.
+  // Uploaded and credential-resolved NZBs use the kept copy for requeue.
+  // The latter must not expose a saved indexer key in the library row.
   let sourceUrl = opts.url;
-  if (opts.xml != null) {
+  if (opts.xml != null || resolvedUrl) {
     await identifyNzb(xml, indexerLabelFor(), true);
     sourceUrl = localNzbUrl(nzbHash);
   }
@@ -1081,7 +1089,17 @@ export async function addUsenetNzb(opts: {
   // Record the search-time hash of the source URL so a later auto-resolve of
   // the same indexer link converges on this row instead of creating a second
   // one (same cleaned form the search builtins mint).
-  if (opts.url && !opts.url.startsWith(LOCAL_NZB_SCHEME)) {
+  if (resolvedUrl) {
+    const alias = canonicalNzbHash(resolvedUrl);
+    // Do not store the credential-bearing URL. Avoid unstable query-only
+    // aliases, which may collide across releases on a custom endpoint.
+    const params = new URL(resolvedUrl).searchParams;
+    if (alias.stable || (!params.has('id') && !params.has('guid'))) {
+      await UsenetLibraryRepository.recordAlias(alias.hash, nzbHash).catch(
+        () => {}
+      );
+    }
+  } else if (opts.url && !opts.url.startsWith(LOCAL_NZB_SCHEME)) {
     await UsenetLibraryRepository.recordAlias(
       hashNzbUrl(opts.url),
       nzbHash,
@@ -1096,6 +1114,7 @@ export async function addUsenetNzb(opts: {
     xml,
     name,
     sourceUrl,
+    indexer: resolvedUrl ? indexerLabelFor(undefined, opts.url) : undefined,
     owner: opts.owner,
     origin,
     category: opts.category,

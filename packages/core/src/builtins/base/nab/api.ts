@@ -317,6 +317,17 @@ export class BaseNabApi<N extends NabNamespace> {
     });
   }
 
+  /** Resolve one release without search defaults or background refresh. */
+  public async getDetails(id: string): Promise<SearchResponse<N>> {
+    return this._request(
+      'details',
+      'search',
+      { id, guid: id },
+      undefined,
+      false
+    );
+  }
+
   /**
    * Probe the endpoint.
    *
@@ -438,7 +449,12 @@ export class BaseNabApi<N extends NabNamespace> {
     for (const [key, value] of Object.entries(params)) {
       query[key] = String(value);
     }
-    const order = kind === 'caps' ? style.caps : style.search;
+    const order =
+      kind === 'caps'
+        ? style.caps
+        : func === 'details'
+          ? [...new Set([...style.search, 'id', 'guid'])]
+          : style.search;
     const urlString = `${this.baseUrl}${this.apiPath}?${formatNabQuery(style, order, query, this.params, this.apiKey)}`;
 
     this.logger.info(

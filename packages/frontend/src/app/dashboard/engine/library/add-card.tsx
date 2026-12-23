@@ -144,7 +144,7 @@ export function AddCard() {
     <Card className="p-4 space-y-3">
       <SettingsPageHeader
         title="Add to library"
-        description="NZB and .torrent files, or a link to an NZB, a magnet or a .torrent"
+        description="NZB and .torrent files, NZB or Newznab release links, magnets and .torrent links"
         icon={BiCloudUpload}
         size="md"
       />
