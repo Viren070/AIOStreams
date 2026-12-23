@@ -1518,7 +1518,7 @@ const FILTER_FIELDS: (keyof UserData)[] = [
 
 // prettier-ignore
 const SORTING_FIELDS: (keyof UserData)[] = [
-  'sortCriteria', 'deduplicator', 'resultLimits',
+  'sortCriteria', 'deduplicator', 'resultLimits', 'subtitleDeduplication',
 ];
 
 // prettier-ignore

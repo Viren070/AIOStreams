@@ -100,6 +100,20 @@ describe('subtitleFingerprint', () => {
       subtitleFingerprint(SRT)
     );
   });
+
+  it('gives no fingerprint to a body without cues', () => {
+    assert.equal(
+      subtitleFingerprint('<html>Just a moment...</html>'),
+      undefined
+    );
+  });
+
+  it('stays fast on unclosed tags', () => {
+    const cue = '1\n00:00:01,000 --> 00:00:02,000\n';
+    const started = Date.now();
+    subtitleFingerprint(cue + '<'.repeat(80000) + '{\\'.repeat(80000));
+    assert.ok(Date.now() - started < 500);
+  });
 });
 
 describe('decodeSubtitle', () => {
@@ -191,6 +205,35 @@ describe('dedupeByContent', () => {
       result.map((s) => s.id),
       ['fast-1', 'slow']
     );
+  });
+
+  it('keeps bodies without cues, even when they are the same', async () => {
+    const page = async () => '<html>Just a moment...</html>';
+    const result = await dedupeByContent(
+      [
+        sub('p1', 'https://page.example/1.srt'),
+        sub('p2', 'https://page.example/2.srt'),
+      ],
+      40,
+      page
+    );
+    assert.equal(result.length, 2);
+  });
+
+  it('drops queued downloads at the deadline', async () => {
+    const asked: string[] = [];
+    const slow = async (url: string) => {
+      asked.push(url);
+      await new Promise((r) => setTimeout(r, 100));
+      return SRT;
+    };
+    const many = Array.from({ length: 8 }, (_, i) =>
+      sub(`q${i}`, `https://queue.example/${i}.srt`)
+    );
+    const result = await dedupeByContent(many, 40, slow, 20);
+    await new Promise((r) => setTimeout(r, 250));
+    assert.equal(asked.length, 6);
+    assert.equal(result.length, 8);
   });
 });
 

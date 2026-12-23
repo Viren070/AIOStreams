@@ -76,10 +76,10 @@ function toMs(timestamp: string): number {
  * A fingerprint of a subtitle's cues that ignores how the file was packaged:
  * SRT or WebVTT, cue numbers, CRLF, BOM, formatting tags and cue settings.
  * Timings are kept, so the same text synced for a different release stays a
- * separate subtitle. Files without SRT/VTT cues are compared on their whole
- * normalised text.
+ * separate subtitle. Returns undefined for a body without SRT/VTT cues (an
+ * error page, say), so it is kept rather than compared.
  */
-export function subtitleFingerprint(text: string): string {
+export function subtitleFingerprint(text: string): string | undefined {
   const blocks = text
     .replace(/^\uFEFF/, '')
     .replace(/\r\n?/g, '\n')
@@ -94,16 +94,14 @@ export function subtitleFingerprint(text: string): string {
     const words = lines
       .slice(at + 1)
       .join(' ')
-      .replace(/<[^>]*>/g, '')
-      .replace(/\{\\[^}]*\}/g, '')
+      // stopping at the next opener keeps these linear on unclosed tags
+      .replace(/<[^<>]*>/g, '')
+      .replace(/\{\\[^{}]*\}/g, '')
       .replace(/\s+/g, ' ')
       .trim();
     cues.push(`${toMs(timing[1])}-${toMs(timing[2])} ${words}`);
   }
-  const normalised = cues.length
-    ? cues.join('\n')
-    : text.replace(/\s+/g, ' ').trim();
-  return getSimpleTextHash(normalised);
+  return cues.length ? getSimpleTextHash(cues.join('\n')) : undefined;
 }
 
 /** Decodes a subtitle file: UTF-8 when valid, otherwise Windows-1252. */
@@ -143,7 +141,12 @@ async function readLimited(
 
 export const fetchSubtitleText: SubtitleTextFetcher = async (url) => {
   const res = await makeRequest(url, { timeout: CONTENT_FETCH_TIMEOUT_MS });
-  if (!res.ok || !res.body) return undefined;
+  if (!res.ok) {
+    // release the pooled connection instead of waiting for the timeout
+    await res.body?.cancel().catch(() => {});
+    return undefined;
+  }
+  if (!res.body) return undefined;
   const bytes = await readLimited(res.body, MAX_SUBTITLE_BYTES);
   return bytes ? decodeSubtitle(bytes) : undefined;
 };
@@ -157,7 +160,7 @@ async function contentHash(
   let hash = '';
   try {
     const text = await fetchText(url);
-    if (text?.trim()) hash = subtitleFingerprint(text);
+    if (text) hash = subtitleFingerprint(text) ?? '';
   } catch (error) {
     logger.debug(
       {
