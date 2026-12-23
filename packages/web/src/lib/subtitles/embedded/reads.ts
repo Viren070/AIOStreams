@@ -137,12 +137,9 @@ export class SideReader implements ByteReader, ReadPace {
   }
 
   private pace(): void {
-    this.lanes = this.playing && !this.hurried ? 1 : HURRY_LANES;
-    this.gapMs = !this.playing
-      ? 0
-      : this.hurried
-        ? HURRY_GAP_MS
-        : PLAYING_GAP_MS;
+    const calm = this.playing && !this.hurried;
+    this.lanes = calm ? 1 : HURRY_LANES;
+    this.gapMs = calm ? PLAYING_GAP_MS : HURRY_GAP_MS;
     this.wake();
   }
 
