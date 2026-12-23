@@ -12,7 +12,7 @@ import {
 } from './bridge';
 import { shellDownloads } from './downloads';
 import { appEngine, keepSubtitleFont } from './player';
-import { desktopStreams } from './streams';
+import { desktopStreams, ifEngine } from './streams';
 import { shellUpdates } from './updates';
 import { resolveYouTube } from './youtube';
 
@@ -144,8 +144,7 @@ export const desktopHost = appHost({
   },
   resolveYouTube,
   get streams() {
-    const bridge = appBridge();
-    return bridge?.torrents || bridge?.usenet ? desktopStreams : undefined;
+    return ifEngine(desktopStreams);
   },
   downloads: {
     ...shellDownloads,

@@ -884,6 +884,7 @@ export const settings = {
       undefined,
       ['aiostreams-app-ac3-encode']
     ),
+    objectAudio: device<boolean>('aiostreams-web-audio-objects', false),
   },
   subtitle: {
     ...subtitleLook,

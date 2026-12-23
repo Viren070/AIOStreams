@@ -1,9 +1,9 @@
 import React from 'react';
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { Select } from '@aiostreams/ui/select';
-import { Switch } from '@aiostreams/ui/switch';
+import { Switch } from '@/components/switch';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { Textarea } from '@aiostreams/ui/textarea';
 import { Button } from '@aiostreams/ui/button';

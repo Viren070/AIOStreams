@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import React from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import {
   BiCog,
   BiHistory,
@@ -21,7 +21,7 @@ import { TextInput } from '@aiostreams/ui/text-input';
 import { cn } from '@aiostreams/ui/core/styling';
 import { useDebounce } from '@aiostreams/ui/hooks/debounce';
 import { tvLayout } from '@/lib/device';
-import { currentHost, type Hearing } from '@/lib/hosts';
+import { currentHost, haptic, type Hearing } from '@/lib/hosts';
 import { useAction } from '@/lib/input';
 import { useSession } from '@/lib/jellyfin/session';
 import { useServerInfo } from '@/lib/jellyfin/server-info';
@@ -236,7 +236,7 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
                 className="flex items-center rounded-lg transition-colors hover:bg-white/[0.04]"
               >
                 {/* A TV, with no remove button, holds Select for it. */}
-                <ContextMenu>
+                <ContextMenu onOpenChange={(on) => on && haptic('impact')}>
                   <ContextMenuTrigger asChild>
                     <TermButton
                       icon={<BiHistory />}

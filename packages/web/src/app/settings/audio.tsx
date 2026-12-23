@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import { Select } from '@aiostreams/ui/select';
 import { Combobox } from '@aiostreams/ui/combobox';
-import { Switch } from '@aiostreams/ui/switch';
+import { Switch } from '@/components/switch';
 import { Slider } from '@aiostreams/ui/slider';
 import { currentHost } from '@/lib/hosts';
 import { useShellInfo } from '@/lib/hosts/shell';
@@ -130,11 +130,15 @@ function OutputCard() {
   const [passthrough, setPassthrough] = useSetting(settings.audio.passthrough);
   const [formats, setFormats] = useSetting(settings.audio.passthroughFormats);
   const [ac3Encode, setAc3Encode] = useSetting(settings.audio.ac3Encode);
+  const [objectAudio, setObjectAudio] = useSetting(settings.audio.objectAudio);
   const info = useShellInfo();
   const layer = useSettingsLayer();
   const passes = options.includes('passthrough');
   const auto = options.includes('passthrough-auto');
   const passing = passes && passthrough !== 'off';
+  const encodes =
+    options.includes('dolby-digital') ||
+    (passing && formats.ac3 && info?.ac3Encoder !== false);
   return (
     <SettingsCard name="output" title={t`Output`} holds="device">
       {options.includes('audio-device') && !layer && <AudioDeviceSelect />}
@@ -148,6 +152,15 @@ function OutputCard() {
           }))}
           value={audioChannels}
           onValueChange={(v) => setAudioChannels(v as AudioChannels)}
+        />
+      )}
+      {options.includes('object-audio') && (
+        <Switch
+          side="right"
+          label={t`Object audio`}
+          help={t`Plays the heights in TrueHD Atmos and DTS:X, on a receiver with Atmos or headphones with spatial audio. Off, they play as plain surround sound. Needs Channels on Automatic, and Dialogue boost and Night mode off.`}
+          value={objectAudio}
+          onValueChange={setObjectAudio}
         />
       )}
       {passes && auto && (
@@ -190,7 +203,7 @@ function OutputCard() {
           }
         />
       )}
-      {passing && formats.ac3 && info?.ac3Encoder !== false && (
+      {encodes && (
         <Switch
           side="right"
           label={t`Turn other surround sound into Dolby Digital`}

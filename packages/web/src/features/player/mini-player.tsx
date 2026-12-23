@@ -103,7 +103,8 @@ function room() {
   const nav = document.querySelector<HTMLElement>('[data-ui="mobile-nav"]');
   const surface = nav?.firstElementChild as HTMLElement | null | undefined;
   const bar = placed('[data-ui="mobile-nav"]');
-  if (bar && surface && !nav?.dataset.away)
+  // Upright in a status column, it's within the safe area.
+  if (bar && surface && !nav?.dataset.away && !nav?.dataset.column)
     bottom = Math.min(bottom, bar.y + surface.offsetTop);
   const tabs = placed('[data-ui="top-tabs"]');
   if (tabs) top = Math.max(top, tabs.y + tabs.height);

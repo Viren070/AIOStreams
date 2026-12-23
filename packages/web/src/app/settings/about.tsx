@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { Button } from '@aiostreams/ui/button';
-import { Switch } from '@aiostreams/ui/switch';
+import { Switch } from '@/components/switch';
 import { useSession } from '@/lib/jellyfin/session';
 import { settings, useSetting } from '@/lib/settings';
 import { chooseUsageStats, usageStatsOffered } from '@/lib/usage-stats';

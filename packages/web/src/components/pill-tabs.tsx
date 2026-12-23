@@ -1,6 +1,7 @@
 import React from 'react';
 import { Button } from '@aiostreams/ui/button';
 import { cn } from '@aiostreams/ui/core/styling';
+import { haptic } from '@/lib/hosts';
 import { tab, tabList } from '@/lib/input';
 
 const PILL_LIMIT = 12;
@@ -38,6 +39,10 @@ export function PillTabs<T>({
   pick?: 'focus' | 'press';
   className?: string;
 }) {
+  const choose = (next: T) => {
+    if (next !== value) haptic('selection');
+    onChange(next);
+  };
   return (
     <div
       data-ui="pill-tabs"
@@ -62,9 +67,9 @@ export function PillTabs<T>({
             className="over-art h-7 rounded-full px-3"
             aria-label={option.icon ? option.label : undefined}
             {...(pick === 'focus'
-              ? tab(selected, () => onChange(option.value))
+              ? tab(selected, () => choose(option.value))
               : { role: 'radio', 'aria-checked': selected })}
-            onClick={() => onChange(option.value)}
+            onClick={() => choose(option.value)}
           >
             {option.icon ?? option.label}
             {option.note && (

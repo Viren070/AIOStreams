@@ -1,6 +1,6 @@
 import { plural, t } from '@lingui/core/macro';
 import React from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { JellyfinError, type JellyfinClient } from '@/lib/jellyfin/client';
 import { currentHost } from '@/lib/hosts';
 import { playableSources } from '@/lib/playback/sources';

@@ -191,6 +191,7 @@ export function usePlayer(
     headers: opts.headers,
     startMs: from,
     paused: opts.startPaused,
+    preview: opts.preview,
     item: opts.item,
     source,
     prefs: opts.prefs,

@@ -382,6 +382,7 @@ function PlayedPreview({
     subtitleStyle,
     startMs: 0,
     onEnded,
+    preview: !full,
     fit: full ? undefined : 'crop',
     muted,
     thumbnails: full,

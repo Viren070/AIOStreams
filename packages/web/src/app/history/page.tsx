@@ -1,7 +1,7 @@
 import React from 'react';
 import { plural, t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import {
   BiCheck,
   BiChevronDown,
@@ -48,7 +48,7 @@ import {
   relativeTime,
 } from '@/lib/format';
 import { href, itemPath, navigate, to } from '@/lib/paths';
-import { currentHost } from '@/lib/hosts';
+import { currentHost, haptic } from '@/lib/hosts';
 import { tvLayout } from '@/lib/device';
 import { PageBody, PageHeader } from '@/components/shell/page';
 import { SessionsRow } from './_components/sessions';
@@ -689,7 +689,7 @@ function HeldEntryMenu({
 }) {
   const actions = useEntryActions(entries, onOpen);
   return (
-    <ContextMenu modal={false}>
+    <ContextMenu modal={false} onOpenChange={(on) => on && haptic('impact')}>
       <ContextMenuTrigger asChild>{children}</ContextMenuTrigger>
       <ContextMenuContent data-ui="history-entry-menu">
         {actions.map((a) => (

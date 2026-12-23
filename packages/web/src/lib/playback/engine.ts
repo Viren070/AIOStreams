@@ -40,6 +40,8 @@ export interface EngineFile {
   startMs: number;
   /** Opens without playing. */
   paused?: boolean;
+  /** Plays by itself on a page. */
+  preview?: boolean;
   item: BaseItemDto;
   source: SourceInfo;
   prefs: PlaybackPrefs;

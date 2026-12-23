@@ -44,7 +44,7 @@ import { ShellSetup, shellHost, useShellLinks } from './lib/hosts/shell';
 import { parseAppLink } from './lib/app-links';
 import { playInPlace } from './lib/playback/session';
 import { party } from './lib/party/party';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import {
   ConfirmationDialog,
   useConfirmationDialog,

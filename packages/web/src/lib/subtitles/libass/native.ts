@@ -26,6 +26,7 @@ interface NativeContext {
   setTrack(data: Uint8Array, isWhole?: boolean): void;
   addEvents(events: AssEvent[]): void;
   addFonts(fonts: Uint8Array[]): void;
+  addFontFiles(paths: string[]): void;
   setVideo(width: number, height: number, frameRate: number): void;
   setDelay(ms: number): void;
   setLinePosition(percent: number): void;
@@ -138,6 +139,7 @@ export function nativeLayer(
     addFonts(fonts) {
       if (fonts.length) context.addFonts(fonts);
     },
+    addFontFiles: (paths) => context.addFontFiles(paths),
     setDelay: (ms) => context.setDelay(ms),
     setHeight: (percent) => context.setLinePosition(percent),
     setScale: (scale) => context.setFontScale(scale),

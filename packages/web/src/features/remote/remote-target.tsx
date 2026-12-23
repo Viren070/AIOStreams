@@ -1,6 +1,6 @@
 import React from 'react';
 import { t } from '@lingui/core/macro';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import type { MediaKey } from '@/lib/hosts/shell/bridge';
 import { itemPath, navigate, to } from '@/lib/paths';
 import type { PlayerController } from '@/lib/playback/controller';

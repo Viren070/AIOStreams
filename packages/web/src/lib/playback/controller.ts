@@ -59,13 +59,14 @@ export interface PlayerState {
 
 /**
  * What some players add to what a browser's video can do. `anyFormat` opens any container and codec; with
- * `pipControls` the page draws the controls in the app's picture-in-picture window; `launch` opens the user's own
- * player in a window of its own.
+ * `pipControls` the page draws the controls in the app's picture-in-picture window; with `sendsStats` it writes out
+ * the statistics the player sends; `launch` opens the user's own player in a window of its own.
  */
 export type PlayerFeature =
   | 'audio'
   | 'chapters'
   | 'stats'
+  | 'sendsStats'
   | 'headers'
   | 'upscaling'
   | 'anyFormat'
@@ -93,6 +94,8 @@ export type PlayerOption =
   | 'audio-channels'
   | 'passthrough'
   | 'passthrough-auto'
+  | 'dolby-digital'
+  | 'object-audio'
   | 'dialogue-boost'
   | 'night-mode'
   | 'audio-delay'
@@ -243,6 +246,7 @@ export interface PlayerOptions {
   /** The engine in the app serving the file, whose stats get a page. */
   stream?: EngineStream;
   startPaused?: boolean;
+  preview?: boolean;
   fit?: VideoFit;
   /** Kept from the saved volume, which it leaves alone. */
   muted?: boolean;

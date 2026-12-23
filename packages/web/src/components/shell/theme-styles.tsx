@@ -2,7 +2,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '@lingui/core/macro';
 import { useQueries } from '@tanstack/react-query';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { themeVariables } from '@aiostreams/ui/utils/palette';
 import {
   settings,

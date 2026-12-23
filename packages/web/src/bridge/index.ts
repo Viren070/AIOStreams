@@ -12,7 +12,7 @@ export interface AppPlayer {
 export interface AppFacts {
   protocol: number;
   version: string;
-  /** `windows`, `macos`, `linux`, `android`, or `tizen` and `webos` for the TV apps. */
+  /** `windows`, `macos`, `linux`, `android`, `ios`, or `tizen`, `webos` and `tvos` for the TV apps. */
   platform: string;
   systemVersion?: string;
   tv?: boolean;
@@ -41,7 +41,7 @@ export interface AppFacts {
   deviceId?: string;
 }
 
-/** The AIOStreams apps' bridge to their player and system, on the desktop, Android and TVs. */
+/** The AIOStreams apps' bridge to their player and system, on the desktop, Android, iOS and TVs. */
 export interface ShellBridge extends AppFacts {
   send(message: PageMessage): void;
   subscribe(listener: (message: ShellMessage) => void): () => void;

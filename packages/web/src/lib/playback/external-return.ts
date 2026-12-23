@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import React from 'react';
 import { useRouterState } from '@tanstack/react-router';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { currentHost, inBrowser } from '@/lib/hosts';
 import { itemPath } from '@/lib/paths';
 import { PlaybackReporter } from './reporter';

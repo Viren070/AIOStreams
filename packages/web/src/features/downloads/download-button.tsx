@@ -5,7 +5,7 @@ import { DropdownMenu, DropdownMenuItem } from '@aiostreams/ui/dropdown-menu';
 import { IconButton } from '@aiostreams/ui/button';
 import { Tooltip } from '@aiostreams/ui/tooltip';
 import { cn } from '@aiostreams/ui/core/styling';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import {
   type Download,
   downloadsHost,

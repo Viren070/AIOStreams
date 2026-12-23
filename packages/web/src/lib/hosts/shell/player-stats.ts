@@ -44,7 +44,7 @@ const AVC_PROFILES: Record<string, string> = {
 function profileOf(codecs: string | undefined): string | undefined {
   const [kind = '', a = '', b = ''] = codecs?.split('.') ?? [];
   if (/^(dvhe|dvh1|dav1|dva1|dvav)$/.test(kind))
-    return `Dolby Vision profile ${Number(a)}, level ${Number(b)}`;
+    return `Dolby Vision profile ${Number(a)}${b && `, level ${Number(b)}`}`;
   if (kind === 'hvc1' || kind === 'hev1')
     return HEVC_PROFILES[a.replace(/^[A-C]/, '')];
   if (kind === 'avc1' || kind === 'avc3')
@@ -60,7 +60,7 @@ const HDR_TYPES: Record<number, string> = {
   4: 'HDR10+',
 };
 
-function exoStatsRows(
+function statsRows(
   stats: Record<string, unknown>,
   cpu: number | undefined
 ): StatsRow[] {
@@ -73,11 +73,16 @@ function exoStatsRows(
   const codec = (mime?: string) => (mime && (CODECS[mime] ?? mime)) || '?';
   const rate = (bits?: number) =>
     bits && bits > 0 ? ` · ${(bits / 1e6).toFixed(1)} Mbps` : '';
-  const rows: StatsRow[] = [{ label: 'Engine', value: 'ExoPlayer' }];
+  const engine = str('engine') ?? '?';
+  const rows: StatsRow[] = [
+    { label: 'Engine', value: engine === 'exoplayer' ? 'ExoPlayer' : engine },
+  ];
   if (str('videoMime')) {
     const fps = num('frameRate');
     // A Dolby Vision track played as its base layer comes out as plain HEVC.
-    const profile = profileOf(str('dolbyVisionCodecs') ?? str('videoCodecs'));
+    const profile =
+      profileOf(str('dolbyVisionCodecs') ?? str('videoCodecs')) ??
+      str('videoProfile');
     const vision = profile?.startsWith('Dolby');
     rows.push(
       {
@@ -104,14 +109,14 @@ function exoStatsRows(
   const hdr = list('hdrTypes')
     .map((type) => HDR_TYPES[type])
     .filter(Boolean);
-  const profiles = list('dolbyVisionProfiles');
-  rows.push(
-    { label: 'Display', value: hdr.length ? hdr.join(', ') : 'SDR' },
-    {
+  rows.push({ label: 'Display', value: hdr.length ? hdr.join(', ') : 'SDR' });
+  if (stats.dolbyVisionProfiles) {
+    const profiles = list('dolbyVisionProfiles');
+    rows.push({
       label: 'DV decoder',
       value: profiles.length ? `profiles ${profiles.join(', ')}` : 'none',
-    }
-  );
+    });
+  }
   if (str('audioMime')) {
     const hz = num('sampleRate');
     rows.push(
@@ -137,6 +142,8 @@ function exoStatsRows(
         value: `${codec(output)} passthrough (sound settings don't apply)`,
       });
   }
+  const objects = str('objectAudio');
+  if (objects) rows.push({ label: 'Object audio', value: objects });
   const buffered = num('bufferedMs');
   if (buffered !== undefined)
     rows.push({
@@ -155,10 +162,11 @@ function exoStatsRows(
     });
   }
   const shown = num('renderedFrames');
-  if (shown !== undefined)
+  const dropped = num('droppedFrames');
+  if (dropped !== undefined)
     rows.push({
       label: 'Frames',
-      value: `${shown} shown · ${num('droppedFrames') ?? 0} dropped`,
+      value: `${shown === undefined ? '' : `${shown} shown · `}${dropped} dropped`,
     });
   const javaHeap = num('javaHeap');
   const nativeHeap = num('nativeHeap');
@@ -167,17 +175,20 @@ function exoStatsRows(
       label: 'Memory',
       value: `Java ${formatBytes(javaHeap)} · native ${formatBytes(nativeHeap)}`,
     });
+  const memory = num('memory');
+  if (memory !== undefined)
+    rows.push({ label: 'Memory', value: formatBytes(memory) });
   if (cpu !== undefined)
     rows.push({ label: 'App CPU', value: `${Math.round(cpu)}% of a core` });
   return rows;
 }
 /* eslint-enable lingui/no-unlocalized-strings */
 
-/** ExoPlayer draws no statistics, so the page asks the app for its numbers. */
-export function exoStats(): EngineStats {
+/** For a player that draws no statistics, the page asks the app for its numbers. */
+export function sentStats(): EngineStats {
   let last: { cpuMs: number; atMs: number } | undefined;
   return {
-    pages: [{ id: 'exo', label: t`Playback` }],
+    pages: [{ id: 'playback', label: t`Playback` }],
     async read() {
       const m = await ask({ type: 'player-stats' }, 'player-stats', {
         timeoutMs: 5000,
@@ -187,7 +198,7 @@ export function exoStats(): EngineStats {
           ? ((m.cpuMs - last.cpuMs) / (m.atMs - last.atMs)) * 100
           : undefined;
       last = m;
-      return exoStatsRows(m.stats, cpu);
+      return statsRows(m.stats, cpu);
     },
   };
 }

@@ -11,7 +11,9 @@ import {
   type ShellAnswer,
 } from './bridge';
 import { desktopHost, setupDesktop } from './desktop';
+import { iosHost, setupIos } from './ios';
 import { tizenAppHost, webosAppHost } from './tv';
+import { tvosHost } from './tvos';
 import { playerSettings } from './player';
 import { engineSettings } from './streams';
 import { onUpscalingChange } from '@/lib/playback/upscaling';
@@ -56,7 +58,9 @@ export function ShellSetup() {
         ? setupAndroid()
         : host === desktopHost
           ? setupDesktop()
-          : () => {};
+          : host === iosHost
+            ? setupIos()
+            : () => {};
     shell.send({ type: 'player-sync' });
     return () => {
       unsubscribeSettings();
@@ -106,7 +110,11 @@ export function useShellLinks(onLink: (url: string) => void): void {
     const shell = appBridge();
     if (!shell) return;
     const unsubscribe = shell.subscribe((m) => {
-      if (m.type === 'link') latest.current(m.url);
+      if (m.type !== 'link') return;
+      // A menu left open would keep the keys.
+      if (document.activeElement instanceof HTMLElement)
+        document.activeElement.blur();
+      latest.current(m.url);
     });
     shell.send({ type: 'links-ready' });
     return unsubscribe;
@@ -124,6 +132,10 @@ export function shellHost(): Host | null {
       return tizenAppHost;
     case 'webos':
       return webosAppHost;
+    case 'tvos':
+      return tvosHost;
+    case 'ios':
+      return iosHost;
     default:
       return desktopHost;
   }

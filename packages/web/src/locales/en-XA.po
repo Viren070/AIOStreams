@@ -762,8 +762,16 @@ msgstr ""
 msgid "App's own renderer"
 msgstr ""
 
+#: src/lib/hosts/shell/tvos.ts
+msgid "Apple TV app"
+msgstr ""
+
 #: src/app/settings/_components/css-items.tsx
 msgid "Applied in this order, under your own CSS. Updates wait until you apply them."
+msgstr ""
+
+#: src/app/settings/theme.tsx
+msgid "Applied on top of the theme. If it ever hides the page, hold Play/Pause on the remote to reload without it."
 msgstr ""
 
 #: src/app/settings/theme.tsx
@@ -1325,6 +1333,7 @@ msgstr ""
 
 #: src/app/home/page.tsx
 #: src/app/settings/browsing.tsx
+#: src/components/shell/watch-next.tsx
 #: src/features/player/next-episode.tsx
 msgid "Continue watching"
 msgstr ""
@@ -2506,6 +2515,10 @@ msgstr ""
 msgid "Invite link copied"
 msgstr ""
 
+#: src/lib/hosts/shell/ios.ts
+msgid "iOS app"
+msgstr ""
+
 #: src/app/settings/_components/licenses.tsx
 msgid "It came with no licence text."
 msgstr ""
@@ -3068,6 +3081,7 @@ msgstr ""
 
 #: src/app/home/page.tsx
 #: src/app/settings/browsing.tsx
+#: src/components/shell/watch-next.tsx
 msgid "Next up"
 msgstr ""
 
@@ -3302,7 +3316,7 @@ msgstr ""
 msgid "Nothing plays on this channel right now."
 msgstr ""
 
-#: src/lib/hosts/shell/android.ts
+#: src/lib/hosts/shell/mobile.ts
 msgid "Nothing was heard"
 msgstr ""
 
@@ -3347,6 +3361,10 @@ msgstr ""
 msgid "NZB user agent"
 msgstr ""
 
+#: src/app/settings/audio.tsx
+msgid "Object audio"
+msgstr ""
+
 #: src/app/settings/theme.tsx
 msgid "Ocean"
 msgstr ""
@@ -3359,6 +3377,10 @@ msgstr ""
 #: src/features/remote/remote-sheet.tsx
 #: src/lib/playback/sound.ts
 msgid "Off"
+msgstr ""
+
+#: src/app/settings/theme.tsx
+msgid "Off for now. Fix or clear it here, then hold Play/Pause on the remote to reload with it."
 msgstr ""
 
 #: src/app/settings/theme.tsx
@@ -3949,7 +3971,7 @@ msgid "Play/Pause"
 msgstr ""
 
 #: src/app/settings/page.tsx
-#: src/lib/hosts/shell/exo-stats.ts
+#: src/lib/hosts/shell/player-stats.ts
 #: src/lib/hosts/shell/player.ts
 #: src/lib/playback/webgpu.ts
 msgid "Playback"
@@ -4046,6 +4068,10 @@ msgstr ""
 
 #: src/lib/input/actions.ts
 msgid "Plays faster for as long as the key is held, at the speed set in Playback settings."
+msgstr ""
+
+#: src/app/settings/audio.tsx
+msgid "Plays the heights in TrueHD Atmos and DTS:X, on a receiver with Atmos or headphones with spatial audio. Off, they play as plain surround sound. Needs Channels on Automatic, and Dialogue boost and Night mode off."
 msgstr ""
 
 #: src/app/settings/about.tsx
@@ -6380,7 +6406,7 @@ msgstr ""
 msgid "Visit"
 msgstr ""
 
-#: src/lib/hosts/shell/android.ts
+#: src/lib/hosts/shell/mobile.ts
 msgid "Voice search failed"
 msgstr ""
 

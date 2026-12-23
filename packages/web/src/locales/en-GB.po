@@ -762,9 +762,17 @@ msgstr "App settings"
 msgid "App's own renderer"
 msgstr "App's own renderer"
 
+#: src/lib/hosts/shell/tvos.ts
+msgid "Apple TV app"
+msgstr "Apple TV app"
+
 #: src/app/settings/_components/css-items.tsx
 msgid "Applied in this order, under your own CSS. Updates wait until you apply them."
 msgstr "Applied in this order, under your own CSS. Updates wait until you apply them."
+
+#: src/app/settings/theme.tsx
+msgid "Applied on top of the theme. If it ever hides the page, hold Play/Pause on the remote to reload without it."
+msgstr "Applied on top of the theme. If it ever hides the page, hold Play/Pause on the remote to reload without it."
 
 #: src/app/settings/theme.tsx
 msgid "Applied on top of the theme. Parts of the app carry a <0>data-ui</0> attribute to style them by, such as <1>[data-ui=\"progress-bar\"]</1>. If it ever hides the page, add <2>?safe</2> to the address to turn it off. See the <3>guide</3> for every selector and examples."
@@ -1325,6 +1333,7 @@ msgstr "Continue"
 
 #: src/app/home/page.tsx
 #: src/app/settings/browsing.tsx
+#: src/components/shell/watch-next.tsx
 #: src/features/player/next-episode.tsx
 msgid "Continue watching"
 msgstr "Continue watching"
@@ -2506,6 +2515,10 @@ msgstr "Invite code or link"
 msgid "Invite link copied"
 msgstr "Invite link copied"
 
+#: src/lib/hosts/shell/ios.ts
+msgid "iOS app"
+msgstr "iOS app"
+
 #: src/app/settings/_components/licenses.tsx
 msgid "It came with no licence text."
 msgstr "It came with no licence text."
@@ -3068,6 +3081,7 @@ msgstr "Next trailer"
 
 #: src/app/home/page.tsx
 #: src/app/settings/browsing.tsx
+#: src/components/shell/watch-next.tsx
 msgid "Next up"
 msgstr "Next up"
 
@@ -3302,7 +3316,7 @@ msgstr "Nothing playing yet."
 msgid "Nothing plays on this channel right now."
 msgstr "Nothing plays on this channel right now."
 
-#: src/lib/hosts/shell/android.ts
+#: src/lib/hosts/shell/mobile.ts
 msgid "Nothing was heard"
 msgstr "Nothing was heard"
 
@@ -3347,6 +3361,10 @@ msgstr "NZB links can't play in the app yet."
 msgid "NZB user agent"
 msgstr "NZB user agent"
 
+#: src/app/settings/audio.tsx
+msgid "Object audio"
+msgstr "Object audio"
+
 #: src/app/settings/theme.tsx
 msgid "Ocean"
 msgstr "Ocean"
@@ -3360,6 +3378,10 @@ msgstr "Ocean"
 #: src/lib/playback/sound.ts
 msgid "Off"
 msgstr "Off"
+
+#: src/app/settings/theme.tsx
+msgid "Off for now. Fix or clear it here, then hold Play/Pause on the remote to reload with it."
+msgstr "Off for now. Fix or clear it here, then hold Play/Pause on the remote to reload with it."
 
 #: src/app/settings/theme.tsx
 msgid "Off for this visit, since the address ends in <0>?safe</0>. Fix or clear it here, then open the app without it."
@@ -3949,7 +3971,7 @@ msgid "Play/Pause"
 msgstr "Play/Pause"
 
 #: src/app/settings/page.tsx
-#: src/lib/hosts/shell/exo-stats.ts
+#: src/lib/hosts/shell/player-stats.ts
 #: src/lib/hosts/shell/player.ts
 #: src/lib/playback/webgpu.ts
 msgid "Playback"
@@ -4047,6 +4069,10 @@ msgstr "Plays Dolby Vision where the screen shows it. Turn it off to play the HD
 #: src/lib/input/actions.ts
 msgid "Plays faster for as long as the key is held, at the speed set in Playback settings."
 msgstr "Plays faster for as long as the key is held, at the speed set in Playback settings."
+
+#: src/app/settings/audio.tsx
+msgid "Plays the heights in TrueHD Atmos and DTS:X, on a receiver with Atmos or headphones with spatial audio. Off, they play as plain surround sound. Needs Channels on Automatic, and Dialogue boost and Night mode off."
+msgstr "Plays the heights in TrueHD Atmos and DTS:X, on a receiver with Atmos or headphones with spatial audio. Off, they play as plain surround sound. Needs Channels on Automatic, and Dialogue boost and Night mode off."
 
 #: src/app/settings/about.tsx
 msgid "Plays the video."
@@ -6380,7 +6406,7 @@ msgstr "View"
 msgid "Visit"
 msgstr "Visit"
 
-#: src/lib/hosts/shell/android.ts
+#: src/lib/hosts/shell/mobile.ts
 msgid "Voice search failed"
 msgstr "Voice search failed"
 

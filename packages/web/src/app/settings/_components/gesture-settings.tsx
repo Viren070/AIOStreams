@@ -3,7 +3,7 @@ import { Trans } from '@lingui/react/macro';
 import React from 'react';
 import { Button } from '@aiostreams/ui/button';
 import { Modal } from '@aiostreams/ui/modal';
-import { Switch } from '@aiostreams/ui/switch';
+import { Switch } from '@/components/switch';
 import { currentHost } from '@/lib/hosts';
 import { GESTURES, settings, useSetting, type Gesture } from '@/lib/settings';
 import { SettingsRow } from './settings-card';

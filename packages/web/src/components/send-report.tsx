@@ -3,7 +3,7 @@ import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { Button } from '@aiostreams/ui/button';
 import { Modal } from '@aiostreams/ui/modal';
-import { Switch } from '@aiostreams/ui/switch';
+import { Switch } from '@/components/switch';
 import { Textarea } from '@aiostreams/ui/textarea';
 import { currentHost, type Host } from '@/lib/hosts';
 import { lastPlayedLine } from '@/lib/last-played';

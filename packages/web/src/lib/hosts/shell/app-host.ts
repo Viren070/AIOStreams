@@ -17,6 +17,15 @@ export const appNowPlaying: NonNullable<Host['nowPlaying']> = {
     }),
 };
 
+type WatchNextRows = NonNullable<Host['watchNext']>;
+
+export const appWatchNext = (
+  look: Omit<WatchNextRows, 'show'>
+): WatchNextRows => ({
+  ...look,
+  show: (next) => appBridge()?.send({ type: 'watch-next', ...next }),
+});
+
 /** What every app's host has, beneath the host's own members. */
 export function appHost(own: Host): Host {
   const shared: Partial<Host> = {

@@ -28,7 +28,7 @@ export interface PictureSurface {
   box(): Box;
   zIndex(): string;
   /** Over the picture and under the controls. */
-  insert(canvas: HTMLCanvasElement): void;
+  insert(element: HTMLElement): void;
   frames(shown: (frame: ShownFrame) => void): () => void;
   /** Each time the video's clock changes, for drawing that moves on by itself between them. */
   clock?(changed: (clock: VideoClock) => void): () => void;
@@ -136,24 +136,32 @@ export function videoSurface(video: HTMLVideoElement): PictureSurface {
 
 export type Overlay = ReturnType<typeof overlayCanvas>;
 
-/** `box` is where it was last placed; `moved` hears each move but the first. */
 export function overlayCanvas(surface: PictureSurface, moved?: () => void) {
   const canvas = document.createElement('canvas');
-  canvas.dataset.ui = 'subtitles';
-  Object.assign(canvas.style, {
+  return { canvas, ...overlay(surface, canvas, moved) };
+}
+
+/** Keeps `element` over the picture. `box` is where it was last placed; `moved` hears each move but the first. */
+export function overlay(
+  surface: PictureSurface,
+  element: HTMLElement,
+  moved?: () => void
+) {
+  element.dataset.ui = 'subtitles';
+  Object.assign(element.style, {
     position: 'fixed',
     left: '0',
     top: '0',
     pointerEvents: 'none',
   });
-  surface.insert(canvas);
+  surface.insert(element);
   let placed = '';
   let box = surface.box();
   let shift = { x: 0, y: 0 };
   const place = () => {
     box = surface.box();
-    // A transformed ancestor, as the mini player's frame is, holds a fixed canvas instead of the window.
-    const held = canvas.getBoundingClientRect();
+    // A transformed ancestor, as the mini player's frame is, holds a fixed element instead of the window.
+    const held = element.getBoundingClientRect();
     const x = box.x - (held.left - shift.x);
     const y = box.y - (held.top - shift.y);
     const { width, height } = box;
@@ -161,7 +169,7 @@ export function overlayCanvas(surface: PictureSurface, moved?: () => void) {
     if (key === placed) return;
     placed = key;
     shift = { x, y };
-    Object.assign(canvas.style, {
+    Object.assign(element.style, {
       transform: `translate(${x}px, ${y}px)`,
       width: `${width}px`,
       height: `${height}px`,
@@ -173,7 +181,6 @@ export function overlayCanvas(surface: PictureSurface, moved?: () => void) {
   place();
   ready = true;
   return {
-    canvas,
     place,
     box: () => box,
     unwatch: surface.watch(place),

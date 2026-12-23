@@ -39,7 +39,8 @@ import { useRemoteDevices } from '@/lib/jellyfin/history';
 import { useFeature } from '@/lib/jellyfin/server-info';
 import { openRemote } from '@/features/remote/remote-sheet';
 import { openRandom } from './random-pick';
-import { toast } from 'sonner';
+import { haptic } from '@/lib/hosts';
+import { toast } from '@/lib/toast';
 import { itemTitle, ticksToMs } from '@/lib/format';
 import { itemPath, navigate, to } from '@/lib/paths';
 import {
@@ -193,7 +194,10 @@ export function ItemMenuHost({ children }: { children: React.ReactNode }) {
       {children}
       {/* Not modal: a modal menu turns the whole page's pointer events off and
           on, restyling every element as it opens and closes. */}
-      <ContextMenu modal={false} onOpenChange={(on) => on || own()}>
+      <ContextMenu
+        modal={false}
+        onOpenChange={(on) => (on ? haptic('impact') : own())}
+      >
         <ContextMenuTrigger ref={trigger} className="hidden" />
         {target && <ItemMenuContent {...target} />}
       </ContextMenu>

@@ -5,7 +5,8 @@ import { appHost } from './app-host';
 import { appBridge, appPlayer } from './bridge';
 import { shellCrashReports } from './reports';
 import { leaveOnSecondBack } from './leave';
-import { tvAppEngine } from './tv-player';
+import { withPageSubtitles } from './page-subtitles';
+import { appEngine } from './player';
 
 /** Named as the TVs' web hosts are, which custom CSS matches. */
 function tvApp(name: 'tizen' | 'webos', system: string): Host {
@@ -21,8 +22,7 @@ function tvApp(name: 'tizen' | 'webos', system: string): Host {
       version: appBridge()?.systemVersion ?? '',
       model: appBridge()?.device ?? '',
     }),
-    player: tvAppEngine,
-    // The page draws the subtitles.
+    player: withPageSubtitles(appEngine),
     get playerOptions() {
       return [...appPlayer().options, 'hdr-subtitle-brightness' as const];
     },

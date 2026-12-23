@@ -2,6 +2,7 @@ import React from 'react';
 import { t } from '@lingui/core/macro';
 import { LuCheck, LuSearch } from 'react-icons/lu';
 import { cn } from '@aiostreams/ui/core/styling';
+import { haptic } from '@/lib/hosts';
 import { GrowMenu } from './grow-menu';
 
 export interface MenuOption<T> {
@@ -117,6 +118,7 @@ export function OptionMenu<T>({
           rows={rows}
           value={value}
           onPick={(picked) => {
+            haptic('selection');
             onPick(picked);
             onClose();
           }}
