@@ -22,7 +22,8 @@ Once kept, it is saved to your account and applies on every device you sign in o
 <Callout type="tip">
   If your CSS ever breaks the app on some device, add `?safe` to the address
   (for example `https://example.com/web/?safe`). Custom CSS stays off for that
-  visit, so you can fix or clear it in the settings.
+  visit, so you can fix or clear it in the settings. In the Apple TV app, hold
+  **Play/Pause** to open it without the CSS.
 </Callout>
 
 ## A server's own CSS
@@ -356,7 +357,7 @@ Leave choosing which versions appear to your filters, rather than hiding some wi
 }
 ```
 
-To change how subtitles look in a browser, style `video::cue`. The desktop and Android apps draw subtitles themselves, so use **Settings → Subtitles** there.
+To change how subtitles look in a browser, style `video::cue`. The desktop, Android, iOS and Apple TV apps draw subtitles themselves, so use **Settings → Subtitles** there.
 
 ```css
 video::cue {
@@ -496,9 +497,9 @@ Your CSS comes after the app's own, so a rule as specific as the app's wins. Whe
 
 ## What CSS can't change
 
-- **Subtitles in the desktop and Android apps**, which the player draws. Use **Settings → Subtitles**.
+- **Subtitles in the desktop, Android, iOS and Apple TV apps**, which aren't part of the page. Use **Settings → Subtitles**.
 - **The page while a video plays in the desktop app.** It has to stay see-through for the video beneath it, so custom CSS can't give it a background then.
-- **The mini player's video in the desktop and Android apps**, which the app draws itself where the page places the card. Moving or resizing `mini-player` with CSS leaves the video where it was.
+- **The mini player's video in the desktop, Android and iOS apps**, which the app draws itself where the page places the card. Moving or resizing `mini-player` with CSS leaves the video where it was.
 - **The sign-in screens**, before anyone is signed in.
 
 ## Selectors
@@ -509,9 +510,9 @@ States are attributes set only while true, such as `data-watched`. Match them wi
 
 | Selector                                                                     | What it is                                                                                                                                                                                                                                                                                                                                                              |
 | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `html[data-host]`                                                            | Which app you're in: `browser`, `desktop` (AIOStreams' desktop app), `android-app` (AIOStreams' Android app), `webos` or `tizen` (the TV apps), `jellyfin-desktop`, `android` or `jellyfin-app` (another Jellyfin app that loads the web client)                                                                                                                        |
+| `html[data-host]`                                                            | Which app you're in: `browser`, `desktop` (AIOStreams' desktop app), `android-app` (AIOStreams' Android app), `ios` (the iPhone and iPad app), `tvos` (the Apple TV app), `webos` or `tizen` (the TV apps), `jellyfin-desktop`, `android` or `jellyfin-app` (another Jellyfin app that loads the web client)                                                                                                                        |
 | `html[data-platform]`                                                        | In the desktop app, the system: `windows`, `linux` or `macos`                                                                                                                                                                                                                                                                                                           |
-| `html[data-tv]`                                                              | Set on a TV: in the LG and Samsung apps, and in the Android app on Android TV                                                                                                                                                                                                                                                                                           |
+| `html[data-tv]`                                                              | Set on a TV: in the Apple TV, LG and Samsung apps, and in the Android app on Android TV                                                                                                                                                                                                                                                                                           |
 | `html[data-nav]`                                                             | The navigation on a wide screen: `sidebar`, on a touch screen `rail` or `bar`, and on a TV `tv-rail` or `tv-top`. A narrow screen always has the bar at the bottom                                                                                                                                                                                                      |
 | `html[data-in-rows]`                                                         | Set while focus is in the rows under a banner that follows the selected card                                                                                                                                                                                                                                                                                            |
 | `html[data-pointer-focus]`                                                   | Set while focus came from a mouse or a touch, not from keys, a remote or a gamepad                                                                                                                                                                                                                                                                                      |
@@ -663,7 +664,7 @@ States are attributes set only while true, such as `data-watched`. Match them wi
 | `player-cover-logo`, `player-cover-title`, `player-cover-detail`, `player-cover-bar`                         | On that cover, the logo, or the title when there's none, the episode's line under it, and the loading bar                                                                                                                                                                        |
 | `pause-screen`                                                                                               | What shows over the dimmed picture once the video has stayed paused for a few seconds; `data-visible` while it shows                                                                                                                                                             |
 | `pause-logo`, `pause-title`, `pause-episode`, `pause-episode-title`, `pause-overview`                        | On it, the logo, or the title when there's none, an episode's season and number, its title, and the synopsis                                                                                                                                                                     |
-| `player-stats`                                                                                               | The statistics in the Android app when it plays with ExoPlayer, which draws none of its own                                                                                                                                                                                      |
+| `player-stats`                                                                                               | The statistics in the iOS and Apple TV apps, and in the Android app when it plays with ExoPlayer                                                                                                                                                                                      |
 | `player-subtitle`                                                                                            | Subtitles in the Samsung TV app, where the page draws them                                                                                                                                                                                                                       |
 | `subtitle-drop`                                                                                              | What shows while a file is dragged over the player                                                                                                                                                                                                                               |
 | `player-external`                                                                                            | In the desktop app, the note that the video plays in your own player's window                                                                                                                                                                                                    |

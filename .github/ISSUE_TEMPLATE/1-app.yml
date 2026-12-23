@@ -1,7 +1,7 @@
 name: 'Bug: the AIOStreams app'
 description: >-
-  Something wrong in the AIOStreams app: in a browser, on Windows, macOS or Linux, on Android, Android TV
-  and Fire TV, or on LG and Samsung TVs.
+  Something wrong in the AIOStreams app: in a browser, on Windows, macOS or Linux, on iPhone, iPad and
+  Apple TV, on Android, Android TV and Fire TV, or on LG and Samsung TVs.
 title: 'bug(app): '
 labels:
   - bug
@@ -37,6 +37,8 @@ body:
         - Desktop app on Windows
         - Desktop app on macOS
         - Desktop app on Linux
+        - iPhone or iPad app
+        - Apple TV app
         - Android app on a phone or tablet
         - Android app on Android TV, Google TV or Fire TV
         - LG TV (webOS)
@@ -57,8 +59,8 @@ body:
     attributes:
       label: Versions
       description: >-
-        Copy the rows from **Settings → About**: Server, Jellyfin API, Web app, and in the desktop and
-        Android apps, the app and player versions. "Latest" is not a version.
+        Copy the rows from **Settings → About**: Server, Jellyfin API, Web app, and in the desktop, Android
+        and Apple apps, the app and player versions. "Latest" is not a version.
       render: text
     validations:
       required: true
@@ -120,6 +122,7 @@ body:
         - The desktop app's built-in mpv
         - The Android app's ExoPlayer
         - The Android app's mpv
+        - The iPhone, iPad or Apple TV app's player
         - The browser's own player
         - The WebGPU engine (browser)
         - The TV's player (LG or Samsung)
@@ -148,8 +151,8 @@ body:
     attributes:
       label: Report code
       description: >-
-        In the desktop and Android apps, right after it happens: **Settings → Desktop app** (or **Android
-        app**) **→ Troubleshooting → Report a problem → Send report**, with **Also send to the developer**
+        In the installed apps, right after it happens: **Settings → Desktop app** (or **Android app**, **iOS
+        app** or **Apple TV app**) **→ Troubleshooting → Report a problem → Send report**, with **Also send to the developer**
         on. Paste the code it shows. The report carries the device's details and the app's recent log,
         without passwords, tokens or configuration IDs.
       placeholder: ABC-DEFG
@@ -158,8 +161,8 @@ body:
     attributes:
       label: Logs
       description: >-
-        Without a code: **Copy** under **Report a problem** in the desktop and Android apps, or in a
-        browser, the errors from the console (F12). Remove any links that carry keys or passwords.
+        Without a code: **Copy** under **Report a problem** in the installed apps, or in a browser,
+        the errors from the console (F12). Remove any links that carry keys or passwords.
       render: text
   - type: textarea
     id: media

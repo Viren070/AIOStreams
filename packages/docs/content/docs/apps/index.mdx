@@ -5,7 +5,7 @@ description: Your catalogs and streams as a streaming app, on your computer, pho
 
 import { Callout } from 'fumadocs-ui/components/callout';
 
-The AIOStreams app browses and plays what your configuration finds, with your catalogs as libraries and your streams as versions, sorted and named by your formatter as in Stremio. There's nothing to self-host and no Jellyfin to install: it signs in to your configuration's [media server](/apps/media-server), which runs on your AIOStreams instance. It plays streams with a link, such as debrid and Usenet ones, and the desktop and Android apps also play [torrents and Usenet releases themselves](#torrents-and-usenet-on-the-device).
+The AIOStreams app browses and plays what your configuration finds, with your catalogs as libraries and your streams as versions, sorted and named by your formatter as in Stremio. There's nothing to self-host and no Jellyfin to install: it signs in to your configuration's [media server](/apps/media-server), which runs on your AIOStreams instance. It plays streams with a link, such as debrid and Usenet ones, and the desktop, Android, iOS and Apple TV apps also play [torrents and Usenet releases themselves](#torrents-and-usenet-on-the-device).
 
 ![The AIOStreams app on a TV, a computer and a phone: The Odyssey featured on the TV's home page, Breaking Bad featured on the computer's, and Severance's show page on the phone, each over a background from its artwork](/apps/hero.webp)
 
@@ -19,9 +19,10 @@ The AIOStreams app browses and plays what your configuration finds, with your ca
 | Android TV, Google TV and Fire TV | The [Android app](/apps/android#on-a-tv), which has a layout made for the remote                                                                               |
 | LG TVs                            | The [TV app for LG](/apps/smart-tv#lg-tvs)                                                                                                                     |
 | Samsung TVs                       | The [TV app for Samsung](/apps/smart-tv#samsung-tvs)                                                                                                           |
-| iPhone, iPad and Apple TV         | A browser on iPhone and iPad, or a [Jellyfin app](/apps/jellyfin)                                                                                              |
+| iPhone and iPad                   | The [iPhone and iPad app](/apps/apple#on-an-iphone-or-ipad)                                                                                                    |
+| Apple TV                          | The [Apple TV app](/apps/apple#on-an-apple-tv)                                                                                                                 |
 
-It is the same app everywhere: the same home page, title pages and settings. What it plays with differs. A browser plays HEVC, Dolby Vision and surround sound with its [WebGPU engine](#in-a-browser), the desktop app plays nearly anything with mpv, the Android app has ExoPlayer and mpv, and the TV apps use the TV's own player.
+It is the same app everywhere: the same home page, title pages and settings. What it plays with differs. A browser plays HEVC, Dolby Vision and surround sound with its [WebGPU engine](#in-a-browser), the desktop app plays nearly anything with mpv, the Android app has ExoPlayer and mpv, the iPhone, iPad and Apple TV apps have Apple's own player with decoders for what it can't play, and the LG and Samsung apps use the TV's own player.
 
 <Callout type="info">
   The apps draw their screens the way a browser draws a page, with the device's
@@ -48,7 +49,7 @@ It works the other way too: [Jellyfin apps](/apps/jellyfin) such as Infuse and S
 
 ## Torrents and Usenet on the device
 
-The desktop and Android apps have their own engine for the two kinds of stream that have no link to play:
+The desktop, Android, iOS and Apple TV apps have their own engine for the two kinds of stream that have no link to play:
 
 - **Torrents.** Turn on **Play torrent versions** under **Settings → Player**, and torrent versions play straight from the torrent's peers, with no debrid service. Everyone in a torrent can see the address it plays from, so the app asks before turning it on.
 - **Usenet releases** from the [NNTP service](/guides/usenet#nntp), which the app downloads from the servers your configuration names. **Play usenet versions** is on by default, and each one's connections count toward the server's limit.
@@ -66,7 +67,7 @@ In a browser and on LG and Samsung TVs, these versions are left out. A [torrent 
 - **[Live TV](/apps/live-tv)** lists the channels from your addons, with a programme guide, catch-up and reminders.
 - **Favourites** and **Calendar** keep what you saved and what airs next.
 - **Activity** is your watch history, where you can mark things unwatched or remove them. The owner also sees everyone's history and what each person is playing right now.
-- **[Downloads](/apps/offline)** on the desktop and Android apps, and saved pages that browse without a connection.
+- **[Downloads](/apps/offline)** on computers, phones and tablets, and saved pages that browse without a connection.
 - **[Watch together](/apps/watch-together)** keeps friends' players in sync, on your server or across servers, with chat and reactions.
 
 ## Playing
@@ -80,12 +81,12 @@ In a browser and on LG and Samsung TVs, these versions are left out. A [torrent 
 - **On another device.** **Play on another device**, on a title's page or in its menu, sends it to another device with the app open, and the app becomes its remote: pause, seek, skip, stop, and pick the audio and subtitles. While it plays, a button at the bottom of the screen brings the remote back. See [who controls what](/apps/media-server#playing-on-another-device).
 - **Other players.** Choose another player under **Settings → Player** and **Play** opens versions in it: VLC, Infuse, Outplayer, IINA or another Android app where your device has them, or a link of your own. Each version also has **Copy stream link**.
 - **Mini player.** **Mini player** in the player keeps the video going in a corner while you look around the app; tap it to open the player again. Set **Back in the player** under **Settings → Player** to open it with **Back** too. Not on TVs, where Live TV's preview is the only small player.
-- **Picture-in-picture.** The button in the player's controls moves the video into a small window over your other apps. In Chrome, Edge and Firefox the whole player goes into it, with subtitles and controls; in Chrome and Edge, **Picture-in-picture** under **Settings → Player** can show the video alone instead, as Safari does. The desktop app does it on Windows and macOS, shrinking its window to the video, and the Android app on phones and tablets, as it does when you leave the app.
-- **Sound.** In the desktop and Android apps, **Settings → Audio** sets how many channels your speakers take and mixes down what has more, passes Dolby and DTS through to a receiver format by format, and can turn other surround sound into Dolby Digital for an optical or ARC link. **Dialogue boost**, **Night mode** and a **Delay** for wireless headphones are there too.
+- **Picture-in-picture.** The button in the player's controls moves the video into a small window over your other apps. In Chrome, Edge and Firefox the whole player goes into it, with subtitles and controls; in Chrome and Edge, **Picture-in-picture** under **Settings → Player** can show the video alone instead, as Safari does. The desktop app does it on Windows and macOS, shrinking its window to the video, and the Android, iPhone and iPad apps do it too, also when you leave the app.
+- **Sound.** In the desktop, Android, iOS and Apple TV apps, **Settings → Audio** sets how many channels your speakers take and mixes down what has more. **Dialogue boost**, **Night mode** and a **Delay** for wireless headphones are there too. The desktop and Android apps pass Dolby and DTS through to a receiver format by format, and they and the Apple TV app can turn other surround sound into Dolby Digital for an optical or ARC link.
 
 ## Anime upscaling
 
-The desktop and Android apps, and the [WebGPU engine](#in-a-browser) in a browser, can upscale anime as it plays: lines come out sharper and compression cleaner, most of all in older and lower-resolution shows. Turn on **Anime upscaling** under **Settings → Player → Video**. It applies to titles your catalogs mark as anime, and in the desktop app and a browser **U** turns it on and off for what's playing, so you can compare. The WebGPU engine also takes your own shaders as `.wgsl` files, under **Shaders** in **Settings → Player → Video**.
+The desktop, Android, iOS and Apple TV apps, and the [WebGPU engine](#in-a-browser) in a browser, can upscale anime as it plays: lines come out sharper and compression cleaner, most of all in older and lower-resolution shows. Turn on **Anime upscaling** under **Settings → Player → Video**. It applies to titles your catalogs mark as anime, and in the desktop app and a browser **U** turns it on and off for what's playing, so you can compare. The WebGPU engine also takes your own shaders as `.wgsl` files, under **Shaders** in **Settings → Player → Video**.
 
 <CompareSlider
   before={{
@@ -103,7 +104,7 @@ The desktop and Android apps, and the [WebGPU engine](#in-a-browser) in a browse
   className="my-6"
 />
 
-It runs on the device's graphics processor, leaves HDR video and video about as large as the screen as they are, and turns itself off for a video the device can't keep up with. See the [desktop app](/apps/desktop#playing) and the [Android app](/apps/android#playing) for what each does.
+It runs on the device's graphics processor, leaves HDR video and video about as large as the screen as they are, and turns itself off for a video the device can't keep up with. See the [desktop app](/apps/desktop#playing), the [Android app](/apps/android#playing) and the [iPhone, iPad and Apple TV apps](/apps/apple#playing) for what each does.
 
 Prefer your own shaders? The desktop app's mpv folder takes your `mpv.conf`, scripts and shaders (see its [settings](/apps/desktop#settings)), and on Android, **Add a shader** under **Settings → Player** gives the built-in mpv one, along with your `mpv.conf`.
 
