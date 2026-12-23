@@ -436,6 +436,32 @@ A title played from a playlist carries the playlist's id, so it plays on to the 
 title rather than its next episode, as do the player's previous and next buttons. The app hands
 the rest of the playlist to a player with a queue of its own, and to a watch party.
 
+## Open a movie or episode in the hosted web app
+
+Append `/#/open?` and a URL-encoded query to the user's AIOStreams web base (normally
+`/jellyfin/web`). For example:
+
+```text
+/jellyfin/web/#/open?type=series&metaId=tt1000002&videoId=tt1000002%3A2%3A3
+```
+
+Supply `type` and the exact `metaId`. For `movie`, the add-on metadata type must
+be `movie` and the item must open as a movie in the app. Omit `videoId` or repeat
+`metaId` to assert the same title.
+In v1, `series` and `anime` open listed episodes. Supply the exact `videoId`
+listed by the parent. IDs can use different namespaces and can include
+URL-encoded internal spaces. An optional `start` gives a nonnegative integer
+position in milliseconds. Zero starts at the beginning. Omitting `start` uses
+the selected profile's resume position. Include each parameter once.
+
+The hosted app carries the link through sign-in and profile selection. It checks
+the first successful metadata response from the profile's eligible add-ons in
+metadata priority order. The link starts the normal Play action for the exact
+movie title or episode. The app and server use their usual playback caches and
+version selection. The app shows an error if it cannot resolve the exact title
+or episode. When the episode list disables Play, the link shows the same
+Missing or Unaired label. The URL carries no account or credential parameters.
+
 ## Remote control and links
 
 Nothing here is an extension: the web app takes Jellyfin's standard remote control. Each time its
