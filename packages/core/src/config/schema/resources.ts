@@ -92,6 +92,31 @@ export const resourcesSchema = {
     requiresRestart: false,
     secret: false,
   },
+  subtitleDeduplication: {
+    content: {
+      schema: z.boolean(),
+      default: true,
+      label: 'Subtitle content deduplication',
+      description:
+        'Let users remove duplicate subtitles by comparing their text. The subtitle files are downloaded by this server, so turning this off hides the setting; duplicates that share a URL or an OpenSubtitles file ID are still removed without downloading anything.',
+      env: 'SUBTITLE_CONTENT_DEDUPLICATION',
+      requiresRestart: false,
+      secret: false,
+    },
+    maxFiles: {
+      schema: positiveInt,
+      default: 40,
+      label: 'Subtitle content deduplication max files',
+      description:
+        'Maximum number of subtitle files downloaded per subtitle request for content deduplication. Files beyond the limit are kept without being compared.',
+      env: 'SUBTITLE_CONTENT_DEDUPLICATION_MAX_FILES',
+      requiresRestart: false,
+      secret: false,
+      ui: {
+        min: 1,
+      },
+    },
+  },
   timeouts: {
     manifest: {
       schema: positiveInt,

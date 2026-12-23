@@ -3249,6 +3249,46 @@ export function useFilterSections(): {
               }}
             />
           </SettingsCard>
+          <SettingsCard
+            id="subtitleDeduplication"
+            title="Subtitles"
+            description="Remove duplicate subtitles returned by different addons. Without downloading anything, subtitles with the same URL or the same OpenSubtitles file are merged, keeping the one from the addon placed first."
+          >
+            <Switch
+              label="Enable"
+              side="right"
+              value={userData.subtitleDeduplication?.enabled ?? true}
+              defaultValue={true}
+              onValueChange={(value) => {
+                setUserData((prev) => ({
+                  ...prev,
+                  subtitleDeduplication: {
+                    ...prev.subtitleDeduplication,
+                    enabled: value,
+                  },
+                }));
+              }}
+            />
+            {status?.settings.subtitleDeduplication.content && (
+              <Switch
+                label="Compare Content"
+                help="Also download the subtitles and remove those with the same text in the same language, even when they come from different sites (for example SubDL and OpenSubtitles). Timings are compared too, so a subtitle synced for another release is kept. Subtitle requests get slower while the files are downloaded."
+                side="right"
+                disabled={!(userData.subtitleDeduplication?.enabled ?? true)}
+                value={userData.subtitleDeduplication?.compareContent ?? false}
+                defaultValue={false}
+                onValueChange={(value) => {
+                  setUserData((prev) => ({
+                    ...prev,
+                    subtitleDeduplication: {
+                      ...prev.subtitleDeduplication,
+                      compareContent: value,
+                    },
+                  }));
+                }}
+              />
+            )}
+          </SettingsCard>
           {mode === 'pro' && (
             <>
               <SettingsCard

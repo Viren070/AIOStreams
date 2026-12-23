@@ -1186,6 +1186,14 @@ export const UserDataSchema = z.object({
       enabled: z.boolean().optional(),
     })
     .optional(),
+  subtitleDeduplication: z
+    .object({
+      /** Remove subtitles that share a URL or an OpenSubtitles file ID. Default on. */
+      enabled: z.boolean().optional(),
+      /** Also download the files and remove those with the same text. Default off. */
+      compareContent: z.boolean().optional(),
+    })
+    .optional(),
 });
 
 export type UserData = z.infer<typeof UserDataSchema>;
@@ -2017,6 +2025,7 @@ const StatusResponseSchema = z.object({
       tvdb: z.object({ apiKey: z.boolean() }),
     }),
     remuxdb: z.object({ enabled: z.boolean() }),
+    subtitleDeduplication: z.object({ content: z.boolean() }),
     /** Global analytics master switch (false = no events written anywhere). */
     analyticsEnabled: z.boolean(),
     /** Per-user analytics (configure-page Stats tab) enabled state. */
