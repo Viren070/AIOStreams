@@ -20,6 +20,9 @@ interface Score {
   source: string;
   value: number;
   scale: number;
+  /** A user's own rating source names itself. */
+  name?: string;
+  icon?: string;
 }
 
 /** The item's scores, else the community and critic ratings any server sends. */
@@ -117,7 +120,10 @@ function lookOf(source: string, share: number): Look {
 
 function ScoreBadge({ score }: { score: Score }) {
   const share = score.value / score.scale;
-  const { name, icon: Icon, color, text } = lookOf(score.source, share);
+  const look = lookOf(score.source, share);
+  const { icon: Icon, color } = look;
+  const name = score.name ?? look.name;
+  const text = score.name ? outOf(score.scale) : look.text;
   return (
     <span
       data-ui="score"
@@ -125,7 +131,16 @@ function ScoreBadge({ score }: { score: Score }) {
       title={name}
       className="inline-flex items-center gap-1"
     >
-      <Icon aria-hidden className="shrink-0 text-[1.2em]" style={{ color }} />
+      {score.icon ? (
+        <img
+          src={score.icon}
+          alt=""
+          aria-hidden
+          className="h-[1.2em] w-[1.2em] shrink-0 object-contain"
+        />
+      ) : (
+        <Icon aria-hidden className="shrink-0 text-[1.2em]" style={{ color }} />
+      )}
       <span className="sr-only">{name}</span>
       {text(share)}
     </span>
