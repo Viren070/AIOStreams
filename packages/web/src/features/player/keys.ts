@@ -55,8 +55,9 @@ interface PlayerKeys {
   ready: boolean;
   /** A live stream, which Select doesn't pause while the controls are hidden. */
   live?: boolean;
-  /** Whether the controls show, which Back hides first on a TV. */
   visible(): boolean;
+  /** Up from a wake alone, which `hide` puts away. */
+  woken(): boolean;
   wake(): void;
   stir?: () => void;
   glancing(): boolean;
@@ -339,13 +340,15 @@ export function usePlayerKeys(keys: PlayerKeys): void {
       )
     );
     stops.push(
-      onAction('back', () => {
+      onAction('back', (input) => {
         if (k().endScrub(false)) return;
         const el = keyboardFocus();
         if (el && k().root.current?.contains(el)) {
           el.blur();
           k().hide();
-        } else if (tvLayout() && k().visible()) k().hide();
+        }
+        // Off a TV, a keyboard's Escape leaves at once: the controls come up with every move of the mouse.
+        else if ((tvLayout() || input !== 'Escape') && k().woken()) k().hide();
         else if (!currentHost().back?.()) k().onBack();
       })
     );
