@@ -28,12 +28,12 @@
   ],
   "devDependencies": {
     "cross-env": "^10.1.0",
-    "prettier": "^3.9.10",
+    "prettier": "^3.10.3",
     "ts-node": "^10.9.2",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "typescript": "^5.9.3",
-    "vite": "^8.3.5",
-    "vitest": "^5.0.5"
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@11.28.13+sha512.d5caa9cdcd6067ac2902f9f44daa00b1288a73babf1e98f4f375b3a7583b1894b4d49f7527da8f5e1530198bb10e03adba321a1f015429dc2946ce8a7a9a8c65",
   "engines": {

@@ -9,6 +9,6 @@
   },
   "devDependencies": {
     "@webos-tools/cli": "^3.2.6",
-    "fflate": "^0.8.3"
+    "fflate": "^0.8.4"
   }
 }
