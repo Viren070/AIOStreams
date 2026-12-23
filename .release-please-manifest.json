@@ -4,5 +4,6 @@
   "packages/smart-tv": "0.17.1",
   "packages/android": "0.22.1",
   "packages/tizen": "0.17.1",
-  "packages/webos": "0.17.1"
+  "packages/webos": "0.17.1",
+  "packages/apple": "0.1.0"
 }
