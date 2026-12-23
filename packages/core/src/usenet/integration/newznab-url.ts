@@ -55,6 +55,14 @@ const DOG_FETCH_PATH = /^\/fetch\/([a-zA-Z0-9_-]+)(?:\/[^/]+)?\/?$/;
 const WEBSITE_RELEASE_PATH =
   /^\/(?:details|release|(?:rss\/)?nzb|getnzb)\/([a-zA-Z0-9_-]+?)(?:\.nzb)?(?:&(?:i|r|del)=[^&]*)*\/?$/;
 
+// NZB.life's signed-in website links include the release title as another
+// path component. The title is optional for resolution; only the ID matters.
+function nzbLifeWebsiteReleaseId(url: URL): string | undefined {
+  if (!['nzb.life', 'www.nzb.life', 'api.nzb.life'].includes(url.hostname))
+    return;
+  return url.pathname.match(/^\/getnzb\/([a-zA-Z0-9_-]+)\/[^/]+\/?$/)?.[1];
+}
+
 /** Avoid opening configurations for normal URLs or links with credentials. */
 export function mayResolveNewznabUrl(input: string): boolean {
   const url = parseUrl(input);
@@ -64,6 +72,7 @@ export function mayResolveNewznabUrl(input: string): boolean {
     (/^(get|g|details|d)$/i.test(url.searchParams.get('t') ?? '') ||
       (url.hostname === 'nzbgeek.info' && url.pathname === '/geekseek.php') ||
       WEBSITE_RELEASE_PATH.test(url.pathname) ||
+      !!nzbLifeWebsiteReleaseId(url) ||
       (GETNZB_QUERY_PATH.test(url.pathname) && url.searchParams.has('id')) ||
       (isDogNzb(url) && DOG_FETCH_PATH.test(url.pathname)))
   );
@@ -97,7 +106,10 @@ function releaseId(url: URL, endpoint: URL): string | undefined {
       url.pathname.match(DOG_FETCH_PATH)?.[1] ??
       url.pathname.match(WEBSITE_RELEASE_PATH)?.[1]
     );
-  return url.pathname.match(WEBSITE_RELEASE_PATH)?.[1];
+  return (
+    nzbLifeWebsiteReleaseId(url) ??
+    url.pathname.match(WEBSITE_RELEASE_PATH)?.[1]
+  );
 }
 
 interface Match {

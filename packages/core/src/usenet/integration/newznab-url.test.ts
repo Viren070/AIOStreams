@@ -160,6 +160,38 @@ describe('manual Newznab URL resolution', () => {
     }
   });
 
+  it('resolves NZB.life website download links with the release title after the ID', async (t) => {
+    const config = preset('https://api.nzb.life/api');
+    const original = `https://www.nzb.life/getnzb/${id}/Test%20Release%20%28Example%29`;
+    const authenticated = `https://api.nzb.life/getnzb/${id}.nzb&i=123&r=${key}`;
+    const details = t.mock.method(
+      BaseNabApi.prototype,
+      'getDetails',
+      async (value) => {
+        assert.equal(value, id);
+        return {
+          results: [
+            { title: 'Test', newznab: {}, enclosure: [{ url: authenticated }] },
+          ],
+        };
+      }
+    );
+    assert.equal(mayResolveNewznabUrl(original), true);
+    assert.equal(await resolveNewznabUrl(original, [config]), authenticated);
+    assert.equal(details.mock.callCount(), 1);
+    assert.equal(
+      await resolveNewznabUrl(`${original}?apikey=provided`, [config]),
+      undefined
+    );
+    assert.equal(
+      await resolveNewznabUrl(
+        original.replace('www.nzb.life', 'nzb.life.evil.test'),
+        [config]
+      ),
+      undefined
+    );
+  });
+
   it('supports 40-character legacy IDs and rss/nzb paths without inventing account IDs', async (t) => {
     const release = 'b'.repeat(40);
     const base = 'https://drunkenslug.com';
