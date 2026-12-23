@@ -41,7 +41,7 @@ import {
 import {
   processTorrents,
   processNZBs,
-  filterTorrentsBeforeFetch,
+  filterTorrentsFailingValidation,
 } from '../utils/debrid.js';
 import {
   calculateAbsoluteEpisode,
@@ -264,9 +264,10 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
 
     if (torrentResults.some((t) => !t.hash)) {
       const worth = new Set(
-        filterTorrentsBeforeFetch(
+        filterTorrentsFailingValidation(
           torrentResults.filter((t) => !t.hash),
-          searchMetadata
+          searchMetadata,
+          '.torrent download'
         )
       );
       torrentResults = await findHashes(torrentResults, {
