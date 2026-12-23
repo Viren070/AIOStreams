@@ -60,6 +60,7 @@ import { usePlayerKeys } from './keys';
 import { ScreenLock } from './lock';
 import { PauseScreen } from './pause-screen';
 import { fitLabel, OptionButtons, type Quality } from './options';
+import type { PlayingRelease } from '@/lib/subtitles/tracks';
 import { ScrubStrip } from './scrub-strip';
 import { SeekBar } from './seek-bar';
 import { skipLabel, type Segment, type SegmentSkip } from './segments';
@@ -108,6 +109,7 @@ export function PlayerControls({
   playlist,
   onParty,
   quality,
+  release,
   live = false,
   showAtOpen = false,
 }: {
@@ -129,6 +131,7 @@ export function PlayerControls({
   playlist?: { id: string; onPlay(entry: BaseItemDto, playlist: string): void };
   onParty?: () => void;
   quality?: Quality;
+  release?: PlayingRelease;
   /** A channel: the programme in place of the seek bar, and zapping. */
   live?: boolean;
   showAtOpen?: boolean;
@@ -753,6 +756,7 @@ export function PlayerControls({
             onSyncToLine={pickLine}
             onParty={onParty}
             quality={quality}
+            release={release}
             notice={showNotice}
           />
         </div>

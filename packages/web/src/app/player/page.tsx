@@ -1162,6 +1162,7 @@ function Player({
                       : undefined
                   }
                   onParty={together}
+                  release={source.aiostreams}
                   quality={
                     convertible
                       ? {

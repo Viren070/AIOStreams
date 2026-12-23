@@ -24,8 +24,7 @@ export interface Track {
   /** A smaller line under the label. */
   detail?: string;
   lang?: string;
-  /** One of the file's own, rather than one loaded beside it. */
-  file?: boolean;
+  origin?: 'file' | 'server' | 'added';
   /** A subtitle's title and flags, which its type is read from. */
   facts?: SubtitleFacts;
 }
@@ -292,6 +291,21 @@ interface RowFacts extends SubtitleFacts {
   lang?: string | null;
 }
 
+export function subtitleTypeLabel(track: SubtitleFacts): string | undefined {
+  switch (subtitleType(track)) {
+    case 'sdh':
+      return t`SDH`;
+    case 'forced':
+      return t`Forced`;
+    case 'signs':
+      return t`Signs and songs`;
+    case 'commentary':
+      return t`Commentary`;
+    default:
+      return undefined;
+  }
+}
+
 export function trackRow(
   track: RowFacts,
   kind: 'audio' | 'subtitle',
@@ -306,17 +320,7 @@ export function trackRow(
     )
       ? title
       : undefined;
-  const type = kind === 'subtitle' ? subtitleType(track) : undefined;
-  const typeLabel =
-    type === 'sdh'
-      ? t`SDH`
-      : type === 'forced'
-        ? t`Forced`
-        : type === 'signs'
-          ? t`Signs and songs`
-          : type === 'commentary'
-            ? t`Commentary`
-            : undefined;
+  const typeLabel = kind === 'subtitle' ? subtitleTypeLabel(track) : undefined;
   return {
     label: [language ?? t`Unknown language`, typeLabel]
       .filter(Boolean)

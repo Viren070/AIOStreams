@@ -582,12 +582,19 @@ export function usePlayer(
     state: { ...state, subtitle: shown },
     playhead,
     audioTracks: tracks.filter((t) => t.type === 'audio').map(asTrack),
-    // The file's own, the server's, then any the user added.
     subtitleTracks: [
       ...subtitleTracks
         .filter((t) => !t.external)
-        .map((t) => ({ ...asTrack(t), file: true, facts: trackFacts(t) })),
-      ...servers.map((s) => ({ ...serverTrack(s), facts: serverFacts(s) })),
+        .map((t): Track => ({
+          ...asTrack(t),
+          origin: 'file',
+          facts: trackFacts(t),
+        })),
+      ...servers.map((s): Track => ({
+        ...serverTrack(s),
+        origin: 'server',
+        facts: serverFacts(s),
+      })),
       ...subtitleTracks
         .filter(
           (t) =>
@@ -595,7 +602,11 @@ export function usePlayer(
             !t.server &&
             !Object.values(retimed).some((c) => c.name === t.title)
         )
-        .map((t) => ({ ...asTrack(t), facts: trackFacts(t) })),
+        .map((t): Track => ({
+          ...asTrack(t),
+          origin: 'added',
+          facts: trackFacts(t),
+        })),
     ],
     subtitleText,
     subtitleLift: shownLift,

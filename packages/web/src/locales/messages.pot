@@ -43,6 +43,10 @@ msgstr ""
 msgid "{count, plural, one {# second} other {# seconds}}"
 msgstr ""
 
+#: src/features/player/options.tsx
+msgid "{count, plural, one {# subtitle} other {# subtitles}}"
+msgstr ""
+
 #: src/features/playlists/playlists.tsx
 msgid "{count, plural, one {# title} other {# titles}}"
 msgstr ""
@@ -595,6 +599,7 @@ msgid "Add to this playlist"
 msgstr ""
 
 #: src/features/community/browser.tsx
+#: src/features/player/options.tsx
 msgid "Added"
 msgstr ""
 
@@ -1885,6 +1890,10 @@ msgstr ""
 msgid "Edit"
 msgstr ""
 
+#: src/features/player/options.tsx
+msgid "Embedded"
+msgstr ""
+
 #: src/lib/format.ts
 msgid "Ended"
 msgstr ""
@@ -2002,6 +2011,10 @@ msgstr ""
 
 #: src/app/history/page.tsx
 msgid "Export"
+msgstr ""
+
+#: src/features/player/options.tsx
+msgid "External"
 msgstr ""
 
 #: src/app/settings/interface.tsx
@@ -6148,6 +6161,7 @@ msgstr ""
 msgid "Unfinished"
 msgstr ""
 
+#: src/features/player/options.tsx
 #: src/lib/playback/controller.ts
 msgid "Unknown language"
 msgstr ""
