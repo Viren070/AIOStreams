@@ -1,5 +1,9 @@
 import * as constants from './constants.js';
-import { normaliseLanguage, normaliseLangCode } from './languages.js';
+import {
+  normaliseLanguage,
+  normaliseLangCode,
+  regionFromTitle,
+} from './languages.js';
 import type { MediaInfoSource } from '../db/schemas.js';
 
 export interface ParsedMediaTrack {
@@ -109,31 +113,11 @@ export type MediaInfo = {
   has_chapters?: boolean;
 };
 
-const TITLE_LANG_OVERRIDES: Array<{
-  lang: string;
-  pattern: RegExp;
-  override: string;
-}> = [
-  { lang: 'spa', pattern: /latin/i, override: 'es-MX' },
-  { lang: 'por', pattern: /brazilian/i, override: 'pt-BR' },
-];
-
-function applyTitleOverride(
-  normalisedLang: string,
-  title: string | undefined
-): string {
-  if (!title) return normalisedLang;
-  const match = TITLE_LANG_OVERRIDES.find(
-    (entry) => entry.lang === normalisedLang && entry.pattern.test(title)
-  );
-  return match ? match.override : normalisedLang;
-}
-
 function resolveTrackLang(lang: unknown, title: unknown): string | undefined {
   if (typeof lang !== 'string') return undefined;
   const normCode = normaliseLangCode(lang);
   const titleStr = typeof title === 'string' ? title : undefined;
-  return applyTitleOverride(normCode, titleStr);
+  return regionFromTitle(normCode, titleStr);
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {

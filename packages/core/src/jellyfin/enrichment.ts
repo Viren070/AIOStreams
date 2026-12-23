@@ -9,6 +9,7 @@ import {
   iso6391ToLanguage,
   iso6392ToIso6391,
   languageToIso6392,
+  languageToStreamTag,
   normaliseLangCode,
   normaliseLanguage,
 } from '../utils/languages.js';
@@ -546,7 +547,10 @@ function languageOf(text: string): Omit<SubtitleLanguage, 'exact'> | null {
   const code = languageToIso6392(name ?? normaliseLangCode(value));
   if (!code) return null;
   const iso1 = iso6392ToIso6391(code);
-  return { code, name: name ?? (iso1 && iso6391ToLanguage(iso1)) ?? code };
+  return {
+    code: (name && languageToStreamTag(name)) ?? code,
+    name: name ?? (iso1 && iso6391ToLanguage(iso1)) ?? code,
+  };
 }
 
 function withoutMarks(text: string): string {

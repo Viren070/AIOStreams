@@ -319,6 +319,45 @@ export function languageToIso6392(language: string): string | undefined {
   return ANY_NAME_ENTRY_MAP.get(needle)?.iso_639_2.toLowerCase();
 }
 
+/** The names kept apart from their language, by the tag that says so. */
+const REGIONAL_TAGS: Record<string, string> = {
+  latino: 'es-MX',
+  'portuguese (brazil)': 'pt-BR',
+};
+
+/** The code for a media stream: ISO 639-2, or a tag where the region matters. */
+export function languageToStreamTag(language: string): string | undefined {
+  return (
+    REGIONAL_TAGS[language.trim().toLowerCase()] ?? languageToIso6392(language)
+  );
+}
+
+const TITLE_REGIONS = [
+  { languages: ['spa', 'es'], pattern: /latin/i, tag: 'es-MX' },
+  {
+    languages: ['por', 'pt'],
+    pattern: /bra[sz]il|\bpt[-_. ]?br\b/i,
+    tag: 'pt-BR',
+  },
+];
+
+/**
+ * A track's language with the region its title gives: files tag Brazilian and
+ * European Portuguese both `por`, and only the title tells them apart.
+ */
+export function regionFromTitle(
+  lang: string,
+  title: string | null | undefined
+): string {
+  if (!title) return lang;
+  const code = lang.trim().toLowerCase();
+  return (
+    TITLE_REGIONS.find(
+      (r) => r.languages.includes(code) && r.pattern.test(title)
+    )?.tag ?? lang
+  );
+}
+
 /** Convert an ISO 639-1 code (e.g. "pt") to a display name. */
 export function iso6391ToLanguage(code: string): string | undefined {
   const langs = FULL_LANGUAGE_MAPPING.filter(

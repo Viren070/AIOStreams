@@ -9,7 +9,7 @@ import { nzbUrlKey } from '../media-info/identity.js';
 import { streamReleaseKey } from '../release-blocklist/stream-keys.js';
 import { probeBeforePlay } from '../media-info/play.js';
 import type { ContributionIds } from '../media-info/contribute.js';
-import { languageToIso6392 } from '../utils/languages.js';
+import { languageToStreamTag } from '../utils/languages.js';
 import { subtitleLanguage } from './enrichment.js';
 import {
   defaultTrackIndexes,
@@ -529,7 +529,7 @@ function audioStreams(pf: ParsedFile | undefined): JellyfinMediaStream[] {
         Index: i,
         ...STREAM_FLAGS,
         Codec: track.codec ?? (format ? AUDIO_CODEC[format] : undefined),
-        Language: track.lang ? languageToIso6392(track.lang) : undefined,
+        Language: track.lang ? languageToStreamTag(track.lang) : undefined,
         DisplayTitle:
           [
             track.lang,
@@ -577,7 +577,7 @@ function audioStreams(pf: ParsedFile | undefined): JellyfinMediaStream[] {
       ...STREAM_FLAGS,
       Codec: codec,
       Language:
-        languages.length === 1 ? languageToIso6392(languages[0]) : undefined,
+        languages.length === 1 ? languageToStreamTag(languages[0]) : undefined,
       DisplayTitle:
         [languages.join(', '), audioTag, channelTag]
           .filter(Boolean)
@@ -604,7 +604,7 @@ function embeddedSubtitleStreams(
       Type: 'Subtitle',
       Index: i,
       ...STREAM_FLAGS,
-      Language: only ? languageToIso6392(only) : undefined,
+      Language: only ? languageToStreamTag(only) : undefined,
       DisplayTitle: only ?? `Subtitle ${i + 1}`,
       IsDefault: false,
       IsTextSubtitleStream: true,
@@ -616,7 +616,7 @@ function embeddedSubtitleStreams(
     Index: i,
     ...STREAM_FLAGS,
     Codec: track.codec,
-    Language: track.lang ? languageToIso6392(track.lang) : undefined,
+    Language: track.lang ? languageToStreamTag(track.lang) : undefined,
     DisplayTitle:
       [track.lang, track.title, ...trackFlagLabels(track)]
         .filter(Boolean)
