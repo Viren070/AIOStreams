@@ -1,5 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
+import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { cn } from '@aiostreams/ui/core/styling';
 import { focusOn, usingKeys } from '@/lib/input';
 import { pageRtl } from '@/lib/direction';
@@ -9,6 +10,9 @@ import { GlassSurface } from '@/components/shell/glass-surface';
 const GROW_MS = 300;
 const RADIUS = 24;
 const MARGIN = 16;
+const GUTTER = 8;
+const PAD = 8;
+const BORDER = 1;
 
 interface Box {
   top: number;
@@ -53,6 +57,7 @@ export function GrowMenu({
   const content = React.useRef<HTMLDivElement>(null);
   const list = React.useRef<HTMLDivElement>(null);
   const keyed = React.useRef(false);
+  const phone = useMediaQuery('(max-width: 639px)');
 
   React.useEffect(() => {
     if (open) {
@@ -92,7 +97,10 @@ export function GrowMenu({
     const el = content.current;
     if (!start || !el) return;
     const measure = () =>
-      setSize({ width: el.offsetWidth + 2, height: el.offsetHeight + 2 });
+      setSize({
+        width: el.offsetWidth + 2 * BORDER,
+        height: el.offsetHeight + 2 * BORDER,
+      });
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
@@ -111,18 +119,24 @@ export function GrowMenu({
 
   if (!shown || !start) return null;
 
+  const past = PAD + BORDER;
+  const top = Math.max(GUTTER, start.top - past);
   const room = {
-    width: innerWidth - start.start - MARGIN,
-    height: innerHeight - start.top - MARGIN,
+    width: innerWidth - 2 * (GUTTER + BORDER),
+    height: innerHeight - top - MARGIN - 2 * BORDER,
   };
   const box = grown
     ? {
-        ...start,
-        width: Math.min(Math.max(size.width, start.width), room.width),
-        height: Math.min(size.height, room.height),
+        ...size,
+        top,
+        start: Math.max(
+          GUTTER,
+          Math.min(start.start - past, innerWidth - GUTTER - size.width)
+        ),
         radius: RADIUS,
       }
     : start;
+  const inset = grown ? 0 : -past;
   const fade = cn('transition-opacity duration-300', !grown && 'opacity-0');
 
   return createPortal(
@@ -153,7 +167,7 @@ export function GrowMenu({
       />
       <GlassSurface
         data-ui="grow-menu-surface"
-        className="absolute overflow-hidden transition-[width,height,border-radius] duration-300 ease-out motion-reduce:transition-none"
+        className="absolute overflow-hidden transition-[top,inset-inline-start,width,height,border-radius] duration-300 ease-out motion-reduce:transition-none"
         style={{
           top: box.top,
           insetInlineStart: box.start,
@@ -164,10 +178,18 @@ export function GrowMenu({
       >
         <div
           ref={content}
-          className="absolute start-0 top-0 flex w-max min-w-full flex-col"
-          style={{ maxHeight: room.height }}
+          className="absolute flex w-max flex-col transition-[top,inset-inline-start] duration-300 ease-out motion-reduce:transition-none"
+          // Never sized from the surface, which is sized from this.
+          style={{
+            top: inset,
+            insetInlineStart: inset,
+            width: phone ? room.width : undefined,
+            minWidth: Math.min(start.width + 2 * PAD, room.width),
+            maxWidth: room.width,
+            maxHeight: room.height,
+          }}
         >
-          <div className="flex-none" style={{ minHeight: start.height }}>
+          <div className="flex-none" style={{ padding: PAD, paddingBottom: 0 }}>
             {head}
           </div>
           <div
