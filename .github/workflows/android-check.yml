@@ -48,6 +48,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: packages/android/natives/rust
+          save-if: ${{ github.event_name != 'pull_request' }}
       - name: Install the SDK platform, NDK and CMake
         run: |
           sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
