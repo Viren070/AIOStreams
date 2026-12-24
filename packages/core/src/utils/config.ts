@@ -1,4 +1,4 @@
-﻿import {
+import {
   UserData,
   UserDataSchema,
   PresetObject,
@@ -1114,42 +1114,74 @@ function validateSyncedPlaceholders(config: UserData) {
   }
 }
 
+/** Never decrypts: the sender may only hold a secret's encrypted form. */
+function openServerValue(
+  value: any,
+  own: string | null | undefined,
+  name: string
+) {
+  if (!isEncrypted(value)) return value;
+  if (!own) throw new Error(`This server has no ${name} of its own to use`);
+  return own;
+}
+
+function openProxy(proxy: StreamProxyConfig): StreamProxyConfig {
+  assertOwnAddress('proxy', proxy.url, [proxy.credentials]);
+  const { force, default: defaults } = appConfig.proxy;
+  const open = (field: 'url' | 'publicUrl' | 'credentials') =>
+    proxy[field]
+      ? openServerValue(
+          proxy[field],
+          force[field] ?? defaults[field],
+          `proxy ${field}`
+        )
+      : undefined;
+  return {
+    ...proxy,
+    url: open('url'),
+    publicUrl: open('publicUrl'),
+    credentials: open('credentials'),
+  };
+}
+
+function openCredentials(service: Service): Service['credentials'] {
+  const { url, ...others } = service.credentials;
+  assertOwnAddress(service.id, url, Object.values(others));
+  return Object.fromEntries(
+    Object.entries(service.credentials).map(([id, value]) => [
+      id,
+      openServerValue(
+        value,
+        getServiceCredentialForced(service.id, id) ??
+          getServiceCredentialDefault(service.id, id),
+        `${service.id} ${id}`
+      ),
+    ])
+  );
+}
+
+function assertOwnAddress(name: string, url: unknown, secrets: unknown[]) {
+  if (
+    url &&
+    url !== appConfig.bootstrap.baseUrl &&
+    !isEncrypted(url as string) &&
+    secrets.some((secret) => isEncrypted(secret as string))
+  ) {
+    throw new Error(
+      `This server's own ${name} credentials only work with its own ${name} URL`
+    );
+  }
+}
+
 function ensureDecrypted(config: UserData): UserData {
   const decryptedConfig: UserData = structuredClone(config);
-
-  // Helper function to decrypt a value if needed
-  const tryDecrypt = (value: any, context: string) => {
-    if (!isEncrypted(value)) return value;
-    const { success, data, error } = decryptString(value);
-    if (!success) {
-      throw new Error(`Failed to decrypt ${context}: ${error}`);
-    }
-    return data;
-  };
-
-  // Decrypt service credentials
   for (const service of decryptedConfig.services ?? []) {
-    if (!service.credentials) continue;
-    for (const [credential, value] of Object.entries(service.credentials)) {
-      service.credentials[credential] = tryDecrypt(
-        value,
-        `credential ${credential}`
-      );
-    }
+    if (service.enabled && service.credentials)
+      service.credentials = openCredentials(service);
   }
-  // Decrypt proxy config
-  if (decryptedConfig.proxy) {
-    decryptedConfig.proxy.credentials = decryptedConfig.proxy.credentials
-      ? tryDecrypt(decryptedConfig.proxy.credentials, 'proxy credentials')
-      : undefined;
-    decryptedConfig.proxy.url = decryptedConfig.proxy.url
-      ? tryDecrypt(decryptedConfig.proxy.url, 'proxy URL')
-      : undefined;
-    decryptedConfig.proxy.publicUrl = decryptedConfig.proxy.publicUrl
-      ? tryDecrypt(decryptedConfig.proxy.publicUrl, 'proxy public URL')
-      : undefined;
+  if (decryptedConfig.proxy?.enabled) {
+    decryptedConfig.proxy = openProxy(decryptedConfig.proxy);
   }
-
   return decryptedConfig;
 }
 
@@ -1175,8 +1207,7 @@ function validateService(
       try {
         service.credentials[credential.id] = validateOption(
           credential,
-          service.credentials?.[credential.id],
-          decryptValues
+          service.credentials?.[credential.id]
         );
       } catch (error) {
         throw new Error(
@@ -1184,6 +1215,8 @@ function validateService(
         );
       }
     }
+    const opened = openCredentials(service);
+    if (decryptValues) service.credentials = opened;
   }
   return service;
 }
@@ -1241,11 +1274,7 @@ async function validateGroup(group: Group, healthIds: string[] = []) {
   }
 }
 
-export function validateOption(
-  option: Option,
-  value: any,
-  decryptValues: boolean = false
-): any {
+export function validateOption(option: Option, value: any): any {
   if (typeof value === 'string' && value === 'undefined') {
     value = undefined;
   }
@@ -1276,11 +1305,7 @@ export function validateOption(
       }
       const subValue = value[subOption.id];
       try {
-        value[subOption.id] = validateOption(
-          subOption,
-          subValue,
-          decryptValues
-        );
+        value[subOption.id] = validateOption(subOption, subValue);
       } catch (error) {
         throw new Error(
           `The value for sub-option '${subOption.name}' in subsection option '${option.name}' is invalid: ${error}`
@@ -1368,25 +1393,6 @@ export function validateOption(
     }
   }
 
-  // Not only passwords: DEFAULT_SERVICE_CREDENTIALS and FORCED_SERVICE_CREDENTIALS
-  // reach the config encrypted whatever the type (getEnvironmentServiceDetails),
-  // e.g. a NzbDAV or AltMount URL.
-  if (
-    (option.type === 'password' ||
-      option.type === 'string' ||
-      option.type === 'url') &&
-    decryptValues &&
-    isEncrypted(value)
-  ) {
-    const { success, data, error } = decryptString(value);
-    if (!success) {
-      throw new Error(
-        `Option ${option.id} is encrypted but failed to decrypt: ${error}`
-      );
-    }
-    value = data;
-  }
-
   return value;
 }
 
@@ -1430,36 +1436,10 @@ async function validateProxy(
       throw new Error('Proxy credentials are required');
     }
 
-    if (isEncrypted(proxy.credentials) && decryptCredentials) {
-      const { success, data, error } = decryptString(proxy.credentials);
-      if (!success) {
-        throw new Error(
-          `Proxy credentials for ${proxy.id} are encrypted but failed to decrypt: ${error}`
-        );
-      }
-      proxy.credentials = data;
-    }
-    if (isEncrypted(proxy.url) && decryptCredentials) {
-      const { success, data, error } = decryptString(proxy.url);
-      if (!success) {
-        throw new Error(
-          `Proxy URL for ${proxy.id} is encrypted but failed to decrypt: ${error}`
-        );
-      }
-      proxy.url = data;
-    }
-    if (proxy.publicUrl && isEncrypted(proxy.publicUrl) && decryptCredentials) {
-      const { success, data, error } = decryptString(proxy.publicUrl);
-      if (!success) {
-        throw new Error(
-          `Proxy public URL for ${proxy.id} is encrypted but failed to decrypt: ${error}`
-        );
-      }
-      proxy.publicUrl = data;
-    }
+    const opened = openProxy(proxy);
+    if (decryptCredentials) Object.assign(proxy, opened);
 
-    // use decrypted proxy config for validation.
-    const ProxyService = createProxy(ensureDecrypted(config).proxy ?? {});
+    const ProxyService = createProxy(opened);
 
     try {
       proxy.publicIp || (await ProxyService.getPublicIp());
