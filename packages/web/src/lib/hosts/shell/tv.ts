@@ -16,6 +16,7 @@ function tvApp(name: 'tizen' | 'webos', system: string): Host {
       return tvAppIdentity(name, name, appBridge()?.version);
     },
     tv: true,
+    noBrowser: true,
     device: () => ({ id: appBridge()?.deviceId, name: appBridge()?.device }),
     system: () => ({
       name: system,

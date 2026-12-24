@@ -52,6 +52,7 @@ import {
 import { ServerStyles, ThemeStyles } from './components/shell/theme-styles';
 import { WindowControls } from './components/shell/window-controls';
 import { InputSetup } from './components/shell/input-setup';
+import { LinkCode } from './components/shell/link-code';
 import { CrashReportDialog } from './components/shell/crash-report';
 import { SplashEnd } from './lib/splash';
 
@@ -90,6 +91,7 @@ export default function JellyfinWebApp() {
           <InputSetup router={webRouter} />
           {shellHost() && <ShellSetup />}
           {currentHost().window && <WindowControls />}
+          {currentHost().noBrowser && <LinkCode />}
           {__STANDALONE__ ? <Standalone /> : <Served />}
         </MotionConfig>
       </ThemeProvider>

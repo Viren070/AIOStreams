@@ -3543,6 +3543,10 @@ msgstr "Open settings"
 msgid "Open the app's downloads"
 msgstr "Open the app's downloads"
 
+#: src/components/shell/link-code.tsx
+msgid "Open this on another device"
+msgstr "Open this on another device"
+
 #: src/lib/input/actions.ts
 msgid "Opens the menu of what is selected, as a right click does."
 msgstr "Opens the menu of what is selected, as a right click does."
@@ -4179,6 +4183,10 @@ msgstr "Puts every key back the way it came."
 msgid "QR code"
 msgstr "QR code"
 
+#: src/components/shell/link-code.tsx
+msgid "QR code of the address"
+msgstr "QR code of the address"
+
 #: src/features/party/in-party.tsx
 msgid "QR code of the invite"
 msgstr "QR code of the invite"
@@ -4649,6 +4657,10 @@ msgstr "Saw"
 #: src/lib/input/actions.ts
 msgid "Saw its subtitle"
 msgstr "Saw its subtitle"
+
+#: src/components/shell/link-code.tsx
+msgid "Scan the code with your phone, or open this address in a browser."
+msgstr "Scan the code with your phone, or open this address in a browser."
 
 #: src/app/item/_components/trailer.tsx
 msgid "Scroll up for playback controls"

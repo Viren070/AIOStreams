@@ -6,6 +6,7 @@ import { Button } from '@aiostreams/ui/button';
 import { LuffyError } from '@aiostreams/ui/shared/luffy-error';
 import { useSession } from '@/lib/jellyfin/session';
 import { useFeature, useServerInfo } from '@/lib/jellyfin/server-info';
+import { openLink } from '@/lib/links';
 import { configureUrl } from '@/lib/paths';
 import { ticksToMs } from '@/lib/format';
 import { useVersionPicker } from '@/features/versions/version-picker';
@@ -55,7 +56,7 @@ export function NoDetails({
             <Button
               intent={movie ? 'gray-subtle' : 'white'}
               className={button}
-              onClick={() => window.open(configure, '_blank')}
+              onClick={() => openLink(configure)}
             >
               <Trans>Configure</Trans>
             </Button>

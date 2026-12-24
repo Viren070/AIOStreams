@@ -8,6 +8,7 @@ import { Modal } from '@aiostreams/ui/modal';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { ScrollRoot, useInView } from '@/hooks/use-in-view';
 import { loadLicenses, type Library } from '@/lib/licenses';
+import { openLink } from '@/lib/links';
 import { SettingsRow } from './settings-card';
 
 /** Rows rendered at a time, as a TV draws a few hundred slowly. */
@@ -202,7 +203,7 @@ function LicenseText({
             intent="gray-outline"
             size="sm"
             className="flex-none rounded-full"
-            onClick={() => window.open(library.url, '_blank', 'noopener')}
+            onClick={() => openLink(library.url!)}
           >
             <Trans>Visit</Trans>
           </Button>

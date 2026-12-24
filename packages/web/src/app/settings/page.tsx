@@ -38,6 +38,7 @@ import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { touchScreen, tvLayout } from '@/lib/device';
 import { currentHost, type Host } from '@/lib/hosts';
 import { pickOnFocus } from '@/lib/input';
+import { openLink } from '@/lib/links';
 import { navigate, to } from '@/lib/paths';
 import { pageOpening } from '@/lib/page-open';
 import { canPlayWithWebGpu } from '@/lib/playback/player-choice';
@@ -779,7 +780,11 @@ export function SettingsPage({ tab, who }: { tab: string; who: string }) {
       ) : (
         <NarrowSettings {...shared} picked={picked} />
       )}
-      <DonationModal open={donation.isOpen} onOpenChange={donation.toggle} />
+      <DonationModal
+        open={donation.isOpen}
+        onOpenChange={donation.toggle}
+        openLink={openLink}
+      />
     </SettingsLayer>
   );
 }

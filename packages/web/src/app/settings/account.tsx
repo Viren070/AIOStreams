@@ -14,6 +14,7 @@ import {
 import { useSession } from '@/lib/jellyfin/session';
 import { useOwnAvatar } from '@/lib/jellyfin/history';
 import { useCanSwitch } from '@/lib/profiles';
+import { openLink } from '@/lib/links';
 import { configureUrl } from '@/lib/paths';
 import { serverAddress } from '@/lib/jellyfin/servers';
 import { settings, useSetting } from '@/lib/settings';
@@ -116,7 +117,7 @@ export function AccountSection() {
             <Button
               intent="gray-outline"
               className={button}
-              onClick={() => window.open(configure, '_blank')}
+              onClick={() => openLink(configure)}
             >
               <Trans>Open</Trans>
             </Button>

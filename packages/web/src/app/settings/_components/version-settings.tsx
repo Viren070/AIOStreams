@@ -39,6 +39,7 @@ import {
   type Badge,
   type BadgeSettings,
 } from '@/lib/badges';
+import { Anchor } from '@/components/anchor';
 import { SettingsRow } from './settings-card';
 import { PackList } from './pack-list';
 import { BadgeChip, BADGE_PACKS } from '@/features/versions/version-badges';
@@ -442,14 +443,14 @@ function ModalFooter({
 }) {
   return (
     <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:items-center">
-      <a
+      <Anchor
         href={DOCS}
         target="_blank"
         rel="noreferrer"
         className="text-sm text-[--muted] underline-offset-4 hover:text-white hover:underline sm:me-auto"
       >
         <Trans>How these work</Trans>
-      </a>
+      </Anchor>
       <Button intent="gray-outline" className="rounded-full" onClick={onCancel}>
         <Trans>Cancel</Trans>
       </Button>
