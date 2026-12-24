@@ -860,16 +860,13 @@ export async function listViews(
   const catalogs = exposedCatalogs(engine)
     .filter((c) => !isLiveCatalog(c))
     .slice(0, libraryLimit());
-  const sniffed = await Promise.all(
-    catalogs.map(async (catalog) => {
-      const key = viewTypeKey(userData, catalog);
-      return {
-        key,
-        catalog,
-        evidence: await viewEvidenceCache.get(key).catch(() => undefined),
-      };
-    })
-  );
+  const keys = catalogs.map((catalog) => viewTypeKey(userData, catalog));
+  const known = await viewEvidenceCache.getMany(keys).catch(() => []);
+  const sniffed = catalogs.map((catalog, i) => ({
+    key: keys[i],
+    catalog,
+    evidence: known[i],
+  }));
 
   const pending: typeof sniffed = [];
   const out: ViewEntry[] = [];
