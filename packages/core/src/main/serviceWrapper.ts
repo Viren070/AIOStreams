@@ -23,6 +23,8 @@ import {
 import { processTorrents } from '../builtins/utils/debrid.js';
 import { StreamContext } from '../streams/context.js';
 import { isServiceWrapEligibleP2PStream } from '../streams/utils.js';
+import FileParser from '../parser/file.js';
+import { matchAnimeAbsolute } from '../anime-database/episode-pairs.js';
 import { parseTorrentTitleCached } from '../parser/title.js';
 import { PresetManager } from '../presets/presetManager.js';
 
@@ -351,7 +353,9 @@ async function buildMetadata(
       ? Number(context.parsedId.episode)
       : undefined,
     absoluteEpisode: contextMetadata.absoluteEpisode,
+    animeAbsoluteEpisode: contextMetadata.animeAbsoluteEpisode,
     relativeAbsoluteEpisode: contextMetadata.relativeAbsoluteEpisode,
+    localEpisodeTitles: contextMetadata.localEpisodeTitles,
     seasonYear: contextMetadata.seasonYear,
   };
 }
@@ -479,10 +483,31 @@ async function buildDebridStreams(
         },
       };
 
+      // The source addon may have chosen another child of the same pack.
+      // Keep the selected video's identity together, even with a known folder.
+      const selected = result.file.name;
+      const replaced =
+        !!selected &&
+        selected !== original?.filename &&
+        result.file.index !== -1 &&
+        metadata?.animeAbsoluteEpisode &&
+        matchAnimeAbsolute(
+          selected,
+          parseTorrentTitleCached(selected),
+          metadata.animeAbsoluteEpisode,
+          metadata.titles
+        );
+      if (replaced) {
+        debridStream.parsedFile = FileParser.parse(selected);
+        debridStream.torrent!.fileIdx = result.file.index;
+        debridStream.videoHash = result.file.videoHash;
+        debridStream.duration = undefined;
+        debridStream.bitrate = undefined;
+      }
       const parsedMediaInfo = result.parsedMediaInfo;
       if (parsedMediaInfo) {
         debridStream.parsedFile = layerMediaInfo(
-          original?.parsedFile,
+          debridStream.parsedFile,
           parsedMediaInfo
         );
         debridStream.duration =
@@ -512,13 +537,12 @@ async function buildDebridStreams(
         debridStream.folderName = undefined;
       }
 
-      // if original didnt have a foldername, but debrid result does and its filename is different from the original, re-parse both filename and foldername.
+      // Refresh folder metadata when the selected file changes.
       if (
         original &&
         debridStream.filename &&
-        original.filename &&
         debridStream.filename !== original.filename &&
-        !original.folderName &&
+        (replaced || (original.filename && !original.folderName)) &&
         debridStream.folderName &&
         debridStream.parsedFile
       ) {
@@ -538,7 +562,9 @@ async function buildDebridStreams(
 
         debridStream.parsedFile = {
           ...debridStream.parsedFile,
-          title: folderParsed.title || fileParsed.title,
+          title: replaced
+            ? fileParsed.title || folderParsed.title
+            : folderParsed.title || fileParsed.title,
           seasons,
           episodes,
           folderSeasons:

@@ -47,6 +47,7 @@ const MovieDetailsSchema = z.object({
   release_date: z.string().optional(),
   status: z.string(),
   original_title: z.string().optional(),
+  imdb_id: z.string().nullish(),
   original_language: z.string().optional(),
   origin_country: z.array(z.string()).optional(),
   runtime: z.number().nullable().optional(),
@@ -309,8 +310,10 @@ export class TMDBMetadata {
     string,
     string
   >('tmdb_id_conversion');
-  private static readonly metadataCache: Cache<string, Metadata> =
-    Cache.getInstance<string, Metadata>('tmdb_metadata');
+  private static readonly metadataCache = Cache.getInstance<
+    string,
+    Metadata & { movieImdbId?: string }
+  >('tmdb_metadata');
   private readonly accessToken: string | undefined;
   private readonly apiKey: string | undefined;
   private static readonly validationCache: Cache<string, boolean> =
@@ -463,7 +466,21 @@ export class TMDBMetadata {
       .filter((t): t is MetadataTitle => t !== null);
   }
 
-  public async getMetadata(parsedId: ParsedId): Promise<Metadata> {
+  private checkMovieImdbId(
+    actual: string | undefined,
+    expected?: string
+  ): void {
+    if (actual && expected && actual !== expected) {
+      throw new Error(
+        `TMDB movie links to IMDb ${actual}, expected ${expected}`
+      );
+    }
+  }
+
+  public async getMetadata(
+    parsedId: ParsedId,
+    expectedMovieImdbId?: string
+  ): Promise<Metadata> {
     if (!['movie', 'series', 'anime'].includes(parsedId.mediaType)) {
       throw new Error(`Invalid media type: ${parsedId.mediaType}`);
     }
@@ -474,7 +491,8 @@ export class TMDBMetadata {
     const tmdbId = await this.convertToTmdbId(parsedId);
 
     // Check cache first
-    const cacheKey = `${tmdbId}:${parsedId.mediaType}`;
+    const isMovie = parsedId.mediaType === 'movie';
+    const cacheKey = `${tmdbId}:${parsedId.mediaType}${isMovie ? ':v2' : ''}`;
     const cachedMetadata = await TMDBMetadata.metadataCache.get(cacheKey);
     if (cachedMetadata) {
       if (
@@ -487,7 +505,9 @@ export class TMDBMetadata {
           language: undefined,
         }));
       }
-      return { ...cachedMetadata, tmdbId: Number(tmdbId) };
+      const { movieImdbId, ...metadata } = cachedMetadata;
+      this.checkMovieImdbId(movieImdbId, expectedMovieImdbId);
+      return { ...metadata, tmdbId: Number(tmdbId) };
     }
 
     // Fetch primary title from details endpoint
@@ -525,8 +545,11 @@ export class TMDBMetadata {
     let firstAiredDate: string | undefined;
     let lastAiredDate: string | undefined;
 
-    if (parsedId.mediaType === 'movie') {
+    let movieImdbId: string | undefined;
+    if (isMovie) {
       const movieData = MovieDetailsSchema.parse(detailsJson);
+      movieImdbId = movieData.imdb_id || undefined;
+      this.checkMovieImdbId(movieImdbId, expectedMovieImdbId);
       if (movieData.original_title) {
         allTitles.push({
           title: movieData.original_title,
@@ -638,7 +661,11 @@ export class TMDBMetadata {
       lastAiredDate,
     };
     // Cache the result
-    TMDBMetadata.metadataCache.set(cacheKey, metadata, TITLE_CACHE_TTL);
+    TMDBMetadata.metadataCache.set(
+      cacheKey,
+      { ...metadata, ...(movieImdbId ? { movieImdbId } : {}) },
+      TITLE_CACHE_TTL
+    );
     return { ...metadata, tmdbId: Number(tmdbId) };
   }
 
