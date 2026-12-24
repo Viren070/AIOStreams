@@ -352,6 +352,13 @@ export class Cache<K, V> {
   private revalidating = new Set<K>();
   /** Until when an entry is known to be fresh, so its expiry need not be read. */
   private freshUntil = new Map<K, number>();
+  /** Counts writes, so a read that overlaps one does not remember the old expiry. */
+  private writes = 0;
+
+  private forget(key: K): void {
+    this.writes++;
+    this.freshUntil.delete(key);
+  }
 
   /** `load` and `refresh` store what they fetch for its TTL plus `staleTtl`. */
   async getOrRevalidate(
@@ -361,6 +368,7 @@ export class Cache<K, V> {
     staleTtl: number
   ): Promise<V> {
     const known = (this.freshUntil.get(key) ?? 0) > Date.now();
+    const writes = this.writes;
     const [cached, remaining] = await Promise.all([
       this.get(key).catch(() => undefined),
       known ? Infinity : this.getTTL(key).catch(() => 0),
@@ -368,7 +376,7 @@ export class Cache<K, V> {
     if (cached === undefined) return load();
     if (!known) {
       this.freshUntil.delete(key);
-      if (remaining > staleTtl) {
+      if (remaining > staleTtl && writes === this.writes) {
         makeRoom(this.freshUntil, MAX_FRESH_KEYS);
         // Another process may store an entry that goes stale sooner.
         const fresh = Math.min(remaining - staleTtl, MAX_FRESH_SECONDS);
@@ -412,8 +420,9 @@ export class Cache<K, V> {
     ttl: number,
     forceWrite?: boolean
   ): Promise<void> {
-    this.freshUntil.delete(key);
-    return this.backend.set(key, value, ttl, forceWrite);
+    this.forget(key);
+    await this.backend.set(key, value, ttl, forceWrite);
+    this.forget(key);
   }
 
   async flush(): Promise<void> {
@@ -448,11 +457,12 @@ export class Cache<K, V> {
   }
 
   async delete(key: K): Promise<boolean> {
-    this.freshUntil.delete(key);
+    this.forget(key);
     return this.backend.delete(key);
   }
 
   async clear(): Promise<void> {
+    this.writes++;
     this.freshUntil.clear();
     return this.backend.clear();
   }

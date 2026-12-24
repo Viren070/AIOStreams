@@ -54,3 +54,19 @@ it('reads the expiry again after an entry is replaced', async (t) => {
   assert.equal(await read(), 'new');
   assert.equal(refresh.mock.callCount(), 1);
 });
+
+it('does not remember the expiry of an entry replaced during the read', async (t) => {
+  const cache = Cache.getInstance<string, string>(
+    'revalidate-overlap',
+    10,
+    'memory'
+  );
+  await cache.set('key', 'old', 3600 + STALE_TTL);
+  const refresh = t.mock.fn(async () => undefined);
+  const read = () =>
+    cache.getOrRevalidate('key', async () => 'loaded', refresh, STALE_TTL);
+  await Promise.all([read(), cache.set('key', 'new', 10 + STALE_TTL)]);
+  mock.timers.tick(11_000);
+  assert.equal(await read(), 'new');
+  assert.equal(refresh.mock.callCount(), 1);
+});
