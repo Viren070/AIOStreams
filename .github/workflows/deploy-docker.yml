@@ -7,6 +7,11 @@ on:
         description: Git Ref
         required: true
         type: string
+  workflow_call:
+    inputs:
+      ref:
+        required: true
+        type: string
 
 jobs:
   setup:

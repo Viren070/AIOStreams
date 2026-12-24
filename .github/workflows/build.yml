@@ -5,9 +5,11 @@ on:
     branches:
       - main
     paths:
-      - 'packages/**'
-      - '!packages/desktop/**'
-      - '!packages/docs/**'
+      - 'packages/core/**'
+      - 'packages/server/**'
+      - 'packages/frontend/**'
+      - 'packages/ui/**'
+      - 'packages/web/**'
       - '!packages/**/*.md'
       - 'package.json'
       - 'pnpm-lock.yaml'
