@@ -24,6 +24,8 @@ import {
   TitleMetadata,
 } from './base.js';
 import {
+  normalisedTitles,
+  normalisedTitleSet,
   normaliseTitle,
   preprocessTitle,
   titleMatch,
@@ -401,7 +403,7 @@ export const isTitleWrong = (
     metadata?.titles &&
     !titleMatch(
       normaliseTitle(parsed.title),
-      metadata.titles.map(normaliseTitle),
+      normalisedTitles(metadata.titles),
       { threshold: 0.8 }
     )
   ) {
@@ -416,9 +418,7 @@ export const isTitleWrongN = (
 ) => {
   if (parsed.title && metadata?.titles) {
     const normalisedParsedTitle = normaliseTitle(parsed.title);
-    return !metadata.titles
-      .map(normaliseTitle)
-      .some((title) => title == normalisedParsedTitle);
+    return !normalisedTitleSet(metadata.titles).has(normalisedParsedTitle);
   }
   return false;
 };
@@ -527,8 +527,8 @@ export async function selectFileInTorrentOrNZB(
   const isNotVideo = debridDownload.files.map((file) => isNotVideoFile(file));
   const videoExists = isVideo.map((f) => f == true);
 
-  const normTitles: Set<string> | null = metadata?.titles?.length
-    ? new Set(metadata.titles.map(normaliseTitle))
+  const normTitles = metadata?.titles?.length
+    ? normalisedTitleSet(metadata.titles)
     : null;
   const knownTitles = metadata?.titles ?? [];
   const files = debridDownload.files;

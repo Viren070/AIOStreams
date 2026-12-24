@@ -6,6 +6,7 @@ import {
   getLanguageDisplayName,
 } from '../utils/index.js';
 import { MetadataTitle } from '../metadata/utils.js';
+import { makeRoom } from '../utils/lru.js';
 
 const logger = createLogger('parser');
 
@@ -83,6 +84,12 @@ const FULL_PROCESS_OPTIONS: FuzzballExtractOptions = {
 const limitedTitleLists = new WeakMap<string[], Map<number, string[]>>();
 const processedTitleLists = new WeakMap<string[], string[]>();
 const normalisedTitleLists = new WeakMap<MetadataTitle[], string[]>();
+/** A search returns the same parsed title for most of its streams. */
+const titleMatches = new WeakMap<
+  object,
+  WeakMap<string[], Map<string, TitleMatchInnerResult>>
+>();
+const MAX_MATCHES_PER_LIST = 2_000;
 
 /** One slice per list, so the caches below keep seeing a single array. */
 function limitTitleList(titles: string[], limit: number): string[] {
@@ -150,11 +157,35 @@ function bestDefaultScorerMatch(
   return { matched, matchedIndex: matched ? bestKey : undefined };
 }
 
+function _titleMatchInner(
+  parsedTitle: string,
+  titles: string[],
+  options: TitleMatchOptions
+): TitleMatchInnerResult {
+  const { threshold, limitTitles, scorer, ...rest } = options;
+  if (Object.keys(rest).length > 0) {
+    return scoreTitles(parsedTitle, titles, options);
+  }
+  const by = scorer ?? ratio;
+  let lists = titleMatches.get(by);
+  if (!lists) titleMatches.set(by, (lists = new WeakMap()));
+  let matches = lists.get(titles);
+  if (!matches) lists.set(titles, (matches = new Map()));
+  const key = `${threshold}|${limitTitles}|${parsedTitle}`;
+  let result = matches.get(key);
+  if (!result) {
+    result = scoreTitles(parsedTitle, titles, options);
+    makeRoom(matches, MAX_MATCHES_PER_LIST);
+    matches.set(key, result);
+  }
+  return result;
+}
+
 /**
  * Inner matching function shared by titleMatch and titleMatchWithLang.
  * Returns the match result and the index of the best matching title.
  */
-function _titleMatchInner(
+function scoreTitles(
   parsedTitle: string,
   titles: string[],
   options: TitleMatchOptions
@@ -257,6 +288,7 @@ const SEPARATOR_PATTERNS = [
  * The parts of preprocessTitle that depend only on the known titles, Keyed on array identity; every field is filled on first use.
  */
 interface TitleIndex {
+  list?: string[];
   normalised?: Set<string>;
   /** Per SEPARATOR_PATTERNS entry: common enough in the list to not split on. */
   separatorIsCommon: (boolean | undefined)[];
@@ -271,6 +303,17 @@ function getTitleIndex(titles: string[]): TitleIndex {
     titleIndexes.set(titles, index);
   }
   return index;
+}
+
+/** The known titles normalised, worked out once per list. */
+export function normalisedTitles(titles: string[]): string[] {
+  return (getTitleIndex(titles).list ??= titles.map(normaliseTitle));
+}
+
+export function normalisedTitleSet(titles: string[]): Set<string> {
+  return (getTitleIndex(titles).normalised ??= new Set(
+    normalisedTitles(titles)
+  ));
 }
 
 /**
@@ -291,7 +334,7 @@ function strippedTitleSuffix(
   );
   if (!tags.length) return undefined;
 
-  const known = (index.normalised ??= new Set(titles.map(normaliseTitle)));
+  const known = normalisedTitleSet(titles);
   // A known title already matches the title as parsed, so leave it alone.
   if (known.has(base)) return undefined;
 
@@ -383,13 +426,22 @@ function collapseDigraphs(text: string): string {
     .replace(/aa/g, 'a');
 }
 
+const MAX_NORMALISED = 10_000;
+const normalisedByTitle = new Map<string, string>();
+
 export function normaliseTitle(title: string) {
-  return collapseDigraphs(
-    foldToAscii(title)
-      .replace(/&/g, 'and')
-      .replace(/[^\p{L}\p{N}+]/gu, '')
-      .toLowerCase()
-  );
+  let normalised = normalisedByTitle.get(title);
+  if (normalised === undefined) {
+    normalised = collapseDigraphs(
+      foldToAscii(title)
+        .replace(/&/g, 'and')
+        .replace(/[^\p{L}\p{N}+]/gu, '')
+        .toLowerCase()
+    );
+    makeRoom(normalisedByTitle, MAX_NORMALISED);
+    normalisedByTitle.set(title, normalised);
+  }
+  return normalised;
 }
 
 export function cleanTitle(title: string, language?: string) {
