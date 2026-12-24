@@ -1,0 +1,186 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { after, before, beforeEach, describe, test } from 'node:test';
+// First, or the modules below load in an order their import cycles don't allow.
+import '../index.js';
+import { initialiseConfig } from '../config/index.js';
+import { closeDb, getDb, initDb } from '../db/db.js';
+import { raw, sql } from '../db/sql.js';
+import { WatchSessionRepository } from '../db/repositories/watch-sessions.js';
+import { watchIdentityFor } from './canonical.js';
+import { flushWatchState, getWatchStateProvider } from './index.js';
+import {
+  checkInWatchSession,
+  closeWatchSession,
+  openWatchSession,
+  pausedSince,
+  sweepIdleWatchSessions,
+  type SessionContext,
+} from './sessions.js';
+import type { ContentRef } from './types.js';
+
+const MIN = 60_000;
+const DURATION = 25 * MIN;
+const scope = { uuid: 'test-user', profile: '' };
+const ref: ContentRef = {
+  kind: 'episode',
+  type: 'series',
+  baseId: 'tt0000001',
+  season: 1,
+  episode: 1,
+  videoId: 'tt0000001:1:1',
+};
+
+const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
+
+/** One client, reporting the way the Jellyfin routes record it. */
+function player(sessionKey: string) {
+  const ctx: SessionContext = { scope, sessionKey };
+  const provider = getWatchStateProvider();
+  return {
+    async start(minutes: number) {
+      await tick();
+      const positionMs = minutes * MIN;
+      const identity = await watchIdentityFor(ref);
+      await provider.record(scope, {
+        type: 'start',
+        identity,
+        positionMs,
+        durationMs: DURATION,
+      });
+      await openWatchSession(ctx, ref, { positionMs, durationMs: DURATION });
+    },
+    async report(minutes: number, paused = false) {
+      await tick();
+      const at = Date.now();
+      const positionMs = minutes * MIN;
+      const identity = await watchIdentityFor(ref);
+      const { idle } = await checkInWatchSession(ctx, { positionMs, paused });
+      if (!idle)
+        await provider.record(scope, {
+          type: 'progress',
+          identity,
+          positionMs,
+          at,
+        });
+      await flushWatchState();
+    },
+    async stop(minutes: number) {
+      await tick();
+      const positionMs = minutes * MIN;
+      const identity = await watchIdentityFor(ref);
+      const at = await pausedSince(ctx, identity.itemKey, positionMs);
+      await provider.record(scope, {
+        type: 'stop',
+        identity,
+        at,
+        positionMs,
+        durationMs: DURATION,
+      });
+      await closeWatchSession(ctx);
+      return at;
+    },
+  };
+}
+
+async function stored() {
+  const { itemKey } = await watchIdentityFor(ref);
+  const row = (await getWatchStateProvider().getMany(scope, [itemKey])).get(
+    itemKey
+  );
+  assert.ok(row);
+  return row;
+}
+
+describe('a player left paused', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'aiostreams-'));
+  before(async () => {
+    await initDb(`sqlite://${join(dir, 'test.sqlite')}`);
+    await initialiseConfig();
+    await getDb().exec(raw('PRAGMA foreign_keys = OFF'));
+  });
+  after(async () => {
+    await closeDb();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  beforeEach(async () => {
+    await getDb().exec(sql`DELETE FROM watch_state`);
+    await getDb().exec(sql`DELETE FROM watch_sessions`);
+  });
+
+  test('does not undo progress from another device', async () => {
+    const a = player('a');
+    const b = player('b');
+    await a.start(0);
+    await a.report(8, true);
+    await b.start(8);
+    await b.report(20);
+    await b.stop(20);
+
+    await a.report(8, true);
+    assert.equal((await stored()).positionMs, 20 * MIN);
+    await a.stop(8);
+    assert.equal((await stored()).positionMs, 20 * MIN);
+    // Some clients report one stop twice.
+    await a.stop(8);
+    assert.equal((await stored()).positionMs, 20 * MIN);
+  });
+
+  test('keeps the time of the pause', async () => {
+    const a = player('a');
+    await a.start(0);
+    await a.report(8, true);
+    const paused = (await stored()).lastPlayedAt;
+    await a.report(8, true);
+    assert.equal((await stored()).lastPlayedAt, paused);
+
+    const session = await WatchSessionRepository.get(scope, 'a');
+    assert.ok(session?.activeAt && session.lastCheckinAt > session.activeAt);
+    assert.equal(await a.stop(8), session.activeAt);
+    assert.equal((await stored()).positionMs, 8 * MIN);
+  });
+
+  test('counts again once it plays on or seeks', async () => {
+    const a = player('a');
+    const b = player('b');
+    await a.start(0);
+    await a.report(8, true);
+    await b.start(8);
+    await b.stop(20);
+
+    await a.report(9, true);
+    assert.equal((await stored()).positionMs, 9 * MIN);
+    await a.report(10);
+    assert.equal(await a.stop(10), undefined);
+    assert.equal((await stored()).positionMs, 10 * MIN);
+  });
+
+  test('marks the item played when paused past the threshold', async () => {
+    const a = player('a');
+    await a.start(0);
+    await a.report(24, true);
+    await a.stop(24);
+    assert.equal((await stored()).played, true);
+  });
+
+  test('does not undo newer progress when the sweep closes it', async () => {
+    const a = player('a');
+    const b = player('b');
+    await a.start(0);
+    await a.report(8);
+    await b.start(8);
+    await b.stop(20);
+    await getDb().exec(
+      sql`UPDATE watch_sessions
+             SET last_checkin_at = last_checkin_at - ${60 * MIN},
+                 active_at = active_at - ${60 * MIN}
+           WHERE session_key = 'a'`
+    );
+
+    await sweepIdleWatchSessions();
+    assert.ok((await WatchSessionRepository.get(scope, 'a'))?.endedAt);
+    assert.equal((await stored()).positionMs, 20 * MIN);
+  });
+});

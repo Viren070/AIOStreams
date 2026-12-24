@@ -105,7 +105,8 @@ is the video id.
 | `unplayed` | The user cleared that.                                                                                        |
 
 There is no `unpause` (resuming sends `start` again) and no periodic progress event. Events fire
-once per transition, so twenty minutes on pause is one event.
+once per transition, so twenty minutes on pause is one event. A `stop` from a player closed while
+paused carries the time of the pause as its `at`.
 
 <Callout type="warn">
   Compute progress from `positionMs` and `durationMs`. When `durationMs` is absent the progress is

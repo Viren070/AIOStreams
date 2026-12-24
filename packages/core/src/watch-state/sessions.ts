@@ -81,7 +81,11 @@ export async function openWatchSession(
   });
 }
 
-/** The returned transition is set only on a pause edge, not on every tick. */
+/**
+ * The returned transition is set only on a pause edge, not on every tick.
+ * `idle` is a tick that only says the player is still open: paused before, and
+ * paused at the same position now.
+ */
 export async function checkInWatchSession(
   ctx: SessionContext,
   patch: {
@@ -91,6 +95,7 @@ export async function checkInWatchSession(
   } & PlayingTracks
 ): Promise<{
   transition: 'pause' | 'start' | null;
+  idle: boolean;
   row: WatchSessionRow | null;
 }> {
   const existing = await WatchSessionRepository.get(ctx.scope, ctx.sessionKey);
@@ -98,11 +103,38 @@ export async function checkInWatchSession(
   await WatchSessionRepository.checkIn(ctx.scope, ctx.sessionKey, at, patch);
 
   if (!existing || existing.endedAt != null || patch.paused == null) {
-    return { transition: null, row: existing };
+    return { transition: null, idle: false, row: existing };
   }
   if (existing.paused === patch.paused)
-    return { transition: null, row: existing };
-  return { transition: patch.paused ? 'pause' : 'start', row: existing };
+    return {
+      transition: null,
+      idle: existing.paused && isAt(existing, patch.positionMs),
+      row: existing,
+    };
+  return {
+    transition: patch.paused ? 'pause' : 'start',
+    idle: false,
+    row: existing,
+  };
+}
+
+function isAt(row: WatchSessionRow, positionMs: number | undefined): boolean {
+  return positionMs == null || Math.round(positionMs) === row.positionMs;
+}
+
+/**
+ * When a player closed without playing on was paused, so its stop does not
+ * outrank what was watched elsewhere since. Reads a closed session too: some
+ * clients report one stop twice.
+ */
+export async function pausedSince(
+  ctx: SessionContext,
+  itemKey: string,
+  positionMs: number | undefined
+): Promise<number | undefined> {
+  const row = await WatchSessionRepository.get(ctx.scope, ctx.sessionKey);
+  if (!row?.paused || row.itemKey !== itemKey || !isAt(row, positionMs)) return;
+  return row.activeAt ?? undefined;
 }
 
 export async function closeWatchSession(
@@ -154,6 +186,8 @@ export async function sweepIdleWatchSessions(): Promise<{
 
   for (const session of rows) {
     const at = Date.now();
+    // Playback ended with the last report, not when the sweep noticed.
+    const stoppedAt = session.activeAt ?? session.lastCheckinAt;
     const scope = scopeOf(session);
     try {
       if (session.live) {
@@ -175,6 +209,7 @@ export async function sweepIdleWatchSessions(): Promise<{
         identity: await watchIdentityFor(ref),
         positionMs: session.positionMs,
         durationMs: session.durationMs || undefined,
+        at: stoppedAt,
       });
       await WatchSessionRepository.close(scope, session.sessionKey, at);
       closed++;
@@ -190,7 +225,7 @@ export async function sweepIdleWatchSessions(): Promise<{
         itemKey: session.itemKey,
         season: session.season,
         episode: session.episode,
-        at,
+        at: stoppedAt,
         positionMs: session.positionMs,
         durationMs: session.durationMs || undefined,
         played: playedThrough(

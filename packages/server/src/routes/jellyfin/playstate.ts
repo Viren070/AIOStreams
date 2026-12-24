@@ -7,6 +7,7 @@ import {
   getWatchStateProvider,
   watchIdentityFor,
   openWatchSession,
+  pausedSince,
   playedThrough,
   resolveByItem,
   descriptorOf,
@@ -264,9 +265,14 @@ async function record(
     opts.durationMs && !(known && opts.durationMs < known * CLIP_SHARE)
       ? opts.durationMs
       : known;
+  const stoppedAt =
+    type === 'stop'
+      ? await pausedSince(session, identity.itemKey, positionMs)
+      : undefined;
   const event: WatchEvent = {
     type,
     identity,
+    at: stoppedAt,
     positionMs,
     durationMs,
     snapshot: snapshotOf(item),
@@ -305,6 +311,7 @@ async function record(
   await reportPlayback(ctx, 'stop', ref, {
     row,
     item,
+    at: stoppedAt,
     positionMs,
     durationMs,
     played: playedThrough(positionMs ?? 0, durationMs || row?.durationMs),
@@ -325,7 +332,11 @@ async function progressed(
 ): Promise<void> {
   const { positionMs } = event;
   // Only the session takes the runtime: on the tick it would mark the item played mid-play.
-  const { transition, row: existing } = await checkInWatchSession(session, {
+  const {
+    transition,
+    idle,
+    row: existing,
+  } = await checkInWatchSession(session, {
     positionMs,
     durationMs,
     paused,
@@ -338,6 +349,8 @@ async function progressed(
     Date.now() - existing.endedAt < LATE_TICK_MS
   )
     return;
+  // Written again, it would undo what another device played since the pause.
+  if (idle && existing?.itemKey === event.identity.itemKey) return;
   await getWatchStateProvider().record(ctx.watch, event);
 
   // No row means no sweep could ever close it.
