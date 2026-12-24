@@ -25,11 +25,11 @@ class HdHubStreamParser extends StreamParser {
     if (match) return (match[1] ?? match[2])?.trim();
     return undefined;
   }
-  protected getFilename(
+  protected *getFilename(
     stream: Stream,
     currentParsedStream: ParsedStream
-  ): string | undefined {
-    const filename = super.getFilename(stream, currentParsedStream);
+  ): Generator<string, string | undefined> {
+    const filename = yield* super.getFilename(stream, currentParsedStream);
     if (filename) {
       return filename
         .replace(/^\[HLS Stream\]\s*/i, '')

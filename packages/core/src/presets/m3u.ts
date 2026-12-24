@@ -13,11 +13,14 @@ import { StreamParser } from '../parser/index.js';
 import { MAX_CHANNELS, isHttpUrl } from '../builtins/m3u/playlist.js';
 
 class M3uStreamParser extends StreamParser {
-  protected override getParsedFile(): ParsedFile | undefined {
+  protected override *getParsedFile(): Generator<
+    string[],
+    ParsedFile | undefined
+  > {
     return undefined;
   }
 
-  protected override getFilename(): string | undefined {
+  protected override *getFilename(): Generator<string, string | undefined> {
     return undefined;
   }
 

@@ -16,10 +16,10 @@ const moreLikeThisManifests = Cache.getInstance<string, string>(
 );
 
 class MoreLikeThisStreamParser extends StreamParser {
-  protected getFilename(
+  protected *getFilename(
     stream: Stream,
     currentParsedStream: ParsedStream
-  ): string | undefined {
+  ): Generator<string, string | undefined> {
     return undefined;
   }
   protected getMessage(

@@ -1,6 +1,5 @@
 import { Option, ParsedStream, Stream, UserData } from '../db/index.js';
 import { StreamParser, getRegexForTextAfterEmojis } from '../parser/index.js';
-import FileParser from '../parser/file.js';
 import {
   arrayMerge,
   mergeParsedFiles,
@@ -47,13 +46,11 @@ export class BuiltinStreamParser extends StreamParser {
     return languages;
   }
 
-  protected override getParsedFile(stream: Stream, parsedStream: ParsedStream) {
-    const folderParsed = parsedStream.folderName
-      ? FileParser.parse(parsedStream.folderName)
-      : undefined;
-    const fileParsed = parsedStream.filename
-      ? FileParser.parse(parsedStream.filename)
-      : undefined;
+  protected override *getParsedFile(
+    stream: Stream,
+    parsedStream: ParsedStream
+  ) {
+    const { folderParsed, fileParsed } = yield* this.parseNames(parsedStream);
     const provided = stream.parsedMediaInfo as ParsedMediaInfo | undefined;
     if (provided) {
       if (typeof provided.duration === 'number')

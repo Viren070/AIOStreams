@@ -17,10 +17,11 @@ import {
 import { FileParser, StreamParser } from '../parser/index.js';
 
 class DebridioTvStreamParser extends StreamParser {
-  protected override getParsedFile(
+  protected override *getParsedFile(
     stream: Stream,
     parsedStream: ParsedStream
-  ): ParsedFile | undefined {
+  ): Generator<string[], ParsedFile | undefined> {
+    if (stream.name) yield [stream.name];
     const parsed = stream.name ? FileParser.parse(stream.name) : undefined;
     if (!parsed) {
       return undefined;
@@ -31,10 +32,10 @@ class DebridioTvStreamParser extends StreamParser {
       title: undefined,
     };
   }
-  protected override getFilename(
+  protected override *getFilename(
     stream: Stream,
     currentParsedStream: ParsedStream
-  ): string | undefined {
+  ): Generator<string, string | undefined> {
     return undefined;
   }
 

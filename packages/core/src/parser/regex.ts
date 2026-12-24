@@ -1,10 +1,4 @@
-// import { AUDIO_TAGS, QUALITIES, RESOLUTIONS } from '../utils/constants';
-// import { VISUAL_TAGS } from '../utils/constants';
-// import { ENCODES } from '../utils/constants';
-// import { LANGUAGES } from '../utils/constants';
-// import { AUDIO_CHANNELS } from '../utils/constants';
-// import { FakeVisualTag } from '../utils/constants';
-import { constants } from '../utils/index.js';
+import type * as constants from '../utils/constants.js';
 const createRegex = (pattern: string): RegExp =>
   new RegExp(
     `(?<![^\\s\\[(_\\-.,])(${pattern})(?=[\\s\\[(\\)\\]_.\\-,]|$)`,

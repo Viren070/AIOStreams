@@ -13,7 +13,9 @@ import { config as appConfig } from '../config/index.js';
 import { FileParser, StreamParser } from '../parser/index.js';
 
 class NuvioStreamsStreamParser extends StreamParser {
-  parse(stream: Stream): ParsedStream {
+  protected override *parseStream(
+    stream: Stream
+  ): Generator<string[], ParsedStream> {
     let parsedStream: ParsedStream = {
       id: this.getRandomId(),
       addon: this.addon,
@@ -34,9 +36,10 @@ class NuvioStreamsStreamParser extends StreamParser {
     parsedStream.type = 'http';
 
     parsedStream.filename = stream.description?.split('\n')[0];
-    parsedStream.parsedFile = parsedStream.filename
-      ? FileParser.parse(parsedStream.filename)
-      : FileParser.parse(`${stream.name}\n${stream.description}`);
+    const file =
+      parsedStream.filename || `${stream.name}\n${stream.description}`;
+    yield [file];
+    parsedStream.parsedFile = FileParser.parse(file);
     parsedStream.folderName = undefined;
 
     parsedStream.size = this.getSize(stream, parsedStream);

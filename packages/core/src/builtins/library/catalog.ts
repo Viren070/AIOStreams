@@ -12,6 +12,7 @@ import {
 import { Manifest, MetaPreview } from '../../db/schemas.js';
 import { formatBytes } from '../../formatters/utils.js';
 import { ParsedResult } from '@aiostreams/release-parser';
+import { TITLE_BATCH_SIZE, warmTitles } from '../../offload/titles.js';
 import { parseTorrentTitleCached } from '../../parser/title.js';
 import { normaliseTitle } from '../../parser/utils.js';
 import { token_set_ratio } from 'fuzzball';
@@ -195,7 +196,12 @@ export async function fetchCatalog(
   }
 
   // Filter by search query if provided
-  const parsed = parseCatalogItems(items);
+  const parsed: ParsedCatalogItem[] = [];
+  for (let i = 0; i < items.length; i += TITLE_BATCH_SIZE) {
+    const batch = items.slice(i, i + TITLE_BATCH_SIZE);
+    await warmTitles(batch.map((item) => item.name ?? ''));
+    parsed.push(...parseCatalogItems(batch));
+  }
   let results: ParsedCatalogItem[];
   if (search) {
     results = searchItems(parsed, search);

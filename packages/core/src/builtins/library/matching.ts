@@ -14,6 +14,8 @@ import {
   isUsenetDebridService,
 } from '../../debrid/index.js';
 import { titleMatch, cleanTitle, preprocessTitle } from '../../parser/utils.js';
+import { breathe } from '../../offload/index.js';
+import { TITLE_BATCH_SIZE, warmTitles } from '../../offload/titles.js';
 import { parseTorrentTitleCached } from '../../parser/title.js';
 import { SearchMetadata } from '../base/debrid.js';
 
@@ -97,40 +99,55 @@ export function isItemMatch(
   return true;
 }
 
+async function matchingItems(
+  items: DebridDownload[],
+  metadata: SearchMetadata,
+  parsedId: ParsedId,
+  requireHash: boolean
+) {
+  const results: (DebridDownload & { name: string })[] = [];
+  const cleanedTitles = metadata.titles.map((title) => cleanTitle(title));
+  let sliceStart = performance.now();
+  for (let i = 0; i < items.length; i += TITLE_BATCH_SIZE) {
+    const candidates = items
+      .slice(i, i + TITLE_BATCH_SIZE)
+      .filter(
+        (item): item is DebridDownload & { name: string } =>
+          !!item.name &&
+          (!requireHash || !!item.hash) &&
+          (item.status === 'cached' || item.status === 'downloaded')
+      );
+    await warmTitles(candidates.map((item) => item.name));
+    for (const item of candidates) {
+      if (performance.now() - sliceStart >= MATCH_SLICE_MS) {
+        await breathe();
+        sliceStart = performance.now();
+      }
+      if (isItemMatch(item.name, metadata, parsedId, cleanedTitles))
+        results.push(item);
+    }
+  }
+  return results;
+}
+
 export async function matchTorrents(
   items: DebridDownload[],
   metadata: SearchMetadata,
   parsedId: ParsedId,
   sourceServiceId?: BuiltinServiceId
 ): Promise<Torrent[]> {
-  const results: Torrent[] = [];
-  const cleanedTitles = metadata.titles.map((title) => cleanTitle(title));
-  let sliceStart = performance.now();
-
-  for (const item of items) {
-    if (performance.now() - sliceStart >= MATCH_SLICE_MS) {
-      await new Promise((resolve) => setImmediate(resolve));
-      sliceStart = performance.now();
-    }
-    if (!item.name || !item.hash) continue;
-    if (item.status !== 'cached' && item.status !== 'downloaded') continue;
-
-    if (!isItemMatch(item.name, metadata, parsedId, cleanedTitles)) continue;
-
-    results.push({
-      type: 'torrent',
-      hash: item.hash,
-      sources: [],
-      title: item.name,
-      size: item.size ?? 0,
-      library: true,
-      confirmed: true,
-      indexer: sourceServiceId,
-      serviceItemId: item.id.toString(),
-    });
-  }
-
-  return results;
+  const matched = await matchingItems(items, metadata, parsedId, true);
+  return matched.map((item) => ({
+    type: 'torrent',
+    hash: item.hash!,
+    sources: [],
+    title: item.name,
+    size: item.size ?? 0,
+    library: true,
+    confirmed: true,
+    indexer: sourceServiceId,
+    serviceItemId: item.id.toString(),
+  }));
 }
 
 export async function matchNzbs(
@@ -139,34 +156,18 @@ export async function matchNzbs(
   parsedId: ParsedId,
   sourceServiceId?: BuiltinServiceId
 ): Promise<NZB[]> {
-  const results: NZB[] = [];
-  const cleanedTitles = metadata.titles.map((title) => cleanTitle(title));
-  let sliceStart = performance.now();
-
-  for (const item of items) {
-    if (performance.now() - sliceStart >= MATCH_SLICE_MS) {
-      await new Promise((resolve) => setImmediate(resolve));
-      sliceStart = performance.now();
-    }
-    if (!item.name) continue;
-    if (item.status !== 'cached' && item.status !== 'downloaded') continue;
-
-    if (!isItemMatch(item.name, metadata, parsedId, cleanedTitles)) continue;
-
-    results.push({
-      type: 'usenet',
-      hash: item.hash ?? item.name,
-      nzb: '', // no NZB data needed — item is already on account
-      title: item.name,
-      size: item.size ?? 0,
-      library: true,
-      confirmed: true,
-      indexer: sourceServiceId,
-      serviceItemId: item.id.toString(),
-    });
-  }
-
-  return results;
+  const matched = await matchingItems(items, metadata, parsedId, false);
+  return matched.map((item) => ({
+    type: 'usenet',
+    hash: item.hash ?? item.name,
+    nzb: '', // no NZB data needed — item is already on account
+    title: item.name,
+    size: item.size ?? 0,
+    library: true,
+    confirmed: true,
+    indexer: sourceServiceId,
+    serviceItemId: item.id.toString(),
+  }));
 }
 
 /**

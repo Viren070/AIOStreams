@@ -13,6 +13,7 @@ import {
 } from '../../debrid/index.js';
 import { Meta } from '../../db/schemas.js';
 import { formatSmartBytes } from '../../formatters/utils.js';
+import { warmTitles } from '../../offload/titles.js';
 import { parseTorrentTitleCached } from '../../parser/title.js';
 import { LIBRARY_ID_PREFIX, buildLibraryId } from './catalog.js';
 
@@ -96,15 +97,26 @@ export async function fetchItem(
   throw new Error(`Service ${serviceId} does not support getNzb or listNzbs`);
 }
 
-export function buildMeta(
+export async function buildMeta(
   id: string,
   item: DebridDownload,
   service: { id: BuiltinServiceId; credential: string },
   itemType: 'torrent' | 'usenet'
-): Meta {
+): Promise<Meta> {
   logger.debug({ item, id }, 'Building library meta for item');
   const { serviceId, itemId } = parseLibraryId(id);
-  const videos = buildVideos(item, buildLibraryId(serviceId, itemType, itemId));
+  const videoFiles = (item.files ?? []).filter(
+    (file) => isVideoFile(file) && file.name && file.size > 0
+  );
+  await warmTitles([
+    item.name ?? '',
+    ...videoFiles.map((file) => file.name ?? ''),
+  ]);
+  const videos = buildVideos(
+    videoFiles,
+    item.name,
+    buildLibraryId(serviceId, itemType, itemId)
+  );
   const parsed = parseTorrentTitleCached(item.name ?? '');
   const descriptionParts: string[] = [];
 
@@ -155,19 +167,15 @@ export function buildMeta(
  * Builds video entries for a library item's files.
  */
 function buildVideos(
-  item: DebridDownload,
+  videoFiles: DebridFile[],
+  name: string | undefined,
   metaId: string
 ): Meta['videos'] & object {
-  const files = item.files ?? [];
-  const videoFiles = files.filter(
-    (file) => isVideoFile(file) && file.name && file.size > 0
-  );
-
   if (videoFiles.length === 0) {
     return [
       {
         id: `${metaId}:default`,
-        title: item.name ?? 'Play',
+        title: name ?? 'Play',
       },
     ];
   }

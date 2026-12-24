@@ -1,4 +1,8 @@
-import { parseTorrentTitle } from '@aiostreams/release-parser';
+import { parseFileTags } from '../parser/file.js';
+import {
+  parseTorrentTitle,
+  type ParsedResult,
+} from '@aiostreams/release-parser';
 import {
   deflateRecord,
   inflateRecord,
@@ -11,6 +15,16 @@ import { regexTest } from '../utils/regex.js';
  */
 export const jobs = {
   parseTitles: (names: string[]) => names.map((n) => parseTorrentTitle(n)),
+  parseFiles: (
+    groups: { name: string; title?: ParsedResult; files: string[] }[]
+  ) =>
+    groups.map(({ name, title, files }) => {
+      const parsed = title ?? parseTorrentTitle(name);
+      return {
+        title: title ? undefined : parsed,
+        tags: files.map((file) => parseFileTags(file, parsed)),
+      };
+    }),
   inflateRecords: (packed: PackedBuffers) => unjoin(packed).map(inflateRecord),
   deflateRecords: (texts: string[]) => join(texts.map(deflateRecord)),
   /** For each name, the positions of the patterns it matches. */

@@ -96,6 +96,11 @@ export function uncachedTitles(titles: Iterable<string>): string[] {
   return [...names];
 }
 
+/** Looks up an already stripped name without changing recency. */
+export function cachedTitle(name: string): ParsedResult | undefined {
+  return cache.get(name);
+}
+
 /** Stores a parse made elsewhere, of a name from {@link uncachedTitles}. */
 export function cacheParsedTitle(name: string, parsed: ParsedResult): void {
   if (cache.has(name)) return;

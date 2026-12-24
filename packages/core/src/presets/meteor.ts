@@ -91,11 +91,11 @@ class MeteorStreamParser extends StreamParser {
   }
 
   // Merge in the 📺 video and 🔊 audio lines; the filename wins on scalars.
-  protected override getParsedFile(
+  protected override *getParsedFile(
     stream: Stream,
     parsedStream: ParsedStream
-  ): ParsedFile | undefined {
-    const parsedFile = super.getParsedFile(stream, parsedStream);
+  ): Generator<string[], ParsedFile | undefined> {
+    const parsedFile = yield* super.getParsedFile(stream, parsedStream);
     const specs = [
       lineAfter(stream.description, '📺'),
       lineAfter(stream.description, '🔊'),
@@ -104,6 +104,7 @@ class MeteorStreamParser extends StreamParser {
       .trim();
     if (!parsedFile || !specs) return parsedFile;
 
+    yield [specs];
     const parsedSpecs = FileParser.parse(specs);
     parsedFile.resolution ||= parsedSpecs.resolution;
     parsedFile.quality ||= parsedSpecs.quality;

@@ -116,10 +116,10 @@ class PenguPlayStreamParser extends StreamParser {
     return line(stream.description, SOURCE_LINE, 'Source:');
   }
 
-  protected override getFilename(
+  protected override *getFilename(
     stream: Stream,
     _currentParsedStream: ParsedStream
-  ): string | undefined {
+  ): Generator<string, string | undefined> {
     const hint = stream.behaviorHints?.filename;
     // HLS sources have no release to name, so their hint is pad and nothing
     // else; the title line is then all that names the content.
@@ -161,14 +161,15 @@ class PenguPlayStreamParser extends StreamParser {
     );
   }
 
-  protected override getParsedFile(
+  protected override *getParsedFile(
     stream: Stream,
     parsedStream: ParsedStream
-  ): ParsedFile | undefined {
-    const parsedFile = super.getParsedFile(stream, parsedStream);
+  ): Generator<string[], ParsedFile | undefined> {
+    const parsedFile = yield* super.getParsedFile(stream, parsedStream);
     if (!parsedFile) return parsedFile;
 
     const specs = line(stream.description, SPECS_LINE);
+    if (specs) yield [specs];
     const parsedSpecs = specs ? FileParser.parse(specs) : undefined;
     if (parsedSpecs) {
       // The filename wins on scalars: PenguPlay labels the odd 1080p release

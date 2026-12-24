@@ -120,10 +120,10 @@ export class NekoBtStreamParser extends BuiltinStreamParser {
     return result;
   }
 
-  protected getParsedFile(
+  protected *getParsedFile(
     stream: Stream,
     parsedStream: ParsedStream
-  ): ParsedFile | undefined {
+  ): Generator<string[], ParsedFile | undefined> {
     if (!parsedStream.filename && !parsedStream.folderName) {
       return undefined;
     }
@@ -168,7 +168,7 @@ export class NekoBtStreamParser extends BuiltinStreamParser {
           ? folderTags
           : undefined;
 
-    const parsedFile = super.getParsedFile(stream, parsedStream);
+    const parsedFile = yield* super.getParsedFile(stream, parsedStream);
 
     if (parsedFile && fileMetadata) {
       // codecTag

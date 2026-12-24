@@ -1,5 +1,5 @@
 import { PARSE_REGEX } from './regex.js';
-import { ParsedFile } from '../db/schemas.js';
+import type { ParsedFile } from '../db/schemas.js';
 import {
   parseTorrentTitleCached,
   onParsedTitleCacheMaxEntriesChange,
@@ -121,7 +121,7 @@ function titleRegex(parsedTitle: string): RegExp {
   return regex;
 }
 
-function parseUncached(filename: string, parsed: ParsedResult): ParsedFile {
+export function parseFileTags(filename: string, parsed: ParsedResult) {
   const parsedTitle = parsed.title;
   // prevent the title from being parsed for info
   if (parsedTitle && parsedTitle.length > 4) {
@@ -165,21 +165,35 @@ function parseUncached(filename: string, parsed: ParsedResult): ParsedFile {
     ]),
   ];
 
+  return {
+    resolution,
+    quality,
+    languages,
+    encode,
+    audioChannels,
+    audioTags,
+    visualTags,
+  };
+}
+
+type FileTags = ReturnType<typeof parseFileTags>;
+
+function parsedFile(parsed: ParsedResult, tags: FileTags): ParsedFile {
   const releaseGroup = parsed.group;
-  const title = parsedTitle;
+  const title = parsed.title;
   const year = parsed.year ? parsed.year.toString() : undefined;
   const country = parsed.country;
   const episodeTitle = parsed.episodeTitle;
 
   return {
-    resolution,
-    quality,
-    languages,
+    resolution: tags.resolution,
+    quality: tags.quality,
+    languages: tags.languages,
     subtitles: [],
-    encode,
-    audioChannels,
-    audioTags,
-    visualTags,
+    encode: tags.encode,
+    audioChannels: tags.audioChannels,
+    audioTags: tags.audioTags,
+    visualTags: tags.visualTags,
     releaseGroup,
     title,
     year,
@@ -206,21 +220,35 @@ function parseUncached(filename: string, parsed: ParsedResult): ParsedFile {
   };
 }
 
+export function hasParsedFile(filename: string, title: ParsedResult): boolean {
+  return parsedFiles.get(filename)?.title === title;
+}
+
+export function cacheParsedFile(
+  filename: string,
+  title: ParsedResult,
+  tags: FileTags
+): ParsedFile {
+  // Always take seasons and episodes from the local title, never a worker copy.
+  const file = parsedFile(title, tags);
+  parsedFiles.delete(filename);
+  makeRoom(parsedFiles, parsedTitleCacheMaxEntries());
+  parsedFiles.set(filename, { file, title });
+  return file;
+}
+
 class FileParser {
   static parse(filename: string): ParsedFile {
     const title = parseTorrentTitleCached(filename);
-    let entry = parsedFiles.get(filename);
+    const entry = parsedFiles.get(filename);
     if (entry !== undefined && entry.title === title) {
       parsedFiles.delete(filename);
       parsedFiles.set(filename, entry);
-    } else {
-      if (entry !== undefined) parsedFiles.delete(filename);
-      entry = { file: parseUncached(filename, title), title };
-      makeRoom(parsedFiles, parsedTitleCacheMaxEntries());
-      parsedFiles.set(filename, entry);
+      return cloneParsedFile(entry.file);
     }
-
-    return cloneParsedFile(entry.file);
+    return cloneParsedFile(
+      cacheParsedFile(filename, title, parseFileTags(filename, title))
+    );
   }
 }
 
