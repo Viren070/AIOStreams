@@ -17,7 +17,7 @@ import {
 import { useInView } from '@/hooks/use-in-view';
 import { useSearchParam } from '@/hooks/use-search-param';
 import { PageBody, PageHeader } from '@/components/shell/page';
-import { BarButton } from '@/components/filter-bar';
+import { BarButton, TABS_ROW } from '@/components/filter-bar';
 import { PillTabs } from '@/components/pill-tabs';
 import { MixedGrid } from '@/components/media/mixed-grid';
 import { CardGrid } from '@/components/media/card-grid';
@@ -100,6 +100,7 @@ export function FavouritesPage({ kind }: { kind?: string }) {
                 onChange={(next) =>
                   setKind(next === KINDS[0].value ? undefined : next)
                 }
+                className={TABS_ROW}
               />
               {!channels && (
                 <SortPicker

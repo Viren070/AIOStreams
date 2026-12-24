@@ -12,12 +12,14 @@ export function FilterBar({ children }: { children: React.ReactNode }) {
       role="toolbar"
       data-nav-group
       data-nav-resume
-      className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0"
+      className="flex flex-wrap items-center gap-2 py-1"
     >
       {children}
     </div>
   );
 }
+
+export const TABS_ROW = 'max-sm:w-full max-sm:[&>*]:flex-1';
 
 const CHIP =
   'flex h-9 max-w-full flex-none items-center gap-1.5 rounded-full px-4 text-sm font-medium';

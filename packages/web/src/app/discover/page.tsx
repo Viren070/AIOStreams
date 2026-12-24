@@ -24,7 +24,7 @@ import {
   type SortKey,
 } from '@/components/media/sort-picker';
 import { useSearchParam } from '@/hooks/use-search-param';
-import { FilterChip } from '@/components/filter-bar';
+import { FilterChip, TABS_ROW } from '@/components/filter-bar';
 import { PillTabs } from '@/components/pill-tabs';
 import type { MenuSection } from '@/components/option-menu';
 import { MixedGrid } from '@/components/media/mixed-grid';
@@ -341,6 +341,7 @@ export function DiscoverPage({
                   }))}
                   value={current}
                   onChange={switchKind}
+                  className={TABS_ROW}
                 />
               )}
               {pickable.length > 0 && (
