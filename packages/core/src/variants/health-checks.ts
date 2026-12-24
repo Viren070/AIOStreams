@@ -41,11 +41,20 @@ export interface NormalisedHealthCheck {
 const DEFAULT_TTL = 300;
 const DEFAULT_TIMEOUT = 3000;
 const DEFAULT_STATUS = '2xx';
+const HELD_SECONDS = 10;
 
 const cache = Cache.getInstance<string, HealthResult>(
   'health_check',
   undefined,
   appConfig.bootstrap.redisUri ? 'redis' : 'memory'
+);
+
+/** This process's copy. Short, as another process may have probed again since. */
+const held = Cache.getInstance<string, HealthResult>(
+  'health_check_held',
+  5_000,
+  'memory',
+  { clone: false }
 );
 
 /**
@@ -238,6 +247,7 @@ function refresh(
       // Kept for a second interval past freshness so a stale result is still
       // there to serve while the refresh behind it runs.
       await cache.set(key, result, check.ttl * 2);
+      await held.set(key, result, Math.min(check.ttl, HELD_SECONDS));
       return result;
     })
     .finally(() => inflight.delete(key));
@@ -257,11 +267,16 @@ export async function getHealth(
   const key = healthCheckKey(normalised);
 
   if (!options.bypassCache) {
+    const freshFor = (hit: HealthResult) =>
+      hit.checkedAt + normalised.ttl * 1000 - Date.now();
+    const own = await held.get(key);
+    if (own && freshFor(own) >= 0) return own;
     const hit = await cache.get(key);
     if (hit) {
-      if (Date.now() - hit.checkedAt > normalised.ttl * 1000) {
-        void refresh(key, normalised).catch(() => {});
-      }
+      const seconds = Math.floor(freshFor(hit) / 1000);
+      if (seconds > 0)
+        await held.set(key, hit, Math.min(seconds, HELD_SECONDS));
+      if (freshFor(hit) < 0) void refresh(key, normalised).catch(() => {});
       return hit;
     }
   }

@@ -16,10 +16,11 @@ import { config as appConfig } from '../config/index.js';
 import { FileParser, StreamParser } from '../parser/index.js';
 
 class AStreamStreamParser extends StreamParser {
-  protected override getParsedFile(
+  protected override *getParsedFile(
     stream: Stream,
     parsedStream: ParsedStream
-  ): ParsedFile | undefined {
+  ): Generator<string[], ParsedFile | undefined> {
+    if (typeof stream.language === 'string') yield [stream.language];
     const parsed =
       typeof stream.language === 'string'
         ? FileParser.parse(stream.language)
@@ -44,10 +45,10 @@ class AStreamStreamParser extends StreamParser {
     }
     return indexer;
   }
-  protected override getFilename(
+  protected override *getFilename(
     stream: Stream,
     currentParsedStream: ParsedStream
-  ): string | undefined {
+  ): Generator<string, string | undefined> {
     return undefined;
   }
   protected override getMessage(

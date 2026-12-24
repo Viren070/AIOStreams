@@ -48,6 +48,8 @@ function toDateString(v: unknown): string {
   return String(v);
 }
 
+type ConfigRow = UserRow & { touch_due: boolean | number };
+
 const versionOf = (row: UserRow) => toDateString(row.updated_at ?? '');
 
 interface LoadedUser {
@@ -68,6 +70,11 @@ const CONFIG_KEY_CACHE_TTL = 24 * 60 * 60;
 const configKeyCache = Cache.getInstance<string, string>('config-key', 50000);
 /** Sign-ins with the same password share one check and derivation, which run on the libuv pool. */
 const derivingConfigKeys = new Map<string, Promise<Buffer>>();
+
+// Concurrent requests can read the same stale timestamp; one update is enough.
+const recentTouches = new Map<string, number>();
+const MAX_RECENT_TOUCHES = 4096;
+const TOUCH_WINDOW_MS = 60_000;
 
 let trustedUuidsSource: string | null | undefined;
 let trustedUuidPatterns: RegExp[] = [];
@@ -258,13 +265,37 @@ export class UserRepository {
     return uuids.map((id) => versions.get(id) ?? 'missing').join('|');
   }
 
+  private static async touchUser(uuid: string): Promise<void> {
+    const now = Date.now();
+    if ((recentTouches.get(uuid) ?? 0) > now) return;
+    recentTouches.delete(uuid);
+    if (recentTouches.size >= MAX_RECENT_TOUCHES) {
+      recentTouches.delete(recentTouches.keys().next().value!);
+    }
+    recentTouches.set(uuid, now + TOUCH_WINDOW_MS);
+    const db = getDb();
+    try {
+      await db.exec(
+        sql`UPDATE users SET accessed_at = CURRENT_TIMESTAMP
+             WHERE uuid = ${uuid}
+               AND (accessed_at IS NULL OR accessed_at < ${db.intervalAgo(1, 'hours')})`
+      );
+    } catch (error) {
+      recentTouches.delete(uuid);
+      throw error;
+    }
+  }
+
   private static async loadRawUser(
     uuid: string,
     password: string
   ): Promise<LoadedUser> {
     const db = getDb();
-    const row = await db.maybeOne<UserRow>(
-      sql`SELECT config, config_salt, password_hash, updated_at FROM users WHERE uuid = ${uuid}`
+    // Compare on the database clock; the drivers return timestamps differently.
+    const row = await db.maybeOne<ConfigRow>(
+      sql`SELECT config, config_salt, password_hash, updated_at,
+                 (accessed_at IS NULL OR accessed_at < ${db.intervalAgo(1, 'hours')}) AS touch_due
+            FROM users WHERE uuid = ${uuid}`
     );
 
     if (!row || !row.config) {
@@ -273,11 +304,7 @@ export class UserRepository {
 
     const key = await this.resolveConfigKey(uuid, password, row);
 
-    await db.exec(
-      sql`UPDATE users SET accessed_at = CURRENT_TIMESTAMP
-           WHERE uuid = ${uuid}
-             AND (accessed_at IS NULL OR accessed_at < ${db.intervalAgo(1, 'hours')})`
-    );
+    if (row.touch_due) await this.touchUser(uuid);
 
     const decryptedConfig = this.decryptConfigWithKey(row.config, key);
 

@@ -2,9 +2,9 @@ import { ParsedStream, UserData } from '../db/schemas.js';
 import {
   createLogger,
   RegexAccess,
-  formRegexFromKeywords,
-  compileRegex,
   parseRegex,
+  BoundedMap,
+  getSimpleTextHash,
   nextTurn,
   turnSpent,
 } from '../utils/index.js';
@@ -13,8 +13,25 @@ import {
   extractNamesFromExpression,
 } from '../parser/streamExpression.js';
 import { StreamContext } from './context.js';
+import { compileRegexSync, formRegexFromKeywordsSync } from '../utils/regex.js';
+import { matchPatterns, streamAttributes } from '../offload/patterns.js';
 
 const logger = createLogger('precomputer');
+
+interface RankedRegexMatch {
+  /** Shared between streams and requests: copy, never mutate. */
+  readonly matched: readonly string[];
+  readonly totalScore: number;
+}
+
+// Outliers are only memoised within the request.
+const MAX_SHARED_RANKED_KEY_LENGTH = 1_024;
+const MAX_SHARED_RANKED_MATCHED_NAMES = 64;
+/**
+ * Ranked regex results shared across requests, keyed by the pattern list and
+ * the filename/folder pair. Users of one synced list or template share them.
+ */
+const rankedRegexResults = new BoundedMap<string, RankedRegexMatch>(20_000);
 
 export interface PrecomputeSubTimings {
   /** Time spent computing preferred regex/keyword matches (per-stream). */
@@ -237,44 +254,84 @@ class StreamPrecomputer {
     if (entries.allowed.length === 0) return Date.now() - start;
     const usable = new Set(entries.allowed);
 
-    const regexes = await Promise.all(
-      this.userData.rankedRegexPatterns
-        .filter((entry) => usable.has(entry.pattern))
-        .map(async (entry) => ({
-          ...entry,
-          regex: await compileRegex(entry.pattern),
-        }))
-    );
+    const regexes = this.userData.rankedRegexPatterns
+      .filter((entry) => usable.has(entry.pattern))
+      .map((entry) => ({
+        ...entry,
+        regex: compileRegexSync(entry.pattern),
+      }));
 
     const streamsToProcess = skipStreamIds
       ? streams.filter((s) => !skipStreamIds.has(s.id))
       : streams;
 
-    const matches = new Map<
-      string,
-      { matched: string[]; totalScore: number }
-    >();
+    const signature = getSimpleTextHash(
+      JSON.stringify(regexes.map((r) => [r.pattern, r.name, r.score]))
+    );
+    // Either name may contain any character, so no separator is safe.
+    const keyOf = (stream: ParsedStream) =>
+      JSON.stringify([stream.filename, stream.folderName ?? '']);
+    const unseen = new Set<string>();
+    const cached = new Map<string, RankedRegexMatch>();
+    for (const stream of streamsToProcess) {
+      if (!stream.filename) continue;
+      const key = keyOf(stream);
+      const hit = rankedRegexResults.get(signature + key);
+      if (hit) {
+        cached.set(key, hit);
+        continue;
+      }
+      unseen.add(stream.filename);
+      if (stream.folderName) unseen.add(stream.folderName);
+    }
+    const { found, skipped } = await matchPatterns(
+      regexes.map((r) => r.regex),
+      unseen
+    );
+    const matchedBy = (filename: string, folderName?: string) => {
+      const file = found.get(filename)!;
+      if (!folderName) return file.map((i) => regexes[i]);
+      const either = new Set([...file, ...found.get(folderName)!]);
+      return regexes.filter((_, i) => either.has(i));
+    };
+    const matches = new Map<string, RankedRegexMatch>();
+    let cacheHits = 0;
+    let cacheMisses = 0;
     for (const stream of streamsToProcess) {
       if (!stream.filename) {
         continue;
       }
-      const key = `${stream.filename}\u0000${stream.folderName ?? ''}`;
+      const key = keyOf(stream);
       let match = matches.get(key);
       if (!match) {
-        const matched: string[] = [];
-        let totalScore = 0;
-        for (const { regex, name, score } of regexes) {
-          if (
-            regex.test(stream.filename) ||
-            (stream.folderName && regex.test(stream.folderName))
-          ) {
+        if (turnSpent()) await nextTurn();
+        const sharedKey = signature + key;
+        match = cached.get(key);
+        if (match) {
+          cacheHits++;
+          if (rankedRegexResults.delete(sharedKey))
+            rankedRegexResults.set(sharedKey, match);
+        } else {
+          cacheMisses++;
+          const matched: string[] = [];
+          let totalScore = 0;
+          for (const { name, score } of matchedBy(
+            stream.filename,
+            stream.folderName
+          )) {
             if (name) matched.push(name);
             totalScore += score;
           }
+          match = { matched, totalScore };
+          if (
+            !skipped.size &&
+            key.length <= MAX_SHARED_RANKED_KEY_LENGTH &&
+            matched.length <= MAX_SHARED_RANKED_MATCHED_NAMES
+          ) {
+            rankedRegexResults.set(sharedKey, match);
+          }
         }
-        match = { matched, totalScore };
         matches.set(key, match);
-        if (turnSpent()) await nextTurn();
       }
       if (match.matched.length > 0) {
         stream.rankedRegexesMatched = [...match.matched];
@@ -286,6 +343,8 @@ class StreamPrecomputer {
       {
         matched: streams.filter((s) => s.rankedRegexesMatched?.length).length,
         streams: streams.length,
+        cacheHits,
+        cacheMisses,
         took: Date.now() - start,
       },
       'ranked regex patterns computed'
@@ -399,94 +458,45 @@ class StreamPrecomputer {
     const entries = (this.userData.preferredRegexPatterns ?? []).filter((p) =>
       usable.has(p.pattern)
     );
-    const preferredRegexPatterns = entries.length
-      ? await Promise.all(
-          entries.map(async (pattern) => {
-            return {
-              name: pattern.name,
-              negate: parseRegex(pattern.pattern).flags.includes('n'),
-              pattern: await compileRegex(pattern.pattern),
-            };
-          })
-        )
-      : undefined;
-    const preferredKeywordsPatterns = this.userData.preferredKeywords
-      ? await formRegexFromKeywords(this.userData.preferredKeywords)
-      : undefined;
-
-    if (
-      !preferredRegexPatterns &&
-      !preferredKeywordsPatterns &&
-      !this.userData.preferredStreamExpressions?.length
-    ) {
-      return 0;
+    const preferred = entries.map(({ name, pattern }) => ({
+      name,
+      negate: parseRegex(pattern).flags.includes('n'),
+      regex: compileRegexSync(pattern),
+    }));
+    const patterns = preferred.map((p) => p.regex);
+    const keywordIndex = patterns.length;
+    if (this.userData.preferredKeywords) {
+      patterns.push(formRegexFromKeywordsSync(this.userData.preferredKeywords));
     }
+    if (!patterns.length) return 0;
 
     const streamsToProcess = skipStreamIds
       ? streams.filter((s) => !skipStreamIds.has(s.id))
       : streams;
-
-    if (preferredKeywordsPatterns) {
-      for (const stream of streamsToProcess) {
-        if (turnSpent()) await nextTurn();
-        stream.keywordMatched =
-          preferredKeywordsPatterns.test(stream.filename || '') ||
-          preferredKeywordsPatterns.test(stream.folderName || '') ||
-          preferredKeywordsPatterns.test(
-            stream.parsedFile?.releaseGroup || ''
-          ) ||
-          preferredKeywordsPatterns.test(stream.indexer || '');
+    const names = new Set<string>();
+    for (const stream of streamsToProcess) {
+      for (const name of streamAttributes(stream)) {
+        if (name || this.userData.preferredKeywords) names.add(name || '');
       }
     }
-    const determineMatch = (
-      stream: ParsedStream,
-      regexPattern: { pattern: RegExp; negate: boolean },
-      attribute?: string
-    ) => {
-      return attribute ? regexPattern.pattern.test(attribute) : false;
-    };
-    if (preferredRegexPatterns) {
-      for (const stream of streamsToProcess) {
-        if (turnSpent()) await nextTurn();
-        for (let i = 0; i < preferredRegexPatterns.length; i++) {
-          // if negate, then the pattern must not match any of the attributes
-          // and if the attribute is undefined, then we can consider that as a non-match so true
-          const regexPattern = preferredRegexPatterns[i];
-          const filenameMatch = determineMatch(
-            stream,
-            regexPattern,
-            stream.filename
-          );
-          const folderNameMatch = determineMatch(
-            stream,
-            regexPattern,
-            stream.folderName
-          );
-          const releaseGroupMatch = determineMatch(
-            stream,
-            regexPattern,
-            stream.parsedFile?.releaseGroup
-          );
-          const indexerMatch = determineMatch(
-            stream,
-            regexPattern,
-            stream.indexer
-          );
-          let match =
-            filenameMatch ||
-            folderNameMatch ||
-            releaseGroupMatch ||
-            indexerMatch;
-          match = regexPattern.negate ? !match : match;
-          if (match) {
-            stream.regexMatched = {
-              name: regexPattern.name,
-              pattern: regexPattern.pattern.source,
-              index: i,
-            };
-            break;
-          }
+    const { found, skipped } = await matchPatterns(patterns, names);
+    for (const stream of streamsToProcess) {
+      if (turnSpent()) await nextTurn();
+      const hits = new Set<number>();
+      for (const name of streamAttributes(stream)) {
+        // Only keywords test missing attributes as empty strings.
+        for (const index of found.get(name || '') ?? []) {
+          if (name || index === keywordIndex) hits.add(index);
         }
+      }
+      if (this.userData.preferredKeywords)
+        stream.keywordMatched = hits.has(keywordIndex);
+      for (let i = 0; i < preferred.length; i++) {
+        const { name, negate, regex } = preferred[i];
+        // Untested names leave a hit certain, but not the lack of one.
+        if (hits.has(i) === negate || (negate && skipped.has(i))) continue;
+        stream.regexMatched = { name, pattern: regex.source, index: i };
+        break;
       }
     }
     return Date.now() - start;

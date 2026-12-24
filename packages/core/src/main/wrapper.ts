@@ -41,8 +41,6 @@ import {
   RequestOptions,
   DistributedLock,
   requestLockType,
-  nextTurn,
-  turnSpent,
 } from '../utils/index.js';
 import { Preset, PresetManager } from '../presets/index.js';
 import {
@@ -392,12 +390,7 @@ export class Wrapper {
     const parser = new (this.preset.getParser())(this.addon);
     let invalidateCache: boolean = false;
     try {
-      const parsedStreams: ParsedStream[] = [];
-      for (const stream of streams) {
-        if (turnSpent()) await nextTurn();
-        const parsed = parser.parse(stream);
-        if (!('skip' in parsed)) parsedStreams.push(parsed);
-      }
+      const parsedStreams = await parser.parseMany(streams);
       if (parsedStreams.every((stream) => stream.error)) {
         invalidateCache = true;
       }

@@ -2,11 +2,12 @@
 ARG ENGINE_FROM=release
 ARG ENGINE_VERSION=v1.2.12
 
-FROM node:24.18.1-slim AS base
+FROM node:26.15.1-slim AS base
 
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
-RUN corepack enable
+# Node no longer ships corepack.
+RUN npm install -g corepack@0.37.0 && corepack enable
 
 FROM base AS builder
 
@@ -171,7 +172,7 @@ RUN curl -fsSL -o ffmpeg.tar.xz "https://ffmpeg.org/releases/ffmpeg-${FFMPEG_VER
   && make -j"$(nproc)" ffprobe \
   && strip ffprobe
 
-FROM gcr.io/distroless/nodejs24-debian13 AS production
+FROM gcr.io/distroless/nodejs26-debian13 AS production
 
 LABEL org.opencontainers.image.title="AIOStreams"
 LABEL org.opencontainers.image.source="https://github.com/Viren070/AIOStreams"

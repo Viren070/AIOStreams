@@ -10,6 +10,7 @@ import {
   sharedBackend,
   SharedTx,
   userDataFromRow,
+  type UserItemDataDto,
   type WatchScope,
 } from '@aiostreams/core';
 import {
@@ -29,6 +30,8 @@ const logger = createLogger('jellyfin');
 const MAX_SOCKETS_PER_USER = 16;
 const MAX_SOCKETS_TOTAL = 50_000;
 const KEEPALIVE_SECONDS = 60;
+/* Jellyfin's own window: marking a whole season is then one push, not one per episode. */
+const CHANGES_WINDOW_MS = 500;
 
 const SOCKET_PATH =
   /^\/jellyfin(?:\/([^/?]+)\/([^/?]+))?(?:\/(?:emby|mediabrowser))?\/(?:socket|websocket)(?:\?|$)/i;
@@ -112,6 +115,17 @@ export function attachJellyfinWebSocket(server: HttpServer): void {
     return count;
   };
 
+  // Each history's changes in the open window, the latest per item.
+  const waiting = new Map<string, Map<string, UserItemDataDto>>();
+  const announce = () => {
+    for (const [key, items] of waiting) {
+      const UserDataList = [...items.values()];
+      for (const [ws, userId] of byScope.get(key) ?? [])
+        send(ws, 'UserDataChanged', { UserId: userId, UserDataList });
+    }
+    waiting.clear();
+  };
+
   // Each replica hears every write and tells the sockets it holds.
   const changes = sharedBackend().records<never>({
     name: 'user-data',
@@ -126,10 +140,12 @@ export function attachJellyfinWebSocket(server: HttpServer): void {
         for (const key of to) {
           const sockets = byScope.get(key);
           if (!sockets?.size) continue;
-          const UserDataList = JSON.parse(data.toString()) as unknown[];
-          for (const [ws, userId] of sockets) {
-            send(ws, 'UserDataChanged', { UserId: userId, UserDataList });
-          }
+          // Never extended, so changes that keep coming still go out.
+          if (!waiting.size) setTimeout(announce, CHANGES_WINDOW_MS).unref();
+          let items = waiting.get(key);
+          if (!items) waiting.set(key, (items = new Map()));
+          const changed = JSON.parse(data.toString()) as UserItemDataDto[];
+          for (const item of changed) items.set(item.ItemId, item);
         }
       }
     },

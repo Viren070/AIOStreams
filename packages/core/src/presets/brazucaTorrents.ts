@@ -23,10 +23,10 @@ export class BrazucaTorrentsParser extends StreamParser {
     return undefined;
   }
 
-  protected override getFilename(
+  protected override *getFilename(
     stream: Stream,
     currentParsedStream: ParsedStream
-  ): string | undefined {
+  ): Generator<string, string | undefined> {
     const description = stream.description;
     if (!description) {
       return undefined;

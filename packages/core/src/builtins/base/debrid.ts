@@ -9,6 +9,7 @@ import { z, ZodError } from 'zod';
 import { IdParser, IdType, ParsedId } from '../../utils/id-parser.js';
 import {
   AnimeDatabase,
+  Cache,
   BuiltinServiceId,
   constants,
   encryptString,
@@ -382,8 +383,7 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
     await metadataStore().set(
       metadataId,
       titleMetadata,
-      appConfig.builtins.debrid.playbackLinkValidity,
-      true
+      appConfig.builtins.debrid.playbackLinkValidity
     );
 
     const results = [...processedTorrents.results, ...processedNzbs.results];
@@ -394,9 +394,8 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
       })
     );
     const streamServiceIds = results.map((result) => result.service?.id);
-    // Flush fileInfo store so all playback URLs are resolvable before any
-    // preload/precache ping hits the /playback/ route.
-    await fileInfoStore()?.flush();
+    // Persist both parts of the playback URL before preload can request it.
+    await Cache.flushPending(metadataStore(), fileInfoStore());
 
     const proxied = await this._applyServiceProxying(
       resultStreams,

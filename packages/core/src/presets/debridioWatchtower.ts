@@ -10,7 +10,9 @@ import {
 } from './debridio.js';
 
 class DebridioWatchtowerStreamParser extends StreamParser {
-  override parse(stream: Stream): ParsedStream | { skip: true } {
+  protected override *parseStream(
+    stream: Stream
+  ): Generator<string[], ParsedStream | { skip: true }> {
     let parsedStream: ParsedStream = {
       id: this.getRandomId(),
       addon: this.addon,
@@ -35,6 +37,7 @@ class DebridioWatchtowerStreamParser extends StreamParser {
     parsedStream.type = 'http';
     let resolution = (stream as any).resolution;
     resolution = typeof resolution === 'string' ? resolution : undefined;
+    if (resolution) yield [resolution];
     parsedStream.parsedFile = FileParser.parse(resolution);
     parsedStream.parsedFile = {
       resolution: parsedStream.parsedFile.resolution,

@@ -52,11 +52,11 @@ class StreamAsiaStreamParser extends StreamParser {
   protected override isProxied(stream: Stream): boolean {
     return !!stream.description?.includes('🔗 Proxy:');
   }
-  protected override getFilename(
+  protected override *getFilename(
     stream: Stream,
     currentParsedStream: ParsedStream
-  ): string | undefined {
-    const filename = super.getFilename(stream, currentParsedStream);
+  ): Generator<string, string | undefined> {
+    const filename = yield* super.getFilename(stream, currentParsedStream);
     if (
       filename &&
       (this.knownSources.includes(filename.toLowerCase()) ||

@@ -72,10 +72,10 @@ class WebStreamrStreamParser extends StreamParser {
     );
   }
 
-  protected override getFilename(
+  protected override *getFilename(
     stream: Stream,
     currentParsedStream: ParsedStream
-  ): string | undefined {
+  ): Generator<string, string | undefined> {
     let filename = undefined;
     const resolution = stream.name?.match(/\d+p?/i)?.[0];
     if (!stream.description?.split('\n')?.[0]?.includes('🔗')) {
@@ -86,11 +86,11 @@ class WebStreamrStreamParser extends StreamParser {
     return str ? str : undefined;
   }
 
-  protected getParsedFile(
+  protected *getParsedFile(
     stream: Stream,
     parsedStream: ParsedStream
-  ): ParsedFile | undefined {
-    const parsedFile = super.getParsedFile(stream, parsedStream);
+  ): Generator<string[], ParsedFile | undefined> {
+    const parsedFile = yield* super.getParsedFile(stream, parsedStream);
     if (!parsedFile) return;
 
     const getClosestResolution = (resolution: string) => {

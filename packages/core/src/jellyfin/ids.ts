@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'crypto';
 import type { Manifest } from '../db/schemas.js';
 import { JellyfinRepository } from '../db/repositories/jellyfin.js';
 import { Cache } from '../utils/cache.js';
-import { IdParser } from '../utils/id-parser.js';
+import { IdParser, type ParsedId } from '../utils/id-parser.js';
 import { createLogger } from '../logging/logger.js';
 import type { WatchStateRow } from '../db/repositories/watch-state.js';
 import { matchedEpisodeOf, seriesIdOf } from '../watch-state/types.js';
@@ -165,6 +165,15 @@ export function isRebuildableVideoId(
   const parsed = IdParser.parse(seriesId, type);
   if (!parsed || parsed.season || parsed.episode) return false;
   if (!ID_TYPE_CODES[parsed.type]) return false;
+  return generatesVideoId(parsed, season, episode, videoId);
+}
+
+function generatesVideoId(
+  parsed: ParsedId,
+  season: number,
+  episode: number,
+  videoId: string
+): boolean {
   try {
     return (
       parsed.generator(parsed.value, String(season), String(episode)) ===
@@ -194,7 +203,7 @@ function tryPack(d: ContentDescriptor): string | null {
   } else if (d.k === 'episode') {
     if (!Number.isInteger(d.s) || d.s < 0 || d.s >= NONE16) return null;
     if (!Number.isInteger(d.e) || d.e < 0 || d.e >= NONE16) return null;
-    if (!isRebuildableVideoId(d.i, d.t, d.s, d.e, d.v)) return null;
+    if (!generatesVideoId(parsed, d.s, d.e, d.v)) return null;
     season = d.s;
     episode = d.e;
   }
@@ -207,6 +216,11 @@ function tryPack(d: ContentDescriptor): string | null {
   buf.writeUInt16BE(season, 9);
   buf.writeUInt16BE(episode, 11);
   return buf.toString('hex');
+}
+
+/** Whether an id carries its content itself, so that any server resolves it. */
+export function isPackedId(id: string): boolean {
+  return id.startsWith(MARK_PACKED.toString(16));
 }
 
 /**

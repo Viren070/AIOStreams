@@ -13,11 +13,14 @@ import { StreamParser } from '../parser/index.js';
 import { serverAddress } from '../builtins/xtream/api.js';
 
 class XtreamStreamParser extends StreamParser {
-  protected override getParsedFile(): ParsedFile | undefined {
+  protected override *getParsedFile(): Generator<
+    string[],
+    ParsedFile | undefined
+  > {
     return undefined;
   }
 
-  protected override getFilename(): string | undefined {
+  protected override *getFilename(): Generator<string, string | undefined> {
     return undefined;
   }
 

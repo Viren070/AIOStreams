@@ -100,11 +100,11 @@ export class TorrentioParser extends StreamParser {
     return super.getLanguages(stream, currentParsedStream);
   }
 
-  protected override getParsedFile(
+  protected override *getParsedFile(
     stream: Stream,
     parsedStream: ParsedStream
-  ): ParsedFile | undefined {
-    const parsedFile = super.getParsedFile(stream, parsedStream);
+  ): Generator<string[], ParsedFile | undefined> {
+    const parsedFile = yield* super.getParsedFile(stream, parsedStream);
     if (!parsedFile) {
       return undefined;
     }

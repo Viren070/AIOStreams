@@ -6,6 +6,7 @@ import {
   getLanguageDisplayName,
 } from '../utils/index.js';
 import { MetadataTitle } from '../metadata/utils.js';
+import { BoundedMap } from '../utils/bounded-map.js';
 
 const logger = createLogger('parser');
 
@@ -83,6 +84,13 @@ const FULL_PROCESS_OPTIONS: FuzzballExtractOptions = {
 const limitedTitleLists = new WeakMap<string[], Map<number, string[]>>();
 const processedTitleLists = new WeakMap<string[], string[]>();
 const normalisedTitleLists = new WeakMap<MetadataTitle[], string[]>();
+/** A search returns the same parsed title for most of its streams. */
+const DEFAULT_SCORER = {};
+const titleMatches = new WeakMap<
+  object,
+  WeakMap<string[], Map<string, TitleMatchInnerResult>>
+>();
+const MAX_MATCHES_PER_LIST = 2_000;
 
 /** One slice per list, so the caches below keep seeing a single array. */
 function limitTitleList(titles: string[], limit: number): string[] {
@@ -150,11 +158,35 @@ function bestDefaultScorerMatch(
   return { matched, matchedIndex: matched ? bestKey : undefined };
 }
 
+function _titleMatchInner(
+  parsedTitle: string,
+  titles: string[],
+  options: TitleMatchOptions
+): TitleMatchInnerResult {
+  const { threshold, limitTitles, scorer, ...rest } = options;
+  if (Object.keys(rest).length > 0) {
+    return scoreTitles(parsedTitle, titles, options);
+  }
+  const by = scorer ?? DEFAULT_SCORER;
+  let lists = titleMatches.get(by);
+  if (!lists) titleMatches.set(by, (lists = new WeakMap()));
+  let matches = lists.get(titles);
+  if (!matches)
+    lists.set(titles, (matches = new BoundedMap(MAX_MATCHES_PER_LIST)));
+  const key = `${threshold}|${limitTitles}|${parsedTitle}`;
+  let result = matches.get(key);
+  if (!result) {
+    result = scoreTitles(parsedTitle, titles, options);
+    matches.set(key, result);
+  }
+  return result;
+}
+
 /**
  * Inner matching function shared by titleMatch and titleMatchWithLang.
  * Returns the match result and the index of the best matching title.
  */
-function _titleMatchInner(
+function scoreTitles(
   parsedTitle: string,
   titles: string[],
   options: TitleMatchOptions
@@ -257,6 +289,7 @@ const SEPARATOR_PATTERNS = [
  * The parts of preprocessTitle that depend only on the known titles, Keyed on array identity; every field is filled on first use.
  */
 interface TitleIndex {
+  list?: string[];
   normalised?: Set<string>;
   /** Per SEPARATOR_PATTERNS entry: common enough in the list to not split on. */
   separatorIsCommon: (boolean | undefined)[];
@@ -271,6 +304,17 @@ function getTitleIndex(titles: string[]): TitleIndex {
     titleIndexes.set(titles, index);
   }
   return index;
+}
+
+/** The known titles normalised, worked out once per list. */
+export function normalisedTitles(titles: string[]): string[] {
+  return (getTitleIndex(titles).list ??= titles.map(normaliseTitle));
+}
+
+export function normalisedTitleSet(titles: string[]): Set<string> {
+  return (getTitleIndex(titles).normalised ??= new Set(
+    normalisedTitles(titles)
+  ));
 }
 
 /**
@@ -291,7 +335,7 @@ function strippedTitleSuffix(
   );
   if (!tags.length) return undefined;
 
-  const known = (index.normalised ??= new Set(titles.map(normaliseTitle)));
+  const known = normalisedTitleSet(titles);
   // A known title already matches the title as parsed, so leave it alone.
   if (known.has(base)) return undefined;
 
@@ -383,13 +427,20 @@ function collapseDigraphs(text: string): string {
     .replace(/aa/g, 'a');
 }
 
+const normalisedByTitle = new BoundedMap<string, string>(10_000);
+
 export function normaliseTitle(title: string) {
-  return collapseDigraphs(
-    foldToAscii(title)
-      .replace(/&/g, 'and')
-      .replace(/[^\p{L}\p{N}+]/gu, '')
-      .toLowerCase()
-  );
+  let normalised = normalisedByTitle.get(title);
+  if (normalised === undefined) {
+    normalised = collapseDigraphs(
+      foldToAscii(title)
+        .replace(/&/g, 'and')
+        .replace(/[^\p{L}\p{N}+]/gu, '')
+        .toLowerCase()
+    );
+    normalisedByTitle.set(title, normalised);
+  }
+  return normalised;
 }
 
 export function cleanTitle(title: string, language?: string) {
@@ -520,26 +571,48 @@ export function extractTrackersFromMagnet(magnet: string): string[] {
     .filter((tracker) => tracker.trim() !== '');
 }
 
+const flagRegexCache = new Map<string, RegExp>();
+
 /** Matches one or more flag emojis (each two regional indicator chars) after an indicator emoji. */
 function getFlagRegex(indicator: string): RegExp {
+  let cached = flagRegexCache.get(indicator);
+  if (cached) return cached;
   const escapedIndicator = indicator.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(
+  cached = new RegExp(
     `${escapedIndicator}\\s*((?:[\\u{1F1E6}-\\u{1F1FF}]{2}\\s*)+)`,
     'u'
   );
+  flagRegexCache.set(indicator, cached);
+  return cached;
+}
+
+let flagToLanguageMap: Map<string, string> | undefined;
+
+function getFlagToLanguageMap(): Map<string, string> {
+  if (flagToLanguageMap) return flagToLanguageMap;
+  const bestByFlag = new Map<string, (typeof FULL_LANGUAGE_MAPPING)[number]>();
+  for (const language of FULL_LANGUAGE_MAPPING) {
+    const flag = language.flag;
+    if (!flag) continue;
+    const existing = bestByFlag.get(flag);
+    if (!existing || (language.flag_priority && !existing.flag_priority)) {
+      bestByFlag.set(flag, language);
+    }
+  }
+  const knownLanguages = new Set<string>(constants.LANGUAGES);
+  const map = new Map<string, string>();
+  for (const [flag, language] of bestByFlag) {
+    const languageName = getLanguageDisplayName(language);
+    if (knownLanguages.has(languageName)) {
+      map.set(flag, languageName);
+    }
+  }
+  flagToLanguageMap = map;
+  return map;
 }
 
 export function convertFlagToLanguage(flag: string): string | undefined {
-  const possibleLanguages = FULL_LANGUAGE_MAPPING.filter(
-    (language) => language.flag === flag
-  );
-  const language =
-    possibleLanguages.find((l) => l.flag_priority) || possibleLanguages[0];
-  if (!language) return undefined;
-  const languageName = getLanguageDisplayName(language);
-  return constants.LANGUAGES.includes(languageName as any)
-    ? languageName
-    : undefined;
+  return getFlagToLanguageMap().get(flag);
 }
 
 /** Extracts every flag emoji (two regional indicator chars) from text and converts each to a language. */
@@ -559,7 +632,16 @@ export function getLanguagesAfterMarker(
   return match ? extractLanguagesFromFlags(match[1]) : undefined;
 }
 
+// var: presets call this at load time, before this module has finished
+// evaluating when the import cycle reaches them first.
+var textAfterEmojisRegexCache: Map<string, RegExp> | undefined;
+
 export function getRegexForTextAfterEmojis(emojis: string[]): RegExp {
+  const key = emojis.join('\u0000');
+  textAfterEmojisRegexCache ??= new Map();
+  let cached = textAfterEmojisRegexCache.get(key);
+  if (cached) return cached;
+
   // Boundary also matches char+U+FE0F (e.g. ⚙️ needs it to render as emoji).
   // Keeps all JS line terminators out of the separator/capture so lines
   // can't bleed together.
@@ -567,8 +649,10 @@ export function getRegexForTextAfterEmojis(emojis: string[]): RegExp {
   const escapedEmojis = emojis.map((emoji) =>
     emoji.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   );
-  return new RegExp(
+  cached = new RegExp(
     `(?:${escapedEmojis.join('|')})[^\\S${lineTerminators}]*([^\\p{Emoji_Presentation}${lineTerminators}]*?)(?=\\p{Emoji_Presentation}|.\\uFE0F|[${lineTerminators}]|$)`,
     'u'
   );
+  textAfterEmojisRegexCache.set(key, cached);
+  return cached;
 }

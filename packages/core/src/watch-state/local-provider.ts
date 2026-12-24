@@ -234,7 +234,14 @@ export class LocalWatchStateProvider implements WatchStateProvider {
     for (const p of batch) {
       try {
         // A stop or mark made since this tick arrived, on any replica, wins.
-        await this.write(p.scope, p.identity, this.progressPatch(p), p.at);
+        // Written without a notification: clients answer one by reading their
+        // whole home screen again, so Jellyfin sends none for progress either.
+        await WatchStateRepository.upsert(
+          p.scope,
+          p.identity,
+          this.progressPatch(p),
+          { unlessPlayedAfter: p.at }
+        );
       } catch (error) {
         logger.warn(
           {
@@ -318,12 +325,9 @@ export class LocalWatchStateProvider implements WatchStateProvider {
   private async write(
     scope: WatchScope,
     identity: WatchIdentity,
-    patch: WatchStatePatch,
-    unlessPlayedAfter?: number
+    patch: WatchStatePatch
   ): Promise<WatchStateRow | null> {
-    const row = await WatchStateRepository.upsert(scope, identity, patch, {
-      unlessPlayedAfter,
-    });
+    const row = await WatchStateRepository.upsert(scope, identity, patch);
     if (row) this.notify(scope, [row]);
     return row;
   }

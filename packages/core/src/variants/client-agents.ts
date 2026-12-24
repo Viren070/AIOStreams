@@ -35,11 +35,35 @@ const TTL_SECONDS = 30 * 24 * 60 * 60;
 /** One write per configuration per window, unless the agent is a new one. */
 const WRITE_INTERVAL_MS = 60_000;
 const MAX_USER_AGENT_LENGTH = 512;
+const MAX_TRACKED_ENTRIES = 10_000;
 
 const cache = Cache.getInstance<string, ClientAgent[]>('client_agents');
 
 const lastWrite = new Map<string, number>();
 const seen = new Set<string>();
+
+function touchSeen(key: string): boolean {
+  const isNew = !seen.delete(key);
+  seen.add(key);
+  if (seen.size > MAX_TRACKED_ENTRIES) seen.delete(seen.values().next().value!);
+  return isNew;
+}
+
+function getLastWrite(uuid: string): number {
+  const ts = lastWrite.get(uuid);
+  if (ts === undefined) return 0;
+  lastWrite.delete(uuid);
+  lastWrite.set(uuid, ts);
+  return ts;
+}
+
+function setLastWrite(uuid: string, now: number): void {
+  lastWrite.delete(uuid);
+  lastWrite.set(uuid, now);
+  if (lastWrite.size > MAX_TRACKED_ENTRIES) {
+    lastWrite.delete(lastWrite.keys().next().value!);
+  }
+}
 
 export async function getClientAgents(uuid: string): Promise<ClientAgent[]> {
   const agents = (await cache.get(uuid)) ?? [];
@@ -59,18 +83,15 @@ export async function recordClientAgent(
   if (IGNORED_RESOURCES.has(resource)) return;
   const value = userAgent.trim().slice(0, MAX_USER_AGENT_LENGTH);
 
+  const now = Date.now();
   const key = `${uuid}|${value}`;
-  const isNew = !seen.has(key);
-  const due = Date.now() - (lastWrite.get(uuid) ?? 0) > WRITE_INTERVAL_MS;
+  const isNew = touchSeen(key);
+  const due = now - getLastWrite(uuid) > WRITE_INTERVAL_MS;
   if (!isNew && !due) return;
 
-  seen.add(key);
-  lastWrite.set(uuid, Date.now());
-  // Bounded by the number of live configurations; entries are tiny.
-  if (seen.size > 10_000) seen.clear();
+  setLastWrite(uuid, now);
 
   try {
-    const now = Date.now();
     const agents = (await cache.get(uuid)) ?? [];
     const existing = agents.find((agent) => agent.userAgent === value);
     if (existing) {

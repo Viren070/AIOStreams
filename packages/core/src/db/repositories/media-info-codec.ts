@@ -184,11 +184,21 @@ export const RECORD_DICTIONARY = Buffer.from(
 
 const PACKED = 1;
 
+export function deflateRecord(json: string): Buffer {
+  return deflateRawSync(json, { dictionary: RECORD_DICTIONARY });
+}
+
+export function inflateRecord(deflated: Uint8Array): string {
+  return inflateRawSync(deflated, {
+    dictionary: RECORD_DICTIONARY,
+  }).toString('utf8');
+}
+
+const pack = (deflated: Uint8Array): Buffer =>
+  Buffer.concat([Buffer.of(PACKED), deflated]);
+
 export function packInfo(json: string): Buffer {
-  return Buffer.concat([
-    Buffer.of(PACKED),
-    deflateRawSync(json, { dictionary: RECORD_DICTIONARY }),
-  ]);
+  return pack(deflateRecord(json));
 }
 
 const unpacked = new BoundedMap<string, string>(5000);
@@ -200,10 +210,31 @@ export function unpackInfo(value: string | Buffer | Uint8Array): string {
   const key = bytes.toString('latin1');
   let json = unpacked.get(key);
   if (json === undefined) {
-    json = inflateRawSync(bytes.subarray(1), {
-      dictionary: RECORD_DICTIONARY,
-    }).toString('utf8');
+    json = inflateRecord(bytes.subarray(1));
     unpacked.set(key, json);
   }
   return json;
 }
+
+/** The packed values {@link unpackInfo} has not seen, by its key for each. */
+export function unseenInfos(
+  values: (string | Uint8Array)[]
+): Map<string, Uint8Array> {
+  const unseen = new Map<string, Uint8Array>();
+  for (const value of values) {
+    if (typeof value === 'string' || value[0] !== PACKED) continue;
+    const key = Buffer.from(
+      value.buffer,
+      value.byteOffset,
+      value.length
+    ).toString('latin1');
+    if (!unpacked.has(key)) unseen.set(key, value.subarray(1));
+  }
+  return unseen;
+}
+
+export function rememberUnpacked(key: string, json: string): void {
+  unpacked.set(key, json);
+}
+
+export { pack as packDeflated };

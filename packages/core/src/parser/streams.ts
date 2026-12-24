@@ -12,6 +12,9 @@ import {
 } from '../utils/index.js';
 import { config as appConfig } from '../config/index.js';
 import FileParser from './file.js';
+import { nextTurn, turnSpent } from '../utils/turns.js';
+import { TITLE_BATCH_SIZE, warmFiles, warmTitles } from '../offload/titles.js';
+import { parseTorrentTitleCached } from './title.js';
 import {
   parseAgeString,
   parseDuration,
@@ -26,6 +29,8 @@ import {
 } from './merge.js';
 
 const logger = createLogger('parser');
+
+const DEFAULT_INDEXER_EMOJIS = ['🌐', '⚙️', '🔗', '🔎', '🔍', '☁️'];
 
 let serviceRegexes: { id: ServiceId; regex: RegExp }[] | undefined;
 
@@ -75,7 +80,7 @@ class StreamParser {
   }
 
   protected get indexerEmojis(): string[] {
-    return ['🌐', '⚙️', '🔗', '🔎', '🔍', '☁️'];
+    return DEFAULT_INDEXER_EMOJIS;
   }
 
   protected get indexerRegex(): RegExp | undefined {
@@ -97,6 +102,49 @@ class StreamParser {
   }
 
   parse(stream: Stream): ParsedStream | { skip: true } {
+    const parser = this.parseStream(stream);
+    let step = parser.next();
+    while (!step.done) step = parser.next();
+    return step.value;
+  }
+
+  /** Pause at each title probe or file parse so only names actually needed are warmed. */
+  async parseMany(streams: Stream[]): Promise<ParsedStream[]> {
+    const results: (ParsedStream | { skip: true })[] = [];
+    for (let start = 0; start < streams.length; start += TITLE_BATCH_SIZE) {
+      const batch = streams.slice(start, start + TITLE_BATCH_SIZE);
+      let pending = batch.map((stream, i) => ({
+        parser: this.parseStream(stream),
+        index: start + i,
+      }));
+      while (pending.length) {
+        const titles: string[] = [];
+        const files: string[] = [];
+        const next: typeof pending = [];
+        for (const entry of pending) {
+          if (turnSpent()) await nextTurn();
+          const step = entry.parser.next();
+          if (step.done) {
+            results[entry.index] = step.value;
+          } else {
+            if (typeof step.value === 'string') titles.push(step.value);
+            else files.push(...step.value);
+            next.push(entry);
+          }
+        }
+        if (titles.length) await warmTitles(titles);
+        if (files.length) await warmFiles(files);
+        pending = next;
+      }
+    }
+    return results.filter(
+      (stream): stream is ParsedStream => !('skip' in stream)
+    );
+  }
+
+  protected *parseStream(
+    stream: Stream
+  ): Generator<string | string[], ParsedStream | { skip: true }> {
     if (this.shouldSkip(stream)) {
       return { skip: true };
     }
@@ -160,7 +208,7 @@ class StreamParser {
         .trim();
     };
 
-    parsedStream.filename = this.getFilename(stream, parsedStream);
+    parsedStream.filename = yield* this.getFilename(stream, parsedStream);
     parsedStream.folderName = this.getFolder(stream, parsedStream);
     if (
       parsedStream.folderName &&
@@ -194,7 +242,7 @@ class StreamParser {
     parsedStream.bitrate = this.getBitrate(stream, parsedStream);
     parsedStream.message = this.getMessage(stream, parsedStream);
 
-    parsedStream.parsedFile = this.getParsedFile(stream, parsedStream);
+    parsedStream.parsedFile = yield* this.getParsedFile(stream, parsedStream);
 
     const infoHash = stream.infoHash ?? this.getInfoHash(stream, parsedStream);
     parsedStream.torrent = {
@@ -277,10 +325,10 @@ class StreamParser {
     return undefined;
   }
 
-  protected getFilename(
+  protected *getFilename(
     stream: Stream,
     currentParsedStream: ParsedStream
-  ): string | undefined {
+  ): Generator<string, string | undefined> {
     let filename = stream.behaviorHints?.filename;
 
     if (filename) {
@@ -300,13 +348,13 @@ class StreamParser {
     }
 
     // attempt to find a filename by finding the most suitable line that has more info
-    const potentialFilenames = description
-      .split('\n')
-      .filter((line) => line.trim() !== '')
-      .splice(0, 5);
-
-    for (const line of potentialFilenames) {
-      const parsed = FileParser.parse(line);
+    const lines = description.split('\n');
+    let probes = 0;
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      if (++probes > 5) break;
+      yield line;
+      const parsed = parseTorrentTitleCached(line);
       if (parsed.year || parsed.seasons?.length || parsed.episodes?.length) {
         filename = line;
         break;
@@ -314,7 +362,7 @@ class StreamParser {
     }
 
     if (!filename) {
-      filename = description.split('\n')[0];
+      filename = lines[0];
     }
     return filename
       ?.trim()
@@ -637,20 +685,28 @@ class StreamParser {
     return {};
   }
 
-  /**
-   * Parses the filename and folder name from the stream, merges the results,
-   * and applies season-pack detection heuristics.
-   */
-  protected getParsedFile(
-    stream: Stream,
-    parsedStream: ParsedStream
-  ): ParsedFile | undefined {
+  protected *parseNames(parsedStream: ParsedStream) {
+    yield [parsedStream.folderName, parsedStream.filename].filter(
+      (name): name is string => !!name
+    );
     const folderParsed = parsedStream.folderName
       ? FileParser.parse(parsedStream.folderName)
       : undefined;
     const fileParsed = parsedStream.filename
       ? FileParser.parse(parsedStream.filename)
       : undefined;
+    return { folderParsed, fileParsed };
+  }
+
+  /**
+   * Parses the filename and folder name from the stream, merges the results,
+   * and applies season-pack detection heuristics.
+   */
+  protected *getParsedFile(
+    stream: Stream,
+    parsedStream: ParsedStream
+  ): Generator<string[], ParsedFile | undefined> {
+    const { folderParsed, fileParsed } = yield* this.parseNames(parsedStream);
 
     const merged = mergeParsedFiles(fileParsed, folderParsed, {
       // Overrides to include any info we can extract from the stream description

@@ -2,7 +2,7 @@ import { Router, type Request, type Response } from 'express';
 import {
   decodeItemId,
   hyphenless,
-  isUnairedEpisode,
+  isUnairedVideo,
   JellyfinPlaylistRepository,
   listResult,
   newPlaylistId,
@@ -26,7 +26,7 @@ import {
   attachUserData,
   boxSetChildren,
   decodeForRequest,
-  episodesForSeries,
+  episodeList,
   itemFromDescriptor,
   playlistItem,
   playlistOwner,
@@ -102,14 +102,10 @@ async function titlesOf(
       .map((child) => child.Id);
   }
   if (d.k === 'series' || d.k === 'season') {
-    const r = await episodesForSeries(
-      ctx,
-      d,
-      d.k === 'season' ? d.s : undefined
-    );
-    return (r?.episodes ?? [])
-      .filter((episode) => !isUnairedEpisode(episode))
-      .map((episode) => episode.Id);
+    const list = await episodeList(ctx, d, d.k === 'season' ? d.s : undefined);
+    return (list?.entries ?? [])
+      .filter((entry) => !isUnairedVideo(entry.video))
+      .map((entry) => list!.idOf(entry));
   }
   return [];
 }

@@ -9,8 +9,11 @@ import { config as appConfig } from '../config/index.js';
 import { getDb } from '../db/db.js';
 import { sql } from '../db/sql.js';
 import { createClient, RedisClientType } from 'redis';
+import { BoundedMap } from './bounded-map.js';
 
 const logger = createLogger('cache');
+
+const MAX_FRESH_SECONDS = 300;
 
 export interface CacheInstanceInfo {
   name: string;
@@ -313,11 +316,7 @@ export class Cache<K, V> {
   /** Delete expired SQL cache rows (memory/redis expire on their own). */
   public static async clearExpired(): Promise<number> {
     try {
-      const db = getDb();
-      const res = await db.exec(
-        sql`DELETE FROM cache WHERE expires_at < ${Date.now()}`
-      );
-      return res.rowCount ?? 0;
+      return await SQLCacheBackend.clearExpired();
     } catch {
       return 0;
     }
@@ -350,6 +349,15 @@ export class Cache<K, V> {
   }
 
   private revalidating = new Set<K>();
+  /** Until when an entry is known to be fresh, so its expiry need not be read. */
+  private freshUntil = new BoundedMap<K, number>(10_000);
+  /** Counts writes, so a read that overlaps one does not remember the old expiry. */
+  private writes = 0;
+
+  private forget(key: K): void {
+    this.writes++;
+    this.freshUntil.delete(key);
+  }
 
   /** `load` and `refresh` store what they fetch for its TTL plus `staleTtl`. */
   async getOrRevalidate(
@@ -358,11 +366,21 @@ export class Cache<K, V> {
     refresh: () => Promise<void>,
     staleTtl: number
   ): Promise<V> {
+    const known = (this.freshUntil.get(key) ?? 0) > Date.now();
+    const writes = this.writes;
     const [cached, remaining] = await Promise.all([
       this.get(key).catch(() => undefined),
-      this.getTTL(key).catch(() => 0),
+      known ? Infinity : this.getTTL(key).catch(() => 0),
     ]);
     if (cached === undefined) return load();
+    if (!known) {
+      this.freshUntil.delete(key);
+      if (remaining > staleTtl && writes === this.writes) {
+        // Another process may store an entry that goes stale sooner.
+        const fresh = Math.min(remaining - staleTtl, MAX_FRESH_SECONDS);
+        this.freshUntil.set(key, Date.now() + fresh * 1000);
+      }
+    }
     if (remaining < staleTtl && !this.revalidating.has(key)) {
       this.revalidating.add(key);
       void refresh()
@@ -400,11 +418,31 @@ export class Cache<K, V> {
     ttl: number,
     forceWrite?: boolean
   ): Promise<void> {
-    return this.backend.set(key, value, ttl, forceWrite);
+    this.forget(key);
+    await this.backend.set(key, value, ttl, forceWrite);
+    this.forget(key);
   }
 
   async flush(): Promise<void> {
     return this.backend.flush();
+  }
+
+  /** Persist related cache prefixes together without draining unrelated writes. */
+  static async flushPending(
+    ...caches: (Cache<any, any> | undefined)[]
+  ): Promise<void> {
+    const sqlPrefixes: string[] = [];
+    const redisPrefixes: string[] = [];
+    for (const cache of caches) {
+      if (cache?.backend instanceof SQLCacheBackend)
+        sqlPrefixes.push(`${cache.name}:`);
+      if (cache?.backend instanceof RedisCacheBackend)
+        redisPrefixes.push(`${cache.name}:`);
+    }
+    await Promise.all([
+      sqlPrefixes.length && SQLCacheBackend.flushPrefixes(sqlPrefixes),
+      redisPrefixes.length && RedisCacheBackend.flushPrefixes(redisPrefixes),
+    ]);
   }
 
   /**
@@ -417,10 +455,13 @@ export class Cache<K, V> {
   }
 
   async delete(key: K): Promise<boolean> {
+    this.forget(key);
     return this.backend.delete(key);
   }
 
   async clear(): Promise<void> {
+    this.writes++;
+    this.freshUntil.clear();
     return this.backend.clear();
   }
 

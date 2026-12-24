@@ -26,6 +26,8 @@ import {
   TitleMetadata,
 } from './base.js';
 import {
+  normalisedTitles,
+  normalisedTitleSet,
   normaliseTitle,
   preprocessTitle,
   titleMatch,
@@ -33,6 +35,7 @@ import {
 import { normaliseCountryCode } from '../utils/countries.js';
 import { partial_ratio } from 'fuzzball';
 import { ParsedResult } from '@aiostreams/release-parser';
+import { warmTitles } from '../offload/titles.js';
 import { parseTorrentTitleCached } from '../parser/title.js';
 import { unwrapProxyUrl } from '../proxy/token.js';
 import { ServiceCapabilityToggles } from '../db/schemas.js';
@@ -401,7 +404,7 @@ export const isTitleWrong = (
     metadata?.titles &&
     !titleMatch(
       normaliseTitle(parsed.title),
-      metadata.titles.map(normaliseTitle),
+      normalisedTitles(metadata.titles),
       { threshold: 0.8 }
     )
   ) {
@@ -416,9 +419,7 @@ export const isTitleWrongN = (
 ) => {
   if (parsed.title && metadata?.titles) {
     const normalisedParsedTitle = normaliseTitle(parsed.title);
-    return !metadata.titles
-      .map(normaliseTitle)
-      .some((title) => title == normalisedParsedTitle);
+    return !normalisedTitleSet(metadata.titles).has(normalisedParsedTitle);
   }
   return false;
 };
@@ -426,8 +427,9 @@ export async function parseFileNames(
   names: Iterable<string>
 ): Promise<Map<string, ParsedResult>> {
   const parsed = new Map<string, ParsedResult>();
-  for (const name of names) {
-    if (parsed.has(name)) continue;
+  const wanted = new Set(names);
+  await warmTitles(wanted);
+  for (const name of wanted) {
     if (turnSpent()) await nextTurn();
     parsed.set(name, parseTorrentTitleCached(name));
   }
@@ -526,8 +528,8 @@ export async function selectFileInTorrentOrNZB(
   const isNotVideo = debridDownload.files.map((file) => isNotVideoFile(file));
   const videoExists = isVideo.map((f) => f == true);
 
-  const normTitles: Set<string> | null = metadata?.titles?.length
-    ? new Set(metadata.titles.map(normaliseTitle))
+  const normTitles = metadata?.titles?.length
+    ? normalisedTitleSet(metadata.titles)
     : null;
   const knownTitles = metadata?.titles ?? [];
   const files = debridDownload.files;

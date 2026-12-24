@@ -5,10 +5,10 @@ import { config as appConfig } from '../config/index.js';
 import { StreamParser } from '../parser/index.js';
 
 class TmdbCollectionsStreamParser extends StreamParser {
-  protected override getFilename(
+  protected override *getFilename(
     stream: Stream,
     currentParsedStream: ParsedStream
-  ): string | undefined {
+  ): Generator<string, string | undefined> {
     return undefined;
   }
 

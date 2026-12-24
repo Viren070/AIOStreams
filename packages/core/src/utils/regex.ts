@@ -1,12 +1,9 @@
-import { Cache } from './cache.js';
-import { getSimpleTextHash } from './crypto.js';
+import { BoundedMap } from './bounded-map.js';
 
-/* `memory` is required: a `RegExp` does not survive a JSON round trip. */
-const regexCache = Cache.getInstance<string, RegExp>(
-  'regexCache',
-  1_000,
-  'memory'
-);
+// Keyed by `${regex}|${flags}`; flags never contain a `|`. A plain Map, not
+// Cache: synchronous, and the RegExp is shared, not cloned.
+const compiledRegexes = new BoundedMap<string, RegExp>(1_000);
+
 // parses regex and flags, also checks for existence of a custom flag - n - for negate
 export function parseRegex(pattern: string): {
   regex: string;
@@ -18,26 +15,48 @@ export function parseRegex(pattern: string): {
     : { regex: pattern, flags: '' };
 }
 
-export async function compileRegex(
-  pattern: string,
-  bypassCache: boolean = false
-): Promise<RegExp> {
+function compilableParts(pattern: string): { regex: string; flags: string } {
   let { regex, flags } = parseRegex(pattern);
   // the n flag is not to be used when compiling the regex
   if (flags.includes('n')) {
     flags = flags.replace('n', '');
   }
+  return { regex, flags };
+}
+
+/**
+ * Synchronous {@link compileRegex}. A `g` or `y` pattern gets its own copy,
+ * since matching moves its `lastIndex`.
+ */
+export function compileRegexSync(pattern: string): RegExp {
+  const { regex, flags } = compilableParts(pattern);
+  const key = `${regex}|${flags}`;
+  let compiled = compiledRegexes.get(key);
+  if (compiled) {
+    compiledRegexes.delete(key);
+    compiledRegexes.set(key, compiled);
+  } else {
+    compiled = new RegExp(regex, flags || undefined);
+    compiledRegexes.set(key, compiled);
+  }
+  return compiled.global || compiled.sticky ? new RegExp(compiled) : compiled;
+}
+
+export async function compileRegex(
+  pattern: string,
+  bypassCache: boolean = false
+): Promise<RegExp> {
   if (bypassCache) {
+    const { regex, flags } = compilableParts(pattern);
     return new RegExp(regex, flags);
   }
+  return compileRegexSync(pattern);
+}
 
-  return await regexCache.wrap(
-    (p: string, f: string) => new RegExp(p, f || undefined),
-    getSimpleTextHash(`${regex}|${flags}`),
-    30 * 24 * 60 * 60,
-    regex,
-    flags
-  );
+/** Tests from the start of `value`, even with a `g` or `y` pattern. */
+export function regexTest(regex: RegExp, value: string): boolean {
+  regex.lastIndex = 0;
+  return regex.test(value);
 }
 
 // Build the raw pattern string used to match a list of keywords against stream
@@ -54,15 +73,11 @@ export function buildKeywordRegexPattern(keywords: string[]): string {
 export async function formRegexFromKeywords(
   keywords: string[]
 ): Promise<RegExp> {
-  return await compileRegex(buildKeywordRegexPattern(keywords));
+  return compileRegexSync(buildKeywordRegexPattern(keywords));
 }
 
-// Synchronous variant of `formRegexFromKeywords`. Produces an identical regex
-// to the async version (same pattern + flags) but bypasses the async regex
-// cache so it can be called from synchronous contexts such as SEL function
-// implementations.
+// Synchronous variant of `formRegexFromKeywords`, for synchronous contexts
+// such as SEL function implementations. Produces the identical regex.
 export function formRegexFromKeywordsSync(keywords: string[]): RegExp {
-  const { regex, flags } = parseRegex(buildKeywordRegexPattern(keywords));
-  const cleanedFlags = flags.includes('n') ? flags.replace('n', '') : flags;
-  return new RegExp(regex, cleanedFlags || undefined);
+  return compileRegexSync(buildKeywordRegexPattern(keywords));
 }

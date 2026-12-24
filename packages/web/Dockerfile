@@ -2,11 +2,12 @@
 #   docker build -f packages/web/Dockerfile .
 
 # The output is the same on every platform, so it builds once, natively.
-FROM --platform=$BUILDPLATFORM node:24.18.1-slim AS build
+FROM --platform=$BUILDPLATFORM node:26.15.1-slim AS build
 
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
-RUN corepack enable
+# Node no longer ships corepack.
+RUN npm install -g corepack@0.37.0 && corepack enable
 
 WORKDIR /build
 

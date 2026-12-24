@@ -21,7 +21,9 @@ import { releaseKeyKind } from '../release-blocklist/keys.js';
 const logger = createLogger('parser');
 
 class AIOStreamsStreamParser extends StreamParser {
-  override parse(stream: Stream): ParsedStream | { skip: true } {
+  protected override *parseStream(
+    stream: Stream
+  ): Generator<never, ParsedStream | { skip: true }> {
     const aioStream = stream as AIOStream;
     const parsed = AIOStream.safeParse(aioStream);
     if (!parsed.success) {
