@@ -86,6 +86,9 @@ export interface ParseValue {
     failovers: number;
     quality: string | null;
     resolution: string | null;
+    videoWidth: number | null;
+    videoHeight: number | null;
+    aspectRatio: number | null;
     subbed: boolean;
     dubbed: boolean;
     mediaInfoQuality: string | null;
@@ -638,6 +641,15 @@ export abstract class BaseFormatter {
         failovers: stream.failoverVariants?.length ?? 0,
         quality: stream.parsedFile?.quality || null,
         resolution: stream.parsedFile?.resolution || null,
+        videoWidth: stream.parsedFile?.videoWidth ?? null,
+        videoHeight: stream.parsedFile?.videoHeight ?? null,
+        aspectRatio:
+          stream.parsedFile?.videoWidth && stream.parsedFile?.videoHeight
+            ? Math.round(
+                (stream.parsedFile.videoWidth / stream.parsedFile.videoHeight) *
+                  100
+              ) / 100
+            : null,
         subbed:
           stream.parsedFile?.subbed || !!stream.parsedFile?.subtitles?.length,
         dubbed: stream.parsedFile?.dubbed || false,
