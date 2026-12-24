@@ -36,6 +36,8 @@ export interface ParsedMediaInfo {
   audioTracks?: ParsedMediaTrack[];
   subtitleTracks?: ParsedMediaTrack[];
   videoIndex?: number;
+  videoWidth?: number;
+  videoHeight?: number;
   dvProfile?: number;
   dvCompatibilityId?: number;
   dvLevel?: number;
@@ -149,6 +151,22 @@ function asNonNegativeInt(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0
     ? value
     : undefined;
+}
+
+function asPositiveInt(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0
+    ? value
+    : undefined;
+}
+
+/** Width and height always come from the same source, so a frame size is never mixed. */
+function frameSize(
+  preferred: Partial<ParsedMediaInfo> | undefined,
+  base: Partial<ParsedMediaInfo> | undefined
+): Partial<ParsedMediaInfo> | undefined {
+  if (preferred?.videoWidth && preferred.videoHeight) return preferred;
+  if (base?.videoWidth && base.videoHeight) return base;
+  return undefined;
 }
 
 function dolbyVision(
@@ -443,6 +461,8 @@ export function normaliseParsedMediaInfo(
   const audioTracks = normaliseTrackList(parsedMediaInfo.audioTracks);
   const subtitleTracks = normaliseTrackList(parsedMediaInfo.subtitleTracks);
   const videoIndex = asNonNegativeInt(parsedMediaInfo.videoIndex);
+  const videoWidth = asPositiveInt(parsedMediaInfo.videoWidth);
+  const videoHeight = asPositiveInt(parsedMediaInfo.videoHeight);
   const dv = dolbyVision(
     parsedMediaInfo.dvProfile,
     parsedMediaInfo.dvCompatibilityId,
@@ -457,6 +477,8 @@ export function normaliseParsedMediaInfo(
     parsedMediaInfo.visualTags !== undefined ||
     parsedMediaInfo.audioTracks !== undefined ||
     parsedMediaInfo.subtitleTracks !== undefined ||
+    videoWidth !== undefined ||
+    videoHeight !== undefined ||
     !!encode ||
     !!resolution ||
     !!dv.dvProfile ||
@@ -479,6 +501,8 @@ export function normaliseParsedMediaInfo(
     ...(parsedMediaInfo.audioTracks !== undefined ? { audioTracks } : {}),
     ...(parsedMediaInfo.subtitleTracks !== undefined ? { subtitleTracks } : {}),
     ...(videoIndex !== undefined ? { videoIndex } : {}),
+    ...(videoWidth !== undefined ? { videoWidth } : {}),
+    ...(videoHeight !== undefined ? { videoHeight } : {}),
     ...dv,
     ...(encode ? { encode } : {}),
     ...(resolution ? { resolution } : {}),
@@ -580,6 +604,8 @@ export function parseMediaInfo(
       ? subtitleTrackList
       : undefined,
     videoIndex: asNonNegativeInt(info.video?.index),
+    videoWidth: asPositiveInt(info.video?.w),
+    videoHeight: asPositiveInt(info.video?.h),
     ...parseDolbyVision(info.video),
     encode,
     resolution,
@@ -614,6 +640,8 @@ export function mergeParsedMediaInfo(
     videoIndex: hasTrackLists(preferred)
       ? preferred?.videoIndex
       : base?.videoIndex,
+    videoWidth: frameSize(preferred, base)?.videoWidth,
+    videoHeight: frameSize(preferred, base)?.videoHeight,
     dvProfile: dv?.dvProfile,
     dvCompatibilityId: dv?.dvCompatibilityId,
     dvLevel: dv?.dvLevel,
