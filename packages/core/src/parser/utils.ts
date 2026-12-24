@@ -85,6 +85,7 @@ const limitedTitleLists = new WeakMap<string[], Map<number, string[]>>();
 const processedTitleLists = new WeakMap<string[], string[]>();
 const normalisedTitleLists = new WeakMap<MetadataTitle[], string[]>();
 /** A search returns the same parsed title for most of its streams. */
+const DEFAULT_SCORER = {};
 const titleMatches = new WeakMap<
   object,
   WeakMap<string[], Map<string, TitleMatchInnerResult>>
@@ -166,7 +167,7 @@ function _titleMatchInner(
   if (Object.keys(rest).length > 0) {
     return scoreTitles(parsedTitle, titles, options);
   }
-  const by = scorer ?? ratio;
+  const by = scorer ?? DEFAULT_SCORER;
   let lists = titleMatches.get(by);
   if (!lists) titleMatches.set(by, (lists = new WeakMap()));
   let matches = lists.get(titles);

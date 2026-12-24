@@ -1,10 +1,12 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { ratio } from 'fuzzball';
 import {
   convertFlagToLanguage,
   getLanguagesAfterMarker,
   getRegexForTextAfterEmojis,
   extractInfoHashFromMagnet,
+  titleMatch,
 } from './utils.js';
 
 const VALID_HASH = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
@@ -150,4 +152,19 @@ describe('getRegexForTextAfterEmojis', () => {
       'Extended Edition'
     );
   });
+});
+
+it('keeps the results of different title scorers apart', () => {
+  const titles = ['Star Wars'];
+  const match = (scorer?: typeof ratio) =>
+    titleMatch('Star-Wars', titles, {
+      threshold: 1,
+      ...(scorer && { scorer }),
+    });
+  assert.equal(match(), false);
+  assert.equal(match(ratio), true);
+  assert.equal(
+    match(() => 0),
+    false
+  );
 });
