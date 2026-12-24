@@ -354,8 +354,8 @@ async function progressed(
   if (idle && existing?.itemKey === event.identity.itemKey) return;
   await getWatchStateProvider().record(ctx.watch, event);
 
-  // No row means no sweep could ever close it.
-  if (!existing) {
+  // Without an open row no sweep could ever close it, nor a pause be told apart.
+  if (!existing || existing.endedAt != null) {
     await openWatchSession(session, ref, {
       positionMs,
       durationMs,
