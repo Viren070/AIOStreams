@@ -257,7 +257,7 @@ export const Env = cleanEnv(process.env, {
   }),
   WORKER_THREAD: bool({
     default: true,
-    desc: 'Parse release names and pack media info in a worker thread, so large searches hold up other requests less. Uses about 50 MB more memory.',
+    desc: 'Parse release names, test filter patterns and pack media info in a worker thread, so large searches hold up other requests less. Uses about 50 MB more memory.',
   }),
   DATABASE_POOL_SIZE: num({
     default: 10,
