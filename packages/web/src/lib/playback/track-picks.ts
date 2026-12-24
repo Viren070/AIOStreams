@@ -74,21 +74,6 @@ export function chooseTracks(
   const codes = audioCodes(prefs, source);
   let audioId = currentAudio;
   const wantedAudio = firstInLanguages(codes, audioPool, (t) => t.lang);
-  // The file's own rank before the server's.
-  const wantedSubtitle = preferredSubtitle(
-    [
-      ...subtitles.map((t) => ({
-        id: t.id,
-        Language: t.lang,
-        IsForced: t.forced,
-        Title: t.title,
-        IsHearingImpaired: t.hearingImpaired,
-        IsDefault: t.default,
-      })),
-      ...servers.map((s) => ({ ...s.stream, id: s.id })),
-    ],
-    prefs
-  );
 
   if (!picked) {
     audioId =
@@ -108,7 +93,6 @@ export function chooseTracks(
     )
       audioId = wantedAudio.id;
   }
-  let subtitleId = wantedSubtitle?.id ?? null;
 
   const chosenAudio = audioPool.find((t) => t.id === audioId);
   const better =
@@ -130,6 +114,22 @@ export function chooseTracks(
   );
   const onlyForced =
     mode === 'OnlyForced' || (mode === 'Smart' && audioInLanguages);
+  // The file's own rank before the server's.
+  const wantedSubtitle = preferredSubtitle(
+    [
+      ...subtitles.map((t) => ({
+        id: t.id,
+        Language: t.lang,
+        IsForced: t.forced,
+        Title: t.title,
+        IsHearingImpaired: t.hearingImpaired,
+        IsDefault: t.default,
+      })),
+      ...servers.map((s) => ({ ...s.stream, id: s.id })),
+    ],
+    onlyForced ? { ...prefs, SubtitleMode: 'OnlyForced' } : prefs
+  );
+  let subtitleId = wantedSubtitle?.id ?? null;
   const chosen = subtitles.find((t) => t.id === subtitleId);
   const server = servers.find((s) => s.id === subtitleId);
   if (chosen) {

@@ -34,6 +34,30 @@ const matchesBaseStream = (
   return withRegionalFallbacks([lang]).some((l) => sameLanguage(l, trackLang));
 };
 
+/** A player track whose engine gave only a base language and no title to read a region from. */
+const lacksRegionalMetadata = (track: Track): boolean =>
+  !!track.lang &&
+  !/[-_]/.test(track.lang) &&
+  !track.facts?.title?.trim() &&
+  !track.detail?.trim();
+
+const single = <T>(items: T[]): T | undefined =>
+  items.length === 1 ? items[0] : undefined;
+
+/** Unambiguous 1-to-1 raw-language fallback when the player lacks regional metadata. */
+const rawMatch = (
+  streams: MediaStream[],
+  tracks: Track[],
+  lang: string | null | undefined
+) => {
+  if (!lang) return undefined;
+  const stream = single(streams.filter((s) => sameLanguage(lang, s.Language)));
+  const track = single(
+    tracks.filter((t) => lacksRegionalMetadata(t) && sameLanguage(lang, t.lang))
+  );
+  return stream && track ? { stream, track } : undefined;
+};
+
 /** The version's own streams of a kind, in file order, beside the player's. */
 function ownOf(streams: MediaStream[], tracks: Track[], kind: TrackKind) {
   const audio = kind === 'audio';
@@ -70,7 +94,8 @@ export function trackForIndex(
   return lang
     ? (
         own.tracks.find((t) => sameLanguage(lang, t.lang)) ??
-        own.tracks.find((t) => matchesBaseStream(stream, t.lang))
+        own.tracks.find((t) => matchesBaseStream(stream, t.lang)) ??
+        rawMatch(own.streams, own.tracks, stream.Language)?.track
       )?.id
     : undefined;
 }
@@ -89,11 +114,15 @@ export function indexForTrack(
   if (at < 0) return undefined;
   if (own.streams.length === own.tracks.length)
     return own.streams[at].Index ?? undefined;
-  const lang = own.tracks[at].lang;
+  const track = own.tracks[at];
+  const lang = track.lang;
   return lang
     ? ((
         own.streams.find((s) => sameLanguage(lang, streamLanguage(s))) ??
-        own.streams.find((s) => matchesBaseStream(s, lang))
+        own.streams.find((s) => matchesBaseStream(s, lang)) ??
+        (lacksRegionalMetadata(track)
+          ? rawMatch(own.streams, own.tracks, lang)?.stream
+          : undefined)
       )?.Index ?? undefined)
     : undefined;
 }
