@@ -1,3 +1,4 @@
+export * from './bounded-map.js';
 export * from './cache.js';
 export * from './constants.js';
 export * from './disposition.js';

@@ -1,4 +1,5 @@
 import { Parser, type ParserOptions } from 'expr-eval-fork';
+import { BoundedMap } from '../utils/bounded-map.js';
 
 interface Token {
   type: string;
@@ -17,8 +18,7 @@ class ConstReference {
 }
 
 const PROTOTYPE = /^__proto__|prototype|constructor$/;
-const MAX_EXPRESSIONS = 2000;
-const expressions = new Map<string, Compiled | null>();
+const expressions = new BoundedMap<string, Compiled | null>(2000);
 
 const isRegistered = (fn: unknown, functions: Named) =>
   Object.values(functions).includes(fn);
@@ -161,8 +161,6 @@ export function evaluateCompiled(
   let compiled = expressions.get(key);
   if (compiled === undefined) {
     compiled = compileText(text, options, constNames);
-    if (expressions.size >= MAX_EXPRESSIONS)
-      expressions.delete(expressions.keys().next().value!);
   } else {
     expressions.delete(key);
   }
