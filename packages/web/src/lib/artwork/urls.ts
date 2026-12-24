@@ -1,4 +1,5 @@
 import { tvLayout } from '@/lib/device';
+import { currentHost } from '@/lib/hosts';
 import type { JellyfinClient } from '@/lib/jellyfin/client';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 
@@ -43,6 +44,12 @@ let measured: { reported: number; ratio: number; screenPx: number } | null =
 addEventListener('resize', () => (measured = null));
 
 function drawn() {
+  const fitted = tvLayout() && currentHost().window?.fitted();
+  if (fitted)
+    return {
+      ratio: fitted.zoom * fitted.scale,
+      screenPx: Math.max(screen.width, screen.height) * fitted.scale,
+    };
   const reported = window.devicePixelRatio || 1;
   if (measured?.reported !== reported) {
     const dppx = resolution(reported);

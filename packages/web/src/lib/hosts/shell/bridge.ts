@@ -152,6 +152,7 @@ export type ShellMessage =
   /** The side the status bar runs down, if it does, and how wide it is. */
   | { type: 'status-column'; side: 'left' | 'right' | null; width?: number }
   | { type: 'window-state'; maximized: boolean }
+  | { type: 'page-fit'; zoom: number; scale: number }
   | {
       type: 'app-info';
       app: string;

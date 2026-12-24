@@ -19,9 +19,10 @@ use tao::window::{Fullscreen, ResizeDirection, Window, WindowBuilder};
 #[cfg(windows)]
 use wry::WebViewBuilderExtWindows;
 use wry::http::{Request, Response};
-use wry::{NewWindowResponse, PageLoadEvent, Rect, WebContext, WebViewBuilder};
+use wry::{NewWindowResponse, PageLoadEvent, Rect, WebContext, WebView, WebViewBuilder};
 
 use self::pip::Pip;
+use super::page_fit::PageFit;
 use crate::links::Inbox;
 use crate::media;
 use crate::placement::{self, MIN_SIZE, Placement, SETTLE};
@@ -98,6 +99,60 @@ fn start_position(
         origin.x + ((size.width as i32 - width) / 2).max(0),
         origin.y + ((size.height as i32 - height) / 2).max(0),
     ))
+}
+
+fn page_scale(window: &Window, _webview: &WebView) -> f64 {
+    #[cfg(windows)]
+    if let Some(scale) = platform::page_scale(_webview) {
+        return scale;
+    }
+    window.scale_factor()
+}
+
+fn place_video(video: &platform::VideoSurface, page: &PageFit, scale: f64) {
+    // macOS places it in points.
+    let unit = if cfg!(windows) { scale } else { 1.0 };
+    video.frame(page.frame, unit * page.zoom());
+}
+
+/// In the wrong order, the page would lay out in between smaller than it asks for.
+fn size_page(webview: &WebView, size: PhysicalSize<u32>, zoom: f64, _grew: bool) {
+    #[cfg(windows)]
+    platform::size_page(webview, size, zoom);
+    #[cfg(target_os = "macos")]
+    if !_grew {
+        let _ = webview.zoom(zoom);
+    }
+    let _ = webview.set_bounds(page_bounds(size));
+    #[cfg(target_os = "macos")]
+    if _grew {
+        let _ = webview.zoom(zoom);
+    }
+}
+
+fn fit_page(
+    page: &mut PageFit,
+    pip: bool,
+    window: &Window,
+    webview: &WebView,
+    video: &platform::VideoSurface,
+) -> bool {
+    let size = window.inner_size();
+    if size.width == 0 || size.height == 0 {
+        return false;
+    }
+    let scale = page_scale(window, webview);
+    let room = (
+        f64::from(size.width) / scale,
+        f64::from(size.height) / scale,
+    );
+    let before = page.zoom();
+    let changed = page.update((!pip).then_some(room), scale);
+    size_page(webview, size, page.zoom(), page.zoom() > before);
+    if changed && page.frame.is_some() {
+        place_video(video, page, scale);
+    }
+    changed
 }
 
 /// Read once the window settles, since a maximize reports its new bounds before its new state.
@@ -345,10 +400,14 @@ pub fn run(app: App) {
     let mut maximized = window.is_maximized();
     let mut remaximize = false;
     let mut pip: Option<Pip> = None;
+    let mut page = PageFit::default();
     let mut save_at: Option<Instant> = None;
     #[cfg(target_os = "macos")]
     let mut exit_at: Option<Instant> = None;
     event_loop.run(move |event, _, flow| {
+        let emit = |message: Outbound| {
+            let _ = webview.evaluate_script(&receive_script(&message));
+        };
         if save_at.is_some_and(|at| Instant::now() >= at) {
             save_at = None;
             match &pip {
@@ -356,6 +415,10 @@ pub fn run(app: App) {
                 None => record(&window, &mut placement),
             }
             placement::save(&data_dir, &placement);
+            // The web view learns a new screen's scale after the window has moved there.
+            if fit_page(&mut page, pip.is_some(), &window, &webview, &video) {
+                emit(page.message());
+            }
         }
         *flow = save_at.map_or(ControlFlow::Wait, ControlFlow::WaitUntil);
         #[cfg(target_os = "macos")]
@@ -366,16 +429,15 @@ pub fn run(app: App) {
                 ControlFlow::WaitUntil(at)
             };
         }
-        let emit = |message: Outbound| {
-            let _ = webview.evaluate_script(&receive_script(&message));
-        };
         match event {
             Event::WindowEvent {
                 event: WindowEvent::Resized(size),
                 ..
             } => {
                 video.resize(size.width, size.height);
-                let _ = webview.set_bounds(page_bounds(size));
+                if fit_page(&mut page, pip.is_some(), &window, &webview, &video) {
+                    emit(page.message());
+                }
                 let now = window.fullscreen().is_some();
                 if now != fullscreen {
                     fullscreen = now;
@@ -486,11 +548,13 @@ pub fn run(app: App) {
             }
             Event::UserEvent(UserEvent::Minimize) => window.set_minimized(true),
             Event::UserEvent(UserEvent::VideoFrame(frame)) => {
-                #[cfg(windows)]
-                let scale = platform::page_scale(&webview).unwrap_or(window.scale_factor());
-                #[cfg(not(windows))]
-                let scale = window.scale_factor();
-                video.frame(frame, scale);
+                page.frame = frame;
+                place_video(&video, &page, page_scale(&window, &webview));
+            }
+            Event::UserEvent(UserEvent::PageFit(least)) => {
+                page.least = least;
+                fit_page(&mut page, pip.is_some(), &window, &webview, &video);
+                emit(page.message());
             }
             Event::UserEvent(UserEvent::Drag) => {
                 let _ = window.drag_window();

@@ -92,6 +92,8 @@ export function restartApp(): void {
 
 const send = (message: PageMessage) => appBridge()?.send(message);
 
+const pageFit = bridgeStore('page-fit');
+
 const appWindow: AppWindow = {
   get systemButtons() {
     return appBridge()?.platform === 'macos';
@@ -113,6 +115,8 @@ const appWindow: AppWindow = {
   showButtons(visible) {
     if (appWindow.systemButtons) send({ type: 'window-buttons', visible });
   },
+  fit: (least) => send({ type: 'page-fit', least }),
+  fitted: pageFit.get,
 };
 
 export const desktopHost = appHost({

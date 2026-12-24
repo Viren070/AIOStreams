@@ -257,8 +257,6 @@ type OnInput = Box<dyn Fn(Outbound)>;
 
 thread_local! {
     static SMALL: RefCell<Option<Small>> = const { RefCell::new(None) };
-    /// The window's pixels to the page's.
-    static SCALE: Cell<f64> = const { Cell::new(1.0) };
     static ON_INPUT: RefCell<Option<OnInput>> = const { RefCell::new(None) };
 }
 
@@ -273,14 +271,13 @@ fn emit(message: Outbound) {
 }
 
 fn px(v: f64) -> i32 {
-    (v * SCALE.get()).round() as i32
+    v.round() as i32
 }
 
 fn cursor() -> (f64, f64) {
     let mut point = POINT { x: 0, y: 0 };
     unsafe { GetCursorPos(&mut point) };
-    let scale = SCALE.get();
-    (f64::from(point.x) / scale, f64::from(point.y) / scale)
+    (f64::from(point.x), f64::from(point.y))
 }
 
 /// The system can't smooth a child window's edge, so the curve is stepped.
@@ -340,23 +337,20 @@ unsafe extern "system" fn video_proc(
                 bottom: 0,
             };
             unsafe { GetClientRect(GetParent(hwnd), &mut client) };
-            let scale = SCALE.get();
-            let room = (
-                f64::from(client.right) / scale,
-                f64::from(client.bottom) / scale,
-            );
+            let room = (f64::from(client.right), f64::from(client.bottom));
             let moved = SMALL.with_borrow_mut(|small| {
                 let small = small.as_mut()?;
                 let grabbed = small.drag(at, room)?;
-                Some((grabbed, small.at, small.size, small.radii))
+                let moving = small.event_at("moving");
+                Some((grabbed, small.at, small.size, small.radii, moving))
             });
-            if let Some((grabbed, at, size, radii)) = moved {
+            if let Some((grabbed, at, size, radii, moving)) = moved {
                 if grabbed {
                     round(hwnd, size, radii);
-                    emit(event("grabbed", None));
+                    emit(event("grabbed"));
                 }
                 move_to(hwnd, at);
-                emit(event("moving", Some(at)));
+                emit(moving);
                 return 0;
             }
         }
@@ -467,7 +461,8 @@ impl VideoSurface {
         }
     }
 
-    /// Over the page in `frame`, in the page's pixels; none puts it back beneath, filling the window.
+    /// Over the page in `frame`, whose pixels are `scale` of the window's; none puts it back
+    /// beneath, filling the window.
     pub fn frame(&self, frame: Option<VideoFrame>, scale: f64) {
         unsafe { KillTimer(self.hwnd, MOVE_TIMER) };
         let Some(frame) = frame else {
@@ -475,8 +470,7 @@ impl VideoSurface {
             unsafe { SetWindowRgn(self.hwnd, std::ptr::null_mut(), 1) };
             return self.fill();
         };
-        SCALE.set(scale);
-        let small = Small::new(&frame, SMALL.take().as_ref());
+        let small = Small::new(&frame, scale, SMALL.take().as_ref());
         round(self.hwnd, small.size, small.radii);
         let (at, size) = (small.at, small.size);
         // Hidden, it goes beneath the page, which covers it.
@@ -498,6 +492,18 @@ impl VideoSurface {
             }
         }
     }
+}
+
+pub fn size_page(webview: &wry::WebView, size: PhysicalSize<u32>, zoom: f64) {
+    use windows::Win32::Foundation::RECT;
+    use wry::WebViewExtWindows;
+    let bounds = RECT {
+        left: 0,
+        top: 0,
+        right: size.width as i32,
+        bottom: size.height as i32,
+    };
+    let _ = unsafe { webview.controller().SetBoundsAndZoomFactor(bounds, zoom) };
 }
 
 /// Page pixels to the window's, which the user's text size scales along with the screen's.

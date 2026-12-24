@@ -137,6 +137,10 @@ export interface AppWindow {
   resize(edge: 'n' | 'nw' | 'ne'): void;
   /** Only where the system draws them. */
   showButtons(shown: boolean): void;
+  /** Zooms the page to fit at least this many of its pixels in the window; null leaves it unzoomed. */
+  fit(least: { width: number; height: number } | null): void;
+  /** `scale` is the device pixels to one of the page's, unzoomed. Null until the app answers `fit`. */
+  fitted(): { zoom: number; scale: number } | null;
 }
 
 /** What plays, and the user's choices for Discord and leaving the app. */
