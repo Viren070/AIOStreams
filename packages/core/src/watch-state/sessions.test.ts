@@ -9,7 +9,10 @@ import { initialiseConfig } from '../config/index.js';
 import { closeDb, getDb, initDb } from '../db/db.js';
 import { raw, sql } from '../db/sql.js';
 import { WatchSessionRepository } from '../db/repositories/watch-sessions.js';
-import { WatchStateRepository } from '../db/repositories/watch-state.js';
+import {
+  WatchStateRepository,
+  type WatchStateRow,
+} from '../db/repositories/watch-state.js';
 import { watchIdentityFor } from './canonical.js';
 import { flushWatchState, getWatchStateProvider } from './index.js';
 import {
@@ -40,7 +43,10 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
 function player(sessionKey: string) {
   const ctx: SessionContext = { scope, sessionKey };
   const provider = getWatchStateProvider();
+  let row: WatchStateRow | null = null;
   return {
+    /** What the last stop returned, which the report to addons is made from. */
+    stopRow: () => row,
     async start(minutes: number) {
       await tick();
       const positionMs = minutes * MIN;
@@ -73,7 +79,7 @@ function player(sessionKey: string) {
       const positionMs = minutes * MIN;
       const identity = await watchIdentityFor(ref);
       const at = await pausedSince(ctx, identity.itemKey, positionMs);
-      await provider.record(scope, {
+      row = await provider.record(scope, {
         type: 'stop',
         identity,
         at,
@@ -151,6 +157,7 @@ describe('a player left paused', () => {
     await getDb().exec(sql`UPDATE watch_state SET last_played_at = NULL`);
     await a.stop(8);
     assert.equal((await stored()).positionMs, 20 * MIN);
+    assert.equal(a.stopRow()?.durationMs, DURATION);
   });
 
   test('keeps the time of the pause', async () => {

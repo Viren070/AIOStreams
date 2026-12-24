@@ -124,12 +124,14 @@ export class LocalWatchStateProvider implements WatchStateProvider {
       case 'stop': {
         this.pending.delete(key);
         const patch = await this.stopPatch(scope, event);
-        if (!patch)
-          return WatchStateRepository.get(scope, event.identity.itemKey).then(
-            (row) => row ?? null
-          );
         // Checked again on write: another device may have got in since the read.
-        return this.write(scope, event.identity, patch, event.at);
+        const row =
+          patch && (await this.write(scope, event.identity, patch, event.at));
+        return (
+          row ||
+          ((await WatchStateRepository.get(scope, event.identity.itemKey)) ??
+            null)
+        );
       }
       case 'played':
         this.pending.delete(key);
