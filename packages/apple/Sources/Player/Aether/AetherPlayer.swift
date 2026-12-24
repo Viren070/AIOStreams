@@ -17,7 +17,7 @@ import Combine
     var options = ["hardware-decoding", "dolby-vision", "audio-channels", "dialogue-boost", "night-mode", "audio-delay"]
     if #available(iOS 26, tvOS 26, *) { options.append("object-audio") }
     #if os(tvOS)
-      options.append("dolby-digital")
+      options += ["dolby-digital", "passthrough"]
     #else
       options.append("background-play")
     #endif
@@ -229,8 +229,11 @@ import Combine
     if !connection.isMetered { options.forwardBufferSegments = Self.segmentsAhead }
     #if os(tvOS)
       options.matchContentEnabled = surface.window?.avDisplayManager.isDisplayCriteriaMatchingEnabled ?? false
-      // A TV goes blank as it changes modes.
-      if request.isPreview { options.displayCriteriaOwner = .host }
+      // A TV goes blank as it changes modes, and a receiver silent.
+      if request.isPreview {
+        options.displayCriteriaOwner = .host
+        options.audioBitstreamPassthroughCodecs = []
+      }
     #endif
     return options
   }
@@ -304,6 +307,7 @@ import Combine
     // The engine's buffer runs on the file's own clock.
     state.bufferedMs = engine.isLive ? nil : ((engine.bufferedPosition - engine.sourceOffset) * 1000).rounded()
     state.durationMs = engine.isLive || engine.duration <= 0 ? nil : (engine.duration * 1000).rounded()
+    state.isPassthrough = !settings.passthrough.isEmpty && engine.videoRoute == .software && engine.audioDelivery == .streamCopy
     state.audio = engine.activeAudioTrackIndex.map(String.init)
     state.subtitle = engine.activeSubtitleTrackIndex.map(String.init)
     if engine.sourceVideoWidth > 0 {
@@ -350,6 +354,10 @@ extension PlayerTrack {
   }
 }
 
+private let bitstreams: [String: [BitstreamCodec]] = [
+  "ac3": [.ac3], "eac3": [.eac3], "dts": [.dts], "dts-hd": [.dts, .dtsHD], "truehd": [.trueHD],
+]
+
 extension PlayerSettings {
   /// What the engine takes only as it opens a file.
   fileprivate var opening: LoadOptions {
@@ -357,6 +365,9 @@ extension PlayerSettings {
     options.preferredDecodePath = decodesInHardware ? .automatic : .software
     options.dolbyVisionHandling = showsDolbyVision ? .automatic : .baseLayerOnly
     options.audioBridgeMode = encodesSurround ? .surroundCompat : .lossless
+    options.audioBitstreamPassthroughCodecs = Set(passthrough.flatMap { bitstreams[$0] ?? [] })
+    // Without it, TrueHD is still decoded.
+    options.audioBitstreamMediaClock = true
     options.objectAudioRendering = rendersObjectAudio && channelsAtMost == nil ? .render(.l714) : .off
     options.upscalesLowResolutionVideo = upscales
     options.upscaleScaler = .lineArt

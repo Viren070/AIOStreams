@@ -5,6 +5,7 @@ struct PlayerSettings: Equatable {
   var dialogueBoostDb = 0.0
   var isNightMode = false
   var audioDelayMs = 0.0
+  var passthrough: [String] = []
   var encodesSurround = false
   var rendersObjectAudio = false
   var upscales = false
@@ -18,6 +19,7 @@ struct PlayerSettings: Equatable {
     dialogueBoostDb = message.number("dialogueBoost") ?? 0
     isNightMode = message.flag("nightMode") ?? false
     audioDelayMs = message.number("audioDelayMs") ?? 0
+    passthrough = message.list("passthrough") as? [String] ?? []
     encodesSurround = message.flag("ac3Encode") ?? false
     rendersObjectAudio = message.flag("objectAudio") ?? false
     upscales = message.flag("upscaling") ?? false

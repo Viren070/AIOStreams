@@ -12,6 +12,7 @@ struct PlayerState: Equatable {
   /// Up to 1.
   var volume = 1.0
   var isMuted = false
+  var isPassthrough = false
   var audio: String?
   var subtitle: String?
   var videoSize: CGSize?
@@ -35,6 +36,7 @@ struct PlayerState: Equatable {
     put("speed", \.speed, speed)
     put("volume", \.volume, volume)
     put("muted", \.isMuted, isMuted)
+    put("passthrough", \.isPassthrough, isPassthrough)
     put("audio", \.audio, audio)
     put("subtitle", \.subtitle, subtitle)
     if let videoSize {
