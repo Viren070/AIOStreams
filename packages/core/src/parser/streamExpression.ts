@@ -1,4 +1,4 @@
-﻿import { Parser } from 'expr-eval-fork';
+import { Parser, type ParserOptions } from 'expr-eval-fork';
 import {
   ParsedStream,
   ParsedStreams,
@@ -9,6 +9,7 @@ import bytes from 'bytes';
 import { formatZodError } from '../utils/config.js';
 import { ZodError } from 'zod';
 import { PASSTHROUGH_STAGES, SERVICES } from '../utils/constants.js';
+import { evaluateCompiled } from './compiled-expressions.js';
 import { parseBitrate } from './utils.js';
 import { createLogger } from '../logging/logger.js';
 import { ExpressionContext } from '../streams/context.js';
@@ -18,63 +19,64 @@ import { describedTracks } from '../utils/media-info.js';
 
 const logger = createLogger('stream-expression');
 
+// only allow comparison and logical operators
+const PARSER_OPTIONS: ParserOptions = {
+  operators: {
+    comparison: true,
+    logical: true,
+    add: true,
+    concatenate: false,
+    conditional: true,
+    divide: true,
+    factorial: false,
+    multiply: true,
+    power: false,
+    remainder: false,
+    subtract: true,
+    sin: false,
+    cos: false,
+    tan: false,
+    asin: false,
+    acos: false,
+    atan: false,
+    sinh: false,
+    cosh: false,
+    tanh: false,
+    asinh: false,
+    acosh: false,
+    atanh: false,
+    sqrt: true,
+    log: false,
+    ln: false,
+    lg: false,
+    log10: false,
+    abs: false,
+    ceil: true,
+    floor: true,
+    round: true,
+    trunc: true,
+    exp: false,
+    length: false,
+    in: true,
+    random: true,
+    min: false,
+    max: false,
+    assignment: false,
+    fndef: false,
+    cbrt: false,
+    expm1: false,
+    log1p: false,
+    sign: false,
+    log2: false,
+  },
+};
+
 export abstract class StreamExpressionEngine {
   protected parser: Parser;
   protected _pinInstructions: Map<string, 'top' | 'bottom'> = new Map();
 
   constructor() {
-    // only allow comparison and logical operators
-    this.parser = new Parser({
-      operators: {
-        comparison: true,
-        logical: true,
-        add: true,
-        concatenate: false,
-        conditional: true,
-        divide: true,
-        factorial: false,
-        multiply: true,
-        power: false,
-        remainder: false,
-        subtract: true,
-        sin: false,
-        cos: false,
-        tan: false,
-        asin: false,
-        acos: false,
-        atan: false,
-        sinh: false,
-        cosh: false,
-        tanh: false,
-        asinh: false,
-        acosh: false,
-        atanh: false,
-        sqrt: true,
-        log: false,
-        ln: false,
-        lg: false,
-        log10: false,
-        abs: false,
-        ceil: true,
-        floor: true,
-        round: true,
-        trunc: true,
-        exp: false,
-        length: false,
-        in: true,
-        random: true,
-        min: false,
-        max: false,
-        assignment: false,
-        fndef: false,
-        cbrt: false,
-        expm1: false,
-        log1p: false,
-        sign: false,
-        log2: false,
-      },
-    });
-
+    this.parser = new Parser(PARSER_OPTIONS);
     this.setupParserFunctions();
   }
 
@@ -1656,32 +1658,24 @@ export abstract class StreamExpressionEngine {
   }
 
   protected async evaluateCondition(condition: string): Promise<any> {
-    return new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => {
-        reject(new Error('Condition parsing timed out'));
-      }, 1);
-
-      const start = Date.now();
-      try {
-        const result = this.parser.evaluate(condition);
-        clearTimeout(timeout);
-        const elapsed = Date.now() - start;
-        logger.silly(
-          `Expression evaluated in ${elapsed}ms: "${condition.length > 100 ? condition.substring(0, 100) + '...' : condition}"`
-        );
-        resolve(result);
-      } catch (error) {
-        clearTimeout(timeout);
-        const elapsed = Date.now() - start;
-        logger.debug(
-          `Expression failed after ${elapsed}ms: "${condition.length > 100 ? condition.substring(0, 100) + '...' : condition}"`
-        );
-        if (error instanceof Error) {
-          error.message = `Expression could not be evaluated: ${error.message}`;
-        }
-        reject(error);
+    const start = Date.now();
+    try {
+      const result = evaluateCompiled(this.parser, condition, PARSER_OPTIONS);
+      const elapsed = Date.now() - start;
+      logger.silly(
+        `Expression evaluated in ${elapsed}ms: "${condition.length > 100 ? condition.substring(0, 100) + '...' : condition}"`
+      );
+      return result;
+    } catch (error) {
+      const elapsed = Date.now() - start;
+      logger.debug(
+        `Expression failed after ${elapsed}ms: "${condition.length > 100 ? condition.substring(0, 100) + '...' : condition}"`
+      );
+      if (error instanceof Error) {
+        error.message = `Expression could not be evaluated: ${error.message}`;
       }
-    });
+      throw error;
+    }
   }
 
   protected createTestStream(
