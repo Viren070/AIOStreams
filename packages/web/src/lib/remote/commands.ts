@@ -118,12 +118,8 @@ const handlers: Handler[] = [];
 /** A show or play that came before anything could take it, such as the link that started the app. */
 let waiting: { command: RemoteCommand; server?: string } | null = null;
 /** Tracks a play asked for, picked once its file has loaded. */
-let heldTracks: {
-  itemId: string;
-  sourceId?: string;
-  audio?: number;
-  subtitle?: number;
-} | null = null;
+let heldTracks: { itemId: string; audio?: number; subtitle?: number } | null =
+  null;
 
 export function sendRemote(command: RemoteCommand): void {
   for (let i = handlers.length - 1; i >= 0; i--)
@@ -165,12 +161,10 @@ export function holdTracks(command: RemoteCommand): void {
 }
 
 export function takeTracks(
-  itemId: string,
-  sourceId?: string
+  itemId: string
 ): { audio?: number; subtitle?: number } | null {
   const held = heldTracks;
   if (held?.itemId !== plainId(itemId)) return null;
   heldTracks = null;
-  if (held.sourceId && held.sourceId !== plainId(sourceId)) return null;
   return held;
 }

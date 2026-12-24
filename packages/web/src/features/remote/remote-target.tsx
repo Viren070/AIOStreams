@@ -22,6 +22,7 @@ export function useOpenRemote(opts: { replace?: boolean } = {}) {
   const picker = useVersionPicker();
   const fetchItem = useFetchItem();
   return (command: Extract<RemoteCommand, { kind: 'show' | 'play' }>) => {
+    if (command.kind === 'play') holdTracks(command);
     fetchItem(command.itemId).then(
       (item) => {
         if (command.kind === 'show')
@@ -30,14 +31,12 @@ export function useOpenRemote(opts: { replace?: boolean } = {}) {
               ? `${to.item(item.Id!)}?season=${command.seasonId}`
               : itemPath(item)
           );
-        else {
-          holdTracks(command);
+        else
           picker.play(item, {
             startMs: command.startMs,
             version: command.sourceId,
             replace: opts.replace,
           });
-        }
       },
       () => toast.error(t`That title could not be opened`)
     );
@@ -87,8 +86,8 @@ export function useRemotePlayer(
   const { loaded } = player.state;
   React.useEffect(() => {
     if (!loaded) return;
-    const held = takeTracks(item.Id!, source.Id);
+    const held = takeTracks(item.Id!);
     if (held?.audio != null) setTrack.current('audio', held.audio);
     if (held?.subtitle != null) setTrack.current('subtitle', held.subtitle);
-  }, [loaded, item.Id, source.Id, setTrack]);
+  }, [loaded, item.Id, setTrack]);
 }
