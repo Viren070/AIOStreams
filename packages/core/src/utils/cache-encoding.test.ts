@@ -32,4 +32,11 @@ describe('cache value encoding', () => {
       assert.deepEqual(await decodeValue(packed), value(files));
     });
   }
+
+  it('round-trips a small value that unpacks to megabytes', async () => {
+    const repeated = 'a'.repeat(4 * 1024 * 1024);
+    const packed = await encodeValue(repeated);
+    assert.ok(packed.length < 8 * 1024);
+    assert.equal(await decodeValue(packed), repeated);
+  });
 });

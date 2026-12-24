@@ -39,6 +39,7 @@ const isCompressed = (raw: Buffer): boolean =>
 /** Up to here, handing the work to the thread pool costs more than doing it. */
 const SYNC_COMPRESS_MAX = 32 * 1024;
 const SYNC_DECOMPRESS_MAX = 8 * 1024;
+const SYNC_OUTPUT_MAX = 256 * 1024;
 
 export function encodeValue(value: unknown): string | Buffer | Promise<Buffer> {
   const json = JSON.stringify(value);
@@ -55,13 +56,20 @@ export function encodeValue(value: unknown): string | Buffer | Promise<Buffer> {
     : compress(bytes, options);
 }
 
+/** A small value can still unpack to megabytes. That is left to the thread pool. */
+function unpack(raw: Buffer): Buffer | Promise<Buffer> {
+  if (raw.length > SYNC_DECOMPRESS_MAX) return decompress(raw);
+  try {
+    return zstdDecompressSync(raw, { maxOutputLength: SYNC_OUTPUT_MAX });
+  } catch (error: any) {
+    if (error?.code !== 'ERR_BUFFER_TOO_LARGE') throw error;
+    return decompress(raw);
+  }
+}
+
 export async function decodeValue<V>(raw: Buffer | string): Promise<V> {
   if (typeof raw === 'string') return JSON.parse(raw) as V;
-  const json = !isCompressed(raw)
-    ? raw
-    : raw.length <= SYNC_DECOMPRESS_MAX
-      ? zstdDecompressSync(raw)
-      : await decompress(raw);
+  const json = isCompressed(raw) ? await unpack(raw) : raw;
   return JSON.parse(json.toString('utf8')) as V;
 }
 
