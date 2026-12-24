@@ -85,7 +85,7 @@ describe('stored media info of a pack', () => {
     await lookup(mixed);
     assert.equal(reads(), 4);
     assert.equal((await lookup(shared))?.tracks.length, 2);
-    assert.equal(reads(), 60);
+    assert.equal(reads(), 4 + 60);
     await MediaInfoRepository.upsert([
       {
         releaseKey: shared,

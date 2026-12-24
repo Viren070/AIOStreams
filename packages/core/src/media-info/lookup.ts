@@ -212,8 +212,11 @@ async function readInfos(rows: StoredFile[]): Promise<InfoOf> {
   return (row) => row.info ?? infos.get(fileId(row));
 }
 
-/** Files read of each pack per round. */
-const PACK_ROUNDS = [4, 32, Infinity];
+/**
+ * Files read of each pack per round. The last reads all in one go, as a write
+ * between rounds could make a mixed pack look alike.
+ */
+const PACK_ROUNDS = [4, Infinity];
 
 const packId = (files: StoredFile[]) => files.map(fileId).join('\0\0');
 
@@ -236,8 +239,6 @@ async function packRecords(
   let open: {
     id: string;
     files: StoredFile[];
-    record?: MediaInfoRecord;
-    layout?: string;
   }[] = Array.from(
     new Map(packs.map((p) => [packId(p), p])),
     ([id, files]) => ({
@@ -245,26 +246,24 @@ async function packRecords(
       files: spread(files, PACK_ROUNDS[0]),
     })
   );
-  let read = 0;
   for (const limit of PACK_ROUNDS) {
     if (!open.length) break;
     const infoOf = await readInfos(
-      open.flatMap(({ files }) => files.slice(read, limit))
+      open.flatMap(({ files }) => files.slice(0, limit))
     );
     const next: typeof open = [];
     for (const pack of open) {
-      const infos = pack.files.slice(read, limit).map(infoOf);
+      const infos = pack.files.slice(0, limit).map(infoOf);
       // A record gone since the files were listed says nothing of the rest.
       if (!infos.every((info) => info !== undefined)) continue;
-      const record = (pack.record ??= infos[0]);
-      const first = (pack.layout ??= layout(record));
+      const [record] = infos;
+      const first = layout(record);
       const same = infos.every((info) => layout(info) === first);
       if (!same) continue;
       if (pack.files.length > limit) next.push(pack);
       else records.set(pack.id, record);
     }
     open = next;
-    read = limit;
   }
   return records;
 }
