@@ -7,10 +7,10 @@ import { join } from './jobs.js';
 const dist = new URL('../../dist/', import.meta.url);
 
 it(
-  'skips a hanging pattern without charging queued jobs for their wait',
+  'skips hanging patterns without charging queued jobs for their wait',
   {
     skip: !existsSync(new URL('offload/worker.js', dist)),
-    timeout: 15000,
+    timeout: 25000,
   },
   async () => {
     await import(new URL('utils/index.js', dist).href);
@@ -19,11 +19,12 @@ it(
       new URL('offload/patterns.js', dist).href
     );
     const bad = /^(a+)+$/;
+    const worse = /^(a+)+b$/;
     const test = mock.method(bad, 'test', () => {
       assert.fail('timed-out pattern ran on the main thread');
     });
     const names = Array.from({ length: 20 }, (_, i) => 'a'.repeat(40) + i);
-    const patterns = [/^a/, bad, /0$/];
+    const patterns = [/^a/, bad, /0$/, worse];
     const start = performance.now();
     const [first, titles, records, second] = await Promise.all([
       matchPatterns(patterns, names),
@@ -31,7 +32,7 @@ it(
       offload('inflateRecords', join([deflateRawSync('record')])),
       matchPatterns(patterns, names),
     ]);
-    assert.ok(performance.now() - start >= 5000);
+    assert.ok(performance.now() - start >= 10000);
     assert.equal(titles?.length, 1);
     assert.deepEqual(records, ['record']);
     assert.equal(first.complete, false);

@@ -10,6 +10,8 @@ const MAX_WAITING = 32;
 const JOB_TIMEOUT = 5_000;
 const RESTART_DELAY = 30_000;
 const PATTERN_COOLDOWN = 10 * 60_000;
+/** Slow patterns left out of one batch before giving up on the rest. */
+const MAX_RETRIES = 5;
 
 type Waiting = {
   [J in JobName]: {
@@ -17,7 +19,7 @@ type Waiting = {
     input: Parameters<Jobs[J]>[0];
     resolve: (output: unknown) => void;
     progress?: Int32Array;
-    retried?: boolean;
+    retries?: number;
   };
 }[JobName];
 
@@ -40,6 +42,10 @@ export function patternBlocked(pattern: RegExp): boolean {
   return false;
 }
 
+/** Not the message, which can quote a filename or a user's pattern. */
+export const reason = (error: any): string | undefined =>
+  error?.code ?? error?.name;
+
 function start(): Worker {
   const started = new Worker(new URL('./worker.js', import.meta.url), {
     name: 'offload',
@@ -53,26 +59,30 @@ function start(): Worker {
     if (worker !== started) return;
     clearTimeout(timer);
     if (current) {
-      if (error) logger.warn('worker job failed');
+      if (error)
+        logger.warn({ job: current.job, err: error }, 'worker job failed');
       current.resolve(error ? undefined : output);
       current = undefined;
     }
     ready = true;
     dispatch();
   });
-  started.on('error', () => stop(started));
+  started.on('error', (error) => stop(started, error));
   started.on('exit', () => stop(started));
   timer = setTimeout(() => stop(started), JOB_TIMEOUT);
   return started;
 }
 
-function stop(stopped: Worker | undefined): void {
+function stop(stopped: Worker | undefined, error?: unknown): void {
   if (worker !== stopped) return;
   clearTimeout(timer);
   worker = undefined;
   ready = false;
   retryAt = Date.now() + RESTART_DELAY;
-  logger.warn('worker stopped, using the main thread for now');
+  logger.warn(
+    { err: reason(error) },
+    'worker stopped, using the main thread for now'
+  );
   current?.resolve(undefined);
   current = undefined;
   for (const job of waiting.splice(0)) job.resolve(undefined);
@@ -103,8 +113,8 @@ function timeout(target: Worker, task: Waiting): void {
       blocked.set(pattern.toString(), Date.now() + PATTERN_COOLDOWN);
     }
     logger.warn('pattern timed out, treating it as unmatched');
-    if (pattern && !task.retried) {
-      task.retried = true;
+    if (pattern && (task.retries ?? 0) < MAX_RETRIES) {
+      task.retries = (task.retries ?? 0) + 1;
       waiting.push(task);
     } else {
       task.resolve(names.map(() => []));
@@ -146,8 +156,8 @@ function dispatch(): void {
     }
     worker.postMessage({ job: current.job, input }, transferables(input));
     watch(worker, current);
-  } catch {
-    stop(worker);
+  } catch (error) {
+    stop(worker, error);
   }
 }
 

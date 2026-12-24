@@ -5,8 +5,8 @@ parentPort?.on('message', ({ job, input }: { job: JobName; input: never }) => {
   try {
     const output = jobs[job](input);
     parentPort!.postMessage({ output }, transferables(output));
-  } catch {
-    parentPort!.postMessage({ error: true });
+  } catch (error) {
+    parentPort!.postMessage({ error: (error as Error)?.name ?? 'Error' });
   }
 });
 
