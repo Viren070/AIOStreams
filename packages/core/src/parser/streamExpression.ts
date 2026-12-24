@@ -653,104 +653,49 @@ export abstract class StreamExpressionEngine {
       );
     };
 
-    this.parser.functions.resolution = function (
-      streams: ParsedStream[],
-      ...resolutions: string[]
-    ) {
-      if (!Array.isArray(streams) || streams.some((stream) => !stream.type)) {
-        throw new Error('Your streams input must be an array of streams');
-      } else if (
-        resolutions.length === 0 ||
-        resolutions.some((r) => typeof r !== 'string')
-      ) {
-        throw new Error('You must provide one or more resolution strings');
-      }
+    const parsedValueFilter = (
+      usage: string,
+      read: (stream: ParsedStream) => readonly string[] | string | undefined
+    ) =>
+      function (streams: ParsedStream[], ...values: string[]) {
+        if (!Array.isArray(streams) || streams.some((stream) => !stream.type)) {
+          throw new Error('Your streams input must be an array of streams');
+        } else if (
+          values.length === 0 ||
+          values.some((v) => typeof v !== 'string')
+        ) {
+          throw new Error(usage);
+        }
+        const wanted = new Set(values.map((v) => v.toLowerCase()));
+        return streams.filter((stream) => {
+          const found = read(stream);
+          const list = Array.isArray(found) ? found : found ? [found] : [];
+          return (list.length ? list : ['Unknown']).some((v) =>
+            wanted.has(v.toLowerCase())
+          );
+        });
+      };
 
-      return streams.filter((stream) =>
-        resolutions
-          .map((r) => r.toLowerCase())
-          .includes(stream.parsedFile?.resolution?.toLowerCase() || 'unknown')
-      );
-    };
-
-    this.parser.functions.quality = function (
-      streams: ParsedStream[],
-      ...qualities: string[]
-    ) {
-      if (!Array.isArray(streams) || streams.some((stream) => !stream.type)) {
-        throw new Error('Your streams input must be an array of streams');
-      } else if (
-        qualities.length === 0 ||
-        qualities.some((q) => typeof q !== 'string')
-      ) {
-        throw new Error('You must provide one or more quality strings');
-      }
-      return streams.filter((stream) =>
-        qualities
-          .map((q) => q.toLowerCase())
-          .includes(stream.parsedFile?.quality?.toLowerCase() || 'unknown')
-      );
-    };
-
-    this.parser.functions.encode = function (
-      streams: ParsedStream[],
-      ...encodes: string[]
-    ) {
-      if (!Array.isArray(streams) || streams.some((stream) => !stream.type)) {
-        throw new Error('Your streams input must be an array of streams');
-      } else if (
-        encodes.length === 0 ||
-        encodes.some((e) => typeof e !== 'string')
-      ) {
-        throw new Error('You must provide one or more encode strings');
-      }
-      return streams.filter((stream) =>
-        encodes
-          .map((encode) => encode.toLowerCase())
-          .includes(stream.parsedFile?.encode?.toLowerCase() || 'unknown')
-      );
-    };
-
-    this.parser.functions.type = function (
-      streams: ParsedStream[],
-      ...types: string[]
-    ) {
-      if (!Array.isArray(streams)) {
-        throw new Error('Your streams input must be an array of streams');
-      } else if (
-        types.length === 0 ||
-        types.some((t) => typeof t !== 'string')
-      ) {
-        throw new Error('You must provide one or more type string parameters');
-      }
-      return streams.filter((stream) =>
-        types.map((t) => t.toLowerCase()).includes(stream.type.toLowerCase())
-      );
-    };
-
-    this.parser.functions.visualTag = function (
-      streams: ParsedStream[],
-      ...visualTags: string[]
-    ) {
-      if (!Array.isArray(streams) || streams.some((stream) => !stream.type)) {
-        throw new Error('Your streams input must be an array of streams');
-      } else if (
-        visualTags.length === 0 ||
-        visualTags.some((v) => typeof v !== 'string')
-      ) {
-        throw new Error(
-          'You must provide one or more visual tag string parameters'
-        );
-      }
-      return streams.filter((stream) =>
-        (stream.parsedFile?.visualTags.length
-          ? stream.parsedFile.visualTags
-          : ['Unknown']
-        ).some((v) =>
-          visualTags.map((vt) => vt.toLowerCase()).includes(v.toLowerCase())
-        )
-      );
-    };
+    this.parser.functions.resolution = parsedValueFilter(
+      'You must provide one or more resolution strings',
+      (stream) => stream.parsedFile?.resolution
+    );
+    this.parser.functions.quality = parsedValueFilter(
+      'You must provide one or more quality strings',
+      (stream) => stream.parsedFile?.quality
+    );
+    this.parser.functions.encode = parsedValueFilter(
+      'You must provide one or more encode strings',
+      (stream) => stream.parsedFile?.encode
+    );
+    this.parser.functions.type = parsedValueFilter(
+      'You must provide one or more type string parameters',
+      (stream) => stream.type
+    );
+    this.parser.functions.visualTag = parsedValueFilter(
+      'You must provide one or more visual tag string parameters',
+      (stream) => stream.parsedFile?.visualTags
+    );
 
     this.parser.functions.dvProfile = function (
       streams: ParsedStream[],
@@ -780,118 +725,22 @@ export abstract class StreamExpressionEngine {
       });
     };
 
-    this.parser.functions.audioTag = function (
-      streams: ParsedStream[],
-      ...audioTags: string[]
-    ) {
-      if (!Array.isArray(streams) || streams.some((stream) => !stream.type)) {
-        throw new Error('Your streams input must be an array of streams');
-      } else if (
-        audioTags.length === 0 ||
-        audioTags.some((a) => typeof a !== 'string')
-      ) {
-        throw new Error(
-          'You must provide one or more audio tag string parameters'
-        );
-      }
-      return streams.filter((stream) =>
-        audioTags
-          .map((a) => a.toLowerCase())
-          .some((a) =>
-            (stream.parsedFile?.audioTags.length
-              ? stream.parsedFile.audioTags
-              : ['Unknown']
-            )
-              .map((at) => at.toLowerCase())
-              .includes(a)
-          )
-      );
-    };
-
-    this.parser.functions.audioChannels = function (
-      streams: ParsedStream[],
-      ...audioChannels: string[]
-    ) {
-      if (!Array.isArray(streams) || streams.some((stream) => !stream.type)) {
-        throw new Error('Your streams input must be an array of streams');
-      } else if (
-        audioChannels.length === 0 ||
-        audioChannels.some((a) => typeof a !== 'string')
-      ) {
-        throw new Error(
-          'You must provide one or more audio channel string parameters'
-        );
-      }
-      return streams.filter((stream) =>
-        audioChannels
-          .map((a) => a.toLowerCase())
-          .some((a) =>
-            (stream.parsedFile?.audioChannels.length
-              ? stream.parsedFile.audioChannels
-              : ['Unknown']
-            )
-              ?.map((ac) => ac.toLowerCase())
-              .includes(a)
-          )
-      );
-    };
-
-    this.parser.functions.language = function (
-      streams: ParsedStream[],
-      ...languages: string[]
-    ) {
-      if (!Array.isArray(streams) || streams.some((stream) => !stream.type)) {
-        throw new Error('Your streams input must be an array of streams');
-      } else if (
-        languages.length === 0 ||
-        languages.some((l) => typeof l !== 'string')
-      ) {
-        throw new Error(
-          'You must provide one or more language string parameters'
-        );
-      }
-      return streams.filter((stream) =>
-        languages
-          .map((l) => l.toLowerCase())
-          .some((l) =>
-            (stream.parsedFile?.languages.length
-              ? stream.parsedFile.languages
-              : ['Unknown']
-            )
-              ?.map((lang) => lang.toLowerCase())
-              .includes(l)
-          )
-      );
-    };
-
-    this.parser.functions.subtitle = function (
-      streams: ParsedStream[],
-      ...subtitles: string[]
-    ) {
-      if (!Array.isArray(streams) || streams.some((stream) => !stream.type)) {
-        throw new Error('Your streams input must be an array of streams');
-      } else if (
-        subtitles.length === 0 ||
-        subtitles.some((s) => typeof s !== 'string')
-      ) {
-        throw new Error(
-          'You must provide one or more subtitle string parameters'
-        );
-      }
-      return streams.filter((stream) =>
-        subtitles
-          .map((s) => s.toLowerCase())
-          .some((s) =>
-            (stream.parsedFile?.subtitles?.length
-              ? stream.parsedFile.subtitles
-              : ['Unknown']
-            )
-              ?.map((sub) => sub.toLowerCase())
-              .includes(s)
-          )
-      );
-    };
-
+    this.parser.functions.audioTag = parsedValueFilter(
+      'You must provide one or more audio tag string parameters',
+      (stream) => stream.parsedFile?.audioTags
+    );
+    this.parser.functions.audioChannels = parsedValueFilter(
+      'You must provide one or more audio channel string parameters',
+      (stream) => stream.parsedFile?.audioChannels
+    );
+    this.parser.functions.language = parsedValueFilter(
+      'You must provide one or more language string parameters',
+      (stream) => stream.parsedFile?.languages
+    );
+    this.parser.functions.subtitle = parsedValueFilter(
+      'You must provide one or more subtitle string parameters',
+      (stream) => stream.parsedFile?.subtitles
+    );
     this.parser.functions.subtitles = this.parser.functions.subtitle;
 
     const trackFilter = (
@@ -923,73 +772,29 @@ export abstract class StreamExpressionEngine {
       'subtitleTrack'
     );
 
-    const parsedValueFilter = (
-      label: string,
-      read: (stream: ParsedStream) => readonly string[] | string | undefined
-    ) =>
-      function (streams: ParsedStream[], ...values: string[]) {
-        if (!Array.isArray(streams) || streams.some((stream) => !stream.type)) {
-          throw new Error('Your streams input must be an array of streams');
-        } else if (
-          values.length === 0 ||
-          values.some((v) => typeof v !== 'string')
-        ) {
-          throw new Error(
-            `${label}: you must provide one or more string parameters`
-          );
-        }
-        const wanted = new Set(values.map((v) => v.toLowerCase()));
-        return streams.filter((stream) => {
-          const found = read(stream);
-          const list = Array.isArray(found) ? found : found ? [found] : [];
-          return (list.length ? list : ['Unknown']).some((v) =>
-            wanted.has(v.toLowerCase())
-          );
-        });
-      };
-
     this.parser.functions.editions = parsedValueFilter(
-      'editions',
+      'editions: you must provide one or more string parameters',
       (stream) => stream.parsedFile?.editions
     );
     this.parser.functions.network = parsedValueFilter(
-      'network',
+      'network: you must provide one or more string parameters',
       (stream) => stream.parsedFile?.network
     );
     this.parser.functions.container = parsedValueFilter(
-      'container',
+      'container: you must provide one or more string parameters',
       (stream) => stream.parsedFile?.container
     );
     this.parser.functions.extension = parsedValueFilter(
-      'extension',
+      'extension: you must provide one or more string parameters',
       (stream) => stream.parsedFile?.extension
     );
 
-    this.parser.functions.mediaInfoQuality = function (
-      streams: ParsedStream[],
-      ...qualities: string[]
-    ) {
-      if (!Array.isArray(streams) || streams.some((stream) => !stream.type)) {
-        throw new Error('Your streams input must be an array of streams');
-      } else if (
-        qualities.length === 0 ||
-        qualities.some((q) => typeof q !== 'string')
-      ) {
-        throw new Error(
-          'You must provide one or more mediaInfoQuality strings'
-        );
-      }
-      return streams.filter((stream) =>
-        qualities
-          .map((q) => q.toLowerCase())
-          .includes(
-            stream.parsedFile?.mediaInfoQuality?.toLowerCase() || 'unknown'
-          )
-      );
-    };
-
+    this.parser.functions.mediaInfoQuality = parsedValueFilter(
+      'You must provide one or more mediaInfoQuality strings',
+      (stream) => stream.parsedFile?.mediaInfoQuality
+    );
     this.parser.functions.mediaInfoSource = parsedValueFilter(
-      'mediaInfoSource',
+      'mediaInfoSource: you must provide one or more string parameters',
       (stream) => stream.parsedFile?.mediaInfoSource
     );
 
