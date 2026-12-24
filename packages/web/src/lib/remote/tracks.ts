@@ -46,7 +46,7 @@ const variantOf = (
 
 /**
  * One language's streams beside the player's tracks, by their place among
- * them. Empty when the counts differ or a pair names different regions.
+ * them. Empty when the counts or the regions they name don't line up.
  */
 function pairsIn(streams: MediaStream[], tracks: Track[], lang: string) {
   const ofLanguage = (tag: string | undefined) =>
@@ -58,12 +58,18 @@ function pairsIn(streams: MediaStream[], tracks: Track[], lang: string) {
     stream,
     track: ownTracks[i],
   }));
-  const agree = pairs.every(({ stream, track }) => {
-    const a = variantOf(streamLanguage(stream), streamTitle(stream));
-    const b = variantOf(track.lang, track.facts?.title || track.detail);
-    return a === undefined || b === undefined || a === b;
-  });
-  return agree ? pairs : [];
+  const variants = pairs.map(({ stream, track }) => [
+    variantOf(streamLanguage(stream), streamTitle(stream)),
+    variantOf(track.lang, track.facts?.title || track.detail),
+  ]);
+  const conflict = variants.some(
+    ([a, b]) => a !== undefined && b !== undefined && a !== b
+  );
+  // Each side names a regional one where the other doesn't: the orders differ.
+  const crossed =
+    variants.some(([a, b]) => a && b === undefined) &&
+    variants.some(([a, b]) => b && a === undefined);
+  return conflict || crossed ? [] : pairs;
 }
 
 /** The version's own streams of a kind, in file order, beside the player's. */
