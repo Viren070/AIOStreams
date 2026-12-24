@@ -54,13 +54,19 @@ import Combine
   var isInPictureInPicture = false {
     didSet {
       engine.pictureInPictureActive = isInPictureInPicture
+      setBackgroundPlayback()
       // The page, which draws the subtitles, isn't in the window.
       engine.setNativeSubtitleRendering(isInPictureInPicture)
     }
   }
 
   var playsInBackground = false {
-    didSet { engine.backgroundPlaybackEnabled = playsInBackground }
+    didSet { setBackgroundPlayback() }
+  }
+
+  /// `pictureInPictureActive` alone doesn't keep the engine going in the background.
+  private func setBackgroundPlayback() {
+    engine.backgroundPlaybackEnabled = playsInBackground || isInPictureInPicture
   }
 
   init() throws {

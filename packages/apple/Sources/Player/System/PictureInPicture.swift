@@ -28,8 +28,10 @@ import AVKit
   }
 
   func stop() {
+    controller?.delegate = nil
     controller?.stopPictureInPicture()
     controller = nil
+    if player.isInPictureInPicture { tell(false) }
   }
 
   private func follow() {
