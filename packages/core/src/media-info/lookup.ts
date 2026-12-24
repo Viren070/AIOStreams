@@ -20,7 +20,12 @@ import {
 } from '../debrid/utils.js';
 import { nzbContentKey } from '../release-blocklist/keys.js';
 import type { StreamContext } from '../streams/context.js';
-import { createLogger, hasTrackLists } from '../utils/index.js';
+import {
+  createLogger,
+  hasTrackLists,
+  nextTurn,
+  turnSpent,
+} from '../utils/index.js';
 import { applyMediaInfo } from './apply.js';
 import { mediaInfoIdentity, type MediaInfoIdentity } from './identity.js';
 import type { MediaInfoRecord, MediaTrack } from './record.js';
@@ -238,6 +243,7 @@ async function findRecords(
 
   const picks: (Pick | undefined)[] = [];
   for (const [index, identity] of identities.entries()) {
+    if (turnSpent()) await nextTurn();
     const all = keys[index].flatMap((k) => rowsByKey.get(k) ?? []);
     // Any source that knows how many files the release has counts.
     const releaseFiles = Math.max(0, ...all.map((r) => r.releaseFiles));
