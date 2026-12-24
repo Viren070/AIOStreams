@@ -866,11 +866,13 @@ function reveal(el: HTMLElement): void {
   if (dy) glideTo(page, left, top + dy);
 }
 
-/** Scrolls the box holding focus, or else the page, a step up or down. */
+/** Scrolls the box holding focus, or else the open dialog or the page, a step up or down. */
 export function scrollStep(dir: 'up' | 'down'): void {
   const dy = (dir === 'up' ? -1 : 1) * Math.round(innerHeight / 4);
+  const root = scope();
+  const focused = document.activeElement;
   for (
-    let box = document.activeElement?.parentElement;
+    let box = root.contains(focused) ? focused : root;
     box && box !== document.body && box !== document.documentElement;
     box = box.parentElement
   ) {
@@ -884,8 +886,7 @@ export function scrollStep(dir: 'up' | 'down'): void {
       return glideBy(box, 0, dy);
   }
   // The page behind a dialog, or beside the navigation, stays put.
-  const nav = document.activeElement?.closest('[data-nav-back]');
-  if (scope() === document.body && !nav)
+  if (root === document.body && !focused?.closest('[data-nav-back]'))
     glideBy(document.documentElement, 0, dy);
 }
 

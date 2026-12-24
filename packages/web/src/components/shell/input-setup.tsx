@@ -4,6 +4,7 @@ import { Trans } from '@lingui/react/macro';
 import type { AnyRouter } from '@tanstack/react-router';
 import { Button } from '@aiostreams/ui/button';
 import { Modal } from '@aiostreams/ui/modal';
+import { tvLayout } from '@/lib/device';
 import { currentHost } from '@/lib/hosts';
 import {
   actionText,
@@ -70,7 +71,7 @@ function towardNavigation(): boolean {
  */
 function step(dir: Direction): boolean {
   if (move(dir)) return true;
-  if (!currentHost().tv) return false;
+  if (!currentHost().tv && !tvLayout()) return false;
   if (dir === 'up' || dir === 'down') scrollStep(dir);
   return true;
 }
