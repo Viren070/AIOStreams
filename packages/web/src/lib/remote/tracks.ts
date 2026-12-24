@@ -2,7 +2,7 @@ import {
   regionFromTitle,
   withRegionalFallbacks,
 } from '@aiostreams/core/src/utils/languages';
-import { sameLanguage } from '@/lib/languages';
+import { otherRegion, sameLanguage } from '@/lib/languages';
 import type { Track } from '@/lib/playback/controller';
 import type { MediaStream } from '@/lib/jellyfin/types';
 
@@ -44,18 +44,25 @@ const lacksRegionalMetadata = (track: Track): boolean =>
 const single = <T>(items: T[]): T | undefined =>
   items.length === 1 ? items[0] : undefined;
 
-/** Unambiguous 1-to-1 raw-language fallback when the player lacks regional metadata. */
+const sameFamily = (
+  a: string | null | undefined,
+  b: string | null | undefined
+): boolean => sameLanguage(a, b) || otherRegion(a, b);
+
+/** Unambiguous 1-to-1 language-family fallback when the player lacks regional metadata. */
 const rawMatch = (
   streams: MediaStream[],
   tracks: Track[],
   lang: string | null | undefined
 ) => {
   if (!lang) return undefined;
-  const stream = single(streams.filter((s) => sameLanguage(lang, s.Language)));
-  const track = single(
-    tracks.filter((t) => lacksRegionalMetadata(t) && sameLanguage(lang, t.lang))
+  const stream = single(
+    streams.filter((s) => sameFamily(lang, streamLanguage(s)))
   );
-  return stream && track ? { stream, track } : undefined;
+  const track = single(tracks.filter((t) => sameFamily(lang, t.lang)));
+  return stream && track && lacksRegionalMetadata(track)
+    ? { stream, track }
+    : undefined;
 };
 
 /** The version's own streams of a kind, in file order, beside the player's. */
@@ -95,7 +102,7 @@ export function trackForIndex(
     ? (
         own.tracks.find((t) => sameLanguage(lang, t.lang)) ??
         own.tracks.find((t) => matchesBaseStream(stream, t.lang)) ??
-        rawMatch(own.streams, own.tracks, stream.Language)?.track
+        rawMatch(own.streams, own.tracks, lang)?.track
       )?.id
     : undefined;
 }
