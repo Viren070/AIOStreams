@@ -46,6 +46,7 @@ export async function matchPatterns(
       for (let j = 0; j < patterns.length; j++) {
         if (performance.now() - sliceStart >= SLICE_MS) {
           await breathe();
+          noteSkipped();
           sliceStart = performance.now();
         }
         const regex = patterns[j];
