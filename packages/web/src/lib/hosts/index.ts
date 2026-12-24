@@ -172,6 +172,7 @@ export interface Host {
   /** A TV: nowhere to paste, no browser for links, a slow chip. `lib/device.ts` decides the layout. */
   tv?: boolean;
   noBrowser?: boolean;
+  noFilePicker?: boolean;
   /** A games console, whose system turns its controller into keys. */
   console?: boolean;
   /** The app's own name for this device, and its id where its player reports as it. */

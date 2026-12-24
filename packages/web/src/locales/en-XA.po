@@ -3712,6 +3712,10 @@ msgstr ""
 msgid "Paste the .conf file your VPN service gives out, or import it. It stays on this device."
 msgstr ""
 
+#: src/app/settings/streaming.tsx
+msgid "Paste the text of the .conf file your VPN service gives out. It stays on this device."
+msgstr ""
+
 #: src/app/settings/_components/version-settings.tsx
 msgid "Pattern"
 msgstr ""

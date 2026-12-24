@@ -186,6 +186,7 @@ function WireguardModal({
   React.useEffect(() => {
     if (open) setText('');
   }, [open]);
+  const imports = !currentHost().noFilePicker;
   const complete = /\[Interface\]/i.test(text) && /\[Peer\]/i.test(text);
   return (
     <Modal
@@ -194,7 +195,11 @@ function WireguardModal({
       open={open}
       onOpenChange={(next) => !next && onClose()}
       title={t`WireGuard file`}
-      description={t`Paste the .conf file your VPN service gives out, or import it. It stays on this device.`}
+      description={
+        imports
+          ? t`Paste the .conf file your VPN service gives out, or import it. It stays on this device.`
+          : t`Paste the text of the .conf file your VPN service gives out. It stays on this device.`
+      }
     >
       <div className="space-y-4">
         <Textarea
@@ -218,13 +223,15 @@ function WireguardModal({
           }}
         />
         <div className="flex flex-wrap gap-3">
-          <Button
-            intent="gray-outline"
-            className="flex-1 rounded-full"
-            onClick={() => file.current?.click()}
-          >
-            <Trans>Import a file</Trans>
-          </Button>
+          {imports && (
+            <Button
+              intent="gray-outline"
+              className="flex-1 rounded-full"
+              onClick={() => file.current?.click()}
+            >
+              <Trans>Import a file</Trans>
+            </Button>
+          )}
           <Button
             intent="white"
             className="flex-1 rounded-full"

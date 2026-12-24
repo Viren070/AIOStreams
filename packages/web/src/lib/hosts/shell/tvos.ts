@@ -25,6 +25,7 @@ export const tvosHost = appHost({
   },
   tv: true,
   noBrowser: true,
+  noFilePicker: true,
   device: () => ({ id: appBridge()?.deviceId, name: appBridge()?.device }),
   system: () => ({
     // eslint-disable-next-line lingui/no-unlocalized-strings -- the system's name

@@ -17,6 +17,7 @@ function tvApp(name: 'tizen' | 'webos', system: string): Host {
     },
     tv: true,
     noBrowser: true,
+    noFilePicker: true,
     device: () => ({ id: appBridge()?.deviceId, name: appBridge()?.device }),
     system: () => ({
       name: system,
