@@ -1,8 +1,38 @@
+import {
+  regionFromTitle,
+  withRegionalFallbacks,
+} from '@aiostreams/core/src/utils/languages';
 import { sameLanguage } from '@/lib/languages';
 import type { Track } from '@/lib/playback/controller';
 import type { MediaStream } from '@/lib/jellyfin/types';
 
 export type TrackKind = 'audio' | 'subtitle';
+
+/** A server stream's title, falling back to DisplayTitle when Title is blank. */
+const streamTitle = (stream: MediaStream): string | undefined =>
+  stream.Title?.trim() || stream.DisplayTitle?.trim() || undefined;
+
+/** A server stream's language with any region its title gives (for older servers). */
+const streamLanguage = (stream: MediaStream): string | undefined =>
+  stream.Language
+    ? regionFromTitle(stream.Language, streamTitle(stream))
+    : undefined;
+
+/** Titles that explicitly name the European variant, so an older server's `por`/`spa` stream isn't confused with `pt-BR`/`es-MX`. */
+const EUROPEAN_TITLE =
+  /\b(portugal|european|iberian|pt[-_. ]?pt|castilian|spain|espa[nñ]a|es[-_. ]?es)\b/i;
+
+/** Match an older server's plain base tag (`por`/`spa`) to a regional player track (`pt-BR`/`es-MX`). */
+const matchesBaseStream = (
+  stream: MediaStream,
+  trackLang: string | null | undefined
+) => {
+  const lang = streamLanguage(stream);
+  const title = streamTitle(stream);
+  if (!lang || !trackLang || (title && EUROPEAN_TITLE.test(title)))
+    return false;
+  return withRegionalFallbacks([lang]).some((l) => sameLanguage(l, trackLang));
+};
 
 /** The version's own streams of a kind, in file order, beside the player's. */
 function ownOf(streams: MediaStream[], tracks: Track[], kind: TrackKind) {
@@ -35,9 +65,13 @@ export function trackForIndex(
   const at = own.streams.findIndex((s) => s.Index === index);
   if (at < 0) return undefined;
   if (own.streams.length === own.tracks.length) return own.tracks[at].id;
-  const lang = own.streams[at].Language;
+  const stream = own.streams[at];
+  const lang = streamLanguage(stream);
   return lang
-    ? own.tracks.find((t) => sameLanguage(lang, t.lang))?.id
+    ? (
+        own.tracks.find((t) => sameLanguage(lang, t.lang)) ??
+        own.tracks.find((t) => matchesBaseStream(stream, t.lang))
+      )?.id
     : undefined;
 }
 
@@ -57,7 +91,9 @@ export function indexForTrack(
     return own.streams[at].Index ?? undefined;
   const lang = own.tracks[at].lang;
   return lang
-    ? (own.streams.find((s) => sameLanguage(lang, s.Language))?.Index ??
-        undefined)
+    ? ((
+        own.streams.find((s) => sameLanguage(lang, streamLanguage(s))) ??
+        own.streams.find((s) => matchesBaseStream(s, lang))
+      )?.Index ?? undefined)
     : undefined;
 }

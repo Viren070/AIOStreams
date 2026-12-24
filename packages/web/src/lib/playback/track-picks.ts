@@ -1,3 +1,4 @@
+import { withRegionalFallbacks } from '@aiostreams/core/src/utils/languages';
 import {
   firstInLanguages,
   languageCode,
@@ -96,8 +97,9 @@ export function chooseTracks(
   } else {
     // Engines match a language's regions alike, and mpv ranks an exact tag
     // over the user's order. A pick outside the user's languages is their mpv.conf's.
+    const preferred = withRegionalFallbacks(codes);
     const rank = (lang: string | undefined) =>
-      lang ? codes.findIndex((code) => sameLanguage(code, lang)) : -1;
+      lang ? preferred.findIndex((code) => sameLanguage(code, lang)) : -1;
     const engineAudio = audioPool.find((t) => t.id === audioId);
     if (
       wantedAudio &&
@@ -121,7 +123,7 @@ export function chooseTracks(
   if (better) audioId = better.id;
 
   const playing = audio.find((t) => t.id === audioId);
-  const languages = subtitleLanguages(prefs);
+  const languages = withRegionalFallbacks(subtitleLanguages(prefs));
   const mode = prefs.SubtitleMode;
   const audioInLanguages = languages.some((l) =>
     sameLanguage(l, playing?.lang)
