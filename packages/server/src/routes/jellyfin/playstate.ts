@@ -347,7 +347,8 @@ async function progressed(
   if (
     existing?.endedAt != null &&
     existing.itemKey === event.identity.itemKey &&
-    Date.now() - existing.endedAt < LATE_TICK_MS
+    ((event.at ?? Infinity) < existing.endedAt ||
+      Date.now() - existing.endedAt < LATE_TICK_MS)
   )
     return;
   // Written again, it would undo what another device played since the pause.
