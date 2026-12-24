@@ -351,6 +351,34 @@ describe('DistributedLock Redis backend', () => {
     assert.deepEqual(await waiter, { result: { blob: 'own' }, cached: false });
   });
 
+  test('a waiter that timed out during a failed read does not run fn', async () => {
+    const cluster = fakeRedisCluster();
+    const a = gated({ blob: 'z'.repeat(5 * 1024) });
+    const holder = cluster.replica().withLock('late-key', a.task, {
+      type: 'redis',
+    });
+    let runs = 0;
+    const waiter = cluster.replica().withLock(
+      'late-key',
+      async () => {
+        runs++;
+        return { blob: 'own' };
+      },
+      { type: 'redis', timeout: 50 }
+    );
+    await new Promise((r) => setTimeout(r, 15));
+    const failRead = Promise.withResolvers<void>();
+    cluster.beforeGet = async (key) => {
+      if (key.includes(':result:')) await failRead.promise;
+    };
+    a.open();
+    await holder;
+    await assert.rejects(waiter, /Timed out/);
+    failRead.reject(new Error('redis timeout'));
+    await new Promise((r) => setTimeout(r, 10));
+    assert.equal(runs, 0);
+  });
+
   test('a caller after the lease expires runs instead of joining a hung run', async () => {
     const cluster = fakeRedisCluster();
     const lock = cluster.replica();

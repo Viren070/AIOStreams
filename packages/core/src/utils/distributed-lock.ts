@@ -584,6 +584,10 @@ export class DistributedLock {
                 parsed.__lockResultKey
               ).catch(() => null);
               if (payload === null) {
+                if (entry.activeWaiters === 0) {
+                  reject(lockTimeoutError(key));
+                  return;
+                }
                 logger.debug(
                   `Lock result for key ${key} could not be read; running it here.`
                 );
