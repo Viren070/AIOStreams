@@ -172,7 +172,10 @@ export function sendsParam(style: NabQueryStyle, name: string): boolean {
   return style.search.includes(name) || style.search.includes('*');
 }
 
-/** `extra` entries that `params` also sets are skipped. */
+/**
+ * `extra` entries that `params` also sets are skipped, except `cat`: categories
+ * in the user's API path replace the ones the style picks.
+ */
 export function formatNabQuery(
   style: NabQueryStyle,
   order: readonly string[],
@@ -180,6 +183,10 @@ export function formatNabQuery(
   extra: Readonly<Record<string, string>>,
   apiKey: string | undefined
 ): string {
+  const values =
+    params.cat !== undefined && extra.cat !== undefined
+      ? { ...params, cat: extra.cat }
+      : params;
   const pairs: [string, string][] = [];
   const listed = new Set(order);
   for (const name of order) {
@@ -187,14 +194,14 @@ export function formatNabQuery(
       if (apiKey) pairs.push(['apikey', apiKey]);
     } else if (name === 'extra') {
       for (const [key, value] of Object.entries(extra)) {
-        if (params[key] === undefined) pairs.push([key, value]);
+        if (values[key] === undefined) pairs.push([key, value]);
       }
     } else if (name === '*') {
-      for (const [key, value] of Object.entries(params)) {
+      for (const [key, value] of Object.entries(values)) {
         if (!listed.has(key)) pairs.push([key, value]);
       }
-    } else if (params[name] !== undefined) {
-      pairs.push([name, params[name]]);
+    } else if (values[name] !== undefined) {
+      pairs.push([name, values[name]]);
     }
   }
   return pairs
