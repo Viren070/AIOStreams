@@ -34,36 +34,37 @@ const matchesBaseStream = (
   return withRegionalFallbacks([lang]).some((l) => sameLanguage(l, trackLang));
 };
 
-/** A player track whose engine gave only a base language and no title to read a region from. */
-const lacksRegionalMetadata = (track: Track): boolean =>
-  !!track.lang &&
-  !/[-_]/.test(track.lang) &&
-  !track.facts?.title?.trim() &&
-  !track.detail?.trim();
-
-const single = <T>(items: T[]): T | undefined =>
-  items.length === 1 ? items[0] : undefined;
-
-const sameFamily = (
-  a: string | null | undefined,
-  b: string | null | undefined
-): boolean => sameLanguage(a, b) || otherRegion(a, b);
-
-/** Unambiguous 1-to-1 language-family fallback when the player lacks regional metadata. */
-const rawMatch = (
-  streams: MediaStream[],
-  tracks: Track[],
-  lang: string | null | undefined
-) => {
-  if (!lang) return undefined;
-  const stream = single(
-    streams.filter((s) => sameFamily(lang, streamLanguage(s)))
-  );
-  const track = single(tracks.filter((t) => sameFamily(lang, t.lang)));
-  return stream && track && lacksRegionalMetadata(track)
-    ? { stream, track }
-    : undefined;
+/** Whether a tag or title names a regional variant (true) or the European one (false); undefined when neither says. */
+const variantOf = (
+  lang: string | undefined,
+  title: string | undefined
+): boolean | undefined => {
+  if (lang && /[-_]/.test(lang))
+    return !sameLanguage(lang, lang.split(/[-_]/)[0]);
+  return title && EUROPEAN_TITLE.test(title) ? false : undefined;
 };
+
+/**
+ * One language's streams beside the player's tracks, by their place among
+ * them. Empty when the counts differ or a pair names different regions.
+ */
+function pairsIn(streams: MediaStream[], tracks: Track[], lang: string) {
+  const ofLanguage = (tag: string | undefined) =>
+    sameLanguage(lang, tag) || otherRegion(lang, tag);
+  const ownStreams = streams.filter((s) => ofLanguage(streamLanguage(s)));
+  const ownTracks = tracks.filter((t) => ofLanguage(t.lang));
+  if (ownStreams.length !== ownTracks.length) return [];
+  const pairs = ownStreams.map((stream, i) => ({
+    stream,
+    track: ownTracks[i],
+  }));
+  const agree = pairs.every(({ stream, track }) => {
+    const a = variantOf(streamLanguage(stream), streamTitle(stream));
+    const b = variantOf(track.lang, track.facts?.title || track.detail);
+    return a === undefined || b === undefined || a === b;
+  });
+  return agree ? pairs : [];
+}
 
 /** The version's own streams of a kind, in file order, beside the player's. */
 function ownOf(streams: MediaStream[], tracks: Track[], kind: TrackKind) {
@@ -81,7 +82,8 @@ function ownOf(streams: MediaStream[], tracks: Track[], kind: TrackKind) {
 /**
  * The player's track for a server's stream index: null turns subtitles off,
  * undefined finds none. A file's own track goes by its place among them when
- * both lists count the same, else by language.
+ * both lists count the same, else by its place within its language, else by
+ * language alone.
  */
 export function trackForIndex(
   streams: MediaStream[],
@@ -100,9 +102,10 @@ export function trackForIndex(
   const lang = streamLanguage(stream);
   return lang
     ? (
+        pairsIn(own.streams, own.tracks, lang).find((p) => p.stream === stream)
+          ?.track ??
         own.tracks.find((t) => sameLanguage(lang, t.lang)) ??
-        own.tracks.find((t) => matchesBaseStream(stream, t.lang)) ??
-        rawMatch(own.streams, own.tracks, lang)?.track
+        own.tracks.find((t) => matchesBaseStream(stream, t.lang))
       )?.id
     : undefined;
 }
@@ -125,11 +128,10 @@ export function indexForTrack(
   const lang = track.lang;
   return lang
     ? ((
+        pairsIn(own.streams, own.tracks, lang).find((p) => p.track === track)
+          ?.stream ??
         own.streams.find((s) => sameLanguage(lang, streamLanguage(s))) ??
-        own.streams.find((s) => matchesBaseStream(s, lang)) ??
-        (lacksRegionalMetadata(track)
-          ? rawMatch(own.streams, own.tracks, lang)?.stream
-          : undefined)
+        own.streams.find((s) => matchesBaseStream(s, lang))
       )?.Index ?? undefined)
     : undefined;
 }
