@@ -7,6 +7,7 @@ declare global {
   namespace Express {
     interface Request {
       userData?: UserData;
+      setupKey?: string;
       userIp?: string;
       requestIp?: string;
       uuid?: string;

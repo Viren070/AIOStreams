@@ -45,16 +45,16 @@ router.get(
       const detailed =
         parsedExtras.has('date') || parsedExtras.has('calendarVideosIds');
 
-      res
-        .status(200)
-        .json(
-          transformer.transformCatalog(
-            await (
-              await new AIOStreams(req.userData).initialise()
-            ).getCatalog(type, id, extras),
-            detailed
-          )
-        );
+      res.status(200).json(
+        transformer.transformCatalog(
+          await (
+            await new AIOStreams(req.userData, {
+              setupKey: req.setupKey,
+            }).initialise()
+          ).getCatalog(type, id, extras),
+          detailed
+        )
+      );
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : String(error);
       const errors = [

@@ -4,8 +4,6 @@ import {
   APIError,
   config as appConfig,
   constants,
-  Env,
-  UserData,
   userScopeIdSuffix,
 } from '@aiostreams/core';
 import { Manifest } from '@aiostreams/core';
@@ -25,16 +23,20 @@ interface ChillLinkManifest {
   };
 }
 
-const manifest = async (config?: UserData): Promise<ChillLinkManifest> => {
+const manifest = async ({
+  userData: config,
+  setupKey,
+}: Request): Promise<ChillLinkManifest> => {
   let addonId = appConfig.branding.addonId;
   if (config) {
     addonId += `.${userScopeIdSuffix(config)}`;
   }
   let resources: Manifest['resources'] = [];
   if (config) {
-    const aiostreams = new AIOStreams(config, { skipFailedAddons: true });
-
-    await aiostreams.initialise();
+    const aiostreams = await new AIOStreams(config, {
+      skipFailedAddons: true,
+      setupKey,
+    }).initialise();
     resources = aiostreams.getResources();
   }
   return {
@@ -68,7 +70,7 @@ router.get(
   ) => {
     logger.debug('Manifest request received', { uuid: req.userData?.uuid });
     try {
-      res.status(200).json(await manifest(req.userData));
+      res.status(200).json(await manifest(req));
     } catch (error) {
       logger.error(`Failed to generate manifest: ${error}`);
       next(new APIError(constants.ErrorCode.INTERNAL_SERVER_ERROR));

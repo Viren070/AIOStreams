@@ -13,11 +13,43 @@ import { FeatureControl } from '../utils/feature.js';
 import { createProxy } from '../proxy/index.js';
 import { getAddonName } from '../utils/general.js';
 import type { Addon, Resource, UserData } from '../db/index.js';
-import type { AIOStreamsContext } from './types.js';
+import type {
+  AddonSetup,
+  AIOStreamsContext,
+  AIOStreamsOptions,
+} from './types.js';
 
 const logger = createLogger('core');
 
-export async function applyPresets(ctx: AIOStreamsContext): Promise<void> {
+type SetupContext = AddonSetup &
+  Pick<AIOStreamsContext, 'userData' | 'options'>;
+
+export function emptySetup(): AddonSetup {
+  return {
+    addons: [],
+    manifests: {},
+    supportedResources: {},
+    finalResources: [],
+    finalCatalogs: [],
+    finalAddonCatalogs: [],
+    addonInitialisationErrors: [],
+  };
+}
+
+export async function resolveSetup(
+  userData: UserData,
+  options?: AIOStreamsOptions
+): Promise<AddonSetup> {
+  const ctx: SetupContext = { ...emptySetup(), userData, options };
+  await applyPresets(ctx);
+  ctx.addons = await withPublicIps(userData, ctx.addons);
+  await fetchManifests(ctx);
+  buildResources(ctx);
+  const { userData: _userData, options: _options, ...setup } = ctx;
+  return setup;
+}
+
+async function applyPresets(ctx: SetupContext): Promise<void> {
   if (!ctx.userData.presets) {
     return;
   }
@@ -181,7 +213,7 @@ export async function applyPresets(ctx: AIOStreamsContext): Promise<void> {
   }
 }
 
-export function validateAddon(ctx: AIOStreamsContext, addon: Addon): void {
+function validateAddon(ctx: SetupContext, addon: Addon): void {
   const manifestUrl = new URL(addon.manifestUrl);
   const baseUrl = appConfig.bootstrap.baseUrl
     ? new URL(appConfig.bootstrap.baseUrl)
@@ -232,7 +264,7 @@ export function validateAddon(ctx: AIOStreamsContext, addon: Addon): void {
   }
 }
 
-export async function fetchManifests(ctx: AIOStreamsContext): Promise<void> {
+async function fetchManifests(ctx: SetupContext): Promise<void> {
   ctx.manifests = Object.fromEntries(
     await Promise.all(
       ctx.addons.map(async (addon) => {
@@ -273,7 +305,7 @@ export async function fetchManifests(ctx: AIOStreamsContext): Promise<void> {
  * - Sets isRequired to true only if ALL sources have isRequired=true for that extra
  */
 function buildMergedCatalogExtras(
-  ctx: AIOStreamsContext,
+  ctx: SetupContext,
   catalogIds: string[]
 ): Array<{
   name: string;
@@ -406,7 +438,7 @@ function indexModifications(modifications: CatalogModification[]) {
     byCatalog.get(keyOf(catalog));
 }
 
-export function buildResources(ctx: AIOStreamsContext): void {
+export function buildResources(ctx: SetupContext): void {
   const modifications = ctx.userData.catalogModifications ?? [];
   const modificationOf = indexModifications(modifications);
 
@@ -688,19 +720,19 @@ export function buildResources(ctx: AIOStreamsContext): void {
   }
 }
 
-async function getProxyIp(ctx: AIOStreamsContext): Promise<string | undefined> {
-  let userIp = ctx.userData.ip;
+async function getProxyIp(userData: UserData): Promise<string | undefined> {
+  let userIp = userData.ip;
   const PRIVATE_IP_REGEX =
     /^(::1|::ffff:(10|127|192|172)\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})|10\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})|127\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})|192\.168\.(\d{1,3})\.(\d{1,3})|172\.(1[6-9]|2[0-9]|3[0-1])\.(\d{1,3})\.(\d{1,3}))$/;
 
   if (userIp && PRIVATE_IP_REGEX.test(userIp)) {
     userIp = undefined;
   }
-  if (!ctx.userData.proxy) {
+  if (!userData.proxy) {
     return userIp;
   }
 
-  const proxy = createProxy(ctx.userData.proxy);
+  const proxy = createProxy(userData.proxy);
   if (proxy.getConfig().enabled) {
     userIp = await retryGetIp(() => proxy.getPublicIp(), 'Proxy public IP');
   }
@@ -732,25 +764,19 @@ async function retryGetIp<T>(
   );
 }
 
-export async function assignPublicIps(ctx: AIOStreamsContext): Promise<void> {
-  let userIp = ctx.userData.ip;
-  let proxyIp = undefined;
-  if (ctx.userData.proxy?.enabled) {
-    proxyIp = await getProxyIp(ctx);
-  }
-  for (const addon of ctx.addons) {
-    const proxy =
-      ctx.userData.proxy?.enabled &&
-      (!ctx.userData.proxy?.proxiedAddons?.length ||
-        ctx.userData.proxy.proxiedAddons.includes(addon.preset.id));
-    logger.trace(
-      { addon: getAddonName(addon), source: proxy ? 'proxy' : 'user' },
-      'assigning ip to addon'
-    );
-    if (proxy) {
-      addon.ip = proxyIp;
-    } else {
-      addon.ip = userIp;
-    }
-  }
+/** Copies, as a shared setup serves requests from different addresses. */
+export async function withPublicIps(
+  userData: UserData,
+  addons: Addon[]
+): Promise<Addon[]> {
+  const { ip, proxy } = userData;
+  if (!proxy?.enabled) return addons.map((addon) => ({ ...addon, ip }));
+  const proxyIp = await getProxyIp(userData);
+  const proxied = proxy.proxiedAddons?.length
+    ? new Set(proxy.proxiedAddons)
+    : null;
+  return addons.map((addon) => ({
+    ...addon,
+    ip: !proxied || proxied.has(addon.preset.id) ? proxyIp : ip,
+  }));
 }

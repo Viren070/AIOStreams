@@ -2,13 +2,10 @@ import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import {
   AIOStreams,
   APIError,
-  Cache,
-  activateVariants,
   config as appConfig,
   constants,
   createLogger,
   extractAuth,
-  getDb,
   getSimpleTextHash,
   isConfigUuid,
   isEncrypted,
@@ -27,9 +24,6 @@ import {
   profileUserId,
   recordClientAgent,
   serverId as instanceServerId,
-  sql,
-  UserRepository,
-  validateConfig,
   decryptString,
   type ClientInfo,
   type ItemBuildContext,
@@ -46,7 +40,7 @@ import {
   type UserData,
   type WatchScope,
 } from '@aiostreams/core';
-import { syncUserDataUrls } from '../../utils/syncUserData.js';
+import { loadConfig, type LoadedConfig } from '../../utils/loaded-config.js';
 import { buildVariantRequestContext } from '../../utils/variant-context.js';
 import { attemptLimiter } from '../../middlewares/ratelimit.js';
 
@@ -87,78 +81,7 @@ export interface JellyfinRequestContext {
   leafEvidence(): Promise<LeafEvidence>;
 }
 
-/*
- * The expensive, request-independent part of serving a config (load, decrypt,
- * sync remote lists, validate) is cached per config; the engine itself is
- * built per request because it carries request state.
- */
-interface CachedConfig {
-  userData: UserData;
-  /** As saved, for variants to patch before the sync and validation. */
-  stored: UserData;
-  updatedAt: string;
-  loadedAt: number;
-  checkedAt: number;
-}
-const CONFIG_TTL = 300;
-const RECHECK_MS = 30_000;
-/* `memory` is required: the config must not leave the process, and a JSON
- * round trip would drop its `undefined` fields. */
-const configCache = Cache.getInstance<string, CachedConfig>(
-  'jellyfin-config',
-  5000,
-  'memory',
-  { clone: false }
-);
-const inFlight = new Map<string, Promise<CachedConfig | null>>();
-
-async function configUpdatedAt(uuid: string): Promise<string> {
-  const row = await getDb().maybeOne<{ updated_at: string | Date | null }>(
-    sql`SELECT updated_at FROM users WHERE uuid = ${uuid}`
-  );
-  const v = row?.updated_at;
-  return v instanceof Date ? v.toISOString() : String(v ?? '');
-}
-
-async function loadConfig(
-  uuid: string,
-  encryptedPassword: string
-): Promise<CachedConfig | null> {
-  const dec = decryptString(encryptedPassword);
-  if (!dec.success || dec.data == null) return null;
-  let userData: UserData | null;
-  try {
-    userData = await UserRepository.getUser(uuid, dec.data);
-  } catch (error) {
-    if (
-      error instanceof APIError &&
-      error.code === constants.ErrorCode.USER_INVALID_DETAILS
-    ) {
-      return null;
-    }
-    throw error;
-  }
-  if (!userData) return null;
-  userData.uuid = uuid;
-  userData.encryptedPassword = encryptedPassword;
-  userData.ip = undefined;
-  const stored = structuredClone(userData);
-  return {
-    userData: await syncAndValidate(userData),
-    stored,
-    updatedAt: await configUpdatedAt(uuid),
-    loadedAt: Date.now(),
-    checkedAt: Date.now(),
-  };
-}
-
-async function syncAndValidate(userData: UserData): Promise<UserData> {
-  return validateConfig(await syncUserDataUrls(userData), {
-    skipVariantValidation: true,
-    skipErrorsFromAddonsOrProxies: true,
-    decryptValues: true,
-  });
-}
+const CONFIG_MAX_AGE_MS = 30_000;
 
 /**
  * The configuration a `/u/<alias>` picker address names. Aliases are lowercase,
@@ -191,38 +114,23 @@ export async function resolveUuid(uuidOrAlias: string): Promise<string | null> {
   return alias?.uuid ?? null;
 }
 
-/** The cached entry, whose `updatedAt` identifies the configuration version. */
-export async function resolveConfigEntry(
+async function loadedConfig(
   uuid: string,
   encryptedPassword: string
-): Promise<CachedConfig | null> {
-  const key = `${uuid}|${getSimpleTextHash(encryptedPassword)}`;
-  let entry = await configCache.get(key).catch(() => undefined);
-  if (entry && Date.now() - entry.checkedAt > RECHECK_MS) {
-    // Synced lists were merged in at load, so an unchanged config still expires.
-    const expired = Date.now() - entry.loadedAt > CONFIG_TTL * 1000;
-    if (expired || (await configUpdatedAt(uuid)) !== entry.updatedAt) {
-      await configCache.delete(key).catch(() => undefined);
-      entry = undefined;
-    } else {
-      entry = { ...entry, checkedAt: Date.now() };
-      void configCache.set(key, entry, CONFIG_TTL).catch(() => undefined);
+): Promise<LoadedConfig | null> {
+  const { success, data: password } = decryptString(encryptedPassword);
+  if (!success) return null;
+  try {
+    return await loadConfig(uuid, password, CONFIG_MAX_AGE_MS);
+  } catch (error) {
+    if (
+      error instanceof APIError &&
+      error.code === constants.ErrorCode.USER_INVALID_DETAILS
+    ) {
+      return null;
     }
+    throw error;
   }
-  if (!entry) {
-    let pending = inFlight.get(key);
-    if (!pending) {
-      pending = loadConfig(uuid, encryptedPassword).finally(() =>
-        inFlight.delete(key)
-      );
-      inFlight.set(key, pending);
-    }
-    const loaded = await pending;
-    if (!loaded) return null;
-    void configCache.set(key, loaded, CONFIG_TTL).catch(() => undefined);
-    entry = loaded;
-  }
-  return entry;
 }
 
 /**
@@ -233,8 +141,8 @@ export async function resolveConfig(
   uuid: string,
   encryptedPassword: string
 ): Promise<UserData | null> {
-  const entry = await resolveConfigEntry(uuid, encryptedPassword);
-  return entry?.userData ?? null;
+  const loaded = await loadedConfig(uuid, encryptedPassword);
+  return loaded && (await loaded.resolve()).userData;
 }
 
 /**
@@ -251,8 +159,8 @@ export async function resolveConfigFor(
 ): Promise<{ uuid: string; userData: UserData } | null> {
   const uuid = await resolveUuid(uuidOrAlias);
   if (!uuid) return null;
-  const entry = await resolveConfigEntry(uuid, encryptedPassword);
-  return entry ? { uuid, userData: entry.userData } : null;
+  const userData = await resolveConfig(uuid, encryptedPassword);
+  return userData && { uuid, userData };
 }
 
 export interface TokenUser {
@@ -492,10 +400,11 @@ async function buildContext(
   /** The token's PIN tag; absent when the context is not built from a token. */
   lockClaim?: string
 ): Promise<JellyfinRequestContext | typeof UNKNOWN_USER | null> {
-  const entry = await resolveConfigEntry(uuid, encryptedPassword);
-  if (!entry) return null;
-  let userData: UserData = { ...entry.userData, ip: req.userIp };
-  const baseUserData = userData;
+  const loaded = await loadedConfig(uuid, encryptedPassword);
+  if (!loaded) return null;
+  const fields = { encryptedPassword, ip: req.userIp };
+  const base = await loaded.resolve();
+  const userData: UserData = { ...base.userData, ...fields };
 
   let apiKey: JellyfinApiKey | null = null;
   let profile: Profile;
@@ -525,18 +434,9 @@ async function buildContext(
   };
   // Tokenless contexts also serve the configuration page's own requests.
   if (token) void recordClientAgent(uuid, variantContext.userAgent, 'jellyfin');
-  const configFor = async (selected: string[]): Promise<UserData> => {
+  const configFor = async (selected: string[]) => {
     try {
-      // Activation sets `healthResults` on its argument.
-      const { userData: activated, applied } = await activateVariants(
-        { ...entry.stored },
-        selected,
-        variantContext
-      );
-      const data = applied.length
-        ? await syncAndValidate(activated)
-        : { ...baseUserData, healthResults: activated.healthResults };
-      return { ...data, ip: req.userIp };
+      return await loaded.forRequest(selected, variantContext, fields);
     } catch (error) {
       logger.warn(
         {
@@ -547,10 +447,10 @@ async function buildContext(
         },
         'variant activation failed for jellyfin request'
       );
-      return baseUserData;
+      return { userData, setupKey: base.setupKey };
     }
   };
-  userData = await configFor(profile.variants ?? []);
+  const config = await configFor(profile.variants ?? []);
 
   const serverIdValue = instanceServerId();
   const baseUrl = `${requestOrigin(req)}${req.baseUrl}`.replace(/\/$/, '');
@@ -559,13 +459,14 @@ async function buildContext(
   let scope: string | null = null;
   let views: Promise<ViewEntry[]> | null = null;
   let leafEvidence: Promise<LeafEvidence> | null = null;
-  const finalUserData = userData;
-  const engineOf = (data: UserData) =>
-    new AIOStreams(data, {
+  const finalUserData = config.userData;
+  const engineOf = ({ userData, setupKey }: typeof config) =>
+    new AIOStreams(userData, {
       skipFailedAddons: true,
       path: 'jellyfin',
+      setupKey,
     }).initialise();
-  const getEngine = () => (engine ??= engineOf(finalUserData));
+  const getEngine = () => (engine ??= engineOf(config));
   const getViews = () =>
     (views ??= getEngine().then((e) => listViews(e, finalUserData)));
   const getLeafEvidence = () =>
@@ -612,7 +513,7 @@ async function buildContext(
     metas: new Map(),
     views: getViews,
     leafEvidence: getLeafEvidence,
-    scope: () => (scope ??= memoScope(finalUserData, entry.updatedAt)),
+    scope: () => (scope ??= memoScope(finalUserData, loaded.version)),
   };
 }
 

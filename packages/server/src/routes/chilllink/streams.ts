@@ -46,7 +46,9 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
       (season ? `:${season}` : '') +
       (episode ? `:${episode}` : '');
 
-    const aiostreams = await new AIOStreams(req.userData).initialise();
+    const aiostreams = await new AIOStreams(req.userData, {
+      setupKey: req.setupKey,
+    }).initialise();
 
     const response = await aiostreams.getStreams(stremioId, type);
     const streamContext = aiostreams.getStreamContext();
