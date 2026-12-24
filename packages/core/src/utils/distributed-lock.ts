@@ -557,6 +557,13 @@ export class DistributedLock {
       entry.rescheduleTimeout = scheduleTimeout;
       entry.cancelRemoteWait = cancelRemoteWait;
 
+      const runHere = () => {
+        onBecomeHolder();
+        Promise.resolve()
+          .then(fn)
+          .then((result) => resolve({ result, cached: false }), reject);
+      };
+
       const subscriber = (message: string) => {
         if (settled) return;
         settled = true;
@@ -573,11 +580,14 @@ export class DistributedLock {
               typeof parsed === 'object' &&
               typeof parsed.__lockResultKey === 'string'
             ) {
-              const payload = await this.redis!.get(parsed.__lockResultKey);
+              const payload = await this.redis!.get(
+                parsed.__lockResultKey
+              ).catch(() => null);
               if (payload === null) {
-                reject(
-                  new Error(`Lock result expired or missing for key: ${key}`)
+                logger.debug(
+                  `Lock result for key ${key} could not be read; running it here.`
                 );
+                runHere();
                 return;
               }
               storedResult = parseLockResult<StoredResult<T>>(payload);
@@ -622,13 +632,10 @@ export class DistributedLock {
                  */
                 settled = true;
                 cleanup();
-                onBecomeHolder();
                 logger.debug(
                   `Lock for key ${key} was released before subscription completed; running it here.`
                 );
-                Promise.resolve()
-                  .then(fn)
-                  .then((result) => resolve({ result, cached: false }), reject);
+                runHere();
               }
             })
             .catch((err) => {
