@@ -251,6 +251,7 @@ async function record(
     return;
   }
   const provider = getWatchStateProvider();
+  const reportedMs = positionMs;
   if (type === 'stop' && positionMs == null)
     positionMs =
       (await provider.getMany(ctx.watch, [identity.itemKey])).get(
@@ -267,7 +268,7 @@ async function record(
       : known;
   const stoppedAt =
     type === 'stop'
-      ? await pausedSince(session, identity.itemKey, positionMs)
+      ? await pausedSince(session, identity.itemKey, reportedMs)
       : undefined;
   const event: WatchEvent = {
     type,

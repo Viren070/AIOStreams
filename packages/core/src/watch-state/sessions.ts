@@ -102,15 +102,14 @@ export async function checkInWatchSession(
   const at = Date.now();
   await WatchSessionRepository.checkIn(ctx.scope, ctx.sessionKey, at, patch);
 
-  if (!existing || existing.endedAt != null || patch.paused == null) {
+  if (!existing || patch.paused == null) {
     return { transition: null, idle: false, row: existing };
   }
-  if (existing.paused === patch.paused)
-    return {
-      transition: null,
-      idle: existing.paused && isAt(existing, patch.positionMs),
-      row: existing,
-    };
+  // Also once its session was closed: a player can come back from sleep.
+  const idle =
+    existing.paused && patch.paused && isAt(existing, patch.positionMs);
+  if (existing.endedAt != null || existing.paused === patch.paused)
+    return { transition: null, idle, row: existing };
   return {
     transition: patch.paused ? 'pause' : 'start',
     idle: false,
@@ -190,6 +189,9 @@ export async function sweepIdleWatchSessions(): Promise<{
     const stoppedAt = session.activeAt ?? session.lastCheckinAt;
     const scope = scopeOf(session);
     try {
+      // It may have come back while the sessions before it were handled.
+      const now = await WatchSessionRepository.get(scope, session.sessionKey);
+      if (now?.lastCheckinAt !== session.lastCheckinAt) continue;
       if (session.live) {
         // A channel's stop keeps no history, so neither does its going quiet.
         await WatchSessionRepository.close(scope, session.sessionKey, at);

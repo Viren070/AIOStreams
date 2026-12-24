@@ -122,8 +122,11 @@ export class LocalWatchStateProvider implements WatchStateProvider {
         });
       }
       case 'stop': {
-        this.pending.delete(key);
-        const patch = await this.stopPatch(scope, event);
+        // A dated stop is older than what another device has reported since.
+        const newer =
+          event.at != null && (this.pending.get(key)?.at ?? 0) > event.at;
+        if (!newer) this.pending.delete(key);
+        const patch = newer ? null : await this.stopPatch(scope, event);
         // Checked again on write: another device may have got in since the read.
         const row =
           patch && (await this.write(scope, event.identity, patch, event.at));

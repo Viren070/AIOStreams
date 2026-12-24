@@ -160,6 +160,40 @@ describe('a player left paused', () => {
     assert.equal(a.stopRow()?.durationMs, DURATION);
   });
 
+  test('does not drop newer progress that is not saved yet', async () => {
+    const a = player('a');
+    const b = player('b');
+    await a.start(0);
+    await a.report(8, true);
+    await b.start(8);
+    await tick();
+    await getWatchStateProvider().record(scope, {
+      type: 'progress',
+      identity: await watchIdentityFor(ref),
+      positionMs: 20 * MIN,
+    });
+    await getDb().exec(sql`UPDATE watch_state SET last_played_at = NULL`);
+
+    await a.stop(8);
+    await flushWatchState();
+    assert.equal((await stored()).positionMs, 20 * MIN);
+  });
+
+  test('stays idle when it comes back after its session was closed', async () => {
+    const a = player('a');
+    const b = player('b');
+    await a.start(0);
+    await a.report(8, true);
+    await closeWatchSession({ scope, sessionKey: 'a' });
+    await b.start(8);
+    await b.stop(20);
+
+    await a.report(8, true);
+    assert.equal((await stored()).positionMs, 20 * MIN);
+    await a.report(9);
+    assert.equal((await stored()).positionMs, 9 * MIN);
+  });
+
   test('keeps the time of the pause', async () => {
     const a = player('a');
     await a.start(0);
