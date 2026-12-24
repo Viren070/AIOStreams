@@ -1,5 +1,6 @@
 import { drift, glideBy, glideTo, headedTo } from './glide';
 import { noteMove } from './pace';
+import { tvLayout } from '@/lib/device';
 import { pageRtl } from '@/lib/direction';
 
 export type Direction = 'up' | 'down' | 'left' | 'right';
@@ -83,6 +84,18 @@ export const inOverlay = (el: Element) =>
 const VERTICAL = ['ArrowUp', 'ArrowDown'];
 const HORIZONTAL = ['ArrowLeft', 'ArrowRight'];
 
+function caretAtEnd(el: HTMLElement, input: string): boolean {
+  if (!(el instanceof HTMLInputElement) || !HORIZONTAL.includes(input))
+    return false;
+  const { value, selectionStart, selectionEnd } = el;
+  const rtl = getComputedStyle(el).direction === 'rtl';
+  const onward = (input === 'ArrowRight') !== rtl;
+  return (
+    selectionStart === selectionEnd &&
+    selectionStart === (onward ? value.length : 0)
+  );
+}
+
 export function ownsKey(el: Element | null, input: string): boolean {
   if (!el) return false;
   // Even read-only, as a TV keeps an open list's filter.
@@ -107,7 +120,8 @@ export function ownsKey(el: Element | null, input: string): boolean {
   )
     return true;
   // Up and down leave a one-line field.
-  if (isTextField(el)) return !VERTICAL.includes(input);
+  if (isTextField(el))
+    return !VERTICAL.includes(input) && !(tvLayout() && caretAtEnd(el, input));
   if (el.matches('[role=slider], input[type=range]'))
     return (
       el.getAttribute('aria-orientation') === 'vertical' ? VERTICAL : HORIZONTAL
