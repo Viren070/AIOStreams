@@ -377,8 +377,6 @@ function nearest(
   const next = sideways && !everything ? along(from, rect, dir) : null;
   if (next) return next;
   const scored: Candidate[] = [];
-  // Up or down, a list of tabs leads only to what's in line.
-  const list = sideways ? null : from.closest('[role=tablist]');
   const els = everything
     ? [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
         (el) => !el.closest('[data-nav-out]')
@@ -388,25 +386,21 @@ function nearest(
     if (el === from || el.contains(from) || from.contains(el)) continue;
     const to = rectOf(el);
     const way = distance(rect, to, dir);
-    if (way && (way.inLine || !list || list.contains(el)))
-      scored.push({ ...way, el, rect: to });
+    if (way) scored.push({ ...way, el, rect: to });
   }
   scored.sort((a, b) => a.score - b.score);
-  const within = (box: Element | null) =>
-    box &&
-    pick(
-      scored.filter((way) => box.contains(way.el)),
-      from,
-      rect,
-      dir,
-      sideways
-    );
-  // A tab's panel keeps focus while it has anything that way, though another column lies nearer.
-  const panel = sideways ? null : from.closest('[role=tabpanel]');
   // A box that can still scroll that way keeps focus, as what it scrolled past lies over what's beyond its edge.
   const own = sideways ? null : scrollerToward(from, dir);
   const found =
-    within(panel) || within(own) || pick(scored, from, rect, dir, sideways);
+    (own &&
+      pick(
+        scored.filter((way) => own.contains(way.el)),
+        from,
+        rect,
+        dir,
+        sideways
+      )) ||
+    pick(scored, from, rect, dir, sideways);
   // Something only out of sight or far off that way.
   return found || everything || sideways
     ? found
@@ -563,18 +557,25 @@ function waitsFor(
   return false;
 }
 
+const ENTERED = '[data-nav-enter]';
+
 /**
  * Focus coming into a box from outside lands on what its `data-nav-enter`
- * selector names. From outside any group, or into a `data-nav-resume` row from
- * anywhere, a `data-nav-group` is entered where focus last was there, else at
- * the start of the row it lands in.
+ * selector names, or its first focusable without one, the outermost box first.
+ * From outside any group, or into a `data-nav-resume` row from anywhere, a
+ * `data-nav-group` is entered where focus last was there, else at the start of
+ * the row it lands in.
  */
 function entry(to: HTMLElement, from: HTMLElement): HTMLElement {
-  const box = to.closest<HTMLElement>('[data-nav-enter]');
-  if (box && !box.contains(from)) {
-    const named = enterAt(box);
-    if (named) return named;
-  }
+  let box: HTMLElement | null = null;
+  for (
+    let up = to.closest<HTMLElement>(ENTERED);
+    up && !up.contains(from);
+    up = up.parentElement?.closest<HTMLElement>(ENTERED) ?? null
+  )
+    box = up;
+  const named = box && enterAt(box);
+  if (named) return named;
   const group = to.closest(GROUP);
   if (!group || group.contains(from)) return to;
   // From another group, as from one row to the next, the one beside it.
@@ -639,8 +640,10 @@ function barOf(el: Element): Element | null {
       break;
     }
     path.push(box);
-    const { position } = getComputedStyle(box);
-    if (position === 'fixed' || position === 'sticky') {
+    if (
+      box.hasAttribute('data-nav-pane') ||
+      /fixed|sticky/.test(getComputedStyle(box).position)
+    ) {
       bar = box;
       break;
     }
@@ -685,7 +688,7 @@ function first(root: Element): HTMLElement | null {
     ) ??
     all(area).find((el) => onScreen(el) && canFocus(el)) ??
     firstIn(root);
-  const box = el?.closest<HTMLElement>('[data-nav-enter]');
+  const box = el?.closest<HTMLElement>(ENTERED);
   return (box && enterAt(box)) ?? el ?? null;
 }
 
@@ -713,26 +716,13 @@ export function firstIn(box: Element): HTMLElement | null {
   return all.find((el) => canFocus(el)) ?? null;
 }
 
-/** A tab toward the panel it controls goes to the panel's first control, wherever that sits. */
-function intoPanel(from: HTMLElement, dir: Direction): HTMLElement | null {
-  const id =
-    from.getAttribute('role') === 'tab' && from.getAttribute('aria-controls');
-  const panel = id ? document.getElementById(id) : null;
-  if (!panel || panel.hidden) return null;
-  const tab = from.getBoundingClientRect();
-  const box = panel.getBoundingClientRect();
-  const toward = {
-    left: box.right <= tab.left,
-    right: box.left >= tab.right,
-    up: box.bottom <= tab.top,
-    down: box.top >= tab.bottom,
-  }[dir];
-  return toward ? firstIn(panel) : null;
-}
-
 function enterAt(box: HTMLElement): HTMLElement | null {
-  const named = box.querySelectorAll<HTMLElement>(box.dataset.navEnter!);
-  return [...named].find((el) => canFocus(el)) ?? null;
+  const named = box.querySelectorAll<HTMLElement>(
+    box.dataset.navEnter || FOCUSABLE
+  );
+  const el = [...named].find((el) => canFocus(el));
+  const inner = el?.closest<HTMLElement>(ENTERED);
+  return (inner && inner !== box && enterAt(inner)) || el || null;
 }
 
 /** How far a box must scroll to show `rect` with some room around it. */
@@ -987,12 +977,12 @@ export function move(dir: Direction): boolean {
   const within = exit && !out ? exit : root;
   let near = back && canFocus(back) ? back : null;
   // A box entered at its named element, as tabs at the picked one, has more of it to pass on the way back.
-  const entered = near && from.closest<HTMLElement>('[data-nav-enter]');
+  const entered = near && from.closest<HTMLElement>(ENTERED);
   if (entered && !entered.contains(near)) {
     const inside = nearest(within, from, dir);
     if (inside && entered.contains(inside)) near = inside;
   }
-  near ??= intoPanel(from, dir) ?? nearest(within, from, dir);
+  near ??= nearest(within, from, dir);
   const wait = waitsFor(within, rectOf(from), near, dir);
   bars = null;
   drifts = [];
