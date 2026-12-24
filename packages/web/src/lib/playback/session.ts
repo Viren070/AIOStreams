@@ -1,8 +1,10 @@
 import React from 'react';
 import { currentHost } from '@/lib/hosts';
 import { appBridge } from '@/lib/hosts/shell/bridge';
-import { goBack, goBackInApp, navigate, to } from '@/lib/paths';
+import type { BaseItemDto } from '@/lib/jellyfin/types';
+import { goBack, goBackInApp, itemPath, navigate, to } from '@/lib/paths';
 import { settings } from '@/lib/settings';
+import { previousTitlePage } from '@/lib/title-history';
 import { chosenPlayer } from './player-choice';
 
 /** The title the player plays, which plays on in the mini player while pages open over it. */
@@ -71,6 +73,13 @@ function framed(): boolean {
 
 export const canMinimise = (): boolean => !currentHost().tv && framed();
 
+/** On Android, Back leaves playback; the mini player is opened separately. */
+export function playerBack() {
+  return currentHost().name === 'android-app'
+    ? settings.player.androidBack.read()
+    : settings.player.back.read();
+}
+
 /** A page's preview, which TVs show too, needs the app's own player. */
 export const canPreview = (): boolean =>
   framed() && chosenPlayer().kind === 'app';
@@ -100,8 +109,7 @@ export function leftPlayback(how: 'back' | 'forward' | 'replace'): void {
     (chosen === null &&
       canMinimise() &&
       !launched &&
-      (how === 'forward' ||
-        (how === 'back' && settings.player.back.read() === 'minimise')));
+      (how === 'forward' || (how === 'back' && playerBack() === 'minimise')));
   set(keep ? { ...current, mini: true } : null);
 }
 
@@ -121,6 +129,38 @@ export function minimisePlayback(fallback: string): void {
 export function stopPlayback(fallback: string): void {
   leaving = 'stop';
   goBack(fallback);
+}
+
+function sameTitlePage(
+  path: string,
+  previousPage: string | undefined
+): boolean {
+  if (!previousPage) return false;
+  const [previousTitle, previousSearch] = previousPage.split('?');
+  // A show's episode and season change its selection, not its history destination.
+  return (
+    previousTitle === path.split('?')[0] &&
+    !new URLSearchParams(previousSearch).has('pick')
+  );
+}
+
+/** Explicit Back from a title, not the end of playback or a link without a title. */
+export function backFromTitlePlayback(
+  itemId: string,
+  item: BaseItemDto | undefined
+): void {
+  if (
+    playerBack() === 'title' &&
+    (item?.Type === 'Movie' || item?.Type === 'Episode')
+  ) {
+    const path = itemPath(item);
+    if (!sameTitlePage(path, previousTitlePage())) {
+      leaving = 'stop';
+      navigate(path, { replace: true });
+      return;
+    }
+  }
+  stopPlayback(to.item(itemId));
 }
 
 export function closePlayback(): void {

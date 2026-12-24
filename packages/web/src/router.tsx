@@ -12,6 +12,7 @@ import { PageMessage } from './components/shell/page';
 import { WebLayout } from './components/shell/layout';
 import type { PageView } from './components/shell/page-stack';
 import { navigate, setNavigator, to } from './lib/paths';
+import { titleHistoryState } from './lib/title-history';
 import { lastCatalog } from './lib/settings';
 import { openStartPage } from './lib/start-page';
 import { HomePage } from './app/home/page';
@@ -308,12 +309,14 @@ export const webRouter = createRouter({
 });
 
 setNavigator((path, { replace, keepScroll }) => {
+  const { history } = webRouter;
+  const state = titleHistoryState(history.location, path, replace);
   if (keepScroll)
-    void webRouter.navigate({ href: path, replace, resetScroll: false });
-  else if (replace) webRouter.history.replace(path);
-  else return webRouter.history.push(path);
+    void webRouter.navigate({ href: path, replace, resetScroll: false, state });
+  else if (replace) history.replace(path, state);
+  else return history.push(path, state);
   // The history batches a tick's changes into one, so a push right after would drop this.
-  if (replace) webRouter.history.flush();
+  if (replace) history.flush();
 }, startOver);
 
 let restarting: Promise<void> | undefined;
@@ -342,7 +345,8 @@ async function goToFirstEntry(path: string) {
       history.go(-steps);
     });
   }
-  history.replace(path);
+  const state = titleHistoryState(history.location, path, true);
+  history.replace(path, state && { titleEntryKey: state.titleEntryKey });
   history.flush();
 }
 

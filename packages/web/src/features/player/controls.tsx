@@ -96,6 +96,7 @@ export function PlayerControls({
   player,
   skipping,
   onBack,
+  onStop,
   onMinimise,
   onVersions,
   onPrevious,
@@ -115,6 +116,7 @@ export function PlayerControls({
   player: PlayerController;
   skipping?: SegmentSkip;
   onBack(): void;
+  onStop?: () => void;
   onMinimise?: () => void;
   onVersions?: () => void;
   onPrevious?: () => void;
@@ -379,6 +381,7 @@ export function PlayerControls({
     },
     endScrub,
     onBack,
+    onStop,
     onPrevious,
     onNext,
     skipSegment: skipping?.skip,

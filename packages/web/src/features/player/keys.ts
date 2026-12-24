@@ -61,6 +61,7 @@ interface PlayerKeys {
   /** Plays from a remote's scrub, or drops it; false without one. */
   endScrub(commit: boolean): boolean;
   onBack(): void;
+  onStop?: () => void;
   onPrevious?: () => void;
   onNext?: () => void;
   /** Set while the skip button shows. */
@@ -220,7 +221,7 @@ export function usePlayerKeys(keys: PlayerKeys): void {
         playKey(() => {
           if (!player().state.paused) k().togglePlay();
         }),
-      'player.stop': () => k().onBack(),
+      'player.stop': () => (k().onStop ?? k().onBack)(),
       'player.skipBack': (_, repeat) => skip(-1, repeat),
       'player.skipForward': (_, repeat) => skip(1, repeat),
       'player.jump': (input) => {
@@ -292,7 +293,10 @@ export function usePlayerKeys(keys: PlayerKeys): void {
 
     const stops = Object.entries(actions).map(([id, run]) =>
       onAction(id as ActionId, (input, repeat) => {
-        if (!k().ready) return id === 'player.stop' ? k().onBack() : undefined;
+        if (!k().ready) {
+          if (id === 'player.stop') run(input, repeat);
+          return;
+        }
         // A control with keyboard focus moves on to the next with the arrows.
         if (keyboardFocus() && movesFocus(input)) return false;
         const outcome = run(input, repeat);

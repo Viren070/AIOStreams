@@ -870,6 +870,10 @@ msgid "Back button"
 msgstr "Back button"
 
 #: src/app/settings/player.tsx
+msgid "Back from the player"
+msgstr "Back from the player"
+
+#: src/app/settings/player.tsx
 msgid "Back in the player"
 msgstr "Back in the player"
 
@@ -1173,6 +1177,10 @@ msgstr "Choose a server"
 #: src/components/media/item-menu.tsx
 msgid "Choose a version"
 msgstr "Choose a version"
+
+#: src/app/settings/player.tsx
+msgid "Choose where Back takes you when you leave playback."
+msgstr "Choose where Back takes you when you leave playback."
 
 #: src/app/settings/cache.tsx
 #: src/app/settings/streaming.tsx
@@ -4072,6 +4080,10 @@ msgstr "Previous episode"
 msgid "Previous month"
 msgstr "Previous month"
 
+#: src/app/settings/player.tsx
+msgid "Previous screen"
+msgstr "Previous screen"
+
 #: src/lib/input/keys.ts
 msgid "Previous track"
 msgstr "Previous track"
@@ -5929,6 +5941,10 @@ msgstr "Tiny"
 #: src/app/settings/browsing.tsx
 msgid "Title"
 msgstr "Title"
+
+#: src/app/settings/player.tsx
+msgid "Title page"
+msgstr "Title page"
 
 #: src/app/settings/apps.tsx
 #: src/app/settings/browsing.tsx
