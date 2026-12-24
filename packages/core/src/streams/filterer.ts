@@ -5,10 +5,10 @@ import {
   getTimeTakenSincePoint,
   formatMilliseconds,
   constants,
-  compileRegex,
-  formRegexFromKeywords,
-  regexTest,
 } from '../utils/index.js';
+import { compileRegexSync, formRegexFromKeywordsSync } from '../utils/regex.js';
+import { matchPatterns, streamAttributes } from '../offload/patterns.js';
+import { breathe } from '../offload/index.js';
 import { LANGUAGES, StreamType } from '../utils/constants.js';
 import {
   StreamSelector,
@@ -140,7 +140,7 @@ export interface FilterTimings {
   expressionMs: number;
   /** Ms spent compiling regex / keyword patterns */
   regexCompileMs: number;
-  /** Ms spent sequentially pre-computing per-stream regex/keyword decisions before the filter
+  /** Ms spent pre-computing per-stream regex/keyword decisions before the filter
    *  pass. Pre-computed sequentially (not inside Promise.all) so this value is accurate. */
   regexTestMs: number;
   /** Ms spent in the core per-stream shouldKeepStream filter pass */
@@ -1345,78 +1345,21 @@ class StreamFilterer {
     }
 
     const regexCompileStart = Date.now();
-    const excludedRegexPatternsUsable = usablePatterns(
+    const excludedRegexPatterns = usablePatterns(
       this.userData.excludedRegexPatterns
-    );
-    const excludedRegexPatterns = excludedRegexPatternsUsable
-      ? await Promise.all(
-          excludedRegexPatternsUsable.map(
-            async (pattern) => await compileRegex(pattern)
-          )
-        )
-      : undefined;
-
-    const requiredRegexPatternsUsable = usablePatterns(
+    )?.map(compileRegexSync);
+    const requiredRegexPatterns = usablePatterns(
       this.userData.requiredRegexPatterns
-    );
-    const requiredRegexPatterns = requiredRegexPatternsUsable
-      ? await Promise.all(
-          requiredRegexPatternsUsable.map(
-            async (pattern) => await compileRegex(pattern)
-          )
-        )
-      : undefined;
-
-    const includedRegexPatternsUsable = usablePatterns(
+    )?.map(compileRegexSync);
+    const includedRegexPatterns = usablePatterns(
       this.userData.includedRegexPatterns
-    );
-    const includedRegexPatterns = includedRegexPatternsUsable
-      ? await Promise.all(
-          includedRegexPatternsUsable.map(
-            async (pattern) => await compileRegex(pattern)
-          )
-        )
-      : undefined;
-
-    const excludedKeywordsPattern =
-      this.userData.excludedKeywords &&
-      this.userData.excludedKeywords.length > 0
-        ? await formRegexFromKeywords(this.userData.excludedKeywords)
-        : undefined;
-
-    const requiredKeywordsPattern =
-      this.userData.requiredKeywords &&
-      this.userData.requiredKeywords.length > 0
-        ? await formRegexFromKeywords(this.userData.requiredKeywords)
-        : undefined;
-
-    const includedKeywordsPattern =
-      this.userData.includedKeywords &&
-      this.userData.includedKeywords.length > 0
-        ? await formRegexFromKeywords(this.userData.includedKeywords)
-        : undefined;
+    )?.map(compileRegexSync);
+    const keywords = (words?: string[]) =>
+      words?.length ? formRegexFromKeywordsSync(words) : undefined;
+    const excludedKeywordsPattern = keywords(this.userData.excludedKeywords);
+    const requiredKeywordsPattern = keywords(this.userData.requiredKeywords);
+    const includedKeywordsPattern = keywords(this.userData.includedKeywords);
     regexCompileMs = Date.now() - regexCompileStart;
-
-    // test many regexes against many attributes and return true if at least one regex matches any attribute
-    // and false if no regex matches any attribute
-    const testRegexes = (stream: ParsedStream, patterns: RegExp[]): boolean => {
-      const file = stream.parsedFile;
-      const stringsToTest = [
-        stream.filename,
-        file?.releaseGroup,
-        stream.indexer,
-        stream.folderName,
-      ].filter((v) => v !== undefined);
-
-      for (const string of stringsToTest) {
-        for (const pattern of patterns) {
-          if (regexTest(pattern, string)) {
-            return true;
-          }
-        }
-      }
-      return false;
-    };
 
     const filterBasedOnCacheStatus = (
       stream: ParsedStream,
@@ -2474,52 +2417,53 @@ class StreamFilterer {
       (stream) => !includedWithoutPassthroughIds.has(stream.id)
     );
 
-    const hasAnyRegexFilter = !!(
-      excludedRegexPatterns ||
-      requiredRegexPatterns ||
-      includedRegexPatterns ||
-      excludedKeywordsPattern ||
-      requiredKeywordsPattern ||
-      includedKeywordsPattern
-    );
+    const groups = {
+      includedByRegex: includedRegexPatterns,
+      includedByKeywords: includedKeywordsPattern,
+      excludedByRegex: excludedRegexPatterns,
+      requiredByRegex: requiredRegexPatterns,
+      excludedByKeywords: excludedKeywordsPattern,
+      requiredByKeywords: requiredKeywordsPattern,
+    };
+    type Decision = keyof typeof groups;
     const regexDecisionsMap = new Map<
       string,
-      {
-        includedByRegex: boolean;
-        includedByKeywords: boolean;
-        excludedByRegex: boolean;
-        requiredByRegex: boolean;
-        excludedByKeywords: boolean;
-        requiredByKeywords: boolean;
-      }
+      Partial<Record<Decision, boolean>>
     >();
-    if (hasAnyRegexFilter) {
+    if (Object.values(groups).some(Boolean)) {
       const regexTestStart = Date.now();
-      // includedWithoutPassthrough streams need decisions too for the shadow
-      // evaluation below
-      for (const stream of filterableStreams.concat(
-        includedWithoutPassthrough
-      )) {
-        regexDecisionsMap.set(stream.id, {
-          includedByRegex: includedRegexPatterns
-            ? testRegexes(stream, includedRegexPatterns)
-            : false,
-          includedByKeywords: includedKeywordsPattern
-            ? testRegexes(stream, [includedKeywordsPattern])
-            : false,
-          excludedByRegex: excludedRegexPatterns
-            ? testRegexes(stream, excludedRegexPatterns)
-            : false,
-          requiredByRegex: requiredRegexPatterns
-            ? testRegexes(stream, requiredRegexPatterns)
-            : true,
-          excludedByKeywords: excludedKeywordsPattern
-            ? testRegexes(stream, [excludedKeywordsPattern])
-            : false,
-          requiredByKeywords: requiredKeywordsPattern
-            ? testRegexes(stream, [requiredKeywordsPattern])
-            : true,
-        });
+      const patterns: RegExp[] = [];
+      const decisions: Decision[] = [];
+      for (const key of Object.keys(groups) as Decision[]) {
+        const group = groups[key];
+        if (!group) continue;
+        for (const pattern of Array.isArray(group) ? group : [group]) {
+          patterns.push(pattern);
+          decisions.push(key);
+        }
+      }
+      // Included streams also need decisions for the shadow evaluation.
+      const candidates = filterableStreams.concat(includedWithoutPassthrough);
+      const names = new Set<string>();
+      for (const stream of candidates) {
+        for (const name of streamAttributes(stream)) {
+          if (name !== undefined) names.add(name);
+        }
+      }
+      const { found } = await matchPatterns(patterns, names);
+      let sliceStart = performance.now();
+      for (const stream of candidates) {
+        if (performance.now() - sliceStart >= FILTER_SLICE_MS) {
+          await breathe();
+          sliceStart = performance.now();
+        }
+        const matched: Partial<Record<Decision, boolean>> = {};
+        for (const name of streamAttributes(stream)) {
+          if (name === undefined) continue;
+          for (const index of found.get(name)!)
+            matched[decisions[index]] = true;
+        }
+        regexDecisionsMap.set(stream.id, matched);
       }
       regexTestMs = Date.now() - regexTestStart;
     }

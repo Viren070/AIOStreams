@@ -1,9 +1,19 @@
+import type { ParsedStream } from '../db/schemas.js';
 import { regexTest } from '../utils/regex.js';
 import { breathe, offload, patternBlocked } from './index.js';
 
 const MIN_NAMES = 20;
 const CHUNK = 100;
 const SLICE_MS = 8;
+
+export function streamAttributes(stream: ParsedStream) {
+  return [
+    stream.filename,
+    stream.parsedFile?.releaseGroup,
+    stream.indexer,
+    stream.folderName,
+  ];
+}
 
 /** For each distinct name, the positions of the patterns it matches, in order. */
 export async function matchPatterns(

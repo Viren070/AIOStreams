@@ -2,10 +2,7 @@ import { ParsedStream, UserData } from '../db/schemas.js';
 import {
   createLogger,
   RegexAccess,
-  formRegexFromKeywords,
-  compileRegex,
   parseRegex,
-  regexTest,
   getSimpleTextHash,
 } from '../utils/index.js';
 import {
@@ -14,11 +11,13 @@ import {
 } from '../parser/streamExpression.js';
 import { StreamContext } from './context.js';
 import { makeRoom } from '../utils/lru.js';
-import { matchPatterns } from '../offload/patterns.js';
+import { compileRegexSync, formRegexFromKeywordsSync } from '../utils/regex.js';
+import { breathe, patternBlocked } from '../offload/index.js';
+import { matchPatterns, streamAttributes } from '../offload/patterns.js';
 
 const logger = createLogger('precomputer');
 
-const RANKED_REGEX_SLICE_MS = 8;
+const REGEX_SLICE_MS = 8;
 // Yielding after a stage's last expression would let a later addon exit first.
 const SEL_SLICE_MS = 8;
 
@@ -265,14 +264,12 @@ class StreamPrecomputer {
     if (entries.allowed.length === 0) return Date.now() - start;
     const usable = new Set(entries.allowed);
 
-    const regexes = await Promise.all(
-      this.userData.rankedRegexPatterns
-        .filter((entry) => usable.has(entry.pattern))
-        .map(async (entry) => ({
-          ...entry,
-          regex: await compileRegex(entry.pattern),
-        }))
-    );
+    const regexes = this.userData.rankedRegexPatterns
+      .filter((entry) => usable.has(entry.pattern))
+      .map((entry) => ({
+        ...entry,
+        regex: compileRegexSync(entry.pattern),
+      }));
 
     const streamsToProcess = skipStreamIds
       ? streams.filter((s) => !skipStreamIds.has(s.id))
@@ -320,7 +317,7 @@ class StreamPrecomputer {
       if (!match) {
         if (
           matches.size > 0 &&
-          performance.now() - sliceStart >= RANKED_REGEX_SLICE_MS
+          performance.now() - sliceStart >= REGEX_SLICE_MS
         ) {
           await new Promise((resolve) => setImmediate(resolve));
           sliceStart = performance.now();
@@ -479,94 +476,50 @@ class StreamPrecomputer {
     const entries = (this.userData.preferredRegexPatterns ?? []).filter((p) =>
       usable.has(p.pattern)
     );
-    const preferredRegexPatterns = entries.length
-      ? await Promise.all(
-          entries.map(async (pattern) => {
-            return {
-              name: pattern.name,
-              negate: parseRegex(pattern.pattern).flags.includes('n'),
-              pattern: await compileRegex(pattern.pattern),
-            };
-          })
-        )
-      : undefined;
-    const preferredKeywordsPatterns = this.userData.preferredKeywords
-      ? await formRegexFromKeywords(this.userData.preferredKeywords)
-      : undefined;
-
-    if (
-      !preferredRegexPatterns &&
-      !preferredKeywordsPatterns &&
-      !this.userData.preferredStreamExpressions?.length
-    ) {
-      return 0;
+    const preferred = entries.map(({ name, pattern }) => ({
+      name,
+      negate: parseRegex(pattern).flags.includes('n'),
+      regex: compileRegexSync(pattern),
+    }));
+    const patterns = preferred.map((p) => p.regex);
+    const keywordIndex = patterns.length;
+    if (this.userData.preferredKeywords) {
+      patterns.push(formRegexFromKeywordsSync(this.userData.preferredKeywords));
     }
+    if (!patterns.length) return 0;
 
     const streamsToProcess = skipStreamIds
       ? streams.filter((s) => !skipStreamIds.has(s.id))
       : streams;
-
-    if (preferredKeywordsPatterns) {
-      streamsToProcess.forEach((stream) => {
-        stream.keywordMatched =
-          regexTest(preferredKeywordsPatterns, stream.filename || '') ||
-          regexTest(preferredKeywordsPatterns, stream.folderName || '') ||
-          regexTest(
-            preferredKeywordsPatterns,
-            stream.parsedFile?.releaseGroup || ''
-          ) ||
-          regexTest(preferredKeywordsPatterns, stream.indexer || '');
-      });
+    const names = new Set<string>();
+    for (const stream of streamsToProcess) {
+      for (const name of streamAttributes(stream)) {
+        if (name || this.userData.preferredKeywords) names.add(name || '');
+      }
     }
-    const determineMatch = (
-      stream: ParsedStream,
-      regexPattern: { pattern: RegExp; negate: boolean },
-      attribute?: string
-    ) => {
-      return attribute ? regexTest(regexPattern.pattern, attribute) : false;
-    };
-    if (preferredRegexPatterns) {
-      streamsToProcess.forEach((stream) => {
-        for (let i = 0; i < preferredRegexPatterns.length; i++) {
-          // if negate, then the pattern must not match any of the attributes
-          // and if the attribute is undefined, then we can consider that as a non-match so true
-          const regexPattern = preferredRegexPatterns[i];
-          const filenameMatch = determineMatch(
-            stream,
-            regexPattern,
-            stream.filename
-          );
-          const folderNameMatch = determineMatch(
-            stream,
-            regexPattern,
-            stream.folderName
-          );
-          const releaseGroupMatch = determineMatch(
-            stream,
-            regexPattern,
-            stream.parsedFile?.releaseGroup
-          );
-          const indexerMatch = determineMatch(
-            stream,
-            regexPattern,
-            stream.indexer
-          );
-          let match =
-            filenameMatch ||
-            folderNameMatch ||
-            releaseGroupMatch ||
-            indexerMatch;
-          match = regexPattern.negate ? !match : match;
-          if (match) {
-            stream.regexMatched = {
-              name: regexPattern.name,
-              pattern: regexPattern.pattern.source,
-              index: i,
-            };
-            break;
-          }
+    const { found, complete } = await matchPatterns(patterns, names);
+    let sliceStart = performance.now();
+    for (const stream of streamsToProcess) {
+      if (performance.now() - sliceStart >= REGEX_SLICE_MS) {
+        await breathe();
+        sliceStart = performance.now();
+      }
+      const hits = new Set<number>();
+      for (const name of streamAttributes(stream)) {
+        // Only keywords test missing attributes as empty strings.
+        for (const index of found.get(name || '') ?? []) {
+          if (name || index === keywordIndex) hits.add(index);
         }
-      });
+      }
+      if (this.userData.preferredKeywords)
+        stream.keywordMatched = hits.has(keywordIndex);
+      for (let i = 0; i < preferred.length; i++) {
+        const { name, negate, regex } = preferred[i];
+        if (hits.has(i) === negate || (!complete && patternBlocked(regex)))
+          continue;
+        stream.regexMatched = { name, pattern: regex.source, index: i };
+        break;
+      }
     }
     return Date.now() - start;
   }
