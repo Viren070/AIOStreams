@@ -51,6 +51,14 @@ function keyIn(keys: string[]): SqlFragment {
 export const LIST_COUNT_CAP = 10_000;
 const EMPTY: MediaInfoRecord = { chapters: false, tracks: [] };
 
+function readInfo(packed: DbRow['info']): MediaInfoRecord {
+  try {
+    return JSON.parse(unpackInfo(packed)) as MediaInfoRecord;
+  } catch {
+    return EMPTY;
+  }
+}
+
 // Rows are validated on write and a lookup reads few of them, so `info` is
 // parsed on first use.
 function toRow(r: DbRow): MediaInfoRow {
@@ -63,14 +71,7 @@ function toRow(r: DbRow): MediaInfoRow {
     releaseFiles: Number(r.release_files),
     size: r.size === null ? null : Number(r.size),
     get info() {
-      if (info === undefined) {
-        try {
-          info = JSON.parse(unpackInfo(text)) as MediaInfoRecord;
-        } catch {
-          info = EMPTY;
-        }
-      }
-      return info;
+      return (info ??= readInfo(text));
     },
     version: Number(r.version),
     title: r.title,
@@ -162,14 +163,13 @@ export class MediaInfoRepository {
           .map((f) => sql`(${f.releaseKey}, ${f.file}, ${f.origin})`)
       );
       const rows = await getDb().query<DbRow>(
-        sql`SELECT release_key, file, origin, release_files, size, info,
-                   version, title
+        sql`SELECT release_key, file, origin, info
               FROM media_info
              WHERE (release_key, file, origin) IN (VALUES ${tuples})`
       );
       await warmInfos(rows.map((r) => r.info));
       for (const r of rows) {
-        out.set(`${r.release_key}\0${r.file}\0${r.origin}`, toRow(r).info);
+        out.set(`${r.release_key}\0${r.file}\0${r.origin}`, readInfo(r.info));
       }
     }
     return out;

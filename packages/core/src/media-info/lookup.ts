@@ -202,6 +202,74 @@ async function pickFile(
 const fileId = (row: StoredFile) =>
   `${row.releaseKey}\0${row.file}\0${row.origin}`;
 
+type InfoOf = (row: StoredFile) => MediaInfoRecord | undefined;
+
+async function readInfos(rows: StoredFile[]): Promise<InfoOf> {
+  const wanted = new Map(
+    rows.filter((row) => !row.info).map((row) => [fileId(row), row])
+  );
+  const infos = await MediaInfoRepository.getInfos([...wanted.values()]);
+  return (row) => row.info ?? infos.get(fileId(row));
+}
+
+/** Files read of each pack per round. */
+const PACK_ROUNDS = [4, 32, Infinity];
+
+const packId = (files: StoredFile[]) =>
+  `${files.length}\0${fileId(files[0])}\0${fileId(files[files.length - 1])}`;
+
+/** The first few spread over the pack, as neighbouring episodes are alike. */
+function spread<T>(files: T[], count: number): T[] {
+  const step = Math.max(1, Math.floor(files.length / count));
+  const first = files.filter((_, i) => i % step === 0 && i / step < count);
+  const taken = new Set(first);
+  return [...first, ...files.filter((file) => !taken.has(file))];
+}
+
+/**
+ * A record for each pack whose files all share one layout, by {@link packId}.
+ * Most packs mix layouts and a few files show it, so those are read first.
+ */
+async function packRecords(
+  packs: StoredFile[][]
+): Promise<Map<string, MediaInfoRecord>> {
+  const records = new Map<string, MediaInfoRecord>();
+  let open: {
+    id: string;
+    files: StoredFile[];
+    record?: MediaInfoRecord;
+    layout?: string;
+  }[] = Array.from(
+    new Map(packs.map((p) => [packId(p), p])),
+    ([id, files]) => ({
+      id,
+      files: spread(files, PACK_ROUNDS[0]),
+    })
+  );
+  let read = 0;
+  for (const limit of PACK_ROUNDS) {
+    if (!open.length) break;
+    const infoOf = await readInfos(
+      open.flatMap(({ files }) => files.slice(read, limit))
+    );
+    const next: typeof open = [];
+    for (const pack of open) {
+      const infos = pack.files.slice(read, limit).map(infoOf);
+      // A record gone since the files were listed says nothing of the rest.
+      if (!infos.every((info) => info !== undefined)) continue;
+      const record = (pack.record ??= infos[0]);
+      const first = (pack.layout ??= layout(record));
+      const same = infos.every((info) => layout(info) === first);
+      if (!same) continue;
+      if (pack.files.length > limit) next.push(pack);
+      else records.set(pack.id, record);
+    }
+    open = next;
+    read = limit;
+  }
+  return records;
+}
+
 interface Found {
   record: MediaInfoRecord;
   origin: string;
@@ -248,26 +316,29 @@ async function findRecords(
         : undefined
     );
   }
-  const wanted = picks.flatMap((pick) =>
-    !pick ? [] : 'file' in pick ? [pick.file] : pick.siblings
-  );
-  const infos = await MediaInfoRepository.getInfos(
-    wanted.filter((row) => !row.info)
-  );
-  const infoOf = (row: StoredFile) => row.info ?? infos.get(fileId(row));
+  const [infoOf, packs] = await Promise.all([
+    readInfos(
+      picks.flatMap((pick) => (pick && 'file' in pick ? pick.file : []))
+    ),
+    packRecords(
+      picks.flatMap((pick) =>
+        pick && 'siblings' in pick ? [pick.siblings] : []
+      )
+    ),
+  ]);
   return picks.map((pick): Found | undefined => {
     if (!pick) return undefined;
     if ('file' in pick) {
       const record = infoOf(pick.file);
       return record && { record, origin: pick.file.origin };
     }
-    const siblings = pick.siblings.map(infoOf);
-    const first = siblings[0];
-    if (!first || siblings.some((info) => !info)) return undefined;
-    const shared = layout(first);
-    return siblings.every((info) => layout(info!) === shared)
-      ? { record: tracksOnly(first), origin: pick.siblings[0].origin }
-      : undefined;
+    const record = packs.get(packId(pick.siblings));
+    return (
+      record && {
+        record: tracksOnly(record),
+        origin: pick.siblings[0].origin,
+      }
+    );
   });
 }
 
