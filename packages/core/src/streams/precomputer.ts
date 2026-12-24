@@ -515,7 +515,8 @@ class StreamPrecomputer {
         stream.keywordMatched = hits.has(keywordIndex);
       for (let i = 0; i < preferred.length; i++) {
         const { name, negate, regex } = preferred[i];
-        if (hits.has(i) === negate || skipped.has(i)) continue;
+        // Untested names leave a hit certain, but not the lack of one.
+        if (hits.has(i) === negate || (negate && skipped.has(i))) continue;
         stream.regexMatched = { name, pattern: regex.source, index: i };
         break;
       }
