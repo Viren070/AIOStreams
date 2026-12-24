@@ -223,6 +223,16 @@ describe('a player left paused', () => {
     assert.equal((await stored()).positionMs, 10 * MIN);
   });
 
+  test('does not take the runtime of the item before', async () => {
+    const ctx: SessionContext = { scope, sessionKey: 'a' };
+    await openWatchSession(ctx, ref, { positionMs: 0, durationMs: DURATION });
+    const same = await openWatchSession(ctx, ref, { positionMs: MIN });
+    assert.equal(same?.durationMs, DURATION);
+    const next = { ...ref, episode: 2, videoId: 'tt0000001:1:2' };
+    const other = await openWatchSession(ctx, next, { positionMs: 0 });
+    assert.equal(other?.durationMs, 0);
+  });
+
   test('marks the item played when paused past the threshold', async () => {
     const a = player('a');
     await a.start(0);

@@ -206,6 +206,7 @@ export class WatchSessionRepository {
             subtitle_stream_index = excluded.subtitle_stream_index,
             position_ms = excluded.position_ms,
             duration_ms = CASE WHEN excluded.duration_ms > 0
+                                    OR watch_sessions.item_key <> excluded.item_key
                                THEN excluded.duration_ms ELSE watch_sessions.duration_ms END,
             paused = excluded.paused,
             started_at = CASE WHEN watch_sessions.item_key = excluded.item_key
