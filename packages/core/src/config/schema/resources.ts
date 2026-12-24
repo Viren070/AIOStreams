@@ -233,7 +233,7 @@ export const resourcesSchema = {
       default: 10000,
       label: 'Parsed title cache max entries',
       description:
-        'How many parsed release titles and files each instance keeps in memory. Raising it saves re-parsing on busy instances at the cost of memory.',
+        'How many parsed release titles, and as many parsed files, each instance keeps in memory. Raising it saves re-parsing on busy instances at the cost of memory.',
       env: 'PARSED_TITLE_CACHE_MAX_ENTRIES',
       requiresRestart: false,
       secret: false,
