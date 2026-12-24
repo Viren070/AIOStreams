@@ -1,98 +1,175 @@
 import { Worker } from 'node:worker_threads';
 import { createLogger } from '../logging/logger.js';
 import { Env } from '../utils/env.js';
+import { makeRoom } from '../utils/lru.js';
 import { transferables, type JobName, type Jobs } from './jobs.js';
 
 const logger = createLogger('offload');
 
-/** Past this many waiting jobs, the main thread is the quicker place. */
 const MAX_WAITING = 32;
 const JOB_TIMEOUT = 5_000;
 const RESTART_DELAY = 30_000;
+const PATTERN_COOLDOWN = 10 * 60_000;
 
-interface Waiting {
-  resolve: (output: unknown) => void;
-  timer: NodeJS.Timeout;
-}
+type Waiting = {
+  [J in JobName]: {
+    job: J;
+    input: Parameters<Jobs[J]>[0];
+    resolve: (output: unknown) => void;
+    progress?: Int32Array;
+    retried?: boolean;
+  };
+}[JobName];
 
-const waiting = new Map<number, Waiting>();
+// Only transfer the running job's buffers. The queue survives a timeout.
+const waiting: Waiting[] = [];
 let worker: Worker | undefined;
-let nextId = 0;
+let ready = false;
+let current: Waiting | undefined;
+let timer: NodeJS.Timeout | undefined;
 let retryAt = 0;
+const blocked = new Map<string, number>();
 
-// Run from source there is no built worker to load.
-const available = import.meta.url.endsWith('.js');
-
-function start(): Worker | undefined {
-  if (worker) return worker;
-  if (!available || !Env.WORKER_THREAD || Date.now() < retryAt) return;
-  try {
-    const started = new Worker(new URL('./worker.js', import.meta.url), {
-      name: 'offload',
-      // Parsing makes much short-lived garbage; more room means fewer pauses.
-      resourceLimits: {
-        maxOldGenerationSizeMb: 256,
-        maxYoungGenerationSizeMb: 48,
-      },
-    });
-    started.on('message', ({ id, output, error }) => {
-      if (error) logger.warn({ err: error }, 'worker job failed');
-      settle(id, error ? undefined : output);
-    });
-    started.on('error', (err) => stop(started, err.message));
-    started.on('exit', (code) => stop(started, `exited with code ${code}`));
-    started.unref();
-    worker = started;
-  } catch (err) {
-    retryAt = Date.now() + RESTART_DELAY;
-    logger.warn({ err: (err as Error).message }, 'could not start the worker');
-  }
-  return worker;
+export function patternBlocked(pattern: RegExp): boolean {
+  if (!blocked.size) return false;
+  const key = pattern.toString();
+  const until = blocked.get(key);
+  if (!until) return false;
+  if (until > Date.now()) return true;
+  blocked.delete(key);
+  return false;
 }
 
-function stop(stopped: Worker, reason: string): void {
+function start(): Worker {
+  const started = new Worker(new URL('./worker.js', import.meta.url), {
+    name: 'offload',
+    // Parsing makes much short-lived garbage; more room means fewer pauses.
+    resourceLimits: {
+      maxOldGenerationSizeMb: 256,
+      maxYoungGenerationSizeMb: 48,
+    },
+  });
+  started.on('message', ({ output, error }) => {
+    if (worker !== started) return;
+    clearTimeout(timer);
+    if (current) {
+      if (error) logger.warn('worker job failed');
+      current.resolve(error ? undefined : output);
+      current = undefined;
+    }
+    ready = true;
+    dispatch();
+  });
+  started.on('error', () => stop(started));
+  started.on('exit', () => stop(started));
+  timer = setTimeout(() => stop(started), JOB_TIMEOUT);
+  return started;
+}
+
+function stop(stopped: Worker | undefined): void {
   if (worker !== stopped) return;
+  clearTimeout(timer);
   worker = undefined;
+  ready = false;
   retryAt = Date.now() + RESTART_DELAY;
-  logger.warn({ reason }, 'worker stopped, using the main thread for now');
-  for (const id of [...waiting.keys()]) settle(id, undefined);
-  void stopped.terminate();
+  logger.warn('worker stopped, using the main thread for now');
+  current?.resolve(undefined);
+  current = undefined;
+  for (const job of waiting.splice(0)) job.resolve(undefined);
+  void stopped?.terminate();
 }
 
-function settle(id: number, output: unknown): void {
-  const job = waiting.get(id);
-  if (!job) return;
-  waiting.delete(id);
-  clearTimeout(job.timer);
-  if (waiting.size === 0) worker?.unref();
-  job.resolve(output);
+function watch(target: Worker, task: Waiting, delay = JOB_TIMEOUT): void {
+  // Give any reply delayed by a busy main thread a chance to arrive first.
+  timer = setTimeout(() => setImmediate(timeout, target, task), delay);
+}
+
+function timeout(target: Worker, task: Waiting): void {
+  if (worker !== target || current !== task) return;
+  if (task.job === 'matchPatterns') {
+    const { patterns, names } = task.input;
+    const progress = task.progress!;
+    const index = Atomics.load(progress, 0);
+    // A long batch can still be making progress. Only blame a pattern
+    // that has itself had the full budget.
+    const elapsed = (performance.now() - Atomics.load(progress, 1)) | 0;
+    if (index >= 0 && elapsed < JOB_TIMEOUT) {
+      watch(target, task, JOB_TIMEOUT - elapsed);
+      return;
+    }
+    const pattern = patterns[index];
+    if (pattern) {
+      makeRoom(blocked, 256);
+      blocked.set(pattern.toString(), Date.now() + PATTERN_COOLDOWN);
+    }
+    logger.warn('pattern timed out, treating it as unmatched');
+    if (pattern && !task.retried) {
+      task.retried = true;
+      waiting.push(task);
+    } else {
+      task.resolve(names.map(() => []));
+    }
+  } else {
+    logger.warn({ job: task.job }, 'worker job timed out');
+    task.resolve(undefined);
+  }
+  current = undefined;
+  worker = undefined;
+  ready = false;
+  void target.terminate();
+  dispatch();
+}
+
+function dispatch(): void {
+  if (current) return;
+  if (!waiting.length) {
+    worker?.unref();
+    return;
+  }
+  try {
+    worker ??= start();
+    worker.ref();
+    if (!ready) return;
+    current = waiting.shift()!;
+    let input = current.input;
+    if (current.job === 'matchPatterns') {
+      const progress = new Int32Array(new SharedArrayBuffer(8));
+      progress[0] = -1;
+      current.progress = progress;
+      input = {
+        ...current.input,
+        progress,
+        patterns: current.input.patterns.map((p) =>
+          p && !patternBlocked(p) ? p : null
+        ),
+      };
+    }
+    worker.postMessage({ job: current.job, input }, transferables(input));
+    watch(worker, current);
+  } catch {
+    stop(worker);
+  }
 }
 
 /**
- * Runs a job off the main thread. Resolves to undefined when it can't, so the
- * caller does the work itself; it never rejects. Buffers in `input` built by
- * `join` are transferred and can't be read afterwards.
+ * Resolves to undefined when the caller should do the work itself. Buffers
+ * built by `join` are transferred and can't be read afterwards.
  */
 export function offload<J extends JobName>(
   job: J,
   input: Parameters<Jobs[J]>[0]
 ): Promise<ReturnType<Jobs[J]> | undefined> {
-  const target = waiting.size < MAX_WAITING ? start() : undefined;
-  if (!target) return Promise.resolve(undefined);
-  const id = nextId++;
+  if (
+    !import.meta.url.endsWith('.js') ||
+    !Env.WORKER_THREAD ||
+    Date.now() < retryAt ||
+    waiting.length >= MAX_WAITING
+  ) {
+    return Promise.resolve(undefined);
+  }
   return new Promise((resolve) => {
-    // A blocked main thread also delays the answer, so read what has already
-    // arrived before giving up on the worker.
-    const timer = setTimeout(
-      () =>
-        setImmediate(() => {
-          if (waiting.has(id)) stop(target, `${job} timed out`);
-        }),
-      JOB_TIMEOUT
-    );
-    waiting.set(id, { resolve: resolve as Waiting['resolve'], timer });
-    target.ref();
-    target.postMessage({ id, job, input }, transferables(input));
+    waiting.push({ job, input, resolve } as Waiting);
+    dispatch();
   });
 }
 

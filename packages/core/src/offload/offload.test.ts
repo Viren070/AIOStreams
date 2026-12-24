@@ -4,6 +4,7 @@ import { deflateRawSync } from 'node:zlib';
 import { parseTorrentTitle } from '@aiostreams/release-parser';
 import '../utils/index.js';
 import { jobs, join, unjoin } from './jobs.js';
+import { compileRegexSync } from '../utils/regex.js';
 import { offload } from './index.js';
 import { warmTitles } from './titles.js';
 import { packInfos, warmInfos } from './records.js';
@@ -46,7 +47,9 @@ describe('offload', () => {
   });
 
   it('matches patterns as testing them one by one does', () => {
-    const patterns = ['/remux/i', '/\\b2160p\\b/g', 'web-?dl', '/^x/y'];
+    const patterns = ['/remux/i', '/\\b2160p\\b/g', 'web-?dl', '/^x/y'].map(
+      compileRegexSync
+    );
     const names = ['A.2160p.REMUX', 'x.web-dl.2160p', 'none', 'A.2160p'];
     assert.deepEqual(jobs.matchPatterns({ patterns, names }), [
       [0, 1],

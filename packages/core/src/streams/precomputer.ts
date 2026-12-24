@@ -285,29 +285,27 @@ class StreamPrecomputer {
     const keyOf = (stream: ParsedStream) =>
       JSON.stringify([stream.filename, stream.folderName ?? '']);
     const unseen = new Set<string>();
+    const cached = new Map<string, RankedRegexMatch>();
     for (const stream of streamsToProcess) {
       if (!stream.filename) continue;
-      if (rankedRegexResults.has(signature + keyOf(stream))) continue;
+      const key = keyOf(stream);
+      const hit = rankedRegexResults.get(signature + key);
+      if (hit) {
+        cached.set(key, hit);
+        continue;
+      }
       unseen.add(stream.filename);
       if (stream.folderName) unseen.add(stream.folderName);
     }
-    const offloaded = await matchPatterns(
-      regexes.map((r) => r.pattern),
+    const { found, complete } = await matchPatterns(
+      regexes.map((r) => r.regex),
       unseen
     );
-    /** The patterns either name matches; those the worker missed are tested here. */
     const matchedBy = (filename: string, folderName?: string) => {
-      const file = offloaded.get(filename);
-      const folder = folderName ? offloaded.get(folderName) : [];
-      if (file && folder) {
-        const either = new Set([...file, ...folder]);
-        return regexes.filter((_, i) => either.has(i));
-      }
-      return regexes.filter(
-        ({ regex }) =>
-          regexTest(regex, filename) ||
-          (folderName && regexTest(regex, folderName))
-      );
+      const file = found.get(filename)!;
+      if (!folderName) return file.map((i) => regexes[i]);
+      const either = new Set([...file, ...found.get(folderName)!]);
+      return regexes.filter((_, i) => either.has(i));
     };
     const matches = new Map<string, RankedRegexMatch>();
     let cacheHits = 0;
@@ -328,11 +326,11 @@ class StreamPrecomputer {
           sliceStart = performance.now();
         }
         const sharedKey = signature + key;
-        match = rankedRegexResults.get(sharedKey);
+        match = cached.get(key);
         if (match) {
           cacheHits++;
-          rankedRegexResults.delete(sharedKey);
-          rankedRegexResults.set(sharedKey, match);
+          if (rankedRegexResults.delete(sharedKey))
+            rankedRegexResults.set(sharedKey, match);
         } else {
           cacheMisses++;
           const matched: string[] = [];
@@ -346,6 +344,7 @@ class StreamPrecomputer {
           }
           match = { matched, totalScore };
           if (
+            complete &&
             key.length <= MAX_SHARED_RANKED_KEY_LENGTH &&
             matched.length <= MAX_SHARED_RANKED_MATCHED_NAMES
           ) {

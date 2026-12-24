@@ -3,7 +3,7 @@ import {
   deflateRecord,
   inflateRecord,
 } from '../db/repositories/media-info-codec.js';
-import { compileRegexSync, regexTest } from '../utils/regex.js';
+import { regexTest } from '../utils/regex.js';
 
 /**
  * CPU-bound work that runs in the worker. Keep this module's imports light and
@@ -14,11 +14,29 @@ export const jobs = {
   inflateRecords: (packed: PackedBuffers) => unjoin(packed).map(inflateRecord),
   deflateRecords: (texts: string[]) => join(texts.map(deflateRecord)),
   /** For each name, the positions of the patterns it matches. */
-  matchPatterns: (input: { patterns: string[]; names: string[] }) => {
-    const regexes = input.patterns.map(compileRegexSync);
-    return input.names.map((name) =>
-      regexes.flatMap((regex, i) => (regexTest(regex, name) ? [i] : []))
-    );
+  matchPatterns: ({
+    patterns,
+    names,
+    progress,
+  }: {
+    patterns: (RegExp | null)[];
+    names: string[];
+    progress?: Int32Array;
+  }) => {
+    const matches = names.map((): number[] => []);
+    for (let i = 0; i < patterns.length; i++) {
+      const regex = patterns[i];
+      if (!regex) continue;
+      if (progress) {
+        Atomics.store(progress, 1, performance.now());
+        Atomics.store(progress, 0, i);
+      }
+      for (let j = 0; j < names.length; j++) {
+        if (regexTest(regex, names[j])) matches[j].push(i);
+      }
+    }
+    if (progress) Atomics.store(progress, 0, -1);
+    return matches;
   },
 };
 
