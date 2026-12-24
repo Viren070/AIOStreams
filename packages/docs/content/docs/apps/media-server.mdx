@@ -21,7 +21,7 @@ Its settings are on the configure page: addresses, Quick Connect, versions and s
 
 ## Before you start
 
-- **Use streams with a link, or an app with its own engine.** Streams with a URL play in every app: debrid, Usenet and direct links. Torrents and releases from the NNTP service have none, so only the [desktop and Android apps](/apps#torrents-and-usenet-on-the-device), which stream them themselves, list them.
+- **Use streams with a link, or an app with its own engine.** Streams with a URL play in every app: debrid, Usenet and direct links. Torrents and releases from the NNTP service have none, so only the [desktop, Android, iOS and Apple TV apps](/apps#torrents-and-usenet-on-the-device), which stream them themselves, list them.
 - **Add catalog and metadata addons to AIOStreams.** The apps only see what your configuration provides, so they need addons for all three jobs: catalogs to fill the libraries, metadata to describe each title, and streams to play it.
 - **Save your configuration.** The apps sign in to a saved configuration.
 - **Check the instance allows it.** It is on by default. If the buttons under **AIOStreams app → Setup** are greyed out, the instance owner has turned it off.
@@ -146,14 +146,14 @@ Unless the instance owner has turned it off, AIOStreams reads a file's tracks th
 
 To get every track on the first play too, set **Wait for tracks on play** under **Jellyfin apps**. Playing a version whose tracks aren't known yet then waits for them, for up to that many seconds. Some apps give up after about 20 seconds, so stay below that. The setting only shows when the instance reads files on play and your configuration plays something it can read.
 
-Apps that read the tracks from the file themselves, and the [desktop](/apps/desktop) and [Android](/apps/android) apps, list every track regardless.
+Apps that read the tracks from the file themselves, and the [desktop](/apps/desktop), [Android](/apps/android), and [iPhone, iPad and Apple TV](/apps/apple) apps, list every track regardless.
 
 The tracks a version starts on follow each profile's audio and subtitle languages and subtitle types, set in the AIOStreams app under **Settings → Audio** and **Settings → Subtitles**, or everyone's where the profile hasn't set its own, so Jellyfin apps start on the same tracks.
 
 ### When nothing plays
 
 - **No streams found** is shown when your addons returned nothing playable and none of them reported why. When one did, its error is listed in place of it, the same message Stremio would show. Either is looked up again after a few minutes.
-- **Some streams never appear as versions.** Torrents and releases from the NNTP service have no link to play, so only the desktop and Android apps list them, with **Play torrent versions** or **Play usenet versions** on. A stream that needs custom request headers can only be played in an app through a proxy, set up under **Proxy** on the configure page, so without one it is left out.
+- **Some streams never appear as versions.** Torrents and releases from the NNTP service have no link to play, so only the desktop, Android, iOS and Apple TV apps list them, with **Play torrent versions** or **Play usenet versions** on. A stream that needs custom request headers can only be played in an app through a proxy, set up under **Proxy** on the configure page, so without one it is left out.
 - **A version will not start.** Try another version. Because nothing is transcoded, a file your device cannot decode will not play.
 
 ### Skipping intros and credits

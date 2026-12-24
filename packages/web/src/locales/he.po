@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-12 23:09+0000\n"
+"PO-Revision-Date: 2026-12-20 15:55+0000\n"
 "Last-Translator: Dan <danko80@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Hebrew <https://hosted.weblate.org/projects/aiostreams/web-app/he/>\n"
 "Language: he\n"
@@ -423,9 +423,21 @@ msgstr "הקוד נבדק בשרת התיווך שנבחר למעלה."
 msgid "A day"
 msgstr "יום"
 
+#: src/components/shell/new-app-notice.tsx
+msgid "A faster app takes this one's place, on TVs from 2018 on. It installs beside this one, the way you installed this one: the page this code opens has it."
+msgstr "אפליקציה מהירה יותר מחליפה את האפליקציה הזו בטלוויזיות משנת 2018 ואילך. מתקינים אותה לצד האפליקציה הקיימת, באותה דרך שבה התקנת את האפליקציה הזו. סריקת הקוד תפתח את דף ההורדה."
+
 #: src/app/settings/cache.tsx
 msgid "A month"
 msgstr "חודש"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "A new app for LG TVs"
+msgstr "אפליקציה חדשה לטלוויזיות LG"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "A new app for Samsung TVs"
+msgstr "אפליקציה חדשה לטלוויזיות Samsung"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "A new major version can change how it looks a lot."
@@ -715,6 +727,10 @@ msgstr "שפת האפליקציה"
 #: src/app/settings/apps.tsx
 msgid "App settings"
 msgstr "הגדרות האפליקציה"
+
+#: src/app/settings/apps.tsx
+msgid "App's own renderer"
+msgstr "מנוע התצוגה המובנה של האפליקציה"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Applied in this order, under your own CSS. Updates wait until you apply them."
@@ -1747,6 +1763,10 @@ msgstr "עיבוד כתוביות בכרטיס הגרפי"
 msgid "Drawer"
 msgstr "מגירה"
 
+#: src/app/settings/apps.tsx
+msgid "Draws the app with its own renderer instead of the system's web view, which makes it faster throughout. The app restarts when you change this."
+msgstr "מנוע התצוגה המובנה של האפליקציה מחליף את רכיב התצוגה של המערכת ומאיץ את הממשק כולו. שינוי ההגדרה יפעיל מחדש את האפליקציה."
+
 #: src/app/item/_components/actions.tsx
 msgid "Drop"
 msgstr "הסרה"
@@ -2274,6 +2294,10 @@ msgstr "אופן השימוש באפליקציה והסבר על כל הגדרה
 msgid "Huge"
 msgstr "ענק"
 
+#: src/components/shell/new-app-notice.tsx
+msgid "If this app doesn't update by itself, the page this code opens has the new one."
+msgstr "אם האפליקציה הזו לא מתעדכנת אוטומטית, אפשר להוריד את הגרסה החדשה מהדף שנפתח בסריקת הקוד."
+
 #: src/app/settings/_components/version-settings.tsx
 msgid "Image"
 msgstr "תמונה"
@@ -2469,6 +2493,7 @@ msgid "Large"
 msgstr "גדול"
 
 #: src/app/live-tv/_components/channel-details.tsx
+#: src/components/shell/new-app-notice.tsx
 #: src/components/shell/update-prompt.tsx
 msgid "Later"
 msgstr "מאוחר יותר"
@@ -2525,6 +2550,10 @@ msgstr "מאפשר למפענח הטלוויזיה לסנכרן בעצמו את 
 msgid "Lets the TV's decoder keep picture and sound in step itself, which plays 4K and HDR more smoothly on some TVs. Turn it off if video stutters or stays black."
 msgstr "מאפשר למפענח הטלוויזיה לסנכרן בעצמו את התמונה והשמע, לניגון חלק יותר של 4K ו-HDR בחלק מהטלוויזיות. יש לכבות אם הווידאו מקרטע או נשאר שחור."
 
+#: src/app/settings/about.tsx
+msgid "LG TV app"
+msgstr "אפליקציה לטלוויזיות LG"
+
 #: src/app/settings/_components/licenses.tsx
 msgid "Licences"
 msgstr "רישיונות"
@@ -2571,7 +2600,7 @@ msgstr "שידור חי"
 msgid "Live TV"
 msgstr "טלוויזיה בשידור חי"
 
-#: src/features/party/in-party.tsx
+#: src/components/media/media-row/loading.tsx src/features/party/in-party.tsx
 msgid "Loading"
 msgstr "טעינה"
 
@@ -3166,7 +3195,7 @@ msgstr "גם כשהאפשרות כבויה, קדימון יופעל עם שמע 
 msgid "Off, the video jumps instead."
 msgstr "כשהאפשרות כבויה, הווידאו מדלג במקום זאת."
 
-#: src/components/shell/usage-stats.tsx
+#: src/components/shell/new-app-notice.tsx src/components/shell/usage-stats.tsx
 msgid "OK"
 msgstr "אישור"
 
@@ -3833,7 +3862,7 @@ msgstr "הגדרות מוכנות"
 msgid "Press a key"
 msgstr "יש ללחוץ על מקש"
 
-#: src/lib/hosts/shell/android.ts
+#: src/lib/hosts/shell/leave.ts
 msgid "Press Back again to leave"
 msgstr "יש ללחוץ שוב על חזרה כדי לצאת"
 
@@ -3904,6 +3933,14 @@ msgstr "החזרת כל המקשים לברירות המחדל שלהם."
 #: src/features/party/in-party.tsx
 msgid "QR code"
 msgstr "קוד QR"
+
+#: src/features/party/in-party.tsx
+msgid "QR code of the invite"
+msgstr "קוד QR להזמנה"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "QR code of the page with the new app"
+msgstr "קוד QR לדף האפליקציה החדשה"
 
 #: src/app/settings/player.tsx src/features/player/options.tsx
 msgid "Quality"
@@ -4261,6 +4298,10 @@ msgstr "משך"
 #: src/lib/format.ts
 msgid "S{s}E{e}"
 msgstr "ע{s}פ{e}"
+
+#: src/app/settings/about.tsx
+msgid "Samsung TV app"
+msgstr "אפליקציה לטלוויזיות Samsung"
 
 #: src/app/settings/subtitles.tsx
 msgid "Sans serif"
@@ -4658,6 +4699,10 @@ msgstr "כניסה"
 #: src/app/sign-in/page.tsx
 msgid "Sign in failed"
 msgstr "הכניסה נכשלה"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "Sign in there, then you can delete this app."
+msgstr "אחרי ההתחברות לאפליקציה החדשה אפשר להסיר את האפליקציה הזו."
 
 #: src/app/servers/page.tsx src/app/settings/account.tsx
 msgid "Sign out"
@@ -5320,6 +5365,10 @@ msgstr "קצב ההזרמה המרבי לגרסה. מעבר לו, השרת ממ�
 #: src/app/settings/apps.tsx
 msgid "The movie or show whose page is open."
 msgstr "הסרט או הסדרה שהדף שלהם פתוח."
+
+#: src/components/shell/new-app-notice.tsx
+msgid "The next update replaces this app with a faster one. It keeps nothing this app saved on the TV, so you'll add your server and sign in again. Your profile's settings come back once you do."
+msgstr "העדכון הבא יחליף את האפליקציה הזו באפליקציה מהירה יותר. המידע שנשמר באפליקציה על הטלוויזיה לא יישמר, ולכן יהיה צורך להוסיף שוב את השרת ולהתחבר מחדש. לאחר ההתחברות, הגדרות הפרופיל ישוחזרו."
 
 #: src/app/settings/player.tsx
 msgid "The older way mpv draws, for Macs where the others fail. Some Dolby Vision videos show the wrong colours."
@@ -6404,6 +6453,10 @@ msgstr "המסננים המהירים שלך"
 #: src/app/item/_components/rating.tsx
 msgid "Your rating"
 msgstr "הדירוג שלך"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "Your server: <0>{server}</0>"
+msgstr "השרת שלך: <0>{server}</0>"
 
 #: src/app/settings/cache.tsx
 msgid "Your watch history and totals."

@@ -1,0 +1,175 @@
+---
+title: iPhone, iPad and Apple TV apps
+description: The AIOStreams app for iPhone, iPad and Apple TV. How to install it outside the App Store, what that costs and what it plays.
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+import { Steps, Step } from 'fumadocs-ui/components/steps';
+
+The [AIOStreams app](/apps) has its own apps for **iPhone and iPad**, and for **Apple TV** with the layout made for the remote. Like every AIOStreams app, they sign in to your configuration's [media server](/apps/media-server), so there is nothing to self-host. They need **iOS, iPadOS or tvOS 17.4 or later**.
+
+They aren't in the App Store, so you install them yourself, which is called sideloading.
+
+## Before you install
+
+Apple's devices only open apps that are signed for them. A sideloading app does the signing for you, with one of these:
+
+| Signed with                                                                | Cost               | Lasts                            | Limits                                                         |
+| -------------------------------------------------------------------------- | ------------------ | -------------------------------- | -------------------------------------------------------------- |
+| Your Apple ID                                                              | Free               | 7 days, then it needs refreshing | 3 sideloaded apps on each device, and 10 app IDs a week        |
+| A paid [Apple developer account](https://developer.apple.com/programs/)    | $99 a year         | Up to a year                     | No limit of 3 apps                                             |
+| A certificate bought from a signing service, made for your one device's ID | Set by the service | Up to a year                     | Only that device, and Apple can revoke it, which stops the app |
+
+- **A free Apple ID is enough.** The sideloading apps below refresh the app by themselves before its 7 days are up. If they can't, for example while you are away, the app stops opening until the next refresh. Nothing in it is lost.
+- **The sideloading app counts too.** AltStore and SideStore are sideloaded themselves, so a free Apple ID leaves room for two more apps on that device. The iPhone and iPad app takes one app ID and the Apple TV app takes two.
+- **They ask for your Apple ID's email and password**, to sign as you. You can use a second Apple ID made for this instead of your own.
+- **Signing services** need no computer. Apple can revoke a certificate before its year is up, so check what a service does for you then. AIOStreams isn't connected to any of them.
+
+## On an iPhone or iPad
+
+Pick one of these. AltStore and SideStore also tell you about updates and install them.
+
+|                                         | Needs a computer                                                           | How the app stays signed                                                 |
+| --------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [AltStore Classic](https://altstore.io) | Once, with Windows or macOS                                                | On the device itself over Wi-Fi, or through a computer on the same Wi-Fi |
+| [SideStore](https://sidestore.io)       | Once, with Windows, macOS or Linux                                         | On the device itself over Wi-Fi                                          |
+| [Sideloadly](https://sideloadly.io)     | For the first install, each update and each refresh, with Windows or macOS | From the computer, over Wi-Fi or a cable, while it's on                  |
+
+AltStore PAL, the AltStore for the EU, Japan and Brazil, only carries apps Apple has checked, so it doesn't have this one.
+
+### With AltStore or SideStore
+
+<Steps>
+  <Step>
+    Install it with its own guide: [AltStore on
+    Windows](https://faq.altstore.io/altstore-classic/how-to-install-altstore-windows), [AltStore on
+    a Mac](https://faq.altstore.io/altstore-classic/how-to-install-altstore-macos) or
+    [SideStore](https://docs.sidestore.io/docs/installation/prerequisites). Connect the device with a
+    cable, unlock it and tap **Trust** when it asks.
+  </Step>
+  <Step>
+    On the device, open **Settings → General → VPN & Device Management**, tap your Apple ID and tap
+    **Trust**.
+  </Step>
+  <Step>
+    Open **Settings → Privacy & Security → Developer Mode**, turn it on and restart when it asks. The
+    setting only shows once a sideloaded app is installed.
+  </Step>
+  <Step>
+    Add this under **Sources** in AltStore or SideStore, then install AIOStreams from it:
+
+    ```
+    https://raw.githubusercontent.com/Viren070/AIOStreams/apple-feed/ios.json
+    ```
+
+  </Step>
+</Steps>
+
+To refresh without a computer, AltStore needs its **Remote AltServer** set up in its settings, which pairs with a computer once. SideStore works this way from the start. Both use the free **LocalDevVPN** from the App Store, which has to be on while they install, update or refresh. It only connects the device to itself.
+
+### With Sideloadly
+
+<Steps>
+  <Step>
+    Install Sideloadly on the computer. On Windows, it needs iTunes and iCloud from Apple's website
+    rather than the Microsoft Store.
+  </Step>
+  <Step>
+    Download
+    [aiostreams-ios.ipa](https://github.com/Viren070/AIOStreams/releases/download/apple/aiostreams-ios.ipa)
+    on the computer.
+  </Step>
+  <Step>
+    Connect the device with a cable, unlock it and tap **Trust**. Drop the file on Sideloadly, enter
+    your Apple ID and press **Start**.
+  </Step>
+  <Step>
+    On the device, trust your Apple ID and turn on Developer Mode, as in steps 2 and 3 above.
+  </Step>
+</Steps>
+
+Leave automatic refresh on in Sideloadly, and the computer renews the app when the device is on the same Wi-Fi. To update, install the newer file the same way.
+
+### With a certificate
+
+Import the certificate in the signing service's own app, then add the source above, or sign the downloaded file with it.
+
+## On an Apple TV
+
+AltStore and SideStore don't install on an Apple TV. Another device on the same network signs the app and keeps it refreshed:
+
+- **[atvloadly](https://github.com/bitxeno/atvloadly)** runs on Windows, a Mac, or Linux with Docker, such as a home server. It refreshes the app and installs updates by itself, so it suits a machine that is always on. Its page has no sign-in, so keep it on a network you trust.
+- **[Sideloadly](https://sideloadly.io)** on a Mac.
+
+<Steps>
+  <Step>
+    Install atvloadly on a computer or server on the same network as the Apple TV, and open its page.
+  </Step>
+  <Step>
+    On the Apple TV, open **Settings → Remotes and Devices → Remote App and Devices** and leave it
+    open.
+  </Step>
+  <Step>Pick the Apple TV in atvloadly and enter the code the TV shows.</Step>
+  <Step>
+    Add your Apple ID, then install
+    [aiostreams-tvos.ipa](https://github.com/Viren070/AIOStreams/releases/download/apple/aiostreams-tvos.ipa).
+    For updates, add this source instead:
+
+    ```
+    https://raw.githubusercontent.com/Viren070/AIOStreams/apple-feed/tvos.json
+    ```
+
+  </Step>
+</Steps>
+
+<Callout type="info">
+  Pair the Apple TV again after a tvOS update. A new version of tvOS can also
+  stop these tools from finding the TV until they are updated for it, so
+  consider turning off automatic updates on the TV. The app you have keeps
+  working until its signature runs out.
+</Callout>
+
+On the TV, the arrows move between everything on screen and **Back** goes back. With the app in the top row of the Home Screen, what you are watching and what's next show above it. If an update doesn't install, move the app out of that row, update it, and move it back.
+
+Typing on a TV is slow, so choose **Quick Connect** on the sign-in screen and approve the code it shows on the configure page. See [signing in](/apps#signing-in).
+
+If custom CSS leaves the app unusable, hold **Play/Pause** to open it again without the CSS, or to reset the app's data.
+
+## Playing
+
+The app gives Apple's own player every file it can take, so HDR, Dolby Vision and Dolby Atmos in Dolby Digital Plus play as they do in other apps. It repackages MKV files for that player as they stream, and decodes the rest itself, including TrueHD and DTS.
+
+- **Subtitles.** ASS subtitles, such as most anime releases, are drawn with libass, with their styling, signs and fonts. PGS, the picture subtitles on Blu-rays, and text subtitles show too.
+- **Sound.** Under **Settings → Audio**: **Channels** for what your speakers take, **Dialogue boost**, **Night mode**, and a **Delay** for wireless headphones. TrueHD and DTS go to a receiver as uncompressed surround sound. **Object audio** adds the heights of TrueHD Atmos and DTS:X, on iOS, iPadOS and tvOS 26 or later.
+- **A receiver on an optical or ARC link** often gets that as stereo. **Turn other surround sound into Dolby Digital**, on Apple TV, sends it as surround instead.
+- **Pass surround audio through**, on Apple TV, sends Dolby and DTS sound to a receiver or soundbar as it is, in the **Formats** you pick. It is experimental and starts turned off.
+  - On the TV, under **Settings → Video and Audio**, turn off **Navigation Clicks**, which break up the sound, and under **Audio Format**, **Continuous Audio Connection**. With that one on, the app decodes everything itself.
+  - Keep the volume low the first time. A format that plays as static or silence doesn't get through your setup: take it out of **Formats**. TrueHD does this on some receivers that decode it from other devices.
+  - **Dialogue boost**, **Night mode** and fewer **Channels** than 7.1 have the app decode the sound.
+- **Frame rate.** On an Apple TV, turn on **Match Frame Rate** and **Match Dynamic Range** under **Settings → Video and Audio → Match Content** on the TV itself, and the picture follows each video.
+- **Anime upscaling**, under **Settings → Player → Video**, sharpens anime as it plays, on iOS, iPadOS and tvOS 26 or later. See [anime upscaling](/apps#anime-upscaling).
+- **Leaving the app.** On an iPhone or iPad, **Picture-in-picture** and **Play in the background** under **Settings → Player** keep the video or its sound going when you leave.
+- **Other players.** Under **Settings → Player**, **Play versions in** opens versions in Infuse, VLC, Outplayer or another player you have.
+
+The app also plays [torrents and Usenet releases itself](/apps#torrents-and-usenet-on-the-device). iOS and tvOS stop that engine while the app is closed or in the background, unless a video is still playing from it.
+
+## Downloads
+
+The iPhone and iPad app downloads movies, episodes and whole seasons to watch without a connection. They are in the **Files** app too, under **On My iPhone → AIOStreams**. See [Downloads and offline](/apps/offline). The Apple TV app doesn't download.
+
+## Updates
+
+AltStore, SideStore and atvloadly show a new version and install it from the source. Otherwise, install the newer file over the app you have. Your sign-ins and settings stay, as long as the same Apple ID signs it with the same sideloading app.
+
+Nightly builds come from every change, ahead of releases, and can break. For those, use the [nightly downloads](https://github.com/Viren070/AIOStreams/releases/tag/apple-nightly), or these sources:
+
+```
+https://raw.githubusercontent.com/Viren070/AIOStreams/apple-nightly-feed/ios.json
+https://raw.githubusercontent.com/Viren070/AIOStreams/apple-nightly-feed/tvos.json
+```
+
+<Callout type="info">
+  Something wrong? **Settings → iOS app**, or **Apple TV app**, → **Report a
+  problem** sends the app's versions and recent log to your server, and to the
+  developer if you choose, with a code to give whoever looks into it.
+</Callout>

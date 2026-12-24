@@ -860,22 +860,14 @@ export async function listViews(
   const catalogs = exposedCatalogs(engine)
     .filter((c) => !isLiveCatalog(c))
     .slice(0, libraryLimit());
-  const sniffed = await Promise.all(
-    catalogs.map(async (catalog) => {
-      const key = viewTypeKey(userData, catalog);
-      return {
-        key,
-        catalog,
-        evidence: await viewEvidenceCache.get(key).catch(() => undefined),
-      };
-    })
-  );
+  const sniffed = await cachedEvidences(userData, catalogs);
 
-  const pending: typeof sniffed = [];
+  const pending: { key: string; catalog: Catalog }[] = [];
   const out: ViewEntry[] = [];
-  for (const entry of sniffed) {
-    const { catalog, evidence } = entry;
-    if (!evidence) pending.push(entry);
+  for (const [i, catalog] of catalogs.entries()) {
+    const evidence = sniffed[i];
+    if (!evidence)
+      pending.push({ key: viewTypeKey(userData, catalog), catalog });
     const kind = collectionTypeFor(catalog, evidence?.types ?? []);
     out.push({
       id: viewId(catalog.type, catalog.id),
@@ -917,14 +909,21 @@ function sniffedKind(type: string, leaves: string[]): ContentKind {
       );
 }
 
-/** What a sweep already learned about this catalog; never a fresh fetch. */
+/** What a sweep already learned about each catalog; never a fresh fetch. */
+async function cachedEvidences(
+  userData: UserData,
+  catalogs: Catalog[]
+): Promise<(ViewEvidence | undefined)[]> {
+  return viewEvidenceCache
+    .getMany(catalogs.map((c) => viewTypeKey(userData, c)))
+    .catch(() => []);
+}
+
 async function cachedEvidence(
   userData: UserData,
   catalog: Catalog
 ): Promise<ViewEvidence | undefined> {
-  return viewEvidenceCache
-    .get(viewTypeKey(userData, catalog))
-    .catch(() => undefined);
+  return (await cachedEvidences(userData, [catalog]))[0];
 }
 
 /** What the sweeps have decided across these catalogs. */
@@ -932,9 +931,7 @@ export async function leafEvidenceFor(
   userData: UserData,
   catalogs: Catalog[]
 ): Promise<Pick<LeafEvidence, 'decided' | 'leaves'>> {
-  const evidence = await Promise.all(
-    catalogs.map((c) => cachedEvidence(userData, c))
-  );
+  const evidence = await cachedEvidences(userData, catalogs);
   return {
     decided: new Set(evidence.flatMap((e) => e?.types ?? [])),
     leaves: new Set(evidence.flatMap((e) => e?.leaves ?? [])),
@@ -1001,9 +998,7 @@ export async function searchCatalogs(
   const searchable = ((engine.getCatalogs() ?? []) as Catalog[]).filter(
     (c) => isSearchable(c) && c.type !== 'person'
   );
-  const evidence = userData
-    ? await Promise.all(searchable.map((c) => cachedEvidence(userData, c)))
-    : [];
+  const evidence = userData ? await cachedEvidences(userData, searchable) : [];
   const leafEvidence: LeafEvidence = {
     decided: new Set(evidence.flatMap((e) => e?.types ?? [])),
     leaves: new Set(evidence.flatMap((e) => e?.leaves ?? [])),

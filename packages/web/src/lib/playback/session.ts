@@ -1,6 +1,6 @@
 import React from 'react';
+import { tvLayout } from '@/lib/device';
 import { currentHost } from '@/lib/hosts';
-import { appBridge } from '@/lib/hosts/shell/bridge';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { goBack, goBackInApp, itemPath, navigate, to } from '@/lib/paths';
 import { settings } from '@/lib/settings';
@@ -68,10 +68,12 @@ const onPlayerPage = () => /^#\/play\/(?!trailer\/)/.test(window.location.hash);
 /** Apps that can draw their video small over the page, and the page's own video. */
 function framed(): boolean {
   const host = currentHost();
-  return host.player ? !!appBridge()?.miniPlayer : !host.play;
+  return host.player
+    ? !!host.playerFeatures?.includes('miniPlayer')
+    : !host.play;
 }
 
-export const canMinimise = (): boolean => !currentHost().tv && framed();
+export const canMinimise = (): boolean => !tvLayout() && framed();
 
 /** On Android, Back leaves playback; the mini player is opened separately. */
 export function playerBack() {

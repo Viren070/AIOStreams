@@ -1,5 +1,6 @@
 import React from 'react';
 import { currentHost } from '@/lib/hosts';
+import { openLink } from '@/lib/links';
 import { navigate } from '@/lib/paths';
 
 /**
@@ -23,7 +24,7 @@ export const Anchor = React.forwardRef<
         onClick?.(e);
         if (e.defaultPrevented) return;
         if (href.startsWith('#/')) navigate(href.slice(1));
-        else window.open(href, props.target ?? '_self');
+        else openLink(href);
       }}
     />
   );

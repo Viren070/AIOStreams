@@ -1,0 +1,21 @@
+[package]
+name = "natives"
+description = "The iOS and Apple TV apps' native library: the stream engine behind C functions"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-only"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+host = { git = "https://github.com/AIOStreams/engine", tag = "v1.2.12" }
+log = "0.4"
+serde_json = "1"
+
+[profile.release]
+lto = true
+codegen-units = 1
+
+[workspace]

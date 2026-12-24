@@ -39,6 +39,8 @@ jobs:
             label: Samsung TV
           - app: webos
             label: LG TV
+          - app: apple
+            label: Apple
     env:
       # A token of its own lets the pull request run CI, as release-please's do.
       GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || github.token }}

@@ -1,0 +1,4 @@
+module Natives {
+  header "natives.h"
+  export *
+}

@@ -94,7 +94,7 @@ function subtitleFiles(
   const files: HostFile[] = [];
   const streams: number[] = [];
   for (const stream of textSubtitles(source)) {
-    const url = subtitleUrl(client, stream, { original: true });
+    const url = subtitleUrl(client, stream, { format: 'original' });
     const type = url?.match(/Stream\.(\w+)(?=\?|$)/)?.[1]?.toLowerCase();
     if (!url || !type || !SUBTITLE_TYPES.has(type)) continue;
     const tags = [stream.Language || 'und', stream.IsForced && 'forced']

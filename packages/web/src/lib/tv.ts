@@ -1,18 +1,23 @@
+import { tvLayout } from './device';
 import { currentHost } from './hosts';
 import { isTextField } from './input/focus';
 
+const LAID_OUT = { width: 1280, height: 720 };
+
 /**
- * A TV lays the page out at 1280 x 720 whatever its resolution, a size read
- * from across a room, which also gives it the wide layout.
+ * The TV layout lays the page out at 1280 x 720 whatever the screen's
+ * resolution, a size read from across a room, which also gives it the wide
+ * layout. A desktop web view ignores the viewport tag.
  */
 export function setupTv(): void {
-  if (!currentHost().tv) return;
-  document.documentElement.dataset.tv = '';
-  document
-    .querySelector('meta[name="viewport"]')
-    ?.setAttribute('content', 'width=1280, viewport-fit=cover');
-  // webOS opens its keyboard on Select, and a read-only field never gets that.
-  if (currentHost().name !== 'webos') keyboardOnSelect();
+  currentHost().window?.fit(tvLayout() ? LAID_OUT : null);
+  if (tvLayout()) {
+    document.documentElement.dataset.tv = '';
+    document
+      .querySelector('meta[name="viewport"]')
+      ?.setAttribute('content', `width=${LAID_OUT.width}, viewport-fit=cover`);
+  }
+  if (currentHost().tv && currentHost().focusOpensKeyboard) keyboardOnSelect();
 }
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
@@ -30,9 +35,9 @@ const highlighted = (field: Field) =>
     ?.querySelector('[aria-selected="true"]');
 
 /**
- * Android TV opens the keyboard as soon as a field takes focus, and the
- * keyboard then takes the remote. A field stays read-only until Select, which
- * the WebView only hands the page for a field it can't type in.
+ * A keyboard that opens as a field takes focus takes the remote with it. A
+ * field stays read-only until Select, which Android's WebView only hands the
+ * page for a field it can't type in.
  */
 function keyboardOnSelect(): void {
   const waiting = new WeakSet<Field>();

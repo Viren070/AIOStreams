@@ -24,6 +24,8 @@ export interface AssLayer extends SubtitleLayer {
   /** Events libass already has are skipped. */
   addEvents(events: AssEvent[]): void;
   addFonts(fonts: Uint8Array[]): void;
+  /** Font files the app wrote, by their paths, which only its own libass reads. */
+  addFontFiles?(paths: string[]): void;
 }
 
 export const canDrawAss = () => hasNativeLibass() || canRunJassub();

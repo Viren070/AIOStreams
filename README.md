@@ -157,13 +157,15 @@ for your computer, phone or TV.
 | --- | --- | --- |
 | Any browser | Nothing to install: your instance's `/web` or [web.aiostreams.org](https://web.aiostreams.org), which a phone can add to its home screen | A WebGPU engine: HEVC, Dolby Vision, TrueHD and DTS, audio tracks, styled subtitles |
 | Windows, macOS, Linux | [Desktop app](https://aiostreams.org/apps/desktop) | mpv: nearly any format, HDR, surround passthrough, styled subtitles |
+| iPhone and iPad (beta) | [iPhone and iPad app](https://aiostreams.org/apps/apple#on-an-iphone-or-ipad), installed by sideloading | AetherEngine: Apple's own player, and decoders for the rest |
+| Apple TV (beta) | [Apple TV app](https://aiostreams.org/apps/apple#on-an-apple-tv), installed by sideloading | AetherEngine: HDR and Dolby Vision, Atmos, styled subtitles |
 | Android phones and tablets | [Android app](https://aiostreams.org/apps/android) | ExoPlayer or mpv: HDR and Dolby Vision, passthrough, styled subtitles |
 | Android TV, Google TV, Fire TV | [Android app](https://aiostreams.org/apps/android#on-a-tv), with a layout made for the remote | ExoPlayer or mpv |
 | LG and Samsung TVs (beta) | [TV apps](https://aiostreams.org/apps/smart-tv), installed from a file | The TV's own player |
-| iPhone, iPad, Apple TV, Kodi… | A browser, or any [Jellyfin app](https://aiostreams.org/apps/jellyfin) such as Infuse or Swiftfin | The app's own player |
+| Kodi and other devices | A browser, or any [Jellyfin app](https://aiostreams.org/apps/jellyfin) such as Infuse or Swiftfin | The app's own player |
 
-The apps play streams with a link, such as debrid and Usenet ones, and the desktop and Android apps also stream
-[torrents and Usenet releases themselves](https://aiostreams.org/apps#torrents-and-usenet-on-the-device).
+The apps play streams with a link, such as debrid and Usenet ones, and the desktop, Android, iOS and Apple TV apps
+also stream [torrents and Usenet releases themselves](https://aiostreams.org/apps#torrents-and-usenet-on-the-device).
 
 **It works as it comes.** The player needs no setting up:
 
@@ -174,8 +176,8 @@ The apps play streams with a link, such as debrid and Usenet ones, and the deskt
   optical or ARC link, and the TV switched to each video's frame rate.
 - Subtitles from your addons synced to the video by themselves, or by ear, or by picking the spoken line.
 - Seek previews, skipped intros and credits, and the next episode on its own.
-- **Anime upscaling** in the desktop and Android apps and the browser's WebGPU engine, which sharpens older and
-  lower-resolution anime as it plays.
+- **Anime upscaling** in the desktop, Android, iOS and Apple TV apps and the browser's WebGPU engine, which sharpens
+  older and lower-resolution anime as it plays.
 
 **It runs on your addons.** Catalogs, details, ratings, streams, subtitles and Live TV all come from addons.
 Tracker addons that support [Watch State](https://aiostreams.org/reference/addon-protocol/watch-state)
@@ -193,7 +195,7 @@ bring in your history, watchlist and ratings, and get your progress, ratings and
 - **Watch together** in sync with friends, on your server or across servers, with chat and reactions.
 - **Play on another device** turns the app into a remote for a TV or computer running it.
 - **Playlists**, a **mini player** that keeps playing while you browse, and **downloads** for offline viewing
-  on desktop and Android.
+  on computers, phones and tablets.
 - **Make it yours**: navigation along the top, down the side or in a corner on solid, frosted or liquid glass,
   themes and your own colours, and [custom CSS](https://aiostreams.org/reference/web-app-css)
   with hooks on every part of the app. The apps are in your language too, translated on
@@ -300,8 +302,9 @@ terms of every service you use with AIOStreams.
 
 AIOStreams builds on the work of many others, especially the developers of the addons it integrates.
 
-- [mpv](https://mpv.io), [FFmpeg](https://ffmpeg.org), [libass](https://github.com/libass/libass) and
-  [Media3 ExoPlayer](https://github.com/androidx/media), which the apps play video with, and
+- [mpv](https://mpv.io), [FFmpeg](https://ffmpeg.org), [libass](https://github.com/libass/libass),
+  [Media3 ExoPlayer](https://github.com/androidx/media) and
+  [AetherEngine](https://github.com/superuser404notfound/AetherEngine), which the apps play video with, and
   [WebGPU-Player](https://github.com/alchemyyy/WebGPU-Player) and [JASSUB](https://github.com/ThaUnknown/jassub),
   which play video and draw subtitles in a browser.
 - [Jellyfin](https://jellyfin.org), whose API the media server speaks.

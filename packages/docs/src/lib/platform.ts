@@ -18,6 +18,7 @@ export const PLATFORM_ICONS: Record<Platform, IconType> = {
   linux: FaLinux,
   android: FaAndroid,
   'android-tv': LuTvMinimalPlay,
+  'apple-tv': FaApple,
   lg: LuTv,
   samsung: LuTv,
   browser: FaGlobe,

@@ -68,7 +68,7 @@ export const MPV_OUTLINE: Record<SubtitleOutline, number> = {
 export const shownFont = (style: SubtitleStyle): SubtitleFont =>
   style.font === 'file' && !style.fontFile ? 'default' : style.font;
 
-/** The desktop app's fonts first, then the Android app's names for them. */
+/** What Windows and Apple call each, then Android. */
 /* eslint-disable lingui/no-unlocalized-strings -- CSS font families */
 const FONT_FAMILIES: Record<
   Exclude<SubtitleFont, 'default' | 'file'>,
@@ -77,11 +77,17 @@ const FONT_FAMILIES: Record<
   'sans-serif': 'sans-serif',
   serif: 'serif',
   monospace: 'Consolas, Menlo, monospace',
-  'serif-monospace': '"Courier New", serif-monospace, monospace',
-  casual: '"Comic Sans MS", casual, sans-serif',
-  cursive: '"Segoe Script", "Snell Roundhand", cursive',
+  'serif-monospace': '"Courier New", "Cutive Mono", serif-monospace, monospace',
+  casual: '"Comic Sans MS", "Chalkboard SE", "Coming Soon", casual, sans-serif',
+  cursive: '"Segoe Script", "Snell Roundhand", "Dancing Script", cursive',
 };
 /* eslint-enable lingui/no-unlocalized-strings */
+
+export function subtitleFontFamily(style: SubtitleStyle): string | undefined {
+  const font = shownFont(style);
+  if (font === 'default') return undefined;
+  return font === 'file' ? fontFileFamily() : FONT_FAMILIES[font];
+}
 
 /** mpv's shadow offset, in the same units, from the outline's edge. */
 export const MPV_SHADOW = 3;
@@ -141,7 +147,6 @@ export function subtitleCss(
   // A text shadow starts from the letters, so it clears the outline as mpv's does.
   const offset = `calc(${px}px + 0.08em)`;
   if (style.shadow) shadows.push(`${offset} ${offset} 0 ${c}`);
-  const font = shownFont(style);
   return {
     color: rgba(style.textColor, 100, brightness),
     backgroundColor: rgba(
@@ -152,12 +157,7 @@ export function subtitleCss(
     textShadow: shadows.join(', ') || 'none',
     fontSize: `${SCALE[style.size] * 100}%`,
     fontWeight: style.bold ? 700 : 500,
-    fontFamily:
-      font === 'default'
-        ? undefined
-        : font === 'file'
-          ? fontFileFamily()
-          : FONT_FAMILIES[font],
+    fontFamily: subtitleFontFamily(style),
   };
 }
 /* eslint-enable lingui/no-unlocalized-strings */

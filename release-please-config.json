@@ -20,6 +20,7 @@
         "packages/android",
         "packages/tizen",
         "packages/webos",
+        "packages/apple",
         "packages/web",
         "packages/docs",
         ".github"
@@ -79,6 +80,14 @@
       "include-component-in-tag": true,
       "include-v-in-tag": true,
       "pull-request-title-pattern": "chore(webos): release ${version}"
+    },
+    "packages/apple": {
+      "release-type": "simple",
+      "component": "apple",
+      "include-component-in-tag": true,
+      "include-v-in-tag": true,
+      "pull-request-title-pattern": "chore(apple): release ${version}",
+      "extra-files": [{ "type": "generic", "path": "project.yml" }]
     }
   }
 }

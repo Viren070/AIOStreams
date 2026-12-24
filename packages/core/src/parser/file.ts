@@ -1,6 +1,8 @@
+import type { ParsedResult } from '@aiostreams/release-parser';
 import { PARSE_REGEX } from './regex.js';
 import { ParsedFile } from '../db/schemas.js';
 import { parseTorrentTitleCached } from './title.js';
+import { BoundedMap } from '../utils/bounded-map.js';
 import { RESOLUTIONS } from '../utils/constants.js';
 import { mapLanguageCode, convertLangCodeToName } from '../utils/languages.js';
 
@@ -73,25 +75,44 @@ export function matchMultiplePatterns(
 }
 
 /** Within a request nearly every release parses to the same title. */
-const titleRegexes = new Map<string, RegExp>();
-const TITLE_REGEX_MAX = 2000;
+const titleRegexes = new BoundedMap<string, RegExp>(2000);
 
 function titleRegex(parsedTitle: string): RegExp {
   let regex = titleRegexes.get(parsedTitle);
   if (!regex) {
     const escaped = parsedTitle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     regex = new RegExp(escaped.replace(/ /g, '[._ ]'), 'i');
-    if (titleRegexes.size >= TITLE_REGEX_MAX) {
-      titleRegexes.delete(titleRegexes.keys().next().value!);
-    }
     titleRegexes.set(parsedTitle, regex);
   }
   return regex;
 }
 
+/** Each with the title it was read from, which changes with the repost suffixes. */
+const files = new BoundedMap<string, { from: ParsedResult; file: ParsedFile }>(
+  4000
+);
+
 class FileParser {
+  /** A copy each time, which the caller may change. */
   static parse(filename: string): ParsedFile {
-    const parsed = parseTorrentTitleCached(filename);
+    const from = parseTorrentTitleCached(filename);
+    let held = files.get(filename);
+    if (held?.from !== from) {
+      held = { from, file: FileParser.read(filename, from) };
+      files.set(filename, held);
+    }
+    const { file } = held;
+    return {
+      ...file,
+      languages: [...file.languages],
+      subtitles: [],
+      audioChannels: [...file.audioChannels],
+      audioTags: [...file.audioTags],
+      visualTags: [...file.visualTags],
+    };
+  }
+
+  private static read(filename: string, parsed: ParsedResult): ParsedFile {
     const parsedTitle = parsed.title;
     // prevent the title from being parsed for info
     if (parsedTitle && parsedTitle.length > 4) {

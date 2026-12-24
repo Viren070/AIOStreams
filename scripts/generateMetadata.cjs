@@ -1,6 +1,8 @@
 const { writeFileSync, mkdirSync } = require('fs');
-const { execSync } = require('child_process');
+const { execFileSync } = require('child_process');
 const path = require('path');
+
+const git = (...args) => execFileSync('git', args).toString().trim();
 
 const channelArg =
   process.argv
@@ -19,24 +21,16 @@ const isDev = channelArg === 'dev';
 
 // Get the version from package.json
 let { version, description } = require('../package.json');
-const os = require('os');
 
 let tag;
 if (isDev && refArg) {
   tag = refArg;
 } else if (isNightly) {
-  tag = execSync('git describe --tags --abbrev=0').toString().trim();
+  tag = git('describe', '--tags', '--abbrev=0', '--match', '[0-9]*-nightly');
 } else {
-  if (os.platform() === 'win32') {
-    tag = execSync('git tag --sort=-version:refname')
-      .toString()
-      .trim()
-      .split('\n')[0];
-  } else {
-    tag = execSync('git tag --sort=-version:refname | head -n 1')
-      .toString()
-      .trim();
-  }
+  tag = git('tag', '--list', 'v[0-9]*', '--sort=-version:refname').split(
+    '\n'
+  )[0];
 }
 
 // Get the current Git commit hash
@@ -46,14 +40,12 @@ if (commitArg) {
   commitHash = commitArg.substring(0, 8);
 } else {
   try {
-    commitHash = execSync('git rev-parse --short HEAD').toString().trim();
+    commitHash = git('rev-parse', '--short', 'HEAD');
   } catch {
     commitHash = 'unknown';
   }
 }
-const commitTime = execSync('git log -1 --format=%cd --date=iso')
-  .toString()
-  .trim();
+const commitTime = git('log', '-1', '--format=%cd', '--date=iso');
 
 // Create the version info object
 const versionInfo = {

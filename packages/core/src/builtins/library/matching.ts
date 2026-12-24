@@ -3,6 +3,8 @@ import {
   BuiltinServiceId,
   createLogger,
   getTimeTakenSincePoint,
+  nextTurn,
+  turnSpent,
 } from '../../utils/index.js';
 import {
   NZB,
@@ -20,9 +22,6 @@ import { SearchMetadata } from '../base/debrid.js';
 const logger = createLogger('library');
 
 const TITLE_MATCH_THRESHOLD = 0.85;
-
-/** Scans yield every slice, so the logged matchTime is wall time, not CPU time. */
-const MATCH_SLICE_MS = 8;
 
 /**
  * Matches title-based criteria against a download item name.
@@ -105,13 +104,9 @@ export async function matchTorrents(
 ): Promise<Torrent[]> {
   const results: Torrent[] = [];
   const cleanedTitles = metadata.titles.map((title) => cleanTitle(title));
-  let sliceStart = performance.now();
 
   for (const item of items) {
-    if (performance.now() - sliceStart >= MATCH_SLICE_MS) {
-      await new Promise((resolve) => setImmediate(resolve));
-      sliceStart = performance.now();
-    }
+    if (turnSpent()) await nextTurn();
     if (!item.name || !item.hash) continue;
     if (item.status !== 'cached' && item.status !== 'downloaded') continue;
 
@@ -141,13 +136,9 @@ export async function matchNzbs(
 ): Promise<NZB[]> {
   const results: NZB[] = [];
   const cleanedTitles = metadata.titles.map((title) => cleanTitle(title));
-  let sliceStart = performance.now();
 
   for (const item of items) {
-    if (performance.now() - sliceStart >= MATCH_SLICE_MS) {
-      await new Promise((resolve) => setImmediate(resolve));
-      sliceStart = performance.now();
-    }
+    if (turnSpent()) await nextTurn();
     if (!item.name) continue;
     if (item.status !== 'cached' && item.status !== 'downloaded') continue;
 

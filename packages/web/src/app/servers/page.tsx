@@ -26,8 +26,9 @@ import {
   useConfirmationDialog,
 } from '@aiostreams/ui/shared/confirmation-dialog';
 import { UserAvatar } from '@/components/user-avatar';
+import { haptic } from '@/lib/hosts';
+import { tvLayout } from '@/lib/device';
 import { JellyfinClient } from '@/lib/jellyfin/client';
-import { currentHost } from '@/lib/hosts';
 import { readCredentials } from '@/lib/jellyfin/credentials';
 import { endSession } from '@/lib/jellyfin/session';
 import {
@@ -280,9 +281,12 @@ function ServerCard({
       data-ui="server"
       className="relative w-full sm:w-72"
     >
-      {currentHost().tv ? (
+      {tvLayout() ? (
         // A remote can't reach a button inside the card; a held Select opens this.
-        <ContextMenu modal={false}>
+        <ContextMenu
+          modal={false}
+          onOpenChange={(on) => on && haptic('impact')}
+        >
           <ContextMenuTrigger asChild>{card}</ContextMenuTrigger>
           <ContextMenuContent>
             <ContextMenuLabel className="max-w-72 break-all text-xs font-normal">
@@ -355,6 +359,7 @@ function ServerList({
       </h1>
       <motion.ul
         data-ui="servers"
+        data-nav-start
         className="flex flex-wrap justify-center gap-4"
         initial="hidden"
         animate="shown"

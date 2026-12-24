@@ -39,15 +39,15 @@ router.get(
       const { type, id } = req.params;
       const extras = rawExtras(req);
 
-      res
-        .status(200)
-        .json(
-          transformer.transformSubtitles(
-            await (
-              await new AIOStreams(req.userData).initialise()
-            ).getSubtitles(type, id, extras)
-          )
-        );
+      res.status(200).json(
+        transformer.transformSubtitles(
+          await (
+            await new AIOStreams(req.userData, {
+              setupKey: req.setupKey,
+            }).initialise()
+          ).getSubtitles(type, id, extras)
+        )
+      );
     } catch (error) {
       let errorMessage =
         error instanceof Error ? error.message : 'Unknown error';

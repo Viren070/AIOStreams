@@ -1,6 +1,7 @@
 import { createHmac } from 'crypto';
 import { config as appConfig } from '../config/index.js';
 import { constantTimeEquals } from '../utils/auth.js';
+import { BoundedMap } from '../utils/bounded-map.js';
 import { Cache } from '../utils/cache.js';
 import { firstWriteOf } from './write-once.js';
 import type { ImageKind, ItemImages } from './types.js';
@@ -48,8 +49,7 @@ const PREFIXES_BY_LENGTH = [...HOST_PREFIXES].sort(
   (a, b) => b[1].length - a[1].length
 );
 
-const TAG_MEMO_MAX = 20_000;
-const tagMemo = new Map<string, string>();
+const tagMemo = new BoundedMap<string, string>(20_000);
 
 export function encodeImageTag(url: string): string {
   const memo = tagMemo.get(url);
@@ -59,10 +59,6 @@ export function encodeImageTag(url: string): string {
     ? `${match[0]}${b64url(url.slice(match[1].length))}`
     : `0${b64url(url)}`;
   const tag = `${signTag(body)}${body}`;
-  if (tagMemo.size >= TAG_MEMO_MAX) {
-    const oldest = tagMemo.keys().next();
-    if (!oldest.done) tagMemo.delete(oldest.value);
-  }
   tagMemo.set(url, tag);
   return tag;
 }

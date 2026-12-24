@@ -17,15 +17,20 @@ export function useMarkOutOfView(
     const cards = box.current?.children;
     if (!cards || !enabled) return;
 
-    const drawn = [...cards].filter((card) => card.firstElementChild);
-    const stops = drawn.map((card) =>
-      watch(
-        card,
-        root && 'current' in root ? root.current : root,
-        rootMargin ?? '0px',
-        (entry) => card.toggleAttribute('data-nav-out', !entry.isIntersecting)
-      )
-    );
+    const stops: (() => void)[] = [];
+    for (const card of cards) {
+      if (!card.firstElementChild) card.removeAttribute('data-nav-out');
+      else
+        stops.push(
+          watch(
+            card,
+            root && 'current' in root ? root.current : root,
+            rootMargin ?? '0px',
+            (entry) =>
+              card.toggleAttribute('data-nav-out', !entry.isIntersecting)
+          )
+        );
+    }
     return () => stops.forEach((stop) => stop());
   }, [box, cardsKey, root, rootMargin, enabled]);
 }

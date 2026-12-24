@@ -4,9 +4,11 @@ on:
   push:
     branches: [main]
     paths:
-      - 'packages/**'
-      - '!packages/docs/**'
-      - '!packages/desktop/**'
+      - 'packages/core/**'
+      - 'packages/server/**'
+      - 'packages/frontend/**'
+      - 'packages/ui/**'
+      - 'packages/web/**'
       - '!packages/**/*.md'
       - 'package.json'
       - 'pnpm-lock.yaml'
@@ -18,13 +20,20 @@ on:
       - 'tsconfig.base.json'
       - 'Dockerfile'
 
+# One at a time, image included: a tag is named after its minute, and `nightly` is
+# whichever image finishes last.
+concurrency:
+  group: "${{ startsWith(github.event.head_commit.message, 'chore: release ') && format('nightly-skip-{0}', github.run_id) || 'nightly' }}"
+  cancel-in-progress: false
+
 jobs:
   release:
     name: release
     if: "${{ github.ref == 'refs/heads/main' && !startsWith(github.event.head_commit.message, 'chore: release ') }}"
     runs-on: ubuntu-latest
+    outputs:
+      tag_name: ${{ steps.gen_tag.outputs.tag_name }}
     permissions:
-      actions: write
       contents: write
       pull-requests: write
     steps:
@@ -121,8 +130,12 @@ jobs:
             --notes "$RELEASE_NOTES" \
             --prerelease
 
-      - name: Trigger Docker Image Publish
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh workflow run --repo ${GITHUB_REPOSITORY} deploy-docker.yml -f ref=${{ steps.gen_tag.outputs.tag_name }}
+  images:
+    needs: release
+    permissions:
+      packages: write
+      contents: read
+    uses: ./.github/workflows/deploy-docker.yml
+    with:
+      ref: ${{ needs.release.outputs.tag_name }}
+    secrets: inherit

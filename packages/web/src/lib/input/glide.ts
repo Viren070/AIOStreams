@@ -192,6 +192,27 @@ function clampX(box: Element, left: number): number {
     : Math.max(0, Math.min(span, left));
 }
 
+/** Where `box` ends once its layers are home: one still drawn lower stretches the overflow. */
+function maxTop(box: Element): number {
+  // The browser never scrolls to a fraction of a pixel.
+  return Math.max(
+    0,
+    Math.floor(box.scrollHeight - box.clientHeight - stretch(box))
+  );
+}
+
+/** How far below its place `box`'s lowest layer is drawn: each carries those inside it. */
+function stretch(box: Element): number {
+  const layer = layerOf(box);
+  let drawn = 0;
+  let most = 0;
+  for (const jump of (layer && eased.get(layer)?.jumps) ?? []) {
+    if (jump) drawn += toGo(jump)[1];
+    most = Math.max(most, drawn);
+  }
+  return most;
+}
+
 /**
  * Scrolls `box` to a place, carrying on at the speed a scroll under way has:
  * the browser's own smooth scroll starts again from a standstill, so quick
@@ -200,9 +221,14 @@ function clampX(box: Element, left: number): number {
 export function glideTo(box: Element, left: number, top: number): void {
   const to: [number, number] = [
     left === box.scrollLeft ? left : clampX(box, left),
-    Math.max(0, Math.min(top, box.scrollHeight - box.clientHeight)),
+    Math.max(0, Math.min(top, maxTop(box))),
   ];
-  if (!glides.has(box) && to[0] === box.scrollLeft && to[1] === box.scrollTop)
+  // A jump under a pixel would only restart the eases under way.
+  if (
+    !glides.has(box) &&
+    Math.abs(to[0] - box.scrollLeft) < 1 &&
+    Math.abs(to[1] - box.scrollTop) < 1
+  )
     return;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
     glides.delete(box);

@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { appBridge } from './bridge';
 
 const LEAVE_MS = 2000;

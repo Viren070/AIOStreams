@@ -1,4 +1,5 @@
-import rateLimit, {
+import {
+  rateLimit,
   MemoryStore,
   ipKeyGenerator,
   type Options,

@@ -33,7 +33,14 @@ internal class Fetcher(userAgent: String) {
 
     private val manual = client.newBuilder().followRedirects(false).followSslRedirects(false).build()
 
-    fun fetch(url: String, headers: Map<String, String>, target: File, stop: AtomicBoolean, report: (Long, Long?) -> Unit) {
+    fun fetch(
+        url: String,
+        headers: Map<String, String>,
+        target: File,
+        stop: AtomicBoolean,
+        waits: LongArray = RETRY_SECONDS,
+        report: (Long, Long?) -> Unit,
+    ) {
         if (target.exists()) return report(target.length(), target.length())
         target.parentFile?.mkdirs()
         val part = partOf(target)
@@ -72,7 +79,7 @@ internal class Fetcher(userAgent: String) {
             } catch (e: IOException) {
                 e.message ?: e.javaClass.simpleName
             } ?: continue
-            val wait = RETRY_SECONDS.getOrNull(failures++) ?: throw Failed(error)
+            val wait = waits.getOrNull(failures++) ?: throw Failed(error)
             val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(wait)
             while (System.nanoTime() < until) {
                 if (stop.get()) throw Stopped()
@@ -127,6 +134,7 @@ internal class Fetcher(userAgent: String) {
 
     companion object {
         private val RETRY_SECONDS = longArrayOf(2, 5, 15, 30, 60)
+        val EXTRA_RETRY_SECONDS = longArrayOf(2, 5)
         private const val MAX_REDIRECTS = 10
         private val EXPIRED = setOf(401, 403, 404, 410)
 

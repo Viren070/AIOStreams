@@ -15,8 +15,22 @@
   // The TV gave the pipeline to another app.
   const TAKEN = 600;
 
-  const listeners = new Set();
-  const emit = (message) => listeners.forEach((listener) => listener(message));
+  const emit = aiostreamsBridge.start({
+    facts: {
+      protocol: 2,
+      platform: 'webos',
+      tv: true,
+      player: { features: ['audio', 'anyFormat', 'miniPlayer'], options: [] },
+      renderer: { active: true, choice: false },
+      version: app.version,
+      systemVersion: os.webos_release,
+      get device() {
+        return device;
+      },
+    },
+    send: take,
+  });
+  if (!emit) return;
   const post = (message) => port.postMessage(JSON.stringify(message));
 
   const replies = new Map();
@@ -207,6 +221,8 @@
       emit({ type: 'player-event', name: 'restart' });
     }
 
+    const isHls = (url) => /\.m3u8$/i.test(url.split(/[?#]/)[0]);
+
     // The pipeline takes these three alone.
     function httpHeader(headers = {}) {
       const named = (name) =>
@@ -235,11 +251,9 @@
       const video = await ask({ type: 'video-window' });
       if (load !== loads) return;
       if (!video.id) return ended('error', 'the TV has no window for video');
-      const option = {
-        appId: app.id,
-        windowId: video.id,
-        useSeekableRanges: true,
-      };
+      const option = { appId: app.id, windowId: video.id };
+      if (message.live) option.mediaTransportType = isHls(url) ? 'HLS' : 'URI';
+      else option.useSeekableRanges = true;
       const header = httpHeader(message.headers);
       if (header) option.transmission = { httpHeader: header };
       const reply = await call(`${MEDIA}/load`, {
@@ -485,21 +499,4 @@
       isPlaying: () => !!media && loaded && !paused,
     };
   }
-
-  window.aiostreamsApp = Object.freeze({
-    protocol: 2,
-    platform: 'webos',
-    tv: true,
-    miniPlayer: true,
-    version: app.version,
-    systemVersion: os.webos_release,
-    get device() {
-      return device;
-    },
-    send: take,
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-  });
 })();

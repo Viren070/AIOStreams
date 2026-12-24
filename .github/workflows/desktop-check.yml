@@ -19,12 +19,12 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  CARGO_ABOUT_VERSION: 0.9.2
+  CARGO_ABOUT_VERSION: 0.9.3
 
 jobs:
   check:
     name: check (${{ matrix.os }})
-    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
+    if: "${{ !startsWith(github.head_ref, 'release-please--') && !startsWith(github.event.head_commit.message, 'chore(desktop): release ') }}"
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
@@ -47,6 +47,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: packages/desktop
+          save-if: ${{ github.event_name != 'pull_request' }}
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test

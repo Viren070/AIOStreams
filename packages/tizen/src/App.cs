@@ -66,7 +66,11 @@ class App : CoreUIApplication
             Task.Delay(STARTED_MS).ContinueWith(_ => File.Delete(step));
             player = new TvPlayer(video, Send, ShowVideo);
             keyboard = new Keyboard(text => renderer?.Type(text), () => renderer?.Focus());
-            renderer.Failed += reason => Log.Write("failed: " + reason);
+            renderer.Failed += reason => EcoreMainloop.PostAndWakeUp(() =>
+            {
+                Log.Write("failed: " + reason);
+                ShowError(reason);
+            });
             renderer.Message += message => EcoreMainloop.PostAndWakeUp(() => OnMessage(message));
             renderer.Field += (text, kind, showsKeyboard) => EcoreMainloop.PostAndWakeUp(() =>
             {
@@ -110,7 +114,9 @@ class App : CoreUIApplication
             ["device"] = "Samsung " + Model,
             ["deviceId"] = Info("http://tizen.org/system/tizenid"),
         };
-        return File.ReadAllText(Path.Combine(DirectoryInfo.Resource, "start.js")).Replace("__APP__", Json.Write(app));
+        string bridge = File.ReadAllText(Path.Combine(DirectoryInfo.Resource, "web", "bridge.js"));
+        string own = File.ReadAllText(Path.Combine(DirectoryInfo.Resource, "start.js")).Replace("__APP__", Json.Write(app));
+        return $"(() => {{\n{bridge}\n{own}\n}})();";
     }
 
     void Send(object message) => renderer?.Post(Json.Write(message));

@@ -1,5 +1,5 @@
 import type { JellyfinClient } from '@/lib/jellyfin/client';
-import { firstInLanguages, sameLanguage } from '@/lib/languages';
+import { firstInLanguages, sameLanguage, tagName } from '@/lib/languages';
 import type { MediaStream, SourceInfo } from '@/lib/jellyfin/types';
 import {
   subtitleLanguages,
@@ -80,35 +80,100 @@ export function textSubtitles(source: SourceInfo): MediaStream[] {
 
 /**
  * An absolute address for an external subtitle stream, converted to the
- * WebVTT a `<video>` element reads unless `original` keeps the file's format.
+ * WebVTT a `<video>` element reads by default.
  */
 export function subtitleUrl(
   client: JellyfinClient,
   stream: MediaStream,
-  { original = false } = {}
+  { format = 'vtt' }: { format?: 'vtt' | 'srt' | 'original' } = {}
 ): string | null {
   if (!stream.DeliveryUrl) return null;
-  const path = original
-    ? stream.DeliveryUrl
-    : stream.DeliveryUrl.replace(/Stream\.\w+(?=\?|$)/, 'Stream.vtt');
+  const path =
+    format === 'original'
+      ? stream.DeliveryUrl
+      : stream.DeliveryUrl.replace(/Stream\.\w+(?=\?|$)/, `Stream.${format}`);
   return new URL(client.url(path), window.location.href).toString();
 }
 
-export function splitByLanguage<T extends { id: string; lang?: string }>(
+export interface PlayingRelease {
+  releaseGroup?: string;
+  filename?: string;
+}
+
+const words = (text: string) =>
+  text
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+
+const hasRun = (all: string[], run: string[]) =>
+  run.length > 0 && all.some((_, i) => run.every((w, j) => all[i + j] === w));
+
+export function namesRelease(
+  title: string | null | undefined,
+  release: PlayingRelease | undefined
+): boolean {
+  if (!title || !release) return false;
+  const said = words(title);
+  if (release.releaseGroup && hasRun(said, words(release.releaseGroup)))
+    return true;
+  const file = release.filename?.replace(/\.[^.]+$/, '');
+  return !!file && hasRun(said, words(file));
+}
+
+export interface LanguageGroup<T> {
+  lang?: string;
+  tracks: T[];
+}
+
+type GroupedTrack = { id: string; lang?: string; facts?: SubtitleFacts };
+
+/**
+ * The user's languages in their order, the one on and the subtitles without a
+ * language, then the rest by name, apart unless `all`. Within each, any naming
+ * the playing release come first.
+ */
+export function byLanguage<T extends GroupedTrack>(
   tracks: T[],
-  languages: string[],
-  current: string | null
-): { shown: T[]; hidden: T[] } {
-  if (!languages.length) return { shown: tracks, hidden: [] };
-  const mine = (t: T) =>
-    !t.lang ||
-    t.lang === 'und' ||
-    t.id === current ||
-    languages.some((l) => sameLanguage(l, t.lang));
-  return {
-    shown: tracks.filter(mine),
-    hidden: tracks.filter((t) => !mine(t)),
+  {
+    languages,
+    current,
+    release,
+    all,
+  }: {
+    languages: string[];
+    current: string | null;
+    release?: PlayingRelease;
+    all: boolean;
+  }
+): { shown: LanguageGroup<T>[]; hidden: LanguageGroup<T>[] } {
+  const groups: LanguageGroup<T>[] = [];
+  for (const track of tracks) {
+    const lang = track.lang && track.lang !== 'und' ? track.lang : undefined;
+    let group = groups.find((g) =>
+      lang ? !!g.lang && sameLanguage(g.lang, lang) : !g.lang
+    );
+    if (!group) groups.push((group = { lang, tracks: [] }));
+    group.tracks.push(track);
+  }
+  const rank = (t: T) => (namesRelease(t.facts?.title, release) ? 0 : 1);
+  for (const group of groups) group.tracks.sort((a, b) => rank(a) - rank(b));
+
+  const first: LanguageGroup<T>[] = [];
+  const add = (group: LanguageGroup<T> | undefined) => {
+    if (group && !first.includes(group)) first.push(group);
   };
+  for (const language of languages)
+    add(groups.find((g) => !!g.lang && sameLanguage(language, g.lang)));
+  add(groups.find((g) => g.tracks.some((t) => t.id === current)));
+  add(groups.find((g) => !g.lang));
+  const nameOf = (g: LanguageGroup<T>) => tagName(g.lang!) ?? g.lang!;
+  const rest = groups
+    .filter((g) => !first.includes(g))
+    .sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
+  return all || !languages.length
+    ? { shown: [...first, ...rest], hidden: [] }
+    : { shown: first, hidden: rest };
 }
 
 /** The subtitle the user's languages, subtitle mode and subtitle types start with. */

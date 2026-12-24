@@ -5,7 +5,7 @@ import { LuCircleArrowLeft, LuCircleArrowRight } from 'react-icons/lu';
 import { HoverCard } from '@aiostreams/ui/hover-card';
 import type { IconType } from 'react-icons';
 import { cn } from '@aiostreams/ui/core/styling';
-import { currentHost } from '@/lib/hosts';
+import { inBrowser } from '@/lib/hosts';
 import { pageRtl } from '@/lib/direction';
 
 interface NavigationHistory {
@@ -41,10 +41,7 @@ function HistoryButton({
 /** Back, and forward on hover, where no browser around the app has them. */
 export function HistoryButtons({ top = false }: { top?: boolean }) {
   useRouterState({ select: (s) => s.location.href });
-  if (
-    currentHost().name === 'browser' &&
-    !matchMedia('(display-mode: standalone)').matches
-  )
+  if (inBrowser() && !matchMedia('(display-mode: standalone)').matches)
     return null;
   // Engines without the Navigation API leave both on.
   const nav = (window as { navigation?: NavigationHistory }).navigation;

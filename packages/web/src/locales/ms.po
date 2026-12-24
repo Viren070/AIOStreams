@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-13 16:09+0000\n"
+"PO-Revision-Date: 2026-12-20 21:52+0000\n"
 "Last-Translator: AOIsama <aoisama@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Malay <https://hosted.weblate.org/projects/aiostreams/web-app/ms/>\n"
 "Language: ms\n"
@@ -423,9 +423,21 @@ msgstr "Kod dicari pada geganti yang dipilih di atas."
 msgid "A day"
 msgstr "Sehari"
 
+#: src/components/shell/new-app-notice.tsx
+msgid "A faster app takes this one's place, on TVs from 2018 on. It installs beside this one, the way you installed this one: the page this code opens has it."
+msgstr "Aplikasi yang lebih pantas menggantikan aplikasi ini pada TV keluaran 2018 dan ke atas. Ia dipasang bersama aplikasi ini, dengan cara yang sama anda memasang aplikasi ini: halaman yang dibuka oleh kod ini mempunyainya."
+
 #: src/app/settings/cache.tsx
 msgid "A month"
 msgstr "Sebulan"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "A new app for LG TVs"
+msgstr "Aplikasi baharu untuk TV LG"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "A new app for Samsung TVs"
+msgstr "Aplikasi baharu untuk TV Samsung"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "A new major version can change how it looks a lot."
@@ -715,6 +727,10 @@ msgstr "Bahasa aplikasi"
 #: src/app/settings/apps.tsx
 msgid "App settings"
 msgstr "Tetapan aplikasi"
+
+#: src/app/settings/apps.tsx
+msgid "App's own renderer"
+msgstr "Pemapar terbina dalam aplikasi"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Applied in this order, under your own CSS. Updates wait until you apply them."
@@ -1747,6 +1763,10 @@ msgstr "Lukis sari kata pada kad grafik"
 msgid "Drawer"
 msgstr "Laci"
 
+#: src/app/settings/apps.tsx
+msgid "Draws the app with its own renderer instead of the system's web view, which makes it faster throughout. The app restarts when you change this."
+msgstr "Memaparkan aplikasi menggunakan pemapar terbina dalamnya sendiri berbanding paparan web sistem, yang menjadikannya lebih pantas secara keseluruhan. Aplikasi akan dimulakan semula apabila anda menukar tetapan ini."
+
 #: src/app/item/_components/actions.tsx
 msgid "Drop"
 msgstr "Gugurkan"
@@ -2274,6 +2294,10 @@ msgstr "Cara menggunakan aplikasi dan fungsi setiap tetapan."
 msgid "Huge"
 msgstr "Sangat Besar"
 
+#: src/components/shell/new-app-notice.tsx
+msgid "If this app doesn't update by itself, the page this code opens has the new one."
+msgstr "Jika aplikasi ini tidak mengemas kini sendiri, halaman yang dibuka oleh kod ini mempunyai versi baharu."
+
 #: src/app/settings/_components/version-settings.tsx
 msgid "Image"
 msgstr "Imej"
@@ -2469,6 +2493,7 @@ msgid "Large"
 msgstr "Besar"
 
 #: src/app/live-tv/_components/channel-details.tsx
+#: src/components/shell/new-app-notice.tsx
 #: src/components/shell/update-prompt.tsx
 msgid "Later"
 msgstr "Kemudian"
@@ -2525,6 +2550,10 @@ msgstr "Membenarkan penyahsulit TV mengekalkan kesegeraan gambar dan bunyi secar
 msgid "Lets the TV's decoder keep picture and sound in step itself, which plays 4K and HDR more smoothly on some TVs. Turn it off if video stutters or stays black."
 msgstr "Membenarkan penyahsulit TV mengekalkan kesegeraan gambar dan bunyi secara kendiri."
 
+#: src/app/settings/about.tsx
+msgid "LG TV app"
+msgstr "Aplikasi TV LG"
+
 #: src/app/settings/_components/licenses.tsx
 msgid "Licences"
 msgstr "Lesen"
@@ -2571,7 +2600,7 @@ msgstr "Langsung"
 msgid "Live TV"
 msgstr "TV Langsung"
 
-#: src/features/party/in-party.tsx
+#: src/components/media/media-row/loading.tsx src/features/party/in-party.tsx
 msgid "Loading"
 msgstr "Memuatkan"
 
@@ -3166,7 +3195,7 @@ msgstr "Dimatikan, treler masih dimainkan dengan bunyi apabila anda membuka sepe
 msgid "Off, the video jumps instead."
 msgstr "Dimatikan, video akan melompat secara terus."
 
-#: src/components/shell/usage-stats.tsx
+#: src/components/shell/new-app-notice.tsx src/components/shell/usage-stats.tsx
 msgid "OK"
 msgstr "OK"
 
@@ -3833,7 +3862,7 @@ msgstr "Praset"
 msgid "Press a key"
 msgstr "Tekan kekunci"
 
-#: src/lib/hosts/shell/android.ts
+#: src/lib/hosts/shell/leave.ts
 msgid "Press Back again to leave"
 msgstr "Tekan Kembali sekali lagi untuk keluar"
 
@@ -3904,6 +3933,14 @@ msgstr "Mengembalikan semua kekunci ke tetapan asal."
 #: src/features/party/in-party.tsx
 msgid "QR code"
 msgstr "Kod QR"
+
+#: src/features/party/in-party.tsx
+msgid "QR code of the invite"
+msgstr "Kod QR jemputan"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "QR code of the page with the new app"
+msgstr "Kod QR halaman aplikasi baharu"
 
 #: src/app/settings/player.tsx src/features/player/options.tsx
 msgid "Quality"
@@ -4261,6 +4298,10 @@ msgstr "Tempoh tayangan"
 #: src/lib/format.ts
 msgid "S{s}E{e}"
 msgstr "S{s}E{e}"
+
+#: src/app/settings/about.tsx
+msgid "Samsung TV app"
+msgstr "Aplikasi TV Samsung"
 
 #: src/app/settings/subtitles.tsx
 msgid "Sans serif"
@@ -4658,6 +4699,10 @@ msgstr "Log masuk"
 #: src/app/sign-in/page.tsx
 msgid "Sign in failed"
 msgstr "Log masuk gagal"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "Sign in there, then you can delete this app."
+msgstr "Log masuk di sana, kemudian anda boleh memadam aplikasi ini."
 
 #: src/app/servers/page.tsx src/app/settings/account.tsx
 msgid "Sign out"
@@ -5320,6 +5365,10 @@ msgstr "Kadar bit penstriman maksimum untuk sesuatu versi. Melebihi had ini, pel
 #: src/app/settings/apps.tsx
 msgid "The movie or show whose page is open."
 msgstr "Filem atau rancangan yang halamannya sedang dibuka."
+
+#: src/components/shell/new-app-notice.tsx
+msgid "The next update replaces this app with a faster one. It keeps nothing this app saved on the TV, so you'll add your server and sign in again. Your profile's settings come back once you do."
+msgstr "Kemas kini seterusnya akan menggantikan aplikasi ini dengan versi yang lebih pantas. Ia tidak menyimpan data yang telah disimpan oleh aplikasi ini pada TV, jadi anda perlu menambah pelayan dan log masuk semula. Tetapan profil anda akan kembali selepas itu."
 
 #: src/app/settings/player.tsx
 msgid "The older way mpv draws, for Macs where the others fail. Some Dolby Vision videos show the wrong colours."
@@ -6404,6 +6453,10 @@ msgstr "Penapis pantas anda"
 #: src/app/item/_components/rating.tsx
 msgid "Your rating"
 msgstr "Penilaian anda"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "Your server: <0>{server}</0>"
+msgstr "Pelayan anda: <0>{server}</0>"
 
 #: src/app/settings/cache.tsx
 msgid "Your watch history and totals."

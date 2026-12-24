@@ -16,9 +16,9 @@ import {
 } from 'react-icons/lu';
 import { LoadingSpinner } from '@aiostreams/ui/loading-spinner';
 import { cn } from '@aiostreams/ui/core/styling';
+import { touchScreen, tvLayout } from '@/lib/device';
 import { clock, clockTime, itemSubtitle, itemTitle } from '@/lib/format';
 import { currentHost } from '@/lib/hosts';
-import { appBridge } from '@/lib/hosts/shell/bridge';
 import type { PlayerController } from '@/lib/playback/controller';
 import { settings, useSetting } from '@/lib/settings';
 import { delayNotice, syncNotice } from '@/lib/subtitles/delay';
@@ -60,6 +60,7 @@ import { usePlayerKeys } from './keys';
 import { ScreenLock } from './lock';
 import { PauseScreen } from './pause-screen';
 import { fitLabel, OptionButtons, type Quality } from './options';
+import type { PlayingRelease } from '@/lib/subtitles/tracks';
 import { ScrubStrip } from './scrub-strip';
 import { SeekBar } from './seek-bar';
 import { skipLabel, type Segment, type SegmentSkip } from './segments';
@@ -109,6 +110,7 @@ export function PlayerControls({
   playlist,
   onParty,
   quality,
+  release,
   live = false,
   showAtOpen = false,
 }: {
@@ -131,13 +133,14 @@ export function PlayerControls({
   playlist?: { id: string; onPlay(entry: BaseItemDto, playlist: string): void };
   onParty?: () => void;
   quality?: Quality;
+  release?: PlayingRelease;
   /** A channel: the programme in place of the seek bar, and zapping. */
   live?: boolean;
   showAtOpen?: boolean;
 }) {
   const { state } = player;
   const latest = useLatest(player);
-  const tv = !!currentHost().tv;
+  const tv = tvLayout();
   const root = React.useRef<HTMLDivElement>(null);
   const bottomBar = React.useRef<HTMLDivElement>(null);
   // Where no pause screen takes over, the controls stay while paused.
@@ -145,9 +148,7 @@ export function PlayerControls({
   const { wake, hide, soon, brief } = rest;
   const [shown] = React.useState(() => createLive(false));
   // Some TVs' web views report a coarse pointer.
-  const [touch, setTouch] = React.useState(
-    () => !tv && matchMedia('(pointer: coarse)').matches
-  );
+  const [touch, setTouch] = React.useState(() => !tv && touchScreen());
   const [menus, setMenus] = React.useState(0);
   const onMenu = (open: boolean) => setMenus((n) => n + (open ? 1 : -1));
   const [locked, setLocked] = React.useState(false);
@@ -368,6 +369,7 @@ export function PlayerControls({
     ready,
     live,
     visible: shown.get,
+    woken: () => shown.get() && !player.external && !busy,
     wake,
     stir: rest.stir,
     glancing: () => brief.current,
@@ -573,7 +575,7 @@ export function PlayerControls({
           {pageDrawsWindowButtons() && !state.fullscreen && (
             <div
               data-ui="player-window-buttons"
-              className="flex items-center gap-1"
+              className="player-window-buttons flex items-center gap-1"
             >
               <BarWindowButtons />
             </div>
@@ -757,6 +759,7 @@ export function PlayerControls({
             onSyncToLine={pickLine}
             onParty={onParty}
             quality={quality}
+            release={release}
             notice={showNotice}
           />
         </div>
@@ -870,7 +873,7 @@ function ControlsLayer({
         data-waiting={waiting || undefined}
         // The next episode card moves above the bar as its peer.
         className={cn(
-          'group/controls peer fixed inset-0 z-10 select-none',
+          'player-controls group/controls peer fixed inset-0 z-10 select-none',
           !visible && 'cursor-none'
         )}
         onFocus={() => {
@@ -932,21 +935,12 @@ function SkipSegment({
   );
 }
 
-/** Hides macOS's window buttons, drawn over the video, with the controls. */
+/** Hides the system's window buttons, drawn over the video, with the controls. */
 function useWindowButtons(visible: boolean) {
   React.useEffect(() => {
-    const shell = appBridge();
-    if (shell?.platform === 'macos')
-      shell.send({ type: 'window-buttons', visible });
+    currentHost().window?.showButtons(visible);
   }, [visible]);
-  React.useEffect(
-    () => () => {
-      const shell = appBridge();
-      if (shell?.platform === 'macos')
-        shell.send({ type: 'window-buttons', visible: true });
-    },
-    []
-  );
+  React.useEffect(() => () => currentHost().window?.showButtons(true), []);
 }
 
 /** Hides the controls when the mouse leaves the window. */

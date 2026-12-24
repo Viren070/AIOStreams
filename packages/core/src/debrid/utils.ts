@@ -11,6 +11,8 @@ import {
   toUrlSafeBase64,
   fromUrlSafeBase64,
   ParsedMediaInfo,
+  nextTurn,
+  turnSpent,
 } from '../utils/index.js';
 import { promises as fs } from 'fs';
 import path from 'path';
@@ -426,10 +428,8 @@ export async function parseFileNames(
   const parsed = new Map<string, ParsedResult>();
   for (const name of names) {
     if (parsed.has(name)) continue;
+    if (turnSpent()) await nextTurn();
     parsed.set(name, parseTorrentTitleCached(name));
-    if (parsed.size % 200 === 0) {
-      await new Promise((resolve) => setImmediate(resolve));
-    }
   }
   return parsed;
 }

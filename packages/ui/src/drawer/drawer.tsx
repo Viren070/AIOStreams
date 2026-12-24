@@ -60,9 +60,10 @@ export const DrawerAnatomy = defineStyleAnatomy({
           top: 'w-full lg:w-[calc(100%_-_20px)] inset-x-0 top-0 border data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top',
           bottom:
             'w-full lg:w-[calc(100%_-_20px)] inset-x-0 bottom-0 border data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom',
-          left: 'inset-y-0 start-0 h-full lg:h-[calc(100%_-_20px)] border data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left rtl:data-[state=closed]:slide-out-to-right rtl:data-[state=open]:slide-in-from-right',
+          // Clear of a notch along its side; start-0 and end-0 stay for pages that set no `dir`.
+          left: 'inset-y-0 start-0 ltr:left-[env(safe-area-inset-left)] rtl:right-[env(safe-area-inset-right)] h-full lg:h-[calc(100%_-_20px)] border data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left rtl:data-[state=closed]:slide-out-to-right rtl:data-[state=open]:slide-in-from-right',
           right:
-            'inset-y-0 end-0 h-full lg:h-[calc(100%_-_20px)] border data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right rtl:data-[state=closed]:slide-out-to-left rtl:data-[state=open]:slide-in-from-left',
+            'inset-y-0 end-0 ltr:right-[env(safe-area-inset-right)] rtl:left-[env(safe-area-inset-left)] h-full lg:h-[calc(100%_-_20px)] border data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right rtl:data-[state=closed]:slide-out-to-left rtl:data-[state=open]:slide-in-from-left',
         },
         size: { sm: null, md: null, lg: null, xl: null, full: null },
       },

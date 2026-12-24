@@ -119,6 +119,7 @@ export interface ValidateConfigOptions {
   decryptValues?: boolean;
   increasedManifestTimeout?: boolean;
   bypassManifestCache?: boolean;
+  setupKey?: string;
 }
 
 // A test selection reads only the expression and the health ids, so a pass stays a pass.
@@ -512,6 +513,7 @@ export async function validateConfig(
     skipFailedAddons: options?.skipErrorsFromAddonsOrProxies ?? false,
     increasedManifestTimeout: options?.increasedManifestTimeout ?? false,
     bypassManifestCache: options?.bypassManifestCache ?? false,
+    setupKey: options?.setupKey,
   }).initialise();
 
   return config;

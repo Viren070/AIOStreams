@@ -32,6 +32,7 @@ import {
   duration,
   episodeCode,
   ticksToMs,
+  seriesStatus,
   untilLabel,
 } from '@/lib/format';
 import { Overview } from '@/components/media/overview';
@@ -41,9 +42,10 @@ import {
   usePreloadVersions,
   useVersionPicker,
 } from '@/features/versions/version-picker';
+import { useEpisodeChoice } from '@/features/downloads/choose-episodes';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { useHold } from '@/hooks/use-hold';
-import { focusDialog, useDialogStart } from '@/lib/input';
+import { focusDialog, useStart } from '@/lib/input';
 import { CachedImage } from '@/components/cached-image';
 import { trailersOf } from '@/lib/playback/trailers';
 import {
@@ -102,7 +104,7 @@ const MetaRow = React.memo(function MetaRow({ item }: { item: BaseItemDto }) {
   }
   if (scoresOf(item).length) parts.push(['score', <Scores item={item} />]);
   if (item.Type === 'Series' && item.Status) {
-    parts.push(['status', item.Status]);
+    parts.push(['status', seriesStatus(item.Status)]);
   }
   if (!parts.length) return null;
   return (
@@ -215,10 +217,14 @@ export function Header({
   const shown = useQuickActions(item, target);
   const [more, setMore] = React.useState(false);
   const moreBox = React.useRef<HTMLDivElement>(null);
-  useDialogStart(moreBox, more);
+  useStart(moreBox, more);
   const holdRestart = useHold(
     target ? () => picker.play(target, { startMs: 0, held: true }) : undefined
   );
+  const choosing = !!useEpisodeChoice()?.choosing;
+  React.useEffect(() => {
+    if (choosing) setMore(false);
+  }, [choosing]);
 
   return (
     <div
