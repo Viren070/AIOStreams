@@ -1,6 +1,32 @@
 import { parseTorrentTitle, ParsedResult } from '@aiostreams/release-parser';
 import { DEFAULT_REPOST_SUFFIXES } from '../utils/constants.js';
 
+/** Decode one layer of XML entities found in indexer release names for parsing. */
+export function decodeReleaseName(title: string): string {
+  const named: Record<string, string> = {
+    amp: '&',
+    apos: "'",
+    quot: '"',
+    lt: '<',
+    gt: '>',
+  };
+  return title.replace(
+    /&(#(?:[xX][0-9a-fA-F]+|[0-9]+)|amp|apos|quot|lt|gt);/g,
+    (whole, entity: string) => {
+      if (entity[0] !== '#') return named[entity];
+      const hex = entity[1].toLowerCase() === 'x';
+      const value = Number.parseInt(entity.slice(hex ? 2 : 1), hex ? 16 : 10);
+      if (
+        value <= 0 ||
+        value > 0x10ffff ||
+        (value >= 0xd800 && value <= 0xdfff)
+      )
+        return whole;
+      return String.fromCodePoint(value);
+    }
+  );
+}
+
 // Sized to cover the working set of a busy request without retaining much:
 // entries are small objects and the hit rate comes from repetition, not volume.
 const MAX_ENTRIES = 10_000;
