@@ -1,7 +1,7 @@
 import { Worker } from 'node:worker_threads';
 import { createLogger } from '../logging/logger.js';
 import { Env } from '../utils/env.js';
-import { makeRoom } from '../utils/lru.js';
+import { BoundedMap } from '../utils/bounded-map.js';
 import { transferables, type JobName, type Jobs } from './jobs.js';
 
 const logger = createLogger('offload');
@@ -30,7 +30,7 @@ let ready = false;
 let current: Waiting | undefined;
 let timer: NodeJS.Timeout | undefined;
 let retryAt = 0;
-const blocked = new Map<string, number>();
+const blocked = new BoundedMap<string, number>(256);
 
 export function patternBlocked(pattern: RegExp): boolean {
   if (!blocked.size) return false;
@@ -113,7 +113,6 @@ function timeout(target: Worker, task: Waiting): void {
       const end = task.retries > MAX_RETRIES ? undefined : index + 1;
       for (const pattern of patterns.slice(index, end)) {
         if (!pattern) continue;
-        makeRoom(blocked, 256);
         blocked.set(pattern.toString(), Date.now() + PATTERN_COOLDOWN);
       }
       waiting.push(task);
@@ -183,9 +182,4 @@ export function offload<J extends JobName>(
     waiting.push({ job, input, resolve } as Waiting);
     dispatch();
   });
-}
-
-/** Lets waiting requests, health checks included, run between chunks of work. */
-export function breathe(): Promise<void> {
-  return new Promise((resolve) => setImmediate(resolve));
 }

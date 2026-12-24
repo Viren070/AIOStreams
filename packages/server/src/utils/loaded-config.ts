@@ -1,5 +1,6 @@
 import {
   applyVariants,
+  BoundedMap,
   Cache,
   createLogger,
   getSimpleTextHash,
@@ -37,7 +38,9 @@ let loads = 0;
 /** What it hands out is shared below the top level: copy before changing it. */
 export class LoadedConfig {
   private readonly id = ++loads;
-  private readonly resolved = new Map<string, Promise<ResolvedConfig>>();
+  private readonly resolved = new BoundedMap<string, Promise<ResolvedConfig>>(
+    MAX_VARIANT_SETS
+  );
   private checkedAt = Date.now();
 
   constructor(
@@ -65,8 +68,6 @@ export class LoadedConfig {
       resolved = this.resolveWith(variants, `${this.id}|${key}`);
       this.resolved.set(key, resolved);
       resolved.catch(() => this.resolved.delete(key));
-      if (this.resolved.size > MAX_VARIANT_SETS)
-        this.resolved.delete(this.resolved.keys().next().value!);
     }
     return resolved;
   }

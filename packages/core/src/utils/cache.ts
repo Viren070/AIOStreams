@@ -9,11 +9,10 @@ import { config as appConfig } from '../config/index.js';
 import { getDb } from '../db/db.js';
 import { sql } from '../db/sql.js';
 import { createClient, RedisClientType } from 'redis';
-import { makeRoom } from './lru.js';
+import { BoundedMap } from './bounded-map.js';
 
 const logger = createLogger('cache');
 
-const MAX_FRESH_KEYS = 10_000;
 const MAX_FRESH_SECONDS = 300;
 
 export interface CacheInstanceInfo {
@@ -351,7 +350,7 @@ export class Cache<K, V> {
 
   private revalidating = new Set<K>();
   /** Until when an entry is known to be fresh, so its expiry need not be read. */
-  private freshUntil = new Map<K, number>();
+  private freshUntil = new BoundedMap<K, number>(10_000);
   /** Counts writes, so a read that overlaps one does not remember the old expiry. */
   private writes = 0;
 
@@ -377,7 +376,6 @@ export class Cache<K, V> {
     if (!known) {
       this.freshUntil.delete(key);
       if (remaining > staleTtl && writes === this.writes) {
-        makeRoom(this.freshUntil, MAX_FRESH_KEYS);
         // Another process may store an entry that goes stale sooner.
         const fresh = Math.min(remaining - staleTtl, MAX_FRESH_SECONDS);
         this.freshUntil.set(key, Date.now() + fresh * 1000);

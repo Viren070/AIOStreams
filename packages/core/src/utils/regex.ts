@@ -1,9 +1,8 @@
-import { makeRoom } from './lru.js';
+import { BoundedMap } from './bounded-map.js';
 
 // Keyed by `${regex}|${flags}`; flags never contain a `|`. A plain Map, not
 // Cache: synchronous, and the RegExp is shared, not cloned.
-const MAX_COMPILED_REGEXES = 1_000;
-const compiledRegexes = new Map<string, RegExp>();
+const compiledRegexes = new BoundedMap<string, RegExp>(1_000);
 
 // parses regex and flags, also checks for existence of a custom flag - n - for negate
 export function parseRegex(pattern: string): {
@@ -38,7 +37,6 @@ export function compileRegexSync(pattern: string): RegExp {
     compiledRegexes.set(key, compiled);
   } else {
     compiled = new RegExp(regex, flags || undefined);
-    makeRoom(compiledRegexes, MAX_COMPILED_REGEXES);
     compiledRegexes.set(key, compiled);
   }
   return compiled.global || compiled.sticky ? new RegExp(compiled) : compiled;

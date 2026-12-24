@@ -6,7 +6,7 @@ import {
   getLanguageDisplayName,
 } from '../utils/index.js';
 import { MetadataTitle } from '../metadata/utils.js';
-import { makeRoom } from '../utils/lru.js';
+import { BoundedMap } from '../utils/bounded-map.js';
 
 const logger = createLogger('parser');
 
@@ -171,12 +171,12 @@ function _titleMatchInner(
   let lists = titleMatches.get(by);
   if (!lists) titleMatches.set(by, (lists = new WeakMap()));
   let matches = lists.get(titles);
-  if (!matches) lists.set(titles, (matches = new Map()));
+  if (!matches)
+    lists.set(titles, (matches = new BoundedMap(MAX_MATCHES_PER_LIST)));
   const key = `${threshold}|${limitTitles}|${parsedTitle}`;
   let result = matches.get(key);
   if (!result) {
     result = scoreTitles(parsedTitle, titles, options);
-    makeRoom(matches, MAX_MATCHES_PER_LIST);
     matches.set(key, result);
   }
   return result;
@@ -427,8 +427,7 @@ function collapseDigraphs(text: string): string {
     .replace(/aa/g, 'a');
 }
 
-const MAX_NORMALISED = 10_000;
-const normalisedByTitle = new Map<string, string>();
+const normalisedByTitle = new BoundedMap<string, string>(10_000);
 
 export function normaliseTitle(title: string) {
   let normalised = normalisedByTitle.get(title);
@@ -439,7 +438,6 @@ export function normaliseTitle(title: string) {
         .replace(/[^\p{L}\p{N}+]/gu, '')
         .toLowerCase()
     );
-    makeRoom(normalisedByTitle, MAX_NORMALISED);
     normalisedByTitle.set(title, normalised);
   }
   return normalised;

@@ -11,6 +11,8 @@ import {
   toUrlSafeBase64,
   fromUrlSafeBase64,
   ParsedMediaInfo,
+  nextTurn,
+  turnSpent,
 } from '../utils/index.js';
 import { promises as fs } from 'fs';
 import path from 'path';
@@ -33,7 +35,6 @@ import {
 import { normaliseCountryCode } from '../utils/countries.js';
 import { partial_ratio } from 'fuzzball';
 import { ParsedResult } from '@aiostreams/release-parser';
-import { breathe } from '../offload/index.js';
 import { warmTitles } from '../offload/titles.js';
 import { parseTorrentTitleCached } from '../parser/title.js';
 import { unwrapProxyUrl } from '../proxy/token.js';
@@ -429,8 +430,8 @@ export async function parseFileNames(
   const wanted = new Set(names);
   await warmTitles(wanted);
   for (const name of wanted) {
+    if (turnSpent()) await nextTurn();
     parsed.set(name, parseTorrentTitleCached(name));
-    if (parsed.size % 200 === 0) await breathe();
   }
   return parsed;
 }

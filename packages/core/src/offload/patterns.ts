@@ -1,10 +1,10 @@
 import type { ParsedStream } from '../db/schemas.js';
 import { regexTest } from '../utils/regex.js';
-import { breathe, offload, patternBlocked } from './index.js';
+import { nextTurn, turnSpent } from '../utils/turns.js';
+import { offload, patternBlocked } from './index.js';
 
 const MIN_NAMES = 20;
 const CHUNK = 100;
-const SLICE_MS = 8;
 
 export function streamAttributes(stream: ParsedStream) {
   return [
@@ -28,7 +28,6 @@ export async function matchPatterns(
   const noteSkipped = () =>
     patterns.forEach((p, i) => patternBlocked(p) && skipped.add(i));
   const wanted = [...new Set(names)];
-  let sliceStart = performance.now();
   for (let i = 0; i < wanted.length; i += CHUNK) {
     const chunk = wanted.slice(i, i + CHUNK);
     noteSkipped();
@@ -44,10 +43,9 @@ export async function matchPatterns(
     for (const name of chunk) {
       const hits: number[] = [];
       for (let j = 0; j < patterns.length; j++) {
-        if (performance.now() - sliceStart >= SLICE_MS) {
-          await breathe();
+        if (turnSpent()) {
+          await nextTurn();
           noteSkipped();
-          sliceStart = performance.now();
         }
         const regex = patterns[j];
         if (!skipped.has(j) && regexTest(regex, name)) hits.push(j);

@@ -3,6 +3,8 @@ import {
   BuiltinServiceId,
   createLogger,
   getTimeTakenSincePoint,
+  nextTurn,
+  turnSpent,
 } from '../../utils/index.js';
 import {
   NZB,
@@ -14,7 +16,6 @@ import {
   isUsenetDebridService,
 } from '../../debrid/index.js';
 import { titleMatch, cleanTitle, preprocessTitle } from '../../parser/utils.js';
-import { breathe } from '../../offload/index.js';
 import { TITLE_BATCH_SIZE, warmTitles } from '../../offload/titles.js';
 import { parseTorrentTitleCached } from '../../parser/title.js';
 import { SearchMetadata } from '../base/debrid.js';
@@ -22,9 +23,6 @@ import { SearchMetadata } from '../base/debrid.js';
 const logger = createLogger('library');
 
 const TITLE_MATCH_THRESHOLD = 0.85;
-
-/** Scans yield every slice, so the logged matchTime is wall time, not CPU time. */
-const MATCH_SLICE_MS = 8;
 
 /**
  * Matches title-based criteria against a download item name.
@@ -107,7 +105,6 @@ async function matchingItems(
 ) {
   const results: (DebridDownload & { name: string })[] = [];
   const cleanedTitles = metadata.titles.map((title) => cleanTitle(title));
-  let sliceStart = performance.now();
   for (let i = 0; i < items.length; i += TITLE_BATCH_SIZE) {
     const candidates = items
       .slice(i, i + TITLE_BATCH_SIZE)
@@ -119,10 +116,7 @@ async function matchingItems(
       );
     await warmTitles(candidates.map((item) => item.name));
     for (const item of candidates) {
-      if (performance.now() - sliceStart >= MATCH_SLICE_MS) {
-        await breathe();
-        sliceStart = performance.now();
-      }
+      if (turnSpent()) await nextTurn();
       if (isItemMatch(item.name, metadata, parsedId, cleanedTitles))
         results.push(item);
     }

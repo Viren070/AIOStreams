@@ -1,5 +1,4 @@
-﻿import { breathe } from '../offload/index.js';
-import { StremThru, StremThruError } from 'stremthru';
+﻿import { StremThru, StremThruError } from 'stremthru';
 import {
   Env,
   appConfig,
@@ -33,6 +32,7 @@ import {
 import assert from 'assert';
 import { queueStremThruMediaInfo } from '../media-info/sources/stremthru.js';
 import { fileToAdd } from '../torrent/metainfo/index.js';
+import { nextTurn, turnSpent } from '../utils/turns.js';
 import { BackgroundRefresh } from './background-refresh.js';
 
 const logger = createLogger('debrid:stremthru');
@@ -375,8 +375,8 @@ export class StremThruService
 
         // Each is encoded here and now, before the flags set below that belong
         // to this user alone.
-        for (const [i, item] of newResults.entries()) {
-          if (i && i % 25 === 0) await breathe();
+        for (const item of newResults) {
+          if (turnSpent()) await nextTurn();
           void this.checkCacheSet(item);
         }
       } catch (error) {

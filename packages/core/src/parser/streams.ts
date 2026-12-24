@@ -12,7 +12,7 @@ import {
 } from '../utils/index.js';
 import { config as appConfig } from '../config/index.js';
 import FileParser from './file.js';
-import { breathe } from '../offload/index.js';
+import { nextTurn, turnSpent } from '../utils/turns.js';
 import { TITLE_BATCH_SIZE, warmFiles, warmTitles } from '../offload/titles.js';
 import { parseTorrentTitleCached } from './title.js';
 import {
@@ -30,7 +30,6 @@ import {
 
 const logger = createLogger('parser');
 
-const PARSE_SLICE_MS = 8;
 const DEFAULT_INDEXER_EMOJIS = ['🌐', '⚙️', '🔗', '🔎', '🔍', '☁️'];
 
 let serviceRegexes: { id: ServiceId; regex: RegExp }[] | undefined;
@@ -112,7 +111,6 @@ class StreamParser {
   /** Pause at each title probe or file parse so only names actually needed are warmed. */
   async parseMany(streams: Stream[]): Promise<ParsedStream[]> {
     const results: (ParsedStream | { skip: true })[] = [];
-    let sliceStart = performance.now();
     for (let start = 0; start < streams.length; start += TITLE_BATCH_SIZE) {
       const batch = streams.slice(start, start + TITLE_BATCH_SIZE);
       let pending = batch.map((stream, i) => ({
@@ -124,10 +122,7 @@ class StreamParser {
         const files: string[] = [];
         const next: typeof pending = [];
         for (const entry of pending) {
-          if (performance.now() - sliceStart >= PARSE_SLICE_MS) {
-            await breathe();
-            sliceStart = performance.now();
-          }
+          if (turnSpent()) await nextTurn();
           const step = entry.parser.next();
           if (step.done) {
             results[entry.index] = step.value;

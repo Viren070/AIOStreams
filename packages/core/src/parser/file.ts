@@ -8,6 +8,7 @@ import {
 import type { ParsedResult } from '@aiostreams/release-parser';
 import { RESOLUTIONS } from '../utils/constants.js';
 import { mapLanguageCode, convertLangCodeToName } from '../utils/languages.js';
+import { BoundedMap } from '../utils/bounded-map.js';
 import { evictOldest, makeRoom } from '../utils/lru.js';
 
 /**
@@ -105,17 +106,13 @@ export function matchMultiplePatterns(
 }
 
 /** Within a request nearly every release parses to the same title. */
-const titleRegexes = new Map<string, RegExp>();
-const TITLE_REGEX_MAX = 2000;
+const titleRegexes = new BoundedMap<string, RegExp>(2000);
 
 function titleRegex(parsedTitle: string): RegExp {
   let regex = titleRegexes.get(parsedTitle);
   if (!regex) {
     const escaped = parsedTitle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     regex = new RegExp(escaped.replace(/ /g, '[._ ]'), 'i');
-    if (titleRegexes.size >= TITLE_REGEX_MAX) {
-      titleRegexes.delete(titleRegexes.keys().next().value!);
-    }
     titleRegexes.set(parsedTitle, regex);
   }
   return regex;
@@ -238,6 +235,7 @@ export function cacheParsedFile(
 }
 
 class FileParser {
+  /** A copy each time, which the caller may change. */
   static parse(filename: string): ParsedFile {
     const title = parseTorrentTitleCached(filename);
     const entry = parsedFiles.get(filename);

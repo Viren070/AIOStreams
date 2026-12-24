@@ -5,10 +5,11 @@ import {
   getTimeTakenSincePoint,
   formatMilliseconds,
   constants,
+  nextTurn,
+  turnSpent,
 } from '../utils/index.js';
 import { compileRegexSync, formRegexFromKeywordsSync } from '../utils/regex.js';
 import { matchPatterns, streamAttributes } from '../offload/patterns.js';
-import { breathe } from '../offload/index.js';
 import { LANGUAGES, StreamType } from '../utils/constants.js';
 import {
   StreamSelector,
@@ -33,8 +34,6 @@ import { ReleaseDate } from '../metadata/tmdb.js';
 import { StreamContext, ExtendedMetadata } from './context.js';
 
 const logger = createLogger('filterer');
-
-const FILTER_SLICE_MS = 8;
 
 const releaseDateFormat = new Intl.DateTimeFormat(undefined, {
   year: 'numeric',
@@ -491,12 +490,8 @@ class StreamFilterer {
     }
 
     if (requestedTitleStrings.length) {
-      let reconcileSliceStart = performance.now();
       for (const stream of streams) {
-        if (performance.now() - reconcileSliceStart >= FILTER_SLICE_MS) {
-          await new Promise((resolve) => setImmediate(resolve));
-          reconcileSliceStart = performance.now();
-        }
+        if (turnSpent()) await nextTurn();
         if (!stream.parsedFile?.title) continue;
         const reconciled = reconcileParsedName(
           stream.parsedFile,
@@ -2458,12 +2453,8 @@ class StreamFilterer {
         if (decision === 'requiredByRegex' || decision === 'requiredByKeywords')
           assumed[decision] = true;
       }
-      let sliceStart = performance.now();
       for (const stream of candidates) {
-        if (performance.now() - sliceStart >= FILTER_SLICE_MS) {
-          await breathe();
-          sliceStart = performance.now();
-        }
+        if (turnSpent()) await nextTurn();
         const matched = { ...assumed };
         for (const name of streamAttributes(stream)) {
           if (name === undefined) continue;
@@ -2477,12 +2468,8 @@ class StreamFilterer {
 
     const filterPassStart = Date.now();
     const filteredStreams: ParsedStream[] = [];
-    let filterSliceStart = performance.now();
     for (const stream of filterableStreams) {
-      if (performance.now() - filterSliceStart >= FILTER_SLICE_MS) {
-        await new Promise((resolve) => setImmediate(resolve));
-        filterSliceStart = performance.now();
-      }
+      if (turnSpent()) await nextTurn();
       if (shouldKeepStream(stream)) filteredStreams.push(stream);
     }
     filterPassMs = Date.now() - filterPassStart;
@@ -2568,17 +2555,11 @@ class StreamFilterer {
       return [];
     }
     // Yield before an expression, never after the last one.
-    let sliceStart: number | undefined;
     for (const item of this.userData.includedStreamExpressions) {
       const { expression, enabled } =
         typeof item === 'string' ? { expression: item, enabled: true } : item;
       if (!enabled) continue;
-      if (sliceStart === undefined) {
-        sliceStart = performance.now();
-      } else if (performance.now() - sliceStart >= FILTER_SLICE_MS) {
-        await new Promise((resolve) => setImmediate(resolve));
-        sliceStart = performance.now();
-      }
+      if (turnSpent()) await nextTurn();
       const selectedStreams = await selector.select(streams, expression);
       if (!suppressStatistics) {
         this.filterStatistics.included.streamExpression.total +=
@@ -2665,17 +2646,11 @@ class StreamFilterer {
       const selector = new StreamSelector(expressionContext);
       const streamsToRemove = new Set<string>(); // Track actual stream objects to be removed
 
-      let sliceStart: number | undefined;
       for (const item of this.userData.excludedStreamExpressions) {
         const { expression, enabled } =
           typeof item === 'string' ? { expression: item, enabled: true } : item;
         if (!enabled) continue;
-        if (sliceStart === undefined) {
-          sliceStart = performance.now();
-        } else if (performance.now() - sliceStart >= FILTER_SLICE_MS) {
-          await new Promise((resolve) => setImmediate(resolve));
-          sliceStart = performance.now();
-        }
+        if (turnSpent()) await nextTurn();
         try {
           // Always select from the current filteredStreams (not yet modified by this loop)
           const selectedStreams = await selector.select(
@@ -2737,15 +2712,9 @@ class StreamFilterer {
       const selector = new StreamSelector(expressionContext);
       const streamsToKeep = new Set<string>(); // Track actual stream objects to be kept
 
-      let sliceStart: number | undefined;
       for (const item of requiredStreamExpressions) {
         const { expression } = item;
-        if (sliceStart === undefined) {
-          sliceStart = performance.now();
-        } else if (performance.now() - sliceStart >= FILTER_SLICE_MS) {
-          await new Promise((resolve) => setImmediate(resolve));
-          sliceStart = performance.now();
-        }
+        if (turnSpent()) await nextTurn();
         try {
           const selectedStreams = await selector.select(
             streams.filter(

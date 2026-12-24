@@ -4,6 +4,7 @@ import {
   rememberUnpacked,
   unseenInfos,
 } from '../db/repositories/media-info-codec.js';
+import { nextTurn, turnSpent } from '../utils/turns.js';
 import { offload } from './index.js';
 import { join, unjoin } from './jobs.js';
 
@@ -27,5 +28,11 @@ export async function packInfos(texts: string[]): Promise<Buffer[]> {
     texts.length >= MIN_RECORDS
       ? await offload('deflateRecords', texts)
       : undefined;
-  return deflated ? unjoin(deflated).map(packDeflated) : texts.map(packInfo);
+  if (deflated) return unjoin(deflated).map(packDeflated);
+  const packed: Buffer[] = [];
+  for (const text of texts) {
+    if (turnSpent()) await nextTurn();
+    packed.push(packInfo(text));
+  }
+  return packed;
 }

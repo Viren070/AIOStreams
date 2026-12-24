@@ -31,6 +31,10 @@ export class TieredStore<V, S> {
   private readonly shared: Cache<string, { until: number; data: string }>;
   private readonly revalidating = new Set<string>();
   private readonly loading = new Map<string, Promise<V>>();
+  private readonly reading = new Map<
+    string,
+    Promise<[V, number] | undefined>
+  >();
   private readonly encode: (value: V) => S;
   private readonly decode: (stored: S) => V;
 
@@ -59,7 +63,16 @@ export class TieredStore<V, S> {
   }
 
   /** The value and its seconds left, read into memory from the shared store if need be. */
-  async peek(key: string): Promise<[V, number] | undefined> {
+  peek(key: string): Promise<[V, number] | undefined> {
+    let pending = this.reading.get(key);
+    if (!pending) {
+      pending = this.read(key).finally(() => this.reading.delete(key));
+      this.reading.set(key, pending);
+    }
+    return pending;
+  }
+
+  private async read(key: string): Promise<[V, number] | undefined> {
     const value = await this.memory.get(key);
     if (value !== undefined) return [value, await this.memory.getTTL(key)];
     const stored = await this.shared.get(key).catch(() => undefined);
@@ -123,7 +136,8 @@ export class TieredStore<V, S> {
           },
           { timeout: lockMs, ttl: lockMs, type: requestLockType() }
         );
-        const stored = (await this.peek(key))?.[0];
+        // Not a read already under way, which may have missed what was stored.
+        const stored = (await this.read(key))?.[0];
         if (stored !== undefined) return stored;
         const { value, ttl } = await fetch();
         await this.setLocal(key, value, ttl);

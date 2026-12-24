@@ -3,23 +3,20 @@ import {
   createLogger,
   RegexAccess,
   parseRegex,
+  BoundedMap,
   getSimpleTextHash,
+  nextTurn,
+  turnSpent,
 } from '../utils/index.js';
 import {
   StreamSelector,
   extractNamesFromExpression,
 } from '../parser/streamExpression.js';
 import { StreamContext } from './context.js';
-import { makeRoom } from '../utils/lru.js';
 import { compileRegexSync, formRegexFromKeywordsSync } from '../utils/regex.js';
-import { breathe } from '../offload/index.js';
 import { matchPatterns, streamAttributes } from '../offload/patterns.js';
 
 const logger = createLogger('precomputer');
-
-const REGEX_SLICE_MS = 8;
-// Yielding after a stage's last expression would let a later addon exit first.
-const SEL_SLICE_MS = 8;
 
 interface RankedRegexMatch {
   /** Shared between streams and requests: copy, never mutate. */
@@ -27,7 +24,6 @@ interface RankedRegexMatch {
   readonly totalScore: number;
 }
 
-const MAX_RANKED_REGEX_RESULTS = 20_000;
 // Outliers are only memoised within the request.
 const MAX_SHARED_RANKED_KEY_LENGTH = 1_024;
 const MAX_SHARED_RANKED_MATCHED_NAMES = 64;
@@ -35,7 +31,7 @@ const MAX_SHARED_RANKED_MATCHED_NAMES = 64;
  * Ranked regex results shared across requests, keyed by the pattern list and
  * the filename/folder pair. Users of one synced list or template share them.
  */
-const rankedRegexResults = new Map<string, RankedRegexMatch>();
+const rankedRegexResults = new BoundedMap<string, RankedRegexMatch>(20_000);
 
 export interface PrecomputeSubTimings {
   /** Time spent computing preferred regex/keyword matches (per-stream). */
@@ -195,18 +191,12 @@ class StreamPrecomputer {
       streamsById.set(stream.id, stream);
     }
 
-    let sliceStart: number | undefined;
     for (const { expression, score, enabled } of this.userData
       .rankedStreamExpressions) {
       if (enabled === false) {
         continue;
       }
-      if (sliceStart === undefined) {
-        sliceStart = performance.now();
-      } else if (performance.now() - sliceStart >= SEL_SLICE_MS) {
-        await new Promise((resolve) => setImmediate(resolve));
-        sliceStart = performance.now();
-      }
+      if (turnSpent()) await nextTurn();
 
       try {
         const selectedStreams = await selector.select(streams, expression);
@@ -307,7 +297,6 @@ class StreamPrecomputer {
     const matches = new Map<string, RankedRegexMatch>();
     let cacheHits = 0;
     let cacheMisses = 0;
-    let sliceStart = performance.now();
     for (const stream of streamsToProcess) {
       if (!stream.filename) {
         continue;
@@ -315,13 +304,7 @@ class StreamPrecomputer {
       const key = keyOf(stream);
       let match = matches.get(key);
       if (!match) {
-        if (
-          matches.size > 0 &&
-          performance.now() - sliceStart >= REGEX_SLICE_MS
-        ) {
-          await new Promise((resolve) => setImmediate(resolve));
-          sliceStart = performance.now();
-        }
+        if (turnSpent()) await nextTurn();
         const sharedKey = signature + key;
         match = cached.get(key);
         if (match) {
@@ -345,7 +328,6 @@ class StreamPrecomputer {
             key.length <= MAX_SHARED_RANKED_KEY_LENGTH &&
             matched.length <= MAX_SHARED_RANKED_MATCHED_NAMES
           ) {
-            makeRoom(rankedRegexResults, MAX_RANKED_REGEX_RESULTS);
             rankedRegexResults.set(sharedKey, match);
           }
         }
@@ -498,12 +480,8 @@ class StreamPrecomputer {
       }
     }
     const { found, skipped } = await matchPatterns(patterns, names);
-    let sliceStart = performance.now();
     for (const stream of streamsToProcess) {
-      if (performance.now() - sliceStart >= REGEX_SLICE_MS) {
-        await breathe();
-        sliceStart = performance.now();
-      }
+      if (turnSpent()) await nextTurn();
       const hits = new Set<number>();
       for (const name of streamAttributes(stream)) {
         // Only keywords test missing attributes as empty strings.
@@ -534,7 +512,6 @@ class StreamPrecomputer {
       const streamToConditionIndex = new Map<string, number>();
 
       // Go through each preferred filter condition, from highest to lowest priority.
-      let sliceStart: number | undefined;
       for (
         let i = 0;
         i < this.userData.preferredStreamExpressions.length;
@@ -543,12 +520,7 @@ class StreamPrecomputer {
         const item = this.userData.preferredStreamExpressions[i];
         const { expression, enabled } = item;
         if (!enabled) continue;
-        if (sliceStart === undefined) {
-          sliceStart = performance.now();
-        } else if (performance.now() - sliceStart >= SEL_SLICE_MS) {
-          await new Promise((resolve) => setImmediate(resolve));
-          sliceStart = performance.now();
-        }
+        if (turnSpent()) await nextTurn();
 
         // From the streams that haven't been matched to a higher-priority condition yet...
         const availableStreams = streams.filter(

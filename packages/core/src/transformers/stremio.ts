@@ -1,5 +1,4 @@
-﻿import { breathe } from '../offload/index.js';
-import { constants } from '../index.js';
+﻿import { constants } from '../index.js';
 import { config as appConfig } from '../config/index.js';
 import {
   Meta,
@@ -21,7 +20,13 @@ import {
 } from '../db/index.js';
 import { createFormatter, FormatterContext } from '../formatters/index.js';
 import { AIOStreamsError, AIOStreamsResponse } from '../main/types.js';
-import { Cache, createLogger, getTimeTakenSincePoint } from '../utils/index.js';
+import {
+  Cache,
+  createLogger,
+  getTimeTakenSincePoint,
+  nextTurn,
+  turnSpent,
+} from '../utils/index.js';
 import { generateBingeGroup } from './utils.js';
 
 type ErrorOptions = {
@@ -172,13 +177,12 @@ export class StremioTransformer {
     } = response;
     const { provideStreamData, disableAutoplay } = options ?? {};
 
-    let transformedStreams: AIOStream[] = [];
+    const transformedStreams: AIOStream[] = [];
 
     const start = Date.now();
 
-    transformedStreams = [];
     for (const [index, stream] of streams.entries()) {
-      if (index && index % 50 === 0) await breathe();
+      if (turnSpent()) await nextTurn();
       transformedStreams.push(
         await this.convertParsedStreamToStream(stream, formatter, index, {
           disableAutoplay: disableAutoplay ?? false,
