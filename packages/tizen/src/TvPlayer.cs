@@ -16,6 +16,7 @@ sealed class TvPlayer
     Player player;
     int loads;
     bool paused, buffering, seeking, loaded;
+    bool inBackground;
     bool pageSubtitles;
     int? nextSeek;
     float speed = 1;
@@ -40,6 +41,38 @@ sealed class TvPlayer
             case "player-stop": Stop(); break;
             case "player-sync": Report(); break;
         }
+    }
+
+    // A native lifecycle transition must prevent playback from running under
+    // Home, even if a page's queued unpause or PrepareAsync arrives later.
+    // On foreground return stay paused until the normal player UI resumes it.
+    public void SetForeground(bool visible)
+    {
+        inBackground = !visible;
+        Log.Write("Lifecycle: player foreground=" + visible);
+        if (visible)
+        {
+            if (loaded && reporter == IntPtr.Zero)
+                reporter = EcoreMainloop.AddTimer(REPORT_SECONDS, () => { Report(); return true; });
+            return;
+        }
+        // Avoid decoder position/track polling while the display is suspended.
+        if (reporter != IntPtr.Zero) EcoreMainloop.RemoveTimer(reporter);
+        reporter = IntPtr.Zero;
+        if (player == null) return;
+        paused = true;
+        try
+        {
+            if (loaded && State == PlayerState.Playing)
+            {
+                Log.Write("Lifecycle: pausing native player");
+                player.Pause();
+                Log.Write("Lifecycle: native player paused");
+            }
+        }
+        catch (Exception e) { Log.Write("Lifecycle: native pause failed " + e.GetType().Name); }
+        try { send(new Dictionary<string, object> { ["type"] = "player-state", ["paused"] = true }); }
+        catch (Exception e) { Log.Write("Lifecycle: native report failed " + e.GetType().Name); }
     }
 
     /// In the window's pixels.
@@ -111,7 +144,8 @@ sealed class TvPlayer
             if (startMs > 0) await next.SetPlayPositionAsync(startMs, false);
             if (load != loads) return;
             if (speed != 1) next.SetPlaybackRate(speed);
-            if (!paused) next.Start();
+            if (inBackground) paused = true;
+            if (!paused && !inBackground) next.Start();
             loaded = true;
             buffering = false;
             try { video = next.StreamInfo.GetVideoProperties(); }
@@ -121,7 +155,8 @@ sealed class TvPlayer
             Event("loaded");
             Event("restart");
             Report();
-            reporter = EcoreMainloop.AddTimer(REPORT_SECONDS, () => { Report(); return true; });
+            if (!inBackground)
+                reporter = EcoreMainloop.AddTimer(REPORT_SECONDS, () => { Report(); return true; });
         }
         catch (Exception error)
         {
@@ -133,6 +168,7 @@ sealed class TvPlayer
     {
         if (m.Flag("paused") is bool pause)
         {
+            pause = pause || inBackground;
             paused = pause;
             var state = State;
             // Until then Load plays it as `paused` says: started during Load's seek, it never ends the seek.
@@ -143,7 +179,7 @@ sealed class TvPlayer
             }
             catch (InvalidOperationException error)
             {
-                paused = !pause;
+                paused = inBackground || !pause;
                 Log.Write("player: " + error.Message);
             }
         }
@@ -222,6 +258,7 @@ sealed class TvPlayer
 
     void Report()
     {
+        if (inBackground) return;
         var state = new Dictionary<string, object>
         {
             ["type"] = "player-state",
