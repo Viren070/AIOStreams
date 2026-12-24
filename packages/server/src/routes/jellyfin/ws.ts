@@ -115,6 +115,17 @@ export function attachJellyfinWebSocket(server: HttpServer): void {
     return count;
   };
 
+  // Each history's changes in the open window, the latest per item.
+  const waiting = new Map<string, Map<string, UserItemDataDto>>();
+  const announce = () => {
+    for (const [key, items] of waiting) {
+      const UserDataList = [...items.values()];
+      for (const [ws, userId] of byScope.get(key) ?? [])
+        send(ws, 'UserDataChanged', { UserId: userId, UserDataList });
+    }
+    waiting.clear();
+  };
+
   // Each replica hears every write and tells the sockets it holds.
   const changes = sharedBackend().records<never>({
     name: 'user-data',
@@ -129,10 +140,12 @@ export function attachJellyfinWebSocket(server: HttpServer): void {
         for (const key of to) {
           const sockets = byScope.get(key);
           if (!sockets?.size) continue;
-          const UserDataList = JSON.parse(data.toString()) as unknown[];
-          for (const [ws, userId] of sockets) {
-            send(ws, 'UserDataChanged', { UserId: userId, UserDataList });
-          }
+          // Never extended, so changes that keep coming still go out.
+          if (!waiting.size) setTimeout(announce, CHANGES_WINDOW_MS).unref();
+          let items = waiting.get(key);
+          if (!items) waiting.set(key, (items = new Map()));
+          const changed = JSON.parse(data.toString()) as UserItemDataDto[];
+          for (const item of changed) items.set(item.ItemId, item);
         }
       }
     },
@@ -140,27 +153,16 @@ export function attachJellyfinWebSocket(server: HttpServer): void {
   });
   const replicated = !!appConfig.bootstrap.redisUri;
 
-  // Each history's changes in the open window, the latest per item.
-  const waiting = new Map<string, Map<string, UserItemDataDto>>();
-  const announce = () => {
-    const tx = new SharedTx();
-    for (const [key, items] of waiting)
-      tx.send([key], Buffer.from(JSON.stringify([...items.values()])));
-    waiting.clear();
-    changes.broadcast(tx);
-  };
-
   getWatchStateProvider().onChange((scope, rows) => {
     const key = scopeKey(scope);
     if (!replicated && !byScope.get(key)?.size) return;
-    // Never extended, so changes that keep coming still go out.
-    if (!waiting.size) setTimeout(announce, CHANGES_WINDOW_MS).unref();
-    let items = waiting.get(key);
-    if (!items) waiting.set(key, (items = new Map()));
-    for (const row of rows) {
+    const UserDataList = rows.map((row) => {
       const id = itemIdForWatchRow(row);
-      items.set(id, userDataFromRow(id, row, row.snapshot?.runtimeMs));
-    }
+      return userDataFromRow(id, row, row.snapshot?.runtimeMs);
+    });
+    const tx = new SharedTx();
+    tx.send([key], Buffer.from(JSON.stringify(UserDataList)));
+    changes.broadcast(tx);
   });
 
   wss.on(
