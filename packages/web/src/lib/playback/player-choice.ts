@@ -2,9 +2,8 @@ import { t } from '@lingui/core/macro';
 import { currentHost } from '@/lib/hosts';
 import { settings } from '@/lib/settings';
 import { storage } from '@/lib/storage';
-import { appBridge } from '@/lib/hosts/shell/bridge';
 
-type Platform = 'ios' | 'android' | 'macos';
+type Platform = 'ios' | 'tvos' | 'android' | 'macos';
 
 /** Players the desktop app starts and drives itself, as it names them. */
 export const LAUNCHED_PLAYERS = [{ id: 'mpv', name: 'mpv' }] as const;
@@ -13,8 +12,12 @@ export const LAUNCHED_PLAYERS = [{ id: 'mpv', name: 'mpv' }] as const;
 const ANDROID_EXTRAS =
   'S.title={title};i.position={positionMs};S.aiostreams.return={returnUrl}';
 
-const androidIntent = (target: string) =>
-  `intent://{url}#Intent;${target};type=video/*;scheme={scheme};${ANDROID_EXTRAS};end`;
+/** Vimu's own: its start is read as an int, and its own resume point would win over it. */
+const VIMU_EXTRAS =
+  'S.forcename={title};i.startfrom={positionMs};B.forceresume=false;S.forcedsrt={srt};S.aiostreams.return={returnUrl}';
+
+const androidIntent = (target: string, extras = ANDROID_EXTRAS) =>
+  `intent://{url}#Intent;${target};type=video/*;scheme={scheme};${extras};end`;
 
 /**
  * Players opened by a link, on the platforms whose apps take one. An id can
@@ -27,6 +30,7 @@ export const LINK_PLAYERS: readonly {
   target?: string;
   template: string;
   platforms: readonly Platform[];
+  tvOnly?: boolean;
 }[] = [
   {
     id: 'vlc',
@@ -54,6 +58,14 @@ export const LINK_PLAYERS: readonly {
     platforms: ['android'],
   },
   {
+    id: 'vimu',
+    // eslint-disable-next-line lingui/no-unlocalized-strings -- an app's name
+    name: 'Vimu',
+    template: androidIntent('package=net.gtvbox.videoplayer', VIMU_EXTRAS),
+    platforms: ['android'],
+    tvOnly: true,
+  },
+  {
     id: 'android-app',
     get name() {
       return t`Other app`;
@@ -70,7 +82,7 @@ export const LINK_PLAYERS: readonly {
     name: 'Infuse',
     template:
       'infuse://x-callback-url/play?url={encodedUrl}&filename={filename}&sub={subtitles}&position={position}&x-success={returnUrl}',
-    platforms: ['ios', 'macos'],
+    platforms: ['ios', 'tvos', 'macos'],
   },
   {
     id: 'outplayer',
@@ -79,6 +91,22 @@ export const LINK_PLAYERS: readonly {
     template:
       'outplayer://x-callback-url/play?url={encodedUrl}&position={position}&subtitle={subtitles}&x-cancel={returnUrl}&x-success={returnUrl}',
     platforms: ['ios'],
+  },
+  {
+    id: 'senplayer',
+    // eslint-disable-next-line lingui/no-unlocalized-strings -- an app's name
+    name: 'SenPlayer',
+    template:
+      'senplayer://x-callback-url/play?x-success={returnUrl}&url={encodedUrl}&sub={subtitles}&name={title}&position={position}',
+    platforms: ['ios', 'tvos'],
+  },
+  {
+    id: 'vidhub',
+    // eslint-disable-next-line lingui/no-unlocalized-strings -- an app's name
+    name: 'VidHub',
+    template:
+      'open-vidhub://x-callback-url/play?x-success={returnUrl}&url={encodedUrl}&filename={title}&sub={subtitles}&position={position}',
+    platforms: ['ios', 'tvos'],
   },
   {
     id: 'iina',
@@ -115,8 +143,11 @@ function migrate() {
 }
 migrate();
 
+const PLATFORMS: readonly string[] = ['ios', 'tvos', 'android', 'macos'];
+
 function platform(): Platform | null {
-  if (appBridge()?.platform === 'macos') return 'macos';
+  const system = currentHost().app?.system;
+  if (system && PLATFORMS.includes(system)) return system as Platform;
   const ua = navigator.userAgent;
   if (/android/i.test(ua)) return 'android';
   if (/iphone|ipad|ipod/i.test(ua)) return 'ios';
@@ -141,7 +172,7 @@ export function chosenPlayer(): PlayerChoice {
   if (host.play) return { kind: 'app' };
   const id = settings.player.choice.read();
   const launched = LAUNCHED_PLAYERS.find((p) => p.id === id);
-  if (launched && host.name === 'desktop')
+  if (launched && host.playerFeatures?.includes('launch'))
     return { kind: 'launched', ...launched };
   const preset = linkPreset(id);
   if (preset) return { kind: 'link', ...preset };
@@ -170,11 +201,30 @@ export interface PlaySupport {
   usenet: boolean;
 }
 
+const ADAPTER_WAIT_MS = 5000;
+let adapter: boolean | undefined;
+let askingAdapter: Promise<boolean> | undefined;
+
+/** Whether WebGPU gives an adapter, which its API alone doesn't promise. */
+export function askGpuAdapter(): Promise<boolean> {
+  const { gpu } = navigator as Navigator & {
+    gpu?: { requestAdapter(): Promise<unknown> };
+  };
+  askingAdapter ??= Promise.race([
+    gpu ? gpu.requestAdapter().then(Boolean, () => false) : false,
+    new Promise<boolean>((resolve) =>
+      setTimeout(resolve, ADAPTER_WAIT_MS, false)
+    ),
+  ]).then((found) => (adapter = found));
+  return askingAdapter;
+}
+
 /** Each version is still checked as it opens. */
 export const canPlayWithWebGpu = () =>
   !currentHost().tv &&
   isSecureContext &&
   'gpu' in navigator &&
+  adapter !== false &&
   typeof VideoDecoder === 'function' &&
   typeof AudioWorkletNode === 'function';
 
@@ -196,8 +246,9 @@ export function playerOptions(
   return [
     {
       value: 'app',
-      label:
-        currentHost().name === 'desktop' ? t`Built-in mpv` : t`Built-in player`,
+      label: currentHost().playerOptions?.includes('mpv-folder')
+        ? t`Built-in mpv`
+        : t`Built-in player`,
     },
     ...LAUNCHED_PLAYERS.filter(
       (p) => p.id === current || launched.includes(p.id)
@@ -208,7 +259,8 @@ export function playerOptions(
     ...LINK_PLAYERS.filter(
       (p) =>
         p === linkPreset(p.id) &&
-        (p.id === current || (os && p.platforms.includes(os)))
+        (p.id === current ||
+          (os && p.platforms.includes(os) && (!p.tvOnly || !!currentHost().tv)))
     ).map((p) => ({ value: p.id, label: p.name })),
     { value: CUSTOM_LINK, label: t`Custom link` },
   ];
@@ -238,15 +290,16 @@ function fillParam(
       )
       .join('');
   });
-  return values.length ? filled : filled.replace(/^([^?]*)&/, '$1?');
+  return values.length ? filled : filled.replace(/^([^?&]*)&/, '$1?');
 }
 
 /**
  * Fills a player link: `{url}` or `{encodedUrl}`, and optionally `{scheme}`
  * (the address's), `{position}` (seconds to start at) or `{positionMs}`,
  * `{title}` (with the episode for an episode), `{returnUrl}` (where a player
- * that reports back sends the position it stopped at), `{filename}` and
- * `{subtitles}` (its parameter repeated once per external subtitle).
+ * that reports back sends the position it stopped at), `{filename}`,
+ * `{subtitles}` (its parameter repeated once per external subtitle) and
+ * `{srt}` (the one the settings start with, as SRT).
  */
 export function playerLink(
   template: string,
@@ -257,9 +310,12 @@ export function playerLink(
     returnUrl?: string;
     filename?: string;
     subtitles?: string[];
+    srt?: string;
   } = {}
 ): string {
-  const startMs = Math.floor(opts.startMs ?? 0);
+  // Some players read a start of 2 to 99 as a percentage.
+  const start = Math.floor(opts.startMs ?? 0);
+  const startMs = start < 100 ? 0 : start;
   let filled = template
     .replace('{scheme}', new URL(url, location.href).protocol.slice(0, -1))
     .replace('{positionMs}', String(startMs))
@@ -272,6 +328,7 @@ export function playerLink(
   );
   filled = fillParam(filled, 'filename', opts.filename ? [opts.filename] : []);
   filled = fillParam(filled, 'subtitles', opts.subtitles ?? []);
+  filled = fillParam(filled, 'srt', opts.srt ? [opts.srt] : []);
   const link = filled.includes('{encodedUrl}')
     ? filled.replace('{encodedUrl}', encodeURIComponent(url))
     : filled.includes('{url}')

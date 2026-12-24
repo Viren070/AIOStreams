@@ -8,7 +8,7 @@ import {
   useCarousel,
 } from '@aiostreams/ui/carousel';
 import { cn } from '@aiostreams/ui/core/styling';
-import { currentHost } from '@/lib/hosts';
+import { tvLayout } from '@/lib/device';
 import { scrolled, scrollToStart, startOf } from '@/lib/direction';
 import { tabList } from '@/lib/input';
 
@@ -24,7 +24,7 @@ export function PillRow({
   ...props
 }: PillRowProps) {
   // Embla watches its slides with an intersection observer (see hooks/use-in-view.ts).
-  if (currentHost().tv)
+  if (tvLayout())
     return (
       <TvRow selected={selected} aria-label={label} {...props}>
         {children}

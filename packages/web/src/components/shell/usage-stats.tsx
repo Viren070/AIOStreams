@@ -1,11 +1,10 @@
 import React from 'react';
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { Button } from '@aiostreams/ui/button';
 import { Modal } from '@aiostreams/ui/modal';
-import { currentHost } from '@/lib/hosts';
-import { useRestoreFocus } from '@/lib/input';
+import { tvLayout } from '@/lib/device';
 import { settings, useSetting } from '@/lib/settings';
 import { chooseUsageStats, sendUsageStats } from '@/lib/usage-stats';
 
@@ -30,7 +29,6 @@ export function UsageStats() {
   const [on] = useSetting(settings.app.usageStats);
   const [noticed] = useSetting(settings.app.usageStatsNoticed);
   const [asking, setAsking] = React.useState(false);
-  const restoreFocus = useRestoreFocus(asking);
   const close = React.useCallback((keepOn: boolean) => {
     chooseUsageStats(keepOn);
     setAsking(false);
@@ -39,7 +37,7 @@ export function UsageStats() {
   React.useEffect(() => {
     if (noticed || !on) return;
     // A remote can't reach a toast.
-    if (currentHost().tv) {
+    if (tvLayout()) {
       setAsking(true);
       return;
     }
@@ -82,7 +80,6 @@ export function UsageStats() {
       data-name="usage-stats"
       open={asking}
       onOpenChange={(open) => !open && close(true)}
-      onCloseAutoFocus={restoreFocus}
       title={t`Usage statistics`}
       description={<NoticeText />}
       contentClass="max-w-md"

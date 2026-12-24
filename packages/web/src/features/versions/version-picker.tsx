@@ -1,10 +1,11 @@
 import { t } from '@lingui/core/macro';
 import React from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { Drawer } from '@aiostreams/ui/drawer';
 import { Modal } from '@aiostreams/ui/modal';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { useQueryClient } from '@tanstack/react-query';
+import { useTouchScreen } from '@/lib/device';
 import {
   PRELOADED_MS,
   usePlaybackInfoOptions,
@@ -17,8 +18,6 @@ import {
   type Download,
 } from '@/lib/downloads';
 import { chosenPlayer } from '@/lib/playback/player-choice';
-import { streamsItself } from '@/lib/playback/stream';
-import { useSession } from '@/lib/jellyfin/session';
 import { party } from '@/lib/party/party';
 import {
   findVersion,
@@ -27,11 +26,10 @@ import {
 } from '@/lib/playback/sources';
 import { usePlay } from '@/features/player/use-play';
 import { currentHost } from '@/lib/hosts';
-import { useRestoreFocus } from '@/lib/input';
 import { airsLater, itemSubtitle, itemTitle, ticksToMs } from '@/lib/format';
 import { itemPath, navigate, to } from '@/lib/paths';
 import { settings, useSetting } from '@/lib/settings';
-import type { BaseItemDto, PlaybackInfoResponse } from '@/lib/jellyfin/types';
+import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { type Request, Versions, focusSelf } from './version-list';
 import { type Unaired, UnairedQuestion } from './unaired-question';
 import { ExternalPrompt } from './external-prompt';
@@ -72,14 +70,6 @@ interface PickerValue {
 }
 
 const PickerContext = React.createContext<PickerValue | null>(null);
-
-/** How long Play waits on a list that should come at once before showing it to wait in. */
-const LIST_WAIT_MS = 350;
-
-const onlyVersion = (info: PlaybackInfoResponse | undefined) => {
-  const sources = playableSources(info);
-  return sources.length === 1 ? sources[0] : undefined;
-};
 
 const isLive = (item: BaseItemDto) =>
   item.Type === 'TvChannel' || item.Type === 'Program';
@@ -152,8 +142,6 @@ export function VersionPickerProvider({
   children: React.ReactNode;
 }) {
   const [request, setRequest] = React.useState<Request | null>(null);
-  const shown = React.useRef(request);
-  shown.current = request;
   const [external, setExternal] = React.useState<BaseItemDto | null>(null);
   const [unaired, setUnaired] = React.useState<Unaired | null>(null);
   const straight = useStraightPlay();
@@ -163,7 +151,6 @@ export function VersionPickerProvider({
   const addDownloads = useAddDownloads();
   const downloaded = useFindDownloaded();
   const [autoPick] = useSetting(settings.playback.autoPlayFirst);
-  const { base } = useSession().client;
   const latest = React.useRef({
     straight,
     queryClient,
@@ -172,7 +159,6 @@ export function VersionPickerProvider({
     addDownloads,
     downloaded,
     autoPick,
-    base,
   });
   latest.current = {
     straight,
@@ -182,7 +168,6 @@ export function VersionPickerProvider({
     addDownloads,
     downloaded,
     autoPick,
-    base,
   };
 
   const value = React.useMemo<PickerValue>(() => {
@@ -228,41 +213,6 @@ export function VersionPickerProvider({
         setTimeout(() => toast.dismiss(notice));
       }
     };
-    // A title with one version plays it. A list that should come at once, kept
-    // or of a server's own files, is waited for so it shows no list at all.
-    const listOrPlay = async (
-      item: BaseItemDto,
-      startMs: number,
-      opts: { replace?: boolean; playlist?: string }
-    ) => {
-      const { queryClient, infoOptions, base } = latest.current;
-      const options = infoOptions(item.Id!);
-      const soon =
-        streamsItself(base) || !!queryClient.getQueryData(options.queryKey);
-      const asked = queryClient.fetchQuery(options).catch(() => undefined);
-      const quick = soon
-        ? await Promise.race([
-            asked,
-            new Promise<null>((resolve) =>
-              setTimeout(() => resolve(null), LIST_WAIT_MS)
-            ),
-          ])
-        : null;
-      const play = (id: string) =>
-        void playStraight(item, startMs, { ...opts, version: id });
-      if (quick !== null) {
-        const only = onlyVersion(quick);
-        if (only) return play(only.Id!);
-        return setRequest({ item, startMs, ...opts });
-      }
-      const listed: Request = { item, startMs, ...opts };
-      setRequest(listed);
-      const only = onlyVersion(await asked);
-      if (only && shown.current === listed) {
-        setRequest(null);
-        play(only.Id!);
-      }
-    };
     const askIfUnaired = (
       items: BaseItemDto[],
       go: () => void,
@@ -306,8 +256,7 @@ export function VersionPickerProvider({
             latest.current.straight(item, startMs) !== !!opts?.held
           )
             void playStraight(item, startMs, { version, replace, playlist });
-          else if (opts?.held) setRequest({ item, startMs, replace, playlist });
-          else void listOrPlay(item, startMs, { replace, playlist });
+          else setRequest({ item, startMs, replace, playlist });
         });
       },
       download: (items, opts) => {
@@ -330,27 +279,27 @@ export function VersionPickerProvider({
       },
     };
   }, []);
-  const item = request?.item;
-  useArtBackground(item, true);
+  useArtBackground(request?.item, true);
   const [artPages] = useSetting(settings.theme.artBackground);
   const wash = artPages.includes('item');
   const open = !!request;
+  // Kept while it closes, so it leaves the way it came.
+  const [last, setLast] = React.useState(request);
+  if (request && last !== request) setLast(request);
+  const showing = request ?? last;
+  const item = showing?.item;
   // A sheet over the player, or where a short screen leaves a dialog no room.
   const short = useMediaQuery('(max-height: 500px)');
-  const touch = useMediaQuery('(pointer: coarse)') && !currentHost().tv;
-  // Kept while it closes, so it leaves the way it came.
-  const [sheet, setSheet] = React.useState(false);
-  const wantSheet = !!request?.playing || short;
-  if (request && sheet !== wantSheet) setSheet(wantSheet);
-  const restoreFocus = useRestoreFocus(open);
-  const versions = request && (
+  const touch = useTouchScreen();
+  const sheet = !!showing?.playing || short;
+  const versions = showing && (
     <Versions
-      key={request.item.Id}
-      request={request}
+      key={showing.item.Id}
+      request={showing}
       compact={sheet}
       onDone={() => setRequest(null)}
       onExternal={() => {
-        setExternal(request.item);
+        setExternal(showing.item);
         setRequest(null);
       }}
     />
@@ -365,7 +314,6 @@ export function VersionPickerProvider({
           open={open}
           onOpenChange={(open) => !open && setRequest(null)}
           onOpenAutoFocus={touch ? focusSelf : undefined}
-          onCloseAutoFocus={restoreFocus}
           title={item ? itemTitle(item) : t`Versions`}
           headerClass="sr-only"
           side="right"
@@ -382,7 +330,6 @@ export function VersionPickerProvider({
           open={open}
           onOpenChange={(open) => !open && setRequest(null)}
           onOpenAutoFocus={touch ? focusSelf : undefined}
-          onCloseAutoFocus={restoreFocus}
           title={item ? itemTitle(item) : undefined}
           description={
             item?.Type === 'Episode'

@@ -228,6 +228,13 @@ export const presetsSchema = {
       },
     },
   }),
+  ilCorsaroViola: basicPreset({
+    label: 'IlCorsaroViola',
+    default: ['https://icv.stremio-italia.eu'],
+    envBase: 'IL_CORSARO_VIOLA_URL',
+    timeoutEnv: 'DEFAULT_IL_CORSARO_VIOLA_TIMEOUT',
+    userAgentEnv: 'DEFAULT_IL_CORSARO_VIOLA_USER_AGENT',
+  }),
   torrentio: basicPreset({
     label: 'Torrentio',
     default: ['https://torrentio.strem.fun'],

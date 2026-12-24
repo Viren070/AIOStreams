@@ -21,7 +21,7 @@ const files = fileStore<FontFile>('aiostreams-web-subtitle-font', 'fonts');
 let face: Promise<FontFace | null> | null = null;
 
 /** Loads the font file into the page the first time it is asked for. */
-export function fontFileFamily(): string {
+export function loadFontFile(): Promise<FontFace | null> {
   face ??= files
     .all()
     .then(async ([file]) => {
@@ -31,6 +31,11 @@ export function fontFileFamily(): string {
       return next;
     })
     .catch(() => null);
+  return face;
+}
+
+export function fontFileFamily(): string {
+  void loadFontFile();
   return `"${FAMILY}", sans-serif`;
 }
 

@@ -1,10 +1,10 @@
 import { Router, Request, Response } from 'express';
 import {
   AddonCatalogResponse,
+  AIOStreams,
   createLogger,
   StremioTransformer,
 } from '@aiostreams/core';
-import { getRequestEngine } from '../../middlewares/userData.js';
 
 import { trackResource } from '../../middlewares/analytics.js';
 
@@ -43,13 +43,15 @@ router.get(
         type,
         id,
       });
-      res
-        .status(200)
-        .json(
-          transformer.transformAddonCatalog(
-            await (await getRequestEngine(req)).getAddonCatalog(type, id)
-          )
-        );
+      res.status(200).json(
+        transformer.transformAddonCatalog(
+          await (
+            await new AIOStreams(req.userData, {
+              setupKey: req.setupKey,
+            }).initialise()
+          ).getAddonCatalog(type, id)
+        )
+      );
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : String(error);
       const errors = [

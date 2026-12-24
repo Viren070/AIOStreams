@@ -6,6 +6,7 @@ import { Button } from '@aiostreams/ui/button';
 import { Badge } from '@aiostreams/ui/badge';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { cn } from '@aiostreams/ui/core/styling';
+import { tvLayout } from '@/lib/device';
 import { useSession } from '@/lib/jellyfin/session';
 import {
   libraryTypes,
@@ -55,7 +56,6 @@ import {
 import { NoCatalogs } from '@/components/media/no-catalogs';
 import { FILL_WINDOW, PAGE_TOP } from '@/components/shell/page';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
-import { currentHost } from '@/lib/hosts';
 
 const HERO_ITEMS = 8;
 const HERO_MAX = 10;
@@ -144,7 +144,7 @@ export function HomePage() {
   const pointer = useMediaQuery(
     '(min-width: 1024px) and (hover: hover) and (pointer: fine)'
   );
-  const canFollow = pointer || !!currentHost().tv;
+  const canFollow = pointer || tvLayout();
   const follow = heroMode !== 'rotate' && canFollow;
 
   const rows = (
@@ -200,6 +200,7 @@ export function HomePage() {
       >
         <div
           data-ui="home-rows"
+          data-nav-start
           className="space-y-10 px-4 pb-16 pt-8 lg:ps-0 lg:pe-10"
         >
           {rows}
@@ -211,6 +212,7 @@ export function HomePage() {
       <Hero items={heroItems} loading={heroLoading} />
       <div
         data-ui="home-rows"
+        data-nav-start
         className={cn(
           heroItems.length || heroLoading
             ? 'relative z-[1] space-y-10 px-4 pt-2 lg:ps-0 lg:pe-10'
@@ -256,7 +258,8 @@ function EpisodeRow({
       action={action}
     >
       {items?.map((item) => {
-        const left = remainingMs(item);
+        const progress = progressOf(item);
+        const left = progress ? duration(remainingMs(item)) : '';
         return (
           <ItemMenu key={item.Id} item={item} offerDrop={nextUp.has(item.Id!)}>
             <WideCard
@@ -270,10 +273,8 @@ function EpisodeRow({
               }
               title={itemTitle(item)}
               subtitle={itemSubtitle(item)}
-              meta={
-                left && progressOf(item) ? `${duration(left)} left` : undefined
-              }
-              progress={progressOf(item)}
+              meta={left ? t`${left} left` : undefined}
+              progress={progress}
             />
           </ItemMenu>
         );

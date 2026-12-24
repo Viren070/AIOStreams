@@ -1,7 +1,7 @@
 import React from 'react';
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import {
   LuCopy,
   LuLink,
@@ -11,7 +11,7 @@ import {
   LuUserMinus,
 } from 'react-icons/lu';
 import { Button, IconButton } from '@aiostreams/ui/button';
-import { Switch } from '@aiostreams/ui/switch';
+import { Switch } from '@/components/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@aiostreams/ui/tabs';
 import { cn } from '@aiostreams/ui/core/styling';
 import { copyToClipboard } from '@aiostreams/ui/utils/clipboard';
@@ -29,7 +29,7 @@ import {
   type PartyState,
 } from '@/lib/party/party';
 import { UserAvatar } from '@/components/user-avatar';
-import { QrCode } from './qr-code';
+import { QrCode } from '@/components/qr-code';
 import { closePartySheet, usePartySheetOpen } from './sheet-state';
 import { GUTTER, Section } from './common';
 import { Chat } from './chat';
@@ -217,7 +217,12 @@ function Invite({ state }: { state: PartyState }) {
         </p>
         {showQr && (
           <div className="mx-auto mt-4 w-44 overflow-hidden rounded-lg">
-            <QrCode text={link} className="h-auto w-full" />
+            <QrCode
+              data-ui="party-qr"
+              text={link}
+              label={t`QR code of the invite`}
+              className="h-auto w-full"
+            />
           </div>
         )}
       </div>

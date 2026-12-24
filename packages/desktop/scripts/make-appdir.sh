@@ -19,7 +19,8 @@ web=$(realpath "$desktop/../web/dist-standalone")
 pacman -Syu --noconfirm --needed base-devel rust gtk4 webkitgtk-6.0 bubblewrap xdg-dbus-proxy \
   libva libpulse alsa-lib fontconfig libdrm libglvnd patchelf strace wget xorg-server-xvfb
 curl -fsSL -o /tmp/get-debloated-pkgs "$anylinux/get-debloated-pkgs.sh"
-sh /tmp/get-debloated-pkgs --add-common --prefer-nano
+SOURCE=https://github.com/pkgforge-dev/archlinux-pkgs-debloated/releases/download/continuous/packages.txt \
+  sh /tmp/get-debloated-pkgs --add-common --prefer-nano
 curl -fsSL -o /tmp/quick-sharun "$anylinux/quick-sharun.sh"
 chmod +x /tmp/quick-sharun
 

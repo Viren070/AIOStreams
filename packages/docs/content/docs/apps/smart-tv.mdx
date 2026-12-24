@@ -5,14 +5,14 @@ description: The AIOStreams app for LG and Samsung TVs, installed from a file, p
 
 import { Steps, Step } from 'fumadocs-ui/components/steps';
 
-The [AIOStreams app](/apps) also comes packaged for **LG TVs** (webOS) and **Samsung TVs** (Tizen), with the layout made for the remote that the [Android app](/apps/android#on-a-tv) has on a TV. Neither store carries it, so you install it from a file, the way developers install their own apps. On an Android TV, Google TV or Fire TV, use the [Android app](/apps/android) instead.
+The [AIOStreams app](/apps) has its own apps for **LG TVs** (webOS) and **Samsung TVs** (Tizen), with the layout made for the remote that the [Android app](/apps/android#on-a-tv) has on a TV. Neither store carries them, so you install them from a file, the way developers install their own apps. On an Android TV, Google TV or Fire TV, use the [Android app](/apps/android) instead.
 
-- **Which TVs.** They are made for TVs from 2023 or later (webOS 23, Tizen 7). On an older TV, the app says it may not work and offers to try anyway.
-- **What plays.** The TVs play through their own player, so the TV decides which video and audio formats play. Most recent TVs play HEVC and HDR, but not every audio format. Trailers play in the TV's player too.
+- **Which TVs.** The Samsung app runs on TVs from 2018 on (Tizen 4 and later). The LG app runs on TVs from 2016 on (webOS 3 and later).
+- **What plays.** The TVs play through their own player, so the TV decides which video and audio formats play. Most recent TVs play HEVC and HDR, but not every audio format: many Samsung TVs leave out DTS and TrueHD tracks. Trailers play in the TV's player too.
 - **Subtitles.** The app reads the subtitle tracks inside MKV and MP4 files and lists them with their names and languages. It draws ASS subtitles itself with libass, with their styling, signs and fonts, and PGS, the picture subtitles on Blu-rays. Text tracks such as SRT show too. Subtitles from your addons, or a file you add, line up with the file's own by themselves, as in the other apps.
-- **Speed.** Like the Android app, the TV apps draw their screens with the TV's web engine, so moving around can feel slower than in the TV's own apps.
+- **Speed.** The apps draw their screens with AIOStreams' own renderer rather than the TV's web engine, so moving around stays smooth on older TVs too.
 
-Both packages are on the [TV apps release](https://github.com/Viren070/AIOStreams/releases/tag/smart-tv).
+The LG app is on the [LG app release](https://github.com/Viren070/AIOStreams/releases/tag/webos) and the Samsung app on the [Samsung app release](https://github.com/Viren070/AIOStreams/releases/tag/tizen).
 
 ## LG TVs
 
@@ -23,7 +23,7 @@ Both packages are on the [TV apps release](https://github.com/Viren070/AIOStream
   </Step>
   <Step>
     On a computer on the same network, download
-    [aiostreams-webos.ipk](https://github.com/Viren070/AIOStreams/releases/download/smart-tv/aiostreams-webos.ipk)
+    [aiostreams-webos.ipk](https://github.com/Viren070/AIOStreams/releases/download/webos/aiostreams-webos.ipk)
     and install it with [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop): add
     the TV with its IP address and passphrase, then install the file.
   </Step>
@@ -34,7 +34,7 @@ A Developer Mode session lasts a limited time, and the TV removes apps installed
 If your TV has the [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel), add this repository in its settings instead:
 
 ```
-https://raw.githubusercontent.com/Viren070/AIOStreams/smart-tv-feed/apps.json
+https://raw.githubusercontent.com/Viren070/AIOStreams/webos-feed/apps.json
 ```
 
 The app then installs from the channel and updates there too.
@@ -42,17 +42,24 @@ The app then installs from the channel and updates there too.
 ## Samsung TVs
 
 A Samsung TV only installs an app signed for that TV, so the release's
-[aiostreams-tizen.wgt](https://github.com/Viren070/AIOStreams/releases/download/smart-tv/aiostreams-tizen.wgt)
+[aiostreams-tizen.tpk](https://github.com/Viren070/AIOStreams/releases/download/tizen/aiostreams-tizen.tpk)
 is unsigned, and the tool that installs it signs it first.
 
-- **Apps2Samsung** does all of it from a computer: turn on developer mode on the TV as it explains, pick **Custom WGT File** in its list, and choose the `.wgt`. It signs the app with a certificate from your Samsung account for that TV.
+- **Apps2Samsung** does all of it from a computer: turn on developer mode on the TV as it explains, pick your own `.tpk` (or its link) and press Install. It signs the app with a certificate from your Samsung account for that TV.
 - **Tizen Studio**, Samsung's own tool: in its Certificate Manager, create a Samsung certificate profile with your TV's device ID (DUID). Turn on developer mode on the TV (open **Apps**, type `12345`, and enter the computer's IP address), then sign the file with that profile, connect and install:
 
 ```sh
-tizen package -t wgt -s <profile> -- aiostreams-tizen.wgt
+tizen package -t tpk -s <profile> -- aiostreams-tizen.tpk
 sdb connect <tv-ip>
-tizen install -n aiostreams-tizen.wgt -t <device-name>   # the name from `sdb devices`
+tizen install -n aiostreams-tizen.tpk -t <device-name>   # the name from `sdb devices`
 ```
+
+## Moving from the older app
+
+The packaged web app on the [TV apps release](https://github.com/Viren070/AIOStreams/releases/tag/smart-tv) came before these apps, which take its place.
+
+- **LG.** The new app installs over the old one, as an update; with the Homebrew Channel, the channel offers it. It keeps nothing the old app saved on the TV, so add your server and sign in again. Your profile's settings come back once you do.
+- **Samsung.** The new app installs beside the old one. Sign in there, then delete the old app.
 
 ## Signing in
 
@@ -60,4 +67,4 @@ Add your server, then choose **Quick Connect** on the sign-in screen and approve
 
 ## Updates
 
-With the Homebrew Channel, the LG app updates from the channel. Otherwise, install the newer package from the release the same way; your sign-ins and settings stay.
+With the Homebrew Channel, the LG app updates from the channel. Otherwise, install the newer package the same way; your sign-ins and settings stay.

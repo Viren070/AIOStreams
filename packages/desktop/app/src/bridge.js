@@ -1,88 +1,38 @@
 (() => {
-  if (window.top !== window || window.aiostreamsApp) return;
-  const listeners = new Set();
+  const hear = aiostreamsBridge.start({
+    facts: {
+      protocol: __PROTOCOL__,
+      version: __VERSION__,
+      platform: __PLATFORM__,
+      player: __PLAYER__,
+      torrents: true,
+      usenet: true,
+      files: true,
+      hours24: __HOURS24__,
+      device: __DEVICE__,
+    },
+    send: (message) => window.ipc.postMessage(JSON.stringify(message)),
+    reportsErrors: true,
+  });
+  if (!hear) return;
+  Object.defineProperty(window, '__aiostreamsAppReceive', { value: hear });
+
   let idle = true;
-  const send = (message) => window.ipc.postMessage(JSON.stringify(message));
-
-  Object.defineProperty(window, '__aiostreamsAppReceive', {
-    value(message) {
-      const own = message.type === 'player-state' && !message.external;
-      if (own && 'idle' in message) idle = message.idle !== false;
-      for (const listener of listeners) {
-        try {
-          listener(message);
-        } catch (error) {
-          console.error(error);
-        }
-      }
-    },
-  });
-
-  window.aiostreamsApp = Object.freeze({
-    protocol: __PROTOCOL__,
-    version: __VERSION__,
-    platform: __PLATFORM__,
-    miniPlayer: true,
-    pip: __PIP__,
-    torrents: true,
-    usenet: true,
-    files: true,
-    hours24: __HOURS24__,
-    device: __DEVICE__,
-    send,
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-  });
-
-  // Errors go to the app's log file, where a user can find them for a report.
-  const MAX_REPORTS = 100;
-  let reports = 0;
-  let lastReport = '';
-  const describe = (value) =>
-    value instanceof Error
-      ? value.stack || `${value.name}: ${value.message}`
-      : typeof value === 'string'
-        ? value
-        : (() => {
-            try {
-              return JSON.stringify(value);
-            } catch {
-              return String(value);
-            }
-          })();
-  const report = (message) => {
-    if (!message || message === lastReport || reports >= MAX_REPORTS) return;
-    lastReport = message;
-    reports++;
-    send({ type: 'web-error', message });
-    if (reports === MAX_REPORTS)
-      send({
-        type: 'web-error',
-        message: 'further errors from this page are not logged',
-      });
-  };
-  window.addEventListener('error', (e) =>
-    report(
-      e.error ? describe(e.error) : `${e.message} (${e.filename}:${e.lineno})`
+  window.aiostreamsApp.subscribe((message) => {
+    if (
+      message.type === 'player-state' &&
+      !message.external &&
+      'idle' in message
     )
-  );
-  window.addEventListener('unhandledrejection', (e) =>
-    report(`unhandled rejection: ${describe(e.reason)}`)
-  );
-  const consoleError = console.error;
-  console.error = (...args) => {
-    report(args.map(describe).join(' '));
-    consoleError.apply(console, args);
-  };
+      idle = message.idle !== false;
+  });
 
   window.addEventListener(
     'keydown',
     (e) => {
       if (e.key === 'F11') {
         e.preventDefault();
-        send({ type: 'fullscreen' });
+        window.aiostreamsApp.send({ type: 'fullscreen' });
       }
     },
     true
@@ -124,7 +74,7 @@
       return;
     setTimeout(() => {
       const key = !e.defaultPrevented && mpvKey(e);
-      if (key) send({ type: 'player-key', key });
+      if (key) window.aiostreamsApp.send({ type: 'player-key', key });
     });
   });
 })();

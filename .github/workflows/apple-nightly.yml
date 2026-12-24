@@ -1,0 +1,44 @@
+name: Apple Nightly
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/apple/**'
+      - '!packages/apple/web-app.lock'
+      - '!packages/apple/README.md'
+      - '!packages/apple/CHANGELOG.md'
+      - 'packages/web/**'
+      - 'packages/ui/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# A newer push replaces a nightly still building. A release commit builds nothing, so it
+# runs in a group of its own instead of cancelling one.
+concurrency:
+  group: "${{ startsWith(github.event.head_commit.message, 'chore(apple): release ') && format('apple-nightly-skip-{0}', github.run_id) || 'apple-nightly' }}"
+  cancel-in-progress: true
+
+jobs:
+  version:
+    if: "${{ !startsWith(github.event.head_commit.message, 'chore(apple): release ') }}"
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      # iOS takes numbers alone, so a nightly's patch counts the hours since 2024.
+      - id: version
+        run: |
+          current=$(jq -r '."packages/apple"' .release-please-manifest.json)
+          IFS=. read -r major minor _ <<<"$current"
+          echo "version=$major.$minor.$(( ($(date -u +%s) - 1704067200) / 3600 ))" >>"$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    uses: ./.github/workflows/apple-build.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      channel: nightly

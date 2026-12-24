@@ -65,11 +65,12 @@ export const MediaProbeVersionSchema = z
     bitrate: nullableNumber,
     virtual_chapters: z.boolean().optional(),
     chapters: z.array(z.unknown()).optional(),
+    attachments: z.array(z.unknown()).nullable().optional(),
     sources: z.array(ProbeSourceSchema),
     tracks: z.array(TrackDetailSchema),
   })
   // Only chapter presence is used, and the lists bloat the cache.
-  .transform(({ chapters, ...version }) => ({
+  .transform(({ chapters, attachments: _attachments, ...version }) => ({
     ...version,
     has_chapters: (chapters?.length ?? 0) > 0,
   }));

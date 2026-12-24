@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import { Select } from '@aiostreams/ui/select';
+import { touchScreen, tvLayout } from '@/lib/device';
 import { dateFormat } from '@/lib/format';
-import { currentHost } from '@/lib/hosts';
 import { HIDDEN_LOCALES, LOCALES, localeName, systemLocale } from '@/lib/i18n';
 import {
   settings,
@@ -14,6 +14,7 @@ import {
   type TabNames,
   type TimeFormat,
   type TouchNavigation,
+  type TvLayout,
   type TvNavigation,
 } from '@/lib/settings';
 import { SettingsCard } from './_components/settings-card';
@@ -40,8 +41,8 @@ function startPageName(page: StartPage): string {
 
 /** How the navigation looks, with only what this device shows. */
 function NavigationCard() {
-  const tv = !!currentHost().tv;
-  const touch = matchMedia('(pointer: coarse)').matches;
+  const tv = tvLayout();
+  const touch = touchScreen();
   const [touchNavigation, setTouchNavigation] = useSetting(
     settings.interface.touchNavigation
   );
@@ -56,6 +57,7 @@ function NavigationCard() {
   const [railShape, setRailShape] = useSetting(settings.interface.railShape);
   const [railNames, setRailNames] = useSetting(settings.interface.railNames);
   const [startPage, setStartPage] = useSetting(settings.interface.startPage);
+  const [layout, setLayout] = useSetting(settings.interface.tvLayout);
   const rail = tv
     ? tvNavigation === 'rail'
     : touch && touchNavigation === 'rail';
@@ -63,6 +65,20 @@ function NavigationCard() {
     (tv ? tvNavigation : touch ? touchNavigation : desktopNavigation) === 'top';
   return (
     <SettingsCard name="navigation" title={t`Navigation`} holds="device">
+      <Select
+        label={t`TV layout`}
+        help={t`Larger, for reading from across the room and moving around with a remote or controller. Automatic uses it on TVs and games consoles. The app reloads to change it.`}
+        options={[
+          { value: 'auto', label: t`Automatic` },
+          { value: 'on', label: t`On` },
+          { value: 'off', label: t`Off` },
+        ]}
+        value={layout}
+        onValueChange={(value) => {
+          setLayout(value as TvLayout);
+          location.reload();
+        }}
+      />
       <Select
         label={t`Start on`}
         help={t`The page the app opens on. A link still opens what it points to.`}
@@ -132,7 +148,7 @@ function NavigationCard() {
           label={t`Page names`}
           help={
             tv
-              ? t`Whether the rail names each page only while you're in it, or all the time.`
+              ? t`Whether the rail names each page only while you're in it, all the time, or never.`
               : t`Whether the rail names each page under its icon.`
           }
           options={
@@ -140,6 +156,7 @@ function NavigationCard() {
               ? [
                   { value: 'auto', label: t`While you're in it` },
                   { value: 'always', label: t`Always` },
+                  { value: 'never', label: t`Hidden` },
                 ]
               : [
                   { value: 'auto', label: t`Shown` },

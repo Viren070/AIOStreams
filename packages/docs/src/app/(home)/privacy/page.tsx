@@ -126,8 +126,9 @@ export default function PrivacyPage() {
         The apps keep your settings, sign-ins and downloads on your device. They
         connect to the server you sign in to and to the sources its streams and
         subtitles come from, to YouTube for trailers, and, in the desktop and
-        Android apps, to GitHub to check for new versions. They send a report
-        only when you choose to.
+        Android apps, to GitHub to check for new versions. On iPhone and iPad,
+        searching by voice uses Apple&apos;s speech recognition, which may send
+        what you say to Apple. They send a report only when you choose to.
       </p>
       <p>
         Once a day, the apps also send usage statistics to Aptabase, which runs

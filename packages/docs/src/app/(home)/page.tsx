@@ -57,12 +57,14 @@ const PLATFORMS: Array<{ name: string; href: string; icon: IconType }> = [
   { name: 'Windows', href: '/download#windows', icon: FaWindows },
   { name: 'macOS', href: '/download#mac', icon: FaApple },
   { name: 'Linux', href: '/download#linux', icon: FaLinux },
+  { name: 'iPhone & iPad', href: '/download#apple', icon: FaApple },
   { name: 'Android', href: '/download#android', icon: FaAndroid },
   {
     name: 'Android TV & Fire TV',
     href: '/download#android-tv',
     icon: LuTvMinimalPlay,
   },
+  { name: 'Apple TV', href: '/download#apple-tv', icon: FaApple },
   { name: 'LG', href: '/download#lg', icon: LuTv },
   { name: 'Samsung', href: '/download#samsung', icon: LuTv },
   { name: 'Browser', href: '/download#browser', icon: FaGlobe },
@@ -172,7 +174,7 @@ const FEATURES: Feature[] = [
     id: 'player',
     eyebrow: 'Playback',
     title: 'A player that just works',
-    body: 'The desktop app plays with mpv, and the Android app with ExoPlayer or mpv, set up so you don’t have to touch a thing. Styled subtitles, such as most anime releases, are drawn by libass in every app, signs and all, in a browser and on TVs too.',
+    body: 'The desktop app plays with mpv, the Android app with ExoPlayer or mpv, and the iPhone, iPad and Apple TV apps with Apple’s own player and decoders for the rest, set up so you don’t have to touch a thing. Styled subtitles, such as most anime releases, are drawn by libass in every app, signs and all, in a browser and on TVs too.',
     points: [
       'Dolby Vision and HDR, with profile 7 converted where the device only takes profile 8',
       'Surround passed through format by format, or turned into Dolby Digital for optical and ARC',
@@ -196,9 +198,9 @@ const FEATURES: Feature[] = [
     id: 'upscaling',
     eyebrow: 'Anime upscaling',
     title: 'Sharper anime, as it plays',
-    body: 'Older and lower-resolution anime comes out with cleaner lines and less blocking, scaled up on your own device as it plays. It turns on by itself for titles your catalogs mark as anime, in the desktop and Android apps and in a browser’s WebGPU engine.',
+    body: 'Older and lower-resolution anime comes out with cleaner lines and less blocking, scaled up on your own device as it plays. It turns on by itself for titles your catalogs mark as anime, in the desktop, Android, iOS and Apple TV apps and in a browser’s WebGPU engine.',
     points: [
-      'Press U in the player to compare',
+      'Press U on a keyboard to compare',
       'Leaves HDR alone, and steps aside on a device that can’t keep up',
       'Or bring your own shaders and mpv.conf to mpv, and scripts in the desktop app',
     ],
@@ -277,7 +279,7 @@ const FEATURES: Feature[] = [
     id: 'offline',
     eyebrow: 'Offline',
     title: 'Take it with you',
-    body: 'Download films, episodes and whole seasons on your computer or Android phone to watch without a connection. Pages you’ve opened stay browsable offline too.',
+    body: 'Download films, episodes and whole seasons on your computer, phone or tablet to watch without a connection. Pages you’ve opened stay browsable offline too.',
     link: { label: 'Downloads and offline', href: '/apps/offline' },
     media: {
       kind: 'image',
@@ -298,7 +300,7 @@ const MORE: Array<{
   {
     icon: LuMagnet,
     title: 'Torrents and Usenet on the device',
-    body: 'The desktop and Android apps stream torrents and Usenet releases themselves, with no debrid service.',
+    body: 'The desktop, Android, iOS and Apple TV apps stream torrents and Usenet releases themselves, with no debrid service.',
     href: '/apps#torrents-and-usenet-on-the-device',
   },
   {
@@ -451,7 +453,7 @@ const STRUCTURED_DATA = {
         'Your Stremio addons, debrid services and Usenet in one list, filtered, sorted and formatted your way, in Stremio or the AIOStreams apps.',
       applicationCategory: 'MultimediaApplication',
       operatingSystem:
-        'Windows, macOS, Linux, Android, Android TV, webOS, Tizen',
+        'Windows, macOS, Linux, iOS, iPadOS, tvOS, Android, Android TV, webOS, Tizen',
       downloadUrl: canonical('/download'),
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
       sameAs: ['https://github.com/Viren070/AIOStreams'],

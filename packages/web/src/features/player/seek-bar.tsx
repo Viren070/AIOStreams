@@ -3,6 +3,7 @@ import React from 'react';
 import { cn } from '@aiostreams/ui/core/styling';
 import { clock } from '@/lib/format';
 import { isRepeat } from '@/lib/input';
+import { useLive, type Live } from '@/lib/live-value';
 import { chapterAt, type Chapter } from '@/lib/playback/chapters';
 import { usePlayhead, type Playhead } from '@/lib/playback/playhead';
 import type { ThumbnailFeed } from '@/lib/playback/thumbnails';
@@ -22,7 +23,7 @@ export function SeekBar({
   durationMs,
   segments,
   chapters,
-  previewMs,
+  preview,
   previewPicture,
   handle,
   thumbnails,
@@ -35,7 +36,7 @@ export function SeekBar({
   segments: Segment[];
   chapters: Chapter[];
   /** Where a swipe on the video would seek to. */
-  previewMs: number | null;
+  preview?: Live<number | null>;
   previewPicture: boolean;
   /** Shows the handle at rest, where nothing hovers. */
   handle: boolean;
@@ -47,6 +48,7 @@ export function SeekBar({
   // Held still while the controls hide.
   const live = useControlsShown();
   const positionMs = usePlayhead(playhead, (h) => h.positionMs, live);
+  const previewMs = useLive(preview) ?? null;
   const buffered = usePlayhead(playhead, (h) => h.buffered, live);
   const bar = React.useRef<HTMLDivElement>(null);
   const [hover, setHover] = React.useState<number | null>(null);
@@ -95,7 +97,7 @@ export function SeekBar({
       className="group/seek relative flex h-5 cursor-pointer touch-none items-center rounded-full outline-none before:absolute before:inset-x-0 before:-top-6 before:bottom-0 before:content-['']"
       onKeyDown={(e) => {
         const direction = arrowDirection(e.key);
-        if (!direction && e.key !== 'Enter') return;
+        if (!direction && e.key !== 'Enter' && e.key !== ' ') return;
         e.preventDefault();
         if (direction) onStep(direction, isRepeat(e.nativeEvent));
         else onTogglePlay();

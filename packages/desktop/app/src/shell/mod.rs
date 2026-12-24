@@ -1,3 +1,5 @@
+mod page_fit;
+
 #[cfg(not(target_os = "linux"))]
 mod tao_shell;
 #[cfg(not(target_os = "linux"))]

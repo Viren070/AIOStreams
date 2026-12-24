@@ -16,7 +16,7 @@ cargo install cargo-ndk cargo-about
 ```
 
 ```sh
-pnpm -F @aiostreams/web build:standalone   # bundled into the APK from web/dist-standalone
+LEAVE_OUT=webgpu-player,wasm pnpm -F @aiostreams/web build:standalone   # bundled into the APK from web/dist-standalone
 cd packages/android
 ./gradlew :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
@@ -29,6 +29,10 @@ libmpv comes from `libs.pin`: a release of [AIOStreams/libs](https://github.com/
 which pins every source it builds, and the AAR's SHA-256. The `mpv` module downloads it and refuses one
 that hashes differently, so a new libmpv is a tag there, then its URL and hash here.
 
+[AIOStreams/renderer](https://github.com/AIOStreams/renderer) comes the same way, from `renderer.pin`. It
+shows the page in place of the WebView on TVs that choose it in the app's settings. To try a build of
+its own, pass another pin with `-Paiostreams.rendererPin=<file>`, whose `url` can be a `file:` one.
+
 ## Releases
 
 release-please versions the app in `version.txt` and tags `android-v*`; Android Release builds that
@@ -36,6 +40,10 @@ tag, and Android Nightly builds every change to `main`. Both publish to a releas
 their channel replaces (`android`, `android-nightly`), with an `update.json` naming each APK and its
 SHA-256, which installed copies check for updates. Version codes count minutes since 2024, so any
 newer build installs over an older one.
+
+Each processor's app comes twice. The `.apk`, to download by hand, has its native libraries
+compressed, which Android unpacks beside it. Installed copies update from the `.apk.xz`, whose
+libraries run from the APK itself, so the app takes less room from its first update on.
 
 The release builds are signed with a key the repository keeps as secrets:
 
@@ -59,6 +67,7 @@ Keep a copy of the keystore: installed copies only update to builds signed with 
 | ------------- | ---------------------------------------------------------------------------- |
 | `app`         | The activity: the player's view, WebView, window state                       |
 | `bridge`      | The WebView setup, the bundled page's origin, and `window.aiostreamsApp`     |
+| `renderer`    | The page in our own renderer, the choice of it, and the way back             |
 | `playback`    | The engine interface in mpv's terms, the page's allowlist, the `mpv-*` relay |
 | `libs`        | The libs AAR: libmpv, FFmpeg, libass and libdovi, from `libs.pin`            |
 | `mpv`         | The mpv engine                                                               |

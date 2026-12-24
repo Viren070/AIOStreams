@@ -75,6 +75,8 @@ jobs:
 
       - name: Set up Buildx
         uses: docker/setup-buildx-action@v4
+        with:
+          cleanup: false
 
       - uses: actions/setup-node@v7
         with:
@@ -97,7 +99,7 @@ jobs:
           file: ./Dockerfile
           outputs: type=image,name=ghcr.io/viren070/aiostreams,push-by-digest=true,name-canonical=true
           cache-from: type=gha,scope=${{ matrix.suffix }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.suffix }}
+          cache-to: type=gha,mode=min,scope=${{ matrix.suffix }}
 
       - name: Export digest
         run: echo "${{ steps.build.outputs.digest }}" > "/tmp/${{ matrix.suffix }}"

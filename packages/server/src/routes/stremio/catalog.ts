@@ -1,10 +1,10 @@
 import { Router, Request, Response } from 'express';
 import {
+  AIOStreams,
   createLogger,
   ExtrasParser,
   StremioTransformer,
 } from '@aiostreams/core';
-import { getRequestEngine } from '../../middlewares/userData.js';
 import { trackResource } from '../../middlewares/analytics.js';
 import { rawExtras } from '../../utils/extras.js';
 
@@ -45,14 +45,16 @@ router.get(
       const detailed =
         parsedExtras.has('date') || parsedExtras.has('calendarVideosIds');
 
-      res
-        .status(200)
-        .json(
-          transformer.transformCatalog(
-            await (await getRequestEngine(req)).getCatalog(type, id, extras),
-            detailed
-          )
-        );
+      res.status(200).json(
+        transformer.transformCatalog(
+          await (
+            await new AIOStreams(req.userData, {
+              setupKey: req.setupKey,
+            }).initialise()
+          ).getCatalog(type, id, extras),
+          detailed
+        )
+      );
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : String(error);
       const errors = [

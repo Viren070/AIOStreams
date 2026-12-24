@@ -16,9 +16,9 @@ import {
 } from 'react-icons/lu';
 import { LoadingSpinner } from '@aiostreams/ui/loading-spinner';
 import { cn } from '@aiostreams/ui/core/styling';
+import { touchScreen, tvLayout } from '@/lib/device';
 import { clock, clockTime, itemSubtitle, itemTitle } from '@/lib/format';
 import { currentHost } from '@/lib/hosts';
-import { appBridge } from '@/lib/hosts/shell/bridge';
 import type { PlayerController } from '@/lib/playback/controller';
 import { settings, useSetting } from '@/lib/settings';
 import { delayNotice, syncNotice } from '@/lib/subtitles/delay';
@@ -60,6 +60,7 @@ import { usePlayerKeys } from './keys';
 import { ScreenLock } from './lock';
 import { PauseScreen } from './pause-screen';
 import { fitLabel, OptionButtons, type Quality } from './options';
+import type { PlayingRelease } from '@/lib/subtitles/tracks';
 import { ScrubStrip } from './scrub-strip';
 import { SeekBar } from './seek-bar';
 import { skipLabel, type Segment, type SegmentSkip } from './segments';
@@ -67,7 +68,12 @@ import { useHeldSpeed } from './speed';
 import { SyncByEar, SyncToLine } from './subtitle-sync';
 import { Volume } from './volume';
 import { usePlayhead, type Playhead } from '@/lib/playback/playhead';
-import { createLive, useLive, type LiveWriter } from '@/lib/live-value';
+import {
+  createLive,
+  useLive,
+  type Live,
+  type LiveWriter,
+} from '@/lib/live-value';
 
 const IDLE_MS = 5000;
 const BRIEF_IDLE_MS = 1500;
@@ -103,6 +109,7 @@ export function PlayerControls({
   playlist,
   onParty,
   quality,
+  release,
   live = false,
   showAtOpen = false,
 }: {
@@ -124,13 +131,14 @@ export function PlayerControls({
   playlist?: { id: string; onPlay(entry: BaseItemDto, playlist: string): void };
   onParty?: () => void;
   quality?: Quality;
+  release?: PlayingRelease;
   /** A channel: the programme in place of the seek bar, and zapping. */
   live?: boolean;
   showAtOpen?: boolean;
 }) {
   const { state } = player;
   const latest = useLatest(player);
-  const tv = !!currentHost().tv;
+  const tv = tvLayout();
   const root = React.useRef<HTMLDivElement>(null);
   const bottomBar = React.useRef<HTMLDivElement>(null);
   // Where no pause screen takes over, the controls stay while paused.
@@ -138,9 +146,7 @@ export function PlayerControls({
   const { wake, hide, soon, brief } = rest;
   const [shown] = React.useState(() => createLive(false));
   // Some TVs' web views report a coarse pointer.
-  const [touch, setTouch] = React.useState(
-    () => !tv && matchMedia('(pointer: coarse)').matches
-  );
+  const [touch, setTouch] = React.useState(() => !tv && touchScreen());
   const [menus, setMenus] = React.useState(0);
   const onMenu = (open: boolean) => setMenus((n) => n + (open ? 1 : -1));
   const [locked, setLocked] = React.useState(false);
@@ -155,13 +161,18 @@ export function PlayerControls({
   const [channels, setChannels] = React.useState(false);
   const channel = useLiveChannel(item, live);
   const behind = useBehindLive(player);
-  const [scrub, setScrub] = React.useState<{
-    fromMs: number;
-    toMs: number;
-    /** Set on a remote's scrub only: whether dropping it plays again. */
-    resume?: boolean;
-  } | null>(null);
-  const scrubbing = React.useRef(scrub);
+  const [scrub] = React.useState(() =>
+    createLive<{
+      fromMs: number;
+      toMs: number;
+      /** Set on a remote's scrub only: whether dropping it plays again. */
+      resume?: boolean;
+    } | null>(null)
+  );
+  // Only a scrub's start and end draw the controls again, not each step.
+  const scrubbing = useLive(scrub, (s) =>
+    s ? (s.resume === undefined ? 'touch' : 'remote') : null
+  );
   // Until the first frame only Back works; a player in its own window is watched there.
   const ready = state.started || !!player.external;
   const busy =
@@ -172,7 +183,7 @@ export function PlayerControls({
     chapters ||
     listing ||
     channels ||
-    scrub?.resume !== undefined;
+    scrubbing === 'remote';
   const pauseScreenFits =
     ready &&
     !player.external &&
@@ -222,6 +233,12 @@ export function PlayerControls({
   const [seekStep] = useSetting(settings.controls.seekStep);
   const [clock] = useSetting(settings.controls.clock);
   const [burstSeek, seekingTo] = useBurstSeek(player);
+  const [shownAt] = React.useState(() => createLive<number | null>(null));
+  React.useEffect(() => {
+    const show = () => shownAt.set(scrub.get()?.toMs ?? seekingTo.get());
+    const stops = [scrub.subscribe(show), seekingTo.subscribe(show)];
+    return () => stops.forEach((stop) => stop());
+  }, [scrub, seekingTo, shownAt]);
   const [seekPicture, setSeekPicture] = React.useState(true);
   const seekBy = (deltaMs: number, picture = true) => {
     if (live) return;
@@ -243,9 +260,9 @@ export function PlayerControls({
       MAX_STEPS,
       1 + Math.floor(h.repeats / REPEATS_PER_STEP)
     );
-    const last = scrubbing.current;
+    const last = scrub.get();
     if (!last && !(thumbnails?.row() && (repeat || state.paused))) {
-      if (seekingTo === null) skippedFrom.current = playhead.positionMs;
+      if (seekingTo.get() === null) skippedFrom.current = playhead.positionMs;
       seekBy(deltaMs * steps, false);
       return false;
     }
@@ -255,22 +272,20 @@ export function PlayerControls({
       (state.paused ? playhead.positionMs : skippedFrom.current);
     const to = Math.max(
       0,
-      (last?.toMs ?? seekingTo ?? playhead.positionMs) + deltaMs * steps
+      (last?.toMs ?? seekingTo.get() ?? playhead.positionMs) + deltaMs * steps
     );
-    scrubbing.current = {
+    scrub.set({
       fromMs,
       toMs: state.durationMs ? Math.min(state.durationMs, to) : to,
       resume: last ? last.resume : !state.paused,
-    };
-    setScrub(scrubbing.current);
+    });
     return true;
   };
   /** Plays from a remote's scrub, or drops it; false without one. */
   const endScrub = (commit: boolean) => {
-    const s = scrubbing.current;
+    const s = scrub.get();
     if (s?.resume === undefined) return false;
-    scrubbing.current = null;
-    setScrub(null);
+    scrub.set(null);
     if (commit) latest.current.seek(s.toMs);
     // Only a hold scrubs from playing, after its first press skipped.
     else if (s.resume) latest.current.seek(s.fromMs);
@@ -323,19 +338,14 @@ export function PlayerControls({
     hold: speed.start,
     onScrub: (deltaMs) => {
       const { state, playhead } = latest.current;
-      const fromMs = scrubbing.current?.fromMs ?? playhead.positionMs;
+      const fromMs = scrub.get()?.fromMs ?? playhead.positionMs;
       const { durationMs } = state;
       const to = Math.max(0, fromMs + deltaMs);
-      scrubbing.current = {
-        fromMs,
-        toMs: durationMs ? Math.min(durationMs, to) : to,
-      };
-      setScrub(scrubbing.current);
+      scrub.set({ fromMs, toMs: durationMs ? Math.min(durationMs, to) : to });
     },
     onScrubEnd: (commit) => {
-      const s = scrubbing.current;
-      scrubbing.current = null;
-      setScrub(null);
+      const s = scrub.get();
+      scrub.set(null);
       if (commit && s && Math.abs(s.toMs - s.fromMs) >= 1000)
         latest.current.seek(s.toMs);
       if (shown.get()) wake();
@@ -357,6 +367,7 @@ export function PlayerControls({
     ready,
     live,
     visible: shown.get,
+    woken: () => shown.get() && !player.external && !busy,
     wake,
     stir: rest.stir,
     glancing: () => brief.current,
@@ -443,7 +454,7 @@ export function PlayerControls({
   const inBar = tv ? 'flex' : !touch && 'lg:flex';
   const middleShown = cn(
     !touch && 'lg:hidden',
-    scrub ? 'pointer-events-none opacity-0' : fade
+    scrubbing ? 'pointer-events-none opacity-0' : fade
   );
   const middleButton = (b: Transport | false) =>
     !tv &&
@@ -469,10 +480,9 @@ export function PlayerControls({
         {b.icon}
       </ControlButton>
     );
-  const shownAt = scrub?.toMs ?? seekingTo;
   // A remote's scrub shows its pictures in a row rather than over the bar.
-  const strip = scrub?.resume !== undefined && player.thumbnails;
-  const timeProps = { playhead: player.playhead, atMs: shownAt };
+  const strip = scrubbing === 'remote' && player.thumbnails;
+  const timeProps = { playhead: player.playhead, at: shownAt };
 
   if (!ready)
     return (
@@ -562,7 +572,7 @@ export function PlayerControls({
           {pageDrawsWindowButtons() && !state.fullscreen && (
             <div
               data-ui="player-window-buttons"
-              className="flex items-center gap-1"
+              className="player-window-buttons flex items-center gap-1"
             >
               <BarWindowButtons />
             </div>
@@ -601,13 +611,7 @@ export function PlayerControls({
         skipping?.notice ||
         (state.reconnecting && <Notice text={t`Reconnecting…`} />) ||
         (player.autoSync?.waiting && <Notice text={t`Syncing subtitles…`} />)}
-      {scrub && !tv && (
-        <ScrubReadout
-          fromMs={scrub.fromMs}
-          toMs={scrub.toMs}
-          durationMs={state.durationMs}
-        />
-      )}
+      {!tv && <ScrubReadout scrub={scrub} durationMs={state.durationMs} />}
       {speed.held && <SpeedPill rate={speed.held} />}
       {numbers.typed && <NumberEntry typed={numbers.typed} />}
       {dragging && (
@@ -674,10 +678,10 @@ export function PlayerControls({
           barFade
         )}
       >
-        {scrub && strip && (
+        {strip && (
           <ScrubStrip
             feed={strip}
-            atMs={scrub.toMs}
+            at={shownAt}
             stepMs={seekStep * 1000}
             durationMs={state.durationMs}
           />
@@ -706,8 +710,8 @@ export function PlayerControls({
               durationMs={state.durationMs}
               segments={skipping?.segments ?? NO_SEGMENTS}
               chapters={player.chapters ?? []}
-              previewMs={shownAt}
-              previewPicture={!strip && (!!scrub || seekPicture)}
+              preview={shownAt}
+              previewPicture={!strip && (!!scrubbing || seekPicture)}
               handle={touch}
               thumbnails={player.thumbnails}
               onSeek={player.seek}
@@ -752,6 +756,7 @@ export function PlayerControls({
             onSyncToLine={pickLine}
             onParty={onParty}
             quality={quality}
+            release={release}
             notice={showNotice}
           />
         </div>
@@ -865,7 +870,7 @@ function ControlsLayer({
         data-waiting={waiting || undefined}
         // The next episode card moves above the bar as its peer.
         className={cn(
-          'group/controls peer fixed inset-0 z-10 select-none',
+          'player-controls group/controls peer fixed inset-0 z-10 select-none',
           !visible && 'cursor-none'
         )}
         onFocus={() => {
@@ -927,21 +932,12 @@ function SkipSegment({
   );
 }
 
-/** Hides macOS's window buttons, drawn over the video, with the controls. */
+/** Hides the system's window buttons, drawn over the video, with the controls. */
 function useWindowButtons(visible: boolean) {
   React.useEffect(() => {
-    const shell = appBridge();
-    if (shell?.platform === 'macos')
-      shell.send({ type: 'window-buttons', visible });
+    currentHost().window?.showButtons(visible);
   }, [visible]);
-  React.useEffect(
-    () => () => {
-      const shell = appBridge();
-      if (shell?.platform === 'macos')
-        shell.send({ type: 'window-buttons', visible: true });
-    },
-    []
-  );
+  React.useEffect(() => () => currentHost().window?.showButtons(true), []);
 }
 
 /** Hides the controls when the mouse leaves the window. */
@@ -1016,17 +1012,17 @@ const SOFT_FOCUS =
 interface TimeProps {
   playhead: Playhead;
   /** Shown in place of the playhead, as a seek is under way. */
-  atMs: number | null;
+  at?: Live<number | null>;
 }
 
-function usePlayedMs({ playhead, atMs }: TimeProps): number {
+function usePlayedMs({ playhead, at }: TimeProps): number {
   const live = useControlsShown();
   const seconds = usePlayhead(
     playhead,
     (h) => Math.floor(h.positionMs / 1000),
     live
   );
-  return atMs ?? seconds * 1000;
+  return useLive(at) ?? seconds * 1000;
 }
 
 export function PlayerTime({

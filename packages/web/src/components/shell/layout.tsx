@@ -28,13 +28,12 @@ import {
 } from '@aiostreams/ui/app-layout';
 import { Sidebar, type SidebarItem } from '@aiostreams/ui/shared/sidebar';
 import { cn } from '@aiostreams/ui/core/styling';
-import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
+import { tvLayout, useTouchScreen } from '@/lib/device';
 import { useSession } from '@/lib/jellyfin/session';
 import { useLiveTvShown } from '@/features/live-tv/live-tv';
 import { useCanSwitch } from '@/lib/profiles';
 import { navigate, to } from '@/lib/paths';
 import { currentHost } from '@/lib/hosts';
-import { shellHost } from '@/lib/hosts/shell';
 import { useDiscordBrowsing } from '@/lib/discord';
 import { useServerEvents } from '@/features/remote/server-events';
 import { downloadsHost, useDownloadRunner } from '@/lib/downloads';
@@ -46,7 +45,7 @@ import {
   playbackNow,
   usePlayback,
 } from '@/lib/playback/session';
-import { playsWithWebGpu } from '@/lib/playback/player-choice';
+import { askGpuAdapter, playsWithWebGpu } from '@/lib/playback/player-choice';
 import { warmWebGpu } from '@/lib/playback/webgpu';
 import { settings, useSetting } from '@/lib/settings';
 import { useAction } from '@/lib/input';
@@ -60,6 +59,7 @@ import { ItemMenuHost } from '@/components/media/item-menu';
 import { PlayerPage } from '@/app/player/page';
 import { LinkPage } from '@/app/link/page';
 import { GlideLayers } from './glide-layers';
+import { NewAppNotice, packagedTv } from './new-app-notice';
 import { UpdatePrompt } from './update-prompt';
 import { UsageStats } from './usage-stats';
 import { usageStatsOffered } from '@/lib/usage-stats';
@@ -118,15 +118,12 @@ export function PageBackground({ router }: { router: AnyRouter }) {
   );
 }
 
-/** Phones and TVs leave it to their first video. */
+/** Phones leave the warm-up to their first video. */
 function useWebGpuWarmUp() {
   React.useEffect(() => {
-    if (
-      !playsWithWebGpu() ||
-      currentHost().tv ||
-      !matchMedia('(pointer: fine)').matches
-    )
-      return;
+    if (!playsWithWebGpu()) return;
+    void askGpuAdapter();
+    if (!matchMedia('(pointer: fine)').matches) return;
     const timer = setTimeout(
       () => void warmWebGpu(() => !!playbackNow()),
       WARM_UP_AFTER_MS
@@ -137,6 +134,12 @@ function useWebGpuWarmUp() {
 
 /** After the app's first pages have loaded what they need. */
 const WARM_UP_AFTER_MS = 10_000;
+
+// A page takes the keys only from nothing focused, and a field's keyboard would stay up.
+const go = (path: string) => () => {
+  (document.activeElement as HTMLElement | null)?.blur();
+  navigate(path);
+};
 
 export function WebLayout() {
   const { switchUser, user } = useSession();
@@ -157,7 +160,7 @@ export function WebLayout() {
     name: t`Activity`,
     iconType: BiHistory,
     isCurrent: pathname.startsWith('/history'),
-    onClick: () => navigate(to.history),
+    onClick: go(to.history),
   };
   const downloads: SidebarItem | null = downloadsHost()
     ? {
@@ -165,10 +168,10 @@ export function WebLayout() {
         name: t`Downloads`,
         iconType: BiDownload,
         isCurrent: pathname.startsWith('/downloads'),
-        onClick: () => navigate(to.downloads),
+        onClick: go(to.downloads),
       }
     : null;
-  const touch = useMediaQuery('(pointer: coarse)');
+  const touch = useTouchScreen();
   const [touchNavigation] = useSetting(settings.interface.touchNavigation);
   const [tvNavigation] = useSetting(settings.interface.tvNavigation);
   const [desktopNavigation] = useSetting(settings.interface.desktopNavigation);
@@ -177,7 +180,7 @@ export function WebLayout() {
   const [railShape] = useSetting(settings.interface.railShape);
   const [railNames] = useSetting(settings.interface.railNames);
   // What wide screens show; narrow ones always have the bar.
-  const nav = currentHost().tv
+  const nav = tvLayout()
     ? (`tv-${tvNavigation}` as const)
     : touch
       ? touchNavigation
@@ -196,7 +199,7 @@ export function WebLayout() {
         name: t`Live TV`,
         iconType: BiTv,
         isCurrent: pathname.startsWith('/live'),
-        onClick: () => navigate(to.live()),
+        onClick: go(to.live()),
       }
     : null;
   const calendar: SidebarItem = {
@@ -204,7 +207,7 @@ export function WebLayout() {
     name: t`Calendar`,
     iconType: BiCalendar,
     isCurrent: pathname.startsWith('/calendar'),
-    onClick: () => navigate(to.calendar()),
+    onClick: go(to.calendar()),
   };
   const inParty = !!useParty();
   const together: SidebarItem = {
@@ -225,7 +228,7 @@ export function WebLayout() {
       name: t`Home`,
       iconType: BiHomeAlt2,
       isCurrent: pathname === '/',
-      onClick: () => navigate(to.home),
+      onClick: go(to.home),
     },
     {
       id: 'discover',
@@ -233,21 +236,21 @@ export function WebLayout() {
       iconType: BiCompass,
       isCurrent:
         pathname.startsWith('/discover') || pathname.startsWith('/library'),
-      onClick: () => navigate(to.discover()),
+      onClick: go(to.discover()),
     },
     {
       id: 'search',
       name: t`Search`,
       iconType: BiSearch,
       isCurrent: pathname.startsWith('/search'),
-      onClick: () => navigate(to.search()),
+      onClick: go(to.search()),
     },
     {
       id: 'favourites',
       name: t`Favourites`,
       iconType: BiHeart,
       isCurrent: pathname.startsWith('/favourites'),
-      onClick: () => navigate(to.favourites()),
+      onClick: go(to.favourites()),
     },
     ...(live ? [live] : []),
     calendar,
@@ -262,7 +265,7 @@ export function WebLayout() {
     name: t`Settings`,
     iconType: BiCog,
     isCurrent: pathname.startsWith('/settings'),
-    onClick: () => navigate(to.settings()),
+    onClick: go(to.settings()),
   };
 
   const switchItem: SidebarItem = {
@@ -276,7 +279,7 @@ export function WebLayout() {
     : {
         id: 'account',
         name: t`Account`,
-        onClick: () => navigate(to.settings('account')),
+        onClick: go(to.settings('account')),
       };
 
   const page = cn(
@@ -322,7 +325,7 @@ export function WebLayout() {
                     items={items}
                     footerItems={[settingsItem]}
                     you={you}
-                    open={named}
+                    names={railNames}
                   />
                 ) : (
                   <Sidebar
@@ -349,7 +352,7 @@ export function WebLayout() {
                   items={items}
                   footerItems={[settingsItem]}
                   you={you}
-                  open={named}
+                  names={railNames}
                   floating
                 />
               ))}
@@ -373,7 +376,7 @@ export function WebLayout() {
                 }
                 className={cn(
                   // A page swiped past the edge mustn't widen the document.
-                  touch && !currentHost().tv && 'overflow-x-clip',
+                  touch && 'overflow-x-clip',
                   shape === 'corner' &&
                     (nav === 'rail'
                       ? 'lg:[--top-bar:calc(1rem+3.875rem)]'
@@ -414,7 +417,7 @@ export function WebLayout() {
               </AppLayoutContent>
             </AppLayout>
           </AppLayout>
-          {!currentHost().tv && (
+          {!tvLayout() && (
             <MobileNav
               items={items}
               places={[
@@ -500,11 +503,13 @@ function PagesWork({
   useWebGpuWarmUp();
   useAction('search', () => navigate(to.search()));
   useAction('home', () => navigate(to.home));
+  const { updates } = currentHost();
   return (
     <>
       <DownloadRunner paused={playing} />
-      {shellHost() && <UpdatePrompt />}
+      {updates && <UpdatePrompt updates={updates} />}
       {usageStatsOffered() && <UsageStats />}
+      {packagedTv() && <NewAppNotice />}
     </>
   );
 }

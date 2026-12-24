@@ -1,0 +1,32 @@
+name: Tizen Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The tizen-v* tag to build
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - id: version
+        env:
+          TAG: ${{ inputs.tag }}
+        run: echo "version=${TAG#tizen-v}" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    uses: ./.github/workflows/tv-build.yml
+    with:
+      app: tizen
+      version: ${{ needs.version.outputs.version }}
+      channel: stable
+      release: ${{ inputs.tag }}

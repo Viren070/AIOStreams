@@ -1,5 +1,6 @@
 ﻿import { Router, Request, Response, NextFunction } from 'express';
 import {
+  AIOStreams,
   APIError,
   config as appConfig,
   constants,
@@ -7,15 +8,16 @@ import {
 } from '@aiostreams/core';
 import { Manifest } from '@aiostreams/core';
 import { createLogger } from '@aiostreams/core';
-import { getRequestEngine } from '../../middlewares/userData.js';
 
 const logger = createLogger('server');
 const router: Router = Router();
 
 export default router;
 
-const manifest = async (req: Request): Promise<Manifest> => {
-  const config = req.userData;
+const manifest = async ({
+  userData: config,
+  setupKey,
+}: Request): Promise<Manifest> => {
   let addonId = appConfig.branding.addonId;
   if (config) {
     addonId = addonId += `.${userScopeIdSuffix(config)}`;
@@ -26,7 +28,10 @@ const manifest = async (req: Request): Promise<Manifest> => {
   let epgProvider = false;
   let catchupDays = 0;
   if (config) {
-    const aiostreams = await getRequestEngine(req, { skipFailedAddons: true });
+    const aiostreams = await new AIOStreams(config, {
+      skipFailedAddons: true,
+      setupKey,
+    }).initialise();
 
     catalogs = aiostreams.getCatalogs();
     resources = aiostreams.getResources();

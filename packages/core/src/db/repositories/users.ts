@@ -1,6 +1,6 @@
 ﻿import { UserData, isProfileLockHash } from '../schemas.js';
 import { getDb } from '../db.js';
-import { sql } from '../sql.js';
+import { join, sql } from '../sql.js';
 import { config as appConfig } from '../../config/index.js';
 import {
   Cache,
@@ -38,8 +38,6 @@ interface UserRow {
   [k: string]: unknown;
 }
 
-type ConfigRow = UserRow & { touch_due: boolean | number };
-
 function dbError(err: unknown, fallback = constants.ErrorCode.DATABASE_ERROR) {
   if (err instanceof constants.APIError) return err;
   return new APIError(fallback);
@@ -48,6 +46,15 @@ function dbError(err: unknown, fallback = constants.ErrorCode.DATABASE_ERROR) {
 function toDateString(v: unknown): string {
   if (v instanceof Date) return v.toISOString();
   return String(v);
+}
+
+type ConfigRow = UserRow & { touch_due: boolean | number };
+
+const versionOf = (row: UserRow) => toDateString(row.updated_at ?? '');
+
+interface LoadedUser {
+  config: UserData;
+  version: string;
 }
 
 interface ConfigKeyEntry {
@@ -192,7 +199,7 @@ export class UserRepository {
     password: string
   ): Promise<UserData | null> {
     try {
-      const config = await this.loadRawUser(uuid, password);
+      const { config } = await this.loadRawUser(uuid, password);
       logger.info(`Retrieved raw configuration for user ${uuid}`);
       return config;
     } catch (error) {
@@ -203,30 +210,16 @@ export class UserRepository {
     }
   }
 
-  static async getUser(
+  static async getUser(uuid: string, password: string): Promise<UserData> {
+    return (await this.getUserWithVersion(uuid, password)).config;
+  }
+
+  static async getUserWithVersion(
     uuid: string,
     password: string
-  ): Promise<UserData | null> {
-    return this.loadUser(uuid, password);
-  }
-
-  /** Tells a missing user apart from a password that does not decrypt. */
-  static async getUserForRequest(uuid: string, encryptedPassword: string) {
-    const row = await this.selectUser(uuid);
-    if (!row) return { status: 'missing' } as const;
-    const password = decryptString(encryptedPassword);
-    if (!password.success) return { status: 'invalid-password' } as const;
-    const userData = await this.loadUser(uuid, password.data, row);
-    return { status: 'ok', userData } as const;
-  }
-
-  private static async loadUser(
-    uuid: string,
-    password: string,
-    row?: ConfigRow
-  ) {
+  ): Promise<LoadedUser> {
     try {
-      let config = await this.loadRawUser(uuid, password, row);
+      let { config, version } = await this.loadRawUser(uuid, password);
 
       if (config.parentConfig?.uuid) {
         try {
@@ -234,10 +227,11 @@ export class UserRepository {
             config.parentConfig.uuid,
             config.parentConfig.password
           );
-          config = mergeConfigs(parent, config);
+          version = `${version}|${parent.version}`;
+          config = mergeConfigs(parent.config, config);
           // mergeConfigs starts from the child, so trust has to be carried
           // over by hand, the way both save paths already do it.
-          config.trusted = parent.trusted || config.trusted;
+          config.trusted = parent.config.trusted || config.trusted;
           logger.info(
             `Merged parent config ${config.parentConfig!.uuid} for user ${uuid}`
           );
@@ -250,7 +244,7 @@ export class UserRepository {
       }
 
       logger.info(`Retrieved configuration for user ${uuid}`);
-      return config;
+      return { config, version };
     } catch (error) {
       if (error instanceof APIError) throw error;
       const msg = error instanceof Error ? error.message : String(error);
@@ -259,19 +253,16 @@ export class UserRepository {
     }
   }
 
-  private static async selectUser(uuid: string) {
-    // Compare on the database clock; the drivers return timestamps differently.
-    try {
-      const db = getDb();
-      return await db.maybeOne<ConfigRow>(
-        sql`SELECT config, config_salt, password_hash,
-                   (accessed_at IS NULL OR accessed_at < ${db.intervalAgo(1, 'hours')}) AS touch_due
-              FROM users WHERE uuid = ${uuid}`
-      );
-    } catch (error) {
-      logger.error(`Error retrieving user ${uuid}: ${error}`);
-      throw dbError(error);
-    }
+  static async getVersion({
+    uuid,
+    parentConfig,
+  }: Pick<UserData, 'uuid' | 'parentConfig'>): Promise<string> {
+    const uuids = [uuid, parentConfig?.uuid].filter((id) => !!id) as string[];
+    const rows = await getDb().query<UserRow>(
+      sql`SELECT uuid, updated_at FROM users WHERE uuid IN (${join(uuids.map((id) => sql`${id}`))})`
+    );
+    const versions = new Map(rows.map((row) => [row.uuid, versionOf(row)]));
+    return uuids.map((id) => versions.get(id) ?? 'missing').join('|');
   }
 
   private static async touchUser(uuid: string): Promise<void> {
@@ -297,10 +288,15 @@ export class UserRepository {
 
   private static async loadRawUser(
     uuid: string,
-    password: string,
-    selected?: ConfigRow
-  ): Promise<UserData> {
-    const row = selected ?? (await this.selectUser(uuid));
+    password: string
+  ): Promise<LoadedUser> {
+    const db = getDb();
+    // Compare on the database clock; the drivers return timestamps differently.
+    const row = await db.maybeOne<ConfigRow>(
+      sql`SELECT config, config_salt, password_hash, updated_at,
+                 (accessed_at IS NULL OR accessed_at < ${db.intervalAgo(1, 'hours')}) AS touch_due
+            FROM users WHERE uuid = ${uuid}`
+    );
 
     if (!row || !row.config) {
       throw new APIError(constants.ErrorCode.USER_INVALID_DETAILS);
@@ -319,7 +315,10 @@ export class UserRepository {
     decryptedConfig.autoVariants = undefined;
     decryptedConfig.healthResults = undefined;
     decryptedConfig.variantSelectorLocation = undefined;
-    return applyMigrations(decryptedConfig);
+    return {
+      config: applyMigrations(decryptedConfig),
+      version: versionOf(row),
+    };
   }
 
   /**

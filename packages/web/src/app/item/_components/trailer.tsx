@@ -4,7 +4,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { LuChevronUp } from 'react-icons/lu';
 import { cn } from '@aiostreams/ui/core/styling';
-import { currentHost } from '@/lib/hosts';
+import { tvLayout } from '@/lib/device';
 import { focusOn, keyboardFocus, useAction, usingKeys } from '@/lib/input';
 import { trailersOf } from '@/lib/playback/trailers';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
@@ -163,7 +163,7 @@ export function useItemTrailer(item: BaseItemDto | undefined) {
           ref={setSpot}
           data-ui="item-trailer"
           aria-hidden
-          className="pointer-events-none fixed inset-0 -z-[4]"
+          className="over-art pointer-events-none fixed inset-0 -z-[4]"
         >
           <div
             className={cn(
@@ -197,7 +197,7 @@ export function useItemTrailer(item: BaseItemDto | undefined) {
       )}
     </>
   );
-  const keys = !!currentHost().tv || usingKeys();
+  const keys = tvLayout() || usingKeys();
   const hint = (
     <div
       data-ui="item-trailer-hint"

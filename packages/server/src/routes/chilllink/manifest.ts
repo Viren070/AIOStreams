@@ -1,14 +1,13 @@
 ﻿import { Router, Request, Response, NextFunction } from 'express';
 import {
+  AIOStreams,
   APIError,
   config as appConfig,
   constants,
-  Env,
   userScopeIdSuffix,
 } from '@aiostreams/core';
 import { Manifest } from '@aiostreams/core';
 import { createLogger } from '@aiostreams/core';
-import { getRequestEngine } from '../../middlewares/userData.js';
 
 const logger = createLogger('server');
 const router: Router = Router();
@@ -24,15 +23,20 @@ interface ChillLinkManifest {
   };
 }
 
-const manifest = async (req: Request): Promise<ChillLinkManifest> => {
-  const config = req.userData;
+const manifest = async ({
+  userData: config,
+  setupKey,
+}: Request): Promise<ChillLinkManifest> => {
   let addonId = appConfig.branding.addonId;
   if (config) {
     addonId += `.${userScopeIdSuffix(config)}`;
   }
   let resources: Manifest['resources'] = [];
   if (config) {
-    const aiostreams = await getRequestEngine(req, { skipFailedAddons: true });
+    const aiostreams = await new AIOStreams(config, {
+      skipFailedAddons: true,
+      setupKey,
+    }).initialise();
     resources = aiostreams.getResources();
   }
   return {

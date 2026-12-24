@@ -1,10 +1,10 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import {
+  AIOStreams,
   SubtitleResponse,
   createLogger,
   StremioTransformer,
 } from '@aiostreams/core';
-import { getRequestEngine } from '../../middlewares/userData.js';
 import { trackResource } from '../../middlewares/analytics.js';
 import { rawExtras } from '../../utils/extras.js';
 
@@ -39,13 +39,15 @@ router.get(
       const { type, id } = req.params;
       const extras = rawExtras(req);
 
-      res
-        .status(200)
-        .json(
-          transformer.transformSubtitles(
-            await (await getRequestEngine(req)).getSubtitles(type, id, extras)
-          )
-        );
+      res.status(200).json(
+        transformer.transformSubtitles(
+          await (
+            await new AIOStreams(req.userData, {
+              setupKey: req.setupKey,
+            }).initialise()
+          ).getSubtitles(type, id, extras)
+        )
+      );
     } catch (error) {
       let errorMessage =
         error instanceof Error ? error.message : 'Unknown error';

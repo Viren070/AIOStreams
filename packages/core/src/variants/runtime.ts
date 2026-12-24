@@ -454,47 +454,54 @@ export async function evaluateVariantConditions(
   };
 }
 
-export interface ActivateVariantsResult extends ApplyVariantsResult {
-  /** Ids that applied because their own condition matched. */
-  auto: string[];
+export type RequestVariants = Pick<
+  UserData,
+  'activeVariants' | 'autoVariants' | 'healthResults'
+>;
+
+export interface SelectedVariants {
+  ids: string[];
+  request: RequestVariants;
 }
 
 /**
- * Resolves the variants for a request: those the URL selected, plus those whose
+ * The variants for a request: those the URL selected, plus those whose
  * condition matched. Auto matches apply first so an explicit selection wins
  * where the two write to the same field.
  */
-export async function activateVariants(
+export async function selectVariants(
   userData: UserData,
   selected: string[],
   context: VariantRequestContext
-): Promise<ActivateVariantsResult> {
-  if (userData.healthChecks?.length) {
-    userData.healthResults = await resolveHealthResults(userData);
-  }
+): Promise<SelectedVariants> {
+  const healthResults = userData.healthChecks?.length
+    ? await resolveHealthResults(userData)
+    : userData.healthResults;
 
-  const { matched } = await evaluateVariantConditions(userData, context);
+  const { matched } = await evaluateVariantConditions(
+    { ...userData, healthResults },
+    context
+  );
   const chosen = withProfileVariants(userData, selected);
   const auto = matched.filter((id) => !chosen.includes(id));
-
-  const result = applyVariants(userData, [...auto, ...chosen]);
+  const ids = [...auto, ...chosen];
   // The token, not its variants, so the addon id survives changes to them.
   const profiles = selected.filter((id) => PROFILE_SELECTOR.test(id));
-  if (!result.applied.length) {
-    if (!profiles.length) return { ...result, auto: [] };
-    result.userData = { ...userData };
-  }
+  if (!ids.length && !profiles.length)
+    return { ids, request: { healthResults } };
 
-  // applyVariants credits everything to activeVariants; split them back apart,
-  // since only an explicit selection belongs in the addon id and self URLs.
-  result.userData.activeVariants = [
-    ...profiles,
-    ...result.applied.filter((id) => selected.includes(id)),
-  ];
-  result.userData.autoVariants = result.applied.filter((id) =>
-    auto.includes(id)
-  );
-  return { ...result, auto: result.userData.autoVariants };
+  // Split, since only an explicit selection belongs in the addon id and self URLs.
+  return {
+    ids,
+    request: {
+      healthResults,
+      activeVariants: [
+        ...profiles,
+        ...chosen.filter((id) => selected.includes(id)),
+      ],
+      autoVariants: auto,
+    },
+  };
 }
 
 /** Every expression-bearing field that may call `health()`. */

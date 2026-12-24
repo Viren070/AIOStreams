@@ -16,9 +16,8 @@ import {
   UserRepository,
 } from '../../index.js';
 
-describe('request config reads', () => {
+describe('user reads', () => {
   const password = 'test-password';
-  const token = encryptString(password).data!;
   let dir: string;
   before(async () => {
     dir = await mkdtemp(path.join(os.tmpdir(), 'users-test-'));
@@ -45,31 +44,15 @@ describe('request config reads', () => {
   it('touches accessed_at only when it is stale', async (t) => {
     const db = getDb();
     const exec = t.mock.method(db, 'exec');
-    await UserRepository.getUserForRequest('fresh', token);
+    await UserRepository.getUser('fresh', password);
     assert.equal(exec.mock.callCount(), 0);
-    await UserRepository.getUserForRequest('stale', token);
-    await UserRepository.getUserForRequest('stale', token);
+    await UserRepository.getUser('stale', password);
+    await UserRepository.getUser('stale', password);
     assert.equal(exec.mock.callCount(), 1);
     assert.equal(
       await db.count(sql`SELECT COUNT(*) FROM users WHERE uuid = 'stale'
         AND accessed_at >= ${db.intervalAgo(1, 'hours')}`),
       1
-    );
-  });
-
-  it('authenticates with one query and tells missing users from bad passwords', async (t) => {
-    const read = t.mock.method(getDb(), 'maybeOne');
-    const result = await UserRepository.getUserForRequest('fresh', token);
-    assert.equal(result.status, 'ok');
-    assert.equal(result.userData.addonName, 'Test');
-    assert.equal(read.mock.callCount(), 1);
-    assert.equal(
-      (await UserRepository.getUserForRequest('missing', token)).status,
-      'missing'
-    );
-    assert.equal(
-      (await UserRepository.getUserForRequest('fresh', 'bad')).status,
-      'invalid-password'
     );
   });
 });

@@ -19,11 +19,16 @@ const PX_PER_MINUTE = 5;
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 const HALF_HOUR = 30 * MINUTE;
+const HOUR = 60 * MINUTE;
+const MIN_GAP = 5 * MINUTE;
 /** Programmes are drawn a chunk at a time, so a scroll redraws rows only now and then. */
 const CHUNK_PX = 600;
 /** Room kept between the active programme and the edges as keys move it. */
 const EDGE_PX = 80;
 const EDGE_ROWS = 2;
+/** The current time's pill each side of its line, and a mark's time from its line. */
+const NOW_HALF_WIDTH = 26;
+const MARK_WIDTH = 44;
 
 const xOf = (at: number, dayStart: number) =>
   ((at - dayStart) / MINUTE) * PX_PER_MINUTE;
@@ -76,12 +81,46 @@ export function GuidePlaceholder({ className }: { className?: string }) {
   );
 }
 
-/** The programme at `at`, or the next one after it. */
+interface Slot {
+  start: number;
+  end: number;
+  programme?: BaseItemDto;
+}
+
+function slotsOf(
+  programmes: BaseItemDto[] | undefined,
+  dayStart: number,
+  dayEnd: number
+): Slot[] {
+  const slots: Slot[] = [];
+  const empty = (from: number, to: number) => {
+    if (to - from < MIN_GAP) return;
+    for (let at = from; at < to;) {
+      let next = dayStart + (Math.floor((at - dayStart) / HOUR) + 1) * HOUR;
+      if (next - at < MIN_GAP) next += HOUR;
+      if (to - next < MIN_GAP) next = to;
+      slots.push({ start: at, end: Math.min(next, to) });
+      at = next;
+    }
+  };
+  let at = dayStart;
+  for (const p of programmes ?? []) {
+    const start = Math.max(startOf(p), dayStart);
+    const end = Math.min(endOf(p), dayEnd);
+    if (end <= start || end <= at) continue;
+    empty(at, start);
+    slots.push({ start: Math.max(start, at), end, programme: p });
+    at = end;
+  }
+  empty(at, dayEnd);
+  return slots;
+}
+
 export function programmeAt(
   programmes: BaseItemDto[] | undefined,
   at: number
 ): BaseItemDto | undefined {
-  return programmes?.find((p) => endOf(p) > at);
+  return programmes?.find((p) => startOf(p) <= at && at < endOf(p));
 }
 
 /**
@@ -180,16 +219,20 @@ export function Guide({
   }, [dayStart]);
 
   const focusChannel = channels[focus.row];
-  const focused = programmeAt(
+  const focusSlots = slotsOf(
     focusChannel && schedules.get(focusChannel.Id!),
-    focus.at
+    dayStart,
+    dayEnd
   );
-  const focusStart = focused ? Math.max(startOf(focused), dayStart) : focus.at;
-  const focusEnd = focused ? Math.min(endOf(focused), dayEnd) : focus.at;
+  const slot = focusSlots.find((s) => s.end > focus.at) ?? focusSlots.at(-1);
+  const focused = slot?.programme;
+  const focusStart = slot?.start ?? focus.at;
+  const focusEnd = slot?.end ?? focus.at;
   const focusSpan = React.useRef({ start: focusStart, end: focusEnd });
   focusSpan.current = { start: focusStart, end: focusEnd };
 
   // Follows the focus only as it moves: a scroll that loads other rows' programmes leaves it be.
+  // Whole rows only, so the top one never sits half under the ruler.
   React.useLayoutEffect(() => {
     const el = scroller.current;
     if (!el || !el.clientHeight) return;
@@ -198,7 +241,7 @@ export function Guide({
     const visible = el.clientHeight - RULER;
     if (top - margin < el.scrollTop) el.scrollTop = Math.max(0, top - margin);
     else if (top + ROW + margin > el.scrollTop + visible)
-      el.scrollTop = top + ROW + margin - visible;
+      el.scrollTop = Math.ceil((top + ROW + margin - visible) / ROW) * ROW;
     // Only a programme out of sight moves the time, so up and down keep it.
     const from = xOf(focusSpan.current.start, dayStart);
     const to = xOf(focusSpan.current.end, dayStart);
@@ -210,20 +253,9 @@ export function Guide({
   const go = (row: number, at = focus.at) =>
     setFocus({ row: Math.max(0, Math.min(total - 1, row)), at });
   const step = (sign: number) => {
-    const programmes = focusChannel && schedules.get(focusChannel.Id!);
-    if (!programmes?.length || !focused) {
-      const at = focus.at + sign * HALF_HOUR;
-      if (at < dayStart) return move('left');
-      if (at < dayEnd) go(focus.row, at);
-      return;
-    }
-    const index = programmes.indexOf(focused);
-    const next = programmes[index + sign];
-    if (!next || endOf(next) <= dayStart || startOf(next) >= dayEnd) {
-      if (sign < 0) move('left');
-      return;
-    }
-    go(focus.row, Math.max(startOf(next), dayStart));
+    const next = slot && focusSlots[focusSlots.indexOf(slot) + sign];
+    if (next) go(focus.row, next.start);
+    else if (sign < 0) move('left');
   };
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
@@ -305,7 +337,7 @@ export function Guide({
       aria-rowcount={total}
       // One surface with the sticky channels and times that hide what scrolls under them.
       className={cn(
-        'relative overflow-auto overscroll-contain rounded-xl bg-[--background] [scrollbar-width:thin]',
+        'over-art relative overflow-auto overscroll-contain rounded-xl bg-[--background] [scrollbar-width:thin]',
         className
       )}
       onKeyDown={onKeyDown}
@@ -324,8 +356,18 @@ export function Guide({
         openMenu({ item: channel }, e);
       }}
     >
-      <div className="relative" style={{ width, height: RULER + total * ROW }}>
-        <Ruler dayStart={dayStart} left={left} right={right} />
+      <div
+        className="relative"
+        // A row's room past the last, so the last rows can scroll to a whole row too.
+        style={{ width, height: RULER + (total + 1) * ROW }}
+      >
+        <Ruler
+          dayStart={dayStart}
+          left={left}
+          right={right}
+          nowX={nowX}
+          now={now}
+        />
         {rows}
         {nowX !== null && (
           <div
@@ -348,22 +390,30 @@ const Ruler = React.memo(function Ruler({
   dayStart,
   left,
   right,
+  nowX,
+  now,
 }: {
   dayStart: number;
   left: number;
   right: number;
+  nowX: number | null;
+  now: number;
 }) {
   const marks: React.ReactNode[] = [];
   for (let at = dayStart; at < dayStart + DAY; at += HALF_HOUR) {
     const x = xOf(at, dayStart);
     if (x + xOf(dayStart + HALF_HOUR, dayStart) < left || x > right) continue;
+    const underNow =
+      nowX !== null &&
+      x < nowX + NOW_HALF_WIDTH &&
+      x + MARK_WIDTH > nowX - NOW_HALF_WIDTH;
     marks.push(
       <span
         key={at}
         className="absolute top-0 flex h-full items-center border-s border-white/10 ps-2 text-xs tabular-nums text-[--muted]"
         style={{ left: CHANNEL_COLUMN + x }}
       >
-        {clockTime(at)}
+        <span className={cn(underNow && 'invisible')}>{clockTime(at)}</span>
       </span>
     );
   }
@@ -374,6 +424,15 @@ const Ruler = React.memo(function Ruler({
       style={{ height: RULER }}
     >
       {marks}
+      {nowX !== null && (
+        <span
+          data-ui="guide-now-time"
+          className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-red-500 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-white"
+          style={{ left: CHANNEL_COLUMN + nowX + 1 }}
+        >
+          {clockTime(now)}
+        </span>
+      )}
       <div
         className="sticky start-0 z-[1] h-full bg-[--background]"
         style={{ width: CHANNEL_COLUMN }}
@@ -410,65 +469,77 @@ const GuideRow = React.memo(function GuideRow({
   const dayEnd = dayStart + DAY;
   const logo = channel && posterUrl(client, channel, { maxWidth: 96 });
   const cells: React.ReactNode[] = [];
-  for (const p of programmes ?? []) {
-    const start = Math.max(startOf(p), dayStart);
-    const end = Math.min(endOf(p), dayEnd);
-    if (end <= start) continue;
+  for (const { start, end, programme: p } of channel
+    ? slotsOf(programmes, dayStart, dayEnd)
+    : []) {
     const x = xOf(start, dayStart);
     const w = xOf(end, dayStart) - x;
     if (x + w < left || x > right) continue;
-    const airing = startOf(p) <= now && now < endOf(p);
-    const gone = endOf(p) <= now && !caughtUp(p);
+    const airing = !!p && startOf(p) <= now && now < endOf(p);
+    const gone = !!p && endOf(p) <= now && !caughtUp(p);
     const focused = focusAt === start;
+    // Focused, it starts no further left than the times, so its ring isn't under the channels.
+    const from = focused ? `max(${x}px, var(--guide-scroll, 0px))` : `${x}px`;
     cells.push(
       <div
-        key={p.Id}
+        key={start}
         role="gridcell"
         aria-selected={focused}
         data-ui="guide-cell"
         data-row={index}
         data-at={start}
+        data-empty={!p || undefined}
         data-airing={airing || undefined}
-        data-catchup={caughtUp(p) || undefined}
-        data-reminder={reminded.has(p.Id!) || undefined}
+        data-catchup={(p && caughtUp(p)) || undefined}
+        data-reminder={(p && reminded.has(p.Id!)) || undefined}
         data-active={focused || undefined}
         data-focus-frame={focused || undefined}
         className={cn(
-          'absolute inset-y-1 overflow-hidden rounded-lg py-1.5 text-start',
+          'absolute inset-y-1 overflow-hidden rounded-lg text-start',
+          p ? 'py-1.5' : 'flex items-center text-sm',
           focused
             ? 'bg-white text-black'
-            : airing
-              ? 'bg-white/15 hover:bg-white/20'
-              : 'bg-white/[0.07] hover:bg-white/15',
+            : !p
+              ? 'bg-white/[0.04] text-[--muted]'
+              : airing
+                ? 'bg-white/15 hover:bg-white/20'
+                : 'bg-white/[0.07] hover:bg-white/15',
           gone && !focused && 'text-[--muted] opacity-60'
         )}
         style={
           {
-            left: CHANNEL_COLUMN + x + 2,
-            width: Math.max(0, w - 4),
-            '--x': `${x}px`,
+            left: `calc(${CHANNEL_COLUMN + 2}px + ${from})`,
+            width: `calc(${x + w - 4}px - ${from})`,
+            '--x': from,
             '--w': `${w}px`,
           } as React.CSSProperties
         }
       >
-        <div data-name="text" className="pe-2">
-          <p className="truncate text-sm font-semibold">{p.Name}</p>
-          <p
-            className={cn(
-              'truncate text-xs tabular-nums',
-              focused ? 'text-black/70' : 'text-[--muted]'
-            )}
-          >
-            {reminded.has(p.Id!) && (
-              <BiBell aria-label={t`Reminder`} className="me-1 inline" />
-            )}
-            {p.StartDate && airTime(p.StartDate)}
-          </p>
-        </div>
+        {p ? (
+          <div data-name="text" className="pe-2">
+            <p className="truncate text-sm font-semibold">{p.Name}</p>
+            <p
+              className={cn(
+                'truncate text-xs tabular-nums',
+                focused ? 'text-black/70' : 'text-[--muted]'
+              )}
+            >
+              {reminded.has(p.Id!) && (
+                <BiBell aria-label={t`Reminder`} className="me-1 inline" />
+              )}
+              {p.StartDate && airTime(p.StartDate)}
+            </p>
+          </div>
+        ) : (
+          focused && (
+            <span data-name="text" className="truncate pe-2">
+              {channel?.Name}
+            </span>
+          )
+        )}
       </div>
     );
   }
-  const empty = channel && !programmes?.length;
   return (
     <div
       role="row"
@@ -509,33 +580,6 @@ const GuideRow = React.memo(function GuideRow({
         )}
       </div>
       {cells}
-      {empty && (
-        <div
-          role="gridcell"
-          data-ui="guide-cell"
-          data-row={index}
-          data-active={focusAt !== undefined || undefined}
-          data-focus-frame={focusAt !== undefined || undefined}
-          className={cn(
-            'absolute inset-y-1 flex items-center overflow-hidden rounded-lg text-sm',
-            focusAt !== undefined
-              ? 'bg-white text-black'
-              : 'bg-white/[0.04] text-[--muted]'
-          )}
-          style={
-            {
-              left: CHANNEL_COLUMN + 2,
-              width: xOf(dayEnd, dayStart) - 4,
-              '--x': '0px',
-              '--w': `${xOf(dayEnd, dayStart)}px`,
-            } as React.CSSProperties
-          }
-        >
-          <span data-name="text" className="truncate">
-            {channel?.Name}
-          </span>
-        </div>
-      )}
     </div>
   );
 });

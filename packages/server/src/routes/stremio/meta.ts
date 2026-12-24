@@ -1,10 +1,10 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import {
+  AIOStreams,
   MetaResponse,
   createLogger,
   StremioTransformer,
 } from '@aiostreams/core';
-import { getRequestEngine } from '../../middlewares/userData.js';
 
 import { trackResource } from '../../middlewares/analytics.js';
 import { createResponse } from '../../utils/responses.js';
@@ -51,7 +51,9 @@ router.get(
         return;
       }
 
-      const aiostreams = await getRequestEngine(req);
+      const aiostreams = await new AIOStreams(req.userData, {
+        setupKey: req.setupKey,
+      }).initialise();
 
       const meta = await aiostreams.getMeta(type, id);
       const streamContext = aiostreams.getStreamContext();

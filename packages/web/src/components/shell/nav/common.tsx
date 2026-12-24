@@ -49,13 +49,6 @@ export function NavTab({
   );
 }
 
-export function select(item: SidebarItem) {
-  return (e: React.MouseEvent<HTMLButtonElement>) => {
-    (document.activeElement as HTMLElement | null)?.blur();
-    item.onClick?.(e);
-  };
-}
-
 /** Pages the bottom bar shows; every page is in the bar and its menu, so a stylesheet can move any. */
 const BAR_PAGES: ReadonlySet<string> = new Set([
   'home',
@@ -66,8 +59,8 @@ const BAR_PAGES: ReadonlySet<string> = new Set([
 export const onBar = (item: Pick<SidebarItem, 'id'>) =>
   !!item.id && BAR_PAGES.has(item.id);
 
-/** Moving into a TV's navigation lands on the current page, as on TV menus. */
-export const ENTER_CURRENT = '[aria-current="page"]';
+/** Moving into a TV's navigation lands on the current page's entry, else the one the page was reached from. */
+export const ENTER_CURRENT = '[aria-current="page"], [data-nav-origin]';
 
 /** An entry: an icon, and its name beside it where there is room. */
 export function NavEntry({
