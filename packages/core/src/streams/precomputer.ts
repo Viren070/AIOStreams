@@ -12,7 +12,7 @@ import {
 import { StreamContext } from './context.js';
 import { makeRoom } from '../utils/lru.js';
 import { compileRegexSync, formRegexFromKeywordsSync } from '../utils/regex.js';
-import { breathe, patternBlocked } from '../offload/index.js';
+import { breathe } from '../offload/index.js';
 import { matchPatterns, streamAttributes } from '../offload/patterns.js';
 
 const logger = createLogger('precomputer');
@@ -294,7 +294,7 @@ class StreamPrecomputer {
       unseen.add(stream.filename);
       if (stream.folderName) unseen.add(stream.folderName);
     }
-    const { found, complete } = await matchPatterns(
+    const { found, skipped } = await matchPatterns(
       regexes.map((r) => r.regex),
       unseen
     );
@@ -341,7 +341,7 @@ class StreamPrecomputer {
           }
           match = { matched, totalScore };
           if (
-            complete &&
+            !skipped.size &&
             key.length <= MAX_SHARED_RANKED_KEY_LENGTH &&
             matched.length <= MAX_SHARED_RANKED_MATCHED_NAMES
           ) {
@@ -497,7 +497,7 @@ class StreamPrecomputer {
         if (name || this.userData.preferredKeywords) names.add(name || '');
       }
     }
-    const { found, complete } = await matchPatterns(patterns, names);
+    const { found, skipped } = await matchPatterns(patterns, names);
     let sliceStart = performance.now();
     for (const stream of streamsToProcess) {
       if (performance.now() - sliceStart >= REGEX_SLICE_MS) {
@@ -515,8 +515,7 @@ class StreamPrecomputer {
         stream.keywordMatched = hits.has(keywordIndex);
       for (let i = 0; i < preferred.length; i++) {
         const { name, negate, regex } = preferred[i];
-        if (hits.has(i) === negate || (!complete && patternBlocked(regex)))
-          continue;
+        if (hits.has(i) === negate || skipped.has(i)) continue;
         stream.regexMatched = { name, pattern: regex.source, index: i };
         break;
       }

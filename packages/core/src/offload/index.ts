@@ -10,7 +10,7 @@ const MAX_WAITING = 32;
 const JOB_TIMEOUT = 5_000;
 const RESTART_DELAY = 30_000;
 const PATTERN_COOLDOWN = 10 * 60_000;
-/** Slow patterns left out of one batch before giving up on the rest. */
+/** Slow patterns found one by one before a batch leaves out all it has not tested. */
 const MAX_RETRIES = 5;
 
 type Waiting = {
@@ -97,7 +97,7 @@ function watch(target: Worker, task: Waiting, delay = JOB_TIMEOUT): void {
 function timeout(target: Worker, task: Waiting): void {
   if (worker !== target || current !== task) return;
   if (task.job === 'matchPatterns') {
-    const { patterns, names } = task.input;
+    const { patterns } = task.input;
     const progress = task.progress!;
     const index = Atomics.load(progress, 0);
     // A long batch can still be making progress. Only blame a pattern
@@ -107,17 +107,19 @@ function timeout(target: Worker, task: Waiting): void {
       watch(target, task, JOB_TIMEOUT - elapsed);
       return;
     }
-    const pattern = patterns[index];
-    if (pattern) {
-      makeRoom(blocked, 256);
-      blocked.set(pattern.toString(), Date.now() + PATTERN_COOLDOWN);
-    }
-    logger.warn('pattern timed out, treating it as unmatched');
-    if (pattern && (task.retries ?? 0) < MAX_RETRIES) {
+    if (index >= 0) {
+      logger.warn('pattern timed out, leaving it out');
       task.retries = (task.retries ?? 0) + 1;
+      const end = task.retries > MAX_RETRIES ? undefined : index + 1;
+      for (const pattern of patterns.slice(index, end)) {
+        if (!pattern) continue;
+        makeRoom(blocked, 256);
+        blocked.set(pattern.toString(), Date.now() + PATTERN_COOLDOWN);
+      }
       waiting.push(task);
     } else {
-      task.resolve(names.map(() => []));
+      logger.warn({ job: task.job }, 'worker job timed out');
+      task.resolve(undefined);
     }
   } else {
     logger.warn({ job: task.job }, 'worker job timed out');

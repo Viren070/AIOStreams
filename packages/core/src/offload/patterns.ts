@@ -15,20 +15,28 @@ export function streamAttributes(stream: ParsedStream) {
   ];
 }
 
-/** For each distinct name, the positions of the patterns it matches, in order. */
+/**
+ * For each distinct name, the positions of the patterns it matches, in order.
+ * `skipped` holds those that were too slow to test, so they say nothing.
+ */
 export async function matchPatterns(
   patterns: RegExp[],
   names: Iterable<string>
 ) {
   const found = new Map<string, number[]>();
+  const skipped = new Set<number>();
+  const noteSkipped = () =>
+    patterns.forEach((p, i) => patternBlocked(p) && skipped.add(i));
   const wanted = [...new Set(names)];
   let sliceStart = performance.now();
   for (let i = 0; i < wanted.length; i += CHUNK) {
     const chunk = wanted.slice(i, i + CHUNK);
+    noteSkipped();
     const matches =
       wanted.length >= MIN_NAMES
         ? await offload('matchPatterns', { patterns, names: chunk })
         : undefined;
+    noteSkipped();
     if (matches) {
       chunk.forEach((name, at) => found.set(name, matches[at]));
       continue;
@@ -41,10 +49,10 @@ export async function matchPatterns(
           sliceStart = performance.now();
         }
         const regex = patterns[j];
-        if (!patternBlocked(regex) && regexTest(regex, name)) hits.push(j);
+        if (!skipped.has(j) && regexTest(regex, name)) hits.push(j);
       }
       found.set(name, hits);
     }
   }
-  return { found, complete: !patterns.some(patternBlocked) };
+  return { found, skipped };
 }

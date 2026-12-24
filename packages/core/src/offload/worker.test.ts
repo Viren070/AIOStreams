@@ -35,11 +35,40 @@ it(
     assert.ok(performance.now() - start >= 10000);
     assert.equal(titles?.length, 1);
     assert.deepEqual(records, ['record']);
-    assert.equal(first.complete, false);
+    assert.deepEqual([...first.skipped], [1, 3]);
     assert.deepEqual(first.found.get(names[0]), [0, 2]);
     assert.deepEqual(second.found, first.found);
     const small = await matchPatterns(patterns, ['aaa']);
     assert.deepEqual(small.found.get('aaa'), [0]);
+    const { default: Filterer } = await import(
+      new URL('streams/filterer.js', dist).href
+    );
+    const kept = await new Filterer({
+      requiredRegexPatterns: [bad.toString()],
+      excludedRegexPatterns: [worse.toString(), '/0$/'],
+    }).filter(
+      ['a1', 'a0'].map((filename) => ({
+        id: filename,
+        type: 'debrid',
+        filename,
+        addon: { preset: { id: 'test' } },
+      })),
+      {
+        getPermittedPatterns: async () => ({
+          permitted: new Set(),
+          unrestricted: true,
+        }),
+        getMetadata: async () => undefined,
+        getReleaseDates: async () => undefined,
+        getEpisodeAirDate: async () => undefined,
+        getEpisodeRuntime: async () => undefined,
+        toExpressionContext: () => ({ queryType: 'movie' }),
+      }
+    );
+    assert.deepEqual(
+      kept.map((stream: { id: string }) => stream.id),
+      ['a1']
+    );
     assert.equal(test.mock.callCount(), 0);
   }
 );

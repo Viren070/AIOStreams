@@ -2450,14 +2450,21 @@ class StreamFilterer {
           if (name !== undefined) names.add(name);
         }
       }
-      const { found } = await matchPatterns(patterns, names);
+      const { found, skipped } = await matchPatterns(patterns, names);
+      // A pattern that could not be tested is no reason to drop a stream.
+      const assumed: Partial<Record<Decision, boolean>> = {};
+      for (const index of skipped) {
+        const decision = decisions[index];
+        if (decision === 'requiredByRegex' || decision === 'requiredByKeywords')
+          assumed[decision] = true;
+      }
       let sliceStart = performance.now();
       for (const stream of candidates) {
         if (performance.now() - sliceStart >= FILTER_SLICE_MS) {
           await breathe();
           sliceStart = performance.now();
         }
-        const matched: Partial<Record<Decision, boolean>> = {};
+        const matched = { ...assumed };
         for (const name of streamAttributes(stream)) {
           if (name === undefined) continue;
           for (const index of found.get(name)!)
