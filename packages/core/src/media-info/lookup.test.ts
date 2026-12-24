@@ -6,7 +6,7 @@ import path from 'node:path';
 import { closeDb, initDb, settingsStore } from '../index.js';
 import { MediaInfoRepository } from '../db/repositories/media-info.js';
 import type { MediaInfoRecord } from './record.js';
-import { storedMediaInfoFor } from './lookup.js';
+import { findRecords, storedMediaInfoFor } from './lookup.js';
 
 const record = (codec: string, duration: number): MediaInfoRecord => ({
   container: 'matroska,webm',
@@ -98,5 +98,36 @@ describe('stored media info of a pack', () => {
       },
     ]);
     assert.equal(await lookup(shared), undefined);
+  });
+
+  it('tells apart packs that differ in one file between the first and last', async () => {
+    const file = (releaseKey: string, episode: number, codec: string) => ({
+      releaseKey,
+      file: `Show.S01E00${episode}.1080p.mkv`,
+      origin: releaseKey.startsWith('nu1') ? 'local' : 'community',
+      releaseFiles: 3,
+      size: 1_000_000_000,
+      info: record(codec, 1000),
+      version: 1,
+    });
+    const shared = 'wd1:shared';
+    const own = 'nu1:own';
+    await MediaInfoRepository.upsert([
+      ...[1, 2, 3].map((episode) => file(shared, episode, 'eac3')),
+      file(own, 2, 'aac'),
+    ]);
+    const title = 'Show S01-S02 1080p';
+    const mixed = { releaseKeys: [shared, own], title };
+    const uniform = { releaseKeys: [shared], title };
+    const found = async (...packs: (typeof mixed)[]) =>
+      (
+        await findRecords(packs, async () => ({
+          titles: ['Show'],
+          season: 2,
+          episode: 1,
+        }))
+      ).map((result) => !!result);
+    assert.deepEqual(await found(mixed, uniform), [false, true]);
+    assert.deepEqual(await found(uniform, mixed), [true, false]);
   });
 });

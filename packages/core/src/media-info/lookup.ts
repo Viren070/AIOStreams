@@ -215,8 +215,7 @@ async function readInfos(rows: StoredFile[]): Promise<InfoOf> {
 /** Files read of each pack per round. */
 const PACK_ROUNDS = [4, 32, Infinity];
 
-const packId = (files: StoredFile[]) =>
-  `${files.length}\0${fileId(files[0])}\0${fileId(files[files.length - 1])}`;
+const packId = (files: StoredFile[]) => files.map(fileId).join('\0\0');
 
 /** The first few spread over the pack, as neighbouring episodes are alike. */
 function spread<T>(files: T[], count: number): T[] {
@@ -279,7 +278,7 @@ interface Found {
  * Records are read only for the files streams play: a pack has many files, a
  * stream one.
  */
-async function findRecords(
+export async function findRecords(
   identities: MediaInfoIdentity[],
   metadata: () => Promise<TitleMetadata | undefined>
 ): Promise<(Found | undefined)[]> {
