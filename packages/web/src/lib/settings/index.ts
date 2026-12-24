@@ -884,6 +884,11 @@ export const settings = {
       undefined,
       ['aiostreams-app-ac3-encode']
     ),
+    /** Over HDMI's high bit rate link, as TrueHD always goes. */
+    dtsHd8Channels: device<boolean>(
+      'aiostreams-web-audio-dts-hd-8-channels',
+      false
+    ),
     objectAudio: device<boolean>('aiostreams-web-audio-objects', false),
   },
   subtitle: {

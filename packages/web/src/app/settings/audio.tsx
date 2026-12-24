@@ -129,6 +129,9 @@ function OutputCard() {
   const [audioChannels, setAudioChannels] = useSetting(settings.audio.channels);
   const [passthrough, setPassthrough] = useSetting(settings.audio.passthrough);
   const [formats, setFormats] = useSetting(settings.audio.passthroughFormats);
+  const [dtsHd8Channels, setDtsHd8Channels] = useSetting(
+    settings.audio.dtsHd8Channels
+  );
   const [ac3Encode, setAc3Encode] = useSetting(settings.audio.ac3Encode);
   const [objectAudio, setObjectAudio] = useSetting(settings.audio.objectAudio);
   const info = useShellInfo();
@@ -203,6 +206,18 @@ function OutputCard() {
           }
         />
       )}
+      {passing &&
+        options.includes('dts-hd-8-channels') &&
+        formats.dts &&
+        formats['dts-hd'] && (
+          <Switch
+            side="right"
+            label={t`Pass DTS-HD through over 8 channels`}
+            help={t`Keeps DTS-HD whole, which does not always fit over 2. Only turn this on if your receiver plays it, as some play static instead.`}
+            value={dtsHd8Channels}
+            onValueChange={setDtsHd8Channels}
+          />
+        )}
       {encodes && (
         <Switch
           side="right"

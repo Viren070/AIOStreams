@@ -94,6 +94,7 @@ export type PlayerOption =
   | 'audio-channels'
   | 'passthrough'
   | 'passthrough-auto'
+  | 'dts-hd-8-channels'
   | 'dolby-digital'
   | 'object-audio'
   | 'dialogue-boost'

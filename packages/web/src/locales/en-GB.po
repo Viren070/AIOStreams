@@ -2584,6 +2584,10 @@ msgstr "Keep on disk"
 msgid "Keeping in step"
 msgstr "Keeping in step"
 
+#: src/app/settings/audio.tsx
+msgid "Keeps DTS-HD whole, which does not always fit over 2. Only turn this on if your receiver plays it, as some play static instead."
+msgstr "Keeps DTS-HD whole, which does not always fit over 2. Only turn this on if your receiver plays it, as some play static instead."
+
 #: src/app/settings/player.tsx
 msgid "Keeps the sound going with the screen off, or when you leave the app."
 msgstr "Keeps the sound going with the screen off, or when you leave the app."
@@ -3687,6 +3691,10 @@ msgstr "Pages and panels take their shades from it. Dark colours read best."
 #: src/app/settings/cache.tsx
 msgid "Pages load from the server again until they are saved anew."
 msgstr "Pages load from the server again until they are saved anew."
+
+#: src/app/settings/audio.tsx
+msgid "Pass DTS-HD through over 8 channels"
+msgstr "Pass DTS-HD through over 8 channels"
 
 #: src/app/settings/audio.tsx
 msgid "Pass surround audio through"

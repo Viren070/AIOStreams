@@ -2583,6 +2583,10 @@ msgstr ""
 msgid "Keeping in step"
 msgstr ""
 
+#: src/app/settings/audio.tsx
+msgid "Keeps DTS-HD whole, which does not always fit over 2. Only turn this on if your receiver plays it, as some play static instead."
+msgstr ""
+
 #: src/app/settings/player.tsx
 msgid "Keeps the sound going with the screen off, or when you leave the app."
 msgstr ""
@@ -3685,6 +3689,10 @@ msgstr ""
 
 #: src/app/settings/cache.tsx
 msgid "Pages load from the server again until they are saved anew."
+msgstr ""
+
+#: src/app/settings/audio.tsx
+msgid "Pass DTS-HD through over 8 channels"
 msgstr ""
 
 #: src/app/settings/audio.tsx
