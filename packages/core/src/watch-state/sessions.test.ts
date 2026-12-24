@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { after, before, beforeEach, describe, test } from 'node:test';
+import { after, before, beforeEach, describe, mock, test } from 'node:test';
 // First, or the modules below load in an order their import cycles don't allow.
 import '../index.js';
 import { initialiseConfig } from '../config/index.js';
 import { closeDb, getDb, initDb } from '../db/db.js';
 import { raw, sql } from '../db/sql.js';
 import { WatchSessionRepository } from '../db/repositories/watch-sessions.js';
+import { WatchStateRepository } from '../db/repositories/watch-state.js';
 import { watchIdentityFor } from './canonical.js';
 import { flushWatchState, getWatchStateProvider } from './index.js';
 import {
@@ -124,6 +125,30 @@ describe('a player left paused', () => {
     await a.stop(8);
     assert.equal((await stored()).positionMs, 20 * MIN);
     // Some clients report one stop twice.
+    await a.stop(8);
+    assert.equal((await stored()).positionMs, 20 * MIN);
+  });
+
+  test('does not undo progress saved while its stop is handled', async () => {
+    const a = player('a');
+    const b = player('b');
+    await a.start(0);
+    await a.report(8, true);
+    await b.start(8);
+
+    const read = WatchStateRepository.get.bind(WatchStateRepository);
+    const get = mock.method(
+      WatchStateRepository,
+      'get',
+      async (...args: Parameters<typeof read>) => {
+        const row = await read(...args);
+        get.mock.restore();
+        await b.stop(20);
+        return row;
+      }
+    );
+    // Dated before B's start, so only a read without that start lets it through.
+    await getDb().exec(sql`UPDATE watch_state SET last_played_at = NULL`);
     await a.stop(8);
     assert.equal((await stored()).positionMs, 20 * MIN);
   });

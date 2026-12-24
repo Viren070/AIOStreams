@@ -128,7 +128,8 @@ export class LocalWatchStateProvider implements WatchStateProvider {
           return WatchStateRepository.get(scope, event.identity.itemKey).then(
             (row) => row ?? null
           );
-        return this.write(scope, event.identity, patch);
+        // Checked again on write: another device may have got in since the read.
+        return this.write(scope, event.identity, patch, event.at);
       }
       case 'played':
         this.pending.delete(key);

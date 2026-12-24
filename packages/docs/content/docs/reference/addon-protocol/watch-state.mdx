@@ -106,7 +106,7 @@ is the video id.
 
 There is no `unpause` (resuming sends `start` again) and no periodic progress event. Events fire
 once per transition, so twenty minutes on pause is one event. A `stop` from a player closed while
-paused carries the time of the pause as its `at`.
+paused carries the time of the pause, or of a later seek, as its `at`.
 
 <Callout type="warn">
   Compute progress from `positionMs` and `durationMs`. When `durationMs` is absent the progress is
