@@ -388,7 +388,28 @@ function buildMergedCatalogExtras(
   return mergedExtras;
 }
 
+type CatalogModification = NonNullable<
+  UserData['catalogModifications']
+>[number];
+
+function indexModifications(modifications: CatalogModification[]) {
+  const keyOf = (c: { id: string; type: string }) => `${c.type}|${c.id}`;
+  const byCatalog = new Map<
+    string,
+    { modification: CatalogModification; index: number }
+  >();
+  for (const [index, modification] of modifications.entries()) {
+    const key = keyOf(modification);
+    if (!byCatalog.has(key)) byCatalog.set(key, { modification, index });
+  }
+  return (catalog: { id: string; type: string }) =>
+    byCatalog.get(keyOf(catalog));
+}
+
 export function buildResources(ctx: AIOStreamsContext): void {
+  const modifications = ctx.userData.catalogModifications ?? [];
+  const modificationOf = indexModifications(modifications);
+
   for (const [instanceId, manifest] of Object.entries(ctx.manifests)) {
     if (!manifest) continue;
 
@@ -405,30 +426,16 @@ export function buildResources(ctx: AIOStreamsContext): void {
     });
 
     if (manifest.catalogs) {
+      const types = manifest.catalogs.map(
+        (c) =>
+          modificationOf({ id: `${instanceId}.${c.id}`, type: c.type })
+            ?.modification.overrideType ?? c.type
+      );
       const existing = addonResources.find((r) => r.name === 'catalog');
       if (existing) {
-        existing.types = [
-          ...new Set([
-            ...manifest.catalogs.map((c) => {
-              const type = c.type;
-              const modification = ctx.userData.catalogModifications?.find(
-                (m) => m.id === `${instanceId}.${c.id}` && m.type === type
-              );
-              return modification?.overrideType ?? type;
-            }),
-          ]),
-        ];
+        existing.types = [...new Set(types)];
       } else {
-        addonResources.push({
-          name: 'catalog',
-          types: manifest.catalogs.map((c) => {
-            const type = c.type;
-            const modification = ctx.userData.catalogModifications?.find(
-              (m) => m.id === `${instanceId}.${c.id}` && m.type === type
-            );
-            return modification?.overrideType ?? type;
-          }),
-        });
+        addonResources.push({ name: 'catalog', types });
       }
     }
 
@@ -574,7 +581,6 @@ export function buildResources(ctx: AIOStreamsContext): void {
     newCatalogsDisabled.size ||
     upstreamOrder.size
   ) {
-    const modifications = ctx.userData.catalogModifications ?? [];
     const upstream = [...ctx.finalCatalogs];
     const addonOf = (id: string) => id.split('.')[0];
     // An addon keeping its order places a new catalog after its others.
@@ -583,34 +589,30 @@ export function buildResources(ctx: AIOStreamsContext): void {
       if (upstreamOrder.has(addonOf(mod.id)))
         lastPosition.set(addonOf(mod.id), i);
     });
-    const position = (c: (typeof upstream)[number]) => {
-      const i = modifications.findIndex(
-        (mod) => mod.id === c.id && mod.type === c.type
-      );
-      if (i !== -1) return i;
-      const last = lastPosition.get(addonOf(c.id));
-      return last === undefined ? Infinity : last + 0.5;
-    };
+    const positions = new Map(
+      upstream.map((c) => {
+        const last = lastPosition.get(addonOf(c.id));
+        const unlisted = last === undefined ? modifications.length : last + 0.5;
+        return [c, modificationOf(c)?.index ?? unlisted];
+      })
+    );
     const sorted = upstream.sort(
-      (a, b) =>
-        position(a) - position(b) ||
-        ctx.finalCatalogs.indexOf(a) - ctx.finalCatalogs.indexOf(b)
+      (a, b) => positions.get(a)! - positions.get(b)!
     );
     const queues = new Map<string, typeof upstream>();
     for (const c of ctx.finalCatalogs) {
       const addon = addonOf(c.id);
-      if (upstreamOrder.has(addon))
-        queues.set(addon, [...(queues.get(addon) ?? []), c]);
+      if (!upstreamOrder.has(addon)) continue;
+      const queue = queues.get(addon);
+      if (queue) queue.push(c);
+      else queues.set(addon, [c]);
     }
     ctx.finalCatalogs = sorted
       .map((c) => queues.get(addonOf(c.id))?.shift() ?? c)
       .filter((catalog) => {
-        if (catalog.id.startsWith('aiostreams.merged.')) {
-          const modification = modifications.find(
-            (mod) => mod.id === catalog.id && mod.type === catalog.type
-          );
+        const modification = modificationOf(catalog)?.modification;
+        if (catalog.id.startsWith('aiostreams.merged.'))
           return modification?.enabled !== false;
-        }
 
         const key = `${catalog.id}-${catalog.type}`;
         if (catalogsInMergedCatalogs.has(key)) {
@@ -621,17 +623,11 @@ export function buildResources(ctx: AIOStreamsContext): void {
           return false;
         }
 
-        const modification = modifications.find(
-          (mod) => mod.id === catalog.id && mod.type === catalog.type
-        );
-        if (!modification)
-          return !newCatalogsDisabled.has(catalog.id.split('.')[0]);
+        if (!modification) return !newCatalogsDisabled.has(addonOf(catalog.id));
         return modification.enabled !== false;
       })
       .map((catalog) => {
-        const modification = modifications.find(
-          (mod) => mod.id === catalog.id && mod.type === catalog.type
-        );
+        const modification = modificationOf(catalog)?.modification;
         if (modification?.name) {
           catalog.name = modification.name;
         }
