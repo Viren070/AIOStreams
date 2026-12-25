@@ -20,8 +20,8 @@ it keeps up on TVs and streaming sticks where a web view stutters. The Apple, Sa
 always use it. The desktop app and browsers keep their web view.
 
 This post covers the apps' releases since [v2.39](/changelog/v2.39): the Android app 0.23.0, the
-desktop app 0.32.2, the Samsung and LG apps 0.18.0, and the first Apple apps, 0.2.0.
-[Get the app](/apps#get-the-app) has every download.
+desktop app 0.32.2, the Samsung and LG apps 0.18.0, and the first Apple apps, 0.2.0, along with the
+server's 2.39.3. [Get the app](/apps#get-the-app) has every download.
 
 What's in it:
 
@@ -36,6 +36,8 @@ What's in it:
 - **[Subtitles](#subtitles)** grouped by language, in a font of your own, and dimmed over HDR
   video.
 - **[Two more languages](#two-more-languages)**: Croatian and Catalan.
+- **[On the server](#on-the-server)**: steadier under load, the IlCorsaroViola addon, and Dolby
+  Vision details for formatters.
 
 Samsung and LG owners should read [Upgrading](#upgrading): the new apps don't keep what the old one
 saved on the TV.
@@ -145,6 +147,19 @@ Finnish and Slovenian still need help. Translations are made on
 [Hosted Weblate](https://hosted.weblate.org/engage/aiostreams/), and the
 [translating guide](/guides/translating) explains the rest.
 
+## On the server
+
+- **Steadier under load.** A configuration's addons are now set up once and shared by its requests,
+  from Stremio and the apps alike, and long work takes turns with other requests, so one big search
+  no longer holds up everyone else's. A Jellyfin home screen for a configuration with hundreds of
+  catalogs takes about a tenth of the processing it did.
+- **IlCorsaroViola**, new in the marketplace, finds torrents in English, Italian and other European
+  languages, with or without a debrid service. By [@IbbyLabs](https://github.com/IbbyLabs).
+- **Dolby Vision details.** `{stream.dvCompatibilityId}` says what a Dolby Vision release plays as
+  without Dolby Vision (HDR10, SDR or HLG), and `{stream.dvLevel}` gives its level, both from media
+  info. RemuxDB results carry the compatibility id too, by
+  [@webstreamr](https://github.com/webstreamr).
+
 ## Upgrading
 
 **Samsung and LG TVs.** The rebuilt apps replace the old ones. On an LG TV, the new app installs
@@ -163,14 +178,19 @@ layout** to **Off** under **Settings → Interface**.
 ## Credits
 
 Thanks to everyone whose code is in these releases: [@5xp](https://github.com/5xp),
-[@arman258](https://github.com/arman258), [@BraedenKilburn](https://github.com/BraedenKilburn),
+[@akhanalcs](https://github.com/akhanalcs), [@arman258](https://github.com/arman258),
+[@BraedenKilburn](https://github.com/BraedenKilburn), [@burdulixda](https://github.com/burdulixda),
 [@Cederman](https://github.com/Cederman), [@Danko80](https://github.com/Danko80),
 [@dBerkeTurkmen](https://github.com/dBerkeTurkmen), [@flipcyde101](https://github.com/flipcyde101),
-[@justinthevoid](https://github.com/justinthevoid), [@kaziqta](https://github.com/kaziqta),
-[@kondors1995](https://github.com/kondors1995), [@MatthusKakttus](https://github.com/MatthusKakttus),
-[@mickey2266](https://github.com/mickey2266), [@nicpaesk](https://github.com/nicpaesk),
-[@PatrickMatthiesen](https://github.com/PatrickMatthiesen), [@peden88](https://github.com/peden88)
-and [@razinhs](https://github.com/razinhs).
+[@IbbyLabs](https://github.com/IbbyLabs), [@justinthevoid](https://github.com/justinthevoid),
+[@kaziqta](https://github.com/kaziqta), [@kondors1995](https://github.com/kondors1995),
+[@MatthusKakttus](https://github.com/MatthusKakttus), [@mickey2266](https://github.com/mickey2266),
+[@MidnightKittenCat](https://github.com/MidnightKittenCat), [@neoisg8](https://github.com/neoisg8),
+[@nicpaesk](https://github.com/nicpaesk), [@PatrickMatthiesen](https://github.com/PatrickMatthiesen),
+[@peden88](https://github.com/peden88), [@razinhs](https://github.com/razinhs),
+[@skynet01](https://github.com/skynet01), [@webstreamr](https://github.com/webstreamr),
+[@wizaarddlabs](https://github.com/wizaarddlabs) and
+[@yowmamasita](https://github.com/yowmamasita).
 
 And to the translators, who put the apps into Croatian
 ([matija](https://hosted.weblate.org/user/matija/)) and Catalan
@@ -178,8 +198,10 @@ And to the translators, who put the apps into Croatian
 ([nosvasedis](https://hosted.weblate.org/user/nosvasedis/)), Hebrew
 ([danko80](https://hosted.weblate.org/user/danko80/)), Italian (Nicola Bortoletto), Malay
 ([aoisama](https://hosted.weblate.org/user/aoisama/)), Polish
-([krzysiek](https://hosted.weblate.org/user/krzysiek/)), Portuguese (Brazil)
-([prokyro](https://hosted.weblate.org/user/prokyro/)) and Swedish
+([krzysiek](https://hosted.weblate.org/user/krzysiek/)), Portuguese
+([ssantos](https://hosted.weblate.org/user/ssantos/)), Portuguese (Brazil)
+([prokyro](https://hosted.weblate.org/user/prokyro/)), Spanish
+([thorin](https://hosted.weblate.org/user/thorin/)) and Swedish
 ([yeagersthlm2](https://hosted.weblate.org/user/yeagersthlm2/),
 [bittin1ddc447d824349b2](https://hosted.weblate.org/user/bittin1ddc447d824349b2/)) up to date, and
 started on Vietnamese ([abacus215](https://hosted.weblate.org/user/abacus215/)).
@@ -200,10 +222,11 @@ The apps build on others' work:
   native app plays video on LG and Samsung TVs.
 
 <Callout type="info">
-  Each app's full list of changes is in its GitHub release:
+  Each release's full list of changes is on GitHub:
   [Android](https://github.com/Viren070/AIOStreams/releases/tag/android-v0.23.0),
   [desktop](https://github.com/Viren070/AIOStreams/releases/tag/desktop-v0.32.2),
   [Samsung](https://github.com/Viren070/AIOStreams/releases/tag/tizen-v0.18.0),
-  [LG](https://github.com/Viren070/AIOStreams/releases/tag/webos-v0.18.0) and
-  [Apple](https://github.com/Viren070/AIOStreams/releases/tag/apple-v0.2.0).
+  [LG](https://github.com/Viren070/AIOStreams/releases/tag/webos-v0.18.0),
+  [Apple](https://github.com/Viren070/AIOStreams/releases/tag/apple-v0.2.0) and the
+  [server](https://github.com/Viren070/AIOStreams/releases/tag/v2.39.3).
 </Callout>
