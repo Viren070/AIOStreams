@@ -85,8 +85,8 @@ export function withControlledInput<T extends FieldBaseProps>(
       const field = get(shape, inputProps.name) as ZodType | undefined;
       return (
         !!field &&
-        !field.safeParse(undefined).success &&
-        !field.safeParse(null).success
+        !field.validate(undefined) &&
+        !field.validate(null)
       );
     }, [shape]);
 

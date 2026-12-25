@@ -31,13 +31,6 @@ type Snapshot<TSections extends SectionSchemas> = {
   };
 };
 
-function valueType(schema: z.ZodType): string {
-  const def = (
-    schema as z.ZodType & { _def?: { type?: string; typeName?: string } }
-  )._def;
-  return def?.type ?? def?.typeName ?? 'unknown';
-}
-
 function parseEnvValue(raw: string, field: RuntimeConfigField): ConfigValue {
   const trimmed = raw.trim();
   const parsed = (() => {
@@ -223,7 +216,7 @@ export class SettingsStore<TSections extends SectionSchemas> {
         env: primaryEnvName(field.env),
         requiresRestart: field.requiresRestart,
         secret: field.secret,
-        valueType: valueType(field.schema),
+        valueType: field.schema.type,
         default: field.default,
         source: resolveEnvOverride(field.env)
           ? 'environment'

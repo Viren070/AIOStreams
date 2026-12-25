@@ -19,7 +19,7 @@ const NO_RESULTS_HASH = '0'.repeat(40);
 const ThePirateBaySearchResultSchema = z
   .looseObject({
     name: z.string(),
-    info_hash: z.string().transform((h) => h.toLowerCase()),
+    info_hash: z.string().toLowerCase(),
     seeders: z.coerce.number(),
     size: z.coerce.number(),
     added: z.coerce.number(), // unix timestamp

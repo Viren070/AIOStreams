@@ -75,12 +75,12 @@ export function encodePack(release: PackedRelease): Buffer {
 
 const RawPackSchema = z.object({
   title: z.string().max(1024).nullable().optional(),
-  releaseFiles: z.number().int().nonnegative(),
+  releaseFiles: z.int().nonnegative(),
   names: z.array(z.string().min(1).max(1024)).min(1).max(MAX_FILES),
-  sizes: z.array(z.number().int().nonnegative().nullable()),
+  sizes: z.array(z.int().nonnegative().nullable()),
   sources: z.array(z.enum(['probe', 'stremthru'])),
-  versions: z.array(z.number().int().nonnegative()),
-  minors: z.array(z.number().int().nonnegative()),
+  versions: z.array(z.int().nonnegative()),
+  minors: z.array(z.int().nonnegative()),
   records: z.array(z.record(z.string(), z.unknown())),
 });
 type RawPack = z.infer<typeof RawPackSchema>;

@@ -110,13 +110,8 @@ export class SyncFetcher<T extends Record<string, any>> {
     }
 
     // Try parsing as { values: string[] }
-    const valuesResult = z
-      .object({ values: z.array(z.string()) })
-      .safeParse(data);
-    if (valuesResult.success) {
-      return valuesResult.data.values.map(
-        (v) => this.config.convertValue(v) as T
-      );
+    if (z.object({ values: z.array(z.string()) }).validate(data)) {
+      return data.values.map((v) => this.config.convertValue(v) as T);
     }
 
     throw new Error(this.formatMismatch(data));
@@ -128,7 +123,7 @@ export class SyncFetcher<T extends Record<string, any>> {
       const first = data[0];
       if (typeof first === 'object' && first !== null) {
         const keys = Object.keys(first);
-        const mismatched = !this.config.itemSchema.safeParse(first).success;
+        const mismatched = !this.config.itemSchema.validate(first);
         // Detect ranked-format data in a non-ranked slot
         if (
           keys.includes('expression') &&

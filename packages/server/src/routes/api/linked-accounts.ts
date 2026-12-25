@@ -86,7 +86,7 @@ function id(req: Request): string {
   return Array.isArray(value) ? (value[0] ?? '') : (value ?? '');
 }
 
-function parse<T extends z.ZodTypeAny>(schema: T, body: unknown): z.infer<T> {
+function parse<T extends z.ZodType>(schema: T, body: unknown): z.infer<T> {
   const result = schema.safeParse(body);
   if (!result.success) {
     throw new APIError(

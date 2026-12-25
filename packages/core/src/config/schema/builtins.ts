@@ -12,7 +12,7 @@ import {
 import type { RuntimeConfigSection } from '../types.js';
 
 const nullableString = z.string().nullable();
-const nullableUrl = z.union([urlString, z.null()]);
+const nullableUrl = urlString.nullable();
 const stringList = z.array(z.string());
 
 const titleLangSpecs = z
@@ -54,12 +54,10 @@ const titleLangMap = z.union([
 ]);
 
 const httpProxyMap = z.union([
-  z
-    .object({
-      torznab: z.string().optional(),
-      newznab: z.string().optional(),
-    })
-    .strict(),
+  z.strictObject({
+    torznab: z.string().optional(),
+    newznab: z.string().optional(),
+  }),
   z.string().transform((value, ctx) => {
     const out: Record<string, string> = {};
     if (!value.trim()) return out;
@@ -84,9 +82,7 @@ const httpProxyMap = z.union([
         });
         return z.NEVER;
       }
-      try {
-        new URL(v);
-      } catch {
+      if (!z.url().validate(v)) {
         ctx.addIssue({ code: 'custom', message: `Invalid URL: "${v}"` });
         return z.NEVER;
       }
@@ -201,7 +197,7 @@ export const builtinsSchema = {
       secret: false,
     },
     metadataStore: {
-      schema: z.union([debridStore, z.null()]),
+      schema: debridStore.nullable(),
       default: null,
       label: 'Metadata store',
       description:

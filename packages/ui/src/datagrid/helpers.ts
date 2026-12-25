@@ -7,7 +7,7 @@ import {
   Table,
 } from '@tanstack/react-table';
 import React from 'react';
-import { AnyZodObject, z, ZodAny, ZodTypeAny } from 'zod/v3';
+import { z } from 'zod';
 import { DataGridEditingFieldContext } from './datagrid-cell-input-field';
 import { DataGridValidationRowErrors } from './use-datagrid-editing';
 
@@ -17,12 +17,12 @@ import { DataGridValidationRowErrors } from './use-datagrid-editing';
 
 export type DataGridEditingHelper<
   T extends any = unknown,
-  ZodType extends ZodTypeAny = ZodAny,
+  ZodType extends z.ZodType = z.ZodAny,
 > = {
   zodType?: ZodType;
   field: (
     context: DataGridEditingFieldContext<
-      ZodType extends ZodAny ? T : z.infer<ZodType>
+      ZodType extends z.ZodAny ? T : z.infer<ZodType>
     >,
     options: {
       rowErrors: DataGridValidationRowErrors;
@@ -36,7 +36,7 @@ export type DataGridEditingHelper<
 
 function withEditing<
   T extends any = unknown,
-  ZodType extends ZodTypeAny = ZodAny,
+  ZodType extends z.ZodType = z.ZodAny,
 >(params: DataGridEditingHelper<T, ZodType>) {
   return {
     editingMeta: {
@@ -162,7 +162,7 @@ export type DataGridColumnDefHelpers<T extends Record<string, any>> = {
  */
 export function defineDataGridColumns<
   T extends Record<string, any>,
-  Schema extends AnyZodObject = any,
+  Schema extends z.ZodObject = any,
 >(
   callback: (
     helpers: DataGridColumnDefHelpers<T>,

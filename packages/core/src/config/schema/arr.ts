@@ -9,7 +9,7 @@ export const arrInstanceSchema = z.object({
   id: z.string().min(1),
   name: z.string().optional(),
   type: z.enum(['sonarr', 'radarr']),
-  url: z.string().url(),
+  url: z.url(),
   apiKey: z.string(),
   enabled: z.boolean().optional(),
   categories: z.array(z.string()).optional(),
@@ -119,7 +119,7 @@ export const arrSchema = {
     secret: false,
   },
   maxRepairsPerItem: {
-    schema: z.number().int().min(0),
+    schema: z.int().min(0),
     default: 3,
     label: 'Repair attempts per item',
     description:
@@ -151,7 +151,7 @@ export const arrSchema = {
       secret: false,
     },
     graceMinutes: {
-      schema: z.number().int().min(0),
+      schema: z.int().min(0),
       default: 5,
       label: 'Grace period (minutes)',
       description:

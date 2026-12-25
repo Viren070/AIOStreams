@@ -105,7 +105,7 @@ export const sharesSchema = {
       secret: false,
     },
     port: {
-      schema: z.number().int().min(1).max(65535),
+      schema: z.int().min(1).max(65535),
       default: 2049,
       label: 'NFS port',
       description:

@@ -30,7 +30,7 @@ const TrbSearchResultSchema = z
     u: z.string(), // user
     se: z.number(), // seeders
     i: z.string().nullable(), // imdb id
-    h: z.string().transform((h) => h.toLowerCase()), // hash
+    h: z.string().toLowerCase(), // hash
   })
   .transform((data) => ({
     name: data.n,

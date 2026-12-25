@@ -174,7 +174,7 @@ export class Wrapper {
    */
   private validateArray<T>(
     data: unknown,
-    schema: z.ZodSchema<T>,
+    schema: z.ZodType<T>,
     resourceName: string
   ): T[] {
     if (!Array.isArray(data)) {

@@ -41,7 +41,7 @@ export const applyNullableUserAgentTemplate = (
 /** Stores the raw template; use `applyUserAgentTemplate` as the field's `transform`. */
 export const userAgentString = z.string();
 
-export const nullableUserAgentString = z.union([z.string(), z.null()]);
+export const nullableUserAgentString = z.string().nullable();
 
 const trimTrailingSlash = (value: string) =>
   value.endsWith('/') ? value.slice(0, -1) : value;
@@ -50,18 +50,7 @@ const trimTrailingSlash = (value: string) =>
  * A non-empty URL string. Strips trailing slashes for consistency.
  */
 export const urlString = z
-  .string()
-  .min(1)
-  .superRefine((value, ctx) => {
-    try {
-      new URL(value);
-    } catch {
-      ctx.addIssue({
-        code: 'custom',
-        message: `Invalid URL: "${value}"`,
-      });
-    }
-  })
+  .url({ error: (iss) => `Invalid URL: "${iss.input}"` })
   .transform(trimTrailingSlash);
 
 /** A URL or null, where an empty env value means null. */
@@ -81,49 +70,33 @@ export const optionalUrlString = z.union([
  * Accepts a single URL string, an array of URL strings, or a JSON-encoded
  * array of URL strings (env shape). Produces a non-empty `string[]`.
  */
-export const urlOrUrlList = z
-  .union([
-    z.array(urlString),
-    z.string().transform((value, ctx) => {
-      const trimmed = value.trim();
-      if (!trimmed) return [] as string[];
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(trimmed);
-      } catch {
-        // single URL fallback
-        try {
-          new URL(trimmed);
-          return [trimTrailingSlash(trimmed)];
-        } catch {
-          ctx.addIssue({ code: 'custom', message: `Invalid URL: "${value}"` });
-          return z.NEVER;
-        }
-      }
-      if (
-        !Array.isArray(parsed) ||
-        parsed.some((item) => typeof item !== 'string')
-      ) {
-        ctx.addIssue({
-          code: 'custom',
-          message: 'Expected a JSON array of URL strings.',
-        });
-        return z.NEVER;
-      }
-      const out: string[] = [];
-      for (const item of parsed as string[]) {
-        try {
-          new URL(item);
-        } catch {
-          ctx.addIssue({ code: 'custom', message: `Invalid URL: "${item}"` });
-          return z.NEVER;
-        }
-        out.push(trimTrailingSlash(item));
-      }
-      return out;
-    }),
-  ])
-  .transform((value) => (Array.isArray(value) ? value : value));
+export const urlOrUrlList = z.union([
+  z.array(urlString),
+  z.string().transform((value, ctx) => {
+    const trimmed = value.trim();
+    if (!trimmed) return [] as string[];
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      const single = urlString.safeParse(trimmed);
+      if (single.success) return [single.data];
+      ctx.addIssue({ code: 'custom', message: `Invalid URL: "${value}"` });
+      return z.NEVER;
+    }
+    const list = z.array(urlString).safeParse(parsed);
+    if (!list.success) {
+      const itemIssue = list.error.issues[0];
+      const message =
+        itemIssue?.code === 'invalid_type'
+          ? 'Expected a JSON array of URL strings.'
+          : (itemIssue?.message ?? 'Expected a JSON array of URL strings.');
+      ctx.addIssue({ code: 'custom', message });
+      return z.NEVER;
+    }
+    return list.data;
+  }),
+]);
 
 /**
  * Cache TTL specification: per-key TTL (seconds) with a `*` wildcard fallback.
@@ -135,11 +108,8 @@ export const urlOrUrlList = z
  * `-1` is the conventional "disabled" sentinel.
  */
 export const cacheTtlMap = z.union([
-  z.record(z.string(), z.number().int()),
-  z
-    .number()
-    .int()
-    .transform((n) => ({ '*': n }) as Record<string, number>),
+  z.record(z.string(), z.int()),
+  z.int().transform((n) => ({ '*': n }) as Record<string, number>),
   z.string().transform((value, ctx) => {
     const trimmed = value.trim();
     if (/^-?\d+$/.test(trimmed)) {
@@ -234,7 +204,7 @@ export const serviceCredentialsMap = z.union([
  * string for compatibility with envalid's `forcedPort` shape.
  */
 export const forcedPort = z
-  .union([z.string(), z.number().int()])
+  .union([z.string(), z.int()])
   .transform((value, ctx) => {
     if (value === '' || value === undefined) return '';
     const n = typeof value === 'number' ? value : Number(value);
@@ -251,7 +221,7 @@ export const forcedPort = z
  * Output is `Record<string, number>` (milliseconds).
  */
 export const serviceTimeMap = z.union([
-  z.record(z.string(), z.number().int()),
+  z.record(z.string(), z.int()),
   z.string().transform((value, ctx) => {
     const out: Record<string, number> = {};
     if (!value.trim()) return out;
@@ -354,7 +324,7 @@ export const applyUserAgentMapTemplates = (
  * index. Stored as `Record<key, boolean|number>`.
  */
 export const addonProxyConfigMap = z.union([
-  z.record(z.string(), z.union([z.boolean(), z.number().int()])),
+  z.record(z.string(), z.union([z.boolean(), z.int()])),
   z.string().transform((value, ctx) => {
     const out: Record<string, boolean | number> = {};
     if (!value.trim()) return out;
@@ -425,17 +395,19 @@ export function parseByteSize(value: string): number | null {
 /**
  * A size value: integer bytes or a human-readable string like "20MB".
  */
-export const byteSize = z.union([
-  z.number().int().nonnegative(),
-  z.string().transform((value, ctx) => {
-    const bytes = parseByteSize(value);
-    if (bytes === null) {
-      ctx.addIssue({ code: 'custom', message: `Invalid size: "${value}"` });
-      return z.NEVER;
-    }
-    return bytes;
-  }),
-]);
+export const byteSize = z
+  .union([
+    z.int().nonnegative(),
+    z.string().transform((value, ctx) => {
+      const bytes = parseByteSize(value);
+      if (bytes === null) {
+        ctx.addIssue({ code: 'custom', message: `Invalid size: "${value}"` });
+        return z.NEVER;
+      }
+      return bytes;
+    }),
+  ])
+  .meta({ uiKind: 'size' });
 
 /**
  * Strictly positive integer. Accepts a number or a numeric string (env-supplied).
@@ -499,7 +471,7 @@ export const optionalPositiveInt = z
  * Use for any user-editable interval/TTL where we want human-friendly input.
  */
 export const seconds = z
-  .union([z.number().int().nonnegative(), z.string()])
+  .union([z.int().nonnegative(), z.string()])
   .transform((value, ctx) => {
     if (typeof value === 'number') return value;
     const trimmed = value.trim();
@@ -525,7 +497,8 @@ export const seconds = z
       });
       return z.NEVER;
     }
-  });
+  })
+  .meta({ uiKind: 'duration' });
 
 /**
  * Accepts either a string array (DB-stored shape) or a comma-separated string
@@ -558,7 +531,7 @@ export function commaSeparatedEnumList<
  * Same as `seconds` but allows -1 as a sentinel (commonly used for "disabled").
  */
 export const secondsAllowingDisabled = z
-  .union([z.number().int(), z.string()])
+  .union([z.int(), z.string()])
   .transform((value, ctx) => {
     if (typeof value === 'number') {
       if (value !== -1 && (value < 0 || !Number.isInteger(value))) {
@@ -592,4 +565,5 @@ export const secondsAllowingDisabled = z
       });
       return z.NEVER;
     }
-  });
+  })
+  .meta({ uiKind: 'duration' });

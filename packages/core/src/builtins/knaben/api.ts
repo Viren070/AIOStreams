@@ -116,7 +116,7 @@ class KnabenAPI {
   private async request<T>(
     endpoint: string,
     options: {
-      schema: z.ZodSchema<T>;
+      schema: z.ZodType<T>;
       queryParams?: URLSearchParams;
       timeout?: number;
     }
@@ -146,7 +146,7 @@ class KnabenAPI {
   private async _request<T>(
     endpoint: string,
     options: {
-      schema: z.ZodSchema<T>;
+      schema: z.ZodType<T>;
       queryParams?: URLSearchParams;
       timeout?: number;
     }

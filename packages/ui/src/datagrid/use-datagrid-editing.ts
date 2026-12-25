@@ -1,7 +1,7 @@
 import { Row, Table } from '@tanstack/react-table';
 import equal from 'fast-deep-equal';
 import * as React from 'react';
-import { AnyZodObject, ZodIssue } from 'zod/v3';
+import { z } from 'zod';
 import { DataGridEditingValueUpdater } from './datagrid-cell-input-field';
 
 export type DataGridRowEditedEvent<T extends Record<string, any>> = {
@@ -23,7 +23,7 @@ export type DataGridRowValidationError<T extends Record<string, any>> = {
   row: Row<T>;
   originalData: T;
   data: T;
-  errors: ZodIssue[];
+  errors: z.core.$ZodIssue[];
 };
 
 /**
@@ -54,7 +54,7 @@ type Props<T extends Record<string, any>> = {
   onDataChange: React.Dispatch<React.SetStateAction<T[]>>;
   optimisticUpdatePrimaryKey: string | undefined;
   manualPagination: boolean;
-  schema: AnyZodObject | undefined;
+  schema: z.ZodObject | undefined;
   onRowValidationError: DataGridOnRowValidationError<T> | undefined;
 };
 
@@ -303,7 +303,7 @@ export function useDataGridEditing<T extends Record<string, any>>(
           });
           saveEdit(finalData);
         } else {
-          parsed.error.errors.map((error) => {
+          parsed.error.issues.map((error) => {
             setRowErrors((prev) => [
               ...prev,
               {
@@ -319,7 +319,7 @@ export function useDataGridEditing<T extends Record<string, any>>(
               data: rowData,
               originalData: row.original,
               row: row,
-              errors: parsed.error.errors,
+              errors: parsed.error.issues,
             });
           }
         }
@@ -335,7 +335,7 @@ export function useDataGridEditing<T extends Record<string, any>>(
    * This fires every time the user updates a cell value
    */
   const handleUpdateValue = React.useCallback<DataGridEditingValueUpdater<T>>(
-    (value, _row, cell, zodType) => {
+    (value, _row, cell) => {
       setActiveValue(value); // Set the updated value (could be anything)
       setRow(_row); // Set the row being updated
       setRowData((prev) => ({

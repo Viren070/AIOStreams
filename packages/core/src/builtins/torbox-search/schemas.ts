@@ -12,15 +12,15 @@ const TorBoxApiErrorResponseSchema = z.object({
   data: z.null(),
 });
 
-const TorBoxApiSuccessResponseSchema = <T>(dataSchema: z.ZodSchema<T>) =>
+const TorBoxApiSuccessResponseSchema = <T>(dataSchema: z.ZodType<T>) =>
   z.object({
     success: z.literal(true),
     message: z.string().optional(),
     detail: z.string().optional(),
-    data: z.union([z.null(), dataSchema]),
+    data: dataSchema.nullable(),
   });
 
-export const TorBoxApiResponseSchema = <T>(dataSchema: z.ZodSchema<T>) =>
+export const TorBoxApiResponseSchema = <T>(dataSchema: z.ZodType<T>) =>
   z.union([
     TorBoxApiErrorResponseSchema,
     TorBoxApiSuccessResponseSchema(dataSchema),
@@ -51,18 +51,19 @@ const TorBoxSearchApiResultSchema = z.object({
     encoder: z.string().optional(),
     site: z.string().optional(),
   }),
-  magnet: z.union([z.string(), z.null()]),
-  torrent: z.union([z.string(), z.null()]).optional(),
+  magnet: z.string().nullable(),
+  torrent: z.string().nullable().optional(),
   last_known_seeders: z.number(),
   last_known_peers: z.number(),
   size: z.coerce.number(),
   tracker: z.string(),
   categories: z
-    .union([z.array(z.union([z.string(), z.number()])), z.null()])
+    .array(z.union([z.string(), z.number()]))
+    .nullable()
     .optional(),
   files: z.coerce.number(),
-  type: z.union([z.literal('torrent'), z.literal('usenet')]),
-  nzb: z.union([z.string(), z.null()]),
+  type: z.enum(['torrent', 'usenet']),
+  nzb: z.string().nullable(),
   age: z.string(),
   user_search: z.boolean(),
   cached: z.boolean().optional(),

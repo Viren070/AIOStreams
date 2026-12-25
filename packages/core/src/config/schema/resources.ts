@@ -10,8 +10,7 @@ import {
 import type { RuntimeConfigSection } from '../types.js';
 import { DEFAULT_REPOST_SUFFIXES } from '../../utils/constants.js';
 
-const optionalPositiveInt = z.union([z.number().int().positive(), z.null()]);
-const ttlField = cacheTtlMap;
+const optionalPositiveInt = z.int().positive().nullable();
 
 /**
  * Stored stream URL mapping shape.
@@ -230,7 +229,7 @@ export const resourcesSchema = {
     },
     manifest: {
       ttl: {
-        schema: ttlField,
+        schema: cacheTtlMap,
         default: { '*': 21600 } as Record<string, number>,
         label: 'Manifest cache TTL (s)',
         description:
@@ -267,7 +266,7 @@ export const resourcesSchema = {
     },
     subtitle: {
       ttl: {
-        schema: ttlField,
+        schema: cacheTtlMap,
         default: { '*': 300 } as Record<string, number>,
         label: 'Subtitle cache TTL (s)',
         description:
@@ -291,7 +290,7 @@ export const resourcesSchema = {
     },
     stream: {
       ttl: {
-        schema: ttlField,
+        schema: cacheTtlMap,
         default: { '*': -1 } as Record<string, number>,
         label: 'Stream cache TTL (s)',
         description:
@@ -339,7 +338,7 @@ export const resourcesSchema = {
     },
     catalog: {
       ttl: {
-        schema: ttlField,
+        schema: cacheTtlMap,
         default: { '*': 300 } as Record<string, number>,
         label: 'Catalog cache TTL (s)',
         description:
@@ -363,7 +362,7 @@ export const resourcesSchema = {
     },
     meta: {
       ttl: {
-        schema: ttlField,
+        schema: cacheTtlMap,
         default: { '*': 300 } as Record<string, number>,
         label: 'Meta cache TTL (s)',
         description:
@@ -387,7 +386,7 @@ export const resourcesSchema = {
     },
     addonCatalog: {
       ttl: {
-        schema: ttlField,
+        schema: cacheTtlMap,
         default: { '*': 300 } as Record<string, number>,
         label: 'Addon catalog cache TTL (s)',
         description:

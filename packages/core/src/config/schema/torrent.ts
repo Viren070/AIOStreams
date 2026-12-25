@@ -144,7 +144,7 @@ export const torrentSchema = {
     ui: { max: 65535 },
   },
   portFile: {
-    schema: z.union([z.string().min(1), z.null()]),
+    schema: z.string().min(1).nullable(),
     default: null,
     label: 'Port file',
     description:
@@ -164,7 +164,7 @@ export const torrentSchema = {
     secret: false,
   },
   wireguard: {
-    schema: z.union([z.string().min(1), z.null()]),
+    schema: z.string().min(1).nullable(),
     default: null,
     label: 'WireGuard',
     description:
@@ -174,7 +174,10 @@ export const torrentSchema = {
     secret: false,
   },
   proxy: {
-    schema: z.union([z.string().regex(/^socks5h?:\/\//), z.null()]),
+    schema: z
+      .string()
+      .regex(/^socks5h?:\/\//)
+      .nullable(),
     default: null,
     label: 'Proxy',
     description:
@@ -184,7 +187,7 @@ export const torrentSchema = {
     secret: true,
   },
   bind: {
-    schema: z.union([z.string().min(1), z.null()]),
+    schema: z.string().min(1).nullable(),
     default: null,
     label: 'Bind',
     description:
@@ -194,7 +197,7 @@ export const torrentSchema = {
     secret: false,
   },
   blocklist: {
-    schema: z.union([z.string().min(1), z.null()]),
+    schema: z.string().min(1).nullable(),
     default: null,
     label: 'Blocklist',
     description:

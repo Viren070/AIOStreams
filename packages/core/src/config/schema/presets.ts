@@ -10,7 +10,7 @@ import {
 import type { RuntimeConfigField, RuntimeConfigSection } from '../types.js';
 
 const nullableString = z.string().nullable();
-const nullableUrl = z.union([urlString, z.null()]);
+const nullableUrl = urlString.nullable();
 
 const stringList = z.array(z.string());
 const stringOrStringList = z.union([
@@ -189,7 +189,7 @@ export const presetsSchema = {
         secret: false,
       },
       forcedUseCachedResultsOnly: {
-        schema: z.union([z.boolean(), z.null()]),
+        schema: z.boolean().nullable(),
         default: null,
         label: 'MediaFusion: force cached results only',
         description:
