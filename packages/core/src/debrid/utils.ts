@@ -79,9 +79,18 @@ const NZB_URL_SHAPES: ReadonlyArray<{
     matches: (params) => ['get', 'g'].includes(params.get('t')!),
     stable: true,
   },
+  {
+    // newznab indexers (e.g. Spottarr) that identify releases by `guid`
+    // instead of `id` on t=get / t=g download URLs.
+    pathSuffix: '/api',
+    keep: ['t', 'guid'],
+    matches: (params) => ['get', 'g'].includes(params.get('t')!),
+    stable: true,
+  },
   // prowlarr nzb urls
   { pathSuffix: '/download', keep: ['link'], stable: false },
   { pathSuffix: '/getnzb', keep: ['id'], stable: true },
+  { pathSuffix: '/getnzb', keep: ['guid'], stable: true },
 ];
 
 const md5 = (value: string): string =>
