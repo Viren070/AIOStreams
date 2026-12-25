@@ -30,6 +30,7 @@ import {
 import {
   Cache,
   makeRequest,
+  markRateLimited,
   createLogger,
   constants,
   maskSensitiveInfo,
@@ -45,6 +46,7 @@ import {
   turnSpent,
 } from '../utils/index.js';
 import { Preset, PresetManager } from '../presets/index.js';
+import { AddonRateLimitedError } from '../parser/index.js';
 import {
   track,
   classifyAddonError,
@@ -373,6 +375,7 @@ export class Wrapper {
       this.addon.preset.type,
       this.manifestUrl
     );
+    const sentAt = Date.now();
     const streams = await this.makeResourceRequest(
       'stream',
       { type, id },
@@ -412,6 +415,14 @@ export class Wrapper {
       return parsedStreams;
     } catch (error) {
       invalidateCache = true;
+      if (error instanceof AddonRateLimitedError) {
+        // Back off like a 429, or every request keeps hitting the limit.
+        await markRateLimited(
+          this.buildResourceUrl('stream', type, id),
+          { headers: this.addon.headers, forwardIp: this.addon.ip },
+          sentAt
+        );
+      }
       throw error;
     } finally {
       if (invalidateCache) {
