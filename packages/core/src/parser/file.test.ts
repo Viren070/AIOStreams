@@ -57,6 +57,26 @@ describe('FileParser quality detection (HDDVD REMUX vs DVD REMUX)', () => {
       'DVD REMUX'
     );
     assert.equal(
+      FileParser.parse('Movie.2007.DVDR.REMUX-GROUP').quality,
+      'DVD REMUX'
+    );
+    assert.notEqual(
+      FileParser.parse('Movie.2007.[PAL]DVD.REMUX-GROUP').quality,
+      'BluRay REMUX'
+    );
+    assert.notEqual(
+      FileParser.parse('Movie.2007.(PAL)DVD.REMUX-GROUP').quality,
+      'BluRay REMUX'
+    );
+    assert.equal(
+      FileParser.parse('Movie.REMUX.[PAL]DVD-GROUP').quality,
+      'DVD REMUX'
+    );
+    assert.equal(
+      FileParser.parse('Movie.REMUX.(PAL)DVD-GROUP').quality,
+      'DVD REMUX'
+    );
+    assert.equal(
       FileParser.parse('Movie.2005.DVDRip.XviD-GROUP').quality,
       'DVDRip'
     );
