@@ -32,6 +32,7 @@ import { formatBitrate, formatBytes } from '../formatters/utils.js';
 import { iso6391ToLanguage, languageToCode } from '../utils/languages.js';
 import { ReleaseDate } from '../metadata/tmdb.js';
 import { StreamContext, ExtendedMetadata } from './context.js';
+import { getExcludedMatch, satisfiesRequired } from './filter-match.js';
 
 const logger = createLogger('filterer');
 
@@ -1920,29 +1921,21 @@ class StreamFilterer {
         return false;
       }
 
-      if (
-        this.userData.excludedVisualTags?.some((tag) =>
-          (file?.visualTags.length ? file.visualTags : ['Unknown']).includes(
-            tag
-          )
-        )
-      ) {
-        const tag = this.userData.excludedVisualTags.find((tag) =>
-          (file?.visualTags.length ? file.visualTags : ['Unknown']).includes(
-            tag
-          )
-        );
-        this.incrementRemovalReason('excludedVisualTag', tag!);
+      const excludedVisualTag = getExcludedMatch(
+        file?.visualTags,
+        this.userData.excludedVisualTags,
+        this.userData.excludedVisualTagsMatchMode
+      );
+      if (excludedVisualTag !== undefined) {
+        this.incrementRemovalReason('excludedVisualTag', excludedVisualTag);
         return false;
       }
 
       if (
-        this.userData.requiredVisualTags &&
-        this.userData.requiredVisualTags.length > 0 &&
-        !this.userData.requiredVisualTags.some((tag) =>
-          (file?.visualTags.length ? file.visualTags : ['Unknown']).includes(
-            tag
-          )
+        !satisfiesRequired(
+          file?.visualTags,
+          this.userData.requiredVisualTags,
+          this.userData.requiredVisualTagsMatchMode
         )
       ) {
         this.incrementRemovalReason(
@@ -1952,23 +1945,21 @@ class StreamFilterer {
         return false;
       }
 
-      if (
-        this.userData.excludedAudioTags?.some((tag) =>
-          (file?.audioTags.length ? file.audioTags : ['Unknown']).includes(tag)
-        )
-      ) {
-        const tag = this.userData.excludedAudioTags.find((tag) =>
-          (file?.audioTags.length ? file.audioTags : ['Unknown']).includes(tag)
-        );
-        this.incrementRemovalReason('excludedAudioTag', tag!);
+      const excludedAudioTag = getExcludedMatch(
+        file?.audioTags,
+        this.userData.excludedAudioTags,
+        this.userData.excludedAudioTagsMatchMode
+      );
+      if (excludedAudioTag !== undefined) {
+        this.incrementRemovalReason('excludedAudioTag', excludedAudioTag);
         return false;
       }
 
       if (
-        this.userData.requiredAudioTags &&
-        this.userData.requiredAudioTags.length > 0 &&
-        !this.userData.requiredAudioTags.some((tag) =>
-          (file?.audioTags.length ? file.audioTags : ['Unknown']).includes(tag)
+        !satisfiesRequired(
+          file?.audioTags,
+          this.userData.requiredAudioTags,
+          this.userData.requiredAudioTagsMatchMode
         )
       ) {
         this.incrementRemovalReason(
@@ -1978,32 +1969,24 @@ class StreamFilterer {
         return false;
       }
 
-      if (
-        this.userData.excludedAudioChannels?.some((channel) =>
-          (file?.audioChannels.length
-            ? file.audioChannels
-            : ['Unknown']
-          ).includes(channel)
-        )
-      ) {
-        const channel = this.userData.excludedAudioChannels.find((channel) =>
-          (file?.audioChannels.length
-            ? file.audioChannels
-            : ['Unknown']
-          ).includes(channel)
+      const excludedAudioChannel = getExcludedMatch(
+        file?.audioChannels,
+        this.userData.excludedAudioChannels,
+        this.userData.excludedAudioChannelsMatchMode
+      );
+      if (excludedAudioChannel !== undefined) {
+        this.incrementRemovalReason(
+          'excludedAudioChannel',
+          excludedAudioChannel
         );
-        this.incrementRemovalReason('excludedAudioChannel', channel!);
         return false;
       }
 
       if (
-        this.userData.requiredAudioChannels &&
-        this.userData.requiredAudioChannels.length > 0 &&
-        !this.userData.requiredAudioChannels.some((channel) =>
-          (file?.audioChannels.length
-            ? file.audioChannels
-            : ['Unknown']
-          ).includes(channel)
+        !satisfiesRequired(
+          file?.audioChannels,
+          this.userData.requiredAudioChannels,
+          this.userData.requiredAudioChannelsMatchMode
         )
       ) {
         this.incrementRemovalReason(
@@ -2014,17 +1997,15 @@ class StreamFilterer {
       }
 
       // languages
-      if (
-        !skipLanguageFiltering &&
-        this.userData.excludedLanguages?.length &&
-        (file?.languages.length ? file.languages : ['Unknown']).every((lang) =>
-          this.userData.excludedLanguages!.includes(lang as any)
-        )
-      ) {
-        this.incrementRemovalReason(
-          'excludedLanguage',
-          file?.languages.length ? file.languages.join(', ') : 'Unknown'
-        );
+      const excludedLanguage = skipLanguageFiltering
+        ? undefined
+        : getExcludedMatch(
+            file?.languages,
+            this.userData.excludedLanguages,
+            'all'
+          );
+      if (excludedLanguage !== undefined) {
+        this.incrementRemovalReason('excludedLanguage', excludedLanguage);
         return false;
       }
 
@@ -2044,17 +2025,15 @@ class StreamFilterer {
       }
 
       // subtitles
-      if (
-        !skipSubtitleFiltering &&
-        this.userData.excludedSubtitles?.length &&
-        (file?.subtitles?.length ? file.subtitles : ['Unknown']).every((sub) =>
-          this.userData.excludedSubtitles!.includes(sub as any)
-        )
-      ) {
-        this.incrementRemovalReason(
-          'excludedSubtitle',
-          file?.subtitles?.length ? file.subtitles.join(', ') : 'Unknown'
-        );
+      const excludedSubtitle = skipSubtitleFiltering
+        ? undefined
+        : getExcludedMatch(
+            file?.subtitles,
+            this.userData.excludedSubtitles,
+            'all'
+          );
+      if (excludedSubtitle !== undefined) {
+        this.incrementRemovalReason('excludedSubtitle', excludedSubtitle);
         return false;
       }
 
