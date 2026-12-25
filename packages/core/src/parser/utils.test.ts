@@ -5,6 +5,7 @@ import {
   getLanguagesAfterMarker,
   getRegexForTextAfterEmojis,
   extractInfoHashFromMagnet,
+  parseAgeString,
 } from './utils.js';
 
 const VALID_HASH = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
@@ -29,6 +30,18 @@ describe('extractInfoHashFromMagnet', () => {
       extractInfoHashFromMagnet(`magnet:?xt=urn:btih:${VALID_HASH}a&dn=test`),
       undefined
     );
+  });
+});
+
+describe('parseAgeString', () => {
+  it('converts ages to hours', () => {
+    assert.equal(parseAgeString('5h'), 5);
+    assert.equal(parseAgeString('2d'), 48);
+  });
+
+  it('rounds minutes up to the next full hour', () => {
+    assert.equal(parseAgeString('46m'), 1);
+    assert.equal(parseAgeString('90m'), 2);
   });
 });
 
