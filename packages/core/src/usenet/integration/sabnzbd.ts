@@ -18,7 +18,7 @@ import { arrConfigured } from '../../arr/index.js';
 import { sanitizeShareName } from '../../shares/index.js';
 import { completedJobPath } from './share-provider.js';
 import { advertisedCategories } from './arr-bridge.js';
-import { nzoIdFor, hashFromNzoId } from './sabnzbd-ids.js';
+import { nzoIdFor, hashFromNzoId, isStaleNzoId } from './sabnzbd-ids.js';
 
 const logger = createLogger('usenet/sabnzbd');
 
@@ -177,7 +177,7 @@ async function queueSlot(entry: UsenetLibraryEntry, index: number) {
   return {
     status: sabStatusFor(entry),
     index,
-    nzo_id: toNzoId(entry.nzbHash),
+    nzo_id: toNzoId(entry),
     filename: entryName(entry),
     password: entry.password ?? '',
     cat: entry.category ?? '*',
@@ -204,7 +204,7 @@ async function historySlot(entry: UsenetLibraryEntry) {
   const bytes = entry.size ?? entry.bytesTotal;
   const storage = await storageFor(entry);
   return {
-    nzo_id: toNzoId(entry.nzbHash),
+    nzo_id: toNzoId(entry),
     name,
     nzb_name: `${name}.nzb`,
     status: sabStatusFor(entry),
@@ -410,7 +410,7 @@ async function addNzb(opts: {
     owner: opts.owner,
     origin: 'sabnzbd',
   });
-  return ok({ nzo_ids: [toNzoId(entry.nzbHash)] });
+  return ok({ nzo_ids: [toNzoId(entry)] });
 }
 
 /**
@@ -423,7 +423,7 @@ async function deleteEntries(
   params: Record<string, string>,
   value: string
 ): Promise<SabnzbdResult> {
-  let hashes: string[];
+  let targets: UsenetLibraryEntry[];
   if (value === 'all' || value === 'failed') {
     const { entries } = await UsenetLibraryRepository.list({
       group,
@@ -432,20 +432,27 @@ async function deleteEntries(
       limit: 500,
       hidden: false,
     });
-    hashes = entries.map((e) => e.nzbHash);
+    targets = entries;
   } else {
+    const ids = csv(value);
     const known = await UsenetLibraryRepository.getManyResolved(
-      csv(value).map(fromNzoId)
+      ids.map(fromNzoId)
     );
-    // Delete by the canonical row key: a requested nzo_id may be an alias.
-    hashes = [...new Set([...known.values()].map((e) => e.nzbHash))];
+    // Delete by the canonical row key: a requested nzo_id may be an alias. An
+    // id from before a re-add must not take the new download with it.
+    const byHash = new Map<string, UsenetLibraryEntry>();
+    for (const id of ids) {
+      const entry = known.get(fromNzoId(id));
+      if (entry && !isStaleNzoId(id, entry)) byHash.set(entry.nzbHash, entry);
+    }
+    targets = [...byHash.values()];
   }
   const deleteFiles = params.del_files === '1';
-  for (const hash of hashes) {
-    await removeForArr(hash, { deleteFiles });
+  for (const { nzbHash } of targets) {
+    await removeForArr(nzbHash, { deleteFiles });
   }
-  logger.info({ group, count: hashes.length, deleteFiles }, 'sabnzbd delete');
-  return ok({ nzo_ids: hashes.map(toNzoId) });
+  logger.info({ group, count: targets.length, deleteFiles }, 'sabnzbd delete');
+  return ok({ nzo_ids: targets.map(toNzoId) });
 }
 
 /** Re-queue failed entries that still have a source URL (`retry`/`retry_all`). */
@@ -456,7 +463,7 @@ async function retryEntries(
   const retried: string[] = [];
   for (const entry of entries) {
     if (!entry.nzbUrl) continue;
-    await addUsenetNzb({
+    const added = await addUsenetNzb({
       url: entry.nzbUrl,
       name: entry.name,
       category: entry.category,
@@ -465,7 +472,7 @@ async function retryEntries(
       origin: 'sabnzbd',
       skipBlocklist: true,
     });
-    retried.push(toNzoId(entry.nzbHash));
+    retried.push(toNzoId(added));
   }
   if (retried.length === 0) {
     return sabError('nothing to retry (no source NZB available)');
@@ -680,9 +687,7 @@ export async function handleSabnzbdRequest(
             return await deleteEntries('active', params, 'all');
           case 'pause':
           case 'resume':
-            return ok({
-              nzo_ids: csv(params.value).map(fromNzoId).map(toNzoId),
-            });
+            return ok({ nzo_ids: csv(params.value) });
           default:
             return sabError('not implemented');
         }
