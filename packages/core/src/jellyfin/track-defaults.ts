@@ -1,4 +1,4 @@
-import { tagLanguage } from '../utils/languages.js';
+import { tagLanguage, withRegionalFallbacks } from '../utils/languages.js';
 import type { JellyfinMediaStream } from './types.js';
 
 export const SUBTITLE_MODES = [
@@ -193,13 +193,23 @@ function defaultAudio(
 ): number | undefined {
   const audio = streams.filter((s) => s.Type === 'Audio');
   const original = canonical(originalLanguage);
+  const originalMatches = originalLanguage
+    ? known(withRegionalFallbacks([originalLanguage]).map(canonical))
+    : [];
   if (isOriginal(prefs.audioLanguages[0]) && !prefs.playDefaultAudioTrack) {
     const flagged = audio.find((s) => flag(s, 'IsOriginal'));
-    if (flagged && (!original || canonical(flagged.Language) === original))
+    if (
+      flagged &&
+      (!original || originalMatches.includes(canonical(flagged.Language) ?? ''))
+    )
       return flagged.Index;
   }
   const preferred = known(
-    prefs.audioLanguages.map((l) => (isOriginal(l) ? original : canonical(l)))
+    withRegionalFallbacks(
+      prefs.audioLanguages.flatMap((l) =>
+        isOriginal(l) ? (originalLanguage ? [originalLanguage] : []) : [l]
+      )
+    ).map(canonical)
   );
   return audioIndex(
     audio,
@@ -211,11 +221,14 @@ function defaultAudio(
 
 function onlyForced(
   sorted: JellyfinMediaStream[],
-  preferred: string[]
+  preferred: string[],
+  allowUndefined: boolean
 ): JellyfinMediaStream | undefined {
   return sortBy(
     sorted.filter(
-      (s) => forcedOnly(s) && (matches(s, preferred) || undefinedLanguage(s))
+      (s) =>
+        forcedOnly(s) &&
+        (matches(s, preferred) || (allowUndefined && undefinedLanguage(s)))
     ),
     (s) => matches(s, preferred),
     undefinedLanguage
@@ -233,7 +246,8 @@ function subtitleIn(
   prefs: TrackPreferences,
   preferred: string[],
   listed: string[],
-  audioLanguage: string | undefined
+  audioLanguage: string | undefined,
+  allowUndefined: boolean
 ): number {
   const order = prefs.subtitleTypes;
   const sorted = sortBy(
@@ -258,16 +272,16 @@ function subtitleIn(
     // Audio in any of the user's languages needs no more than forced lines.
     case 'Smart':
       stream = listed.includes(canonical(audioLanguage) ?? '')
-        ? onlyForced(sorted, preferred)
+        ? onlyForced(sorted, preferred, allowUndefined)
         : sorted.find((s) => matches(s, preferred));
       break;
     case 'Always':
       stream =
         sorted.find((s) => matches(s, preferred)) ??
-        onlyForced(sorted, preferred);
+        onlyForced(sorted, preferred, allowUndefined);
       break;
     case 'OnlyForced':
-      stream = onlyForced(sorted, preferred);
+      stream = onlyForced(sorted, preferred, allowUndefined);
       break;
   }
   return stream?.Index ?? -1;
@@ -280,17 +294,20 @@ function defaultSubtitle(
   audioLanguage: string | undefined
 ): number {
   if (prefs.subtitleMode === 'None') return -1;
-  const languages = known(prefs.subtitleLanguages.map(canonical));
+  const languages = known(
+    withRegionalFallbacks(prefs.subtitleLanguages).map(canonical)
+  );
   const tries = languages.map((language) => [language]);
   // Default takes a flagged track in any language once none of the user's has one.
   if (!tries.length || prefs.subtitleMode === 'Default') tries.push([]);
-  for (const preferred of tries) {
+  for (let i = 0; i < tries.length; i++) {
     const index = subtitleIn(
       streams,
       prefs,
-      preferred,
+      tries[i],
       languages,
-      audioLanguage
+      audioLanguage,
+      i === tries.length - 1
     );
     if (index !== -1) return index;
   }

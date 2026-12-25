@@ -3,6 +3,7 @@ import {
   iso6392ToIso6391,
   languageToIso6392B,
   tagLanguage,
+  withRegionalFallbacks,
 } from '@aiostreams/core/src/utils/languages';
 import { LANGUAGES as FILTER_LANGUAGES } from '@aiostreams/core/src/utils/language-list';
 
@@ -108,7 +109,7 @@ export function firstInLanguages<T>(
   items: T[],
   tagOf: (item: T) => string | null | undefined
 ): T | undefined {
-  for (const code of codes) {
+  for (const code of withRegionalFallbacks(codes)) {
     const found = items.find((item) => sameLanguage(code, tagOf(item)));
     if (found) return found;
   }
