@@ -18,4 +18,5 @@
     <string name="webview_version_unknown">tidak diketahui</string>
     <string name="webview_too_old">WebView perangkat ini terlalu lama untuk aplikasi: versi %1$s, sedangkan aplikasi memerlukan versi %2$d atau yang lebih baru.</string>
     <string name="webview_update">Perbarui Android System WebView atau sistem, lalu buka kembali aplikasi.</string>
+    <string name="renderer_gave_up"></string>
 </resources>
