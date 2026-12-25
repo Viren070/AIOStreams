@@ -339,9 +339,15 @@ export async function getCatalogPage(
       break;
     }
     /* Skip pages are independent, so once the first has shown the page size
-     * the rest of the walk runs a few at a time. */
+     * the rest of the walk runs a few at a time. Merged catalogues are the
+     * exception: each skip page reads a key only its predecessor writes,
+     * so they must be walked one at a time. */
     const ahead =
-      canSkip && !opts.singlePage && pageSize > 0 && !variablePages
+      canSkip &&
+      !opts.singlePage &&
+      pageSize > 0 &&
+      !variablePages &&
+      !catalog.id.startsWith('aiostreams.merged.')
         ? Math.min(
             WALK_CONCURRENCY,
             Math.max(1, Math.ceil((collectEnd - offset) / pageSize))

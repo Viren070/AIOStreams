@@ -465,7 +465,8 @@ export async function getMergedCatalog(
   ctx: AIOStreamsContext,
   type: string,
   id: string,
-  extras?: string
+  extras?: string,
+  options?: GetCatalogOptions
 ): Promise<AIOStreamsResponse<MetaPreview[]>> {
   const start = Date.now();
   const mergedCatalog = ctx.userData.mergedCatalogs?.find((mc) => mc.id === id);
@@ -791,7 +792,8 @@ export async function getMergedCatalog(
     id,
     type,
     parsedExtras,
-    shuffleCacheKey
+    shuffleCacheKey,
+    { skipShuffle: options?.skipShuffle }
   );
 
   const nextSkip = requestedSkip + allItems.length;
@@ -1031,7 +1033,7 @@ export async function getCatalog(
   logger.debug({ type, id, extras }, 'handling catalog request');
 
   if (id.startsWith('aiostreams.merged.')) {
-    return getMergedCatalog(ctx, type, id, extras);
+    return getMergedCatalog(ctx, type, id, extras, options);
   }
 
   const addonInstanceId = id.split('.', 2)[0];
