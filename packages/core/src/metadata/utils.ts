@@ -108,6 +108,8 @@ export interface Metadata {
   episodeAirDate?: string;
   /** When the requested episode aired, as the request numbers it. */
   episodeReleased?: string;
+  /** Local air date ('YYYY-MM-DD') of the requested episode, date-based or not. */
+  episodeLocalAirDate?: string;
   /** The requested episode on TVDB, when TVDB numbers it differently. */
   tvdbSeason?: number;
   tvdbEpisode?: number;

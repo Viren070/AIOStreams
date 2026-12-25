@@ -37,9 +37,11 @@ export class ThePirateBayAddon extends BaseDebridAddon<ThePirateBayAddonConfig> 
       return [];
     }
 
-    const queries = this.buildQueries(parsedId, metadata, {
-      titleLanguages: getTitleLanguagesForUrl(getThePirateBayUrl(), this.id),
-    });
+    const titleLanguages = getTitleLanguagesForUrl(
+      getThePirateBayUrl(),
+      this.id
+    );
+    const queries = this.buildQueries(parsedId, metadata, { titleLanguages });
     if (metadata.imdbId) {
       queries.push(metadata.imdbId);
     }
@@ -50,17 +52,28 @@ export class ThePirateBayAddon extends BaseDebridAddon<ThePirateBayAddonConfig> 
 
     logger.info(`Performing The Pirate Bay search`, { queries });
 
-    const searchPromises = queries.map((q) =>
-      queryLimit(() => this.api.search(q))
-    );
-    const allResults = (await Promise.all(searchPromises))
-      .flat()
-      .filter(
-        (result) =>
-          !result.imdbId ||
-          !metadata.imdbId ||
-          result.imdbId === metadata.imdbId
-      );
+    const search = async (searchQueries: string[]) =>
+      (
+        await Promise.all(
+          searchQueries.map((q) => queryLimit(() => this.api.search(q)))
+        )
+      )
+        .flat()
+        .filter(
+          (result) =>
+            !result.imdbId ||
+            !metadata.imdbId ||
+            result.imdbId === metadata.imdbId
+        );
+
+    let allResults = await search(queries);
+    allResults =
+      (await this.searchFallbackQueries(parsedId, metadata, allResults, {
+        search,
+        nameOf: (result) => result.name,
+        titleLanguages,
+        tried: queries,
+      })) ?? allResults;
 
     const seenTorrents = new Set<string>();
     const torrents: Torrent[] = [];

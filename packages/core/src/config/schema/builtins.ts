@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   boolOrList,
   byteSize,
+  commaSeparatedEnumList,
   commaSeparatedList,
   optionalPositiveInt,
   positiveInt,
@@ -10,6 +11,10 @@ import {
   urlString,
 } from './helpers.js';
 import type { RuntimeConfigSection } from '../types.js';
+
+/** In the order they are tried. */
+export const FALLBACK_QUERIES = ['airDate', 'title'] as const;
+export type FallbackQuery = (typeof FALLBACK_QUERIES)[number];
 
 const nullableString = z.string().nullable();
 const nullableUrl = z.union([urlString, z.null()]);
@@ -370,6 +375,16 @@ export const builtinsSchema = {
         requiresRestart: false,
         secret: false,
       },
+    },
+    fallbackQueries: {
+      schema: commaSeparatedEnumList(FALLBACK_QUERIES),
+      default: [] as FallbackQuery[],
+      label: 'Series fallback queries',
+      description:
+        "Extra text searches for a series episode, run by an indexer addon only when nothing it found matches the episode, and stopping at the first that does. **airDate** searches the title with the episode's air date (e.g. `Show 2024 05 13`), for magazines and reportage released by date. **title** searches the title alone, for complete-series packs and releases that name no season, episode or date; it can also bring up a release of another episode when its name doesn't say which it is. Each one costs up to a query per title and indexer. Empty disables.",
+      env: 'BUILTIN_SCRAPE_FALLBACK_QUERIES',
+      requiresRestart: false,
+      secret: false,
     },
     minimumBackgroundRefreshInterval: {
       schema: seconds,

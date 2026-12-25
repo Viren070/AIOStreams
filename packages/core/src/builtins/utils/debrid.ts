@@ -71,6 +71,28 @@ function getValidationFailureReason(
   return null;
 }
 
+/** The results whose names pass the checks processTorrents and processNZBs make. */
+export function filterMatchingReleases<T>(
+  results: T[],
+  nameOf: (result: T) => string | undefined,
+  metadata: Metadata,
+  confirmed?: boolean
+): T[] {
+  const normTitles: Set<string> | null = metadata.titles?.length
+    ? new Set(metadata.titles.map(normaliseTitle))
+    : null;
+  return results.filter((result) => {
+    const name = nameOf(result);
+    return !getValidationFailureReason(
+      name,
+      parseTorrentTitleCached(name ?? ''),
+      metadata,
+      confirmed,
+      normTitles
+    );
+  });
+}
+
 // Runs before .torrent download to skip resolving results that
 // processTorrents would discard anyway.
 export async function filterTorrentsBeforeFetch<T extends Torrent>(
