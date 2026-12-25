@@ -609,8 +609,10 @@ function applyStatusSettings(
       ...service,
       credentials,
       enabled: fillDefaults
-        ? serviceMeta.credentials.every(
+        ? serviceMeta.credentials.some((credential) => credential.required) &&
+          serviceMeta.credentials.every(
             (credential) =>
+              !credential.required ||
               credential.forced ||
               credential.default ||
               credentials[credential.id] !== undefined
