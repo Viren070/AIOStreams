@@ -485,6 +485,9 @@ export class BaseNabApi<N extends NabNamespace> {
       }
 
       if (!response.ok) {
+        if (response.status === 429) {
+          throw new NabApiError(429, response.statusText || 'Too Many Requests');
+        }
         throw new Error(`${response.status} - ${response.statusText}`);
       }
 

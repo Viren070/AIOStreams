@@ -6,6 +6,7 @@ import {
   normaliseParsedMediaInfo,
   ParsedMediaInfo,
 } from '../../../utils/index.js';
+import { RateLimitedError } from '../../../utils/http/index.js';
 import { config as appConfig } from '../../../config/index.js';
 import {
   BaseDebridAddon,
@@ -15,6 +16,7 @@ import {
 import {
   BaseNabApi,
   Capabilities,
+  NabApiError,
   SearchResponse,
   SearchResultItem,
 } from './api.js';
@@ -79,11 +81,50 @@ interface SearchResultMetadata {
   capabilities: Capabilities;
 }
 
+function isRateLimitError(error: unknown): boolean {
+  return (
+    error instanceof RateLimitedError ||
+    (error instanceof NabApiError && error.code === 429)
+  );
+}
+
 export abstract class BaseNabAddon<
   C extends NabAddonConfig,
   A extends BaseNabApi<'torznab' | 'newznab'>,
 > extends BaseDebridAddon<C> {
   abstract api: A;
+
+  private async fetchQueryBatch(
+    searchFunction: string,
+    queryParams: Record<string, string>,
+    queries: string[],
+    queryLimit: ReturnType<typeof createQueryLimit>
+  ): Promise<{
+    results: SearchResultItem<A['namespace']>[];
+    rateLimitError?: unknown;
+  }> {
+    const settled = await Promise.allSettled(
+      queries.map((q) =>
+        queryLimit(() =>
+          this.fetchResults(searchFunction, { ...queryParams, q })
+        )
+      )
+    );
+
+    const results: SearchResultItem<A['namespace']>[] = [];
+    let rateLimitError: unknown;
+    for (const item of settled) {
+      if (item.status === 'fulfilled') {
+        results.push(...item.value);
+      } else if (isRateLimitError(item.reason)) {
+        rateLimitError ??= item.reason;
+      } else {
+        throw item.reason;
+      }
+    }
+
+    return { results, rateLimitError };
+  }
 
   protected async performSearch(
     parsedId: ParsedId,
@@ -96,6 +137,10 @@ export abstract class BaseNabAddon<
     const start = Date.now();
     const queryParams: Record<string, string> = {};
     const queryLimit = createQueryLimit();
+    const hasTvdbEpisodeMapping =
+      metadata.tvdbId != null &&
+      metadata.tvdbSeason !== undefined &&
+      metadata.tvdbEpisode !== undefined;
     let capabilities: Capabilities;
     let searchType: SearchResultMetadata['searchType'] = 'id';
     try {
@@ -108,10 +153,22 @@ export abstract class BaseNabAddon<
 
     this.logger.debug(`Capabilities: ${JSON.stringify(capabilities)}`);
 
-    const chosenFunction = this.getSearchFunction(
+    let chosenFunction = this.getSearchFunction(
       parsedId.mediaType,
       capabilities.searching
     );
+    const canUseTvdbEpisodeMapping =
+      hasTvdbEpisodeMapping &&
+      chosenFunction?.capabilities.supportedParams.includes('tvdbid');
+    const preferQuerySearch =
+      this.userData.forceQuerySearch ||
+      (metadata.forceQuerySearch && !canUseTvdbEpisodeMapping);
+    if (preferQuerySearch && capabilities.searching.search?.available) {
+      chosenFunction = {
+        capabilities: capabilities.searching.search,
+        function: 'search',
+      };
+    }
     if (!chosenFunction)
       throw new Error(
         `Could not find a search function for ${capabilities.server.title}`
@@ -140,46 +197,51 @@ export abstract class BaseNabAddon<
     );
     if (categories?.length) queryParams.cat = categories.join(',');
 
-    if (this.userData.forceQuerySearch) {
-    } else if (
-      // prefer tvdb ID over imdb ID for series
-      parsedId.mediaType === 'series' &&
-      searchCapabilities.supportedParams.includes('tvdbid') &&
-      metadata.tvdbId
-    ) {
-      queryParams.tvdbid = metadata.tvdbId.toString();
-    } else if (
-      searchCapabilities.supportedParams.includes('imdbid') &&
-      metadata.imdbId
-    )
-      queryParams.imdbid = metadata.imdbId.replace('tt', '');
-    else if (
-      searchCapabilities.supportedParams.includes('tmdbid') &&
-      metadata.tmdbId
-    )
-      queryParams.tmdbid = metadata.tmdbId.toString();
-    else if (
-      searchCapabilities.supportedParams.includes('tvdbid') &&
-      metadata.tvdbId
-    )
-      queryParams.tvdbid = metadata.tvdbId.toString();
+    if (!preferQuerySearch) {
+      if (
+        // prefer tvdb ID over imdb ID for series
+        parsedId.mediaType === 'series' &&
+        searchCapabilities.supportedParams.includes('tvdbid') &&
+        metadata.tvdbId
+      ) {
+        queryParams.tvdbid = metadata.tvdbId.toString();
+      } else if (
+        searchCapabilities.supportedParams.includes('imdbid') &&
+        metadata.imdbId
+      )
+        queryParams.imdbid = metadata.imdbId.replace('tt', '');
+      else if (
+        searchCapabilities.supportedParams.includes('tmdbid') &&
+        metadata.tmdbId
+      )
+        queryParams.tmdbid = metadata.tmdbId.toString();
+      else if (
+        searchCapabilities.supportedParams.includes('tvdbid') &&
+        metadata.tvdbId
+      )
+        queryParams.tvdbid = metadata.tvdbId.toString();
+    }
 
-    // a tvdb id search is answered in tvdb's own numbering
+    // A TVDB ID search uses TVDB numbering when metadata resolved it.
     const searchSeason =
-      (queryParams.tvdbid && metadata.tvdbSeason) || parsedId.season;
+      queryParams.tvdbid && metadata.tvdbSeason !== undefined
+        ? metadata.tvdbSeason
+        : (metadata.externalSeason ?? parsedId.season);
     const searchEpisode =
-      (queryParams.tvdbid && metadata.tvdbEpisode) || parsedId.episode;
+      queryParams.tvdbid && metadata.tvdbEpisode !== undefined
+        ? metadata.tvdbEpisode
+        : (metadata.externalEpisode ?? parsedId.episode);
     if (
-      ((!this.userData.forceQuerySearch &&
+      ((!preferQuerySearch &&
         searchCapabilities.supportedParams.includes('season')) ||
         forceIncludeSeasonEpInParams.includes(
           capabilities.server.title || ''
         )) &&
-      searchSeason
+      searchSeason !== undefined
     )
       queryParams.season = searchSeason.toString();
     if (
-      ((!this.userData.forceQuerySearch &&
+      ((!preferQuerySearch &&
         searchCapabilities.supportedParams.includes('ep')) ||
         forceIncludeSeasonEpInParams.includes(
           capabilities.server.title || ''
@@ -188,7 +250,7 @@ export abstract class BaseNabAddon<
     )
       queryParams.ep = searchEpisode.toString();
     if (
-      !this.userData.forceQuerySearch &&
+      !preferQuerySearch &&
       searchCapabilities.supportedParams.includes('year') &&
       sendsParam(style, 'year') &&
       metadata.year &&
@@ -219,7 +281,7 @@ export abstract class BaseNabAddon<
 
     const canApplySeasonPackStrategy =
       parsedId.mediaType === 'series' &&
-      !this.userData.forceQuerySearch &&
+      !preferQuerySearch &&
       !isDailySearch &&
       searchCapabilities.supportedParams.includes('season') &&
       queryParams.season &&
@@ -241,6 +303,7 @@ export abstract class BaseNabAddon<
     }
 
     let queries: string[] = [];
+    let queryWaves: string[][] = [];
     if (
       !queryParams.imdbid &&
       !queryParams.tmdbid &&
@@ -248,40 +311,89 @@ export abstract class BaseNabAddon<
       searchCapabilities.supportedParams.includes('q') &&
       metadata.primaryTitle
     ) {
-      queries = this.buildQueries(parsedId, metadata, {
-        // add year if it is not already in the query params
-        addYear: !queryParams.year,
-        // add season and episode if they are not already in the query params
-        // some endpoints won't return results with season/ep in query
-        addSeasonEpisode: forceIncludeSeasonEpInParams.includes(
-          capabilities.server.title || ''
-        )
-          ? false
-          : !queryParams.season && !queryParams.ep,
-        titleLanguages: getTitleLanguagesForUrl(this.userData.url, this.id),
-      });
+      queryWaves = metadata.forceQuerySearch
+        ? this.buildAmbiguousAnimeQueryWaves(parsedId, metadata)
+        : [];
+      queries =
+        queryWaves.length > 0
+          ? []
+          : this.buildQueries(parsedId, metadata, {
+              // add year if it is not already in the query params
+              addYear: !queryParams.year,
+              // add season and episode if they are not already in the query params
+              // some endpoints won't return results with season/ep in query
+              addSeasonEpisode: forceIncludeSeasonEpInParams.includes(
+                capabilities.server.title || ''
+              )
+                ? false
+                : !queryParams.season && !queryParams.ep,
+              titleLanguages: getTitleLanguagesForUrl(
+                this.userData.url,
+                this.id
+              ),
+            });
       searchType = 'query';
     }
+    if (
+      preferQuerySearch &&
+      !queryParams.imdbid &&
+      !queryParams.tmdbid &&
+      !queryParams.tvdbid &&
+      queries.length === 0 &&
+      queryWaves.length === 0
+    ) {
+      throw new Error(
+        `Query search was requested for ${capabilities.server.title}, but the selected search function does not support q`
+      );
+    }
     let results: SearchResultItem<A['namespace']>[] = [];
-    if (queries.length > 0) {
-      const runQueries = (params: Record<string, string>) => {
-        this.logger.debug('Performing queries', { queries });
-        return Promise.all(
-          queries.map((q) =>
-            queryLimit(() =>
-              this.fetchResults(searchFunction, { ...params, q })
-            )
-          )
-        ).then((allResults) => allResults.flat());
-      };
-
-      results = await runQueries(primaryParams);
+    if (queryWaves.length > 0) {
+      this.logger.debug('Performing query waves', { waves: queryWaves });
+      for (const wave of queryWaves) {
+        const waveResult = await this.fetchQueryBatch(
+          searchFunction,
+          queryParams,
+          wave,
+          queryLimit
+        );
+        results.push(...waveResult.results);
+        if (results.length > 0) {
+          break;
+        }
+        if (waveResult.rateLimitError) {
+          throw waveResult.rateLimitError;
+        }
+      }
+    } else if (queries.length > 0) {
+      this.logger.debug('Performing queries', { queries });
+      const searchResult = await this.fetchQueryBatch(
+        searchFunction,
+        primaryParams,
+        queries,
+        queryLimit
+      );
+      if (searchResult.rateLimitError && searchResult.results.length === 0) {
+        throw searchResult.rateLimitError;
+      }
+      results = searchResult.results;
       if (results.length === 0 && fallbackParams) {
         this.logger.debug(
-          'No results for initial queries, retrying with alternate season/episode params',
+          'No results for initial query search, retrying with alternate season/episode params',
           { season: queryParams.season, episode: queryParams.ep }
         );
-        results = await runQueries(fallbackParams);
+        const fallbackResult = await this.fetchQueryBatch(
+          searchFunction,
+          fallbackParams,
+          queries,
+          queryLimit
+        );
+        if (
+          fallbackResult.rateLimitError &&
+          fallbackResult.results.length === 0
+        ) {
+          throw fallbackResult.rateLimitError;
+        }
+        results = fallbackResult.results;
       }
     } else {
       results = await this.fetchResults(searchFunction, primaryParams);

@@ -230,6 +230,10 @@ const TitleMetadataSchema = z.object({
   airDates: z.array(z.string()).optional(),
   isDateBased: z.boolean().optional(),
   originalLanguage: z.string().optional(),
+  logicalSeason: z.number().optional(),
+  externalSeason: z.number().optional(),
+  logicalEpisode: z.number().optional(),
+  externalEpisode: z.number().optional(),
 });
 
 const BasePlaybackInfoSchema = z.object({

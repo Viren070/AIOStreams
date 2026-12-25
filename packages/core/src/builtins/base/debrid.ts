@@ -6,7 +6,12 @@ import {
   Stream,
 } from '../../db/schemas.js';
 import { z, ZodError } from 'zod';
-import { IdParser, IdType, ParsedId } from '../../utils/id-parser.js';
+import {
+  IdParser,
+  IdType,
+  ParsedId,
+  parseStremioCoordinate,
+} from '../../utils/id-parser.js';
 import {
   AnimeDatabase,
   BuiltinServiceId,
@@ -16,6 +21,10 @@ import {
   formatZodError,
   fromUrlSafeBase64,
   getEnrichedImdbId,
+  buildAmbiguousAnimeQueryWaves,
+  buildAnimeTitles,
+  calculateLogicalEpisode,
+  extractLogicalSeasonFromTitles,
   getSimpleTextHash,
   getTimeTakenSincePoint,
   SERVICE_DETAILS,
@@ -66,6 +75,13 @@ export interface SearchMetadata extends TitleMetadata {
   tmdbId?: number | null;
   tvdbId?: number | null;
   isAnime?: boolean;
+  logicalSeason?: number;
+  externalSeason?: number;
+  logicalEpisode?: number;
+  externalEpisode?: number;
+  externalTitle?: string;
+  externalTitles?: string[];
+  forceQuerySearch?: boolean;
   /** Full title list with language tags, used by buildQueries for language-aware scraping. */
   titlesWithLang?: MetadataTitle[];
   /** ISO 639-1 code of the content's original language (from TMDB). */
@@ -377,6 +393,10 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
       imdbId: searchMetadata.imdbId,
       tmdbId: searchMetadata.tmdbId,
       tvdbId: searchMetadata.tvdbId,
+      logicalSeason: searchMetadata.logicalSeason,
+      externalSeason: searchMetadata.externalSeason,
+      logicalEpisode: searchMetadata.logicalEpisode,
+      externalEpisode: searchMetadata.externalEpisode,
     };
     const metadataId = getSimpleTextHash(JSON.stringify(titleMetadata));
     await metadataStore().set(
@@ -510,6 +530,12 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
     }
 
     const titlePlaceholder = '<___title___>';
+    const querySeason = parseStremioCoordinate(
+      metadata.logicalSeason ?? parsedId.season
+    );
+    const queryEpisode = parseStremioCoordinate(
+      metadata.logicalEpisode ?? parsedId.episode
+    );
     const addQuery = (query: string, titleList: string[] = titles) => {
       titleList.forEach((title) => {
         queries.push(query.replace(titlePlaceholder, title));
@@ -569,13 +595,13 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
       // numbered continuously across seasons
       const continuousAbsolute = (metadata.resolvedSeasonFirstEpisode ?? 1) > 1;
       if (
-        parsedId.season &&
+        querySeason !== undefined &&
         !metadata.isDateBased &&
         !continuousAbsolute &&
-        (parsedId.episode ? Number(parsedId.episode) < 100 : true)
+        (queryEpisode !== undefined ? queryEpisode < 100 : true)
       ) {
         addQuery(
-          `${titlePlaceholder} S${parsedId.season!.toString().padStart(2, '0')}`,
+          `${titlePlaceholder} S${querySeason.toString().padStart(2, '0')}`,
           seriesTitles
         );
       }
@@ -586,16 +612,16 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
             : `${titlePlaceholder} E${metadata.absoluteEpisode!.toString().padStart(2, '0')}`,
           seriesTitles
         );
-      } else if (parsedId.episode && !parsedId.season) {
+      } else if (queryEpisode !== undefined && querySeason === undefined) {
         addQuery(
-          `${titlePlaceholder} E${parsedId.episode!.toString().padStart(2, '0')}`,
+          `${titlePlaceholder} E${queryEpisode.toString().padStart(2, '0')}`,
           seriesTitles
         );
       }
       if (
         // if relative absolute exists and is different from absoluteEpisode and episode
         metadata.relativeAbsoluteEpisode &&
-        [metadata.absoluteEpisode, parsedId.episode].every(
+        [metadata.absoluteEpisode, queryEpisode].every(
           (v) => v !== metadata.relativeAbsoluteEpisode
         )
       ) {
@@ -604,9 +630,13 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
           seriesTitles
         );
       }
-      if (parsedId.season && parsedId.episode && !continuousAbsolute) {
+      if (
+        querySeason !== undefined &&
+        queryEpisode !== undefined &&
+        !continuousAbsolute
+      ) {
         addQuery(
-          `${titlePlaceholder} S${parsedId.season!.toString().padStart(2, '0')}E${parsedId.episode!.toString().padStart(2, '0')}`,
+          `${titlePlaceholder} S${querySeason.toString().padStart(2, '0')}E${queryEpisode.toString().padStart(2, '0')}`,
           seriesTitles
         );
       }
@@ -627,6 +657,23 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
     return queries;
   }
 
+  protected buildAmbiguousAnimeQueryWaves(
+    parsedId: ParsedId,
+    metadata: SearchMetadata
+  ): string[][] {
+    if (
+      !metadata.isAnime ||
+      !metadata.forceQuerySearch ||
+      parsedId.mediaType !== 'series' ||
+      metadata.logicalSeason === undefined ||
+      metadata.logicalEpisode === undefined
+    ) {
+      return [];
+    }
+
+    return buildAmbiguousAnimeQueryWaves(metadata);
+  }
+
   protected abstract _searchTorrents(parsedId: ParsedId): Promise<Torrent[]>;
   protected abstract _searchNzbs(parsedId: ParsedId): Promise<NZB[]>;
 
@@ -639,17 +686,44 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
     const animeEntry = await AnimeDatabase.getInstance().getEntryById(
       parsedId.type,
       parsedId.value,
-      parsedId.season ? Number(parsedId.season) : undefined,
-      parsedId.episode ? Number(parsedId.episode) : undefined
+      parseStremioCoordinate(parsedId.season),
+      parseStremioCoordinate(parsedId.episode)
+    );
+
+    const externalSeason = parseStremioCoordinate(parsedId.season);
+    const externalEpisode = parseStremioCoordinate(parsedId.episode);
+    const useLogicalAnimeCoordinates = !!animeEntry && externalSeason !== 0;
+    const logicalSeason = useLogicalAnimeCoordinates
+      ? extractLogicalSeasonFromTitles([
+          animeEntry?.title,
+          ...(animeEntry?.synonyms ?? []),
+        ])
+      : undefined;
+    const logicalEpisode = useLogicalAnimeCoordinates
+      ? calculateLogicalEpisode(externalEpisode, animeEntry, {
+          idType: parsedId.type,
+          enriched: false,
+        })
+      : externalEpisode;
+
+    // Seasonless anime IDs can be enriched to a provider season below. Compare
+    // that mapped season only when the incoming ID has no season of its own.
+    if (animeEntry && !parsedId.season) {
+      enrichParsedIdWithAnimeEntry(parsedId, animeEntry);
+    }
+
+    const mappedOrExternalSeason =
+      externalSeason ?? parseStremioCoordinate(parsedId.season);
+    const isAmbiguousAnimeSeason = !!(
+      animeEntry &&
+      logicalSeason !== undefined &&
+      mappedOrExternalSeason !== undefined &&
+      mappedOrExternalSeason > 0 &&
+      logicalSeason !== mappedOrExternalSeason
     );
 
     // Extract seasonYear from anime entry
     const seasonYear = animeEntry?.animeSeason?.year ?? undefined;
-
-    // Update season from anime entry if available
-    if (animeEntry && !parsedId.season) {
-      enrichParsedIdWithAnimeEntry(parsedId, animeEntry);
-    }
 
     const metadata = await new MetadataService({
       tmdbAccessToken: this.userData.tmdbReadAccessToken,
@@ -770,14 +844,31 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
     //     : (animeEntry?.mappings?.thetvdbId?.toString() ?? null);
 
     const searchMetadata: SearchMetadata = {
-      primaryTitle: metadata.title,
-      titles: metadata.titles?.map((t) => t.title) ?? [],
+      primaryTitle:
+        isAmbiguousAnimeSeason && animeEntry?.title
+          ? cleanTitle(animeEntry.title)
+          : metadata.title,
+      titles: isAmbiguousAnimeSeason
+        ? buildAnimeTitles(
+            animeEntry,
+            metadata.title,
+            logicalSeason,
+            seasonYear
+          )
+        : (metadata.titles?.map((t) => t.title) ?? []),
       titlesWithLang: metadata.titles ?? [],
       originalLanguage: metadata.originalLanguage,
-      season: parsedId.season ? Number(parsedId.season) : undefined,
-      episode: parsedId.episode ? Number(parsedId.episode) : undefined,
+      season: logicalSeason ?? externalSeason,
+      episode: logicalEpisode ?? externalEpisode,
       absoluteEpisode,
       relativeAbsoluteEpisode,
+      logicalSeason,
+      externalSeason,
+      logicalEpisode,
+      externalEpisode,
+      externalTitle: metadata.title,
+      externalTitles: metadata.titles?.map((t) => t.title) ?? [],
+      forceQuerySearch: isAmbiguousAnimeSeason,
       year: metadata.year,
       seasonYear,
       imdbId,
