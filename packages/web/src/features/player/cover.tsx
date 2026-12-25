@@ -2,6 +2,7 @@ import React from 'react';
 import { cn } from '@aiostreams/ui/core/styling';
 import { useSession } from '@/lib/jellyfin/session';
 import { backdropUrl, logoUrl } from '@/lib/artwork/urls';
+import { useSavedSrc } from '@/lib/cache/images';
 import { itemSubtitle, itemTitle } from '@/lib/format';
 import { CachedImage } from '@/components/cached-image';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
@@ -61,7 +62,7 @@ export function Cover({
           hidden && 'scale-105'
         )}
       >
-        <CoverTitle key={logo} logo={logo} title={title} />
+        <CoverTitle logo={logo} title={title} />
         {detail && (
           <p
             data-ui="player-cover-detail"
@@ -92,20 +93,29 @@ export function Cover({
 
 /** Show the title while its logo loads, or if it fails. */
 function CoverTitle({ logo, title }: { logo: string | null; title: string }) {
-  const [ready, setReady] = React.useState(false);
+  // The cache can replace the displayed URL even when the requested logo is unchanged.
+  const src = useSavedSrc(logo ?? undefined, true);
+  const [loaded, setLoaded] = React.useState<string>();
+  const ready = !!src && loaded === src;
   // An image held by the previous page can be ready before its load event.
-  const held = React.useCallback((image: HTMLImageElement | null) => {
-    if (image?.complete && image.naturalWidth) setReady(true);
-  }, []);
+  const held = React.useCallback(
+    (image: HTMLImageElement | null) => {
+      if (image)
+        setLoaded(image.complete && image.naturalWidth ? src : undefined);
+    },
+    [src]
+  );
   return (
     <>
-      {logo && (
-        <CachedImage
+      {src && (
+        <img
+          key={src}
           ref={held}
           data-ui="player-cover-logo"
-          src={logo}
+          src={src}
           alt={title}
-          onLoad={() => setReady(true)}
+          onLoad={() => setLoaded(src)}
+          onError={() => setLoaded(undefined)}
           className={cn(
             'max-h-[26vh] w-auto max-w-[min(70vw,32rem)] object-contain drop-shadow-[0_4px_24px_rgb(0_0_0/0.6)]',
             !ready && 'invisible absolute'
