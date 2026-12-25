@@ -567,6 +567,7 @@ const CatalogModification = z.object({
   shuffle: z.boolean().optional(), // shuffle the catalog
   reverse: z.boolean().optional(), // reverse the catalog
   persistShuffleFor: z.number().min(0).max(24).optional(), // persist the shuffle for a given amount of time (in hours)
+  librarySort: z.boolean().optional(), // answer a media server client's name and date added sorts for this catalog's library
   onlyOnDiscover: z.boolean().optional(), // only show the catalog on the discover page
   showOnHome: z.boolean().optional(), // show a genre-requiring catalog on the home page too
   disableSearch: z.boolean().optional(), // disable the search for the catalog
