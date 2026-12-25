@@ -960,6 +960,22 @@ export function navSide(value: string | undefined): Direction | undefined {
   return value as Direction | undefined;
 }
 
+/** A marked vertical list follows its focusable DOM order, including off-screen items. */
+function moveInColumn(from: HTMLElement, dir: Direction): boolean {
+  if (dir !== 'up' && dir !== 'down') return false;
+  const column = from.closest<HTMLElement>('[data-nav-column]');
+  if (!column) return false;
+  const items = Array.from(
+    column.querySelectorAll<HTMLElement>(FOCUSABLE)
+  ).filter((el) => canFocus(el));
+  const index = items.indexOf(from);
+  if (index < 0) return false;
+  const next = items[index + (dir === 'up' ? -1 : 1)];
+  if (!next) return false;
+  moveTo(next, dir);
+  return true;
+}
+
 /** Moves focus to the nearest thing that way; nothing focused starts at the first. */
 export function move(dir: Direction): boolean {
   noteMove();
@@ -976,6 +992,7 @@ export function move(dir: Direction): boolean {
     if (start) focusOn(start);
     return !!start;
   }
+  if (moveInColumn(from, dir)) return true;
   const exit = from.closest<HTMLElement>('[data-nav-exit]');
   const out = navSide(exit?.dataset.navExit) === dir;
   if (out && returnFrom(exit!, dir)) return true;

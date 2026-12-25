@@ -616,6 +616,7 @@ function WideSettings({
           <SearchField value={query} onChange={onQuery} />
           <TabsList
             data-ui="settings-tabs"
+            data-nav-column
             data-nav-enter="[role=tab][data-state=active]"
             loop={false}
             className="min-h-0 overflow-y-auto"
