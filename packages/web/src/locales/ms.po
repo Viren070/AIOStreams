@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-20 21:52+0000\n"
+"PO-Revision-Date: 2026-12-25 11:42+0000\n"
 "Last-Translator: AOIsama <aoisama@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Malay <https://hosted.weblate.org/projects/aiostreams/web-app/ms/>\n"
 "Language: ms\n"
@@ -751,9 +751,8 @@ msgid "App's own renderer"
 msgstr "Pemapar terbina dalam aplikasi"
 
 #: src/lib/hosts/shell/tvos.ts
-#, fuzzy
 msgid "Apple TV app"
-msgstr "Aplikasi TV LG"
+msgstr "Aplikasi Apple TV"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Applied in this order, under your own CSS. Updates wait until you apply them."
@@ -761,7 +760,7 @@ msgstr "Digunakan mengikut urutan ini, di bawah CSS anda sendiri. Kemas kini aka
 
 #: src/app/settings/theme.tsx
 msgid "Applied on top of the theme. If it ever hides the page, hold Play/Pause on the remote to reload without it."
-msgstr ""
+msgstr "Digunakan di atas tema. Jika ia pernah menyembunyikan halaman, tekan dan tahan Main/Jeda pada alat kawalan jauh untuk memuat semula tanpanya."
 
 #: src/app/settings/theme.tsx
 msgid "Applied on top of the theme. Parts of the app carry a <0>data-ui</0> attribute to style them by, such as <1>[data-ui=\"progress-bar\"]</1>. If it ever hides the page, add <2>?safe</2> to the address to turn it off. See the <3>guide</3> for every selector and examples."
@@ -1838,7 +1837,7 @@ msgstr "Ditambah"
 
 #: src/lib/format.ts
 msgid "Ended"
-msgstr ""
+msgstr "Tamat"
 
 #: src/features/player/controls.tsx
 msgid "Ends at {endsAt}"
@@ -1952,7 +1951,7 @@ msgstr "Eksport"
 
 #: src/features/player/options.tsx
 msgid "External"
-msgstr ""
+msgstr "Luaran"
 
 #: src/app/settings/interface.tsx
 msgid "Fade"
@@ -2427,9 +2426,8 @@ msgid "Invite link copied"
 msgstr "Pautan jemputan disalin"
 
 #: src/lib/hosts/shell/ios.ts
-#, fuzzy
 msgid "iOS app"
-msgstr "Aplikasi lain"
+msgstr "Aplikasi iOS"
 
 #: src/app/settings/_components/licenses.tsx
 msgid "It came with no licence text."
@@ -2551,7 +2549,7 @@ msgstr "Besar"
 
 #: src/app/settings/interface.tsx
 msgid "Larger, for reading from across the room and moving around with a remote or controller. Automatic uses it on TVs and games consoles. The app reloads to change it."
-msgstr ""
+msgstr "Lebih besar, untuk dibaca dari jauh dan menavigasi menggunakan alat kawalan jauh atau pengawal. Automatik menggunakannya pada TV dan konsol permainan. Aplikasi akan dimuat semula untuk menukarnya."
 
 #: src/app/live-tv/_components/channel-details.tsx
 #: src/components/shell/new-app-notice.tsx
@@ -3237,7 +3235,7 @@ msgstr "Ejen pengguna NZB"
 
 #: src/app/settings/audio.tsx
 msgid "Object audio"
-msgstr ""
+msgstr "Audio objek"
 
 #: src/app/settings/theme.tsx
 msgid "Ocean"
@@ -3252,7 +3250,7 @@ msgstr "Mati"
 
 #: src/app/settings/theme.tsx
 msgid "Off for now. Fix or clear it here, then hold Play/Pause on the remote to reload with it."
-msgstr ""
+msgstr "Ditutup buat masa ini. Betulkan atau kosongkannya di sini, kemudian tekan dan tahan Main/Jeda pada alat kawalan jauh untuk memuat semula dengannya."
 
 #: src/app/settings/theme.tsx
 msgid "Off for this visit, since the address ends in <0>?safe</0>. Fix or clear it here, then open the app without it."
@@ -3275,9 +3273,8 @@ msgid "Older ones wait for the server instead. Without a connection, everything 
 msgstr "Item lebih lama akan menunggu pelayan. Tanpa sambungan, semua yang disimpan akan dipaparkan."
 
 #: src/app/settings/interface.tsx
-#, fuzzy
 msgid "On"
-msgstr "Buka"
+msgstr "Aktif"
 
 #: src/features/party/in-party.tsx
 msgid "on {relay}"
@@ -3411,9 +3408,8 @@ msgid "Open the app's downloads"
 msgstr "Buka muat turun aplikasi"
 
 #: src/components/shell/link-code.tsx
-#, fuzzy
 msgid "Open this on another device"
-msgstr "Main pada peranti lain"
+msgstr "Buka ini pada peranti lain"
 
 #: src/lib/input/actions.ts
 msgid "Opens the menu of what is selected, as a right click does."
@@ -3581,9 +3577,8 @@ msgid "Paste the .conf file your VPN service gives out, or import it. It stays o
 msgstr "Tampal fail .conf yang diberikan oleh perkhidmatan VPN anda, atau import fail tersebut. Fail ini kekal pada peranti ini."
 
 #: src/app/settings/streaming.tsx
-#, fuzzy
 msgid "Paste the text of the .conf file your VPN service gives out. It stays on this device."
-msgstr "Tampal fail .conf yang diberikan oleh perkhidmatan VPN anda, atau import fail tersebut. Fail ini kekal pada peranti ini."
+msgstr "Tampalkan teks fail .conf yang diberikan oleh perkhidmatan VPN anda. Ia kekal pada peranti ini."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Pattern"
@@ -3663,11 +3658,11 @@ msgstr "Pilih versi untuk dimuat turun."
 
 #: src/features/downloads/choose-episodes.tsx
 msgid "Pick where to start: an episode or a whole season"
-msgstr ""
+msgstr "Pilih tempat untuk bermula: satu episod atau satu musim penuh"
 
 #: src/features/downloads/choose-episodes.tsx
 msgid "Pick where to stop"
-msgstr ""
+msgstr "Pilih tempat untuk berhenti"
 
 #: src/app/settings/player.tsx src/features/player/options.tsx
 #: src/lib/input/actions.ts
@@ -3930,7 +3925,7 @@ msgstr "Memainkan lebih pantas selagi kekunci ditekan, mengikut kelajuan dalam t
 
 #: src/app/settings/audio.tsx
 msgid "Plays the heights in TrueHD Atmos and DTS:X, on a receiver with Atmos or headphones with spatial audio. Off, they play as plain surround sound. Needs Channels on Automatic, and Dialogue boost and Night mode off."
-msgstr ""
+msgstr "Memainkan saluran ketinggian dalam TrueHD Atmos dan DTS:X, pada penerima yang menyokong Atmos atau fon kepala dengan audio ruangan. Jika dimatikan, ia dimainkan sebagai bunyi keliling biasa. Memerlukan Saluran ditetapkan kepada Automatik, serta Penggalak dialog dan Mod malam dimatikan."
 
 #: src/app/settings/about.tsx
 msgid "Plays the video."
@@ -4033,9 +4028,8 @@ msgid "QR code"
 msgstr "Kod QR"
 
 #: src/components/shell/link-code.tsx
-#, fuzzy
 msgid "QR code of the address"
-msgstr "Kod QR jemputan"
+msgstr "Kod QR untuk alamat tersebut"
 
 #: src/features/party/in-party.tsx
 msgid "QR code of the invite"
@@ -4494,9 +4488,8 @@ msgid "Saw its subtitle"
 msgstr "Melihat sarikatanya"
 
 #: src/components/shell/link-code.tsx
-#, fuzzy
 msgid "Scan the code with your phone, or open this address in a browser."
-msgstr "Ubah ini pada telefon, komputer atau dalam pelayar."
+msgstr "Imbas kod dengan telefon anda, atau buka alamat ini dalam pelayar."
 
 #: src/app/item/_components/trailer.tsx
 msgid "Scroll up for playback controls"
@@ -5294,7 +5287,7 @@ msgstr "Ketik apabila anda mendengar dialog dan apabila sarikata dipaparkan."
 #. An episode whose title is still to be announced
 #: src/lib/format.ts
 msgid "TBA"
-msgstr ""
+msgstr "Akan diumumkan"
 
 #: src/app/settings/_components/version-settings.tsx
 #: src/app/settings/subtitles.tsx
@@ -5613,7 +5606,7 @@ msgstr "Pelayan Usenet menolak log masuk"
 #. Follows "Playback failed:"
 #: src/lib/playback/use-player.ts
 msgid "the version played a short clip instead of the title"
-msgstr ""
+msgstr "versi ini memainkan klip pendek dan bukannya tajuk tersebut"
 
 #: src/lib/playback/player-choice.ts
 msgid "the video app Android picks"
@@ -5962,9 +5955,8 @@ msgid "Turns it on or off for what is playing."
 msgstr "Hidupkan atau matikannya untuk kandungan yang sedang dimainkan."
 
 #: src/app/settings/interface.tsx
-#, fuzzy
 msgid "TV layout"
-msgstr "Susun atur episod"
+msgstr "Susun atur TV"
 
 #: src/app/settings/cache.tsx
 msgid "Two weeks"
