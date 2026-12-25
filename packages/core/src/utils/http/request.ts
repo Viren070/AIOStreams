@@ -106,8 +106,12 @@ export async function makeRequest(url: string, options: RequestOptions) {
     }
   }
 
-  // One signal for the whole redirect chain.
-  const signal = options.signal ?? AbortSignal.timeout(options.timeout);
+  // One signal for the whole redirect chain. A caller's signal doesn't replace
+  // the timeout unless the timeout is 0.
+  const signal =
+    options.signal && options.timeout > 0
+      ? AbortSignal.any([options.signal, AbortSignal.timeout(options.timeout)])
+      : (options.signal ?? AbortSignal.timeout(options.timeout));
   let body = await encodeBody(options.body, headers);
 
   // Redirects are followed manually so the proxy ruleset, override headers,
