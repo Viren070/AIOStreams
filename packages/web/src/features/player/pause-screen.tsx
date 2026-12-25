@@ -27,7 +27,7 @@ export function PauseScreen({
   shown: boolean;
 }) {
   const { client } = useSession();
-  const logo = logoUrl(client, item, { maxWidth: 640 });
+  const logo = logoUrl(client, item);
   const [failedLogo, setFailedLogo] = React.useState<string>();
   const title = itemTitle(item);
   const episode = item.Type === 'Episode';

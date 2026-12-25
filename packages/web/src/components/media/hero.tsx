@@ -252,8 +252,7 @@ function HeroDetails({
   const { client } = useSession();
   const picker = useVersionPicker();
   const fetchNextUp = useFetchNextUp();
-  // The size the title's page asks for, so it's in memory when that opens.
-  const logo = logoUrl(client, item, { maxWidth: 416 });
+  const logo = logoUrl(client, item);
   // By address, since the hero swaps items under the same details.
   const [failedLogo, setFailedLogo] = React.useState<string>();
   // Jellyfin cannot play a virtual item, such as an episode not yet aired.

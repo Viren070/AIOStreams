@@ -2,6 +2,7 @@ import React from 'react';
 import { cn } from '@aiostreams/ui/core/styling';
 import { useSession } from '@/lib/jellyfin/session';
 import { backdropUrl, logoUrl } from '@/lib/artwork/urls';
+import { useSavedSrc } from '@/lib/cache/images';
 import { itemSubtitle, itemTitle } from '@/lib/format';
 import { CachedImage } from '@/components/cached-image';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
@@ -22,17 +23,14 @@ export function Cover({
 }) {
   const { client } = useSession();
   const [gone, setGone] = React.useState(false);
-  const [backdropShown, setBackdropShown] = React.useState(false);
-  const [logo, setLogo] = React.useState<'loading' | 'shown' | 'failed'>(
-    'loading'
-  );
+  const [failedBackdrop, setFailedBackdrop] = React.useState<string>();
   React.useEffect(() => {
     if (!hidden) setGone(false);
   }, [hidden]);
   if (gone) return null;
 
   const backdrop = item ? backdropUrl(client, item, { maxWidth: 1920 }) : null;
-  const logoSrc = item ? logoUrl(client, item, { maxWidth: 640 }) : null;
+  const logo = item ? logoUrl(client, item) : null;
   const title = item ? itemTitle(item) : '';
   const detail = item?.Type === 'Episode' ? itemSubtitle(item) : '';
   return (
@@ -47,16 +45,14 @@ export function Cover({
         if (hidden && e.target === e.currentTarget) setGone(true);
       }}
     >
-      {backdrop && (
+      {backdrop && backdrop !== failedBackdrop && (
         <CachedImage
+          key={backdrop}
           data-ui="player-cover-image"
           src={backdrop}
           alt=""
-          onLoad={() => setBackdropShown(true)}
-          className={cn(
-            'absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 will-change-transform motion-safe:[animation:player-cover-drift_40s_ease-out_forwards]',
-            backdropShown ? 'opacity-40' : 'opacity-0'
-          )}
+          onError={() => setFailedBackdrop(backdrop)}
+          className="absolute inset-0 h-full w-full object-cover opacity-40 will-change-transform motion-safe:[animation:player-cover-drift_40s_ease-out_forwards]"
         />
       )}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_20%,rgb(0_0_0/0.8)_100%)]" />
@@ -66,28 +62,7 @@ export function Cover({
           hidden && 'scale-105'
         )}
       >
-        {logoSrc && logo !== 'failed' ? (
-          <CachedImage
-            data-ui="player-cover-logo"
-            src={logoSrc}
-            alt={title}
-            onLoad={() => setLogo('shown')}
-            onError={() => setLogo('failed')}
-            className={cn(
-              'max-h-[26vh] w-auto max-w-[min(70vw,32rem)] object-contain drop-shadow-[0_4px_24px_rgb(0_0_0/0.6)] transition-[opacity,transform] duration-700 ease-out',
-              logo === 'shown' ? 'scale-100 opacity-100' : 'scale-95 opacity-0'
-            )}
-          />
-        ) : (
-          title && (
-            <p
-              data-ui="player-cover-title"
-              className="max-w-3xl text-balance text-center text-3xl font-semibold drop-shadow-lg sm:text-5xl"
-            >
-              {title}
-            </p>
-          )
-        )}
+        <CoverTitle logo={logo} title={title} />
         {detail && (
           <p
             data-ui="player-cover-detail"
@@ -113,5 +88,48 @@ export function Cover({
         </div>
       </div>
     </div>
+  );
+}
+
+/** Show the title while its logo loads, or if it fails. */
+function CoverTitle({ logo, title }: { logo: string | null; title: string }) {
+  // The cache can replace the displayed URL even when the requested logo is unchanged.
+  const src = useSavedSrc(logo ?? undefined, true);
+  const [loaded, setLoaded] = React.useState<string>();
+  const ready = !!src && loaded === src;
+  // An image held by the previous page can be ready before its load event.
+  const held = React.useCallback(
+    (image: HTMLImageElement | null) => {
+      if (image)
+        setLoaded(image.complete && image.naturalWidth ? src : undefined);
+    },
+    [src]
+  );
+  return (
+    <>
+      {src && (
+        <img
+          key={src}
+          ref={held}
+          data-ui="player-cover-logo"
+          src={src}
+          alt={title}
+          onLoad={() => setLoaded(src)}
+          onError={() => setLoaded(undefined)}
+          className={cn(
+            'max-h-[26vh] w-auto max-w-[min(70vw,32rem)] object-contain drop-shadow-[0_4px_24px_rgb(0_0_0/0.6)]',
+            !ready && 'invisible absolute'
+          )}
+        />
+      )}
+      {!ready && title && (
+        <p
+          data-ui="player-cover-title"
+          className="max-w-3xl text-balance text-center text-3xl font-semibold drop-shadow-lg sm:text-5xl"
+        >
+          {title}
+        </p>
+      )}
+    </>
   );
 }
