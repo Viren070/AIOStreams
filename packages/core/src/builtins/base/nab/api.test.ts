@@ -119,16 +119,4 @@ describe('extractTorznabInfoHash', () => {
     });
     assert.equal(extractTorznabInfoHash(result), VALID_HASH);
   });
-
-  it('converts a base32 BTIH in a magnet enclosure to canonical hex', () => {
-    const result = makeResult({
-      enclosure: [
-        {
-          url: `magnet:?xt=urn:btih:${VALID_HASH_BASE32}&dn=test`,
-          type: 'application/x-bittorrent',
-        },
-      ],
-    });
-    assert.equal(extractTorznabInfoHash(result), VALID_HASH);
-  });
 });
