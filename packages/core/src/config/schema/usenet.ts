@@ -96,16 +96,16 @@ const providerConfigSchema = z.object({
   id: z.string().min(1),
   name: z.string().optional(),
   host: z.string().min(1),
-  port: z.number().int().min(1).max(65535),
+  port: z.int().min(1).max(65535),
   tls: z.boolean(),
   tlsSkipVerify: z.boolean().optional(),
   username: z.string().optional(),
   password: z.string().optional(),
-  maxConnections: z.number().int().positive(),
-  priority: z.number().int(),
+  maxConnections: z.int().positive(),
+  priority: z.int(),
   isBackup: z.boolean().optional(),
   enabled: z.boolean().optional(),
-  pipelineDepth: z.number().int().min(1).max(20).optional(),
+  pipelineDepth: z.int().min(1).max(20).optional(),
 });
 
 /** A fraction in the closed interval [0, 1]; accepts numeric env strings. */
@@ -252,7 +252,7 @@ export const usenetSchema = {
     secret: false,
   },
   wireguard: {
-    schema: z.union([z.string().min(1), z.null()]),
+    schema: z.string().min(1).nullable(),
     default: null,
     label: 'WireGuard',
     description:
@@ -262,7 +262,10 @@ export const usenetSchema = {
     secret: false,
   },
   proxy: {
-    schema: z.union([z.string().regex(/^socks5h?:\/\//), z.null()]),
+    schema: z
+      .string()
+      .regex(/^socks5h?:\/\//)
+      .nullable(),
     default: null,
     label: 'Proxy',
     description:
@@ -272,7 +275,7 @@ export const usenetSchema = {
     secret: true,
   },
   bind: {
-    schema: z.union([z.string().min(1), z.null()]),
+    schema: z.string().min(1).nullable(),
     default: null,
     label: 'Bind',
     description:

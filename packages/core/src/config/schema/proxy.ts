@@ -1,12 +1,12 @@
 import { z } from 'zod';
-import { byteSize, forcedPort, positiveInt, urlString } from './helpers.js';
+import { byteSize, positiveInt, urlString } from './helpers.js';
 import type { RuntimeConfigSection } from '../types.js';
 
 const MB = 1000 * 1000;
 const GB = 1000 * MB;
 
 const nullableString = z.string().nullable();
-const nullableUrl = z.union([urlString, z.null()]);
+const nullableUrl = urlString.nullable();
 
 /**
  * List of serviceIds that should be proxied. Accepts an array or a
@@ -76,7 +76,7 @@ export const proxySchema = {
   },
   default: {
     enabled: {
-      schema: z.union([z.boolean(), z.null()]),
+      schema: z.boolean().nullable(),
       default: null,
       label: 'Default proxy enabled',
       description:
@@ -144,7 +144,7 @@ export const proxySchema = {
   },
   force: {
     enabled: {
-      schema: z.union([z.boolean(), z.null()]),
+      schema: z.boolean().nullable(),
       default: null,
       label: 'Force proxy enabled',
       description: 'Override user choice of whether the proxy is enabled.',

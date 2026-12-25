@@ -6,12 +6,10 @@ import {
   EasynewsAuthSchema,
   fromUrlSafeBase64,
   createLogger,
-  formatZodError,
   checkAuthToken,
   APIError,
   constants,
 } from '@aiostreams/core';
-import { ZodError } from 'zod';
 import { createResponse } from '../../utils/responses.js';
 
 const router: Router = Router();

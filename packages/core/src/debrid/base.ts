@@ -260,8 +260,8 @@ const TorrentInfoSchema = BaseFileInfoSchema.extend({
   type: z.literal('torrent'),
 });
 
-const TorrentPlaybackInfoSchema = BasePlaybackInfoSchema.merge(
-  TorrentInfoSchema
+const TorrentPlaybackInfoSchema = BasePlaybackInfoSchema.extend(
+  TorrentInfoSchema.shape
 ).extend({ hash: z.string() });
 
 const UsenetInfoSchema = BaseFileInfoSchema.extend({
@@ -274,7 +274,9 @@ const UsenetInfoSchema = BaseFileInfoSchema.extend({
   type: z.literal('usenet'),
 });
 
-const UsenetPlaybackInfoSchema = BasePlaybackInfoSchema.merge(UsenetInfoSchema);
+const UsenetPlaybackInfoSchema = BasePlaybackInfoSchema.extend(
+  UsenetInfoSchema.shape
+);
 
 export const PlaybackInfoSchema = z.discriminatedUnion('type', [
   TorrentPlaybackInfoSchema,

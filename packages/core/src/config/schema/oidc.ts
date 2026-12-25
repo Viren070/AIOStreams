@@ -75,12 +75,11 @@ const nullableUrl = z.union([
   z.string().transform((value, ctx) => {
     const trimmed = value.trim();
     if (trimmed === '') return null;
-    try {
-      return new URL(trimmed).toString();
-    } catch {
+    if (!z.url().safeParse(trimmed).success) {
       ctx.addIssue({ code: 'custom', message: `Invalid URL: "${value}"` });
       return z.NEVER;
     }
+    return new URL(trimmed).toString();
   }),
 ]);
 

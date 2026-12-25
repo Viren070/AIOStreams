@@ -13,7 +13,7 @@ export const linkedAccountsSchema = {
     secret: false,
   },
   maxPerUser: {
-    schema: z.number().int().min(1),
+    schema: z.int().min(1),
     default: 10,
     label: 'Max linked accounts per configuration',
     description:

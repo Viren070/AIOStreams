@@ -1,6 +1,7 @@
+import { z } from 'zod';
 import { Template, StatusResponse } from '@aiostreams/core';
 import { asConfigArray } from './processors/conditionals';
-import { TemplateSchema, TemplateValidation, formatZodError } from './types';
+import { TemplateSchema, TemplateValidation } from './types';
 
 const VALID_INPUT_TYPES = new Set([
   'string',
@@ -69,7 +70,7 @@ export function validateTemplate(
 
   const validate = TemplateSchema.safeParse(template);
   if (!validate.success) {
-    errors.push(formatZodError(validate.error));
+    errors.push(z.prettifyError(validate.error));
     return { isValid: false, warnings, errors };
   }
 

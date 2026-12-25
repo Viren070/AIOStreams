@@ -62,10 +62,7 @@ const ProwlarrApiSearchItemSchema = z.object({
   downloadUrl: z.url().optional(),
   magnetUrl: z.url().optional(),
   infoUrl: z.string().optional(),
-  infoHash: z
-    .string()
-    .optional()
-    .transform((val) => val?.toLowerCase()),
+  infoHash: z.string().toLowerCase().optional(),
   seeders: z.number().optional(),
 });
 

@@ -1,14 +1,18 @@
 import { z } from 'zod';
-import { byteSize, commaSeparatedList, seconds } from './helpers.js';
+import {
+  boolOrList,
+  byteSize,
+  commaSeparatedList,
+  seconds,
+} from './helpers.js';
 import type { RuntimeConfigSection } from '../types.js';
 
 const nullableString = z.string().nullable();
 
-const UUID_REGEX =
-  /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
+const guidSchema = z.guid('Invalid UUID');
 
 const aliasEntry = z.object({
-  uuid: z.string().regex(UUID_REGEX, 'Invalid UUID'),
+  uuid: guidSchema,
   password: z.string(),
 });
 
@@ -32,7 +36,7 @@ const aliasedConfigurations = z.union([
         });
         return z.NEVER;
       }
-      if (!UUID_REGEX.test(uuid)) {
+      if (!guidSchema.safeParse(uuid).success) {
         ctx.addIssue({
           code: 'custom',
           message: `Invalid UUID for alias "${alias}".`,
@@ -45,20 +49,7 @@ const aliasedConfigurations = z.union([
   }),
 ]);
 
-const provideStreamData = z.union([
-  z.boolean(),
-  z.array(z.string()),
-  z.null(),
-  z.string().transform((value) => {
-    const lower = value.trim().toLowerCase();
-    if (lower === 'true' || lower === '1') return true;
-    if (lower === 'false' || lower === '0') return false;
-    return value
-      .split(',')
-      .map((ip) => ip.trim())
-      .filter((ip) => ip.length > 0);
-  }),
-]);
+const provideStreamData = boolOrList.nullable();
 
 export const apiSchema = {
   authRequired: {

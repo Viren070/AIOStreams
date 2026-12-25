@@ -1,28 +1,10 @@
 import type { z } from 'zod';
 import { runtimeSchemas } from './index.js';
 import {
-  seconds,
-  secondsAllowingDisabled,
-  byteSize,
-} from './schema/helpers.js';
-import {
   isRuntimeConfigField,
   RuntimeConfigUiOverride,
   type RuntimeConfigNode,
 } from './types.js';
-
-/**
- * Duration helper schemas
- */
-const DURATION_SCHEMAS: ReadonlySet<unknown> = new Set([
-  seconds,
-  secondsAllowingDisabled,
-]);
-
-/**
- * Size helper schemas (human-readable byte sizes, e.g. "20MB")
- */
-const SIZE_SCHEMAS: ReadonlySet<unknown> = new Set([byteSize]);
 
 /**
  * UI rendering hint for a single config field, derived by introspecting the
@@ -71,9 +53,7 @@ export interface SettingsUiHint {
 }
 
 type AnyZod = z.ZodType & {
-  _def?: {
-    type?: string;
-    typeName?: string;
+  def?: {
     innerType?: AnyZod;
     options?: AnyZod[];
     entries?: Record<string, string | number>;
@@ -86,11 +66,10 @@ type AnyZod = z.ZodType & {
 };
 
 function def(s: AnyZod) {
-  return s?._def ?? {};
+  return s?.def ?? {};
 }
 function typeOf(s: AnyZod): string {
-  const d = def(s);
-  return d.type ?? d.typeName ?? 'unknown';
+  return s?.type ?? 'unknown';
 }
 
 /** Strip optional/nullable/default/catch/readonly/pipe wrappers. */
@@ -258,10 +237,10 @@ export function describeSettings(): Record<string, SettingsUiHint> {
       tree as Record<string, RuntimeConfigNode>,
       [section]
     )) {
-      const hint: SettingsUiHint = DURATION_SCHEMAS.has(schema)
-        ? { kind: 'duration' }
-        : SIZE_SCHEMAS.has(schema)
-          ? { kind: 'size' }
+      const uiKind = schema.meta()?.uiKind;
+      const hint: SettingsUiHint =
+        uiKind === 'duration' || uiKind === 'size'
+          ? { kind: uiKind }
           : classify(schema as AnyZod);
       if (ui?.kind) hint.kind = ui.kind;
       if (ui?.multiline) hint.multiline = true;

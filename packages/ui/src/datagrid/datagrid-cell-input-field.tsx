@@ -1,7 +1,6 @@
 import { Cell, Row, Table } from '@tanstack/react-table';
 import { cva } from 'class-variance-authority';
 import * as React from 'react';
-import { z, ZodTypeAny } from 'zod/v3';
 import { cn, ComponentAnatomy, defineStyleAnatomy } from '../core/styling';
 import { DataGridEditingHelper } from './helpers';
 import { DataGridValidationRowErrors } from './use-datagrid-editing';
@@ -35,8 +34,7 @@ export type DataGridEditingFieldContext<T> = {
 export type DataGridEditingValueUpdater<T extends Record<string, any>> = (
   value: unknown,
   row: Row<T>,
-  cell: Cell<T, unknown>,
-  zodType: ZodTypeAny | undefined
+  cell: Cell<T, unknown>
 ) => void;
 
 /**
@@ -63,11 +61,9 @@ export type DataGridCellInputFieldProps<T extends Record<string, any>> =
     className?: string;
   };
 
-export function DataGridCellInputField<
-  Schema extends z.ZodObject<z.ZodRawShape>,
-  T extends Record<string, any>,
-  Key extends keyof z.infer<Schema>,
->(props: DataGridCellInputFieldProps<T>) {
+export function DataGridCellInputField<T extends Record<string, any>>(
+  props: DataGridCellInputFieldProps<T>
+) {
   const {
     className,
     cell,
@@ -75,7 +71,7 @@ export function DataGridCellInputField<
     row,
     rowErrors,
     onValueUpdated,
-    meta: { field, zodType, valueFormatter: _valueFormatter },
+    meta: { field, valueFormatter: _valueFormatter },
   } = props;
   const defaultValueFormatter = (value: any) => value;
   const valueFormatter = (_valueFormatter ?? defaultValueFormatter) as (
@@ -88,7 +84,7 @@ export function DataGridCellInputField<
   const [value, setValue] = React.useState<unknown>(cellValue);
 
   React.useLayoutEffect(() => {
-    onValueUpdated(cellValue, row, cell, zodType);
+    onValueUpdated(cellValue, row, cell);
     inputRef.current?.focus();
   }, []);
 
@@ -99,7 +95,7 @@ export function DataGridCellInputField<
           value: value,
           onChange: (value) => {
             setValue(value);
-            onValueUpdated(valueFormatter(value), row, cell, zodType);
+            onValueUpdated(valueFormatter(value), row, cell);
           },
           ref: inputRef,
         },

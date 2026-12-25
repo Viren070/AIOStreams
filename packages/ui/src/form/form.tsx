@@ -12,7 +12,6 @@ import {
 import { z } from 'zod';
 import { cn } from '../core/styling';
 import { isEmpty } from '../core/utils';
-import { getZodDefaults } from './zod-resolver';
 
 /* -------------------------------------------------------------------------------------------------
  * Context
@@ -24,14 +23,14 @@ import { getZodDefaults } from './zod-resolver';
 const __FormSchemaContext = React.createContext<
   | {
       shape: z.ZodRawShape;
-      schema: z.ZodObject<z.ZodRawShape>;
+      schema: z.ZodObject;
     }
   | undefined
 >(undefined);
 
 export const useFormSchema = (): {
   shape: z.ZodRawShape;
-  schema: z.ZodObject<z.ZodRawShape>;
+  schema: z.ZodObject;
 } => {
   return React.useContext(__FormSchemaContext)!;
 };
@@ -49,9 +48,7 @@ export type SubmitErrorHandler<TFieldValues extends FieldValues> = (
  * Form
  * -----------------------------------------------------------------------------------------------*/
 
-export type FormProps<
-  Schema extends z.ZodObject<z.ZodRawShape> = z.ZodObject<z.ZodRawShape>,
-> = UseFormProps<NoInfer<z.infer<Schema>>> &
+export type FormProps<Schema extends z.ZodObject = z.ZodObject> = UseFormProps<NoInfer<z.infer<Schema>>> &
   Omit<
     React.ComponentPropsWithRef<'form'>,
     'children' | 'onChange' | 'onSubmit' | 'onError' | 'ref'
@@ -88,9 +85,7 @@ export type FormProps<
     mRef?: React.Ref<UseFormReturn<NoInfer<z.infer<Schema>>>>;
   };
 
-export const Form = <Schema extends z.ZodObject<z.ZodRawShape>>(
-  props: FormProps<Schema>
-) => {
+export const Form = <Schema extends z.ZodObject>(props: FormProps<Schema>) => {
   const {
     mode = 'onSubmit',
     resolver,
@@ -114,10 +109,10 @@ export const Form = <Schema extends z.ZodObject<z.ZodRawShape>>(
   } = props;
 
   const defaultValues = React.useMemo(() => {
-    if (isEmpty(getZodDefaults(schema)) && isEmpty(_defaultValues))
-      return undefined;
+    const zodDefaults = getZodDefaults(schema);
+    if (isEmpty(zodDefaults) && isEmpty(_defaultValues)) return undefined;
     return {
-      ...getZodDefaults(schema),
+      ...zodDefaults,
       ..._defaultValues,
     } as any;
   }, []);
@@ -167,6 +162,15 @@ Form.displayName = 'Form';
 /* -------------------------------------------------------------------------------------------------
  * Utils
  * -----------------------------------------------------------------------------------------------*/
+
+function getZodDefaults<Schema extends z.ZodObject>(schema: Schema) {
+  return Object.fromEntries(
+    Object.entries(schema.shape).map(([key, value]) => {
+      if (value instanceof z.ZodDefault) return [key, value.parse(undefined)];
+      return [key, undefined];
+    })
+  );
+}
 
 type MaybeRenderProp<P> = React.ReactNode | ((props: P) => React.ReactNode);
 

@@ -148,7 +148,7 @@ const ProfileSchema = z.object({
     ),
   /** Required on every profile but the owner, which falls back to the addon name. */
   name: z.string().min(1).max(32).optional(),
-  avatar: z.string().url().max(2048).optional(),
+  avatar: z.url().max(2048).optional(),
   /** Variants applied while this profile is signed in, in this order. */
   variants: z.array(z.string().regex(PROFILE_ID_PATTERN)).optional(),
   /** `shared` reads and writes the owner's rows, trackers included. */
@@ -235,7 +235,7 @@ const JellyfinSettings = z.object({
   /** Resolve streams when an item is opened so clients can offer a version picker. Default on. */
   resolveOnOpen: z.boolean().optional(),
   /** Versions offered per item; the instance setting caps it. */
-  maxVersions: z.number().int().min(1).max(500).optional(),
+  maxVersions: z.int().min(1).max(500).optional(),
   /** Offer skip markers, when the instance has them enabled at all. Default on. */
   segments: z.boolean().optional(),
   /** Which markers to offer. Absent means all of them. */
@@ -243,7 +243,7 @@ const JellyfinSettings = z.object({
   /** Send unaired episodes as missing, which clients won't offer to play. Default on. */
   markUnaired: z.boolean().optional(),
   /** Seconds a play waits for its version's tracks; absent uses the instance's. */
-  playWait: z.number().int().min(0).max(30).optional(),
+  playWait: z.int().min(0).max(30).optional(),
   apiKeys: z
     .array(JellyfinApiKeySchema)
     .max(
@@ -357,7 +357,7 @@ const AddonSchema = z.object({
     type: z.string(),
     options: z.record(z.string(), z.any()),
   }),
-  manifestUrl: z.string().url(),
+  manifestUrl: z.url(),
   enabled: z.boolean(),
   resources: ResourceList.optional(),
   mediaTypes: z.array(z.enum(constants.TYPES)).optional(),
@@ -479,7 +479,7 @@ const OptionDefinition = z.looseObject({
   test: z.object({ builtin: z.string().min(1) }).optional(),
   oauth: z
     .object({
-      authorisationUrl: z.string().url(),
+      authorisationUrl: z.url(),
       oauthResultField: z.object({
         name: z.string().min(1),
         description: z.string().min(1),
@@ -495,7 +495,7 @@ const OptionDefinition = z.looseObject({
         value: z.any(),
         label: z.string().min(1),
         // for 'nab-endpoint': where this indexer shows the user their api key
-        apiKeyUrl: z.string().url().optional(),
+        apiKeyUrl: z.url().optional(),
       })
     )
     .optional(),
@@ -531,7 +531,7 @@ const OptionDefinition = z.looseObject({
           'github-sponsors',
           'donate',
         ]),
-        url: z.string().url(),
+        url: z.url(),
       })
     )
     .optional(),
@@ -616,7 +616,7 @@ export const VariantSchema = z.object({
   id: z
     .string()
     .regex(
-      /^[a-z0-9][a-z0-9_-]{0,31}$/,
+      PROFILE_ID_PATTERN,
       'Variant id must be 1-32 characters: lowercase letters, digits, "-" or "_", starting with a letter or digit.'
     ),
   /** Display label only. Use `set addonName = ...` to rebrand in Stremio. */
@@ -671,17 +671,17 @@ export const HealthCheckSchema = z.object({
   id: z
     .string()
     .regex(
-      /^[a-z0-9][a-z0-9_-]{0,31}$/,
+      PROFILE_ID_PATTERN,
       'Health check id must be 1-32 characters: lowercase letters, digits, "-" or "_", starting with a letter or digit.'
     ),
   name: z.string().min(1).max(64).optional(),
-  url: z.string().url().max(2048),
+  url: z.url().max(2048),
   method: z.enum(['GET', 'HEAD']).optional(),
   expect: HealthCheckExpectSchema.optional(),
   /** Seconds a result is considered fresh. Clamped to the operator minimum. */
-  ttl: z.number().int().positive().optional(),
+  ttl: z.int().positive().optional(),
   /** Milliseconds. Clamped to the operator maximum. */
-  timeout: z.number().int().positive().optional(),
+  timeout: z.int().positive().optional(),
   /** Result when the check itself fails (timeout, DNS, refused URL). */
   onError: z.enum(['unhealthy', 'healthy']).optional(),
 });
@@ -697,7 +697,7 @@ const MergeStrategy = z.enum(['inherit', 'extend', 'override']);
 const BinaryMergeStrategy = z.enum(['inherit', 'override']);
 
 export const ParentConfigSchema = z.object({
-  uuid: z.string().uuid(),
+  uuid: z.guid(),
   password: z.string().min(1),
   mergeStrategies: z
     .object({
@@ -720,7 +720,7 @@ export const ParentConfigSchema = z.object({
 export type ParentConfig = z.infer<typeof ParentConfigSchema>;
 
 export const UserDataSchema = z.object({
-  uuid: z.string().uuid().optional(),
+  uuid: z.guid().optional(),
   parentConfig: ParentConfigSchema.optional(),
   variants: z
     .array(VariantSchema)
@@ -774,8 +774,8 @@ export const UserDataSchema = z.object({
   accessKey: z.string().optional(),
   ip: z.string().optional(),
   addonName: z.string().min(1).max(300).optional(),
-  addonLogo: z.string().url().optional(),
-  addonBackground: z.string().url().optional(),
+  addonLogo: z.url().optional(),
+  addonBackground: z.url().optional(),
   addonDescription: z.string().min(1).optional(),
   appliedTemplates: z.array(AppliedEntry).optional(),
   /** Community formatters installed as saved formatters, for their updates. */
@@ -822,16 +822,16 @@ export const UserDataSchema = z.object({
   includedRegexPatterns: z.array(z.string().min(1)).optional(),
   requiredRegexPatterns: z.array(z.string().min(1)).optional(),
   preferredRegexPatterns: z.array(NameableRegex).optional(),
-  syncedPreferredRegexUrls: z.array(z.string().url()).optional(),
-  syncedExcludedRegexUrls: z.array(z.string().url()).optional(),
-  syncedIncludedRegexUrls: z.array(z.string().url()).optional(),
-  syncedRequiredRegexUrls: z.array(z.string().url()).optional(),
-  syncedRankedRegexUrls: z.array(z.string().url()).optional(),
-  syncedPreferredStreamExpressionUrls: z.array(z.string().url()).optional(),
-  syncedExcludedStreamExpressionUrls: z.array(z.string().url()).optional(),
-  syncedIncludedStreamExpressionUrls: z.array(z.string().url()).optional(),
-  syncedRequiredStreamExpressionUrls: z.array(z.string().url()).optional(),
-  syncedRankedStreamExpressionUrls: z.array(z.string().url()).optional(),
+  syncedPreferredRegexUrls: z.array(z.url()).optional(),
+  syncedExcludedRegexUrls: z.array(z.url()).optional(),
+  syncedIncludedRegexUrls: z.array(z.url()).optional(),
+  syncedRequiredRegexUrls: z.array(z.url()).optional(),
+  syncedRankedRegexUrls: z.array(z.url()).optional(),
+  syncedPreferredStreamExpressionUrls: z.array(z.url()).optional(),
+  syncedExcludedStreamExpressionUrls: z.array(z.url()).optional(),
+  syncedIncludedStreamExpressionUrls: z.array(z.url()).optional(),
+  syncedRequiredStreamExpressionUrls: z.array(z.url()).optional(),
+  syncedRankedStreamExpressionUrls: z.array(z.url()).optional(),
   excludedReleaseGroups: z.array(z.string().min(1)).optional(),
   includedReleaseGroups: z.array(z.string().min(1)).optional(),
   requiredReleaseGroups: z.array(z.string().min(1)).optional(),
@@ -1006,7 +1006,7 @@ export const UserDataSchema = z.object({
   openposterdbApiKey: z.string().optional(),
   openposterdbUrl: z.preprocess(
     (v) => (v === '' ? undefined : v),
-    z.string().url().optional()
+    z.url().optional()
   ),
   openposterdbParameters: z.preprocess(
     (v) => (v === '' ? undefined : v),
@@ -1197,7 +1197,7 @@ export type UserData = z.infer<typeof UserDataSchema>;
 const strictManifestResourceSchema = z.object({
   name: z.string(),
   types: z.array(z.string()),
-  idPrefixes: z.array(z.string()).or(z.null()).optional(),
+  idPrefixes: z.array(z.string()).nullable().optional(),
 });
 
 export type StrictManifestResource = z.infer<
@@ -1212,7 +1212,7 @@ const ManifestResourceSchema = z.union([
 const ManifestExtraSchema = z.object({
   name: z.string().min(1),
   isRequired: z.boolean().optional(),
-  options: z.array(z.string().or(z.null())).or(z.null()).optional(),
+  options: z.array(z.string().nullable()).nullable().optional(),
   optionsLimit: z.number().min(1).optional(),
 });
 const ManifestCatalogSchema = z.looseObject({
@@ -1265,49 +1265,45 @@ export const WatchStateCapabilitySchema = z.looseObject({
 
 export type WatchStateCapability = z.infer<typeof WatchStateCapabilitySchema>;
 
-export const ManifestSchema = z
-  .object({
-    id: z.string().min(1),
-    name: z.string(),
-    description: z.string().optional(),
-    version: z.string(),
-    types: z.array(z.string()),
-    idPrefixes: z.array(z.string()).or(z.null()).optional(),
-    resources: z.array(ManifestResourceSchema),
-    catalogs: z.array(ManifestCatalogSchema).optional().default([]),
-    addonCatalogs: z.array(AddonCatalogDefinitionSchema).optional(),
-    background: z.string().or(z.null()).optional(),
-    logo: z.string().or(z.null()).optional(),
-    contactEmail: z.string().or(z.null()).optional(),
-    behaviorHints: z
-      .object({
-        adult: z.boolean().optional(),
-        p2p: z.boolean().optional(),
-        configurable: z.boolean().optional(),
-        configurationRequired: z.boolean().optional(),
-        epgProvider: z.boolean().optional(),
-        catchupDays: z.number().optional(),
-      })
-      .optional(),
-    // not part of the manifest scheme, but needed for stremio-addons.net
-    stremioAddonsConfig: z
-      .object({
-        issuer: z.string().min(1),
-        signature: z.string().min(1),
-      })
-      .optional(),
-  })
-  .passthrough();
+export const ManifestSchema = z.looseObject({
+  id: z.string().min(1),
+  name: z.string(),
+  description: z.string().optional(),
+  version: z.string(),
+  types: z.array(z.string()),
+  idPrefixes: z.array(z.string()).nullable().optional(),
+  resources: z.array(ManifestResourceSchema),
+  catalogs: z.array(ManifestCatalogSchema).optional().default([]),
+  addonCatalogs: z.array(AddonCatalogDefinitionSchema).optional(),
+  background: z.string().nullable().optional(),
+  logo: z.string().nullable().optional(),
+  contactEmail: z.string().nullable().optional(),
+  behaviorHints: z
+    .object({
+      adult: z.boolean().optional(),
+      p2p: z.boolean().optional(),
+      configurable: z.boolean().optional(),
+      configurationRequired: z.boolean().optional(),
+      epgProvider: z.boolean().optional(),
+      catchupDays: z.number().optional(),
+    })
+    .optional(),
+  // not part of the manifest scheme, but needed for stremio-addons.net
+  stremioAddonsConfig: z
+    .object({
+      issuer: z.string().min(1),
+      signature: z.string().min(1),
+    })
+    .optional(),
+});
 
 export type Manifest = z.infer<typeof ManifestSchema>;
 
-export const SubtitleSchema = z
-  .object({
-    id: z.string().min(1),
-    url: z.string(),
-    lang: z.string().min(1),
-  })
-  .passthrough();
+export const SubtitleSchema = z.looseObject({
+  id: z.string().min(1),
+  url: z.string(),
+  lang: z.string().min(1),
+});
 
 export const SubtitleResponseSchema = z.object({
   subtitles: z.array(SubtitleSchema),
@@ -1338,9 +1334,9 @@ export const ReleaseKeySchema = z
   .catch(undefined);
 
 export const StreamSchema = z.looseObject({
-  url: z.string().or(z.null()).optional(),
-  nzbUrl: z.string().or(z.null()).optional(),
-  infoUrl: z.string().or(z.null()).optional(),
+  url: z.string().nullable().optional(),
+  nzbUrl: z.string().nullable().optional(),
+  infoUrl: z.string().nullable().optional(),
   releaseKey: ReleaseKeySchema,
   idMatched: z.boolean().optional(),
   servers: z.array(z.string().min(1)).nullable().optional(),
@@ -1351,17 +1347,17 @@ export const StreamSchema = z.looseObject({
   tarUrls: z.array(SourceSchema).nullable().optional(),
   ytId: z.string().nullable().optional(),
   infoHash: z.string().nullable().optional(),
-  fileIdx: z.number().or(z.null()).optional(),
+  fileIdx: z.number().nullable().optional(),
   externalUrl: z.string().nullable().optional(),
   name: z.string().nullable().optional(),
   title: z.string().nullable().optional(),
   description: z.string().nullable().optional(),
-  subtitles: z.array(SubtitleSchema).or(z.null()).optional(),
-  sources: z.array(z.string().min(1)).or(z.null()).optional(),
+  subtitles: z.array(SubtitleSchema).nullable().optional(),
+  sources: z.array(z.string().min(1)).nullable().optional(),
   behaviorHints: z
     .looseObject({
-      countryWhitelist: z.array(z.string().length(3)).or(z.null()).optional(),
-      notWebReady: z.boolean().or(z.null()).optional(),
+      countryWhitelist: z.array(z.string().length(3)).nullable().optional(),
+      notWebReady: z.boolean().nullable().optional(),
       bingeGroup: z.string().nullable().optional(),
       proxyHeaders: z
         .object({
@@ -1370,7 +1366,7 @@ export const StreamSchema = z.looseObject({
         })
         .optional(),
       videoHash: z.string().nullable().optional(),
-      videoSize: z.number().or(z.null()).optional(),
+      videoSize: z.number().nullable().optional(),
       filename: z.string().nullable().optional(),
     })
     .optional(),
@@ -1398,7 +1394,7 @@ export type MediaInfoSource = (typeof MEDIA_INFO_SOURCES)[number];
 
 /** One probed audio or subtitle track; see ParsedMediaTrack in utils/media-info. */
 export const MediaTrackSchema = z.object({
-  index: z.number().int().nonnegative().optional(),
+  index: z.int().nonnegative().optional(),
   lang: z.string().optional(),
   codec: z.string().optional(),
   title: z.string().optional(),
@@ -1432,10 +1428,10 @@ export const ParsedFileSchema = z.object({
   subtitles: z.array(z.string()).optional(),
   audioTracks: z.array(MediaTrackSchema).optional(),
   subtitleTracks: z.array(MediaTrackSchema).optional(),
-  videoIndex: z.number().int().nonnegative().optional(),
-  dvProfile: z.number().int().nonnegative().optional(),
-  dvCompatibilityId: z.number().int().nonnegative().optional(),
-  dvLevel: z.number().int().nonnegative().optional(),
+  videoIndex: z.int().nonnegative().optional(),
+  dvProfile: z.int().nonnegative().optional(),
+  dvCompatibilityId: z.int().nonnegative().optional(),
+  dvLevel: z.int().nonnegative().optional(),
   subbed: z.boolean().optional(),
   dubbed: z.boolean().optional(),
   title: z.string().optional(),
@@ -1587,30 +1583,24 @@ export const ParsedStreams = z.array(ParsedStreamSchema);
 export type ParsedStream = z.infer<typeof ParsedStreamSchema>;
 export type ParsedStreams = z.infer<typeof ParsedStreams>;
 
-const TrailerSchema = z
-  .object({
-    source: z.string().optional(),
-    type: z.string().optional(),
-    name: z.string().nullish(),
-  })
-  .passthrough();
+const TrailerSchema = z.looseObject({
+  source: z.string().optional(),
+  type: z.string().optional(),
+  name: z.string().nullish(),
+});
 
-const MetaLinkSchema = z
-  .object({
-    name: z.string().min(1),
-    category: z.string().min(1),
-    url: z.string().url().or(z.string().startsWith('stremio:///')),
-  })
-  .passthrough();
+const MetaLinkSchema = z.looseObject({
+  name: z.string().min(1),
+  category: z.string().min(1),
+  url: z.url().or(z.string().startsWith('stremio:///')),
+});
 
 /** A certification a programme carries. */
-const ContentRatingSchema = z
-  .object({
-    value: z.string(),
-    system: z.string().nullish(),
-    icon: z.string().nullish(),
-  })
-  .passthrough();
+const ContentRatingSchema = z.looseObject({
+  value: z.string(),
+  system: z.string().nullish(),
+  icon: z.string().nullish(),
+});
 
 const ExternalIdsSchema = z.record(
   z.string(),
@@ -1694,91 +1684,84 @@ const metaExtensionFields = {
   credits: z.array(EntrySchema).nullish(),
 };
 
-const MetaVideoSchema = z
-  .object({
-    id: z.string(),
-    title: z.string().or(z.null()).optional(),
-    name: z.string().or(z.null()).optional(),
-    released: z.string().nullable().optional(),
-    thumbnail: z.string().or(z.null()).optional(),
-    streams: z.array(StreamSchema).or(z.null()).optional(),
-    available: z.boolean().or(z.null()).optional(),
-    episode: z.number().or(z.null()).optional(),
-    season: z.number().or(z.null()).optional(),
-    trailers: z.array(TrailerSchema).or(z.null()).optional(),
-    overview: z.string().or(z.null()).optional(),
-    // The video's own ids and credits, never the show's.
-    ids: ExternalIdsSchema.nullish(),
-    rating: z.number().or(z.string()).nullish(),
-    people: z.array(MetaPersonSchema).nullish(),
-    startTime: z.string().nullish(),
-    endTime: z.string().nullish(),
-    runtime: z.string().nullish(),
-    releaseInfo: z.string().nullish(),
-    genres: z.array(z.string()).nullish(),
-    cast: z.array(z.string()).nullish(),
-    directors: z.array(z.string()).nullish(),
-    links: z.array(MetaLinkSchema).nullish(),
-    // Some addons send a display string here.
-    ratings: z.array(ContentRatingSchema).nullish().catch(undefined),
-    filler: z.boolean().nullish(),
-    recap: z.boolean().nullish(),
-  })
-  .passthrough();
-
-const MetaParsedVideoSchema = MetaVideoSchema.extend({
-  streams: z.array(ParsedStreamSchema).or(z.null()).optional(),
+const MetaVideoSchema = z.looseObject({
+  id: z.string(),
+  title: z.string().nullable().optional(),
+  name: z.string().nullable().optional(),
+  released: z.string().nullable().optional(),
+  thumbnail: z.string().nullable().optional(),
+  streams: z.array(StreamSchema).nullable().optional(),
+  available: z.boolean().nullable().optional(),
+  episode: z.number().nullable().optional(),
+  season: z.number().nullable().optional(),
+  trailers: z.array(TrailerSchema).nullable().optional(),
+  overview: z.string().nullable().optional(),
+  // The video's own ids and credits, never the show's.
+  ids: ExternalIdsSchema.nullish(),
+  rating: z.number().or(z.string()).nullish(),
+  people: z.array(MetaPersonSchema).nullish(),
+  startTime: z.string().nullish(),
+  endTime: z.string().nullish(),
+  runtime: z.string().nullish(),
+  releaseInfo: z.string().nullish(),
+  genres: z.array(z.string()).nullish(),
+  cast: z.array(z.string()).nullish(),
+  directors: z.array(z.string()).nullish(),
+  links: z.array(MetaLinkSchema).nullish(),
+  // Some addons send a display string here.
+  ratings: z.array(ContentRatingSchema).nullish().catch(undefined),
+  filler: z.boolean().nullish(),
+  recap: z.boolean().nullish(),
 });
 
-export const MetaPreviewSchema = z
-  .object({
-    id: z.string().min(1),
-    type: z.string().min(1),
-    name: z.string().or(z.null()).optional(),
-    poster: z.string().or(z.null()).optional(),
-    posterShape: z
-      .enum(['square', 'poster', 'landscape', 'regular'])
-      .optional(),
-    // discover sidebar
-    //@deprecated use links instead
-    genres: z.array(z.string()).or(z.null()).optional(),
-    imdbRating: z.string().or(z.null()).or(z.number()).optional(),
-    releaseInfo: z.string().or(z.number()).or(z.null()).optional(),
-    //@deprecated
-    director: z
-      .union([z.array(z.string().or(z.null())), z.null(), z.string()])
-      .optional(),
-    //@deprecated
-    cast: z.array(z.string()).or(z.null()).optional(),
-    // background: z.string().min(1).optional(),
-    // logo: z.string().min(1).optional(),
-    description: z.string().or(z.null()).optional(),
-    trailers: z.array(TrailerSchema).or(z.null()).optional(),
-    links: z.array(MetaLinkSchema).or(z.null()).optional(),
-    // released: z.string().datetime().optional(),
-    ...metaExtensionFields,
-  })
-  .passthrough();
+const MetaParsedVideoSchema = MetaVideoSchema.extend({
+  streams: z.array(ParsedStreamSchema).nullable().optional(),
+});
+
+export const MetaPreviewSchema = z.looseObject({
+  id: z.string().min(1),
+  type: z.string().min(1),
+  name: z.string().nullable().optional(),
+  poster: z.string().nullable().optional(),
+  posterShape: z.enum(['square', 'poster', 'landscape', 'regular']).optional(),
+  // discover sidebar
+  //@deprecated use links instead
+  genres: z.array(z.string()).nullable().optional(),
+  imdbRating: z.string().or(z.number()).nullable().optional(),
+  releaseInfo: z.string().or(z.number()).nullable().optional(),
+  //@deprecated
+  director: z
+    .union([z.array(z.string().nullable()), z.null(), z.string()])
+    .optional(),
+  //@deprecated
+  cast: z.array(z.string()).nullable().optional(),
+  // background: z.string().min(1).optional(),
+  // logo: z.string().min(1).optional(),
+  description: z.string().nullable().optional(),
+  trailers: z.array(TrailerSchema).nullable().optional(),
+  links: z.array(MetaLinkSchema).nullable().optional(),
+  // released: z.string().datetime().optional(),
+  ...metaExtensionFields,
+});
 
 export const MetaSchema = MetaPreviewSchema.extend({
-  poster: z.string().or(z.null()).optional(),
-  background: z.string().or(z.null()).optional(),
-  logo: z.string().or(z.null()).optional(),
-  videos: z.array(MetaVideoSchema).or(z.null()).optional(),
-  runtime: z.coerce.string().or(z.null()).optional(),
-  language: z.string().or(z.null()).optional(),
-  country: z.string().or(z.null()).optional(),
-  awards: z.string().or(z.null()).optional(),
-  website: z.string().url().or(z.null()).optional(),
+  poster: z.string().nullable().optional(),
+  background: z.string().nullable().optional(),
+  logo: z.string().nullable().optional(),
+  videos: z.array(MetaVideoSchema).nullable().optional(),
+  runtime: z.coerce.string().nullable().optional(),
+  language: z.string().nullable().optional(),
+  country: z.string().nullable().optional(),
+  awards: z.string().nullable().optional(),
+  website: z.url().nullable().optional(),
   behaviorHints: z
-    .object({
-      defaultVideoId: z.string().or(z.null()).optional(),
+    .looseObject({
+      defaultVideoId: z.string().nullable().optional(),
       hasScheduledVideo: z.boolean().nullable().optional(),
       hasScheduledVideos: z.boolean().nullable().optional(),
     })
-    .passthrough()
     .optional(),
-}).passthrough();
+});
 
 export const ParsedMetaSchema = MetaSchema.extend({
   videos: z.array(MetaParsedVideoSchema).optional().nullable(),
@@ -1796,30 +1779,26 @@ export type CatalogResponse = z.infer<typeof CatalogResponseSchema>;
 export type Meta = z.infer<typeof MetaSchema>;
 export type MetaPreview = z.infer<typeof MetaPreviewSchema>;
 
-export const AddonCatalogSchema = z
-  .object({
-    transportName: z.literal('http'),
-    transportUrl: z.string().url(),
-    manifest: ManifestSchema,
-  })
-  .passthrough();
+export const AddonCatalogSchema = z.looseObject({
+  transportName: z.literal('http'),
+  transportUrl: z.url(),
+  manifest: ManifestSchema,
+});
 export const AddonCatalogResponseSchema = z.object({
   addons: z.array(AddonCatalogSchema),
 });
 export type AddonCatalogResponse = z.infer<typeof AddonCatalogResponseSchema>;
 export type AddonCatalog = z.infer<typeof AddonCatalogSchema>;
 
-export const ExtrasSchema = z
-  .object({
-    skip: z.coerce.number().optional(),
-    genre: z.string().optional(),
-    search: z.string().optional(),
-    date: z.string().optional(),
-    filename: z.string().optional(),
-    videoHash: z.string().optional(),
-    videoSize: z.coerce.number().optional(),
-  })
-  .passthrough();
+export const ExtrasSchema = z.looseObject({
+  skip: z.coerce.number().optional(),
+  genre: z.string().optional(),
+  search: z.string().optional(),
+  date: z.string().optional(),
+  filename: z.string().optional(),
+  videoHash: z.string().optional(),
+  videoSize: z.coerce.number().optional(),
+});
 export type Extras = z.infer<typeof ExtrasSchema>;
 
 export const AIOStream = StreamSchema.extend({
@@ -1876,7 +1855,7 @@ export const AIOStream = StreamSchema.extend({
       type: StreamTypes.optional(),
       indexer: z.string().optional(),
       age: z.number().or(z.string()).optional(), // Age in hours since upload
-      nzbUrl: z.string().or(z.null()).optional(),
+      nzbUrl: z.string().nullable().optional(),
       releaseKey: ReleaseKeySchema,
       torrent: z
         .object({
@@ -1934,9 +1913,9 @@ const StatusResponseSchema = z.object({
   commit: z.string(),
   buildTime: z.string(),
   commitTime: z.string(),
-  users: z.number().or(z.null()),
+  users: z.number().nullable(),
   settings: z.object({
-    baseUrl: z.string().url().optional(),
+    baseUrl: z.url().optional(),
     addonName: z.string(),
     customHtml: z.string().optional(),
     featuredTemplateIds: z.array(z.string()).optional(),
@@ -2025,27 +2004,27 @@ const StatusResponseSchema = z.object({
     configSessionsEnabled: z.boolean(),
     forced: z.object({
       proxy: z.object({
-        enabled: z.boolean().or(z.null()),
-        id: z.string().or(z.null()),
-        url: z.string().or(z.null()),
-        publicUrl: z.string().or(z.null()),
-        publicIp: z.string().or(z.null()),
-        credentials: z.string().or(z.null()),
+        enabled: z.boolean().nullable(),
+        id: z.string().nullable(),
+        url: z.string().nullable(),
+        publicUrl: z.string().nullable(),
+        publicIp: z.string().nullable(),
+        credentials: z.string().nullable(),
         disableProxiedAddons: z.boolean(),
-        proxiedServices: z.array(z.string()).or(z.null()),
+        proxiedServices: z.array(z.string()).nullable(),
       }),
     }),
     defaults: z.object({
       proxy: z.object({
-        enabled: z.boolean().or(z.null()),
-        id: z.string().or(z.null()),
-        url: z.string().or(z.null()),
-        publicUrl: z.string().or(z.null()),
-        publicIp: z.string().or(z.null()),
-        credentials: z.string().or(z.null()),
-        proxiedServices: z.array(z.string()).or(z.null()),
+        enabled: z.boolean().nullable(),
+        id: z.string().nullable(),
+        url: z.string().nullable(),
+        publicUrl: z.string().nullable(),
+        publicIp: z.string().nullable(),
+        credentials: z.string().nullable(),
+        proxiedServices: z.array(z.string()).nullable(),
       }),
-      timeout: z.number().or(z.null()),
+      timeout: z.number().nullable(),
     }),
     presets: z.array(PresetMinimalMetadataSchema),
     services: z.partialRecord(
@@ -2078,26 +2057,22 @@ export type StatusResponse = z.infer<typeof StatusResponseSchema>;
 export type PresetMetadata = z.infer<typeof PresetMetadataSchema>;
 export type PresetMinimalMetadata = z.infer<typeof PresetMinimalMetadataSchema>;
 
-export const RPDBIsValidResponse = z.object({
+const IsValidResponseSchema = z.object({
   valid: z.boolean(),
 });
+
+export const RPDBIsValidResponse = IsValidResponseSchema;
 export type RPDBIsValidResponse = z.infer<typeof RPDBIsValidResponse>;
 
-export const OpenPosterDBIsValidResponse = z.object({
-  valid: z.boolean(),
-});
+export const OpenPosterDBIsValidResponse = IsValidResponseSchema;
 export type OpenPosterDBIsValidResponse = z.infer<
   typeof OpenPosterDBIsValidResponse
 >;
 
-export const TopPosterIsValidResponse = z.object({
-  valid: z.boolean(),
-});
+export const TopPosterIsValidResponse = IsValidResponseSchema;
 export type TopPosterIsValidResponse = z.infer<typeof TopPosterIsValidResponse>;
 
-export const AIOratingsIsValidResponse = z.object({
-  valid: z.boolean(),
-});
+export const AIOratingsIsValidResponse = IsValidResponseSchema;
 export type AIOratingsIsValidResponse = z.infer<
   typeof AIOratingsIsValidResponse
 >;

@@ -30,7 +30,7 @@ export const watchStateSchema = {
     secret: false,
   },
   maxSinks: {
-    schema: z.number().int().min(0),
+    schema: z.int().min(0),
     default: 3,
     label: 'Max addons exchanged with',
     description:
@@ -52,7 +52,7 @@ export const watchStateSchema = {
     ui: { kind: 'duration' },
   },
   deliveryMaxAttempts: {
-    schema: z.number().int().min(1).max(20),
+    schema: z.int().min(1).max(20),
     default: 5,
     label: 'Delivery attempts',
     description:
@@ -63,7 +63,7 @@ export const watchStateSchema = {
     ui: { min: 1, max: 20 },
   },
   deliveryRetentionDays: {
-    schema: z.number().int().min(1),
+    schema: z.int().min(1),
     default: 7,
     label: 'Delivery history retention (days)',
     description:
@@ -107,7 +107,7 @@ export const watchStateSchema = {
     ui: { kind: 'duration' },
   },
   retentionDays: {
-    schema: z.number().int().min(1),
+    schema: z.int().min(1),
     default: 365,
     label: 'Watch state retention (days)',
     description:
@@ -118,7 +118,7 @@ export const watchStateSchema = {
     ui: { min: 1 },
   },
   minResumePercent: {
-    schema: z.number().int().min(0).max(49),
+    schema: z.int().min(0).max(49),
     default: 0,
     label: 'Minimum resume percentage',
     description:
@@ -129,7 +129,7 @@ export const watchStateSchema = {
     ui: { min: 0, max: 49 },
   },
   playedPercent: {
-    schema: z.number().int().min(50).max(100),
+    schema: z.int().min(50).max(100),
     default: 90,
     label: 'Played percentage',
     description:
@@ -162,7 +162,7 @@ export const watchStateSchema = {
     ui: { kind: 'duration' },
   },
   deliveryMaxSinksPerRun: {
-    schema: z.number().int().min(1),
+    schema: z.int().min(1),
     default: 100,
     label: 'Addons per delivery run',
     description:
@@ -173,7 +173,7 @@ export const watchStateSchema = {
     ui: { min: 1 },
   },
   deliveryRowsPerSink: {
-    schema: z.number().int().min(1),
+    schema: z.int().min(1),
     default: 20,
     label: 'Events per addon per run',
     description:
@@ -184,7 +184,7 @@ export const watchStateSchema = {
     ui: { min: 1 },
   },
   deliveryConcurrency: {
-    schema: z.number().int().min(1).max(128),
+    schema: z.int().min(1).max(128),
     default: 16,
     label: 'Addons contacted at once',
     description:
@@ -206,7 +206,7 @@ export const watchStateSchema = {
     ui: { kind: 'duration' },
   },
   deliveryMaxPendingPerSink: {
-    schema: z.number().int().min(1),
+    schema: z.int().min(1),
     default: 2000,
     label: 'Queued events per addon',
     description:
@@ -217,7 +217,7 @@ export const watchStateSchema = {
     ui: { min: 1 },
   },
   deliveryFailuresBeforeDisable: {
-    schema: z.number().int().min(1).max(1000),
+    schema: z.int().min(1).max(1000),
     default: 20,
     label: 'Failed runs before an addon is dropped',
     description:
@@ -228,7 +228,7 @@ export const watchStateSchema = {
     ui: { min: 1, max: 1000 },
   },
   sinkProbeMinutes: {
-    schema: z.number().int().min(1),
+    schema: z.int().min(1),
     default: 60,
     label: 'Retry a dropped addon after (minutes)',
     description:
@@ -250,7 +250,7 @@ export const watchStateSchema = {
     ui: { kind: 'duration' },
   },
   pullMaxSinksPerRun: {
-    schema: z.number().int().min(1),
+    schema: z.int().min(1),
     default: 100,
     label: 'Addons per read run',
     description:
@@ -261,7 +261,7 @@ export const watchStateSchema = {
     ui: { min: 1 },
   },
   pullConcurrency: {
-    schema: z.number().int().min(1).max(64),
+    schema: z.int().min(1).max(64),
     default: 8,
     label: 'Addons read at once',
     description:
@@ -283,7 +283,7 @@ export const watchStateSchema = {
     ui: { kind: 'duration' },
   },
   pullActiveWithinHours: {
-    schema: z.number().int().min(0),
+    schema: z.int().min(0),
     default: 72,
     label: 'Only read for recent users (hours)',
     description:
@@ -304,7 +304,7 @@ export const watchStateSchema = {
     secret: false,
   },
   pullMaxItems: {
-    schema: z.number().int().min(1),
+    schema: z.int().min(1),
     default: 5000,
     label: 'Most in-progress items accepted',
     description:
@@ -315,7 +315,7 @@ export const watchStateSchema = {
     ui: { min: 1 },
   },
   pullMaxWatched: {
-    schema: z.number().int().min(1),
+    schema: z.int().min(1),
     default: 50_000,
     label: 'Most watched items accepted',
     description:
@@ -337,7 +337,7 @@ export const watchStateSchema = {
     ui: { kind: 'duration' },
   },
   progressBufferMax: {
-    schema: z.number().int().min(100),
+    schema: z.int().min(100),
     default: 10_000,
     label: 'Buffered playbacks',
     description:
@@ -348,7 +348,7 @@ export const watchStateSchema = {
     ui: { min: 100 },
   },
   pruneBatchSize: {
-    schema: z.number().int().min(100),
+    schema: z.int().min(100),
     default: 1000,
     label: 'Rows deleted per batch',
     description:
