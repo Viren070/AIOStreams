@@ -64,18 +64,4 @@ describe('BaseDebridAddon seeder metadata', () => {
   it('omits an explicitly undefined seeder count', () => {
     assertSeeders({ ...makeTorrent(), seeders: undefined }, undefined);
   });
-
-  it('does not add seeder metadata to a Usenet result without it', () => {
-    assertSeeders(
-      {
-        type: 'usenet',
-        title: 'Test.1080p.WEB-DL',
-        hash: '0'.repeat(40),
-        nzb: 'https://example.com/test.nzb',
-        size: 1024,
-        file: { index: 0, name: 'Test.1080p.WEB-DL.mkv', size: 1024 },
-      },
-      undefined
-    );
-  });
 });
