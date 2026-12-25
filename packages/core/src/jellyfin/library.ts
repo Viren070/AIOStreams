@@ -363,8 +363,9 @@ export async function getCatalogPage(
       engine.getUserData().uuid ?? '',
       () =>
         engine.getCatalog(catalog.type, catalog.id, extras, {
-          skipShuffle: globalShuffle || opts.singlePage,
+          skipShuffle: globalShuffle,
           propagateErrors: true,
+          singlePage: opts.singlePage,
         }),
       opts.background
     );
@@ -420,10 +421,15 @@ export async function getCatalogPage(
     const skips: number[] = [];
     for (let i = 0; i < ahead; i++) skips.push(skip + i * pageSize);
     guard += skips.length;
-    const pages = await Promise.all(skips.map(fetchPage));
+    /* Settled, so a failure on a speculative page past an empty one does
+     * not discard the pages before it; failures on pages the walk needs
+     * still propagate as retryable. */
+    const settled = await Promise.allSettled(skips.map(fetchPage));
 
-    for (let i = 0; i < pages.length; i++) {
-      const data = pages[i];
+    for (let i = 0; i < settled.length; i++) {
+      const result = settled[i];
+      if (result.status === 'rejected') throw result.reason;
+      const data = result.value;
       if (!data.length) {
         exhausted = true;
         break;

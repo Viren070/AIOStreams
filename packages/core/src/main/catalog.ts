@@ -1024,6 +1024,8 @@ export interface GetCatalogOptions {
   skipShuffle?: boolean;
   /** Return fetch failures instead of converting skip failures to empty pages. */
   propagateErrors?: boolean;
+  /** The caller wants one page only; never collect the whole catalog. */
+  singlePage?: boolean;
 }
 
 export async function getCatalog(
@@ -1051,7 +1053,8 @@ export async function getCatalog(
     modification?.shuffle &&
     modification.shuffleScope === 'all' &&
     !parsedExtras.search &&
-    !options?.skipShuffle
+    !options?.skipShuffle &&
+    !options?.singlePage
   ) {
     const global = await getCatalogShuffledAcrossAllPages(
       ctx,
