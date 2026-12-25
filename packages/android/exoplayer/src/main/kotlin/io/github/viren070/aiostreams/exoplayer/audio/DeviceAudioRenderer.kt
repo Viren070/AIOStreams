@@ -19,6 +19,7 @@ import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
  * Media3's renderer for the device's own audio decoders. Opus and Vorbis decode
  * from just before a seek's position rather than from the video's keyframe:
  * Media3 skips the earlier samples only for formats whose every sample decodes alone.
+ * TrueHD packed here plays without a tunnel, as the device can't sync its bursts.
  */
 @OptIn(UnstableApi::class)
 internal class DeviceAudioRenderer(
@@ -34,6 +35,8 @@ internal class DeviceAudioRenderer(
     override fun supportsFormat(mediaCodecSelector: MediaCodecSelector, format: Format) =
         if (audio.decodesForSpeed(format)) {
             RendererCapabilities.create(C.FORMAT_UNSUPPORTED_SUBTYPE)
+        } else if (audio.packsTrueHd(format)) {
+            super.supportsFormat(mediaCodecSelector, format) and RendererCapabilities.TUNNELING_SUPPORT_MASK.inv()
         } else {
             super.supportsFormat(mediaCodecSelector, format)
         }
