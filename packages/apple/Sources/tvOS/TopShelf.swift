@@ -5,6 +5,11 @@ final class TopShelf: Channel {
   private var pending: [ShelfPicture]?
   private var drawing: Task<Void, Never>?
 
+  init() {
+    // The empty list survives a restart even if sign-out was interrupted before the pictures were removed.
+    if let last = WatchNextStore.read(), last.items.isEmpty { show(last) }
+  }
+
   func take(_ type: String, _ message: Message) -> Bool {
     guard type == "watch-next" else { return false }
     do { show(try JSONDecoder().decode(WatchNext.self, from: Data(Json.write(message).utf8))) } catch {

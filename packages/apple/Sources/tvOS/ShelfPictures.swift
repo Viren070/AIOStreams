@@ -19,7 +19,7 @@ actor ShelfPictures {
     var published = false
     var changed = false
     for card in cards {
-      guard !Task.isCancelled else { return }
+      guard !Task.isCancelled else { break }
       let name = card.name
       let targets = ShelfPicture.folders.map { $0.appending(path: name) }.filter { !files.fileExists(atPath: $0.path) }
       guard !targets.isEmpty, let data = await card.render(), !Task.isCancelled else { continue }

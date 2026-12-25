@@ -5,14 +5,36 @@ import ImageIO
 import UniformTypeIdentifiers
 
 extension ShelfPicture {
+  private static let session: URLSession = {
+    let configuration = URLSessionConfiguration.ephemeral
+    configuration.timeoutIntervalForRequest = 5
+    configuration.timeoutIntervalForResource = 10
+    configuration.urlCache = nil
+    return URLSession(configuration: configuration)
+  }()
+
+  /// Bound each response even when the server omits Content-Length.
+  private static func read(_ url: URL) async throws -> Data? {
+    let limit = 8 << 20
+    let (stream, response) = try await session.bytes(from: url)
+    defer { stream.task.cancel() }
+    guard let status = (response as? HTTPURLResponse)?.statusCode, (200..<300).contains(status), status != 206,
+      response.expectedContentLength <= limit
+    else { return nil }
+    var bytes = [UInt8]()
+    if response.expectedContentLength > 0 { bytes.reserveCapacity(Int(response.expectedContentLength)) }
+    for try await byte in stream {
+      guard bytes.count < limit else { return nil }
+      bytes.append(byte)
+    }
+    return Data(bytes)
+  }
+
   /// Work at the size of a landscape card, even when the server sends the original.
   private static func fetch(_ url: URL?, width: Int) async -> CGImage? {
     guard let url, ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { return nil }
-    let request = URLRequest(url: url, timeoutInterval: 5)
-    guard let (file, response) = try? await URLSession.shared.download(for: request) else { return nil }
-    defer { try? FileManager.default.removeItem(at: file) }
-    guard (response as? HTTPURLResponse)?.statusCode == 200,
-      let source = CGImageSourceCreateWithURL(file as CFURL, nil)
+    guard let data = try? await read(url), !Task.isCancelled,
+      let source = CGImageSourceCreateWithData(data as CFData, nil)
     else { return nil }
     let options: [CFString: Any] = [
       kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: width,
