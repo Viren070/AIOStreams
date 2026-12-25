@@ -38,9 +38,9 @@ describe('getAge', () => {
 });
 
 describe('getStreamType of an HLS playlist', () => {
-  const typeFor = (requestId?: string) =>
+  const typeFor = (request?: { type: string; id: string }) =>
     (
-      new StreamParser({} as never, requestId) as unknown as {
+      new StreamParser({} as never, request) as unknown as {
         getStreamType: (...args: unknown[]) => string;
       }
     ).getStreamType(
@@ -50,14 +50,26 @@ describe('getStreamType of an HLS playlist', () => {
     );
 
   it('is not live for a movie or an episode', () => {
-    for (const id of ['tt0111161', 'tt0944947:1:2', 'tmdb:278', 'kitsu:1:3']) {
-      assert.equal(typeFor(id), 'http', id);
+    for (const [type, id] of [
+      ['movie', 'tt0111161'],
+      ['movie', 'tmdb:278'],
+      ['series', 'tt0944947:1:2'],
+      ['anime', 'kitsu:1:3'],
+    ]) {
+      assert.equal(typeFor({ type, id }), 'http', id);
     }
   });
 
   it('stays live for a channel or an unknown id', () => {
-    for (const id of ['ustv:abc-news', 'tv.channel.1', undefined]) {
-      assert.equal(typeFor(id), 'live', id);
+    for (const [type, id] of [
+      ['tv', 'ustv:abc-news'],
+      ['movie', 'custom.1'],
+      // An id that looks like a title does not make a channel one.
+      ['tv', 'tt0111161'],
+      ['channel', 'tmdb:278'],
+    ]) {
+      assert.equal(typeFor({ type, id }), 'live', `${type} ${id}`);
     }
+    assert.equal(typeFor(), 'live');
   });
 });

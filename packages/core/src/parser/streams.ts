@@ -87,10 +87,10 @@ class StreamParser {
     return undefined;
   }
 
-  /** `requestId` is the id the streams were requested for, where there is one. */
+  /** `request` is what the streams were requested for, where that is known. */
   constructor(
     protected readonly addon: Addon,
-    protected readonly requestId?: string
+    protected readonly request?: { type: string; id: string }
   ) {}
 
   protected getReleaseKey(stream: Stream): string | undefined {
@@ -591,11 +591,16 @@ class StreamParser {
   }
 
   /**
-   * Whether the streams are for a title a database lists (`tt…`, `tmdb:…`),
-   * which a TV channel never is.
+   * Whether the streams are for a title a database lists (`tt…`, `tmdb:…`)
+   * and not for a TV channel.
    */
   protected isKnownTitle(): boolean {
-    return !!this.requestId && !!IdParser.parse(this.requestId, 'unknown');
+    if (!this.request) return false;
+    const { type, id } = this.request;
+    if (type === constants.TV_TYPE || type === constants.CHANNEL_TYPE) {
+      return false;
+    }
+    return !!IdParser.parse(id, type);
   }
 
   protected getStreamType(
