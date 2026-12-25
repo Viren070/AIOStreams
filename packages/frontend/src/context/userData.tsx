@@ -1,6 +1,7 @@
 import React from 'react';
 import { UserData } from '@aiostreams/core';
 import {
+  OFFCLOUD_SERVICE,
   QUALITIES,
   RESOLUTIONS,
   SERVICE_DETAILS,
@@ -605,14 +606,17 @@ function applyStatusSettings(
         credentials[credential.id] = credential.default;
       }
     });
+    const ignoreOptional = service.id === OFFCLOUD_SERVICE;
     return {
       ...service,
       credentials,
       enabled: fillDefaults
-        ? serviceMeta.credentials.some((credential) => credential.required) &&
+        ? serviceMeta.credentials.some(
+            (credential) => !ignoreOptional || credential.required
+          ) &&
           serviceMeta.credentials.every(
             (credential) =>
-              !credential.required ||
+              (ignoreOptional && !credential.required) ||
               credential.forced ||
               credential.default ||
               credentials[credential.id] !== undefined
