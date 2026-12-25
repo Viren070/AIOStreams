@@ -205,9 +205,14 @@ export function formatNabQuery(
     }
   }
   return pairs
-    .map(
-      ([key, value]) =>
-        `${key}=${style.raw?.includes(key) ? value : style.encode(value)}`
-    )
+    .map(([key, value]) => {
+      if (!style.raw?.includes(key)) return `${key}=${style.encode(value)}`;
+      // Raw slots expect values we built. Categories typed into the API path
+      // are encoded one by one, so that only the commas stay as they are.
+      if (key === 'cat' && value === extra.cat) {
+        return `${key}=${value.split(',').map(style.encode).join(',')}`;
+      }
+      return `${key}=${value}`;
+    })
     .join('&');
 }

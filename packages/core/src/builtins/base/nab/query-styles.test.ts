@@ -34,6 +34,13 @@ describe('formatNabQuery categories', () => {
     );
   });
 
+  it("keeps a user's category from adding other query fields", () => {
+    assert.equal(
+      query('prowlarr', { t: 'movie', cat: '2000' }, { cat: '2100,9&t=x' }),
+      't=movie&cat=2100,9%26t%3Dx&apikey=key'
+    );
+  });
+
   it("still sends the user's categories when the style picks none", () => {
     assert.equal(
       query(undefined, { t: 'movie' }, { cat: '2100' }),
