@@ -889,6 +889,7 @@ export async function walkAllPages(
   }
   const pageSize = first.length;
   collect(first);
+  if (items.length > cap) items.length = cap;
   if (!pageSize) return { items, pageSize: 0, truncated: false };
   if (items.length >= cap) return { items, pageSize, truncated: true };
 
@@ -1021,6 +1022,8 @@ async function getCatalogShuffledAcrossAllPages(
 export interface GetCatalogOptions {
   /** Skip shuffle/reverse modifications; the caller shuffles the aggregate. */
   skipShuffle?: boolean;
+  /** Return fetch failures instead of converting skip failures to empty pages. */
+  propagateErrors?: boolean;
 }
 
 export async function getCatalog(
@@ -1072,7 +1075,7 @@ export async function getCatalog(
   );
 
   if (!result.success) {
-    if (extras && extras.includes('skip')) {
+    if (extras && extras.includes('skip') && !options?.propagateErrors) {
       return { success: true, data: [], errors: [] };
     }
     return {

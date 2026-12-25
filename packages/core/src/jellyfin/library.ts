@@ -354,10 +354,16 @@ export async function getCatalogPage(
       engine.getUserData().uuid ?? '',
       () =>
         engine.getCatalog(catalog.type, catalog.id, extras, {
-          skipShuffle: globalShuffle,
+          skipShuffle: globalShuffle || opts.singlePage,
+          propagateErrors: true,
         }),
       opts.background
     );
+    if (!res.success) {
+      throw new Error(
+        res.errors?.map((e) => e.title).join(', ') || 'catalog fetch failed'
+      );
+    }
     if (res.errors?.length) {
       logger.debug(
         {

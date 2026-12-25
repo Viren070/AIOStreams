@@ -70,6 +70,12 @@ describe('walkAllPages', () => {
     assert.equal(result.truncated, true);
   });
 
+  it('trims a first page larger than the cap', async () => {
+    const result = await walkAllPages(paginated(10, 100), 5);
+    assert.equal(result.items.length, 5);
+    assert.equal(result.truncated, true);
+  });
+
   it('handles an empty catalog', async () => {
     const result = await walkAllPages(async () => [], Infinity);
     assert.deepEqual(result.items, []);
