@@ -1,0 +1,39 @@
+{
+  "name": "AIOStreams for iPhone and iPad, nightly",
+  "identifier": "io.github.viren070.aiostreams.ios.nightly",
+  "subtitle": "Your catalogs, streams and Live TV on iPhone and iPad.",
+  "iconURL": "https://raw.githubusercontent.com/Viren070/AIOStreams/main/packages/apple/Resources/iOS/Assets.xcassets/AppIcon.appiconset/icon.png",
+  "tintColor": "#6152DF",
+  "website": "https://aiostreams.org/apps/apple",
+  "apps": [
+    {
+      "name": "AIOStreams",
+      "bundleIdentifier": "io.github.viren070.aiostreams",
+      "developerName": "Viren070",
+      "subtitle": "Your catalogs, streams and Live TV on iPhone and iPad.",
+      "iconURL": "https://raw.githubusercontent.com/Viren070/AIOStreams/main/packages/apple/Resources/iOS/Assets.xcassets/AppIcon.appiconset/icon.png",
+      "tintColor": "#6152DF",
+      "localizedDescription": "The AIOStreams app signs in to your AIOStreams configuration or a Jellyfin server, and plays your streams natively.",
+      "category": "entertainment",
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSSpeechRecognitionUsageDescription": "To turn what you say into a search.",
+          "NSMicrophoneUsageDescription": "To hear what to search for.",
+          "NSLocalNetworkUsageDescription": "To reach a server on your home network."
+        }
+      },
+      "versions": [
+        {
+          "version": "0.1.26157",
+          "buildVersion": "1569472",
+          "date": "2026-12-25T21:59:19.949Z",
+          "downloadURL": "https://github.com/Viren070/AIOStreams/releases/download/apple-nightly/aiostreams-ios-nightly.ipa",
+          "size": 29148086,
+          "minOSVersion": "17.4"
+        }
+      ]
+    }
+  ],
+  "news": []
+}
