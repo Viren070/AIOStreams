@@ -39,6 +39,8 @@ export interface WatchNextItem {
   description?: string;
   /** Landscape, which the row shows. */
   image?: string;
+  /** The movie's or show's transparent title artwork. */
+  logo?: string;
   positionMs: number;
   durationMs?: number;
   playedAt?: number;
@@ -277,6 +279,7 @@ export interface Host {
   /** What to watch next, on a TV's home screen. */
   watchNext?: {
     imageWidth: number;
+    logoWidth?: number;
     hasRows: boolean;
     show(next: WatchNext): void;
   };

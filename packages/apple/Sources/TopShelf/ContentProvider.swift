@@ -20,7 +20,7 @@ final class ContentProvider: TVTopShelfContentProvider {
     let item = TVTopShelfSectionedItem(identifier: title.id)
     item.title = title.label
     item.imageShape = .hdtv
-    item.setImageURL(title.image, for: [.screenScale1x, .screenScale2x])
+    item.setImageURL(ShelfPicture(title).cached ?? title.image, for: [.screenScale1x, .screenScale2x])
     if let durationMs = title.durationMs, title.positionMs > 0 { item.playbackProgress = title.positionMs / durationMs }
     item.displayAction = TVTopShelfAction(url: title.pageLink)
     item.playAction = TVTopShelfAction(url: title.link)
