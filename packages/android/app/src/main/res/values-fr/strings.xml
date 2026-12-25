@@ -20,4 +20,5 @@
     <string name="webview_version_unknown">inconnu</string>
     <string name="webview_too_old">La version de WebView de cet appareil est trop ancienne pour l\'application : version %1$s, et l\'application nécessite la version %2$d ou ultérieure.</string>
     <string name="webview_update">Mettez à jour Android System WebView ou le système, puis rouvrez l\'application.</string>
+    <string name="renderer_gave_up"></string>
 </resources>
