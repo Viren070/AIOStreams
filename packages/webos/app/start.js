@@ -94,6 +94,53 @@
     }
   );
 
+  // The webOS renderer shortens the viewport while the keyboard is up.
+  const fullHeight = window.innerHeight;
+  const keyboardOpen = () => window.innerHeight < fullHeight;
+  const isAddress = (field) =>
+    field?.matches?.('[data-name="servers"] form[data-ui="auth-card"] input');
+
+  // LG can consume the keyup that opens the keyboard. Only latch dismissal,
+  // so the first Enter after OK still works even when flagged as a repeat.
+  let dismissing = false;
+  document.addEventListener(
+    'keyup',
+    (event) => {
+      if (event.key === 'Enter') dismissing = false;
+    },
+    true
+  );
+  document.addEventListener('keydown', (event) => {
+    if (
+      event.key !== 'Enter' ||
+      event.defaultPrevented ||
+      !isAddress(event.target)
+    )
+      return;
+    // Enter finishes editing without submitting. Leave OK to the renderer
+    // unless LG flags it as a repeat after Back, which the renderer ignores.
+    if (!event.repeat) dismissing = false;
+    if (dismissing) return event.preventDefault();
+    const open = keyboardOpen();
+    if (!open && !event.repeat) return;
+    event.preventDefault();
+    dismissing = open;
+    host.keyboard(!open);
+  });
+
+  // Focusing Connect on press would dismiss the keyboard and move the
+  // button out from under the pointer. Wait for a click so dragging off cancels.
+  function pressConnect(event) {
+    const field = document.activeElement;
+    if (event.button !== 0 || !keyboardOpen() || !isAddress(field)) return;
+    const button = event.target.closest('button[type="submit"]');
+    if (!button || button.form !== field.form) return;
+    if (event.type === 'mousedown') event.preventDefault();
+    else button.focus();
+  }
+  document.addEventListener('mousedown', pressConnect);
+  document.addEventListener('click', pressConnect);
+
   function take(message) {
     if (message.type.startsWith('player-')) return player.take(message);
     switch (message.type) {
