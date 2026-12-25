@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-25 11:42+0000\n"
+"PO-Revision-Date: 2027-01-01 02:52+0000\n"
 "Last-Translator: AOIsama <aoisama@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Malay <https://hosted.weblate.org/projects/aiostreams/web-app/ms/>\n"
 "Language: ms\n"
@@ -49,9 +49,8 @@ msgid "{count, plural, one {# second} other {# seconds}}"
 msgstr "{count, plural, other {# saat}}"
 
 #: src/features/player/options.tsx
-#, fuzzy
 msgid "{count, plural, one {# subtitle} other {# subtitles}}"
-msgstr "{count, plural, other {# tajuk}}"
+msgstr "{count, plural, other {# sari kata}}"
 
 #: src/features/playlists/playlists.tsx
 msgid "{count, plural, one {# title} other {# titles}}"
@@ -162,9 +161,8 @@ msgid "{key} is taken by {taken}"
 msgstr "{key} telah digunakan oleh {taken}"
 
 #: src/components/filter-bar.tsx
-#, fuzzy
 msgid "{label}: {shown}"
-msgstr "Kini: {shown}"
+msgstr "{label}: {shown}"
 
 #: src/app/downloads/page.tsx src/app/home/page.tsx
 #: src/app/live-tv/_components/channel-details.tsx
@@ -235,9 +233,8 @@ msgid "{network} (not connected)"
 msgstr "{network} (tidak bersambung)"
 
 #: src/components/media/episodes.tsx
-#, fuzzy
 msgid "{number}. {name}"
-msgstr "{name} anda"
+msgstr "{number}. {name}"
 
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "{off} off"
@@ -345,9 +342,8 @@ msgstr "{up} ({uploaded} keseluruhan)"
 
 #. Each {name} is written in the player link as it is here.
 #: src/app/settings/player.tsx
-#, fuzzy
 msgid "{url} is the stream address, {encodedUrl} the same address URL-encoded, {scheme} its scheme, {filename} the file's name, {subtitles} each external subtitle (its parameter repeats per file), {srt} the one your settings start with, as SRT, {title} the title with the episode, {position} the second to start at ({positionMs} in milliseconds), and {returnUrl} a link back here for a player that reports where it stopped. Values other than {url} are URL-encoded. After intent://, {url} goes without its scheme."
-msgstr "{url} ialah alamat penstriman, {encodedUrl} ialah alamat yang sama yang dienkodkan URL, {scheme} skemanya, {filename} nama fail, {subtitles} setiap sarikata luaran (parameternya berulang mengikut fail), {title} tajuk berserta episod, {position} saat untuk bermula ({positionMs} dalam milisaat), dan {returnUrl} pautan kembali ke sini untuk pemain yang melaporkan lokasi berhenti. Nilai selain {url} dienkodkan URL. Selepas intent://, {url} berjalan tanpa skemanya."
+msgstr "{url} ialah alamat strim, {encodedUrl} ialah alamat yang sama dalam format berkod URL, {scheme} ialah skimnya, {filename} ialah nama fail, {subtitles} ialah setiap sari kata luaran (parameternya berulang bagi setiap fail), {srt} ialah sari kata yang dimulakan oleh tetapan anda dalam format SRT, {title} ialah tajuk berserta episod, {position} ialah saat untuk bermula ({positionMs} dalam milisaat), dan {returnUrl} ialah pautan kembali ke sini bagi pemain yang melaporkan lokasi ia berhenti. Nilai selain {url} dikodkan URL. Selepas intent://, {url} diletakkan tanpa skimnya."
 
 #: src/app/settings/streaming.tsx
 msgid "{used} of what was played, kept so it plays again without downloading. Clearing waits until nothing is playing."
@@ -728,9 +724,8 @@ msgid "Always shows subtitles, in your language when the version has them."
 msgstr "Sentiasa memaparkan sarikata, dalam bahasa anda apabila versi memilikinya."
 
 #: src/app/settings/audio.tsx
-#, fuzzy
 msgid "An audio track you pick plays again the next time you watch that title, and in a show's other episodes. Picking what the settings above would play forgets it."
-msgstr "Trek audio yang anda pilih semasa menonton rancangan menetapkan bahasa untuk episod yang lain. Pemilihan tetapan di atas akan melupakannya."
+msgstr "Runut audio yang anda pilih akan dimainkan semula pada tontonan seterusnya bagi tajuk tersebut, serta dalam episod lain bagi siri yang sama. Memilih pilihan yang sepatutnya dimainkan oleh tetapan di atas akan melupakannya."
 
 #: src/lib/hosts/jellyfin-android.ts src/lib/hosts/shell/android.ts
 msgid "Android app"
@@ -1199,9 +1194,8 @@ msgstr "Pilih versi"
 
 #: src/features/downloads/choose-episodes.tsx
 #: src/features/downloads/download-button.tsx
-#, fuzzy
 msgid "Choose episodes"
-msgstr "Paparkan episod"
+msgstr "Pilih episod"
 
 #: src/app/settings/cache.tsx src/app/settings/streaming.tsx
 msgid "Clear"
@@ -1337,9 +1331,8 @@ msgid "Continue watching"
 msgstr "Teruskan menonton"
 
 #: src/lib/format.ts
-#, fuzzy
 msgid "Continuing"
-msgstr "Teruskan"
+msgstr "Meneruskan"
 
 #: src/app/settings/player.tsx
 msgid "Controls"
@@ -1896,9 +1889,8 @@ msgid "Edit"
 msgstr "Sunting"
 
 #: src/features/player/options.tsx
-#, fuzzy
 msgid "Embedded"
-msgstr "Ditambah"
+msgstr "Terbenam"
 
 #: src/lib/format.ts
 msgid "Ended"
@@ -4313,9 +4305,8 @@ msgid "Released"
 msgstr "Dikeluarkan"
 
 #: src/app/settings/audio.tsx src/app/settings/subtitles.tsx
-#, fuzzy
 msgid "Remember picks"
-msgstr "Ingat pilihan mengikut rancangan"
+msgstr "Ingat pilihan"
 
 #: src/app/live-tv/_components/channel-details.tsx
 msgid "Remind me"
@@ -4697,9 +4688,8 @@ msgid "Season {season}"
 msgstr "Musim {season}"
 
 #: src/app/item/_components/seasons.tsx
-#, fuzzy
 msgid "Seasons"
-msgstr "Musim {season}"
+msgstr "Musim"
 
 #: src/components/media/cards.tsx
 #, fuzzy
@@ -5223,9 +5213,8 @@ msgid "Stop"
 msgstr "Henti"
 
 #: src/features/downloads/choose-episodes.tsx
-#, fuzzy
 msgid "Stop choosing"
-msgstr "Berhenti mendengar"
+msgstr "Berhenti memilih"
 
 #: src/app/search/page.tsx
 msgid "Stop listening"
@@ -5341,9 +5330,8 @@ msgid "Subtitles the version marks as default or forced, in your language when i
 msgstr "Sarikata yang ditandakan sebagai lalai atau paksaan oleh versi."
 
 #: src/app/settings/subtitles.tsx
-#, fuzzy
 msgid "Subtitles you pick or turn off stay that way the next time you watch that title, and in a show's other episodes. Picking what the settings above would show forgets it."
-msgstr "Sari kata yang anda pilih atau matikan semasa menonton rancangan akan kekal sedemikian untuk episod yang lain. Pemilihan tetapan di atas akan melupakannya."
+msgstr "Sarikata yang anda pilih atau matikan akan kekal begitu pada kali seterusnya anda menonton tajuk tersebut, serta pada episod lain dalam siri tersebut. Memilih apa yang akan dipaparkan oleh tetapan di atas akan melupakannya."
 
 #: src/features/player/keys.ts
 msgid "Subtitles: {label}"
@@ -6659,9 +6647,8 @@ msgid "Whether the bar at the bottom, and tabs along the top, name each page."
 msgstr "Sama ada bar di bahagian bawah dan tab di bahagian atas memaparkan nama halaman."
 
 #: src/app/settings/interface.tsx
-#, fuzzy
 msgid "Whether the rail names each page only while you're in it, all the time, or never."
-msgstr "Sama ada rel memaparkan nama setiap halaman hanya semasa anda berada di dalamnya, atau sepanjang masa."
+msgstr "Sama ada rel menamakan setiap halaman hanya semasa anda berada di dalamnya, sepanjang masa, atau tidak pernah."
 
 #: src/app/settings/interface.tsx
 msgid "Whether the rail names each page under its icon."
