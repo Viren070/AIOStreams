@@ -20,5 +20,4 @@
     <string name="webview_version_unknown">nepoznata</string>
     <string name="webview_too_old">WebView na ovom uređaju je zastario. Instalirana je verzija %1$s, a aplikacija zahtijeva verziju %2$d ili noviju.</string>
     <string name="webview_update">Ažuriraj Android System WebView ili operacijski sustav pa ponovno otvori aplikaciju.</string>
-    <string name="renderer_gave_up"></string>
 </resources>

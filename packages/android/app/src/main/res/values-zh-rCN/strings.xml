@@ -18,5 +18,4 @@
     <string name="webview_version_unknown">未知</string>
     <string name="webview_too_old">此设备的 WebView 版本过旧，无法运行此应用：当前版本为 %1$s，应用需要 %2$d 或更高版本。</string>
     <string name="webview_update">请更新 Android System WebView 或系统版本，然后重新打开应用。</string>
-    <string name="renderer_gave_up"></string>
 </resources>

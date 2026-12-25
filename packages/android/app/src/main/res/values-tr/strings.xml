@@ -19,5 +19,4 @@
     <string name="webview_version_unknown">Bilinmiyor</string>
     <string name="webview_too_old">Bu cihazın WebView sürümü uygulama için çok eski: Sürüm %1$s, uygulamanın istediği %2$d veya sonrası.</string>
     <string name="webview_update">Android System WebView veya sistem sürümünü güncelleyin, sonra uygulamayı tekrar açın.</string>
-    <string name="renderer_gave_up"></string>
 </resources>

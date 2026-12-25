@@ -19,5 +19,4 @@
     <string name="webview_version_unknown">άγνωστη</string>
     <string name="webview_too_old">Το WebView αυτής της συσκευής είναι πολύ παλιό για την εφαρμογή: έκδοση %1$s, ενώ απαιτείται η %2$d ή νεότερη.</string>
     <string name="webview_update">Ενημέρωσε το Android System WebView ή το σύστημα και άνοιξε ξανά την εφαρμογή.</string>
-    <string name="renderer_gave_up"></string>
 </resources>
