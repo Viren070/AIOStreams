@@ -44,6 +44,7 @@ import { ArgentinaTVPreset } from './argentinaTv.js';
 import { OpenSubtitlesV3PlusPreset } from './opensubtitles-v3-plus.js';
 import { SubSourcePreset } from './subsource.js';
 import { SubDLPreset } from './subdl.js';
+import { SubtitleSyncPreset } from './subtitleSync.js';
 import { AISearchPreset } from './aiSearch.js';
 import { FKStreamPreset } from './fkstream.js';
 import { FlixStreamsPreset } from './flixStreams.js';
@@ -88,7 +89,6 @@ import { DavexPreset } from './davex.js';
 import { HdHubPreset } from './hdhub.js';
 import { PenguPlayPreset } from './penguplay.js';
 import { BaguettioPreset } from './baguettio.js';
-import { SubtitleSyncPreset } from './subtitleSync.js';
 import { Preset } from './index.js';
 
 let PRESET_LIST: string[] = [

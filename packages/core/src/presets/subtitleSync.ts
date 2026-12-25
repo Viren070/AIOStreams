@@ -1,6 +1,6 @@
 import { Addon, Option, UserData } from '../db/index.js';
-import { Preset } from './preset.js';
-import { appConfig, constants } from '../utils/index.js';
+import { CacheKeyRequestOptions, Preset } from './preset.js';
+import { appConfig, constants, getSimpleTextHash } from '../utils/index.js';
 
 const SITE = 'https://subtitlesync.stream';
 
@@ -99,6 +99,22 @@ export class SubtitleSyncPreset extends Preset {
       );
     }
     return [this.generateAddon(userData, options, url)];
+  }
+
+  /**
+   * Cache and lock keys hold a hash of the install link, never the link itself:
+   * it works like a password. Everything else that changes the answer stays in.
+   */
+  static override getCacheKey({
+    resource,
+    type,
+    id,
+    options,
+    extras,
+  }: CacheKeyRequestOptions): string | undefined {
+    const link = String(options.url ?? '').trim();
+    if (!link) return undefined;
+    return `subtitle-sync-${resource}-${type}-${id}-${extras ?? ''}-${options.timeout ?? ''}-${getSimpleTextHash(link)}`;
   }
 
   private static generateAddon(
