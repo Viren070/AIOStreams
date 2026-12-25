@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   collectionTypeFor,
   viewCollectionType,
+  effectiveCatalogTypes,
   isBoxsetCatalog,
   isBoxsetEntry,
 } from './classification.js';
@@ -214,5 +215,66 @@ describe('isBoxsetEntry', () => {
       name: 'Franchises',
     };
     assert.equal(isBoxsetEntry({ type: 'movie' }, catalog, false), false);
+  });
+});
+
+describe('effectiveCatalogTypes', () => {
+  const boxsetOnly = new Set(['boxset']);
+
+  it('allows movies and boxsets while excluding series for boxset catalogs with holdsCollections === false', () => {
+    const result = effectiveCatalogTypes(
+      boxsetOnly,
+      {
+        type: 'collection',
+        id: 'mdblist.mixed',
+        name: 'Mixed List',
+      },
+      false
+    );
+    assert.ok(result);
+    assert.equal(result.has('movie'), true);
+    assert.equal(result.has('boxset'), true);
+    assert.equal(result.has('series'), false);
+  });
+
+  it('also widens legacy collection-named movie catalogs when holdsCollections === false', () => {
+    const result = effectiveCatalogTypes(
+      boxsetOnly,
+      {
+        type: 'movie',
+        id: 'mdblist.criterion',
+        name: 'The Criterion Collection',
+      },
+      false
+    );
+    assert.ok(result);
+    assert.equal(result.has('movie'), true);
+    assert.equal(result.has('series'), false);
+  });
+
+  it('keeps boxset filter unchanged for non-boxset movie catalogs', () => {
+    const result = effectiveCatalogTypes(
+      boxsetOnly,
+      {
+        type: 'movie',
+        id: 'tmdb.popular',
+        name: 'Popular Movies',
+      },
+      false
+    );
+    assert.equal(result, boxsetOnly);
+  });
+
+  it('keeps boxset filter unchanged when holdsCollections is true or undefined', () => {
+    const catalog = {
+      type: 'collection',
+      id: 'ctmdb.popular',
+      name: 'Popular Collections',
+    };
+    assert.equal(effectiveCatalogTypes(boxsetOnly, catalog, true), boxsetOnly);
+    assert.equal(
+      effectiveCatalogTypes(boxsetOnly, catalog, undefined),
+      boxsetOnly
+    );
   });
 });

@@ -27,6 +27,7 @@ import {
   buildView,
   liveCatalogs,
   Cache,
+  cachedHoldsCollections,
   collectionMembers,
   collectionParts,
   viewCollectionType,
@@ -359,14 +360,21 @@ export async function itemsFromPreviews(
     holdsCollections?: boolean;
   } = {}
 ): Promise<JellyfinItem[]> {
-  const evidence = await ctx.leafEvidence();
+  const [evidence, holdsCollections] = await Promise.all([
+    ctx.leafEvidence(),
+    opts.holdsCollections !== undefined
+      ? Promise.resolve(opts.holdsCollections)
+      : opts.catalog && isBoxsetCatalog(opts.catalog)
+        ? cachedHoldsCollections(ctx.userData, opts.catalog)
+        : Promise.resolve(undefined),
+  ]);
   const items: JellyfinItem[] = [];
   for (const p of previews) {
     if (turnSpent()) await nextTurn();
     items.push(
       buildContentItem(ctx.build, p, {
         parentId: opts.parentId,
-        boxset: isBoxsetEntry(p, opts.catalog, opts.holdsCollections),
+        boxset: isBoxsetEntry(p, opts.catalog, holdsCollections),
         leaf: isLeafEntry(p, evidence),
         childCount: p.collection ? knownMemberCount(p) : undefined,
         genreCatalog: opts.catalog

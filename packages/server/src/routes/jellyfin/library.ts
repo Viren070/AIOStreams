@@ -3,9 +3,9 @@ import {
   buildContentItem,
   buildGenre,
   buildPerson,
-  cachedEvidence,
-  COLLECTION_ENTRY,
+  cachedHoldsCollections,
   catalogHasCollections,
+  effectiveCatalogTypes,
   encodeImageTag,
   suggestTitles,
   filmographyPage,
@@ -792,12 +792,15 @@ async function handleItems(
       send(req, res, [], 0, startIndex);
       return;
     }
-    const evidence = await cachedEvidence(ctx.userData, catalog);
-    const holdsCollections = evidence
-      ? evidence.types.includes(COLLECTION_ENTRY)
-      : undefined;
-    const effectiveTypes =
-      isBoxsetOnly(types) && holdsCollections === false ? null : types;
+    const holdsCollections = await cachedHoldsCollections(
+      ctx.userData,
+      catalog
+    );
+    const effectiveTypes = effectiveCatalogTypes(
+      types,
+      catalog,
+      holdsCollections
+    );
     if (searchTerm && !supportsExtra(catalog, 'search')) {
       const kinds = narrowKinds(
         searchKindsFor(effectiveTypes),

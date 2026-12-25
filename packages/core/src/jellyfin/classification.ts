@@ -102,3 +102,28 @@ export function viewCollectionType(
   const kind = collectionTypeFor(catalog, entryTypes);
   return kind === 'mixed' ? undefined : kind;
 }
+
+/**
+ * Resolves the effective item type filter for a catalog listing.
+ *
+ * When a BoxSet-only request targets a boxset-like catalog whose sniffed
+ * evidence shows no collections, widens the filter to movies (plus any
+ * genuine BoxSets on later pages) while keeping Series entries excluded.
+ */
+export function effectiveCatalogTypes(
+  types: Set<string> | null,
+  catalog: { type: string; id: string; name?: string },
+  holdsCollections: boolean | undefined
+): Set<string> | null {
+  if (
+    types &&
+    types.size === 1 &&
+    types.has('boxset') &&
+    holdsCollections === false &&
+    (isBoxsetCatalog(catalog) ||
+      (catalog.name !== undefined && /collections?/i.test(catalog.name)))
+  ) {
+    return new Set(['movie', 'boxset']);
+  }
+  return types;
+}

@@ -15,6 +15,7 @@ import {
   COLLECTION_ENTRY,
   collectionTypeFor,
   viewCollectionType,
+  effectiveCatalogTypes,
   isBoxsetCatalog,
   isBoxsetEntry,
   type ViewKind,
@@ -24,6 +25,7 @@ export {
   COLLECTION_ENTRY,
   collectionTypeFor,
   viewCollectionType,
+  effectiveCatalogTypes,
   isBoxsetCatalog,
   isBoxsetEntry,
   type ViewKind,
@@ -710,7 +712,10 @@ const STRUCTURED_TYPES = new Set(['movie', 'series', 'anime']);
 /** Keys in flight, so a burst of view requests starts one sweep, not many. */
 const sniffing = new Set<string>();
 
-function viewTypeKey(userData: UserData, catalog: Catalog): string {
+function viewTypeKey(
+  userData: UserData,
+  catalog: Pick<Catalog, 'type' | 'id'>
+): string {
   return `${userScopeKey(userData)}|${catalogKey(catalog)}`;
 }
 
@@ -886,7 +891,7 @@ function sniffedKind(type: string, leaves: string[]): ContentKind {
 /** What a sweep already learned about each catalog; never a fresh fetch. */
 async function cachedEvidences(
   userData: UserData,
-  catalogs: Catalog[]
+  catalogs: Pick<Catalog, 'type' | 'id'>[]
 ): Promise<(ViewEvidence | undefined)[]> {
   return viewEvidenceCache
     .getMany(catalogs.map((c) => viewTypeKey(userData, c)))
@@ -895,9 +900,23 @@ async function cachedEvidences(
 
 export async function cachedEvidence(
   userData: UserData,
-  catalog: Catalog
+  catalog: Pick<Catalog, 'type' | 'id'>
 ): Promise<ViewEvidence | undefined> {
   return (await cachedEvidences(userData, [catalog]))[0];
+}
+
+/**
+ * Whether cached sweep evidence says a catalog holds collections (`true`),
+ * holds only non-collection entries (`false`), or is unavailable/empty (`undefined`).
+ */
+export async function cachedHoldsCollections(
+  userData: UserData,
+  catalog: Pick<Catalog, 'type' | 'id'>
+): Promise<boolean | undefined> {
+  const evidence = await cachedEvidence(userData, catalog);
+  return evidence?.types.length
+    ? evidence.types.includes(COLLECTION_ENTRY)
+    : undefined;
 }
 
 /** What the sweeps have decided across these catalogs. */
