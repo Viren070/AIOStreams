@@ -1,5 +1,45 @@
 # Changelog
 
+## [2.39.3](https://github.com/Viren070/AIOStreams/compare/v2.39.2...v2.39.3) (2026-12-25)
+
+
+### Features
+
+* **apple:** add the iOS and Apple TV apps ([cb07369](https://github.com/Viren070/AIOStreams/commit/cb073699620707a14dab61aba90c9801f1a51c31))
+* **presets:** add IlCorsaroViola ([#2101](https://github.com/Viren070/AIOStreams/issues/2101)) ([da43479](https://github.com/Viren070/AIOStreams/commit/da4347984501f7f32ce40e8e7ebaef008dcb1c54))
+* **web:** add Khmer to the audio and subtitle languages ([#2259](https://github.com/Viren070/AIOStreams/issues/2259)) ([ba81255](https://github.com/Viren070/AIOStreams/commit/ba812554ae1d365823c42f5fef62094aeafe9f0f))
+
+
+### Bug Fixes
+
+* **core:** use the server's own value for encrypted credentials ([6bc5d19](https://github.com/Viren070/AIOStreams/commit/6bc5d19a7b797d85a53b63de7b6467998b850901))
+* **deps:** bump ws and minimatch to patch security advisories ([#2230](https://github.com/Viren070/AIOStreams/issues/2230)) ([a12fd7a](https://github.com/Viren070/AIOStreams/commit/a12fd7a216ea6237dc55765e21cbe9f5de0759ca))
+* **http:** update impersonate to v0.1.3 ([cf3a0f4](https://github.com/Viren070/AIOStreams/commit/cf3a0f4e125f1cf519f0e695b41dd7237256c858))
+* **jellyfin:** judge a playback by the title's runtime when it measured far less ([c87f158](https://github.com/Viren070/AIOStreams/commit/c87f1586dc56e19bc39414e2270f9824aa0ae4b5))
+* **jellyfin:** prefer the user's languages among flagged subtitles in Default mode ([041124b](https://github.com/Viren070/AIOStreams/commit/041124bd3385f2150e2f44ed21cd60dddd412d00))
+* **jellyfin:** return a QueryResult from AdditionalParts and a ThemeMediaResult from theme routes ([#2229](https://github.com/Viren070/AIOStreams/issues/2229)) ([421df32](https://github.com/Viren070/AIOStreams/commit/421df32da1c7155a22576391fa314c938ec08727))
+* **jellyfin:** send every episode of a show asked for without a Limit ([1a593f3](https://github.com/Viren070/AIOStreams/commit/1a593f3a2f7cf4989c4ba0cc70533fef8eab6432)), refs [#1905](https://github.com/Viren070/AIOStreams/issues/1905)
+* **jellyfin:** serve profile avatars from /UserImage ([#2274](https://github.com/Viren070/AIOStreams/issues/2274)) ([7dc3708](https://github.com/Viren070/AIOStreams/commit/7dc37080bd6aa72587b2ba4538244df406fcba71))
+* **media-info:** end ffprobe before the server when memory runs out ([c958c87](https://github.com/Viren070/AIOStreams/commit/c958c870f9b27acce88bef6ce7400c30e8634fa4))
+* **parser:** show whole hours for stream ages under a day ([#2266](https://github.com/Viren070/AIOStreams/issues/2266)) ([3afcd3f](https://github.com/Viren070/AIOStreams/commit/3afcd3f92400a42ba6de7d3f44777eed8f62ad53))
+* read only the server's own tags into the build metadata ([919e278](https://github.com/Viren070/AIOStreams/commit/919e278de9209f716b3f83eb4fda98931bdbe980)), refs [#2224](https://github.com/Viren070/AIOStreams/issues/2224)
+* **web:** move side panels in by the safe area ([b59327c](https://github.com/Viren070/AIOStreams/commit/b59327c193e993a8f794bb2548abce448d15aad8))
+* **web:** show a link's address and QR code on TVs without a browser ([ab1a30b](https://github.com/Viren070/AIOStreams/commit/ab1a30b747044b227c32c7b00025f64b7c1aa0dd))
+
+
+### Performance Improvements
+
+* **builtins:** drop unread live TV data from memory ([dd3e0af](https://github.com/Viren070/AIOStreams/commit/dd3e0af2b96ad8e4adc776f931f23d463ebf0d93))
+* **builtins:** share a live TV store read between requests ([3f78e75](https://github.com/Viren070/AIOStreams/commit/3f78e75e3baeecfdca0d19d3a0de1b3274b199cc))
+* **core:** compile stream expressions to cached functions ([753c46b](https://github.com/Viren070/AIOStreams/commit/753c46b43474971c03edc56765f3d34bed67a5a8))
+* **core:** keep parsed file names ([dffbc89](https://github.com/Viren070/AIOStreams/commit/dffbc8914a6cfccbc581f16c1c05bbcfc7980ab2))
+* **core:** look up catalog modifications in a map ([5d89f97](https://github.com/Viren070/AIOStreams/commit/5d89f979916963c95de21eca263f02849bbfbc62))
+* **core:** lowercase expression filter values once per call ([2c3fb2a](https://github.com/Viren070/AIOStreams/commit/2c3fb2a0c3ae2627caf37ee483c7d840302bd6ec))
+* **jellyfin:** read what is known of a view list with one getMany ([8919834](https://github.com/Viren070/AIOStreams/commit/891983445ab947866f385b8af784ea283543b0f4))
+* share each event loop turn between long loops ([b985be0](https://github.com/Viren070/AIOStreams/commit/b985be0ab2157c64db3365c7e98ace2bab1b924c))
+* share loaded configurations between requests ([6321bd8](https://github.com/Viren070/AIOStreams/commit/6321bd8389c36220ab2cd044741cc7e101ed5db9))
+* **ui:** slide the tabs marker with element.animate ([598c0dd](https://github.com/Viren070/AIOStreams/commit/598c0dda193570e38ab8ed068d5fa56e9ac8e1a5))
+
 ## [2.39.2](https://github.com/Viren070/AIOStreams/compare/v2.39.1...v2.39.2) (2026-12-15)
 
 
