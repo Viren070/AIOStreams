@@ -2,6 +2,7 @@ import pLimit, { type LimitFunction } from 'p-limit';
 import { config as appConfig } from '../config/index.js';
 import type { Meta, MetaPreview, UserData } from '../db/schemas.js';
 import type { AIOStreams } from '../main/index.js';
+import { shuffleAllSeed } from '../main/catalog.js';
 import { Cache } from '../utils/cache.js';
 import { createLogger } from '../logging/logger.js';
 import { userScopeKey } from '../utils/user-scope.js';
@@ -250,6 +251,23 @@ export async function getCatalogPage(
   const cap = appConfig.jellyfin.maxCatalogItems || Infinity;
   const canSkip = supportsExtra(catalog, 'skip');
   const wantEnd = opts.startIndex + opts.limit;
+  const modification = engine
+    .getUserData()
+    .catalogModifications?.find(
+      (mod) =>
+        mod.id === catalog.id &&
+        (mod.type === catalog.type || mod.overrideType === catalog.type)
+    );
+  /* A global shuffle needs the whole catalog, not just this window, and
+   * must not be shuffled page by page on the way in. */
+  const globalShuffle =
+    !!modification?.shuffle &&
+    modification.shuffleScope === 'all' &&
+    !opts.search &&
+    !opts.singlePage;
+  const fetchCap = appConfig.catalogs.shuffleAllMaxItems || Infinity;
+  const collectEnd = globalShuffle ? Infinity : wantEnd;
+  const collectCap = globalShuffle ? fetchCap : cap;
   const out: MetaPreview[] = [];
   const seen = new Set<string>();
   let read = 0;
@@ -265,7 +283,7 @@ export async function getCatalogPage(
   let variablePages = false;
 
   const cursorKey =
-    opts.cursorKey && canSkip
+    !globalShuffle && opts.cursorKey && canSkip
       ? `${opts.cursorKey}|${catalogKey(catalog)}|${opts.genre ?? ''}|${opts.search ?? ''}`
       : undefined;
   /* Ordered mirror of `seen`, so a boundary can name its own dedupe prefix. */
@@ -293,7 +311,10 @@ export async function getCatalogPage(
     });
     const res = await limitedCatalog(
       engine.getUserData().uuid ?? '',
-      () => engine.getCatalog(catalog.type, catalog.id, extras),
+      () =>
+        engine.getCatalog(catalog.type, catalog.id, extras, {
+          skipShuffle: globalShuffle,
+        }),
       opts.background
     );
     if (res.errors?.length) {
@@ -312,8 +333,8 @@ export async function getCatalogPage(
 
   while (!exhausted && guard < 60) {
     if (opts.signal?.aborted) break;
-    if (!opts.exactTotal && offset >= wantEnd) break;
-    if (read >= cap) {
+    if (!opts.exactTotal && offset >= collectEnd) break;
+    if (read >= collectCap) {
       capped = true;
       break;
     }
@@ -323,7 +344,7 @@ export async function getCatalogPage(
       canSkip && !opts.singlePage && pageSize > 0 && !variablePages
         ? Math.min(
             WALK_CONCURRENCY,
-            Math.max(1, Math.ceil((wantEnd - offset) / pageSize))
+            Math.max(1, Math.ceil((collectEnd - offset) / pageSize))
           )
         : 1;
     const skips: number[] = [];
@@ -355,8 +376,12 @@ export async function getCatalogPage(
       }
       read += fresh.length;
       for (const item of opts.select ? await opts.select(fresh) : fresh) {
-        if (offset >= opts.startIndex && offset < wantEnd && offset < cap)
-          out.push(item);
+        /* A global shuffle collects everything fetched, then slices after
+         * shuffling; other modes keep only this window. */
+        const inWindow = globalShuffle
+          ? offset < collectCap
+          : offset >= opts.startIndex && offset < wantEnd && offset < cap;
+        if (inWindow) out.push(item);
         offset++;
       }
       skip = skips[i] + data.length;
@@ -366,7 +391,7 @@ export async function getCatalogPage(
         exhausted = true;
         break;
       }
-      if (read >= cap) {
+      if (read >= collectCap) {
         capped = true;
         break;
       }
@@ -381,6 +406,27 @@ export async function getCatalogPage(
       }
     }
     if (opts.singlePage) break;
+  }
+
+  if (globalShuffle) {
+    const seed = shuffleAllSeed(
+      catalog.type,
+      catalog.id,
+      `${opts.genre ?? ''}|${opts.search ?? ''}|${opts.similar ?? ''}`,
+      userScopeKey(engine.getUserData()),
+      modification?.persistShuffleFor
+    );
+    const shuffledAll = shuffled(out, seed);
+    const sliced = shuffledAll.slice(
+      opts.startIndex,
+      opts.startIndex + opts.limit
+    );
+    return {
+      items: sliced,
+      total: shuffledAll.length,
+      hasMore: opts.startIndex + opts.limit < shuffledAll.length,
+      keys: sliced.map((item) => `${item.type}|${item.id}`),
+    };
   }
 
   const done = exhausted || capped;

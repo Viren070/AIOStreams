@@ -8,6 +8,7 @@ import {
   userScopeKey,
 } from '../utils/index.js';
 import { Wrapper } from './wrapper.js';
+import { config as appConfig } from '../config/index.js';
 import { createPosterService } from '../poster/index.js';
 import { getAddonName } from '../utils/general.js';
 import { shuffled } from '../utils/shuffle.js';
@@ -16,11 +17,13 @@ import type {
   MergedCatalog,
   Meta,
   Preset,
+  CatalogModification,
 } from '../db/schemas.js';
 import type { Addon, Manifest } from '../db/index.js';
 import type { AIOStreamsContext, AIOStreamsResponse } from './types.js';
 import {
   shuffleCache,
+  shuffleAllCache,
   mergedCatalogCache,
   type MergedCatalogSkipState,
 } from './caches.js';
@@ -301,7 +304,8 @@ export async function applyCatalogModifications(
   catalogId: string,
   type: string,
   parsedExtras?: ExtrasParser,
-  shuffleCacheKey?: string
+  shuffleCacheKey?: string,
+  options?: { skipShuffle?: boolean }
 ): Promise<MetaPreview[]> {
   let catalog = [...items];
   const isSearch = parsedExtras?.search;
@@ -310,8 +314,16 @@ export async function applyCatalogModifications(
     (mod) =>
       mod.id === catalogId && (mod.type === type || mod.overrideType === type)
   );
-  const applyShuffle = modification?.shuffle && !isSearch && shuffleCacheKey;
-  const applyReverse = !applyShuffle && modification?.reverse && !isSearch;
+  const applyShuffle =
+    modification?.shuffle &&
+    !isSearch &&
+    shuffleCacheKey &&
+    !options?.skipShuffle;
+  const applyReverse =
+    !applyShuffle &&
+    modification?.reverse &&
+    !isSearch &&
+    !options?.skipShuffle;
 
   logger.debug(
     {
@@ -807,11 +819,210 @@ export async function getMergedCatalog(
   return { success: true, data: allItems, errors: [] };
 }
 
+/**
+ * Seed for a whole-catalog shuffle: same inputs, same permutation. The
+ * bucket rolls over after `persistShuffleFor` hours (floored at one hour:
+ * paging through a catalog needs one stable permutation, so zero cannot
+ * mean "reshuffle on every request" here).
+ */
+export function shuffleAllSeed(
+  type: string,
+  actualCatalogId: string,
+  extrasWithoutSkip: string,
+  userScope: string,
+  persistShuffleFor?: number
+): string {
+  const bucket = Math.floor(
+    Date.now() / (Math.max(persistShuffleFor ?? 0, 1) * 3600_000)
+  );
+  return `${type}|${actualCatalogId}|${extrasWithoutSkip}|${userScope}|${bucket}`;
+}
+
+export interface WalkAllPagesResult {
+  items: MetaPreview[];
+  /** The upstream page size learned from the first page; 0 if none fetched. */
+  pageSize: number;
+  /** True when the walk stopped at the cap or a later page failed. */
+  truncated: boolean;
+  /** Set only when the first page failed; the caller falls back. */
+  error?: { title: string; description: string };
+}
+
+/**
+ * Walks an upstream catalog page by page (skip arithmetic, dedupe, stall
+ * detection) and returns everything it holds, up to `cap` unique items.
+ * `fetchPage` throws on failure: a first-page failure is fatal, a later one
+ * returns what was collected so far.
+ */
+export async function walkAllPages(
+  fetchPage: (skip: number) => Promise<MetaPreview[]>,
+  cap: number
+): Promise<WalkAllPagesResult> {
+  const seen = new Set<string>();
+  const items: MetaPreview[] = [];
+  /** Appends unseen items; returns how many were new. */
+  const collect = (page: MetaPreview[]): number => {
+    let novel = 0;
+    for (const item of page) {
+      if (!item?.id) continue;
+      const key = `${item.type}|${item.id}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      novel++;
+      items.push(item);
+    }
+    return novel;
+  };
+
+  const first = await fetchPage(0).catch((error) => error);
+  if (first instanceof Error) {
+    return {
+      items: [],
+      pageSize: 0,
+      truncated: false,
+      error: { title: '[❌] Catalog', description: first.message },
+    };
+  }
+  const pageSize = first.length;
+  collect(first);
+  if (!pageSize) return { items, pageSize: 0, truncated: false };
+  if (items.length >= cap) return { items, pageSize, truncated: true };
+
+  // Skip pages are independent, so once the first has shown the page size
+  // the rest of the walk runs a few at a time.
+  let skip = pageSize;
+  let stalled = 0;
+  while (true) {
+    const batch = [0, 1, 2, 3].map((i) => skip + i * pageSize);
+    const pages = await Promise.all(
+      batch.map((s) => fetchPage(s).catch((error) => error))
+    );
+    for (let i = 0; i < pages.length; i++) {
+      const page = pages[i];
+      if (page instanceof Error) {
+        // A later page failed: keep what was collected, do not pretend the
+        // catalog ended here.
+        return { items, pageSize, truncated: true };
+      }
+      if (!page.length) return { items, pageSize, truncated: false };
+      const novel = collect(page);
+      skip = batch[i] + page.length;
+      // Consecutive pages of nothing but repeats mean skip stopped advancing.
+      stalled = novel ? 0 : stalled + 1;
+      if (stalled >= 3 || page.length < pageSize)
+        return { items, pageSize, truncated: false };
+      if (items.length >= cap) return { items, pageSize, truncated: true };
+    }
+  }
+}
+
+/**
+ * Fetches an upstream catalog in full (up to the shuffle-all cap) through
+ * the same path a single page takes, so addon lookup, type overrides and
+ * required-genre defaulting apply identically.
+ */
+export async function fetchAllCatalogPages(
+  ctx: AIOStreamsContext,
+  addonInstanceId: string,
+  catalogId: string,
+  type: string,
+  parsedExtras: ExtrasParser
+): Promise<WalkAllPagesResult> {
+  const cap = appConfig.catalogs.shuffleAllMaxItems || Infinity;
+  const baseExtras = new ExtrasParser(parsedExtras.toString());
+  return walkAllPages(async (skip) => {
+    baseExtras.skip = skip;
+    const result = await fetchRawCatalogItems(
+      ctx,
+      addonInstanceId,
+      catalogId,
+      type,
+      baseExtras
+    );
+    if (!result.success) {
+      throw new Error(
+        result.error
+          ? `${result.error.title}: ${result.error.description}`
+          : 'catalog fetch failed'
+      );
+    }
+    return result.items;
+  }, cap);
+}
+
+/**
+ * Serves one page of a `shuffleScope: 'all'` catalog from a single seeded
+ * shuffle of the whole catalog. Returns null when the first page of the
+ * whole-catalog fetch failed, so the caller falls back to the single-page
+ * fetch. The cache key carries the seed (and its bucket), so changing
+ * `persistShuffleFor` never serves a stale order.
+ */
+async function getCatalogShuffledAcrossAllPages(
+  ctx: AIOStreamsContext,
+  addonInstanceId: string,
+  actualCatalogId: string,
+  type: string,
+  parsedExtras: ExtrasParser,
+  modification: CatalogModification
+): Promise<AIOStreamsResponse<MetaPreview[]> | null> {
+  const requestedSkip = parsedExtras.skip || 0;
+  const baseExtras = new ExtrasParser(parsedExtras.toString());
+  baseExtras.skip = undefined;
+  const extrasKey = baseExtras.toString();
+  const scope = userScopeKey(ctx.userData);
+  const seed = shuffleAllSeed(
+    type,
+    actualCatalogId,
+    extrasKey,
+    scope,
+    modification.persistShuffleFor
+  );
+  const cacheKey = `shuffle-all:${type}-${actualCatalogId}-${extrasKey}-${scope}-${seed}`;
+
+  let entry = await shuffleAllCache.get(cacheKey).catch(() => undefined);
+  if (!entry) {
+    const walked = await fetchAllCatalogPages(
+      ctx,
+      addonInstanceId,
+      actualCatalogId,
+      type,
+      baseExtras
+    );
+    if (walked.error) return null;
+    entry = {
+      items: shuffled(walked.items, seed),
+      pageSize: walked.pageSize,
+    };
+    const ttlHours = Math.max(modification.persistShuffleFor ?? 0, 1);
+    await shuffleAllCache
+      .set(cacheKey, entry, ttlHours * 3600)
+      .catch(() => undefined);
+  }
+
+  const page = entry.items.slice(requestedSkip, requestedSkip + entry.pageSize);
+  const catalog = await applyCatalogModifications(
+    ctx,
+    page,
+    `${addonInstanceId}.${actualCatalogId}`,
+    type,
+    parsedExtras,
+    undefined,
+    { skipShuffle: true }
+  );
+  return { success: true, data: catalog, errors: [] };
+}
+
+export interface GetCatalogOptions {
+  /** Skip shuffle/reverse modifications; the caller shuffles the aggregate. */
+  skipShuffle?: boolean;
+}
+
 export async function getCatalog(
   ctx: AIOStreamsContext,
   type: string,
   id: string,
-  extras?: string
+  extras?: string,
+  options?: GetCatalogOptions
 ): Promise<AIOStreamsResponse<MetaPreview[]>> {
   logger.debug({ type, id, extras }, 'handling catalog request');
 
@@ -823,6 +1034,28 @@ export async function getCatalog(
   const actualCatalogId = id.split('.').slice(1).join('.');
 
   const parsedExtras = new ExtrasParser(extras);
+
+  const modification = ctx.userData.catalogModifications?.find(
+    (mod) => mod.id === id && (mod.type === type || mod.overrideType === type)
+  );
+  if (
+    modification?.shuffle &&
+    modification.shuffleScope === 'all' &&
+    !parsedExtras.search &&
+    !options?.skipShuffle
+  ) {
+    const global = await getCatalogShuffledAcrossAllPages(
+      ctx,
+      addonInstanceId,
+      actualCatalogId,
+      type,
+      parsedExtras,
+      modification
+    );
+    if (global) return global;
+    // Fall through to the single-page fetch when the whole-catalog fetch
+    // failed on the first page.
+  }
 
   const result = await fetchRawCatalogItems(
     ctx,
@@ -851,7 +1084,8 @@ export async function getCatalog(
     id,
     type,
     parsedExtras,
-    shuffleCacheKey
+    shuffleCacheKey,
+    { skipShuffle: options?.skipShuffle }
   );
 
   return { success: true, data: catalog, errors: [] };
