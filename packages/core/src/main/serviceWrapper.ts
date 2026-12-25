@@ -600,11 +600,11 @@ export function getServiceCredential(service: {
   switch (service.id) {
     case constants.SEEDR_SERVICE:
       return text('encodedToken');
-    case constants.PIKPAK_SERVICE:
-      return JSON.stringify({
-        email: creds.email,
-        password: creds.password,
-      });
+    case constants.PIKPAK_SERVICE: {
+      const email = text('email');
+      const password = text('password');
+      return email && password ? `${email}:${password}` : undefined;
+    }
     case constants.AIOSTREAMS_SERVICE:
       return toUrlSafeBase64(
         JSON.stringify({ aiostreamsAuth: creds.aiostreamsAuth })
