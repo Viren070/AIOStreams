@@ -85,7 +85,12 @@ export interface TvdbHints {
   episodeMappings?: AnimeListMapping[];
 }
 
-export interface TmdbHints {
+interface TmdbIds {
+  movieId?: number;
+  tvId?: number;
+}
+
+export interface TmdbHints extends TmdbIds {
   type?: 'movie' | 'tv';
   seasonNumber?: number | null;
   seasonId?: number | null;
@@ -207,7 +212,7 @@ export interface AnimeEntry {
     seasonId?: number | null;
     seasonNumber?: number | null;
   } | null;
-  tmdb: {
+  tmdb: TmdbIds & {
     seasonNumber: number | null;
     seasonId: number | null;
     fromEpisode?: number | null;
