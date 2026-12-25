@@ -425,7 +425,7 @@ export async function getCatalogPage(
       items: sliced,
       total: shuffledAll.length,
       hasMore: opts.startIndex + opts.limit < shuffledAll.length,
-      keys: sliced.map((item) => `${item.type}|${item.id}`),
+      keys: shuffledAll.map((item) => `${item.type}|${item.id}`),
     };
   }
 

@@ -906,6 +906,7 @@ export async function walkAllPages(
       }
       if (!page.length) return { items, pageSize, truncated: false };
       const novel = collect(page);
+      if (items.length > cap) items.length = cap;
       skip = batch[i] + page.length;
       // Consecutive pages of nothing but repeats mean skip stopped advancing.
       stalled = novel ? 0 : stalled + 1;
@@ -977,7 +978,7 @@ async function getCatalogShuffledAcrossAllPages(
     scope,
     modification.persistShuffleFor
   );
-  const cacheKey = `shuffle-all:${type}-${actualCatalogId}-${extrasKey}-${scope}-${seed}`;
+  const cacheKey = `shuffle-all:${type}-${addonInstanceId}.${actualCatalogId}-${extrasKey}-${scope}-${seed}`;
 
   let entry = await shuffleAllCache.get(cacheKey).catch(() => undefined);
   if (!entry) {

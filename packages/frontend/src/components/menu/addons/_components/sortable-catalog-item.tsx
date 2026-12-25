@@ -491,6 +491,7 @@ function CatalogSettingsModal({
                     { label: 'Across all pages', value: 'all' },
                   ]}
                   value={catalog.shuffleScope ?? 'page'}
+                  aria-label="Shuffle Scope"
                   onValueChange={(value) =>
                     update((c) => ({
                       ...c,

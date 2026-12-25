@@ -62,10 +62,10 @@ describe('walkAllPages', () => {
   });
 
   it('stops at the cap and reports truncation', async () => {
-    // The cap bounds fetching, not the result: the walk stops after the
-    // page that crosses it, so up to one page may overshoot.
+    // The cap bounds what is retained: the walk stops after the page
+    // that crosses it and trims the aggregate to the cap.
     const result = await walkAllPages(paginated(10, 100), 15);
-    assert.equal(result.items.length, 20);
+    assert.equal(result.items.length, 15);
     assert.equal(result.truncated, true);
   });
 
