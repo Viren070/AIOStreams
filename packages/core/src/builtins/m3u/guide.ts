@@ -7,6 +7,7 @@ import {
 import { config as appConfig } from '../../config/index.js';
 import {
   EMPTY,
+  IDLE_SECONDS,
   type Schedule,
   TieredStore,
   decodeSchedule,
@@ -517,7 +518,7 @@ export async function schedulesIn(
   channels: string[]
 ): Promise<Schedule[]> {
   const found = await Promise.all(
-    channels.map((c) => memory.get(`${meta.key}\n${c}`))
+    channels.map((c) => memory.get(`${meta.key}\n${c}`, IDLE_SECONDS))
   );
   const byRow = new Map<number, number[]>();
   found.forEach((schedule, i) => {
@@ -548,7 +549,11 @@ export async function schedulesIn(
           await lost.set(meta.key, true, RETRY_SECONDS);
           continue;
         }
-        await memory.set(`${meta.key}\n${channels[i]}`, found[i]!, left);
+        await memory.set(
+          `${meta.key}\n${channels[i]}`,
+          found[i]!,
+          Math.min(left, IDLE_SECONDS)
+        );
       }
     })
   );
