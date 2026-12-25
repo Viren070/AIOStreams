@@ -1,14 +1,14 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-09 23:59+0000\n"
+"PO-Revision-Date: 2026-12-25 11:42+0000\n"
 "Last-Translator: Krzysztof <krzysiek@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Polish <https://hosted.weblate.org/projects/aiostreams/web-app/pl/>\n"
 "Language: pl\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"X-Generator: Weblate 2026.12.2.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 "Plural-Forms: nplurals=3; plural=(n==1 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
 #: src/features/party/in-party.tsx
@@ -359,7 +359,7 @@ msgstr "Wykorzystano {used}. Po przekroczeniu tego limitu najdawniej używane el
 
 #: src/app/settings/subtitles.tsx
 msgid "{value}%"
-msgstr ""
+msgstr "{value}%"
 
 #: src/features/party/party-layer.tsx
 msgid "{who} jumped to {to}"
@@ -443,7 +443,7 @@ msgstr "Dzień"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "A faster app takes this one's place, on TVs from 2018 on. It installs beside this one, the way you installed this one: the page this code opens has it."
-msgstr ""
+msgstr "Szybsza aplikacja zastępuje obecną na telewizorach z 2018 roku i nowszych. Instaluje się obok tej, w taki sam sposób: znajdziesz ją na stronie otwieranej przez ten kod."
 
 #: src/app/settings/cache.tsx
 msgid "A month"
@@ -451,11 +451,11 @@ msgstr "Miesiąc"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "A new app for LG TVs"
-msgstr ""
+msgstr "Nowa aplikacja na telewizory LG"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "A new app for Samsung TVs"
-msgstr ""
+msgstr "Nowa aplikacja na telewizory Samsung"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "A new major version can change how it looks a lot."
@@ -549,9 +549,8 @@ msgid "Add a filter"
 msgstr "Dodaj filtr"
 
 #: src/app/settings/subtitles.tsx
-#, fuzzy
 msgid "Add a font"
-msgstr "Dodaj filtr"
+msgstr "Dodaj czcionkę"
 
 #: src/app/settings/_components/shortcut-settings.tsx
 msgid "Add a key for {label}"
@@ -622,7 +621,7 @@ msgstr "Adres pliku CSS"
 
 #: src/app/settings/subtitles.tsx
 msgid "Adds a .ttf or .otf font of your own to the fonts above."
-msgstr ""
+msgstr "Dodaje własną czcionkę .ttf lub .otf do powyższej listy."
 
 #: src/app/settings/playback.tsx
 msgid "Ads"
@@ -749,11 +748,11 @@ msgstr "Ustawienia aplikacji"
 
 #: src/app/settings/apps.tsx
 msgid "App's own renderer"
-msgstr ""
+msgstr "Własny silnik renderowania aplikacji"
 
 #: src/lib/hosts/shell/tvos.ts
 msgid "Apple TV app"
-msgstr ""
+msgstr "Aplikacja na Apple TV"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Applied in this order, under your own CSS. Updates wait until you apply them."
@@ -761,7 +760,7 @@ msgstr "Stosowane w tej kolejności, pod Twoim własnym kodem CSS. Aktualizacje 
 
 #: src/app/settings/theme.tsx
 msgid "Applied on top of the theme. If it ever hides the page, hold Play/Pause on the remote to reload without it."
-msgstr ""
+msgstr "Stosowane na wierzchu motywu. Jeśli kiedykolwiek ukryje stronę, przytrzymaj przycisk Odtwórz/Pauza na pilocie, aby przeładować bez tego."
 
 #: src/app/settings/theme.tsx
 msgid "Applied on top of the theme. Parts of the app carry a <0>data-ui</0> attribute to style them by, such as <1>[data-ui=\"progress-bar\"]</1>. If it ever hides the page, add <2>?safe</2> to the address to turn it off. See the <3>guide</3> for every selector and examples."
@@ -976,9 +975,8 @@ msgid "Brightness {percent}%"
 msgstr "Jasność {percent}%"
 
 #: src/app/settings/subtitles.tsx
-#, fuzzy
 msgid "Brightness over HDR video"
-msgstr "Jasność {percent}%"
+msgstr "Jasność na materiale HDR"
 
 #: src/app/settings/_components/css-items.tsx
 #: src/app/settings/_components/pack-list.tsx
@@ -1805,7 +1803,7 @@ msgstr "Panel boczny"
 
 #: src/app/settings/apps.tsx
 msgid "Draws the app with its own renderer instead of the system's web view, which makes it faster throughout. The app restarts when you change this."
-msgstr ""
+msgstr "Rysuje aplikację za pomocą własnego silnika renderowania zamiast systemowego widoku webowego, co przyspiesza jej działanie. Zmiana wymaga ponownego uruchomienia aplikacji."
 
 #: src/app/item/_components/actions.tsx
 msgid "Drop"
@@ -1839,7 +1837,7 @@ msgstr "Dodano"
 
 #: src/lib/format.ts
 msgid "Ended"
-msgstr ""
+msgstr "Zakończony"
 
 #: src/features/player/controls.tsx
 msgid "Ends at {endsAt}"
@@ -1953,7 +1951,7 @@ msgstr "Eksportuj"
 
 #: src/features/player/options.tsx
 msgid "External"
-msgstr ""
+msgstr "Zewnętrzne"
 
 #: src/app/settings/interface.tsx
 msgid "Fade"
@@ -2071,9 +2069,8 @@ msgid "Font"
 msgstr "Czcionka"
 
 #: src/app/settings/subtitles.tsx
-#, fuzzy
 msgid "Font file"
-msgstr "Importuj plik"
+msgstr "Plik czcionki"
 
 #: src/app/settings/audio.tsx
 msgid "For a receiver on an optical or ARC link, which gets other surround formats as stereo otherwise."
@@ -2350,7 +2347,7 @@ msgstr "Ogromny"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "If this app doesn't update by itself, the page this code opens has the new one."
-msgstr ""
+msgstr "Jeśli ta aplikacja nie zaktualizuje się sama, nową znajdziesz na stronie otwieranej przez ten kod."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Image"
@@ -2429,9 +2426,8 @@ msgid "Invite link copied"
 msgstr "Skopiowano link z zaproszeniem"
 
 #: src/lib/hosts/shell/ios.ts
-#, fuzzy
 msgid "iOS app"
-msgstr "Inna aplikacja"
+msgstr "Aplikacja na iOS"
 
 #: src/app/settings/_components/licenses.tsx
 msgid "It came with no licence text."
@@ -2553,7 +2549,7 @@ msgstr "Duży"
 
 #: src/app/settings/interface.tsx
 msgid "Larger, for reading from across the room and moving around with a remote or controller. Automatic uses it on TVs and games consoles. The app reloads to change it."
-msgstr ""
+msgstr "Większy interfejs do czytania z daleka oraz nawigacji pilotem lub kontrolerem. Opcja automatyczna włącza go na telewizorach i konsolach do gier. Zmiana przeładuje aplikację."
 
 #: src/app/live-tv/_components/channel-details.tsx
 #: src/components/shell/new-app-notice.tsx
@@ -2615,7 +2611,7 @@ msgstr "Pozwala dekoderowi telewizora samodzielnie synchronizować obraz i dźwi
 
 #: src/lib/hosts/tv-app.ts
 msgid "LG TV app"
-msgstr ""
+msgstr "Aplikacja na telewizory LG"
 
 #: src/app/settings/_components/licenses.tsx
 msgid "Licences"
@@ -2717,7 +2713,7 @@ msgstr "Zarządzaj serwerami"
 
 #: src/app/settings/subtitles.tsx
 msgid "Many TVs show subtitles over HDR video far brighter than the picture, so TVs dim them by default."
-msgstr ""
+msgstr "Wiele telewizorów wyświetla napisy na materiale HDR znacznie jaśniej niż sam obraz, dlatego domyślnie je przyciemniają."
 
 #: src/features/versions/external-prompt.tsx
 msgid "Mark as watched"
@@ -3239,7 +3235,7 @@ msgstr "User agent NZB"
 
 #: src/app/settings/audio.tsx
 msgid "Object audio"
-msgstr ""
+msgstr "Dźwięk obiektowy"
 
 #: src/app/settings/theme.tsx
 msgid "Ocean"
@@ -3254,7 +3250,7 @@ msgstr "Wył."
 
 #: src/app/settings/theme.tsx
 msgid "Off for now. Fix or clear it here, then hold Play/Pause on the remote to reload with it."
-msgstr ""
+msgstr "Tymczasowo wyłączone. Popraw lub wyczyść to tutaj, a następnie przytrzymaj Odtwórz/Pauza na pilocie, aby przeładować z tym ustawieniem."
 
 #: src/app/settings/theme.tsx
 msgid "Off for this visit, since the address ends in <0>?safe</0>. Fix or clear it here, then open the app without it."
@@ -3334,9 +3330,8 @@ msgid "One network only"
 msgstr "Tylko jedna sieć"
 
 #: src/lib/subtitles/font-file.ts
-#, fuzzy
 msgid "Only .ttf and .otf fonts can be added"
-msgstr "Można dodawać tylko pliki {names}"
+msgstr "Można dodawać tylko czcionki .ttf i .otf"
 
 #: src/lib/subtitles/files.ts
 msgid "Only {names} files can be added"
@@ -3414,9 +3409,8 @@ msgid "Open the app's downloads"
 msgstr "Otwórz pobrane w aplikacji"
 
 #: src/components/shell/link-code.tsx
-#, fuzzy
 msgid "Open this on another device"
-msgstr "Odtwórz na innym urządzeniu"
+msgstr "Otwórz to na innym urządzeniu"
 
 #: src/lib/input/actions.ts
 msgid "Opens the menu of what is selected, as a right click does."
@@ -3584,9 +3578,8 @@ msgid "Paste the .conf file your VPN service gives out, or import it. It stays o
 msgstr "Wklej zawartość pliku .conf od swojego dostawcy VPN lub zaimportuj ten plik. Pozostaje on wyłącznie na tym urządzeniu."
 
 #: src/app/settings/streaming.tsx
-#, fuzzy
 msgid "Paste the text of the .conf file your VPN service gives out. It stays on this device."
-msgstr "Wklej zawartość pliku .conf od swojego dostawcy VPN lub zaimportuj ten plik. Pozostaje on wyłącznie na tym urządzeniu."
+msgstr "Wklej zawartość pliku .conf od swojego dostawcy VPN. Pozostaje ona wyłącznie na tym urządzeniu."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Pattern"
@@ -3666,11 +3659,11 @@ msgstr "Wybierz wersję do pobrania."
 
 #: src/features/downloads/choose-episodes.tsx
 msgid "Pick where to start: an episode or a whole season"
-msgstr ""
+msgstr "Wybierz punkt początkowy: odcinek lub cały sezon"
 
 #: src/features/downloads/choose-episodes.tsx
 msgid "Pick where to stop"
-msgstr ""
+msgstr "Wybierz punkt końcowy"
 
 #: src/app/settings/player.tsx src/features/player/options.tsx
 #: src/lib/input/actions.ts
@@ -3933,7 +3926,7 @@ msgstr "Odtwarza szybciej tak długo, jak przytrzymywany jest klawisz, z prędko
 
 #: src/app/settings/audio.tsx
 msgid "Plays the heights in TrueHD Atmos and DTS:X, on a receiver with Atmos or headphones with spatial audio. Off, they play as plain surround sound. Needs Channels on Automatic, and Dialogue boost and Night mode off."
-msgstr ""
+msgstr "Odtwarza kanały wysokościowe w TrueHD Atmos i DTS:X na odbiorniku z obsługą Atmos lub słuchawkach z dźwiękiem przestrzennym. Po wyłączeniu są odtwarzane jako zwykły dźwięk przestrzenny. Wymaga ustawienia Kanały na Automatycznie oraz wyłączonych opcji Wzmocnienie dialogów i Tryb nocny."
 
 #: src/app/settings/about.tsx
 msgid "Plays the video."
@@ -4036,18 +4029,16 @@ msgid "QR code"
 msgstr "Kod QR"
 
 #: src/components/shell/link-code.tsx
-#, fuzzy
 msgid "QR code of the address"
-msgstr "Udostępnij zaproszenie"
+msgstr "Kod QR adresu"
 
 #: src/features/party/in-party.tsx
-#, fuzzy
 msgid "QR code of the invite"
-msgstr "Udostępnij zaproszenie"
+msgstr "Kod QR zaproszenia"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "QR code of the page with the new app"
-msgstr ""
+msgstr "Kod QR strony z nową aplikacją"
 
 #: src/app/settings/player.tsx src/features/player/options.tsx
 msgid "Quality"
@@ -4409,7 +4400,7 @@ msgstr "S{s}E{e}"
 
 #: src/lib/hosts/tv-app.ts
 msgid "Samsung TV app"
-msgstr ""
+msgstr "Aplikacja na telewizory Samsung"
 
 #: src/app/settings/subtitles.tsx
 msgid "Sans serif"
@@ -4498,9 +4489,8 @@ msgid "Saw its subtitle"
 msgstr "Zobaczyłem napisy"
 
 #: src/components/shell/link-code.tsx
-#, fuzzy
 msgid "Scan the code with your phone, or open this address in a browser."
-msgstr "Zmień je na telefonie, komputerze lub w przeglądarce."
+msgstr "Zeskanuj kod telefonem lub otwórz ten adres w przeglądarce."
 
 #: src/app/item/_components/trailer.tsx
 msgid "Scroll up for playback controls"
@@ -4819,7 +4809,7 @@ msgstr "Logowanie nie powiodło się"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "Sign in there, then you can delete this app."
-msgstr ""
+msgstr "Zaloguj się tam, a następnie możesz usunąć tę aplikację."
 
 #: src/app/servers/page.tsx src/app/settings/account.tsx
 msgid "Sign out"
@@ -5298,7 +5288,7 @@ msgstr "Stuknij, gdy usłyszysz kwestię oraz gdy pojawi się jej napis, w dowol
 #. An episode whose title is still to be announced
 #: src/lib/format.ts
 msgid "TBA"
-msgstr ""
+msgstr "Do ogłoszenia"
 
 #: src/app/settings/_components/version-settings.tsx
 #: src/app/settings/subtitles.tsx
@@ -5314,9 +5304,8 @@ msgid "That did not match. Try again."
 msgstr "Dane nie pasują. Spróbuj ponownie."
 
 #: src/lib/subtitles/font-file.ts
-#, fuzzy
 msgid "That file is not a font"
-msgstr "Ten plik jest za duży"
+msgstr "Ten plik nie jest czcionką"
 
 #: src/lib/subtitles/files.ts src/lib/subtitles/font-file.ts
 msgid "That file is too big"
@@ -5497,7 +5486,7 @@ msgstr "Film lub serial, którego strona jest obecnie otwarta."
 
 #: src/components/shell/new-app-notice.tsx
 msgid "The next update replaces this app with a faster one. It keeps nothing this app saved on the TV, so you'll add your server and sign in again. Your profile's settings come back once you do."
-msgstr ""
+msgstr "Następna aktualizacja zastąpi tę aplikację szybszą. Nie zachowa danych zapisanych na telewizorze, więc konieczne będzie ponowne dodanie serwera i zalogowanie się. Po zalogowaniu ustawienia Twojego profilu powrócą."
 
 #: src/app/settings/player.tsx
 msgid "The older way mpv draws, for Macs where the others fail. Some Dolby Vision videos show the wrong colours."
@@ -5618,7 +5607,7 @@ msgstr "Serwery Usenet odrzuciły logowanie"
 #. Follows "Playback failed:"
 #: src/lib/playback/use-player.ts
 msgid "the version played a short clip instead of the title"
-msgstr ""
+msgstr "ta wersja odtworzyła krótki klip zamiast właściwego tytułu"
 
 #: src/lib/playback/player-choice.ts
 msgid "the video app Android picks"
@@ -6089,7 +6078,7 @@ msgstr "Użyj {name}"
 
 #: src/app/settings/subtitles.tsx
 msgid "Use another font"
-msgstr ""
+msgstr "Użyj innej czcionki"
 
 #: src/app/sign-in/page.tsx
 msgid "Use Quick Connect, or the configuration’s password."
@@ -6596,7 +6585,7 @@ msgstr "Twoja ocena"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "Your server: <0>{server}</0>"
-msgstr ""
+msgstr "Twój serwer: <0>{server}</0>"
 
 #: src/app/settings/cache.tsx
 msgid "Your watch history and totals."
