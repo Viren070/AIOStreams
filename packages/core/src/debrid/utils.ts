@@ -434,6 +434,66 @@ export async function parseFileNames(
   return parsed;
 }
 
+/**
+ * Recover bare episode numbers only when a pack contains a complete run of
+ * similarly named video files (for example, `Noukin 01.mkv` through `12.mkv`).
+ * A lone numbered filename is ambiguous and is left untouched.
+ */
+export function inferBareNumberedEpisodes(
+  files: DebridFile[],
+  parsedFiles: Map<string, ParsedResult>
+): Map<string, ParsedResult> {
+  const groups = new Map<
+    string,
+    Array<{ name: string; episode: number; parsed: ParsedResult }>
+  >();
+
+  for (const file of files) {
+    const name = file.name;
+    const parsed = name ? parsedFiles.get(name) : undefined;
+    if (
+      !name ||
+      !parsed ||
+      parsed.episodes?.length ||
+      !isVideoFile(file)
+    ) {
+      continue;
+    }
+
+    const filename = name.split(/[\\/]/).pop() ?? name;
+    const withoutExtension = filename.replace(/\.[^.]+$/, '');
+    const match = /^(.*?)[\s._-]+(\d{1,3})$/.exec(withoutExtension);
+    if (!match) continue;
+
+    const title = normaliseTitle(match[1]);
+    const episode = Number(match[2]);
+    if (!title || episode === 0) continue;
+
+    const group = groups.get(title) ?? [];
+    group.push({ name, episode, parsed });
+    groups.set(title, group);
+  }
+
+  const inferred = new Map<string, ParsedResult>();
+  for (const group of groups.values()) {
+    const episodes = [...new Set(group.map((file) => file.episode))].sort(
+      (a, b) => a - b
+    );
+    if (
+      episodes.length < 2 ||
+      episodes[episodes.length - 1] - episodes[0] + 1 !== episodes.length
+    ) {
+      continue;
+    }
+
+    for (const file of group) {
+      inferred.set(file.name, { ...file.parsed, episodes: [file.episode] });
+    }
+  }
+
+  return inferred;
+}
+
 /** Selection never reads the parse of a file it skips. */
 export function selectableFileNames(
   title: string,
@@ -531,6 +591,17 @@ export async function selectFileInTorrentOrNZB(
     : null;
   const knownTitles = metadata?.titles ?? [];
   const files = debridDownload.files;
+  const inferredEpisodes =
+    metadata?.episode ||
+    metadata?.absoluteEpisode ||
+    metadata?.relativeAbsoluteEpisode ||
+    metadata?.tvdbEpisode
+      ? inferBareNumberedEpisodes(files, parsedFiles)
+      : undefined;
+  const parsedForFile = (file: DebridFile) => {
+    const name = file.name ?? '';
+    return inferredEpisodes?.get(name) ?? parsedFiles.get(name);
+  };
   const maxSize =
     torrentOrNZB.size || files.reduce((max, f) => Math.max(max, f.size), 0);
 
@@ -539,7 +610,7 @@ export async function selectFileInTorrentOrNZB(
   for (let index = 0; index < debridDownload.files.length; index++) {
     const file = debridDownload.files[index];
     let score = 0;
-    const parsed = parsedFiles.get(file.name ?? '');
+    const parsed = parsedForFile(file);
     const fileReport: SelectionReport['files'][number] = {
       index,
       name: file.name,
@@ -815,7 +886,7 @@ export async function selectFileInTorrentOrNZB(
 
   // Select the best matching file
   const bestMatch = fileScores[0];
-  const parsedFile = parsedFiles.get(bestMatch.file.name ?? '');
+  const parsedFile = parsedForFile(bestMatch.file);
   const parsedTitle = parsedFiles.get(torrentOrNZB.title ?? '');
 
   if (
