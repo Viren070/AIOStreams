@@ -56,9 +56,11 @@ export default function ChangelogIndex() {
               title={
                 <span className="flex flex-col gap-2">
                   <span className="flex flex-wrap items-center gap-2 text-xs font-normal text-fd-muted-foreground">
-                    <span className="rounded-full border bg-fd-muted/50 px-2 py-0.5 font-medium">
-                      {entry.data.version ?? entry.slugs.at(-1)}
-                    </span>
+                    {entry.data.version ? (
+                      <span className="rounded-full border bg-fd-muted/50 px-2 py-0.5 font-medium">
+                        {entry.data.version}
+                      </span>
+                    ) : null}
                     <time dateTime={new Date(entry.data.date).toISOString()}>
                       {formatChangelogDate(entry.data.date)}
                     </time>

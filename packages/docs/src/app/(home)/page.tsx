@@ -543,7 +543,7 @@ function Hero({
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-brand-500 opacity-75" />
               <span className="relative inline-flex size-1.5 rounded-full bg-brand-500" />
             </span>
-            New in v{latest.data.version ?? latest.slugs.at(-1)}
+            {latest.data.version ? `New in v${latest.data.version}` : 'New'}
             <span className="text-fd-foreground">{latest.data.title}</span>
             <FaArrowRight
               size={9}

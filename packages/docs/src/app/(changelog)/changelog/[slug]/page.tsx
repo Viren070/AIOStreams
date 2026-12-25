@@ -47,9 +47,11 @@ export default async function ChangelogEntryPage(
         {page.data.description}
       </DocsDescription>
       <div className="flex flex-wrap items-center gap-2 border-b pb-6 text-xs text-fd-muted-foreground">
-        <span className="rounded-full border border-fd-border bg-fd-muted/50 px-2 py-0.5 font-medium">
-          {page.data.version ?? slug}
-        </span>
+        {page.data.version ? (
+          <span className="rounded-full border border-fd-border bg-fd-muted/50 px-2 py-0.5 font-medium">
+            {page.data.version}
+          </span>
+        ) : null}
         <time dateTime={new Date(page.data.date).toISOString()}>
           {formatChangelogDate(page.data.date)}
         </time>
