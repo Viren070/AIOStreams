@@ -28,6 +28,7 @@ const ALTERNATIVE_TITLES_PATH = '/alternative_titles';
 
 // Cache TTLs in seconds
 const ID_CACHE_TTL = 30 * 24 * 60 * 60; // 30 days
+const MISSING_ID_CACHE_TTL = 24 * 60 * 60; // 1 day
 const TITLE_CACHE_TTL = 7 * 24 * 60 * 60; // 7 days
 const AUTHORISATION_CACHE_TTL = 2 * 24 * 60 * 60; // 2 days
 const EPISODE_CACHE_TTL = 6 * 60 * 60; // 6 hours
@@ -949,7 +950,11 @@ export class TMDBMetadata {
     const imdbId = json
       ? (ExternalIdsSchema.parse(json).imdb_id ?? undefined)
       : undefined;
-    await TMDBMetadata.imdbIdCache.set(key, imdbId ?? '', ID_CACHE_TTL);
+    await TMDBMetadata.imdbIdCache.set(
+      key,
+      imdbId ?? '',
+      imdbId === undefined ? MISSING_ID_CACHE_TTL : ID_CACHE_TTL
+    );
     return imdbId;
   }
 
