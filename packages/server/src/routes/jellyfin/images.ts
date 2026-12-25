@@ -194,7 +194,12 @@ function sized(url: string, width: number): string {
  * a socket open for as long as the upstream takes. */
 let liveRelays = 0;
 
-async function relay(req: Request, res: Response, url: string) {
+async function relay(
+  req: Request,
+  res: Response,
+  url: string,
+  cacheControl?: string
+) {
   if (liveRelays >= appConfig.jellyfin.imageRelayConcurrency) {
     // Better a redirect the client may not follow than an unbounded queue.
     res.redirect(302, url);
@@ -226,7 +231,8 @@ async function relay(req: Request, res: Response, url: string) {
       const v = upstream.headers.get(h);
       if (v) res.setHeader(h, v);
     }
-    if (!res.getHeader('cache-control'))
+    if (cacheControl) res.setHeader('Cache-Control', cacheControl);
+    else if (!res.getHeader('cache-control'))
       res.setHeader('Cache-Control', 'public, max-age=86400');
     if (!upstream.body || upstream.status === 304 || req.method === 'HEAD') {
       res.end();
@@ -355,7 +361,8 @@ async function userImage(
     return;
   }
   if (shouldRelay(req)) {
-    await relay(req, res, avatar);
+    // The same address can name another user's avatar for another caller.
+    await relay(req, res, avatar, 'private, no-cache');
     return;
   }
   res.redirect(302, avatar);
