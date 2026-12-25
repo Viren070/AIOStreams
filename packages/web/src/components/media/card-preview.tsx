@@ -751,7 +751,7 @@ function PreviewBody({
     const timer = setTimeout(() => setQuiet(true), DETAILS_MS);
     return () => clearTimeout(timer);
   }, [trailer]);
-  const logo = logoUrl(client, item, { maxWidth: 480 });
+  const logo = logoUrl(client, item);
   const [failedLogo, setFailedLogo] = React.useState<string>();
   const [loadedLogo, setLoadedLogo] = React.useState<string>();
   const [artShown, setArtShown] = React.useState(false);

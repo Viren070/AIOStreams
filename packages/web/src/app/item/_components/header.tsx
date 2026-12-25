@@ -149,7 +149,7 @@ export function Header({
   const fetchNextUp = useFetchNextUp();
   // Play holds its place, and focus, while a show's next episode is on its way.
   const nextUpPending = item.Type === 'Series' && nextUp.isPending;
-  const logo = logoUrl(client, item, { maxWidth: 416 });
+  const logo = logoUrl(client, item);
   const [logoFailed, setLogoFailed] = React.useState(false);
   const poster = posterUrl(client, item, { maxWidth: 320 });
   const collection = item.Type === 'BoxSet';
