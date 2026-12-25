@@ -11,6 +11,25 @@ import { viewId } from './ids.js';
 import { hasProgrammeVideos, isLeafEntry } from './dto.js';
 import type { LeafEvidence } from './dto.js';
 import type { Catalog, CollectionType } from './dto.js';
+import {
+  COLLECTION_ENTRY,
+  collectionTypeFor,
+  viewCollectionType,
+  effectiveCatalogTypes,
+  isBoxsetCatalog,
+  isBoxsetEntry,
+  type ViewKind,
+} from './classification.js';
+
+export {
+  COLLECTION_ENTRY,
+  collectionTypeFor,
+  viewCollectionType,
+  effectiveCatalogTypes,
+  isBoxsetCatalog,
+  isBoxsetEntry,
+  type ViewKind,
+};
 
 const logger = createLogger('jellyfin');
 
@@ -693,7 +712,10 @@ const STRUCTURED_TYPES = new Set(['movie', 'series', 'anime']);
 /** Keys in flight, so a burst of view requests starts one sweep, not many. */
 const sniffing = new Set<string>();
 
-function viewTypeKey(userData: UserData, catalog: Catalog): string {
+function viewTypeKey(
+  userData: UserData,
+  catalog: Pick<Catalog, 'type' | 'id'>
+): string {
   return `${userScopeKey(userData)}|${catalogKey(catalog)}`;
 }
 
@@ -804,49 +826,6 @@ function scheduleSniff(
   ).catch(() => undefined);
 }
 
-/** Stands in for a sniffed entry's type when the entry is a collection. */
-const COLLECTION_ENTRY = 'collection';
-
-export type ViewKind = CollectionType | 'mixed';
-
-export function collectionTypeFor(
-  catalog: Catalog,
-  entryTypes: string[]
-): ViewKind {
-  const playable = [...new Set(entryTypes)];
-  const boxsets = /collection/i.test(
-    `${catalog.type} ${catalog.id} ${catalog.name}`
-  );
-  if (playable.length) {
-    if (playable.every((t) => t === COLLECTION_ENTRY)) return 'boxsets';
-    if (playable.every((t) => t === 'movie' || t === COLLECTION_ENTRY))
-      return boxsets ? 'boxsets' : 'movies';
-    if (playable.every((t) => t === 'series' || t === 'anime'))
-      return 'tvshows';
-    // Both kinds: fall through to the declared type, since a client may drop a
-    // library with no CollectionType rather than browse it as mixed.
-  }
-  if (boxsets) return 'boxsets';
-  switch (catalog.type) {
-    case 'movie':
-      return 'movies';
-    case 'series':
-    case 'anime':
-      return 'tvshows';
-    default:
-      return 'mixed';
-  }
-}
-
-/** The view's `CollectionType`, absent when the catalog is not one kind. */
-export function viewCollectionType(
-  catalog: Catalog,
-  entryTypes: string[]
-): CollectionType | undefined {
-  const kind = collectionTypeFor(catalog, entryTypes);
-  return kind === 'mixed' ? undefined : kind;
-}
-
 export interface ViewEntry {
   id: string;
   catalog: Catalog;
@@ -912,18 +891,32 @@ function sniffedKind(type: string, leaves: string[]): ContentKind {
 /** What a sweep already learned about each catalog; never a fresh fetch. */
 async function cachedEvidences(
   userData: UserData,
-  catalogs: Catalog[]
+  catalogs: Pick<Catalog, 'type' | 'id'>[]
 ): Promise<(ViewEvidence | undefined)[]> {
   return viewEvidenceCache
     .getMany(catalogs.map((c) => viewTypeKey(userData, c)))
     .catch(() => []);
 }
 
-async function cachedEvidence(
+export async function cachedEvidence(
   userData: UserData,
-  catalog: Catalog
+  catalog: Pick<Catalog, 'type' | 'id'>
 ): Promise<ViewEvidence | undefined> {
   return (await cachedEvidences(userData, [catalog]))[0];
+}
+
+/**
+ * Whether cached sweep evidence says a catalog holds collections (`true`),
+ * holds only non-collection entries (`false`), or is unavailable/empty (`undefined`).
+ */
+export async function cachedHoldsCollections(
+  userData: UserData,
+  catalog: Pick<Catalog, 'type' | 'id'>
+): Promise<boolean | undefined> {
+  const evidence = await cachedEvidence(userData, catalog);
+  return evidence?.types.length
+    ? evidence.types.includes(COLLECTION_ENTRY)
+    : undefined;
 }
 
 /** What the sweeps have decided across these catalogs. */

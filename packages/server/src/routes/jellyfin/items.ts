@@ -27,6 +27,7 @@ import {
   buildView,
   liveCatalogs,
   Cache,
+  cachedHoldsCollections,
   collectionMembers,
   collectionParts,
   viewCollectionType,
@@ -43,6 +44,8 @@ import {
   groupSeasons,
   hasProgrammeVideos,
   identityFor,
+  isBoxsetCatalog,
+  isBoxsetEntry,
   isLeafEntry,
   isUnairedVideo,
   itemKeyFor,
@@ -308,25 +311,7 @@ export async function attachUserData(
   return items;
 }
 
-export function isBoxsetCatalog(
-  catalog: { type: string; id: string; name: string } | undefined
-): boolean {
-  return (
-    !!catalog &&
-    /collection/i.test(`${catalog.type} ${catalog.id} ${catalog.name}`)
-  );
-}
-
-/** A `collection` entry, or a movie in a catalog named for collections. */
-export function isBoxsetEntry(
-  preview: Pick<MetaPreview, 'type' | 'collection'>,
-  catalog?: { type: string; id: string; name: string }
-): boolean {
-  return (
-    !!preview.collection ||
-    (isBoxsetCatalog(catalog) && preview.type === 'movie')
-  );
-}
+export { isBoxsetCatalog, isBoxsetEntry };
 
 /** A collection's `ChildCount`, when the meta alone says it. */
 function knownMemberCount(
@@ -372,16 +357,24 @@ export async function itemsFromPreviews(
   opts: {
     parentId?: string;
     catalog?: { type: string; id: string; name: string };
+    holdsCollections?: boolean;
   } = {}
 ): Promise<JellyfinItem[]> {
-  const evidence = await ctx.leafEvidence();
+  const [evidence, holdsCollections] = await Promise.all([
+    ctx.leafEvidence(),
+    'holdsCollections' in opts
+      ? Promise.resolve(opts.holdsCollections)
+      : opts.catalog && isBoxsetCatalog(opts.catalog)
+        ? cachedHoldsCollections(ctx.userData, opts.catalog)
+        : Promise.resolve(undefined),
+  ]);
   const items: JellyfinItem[] = [];
   for (const p of previews) {
     if (turnSpent()) await nextTurn();
     items.push(
       buildContentItem(ctx.build, p, {
         parentId: opts.parentId,
-        boxset: isBoxsetEntry(p, opts.catalog),
+        boxset: isBoxsetEntry(p, opts.catalog, holdsCollections),
         leaf: isLeafEntry(p, evidence),
         childCount: p.collection ? knownMemberCount(p) : undefined,
         genreCatalog: opts.catalog
