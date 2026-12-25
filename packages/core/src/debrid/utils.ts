@@ -70,6 +70,8 @@ const NZB_URL_SHAPES: ReadonlyArray<{
   matches?: (params: URLSearchParams) => boolean;
   /** The kept params stay the same from one search to the next. */
   stable: boolean;
+  /** Sort retained query params so parameter reordering hashes identically. */
+  sortParams?: boolean;
 }> = [
   {
     // newznab t=get / t=g requests. `t` is kept as part of the canonical form,
@@ -86,6 +88,7 @@ const NZB_URL_SHAPES: ReadonlyArray<{
     keep: ['t', 'guid'],
     matches: (params) => ['get', 'g'].includes(params.get('t')!),
     stable: true,
+    sortParams: true,
   },
   // prowlarr nzb urls
   { pathSuffix: '/download', keep: ['link'], stable: false },
@@ -109,6 +112,9 @@ function shapeOf(url: string): { url: string; stable: boolean } | undefined {
         if (!shape.keep.includes(key)) {
           u.searchParams.delete(key);
         }
+      }
+      if (shape.sortParams) {
+        u.searchParams.sort();
       }
       return { url: u.toString(), stable: shape.stable };
     }

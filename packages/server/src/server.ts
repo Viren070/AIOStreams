@@ -62,6 +62,7 @@ import {
   moveUploadedNzbs,
   removeOldSegmentCache,
   backfillProxiedNzbAliases,
+  backfillGuidNzbAliases,
   flushAllDiskCaches,
   ReleaseBlocklistRemoteService,
   ReleaseBlocklistPublishService,
@@ -218,6 +219,26 @@ function registerUsenetTasks() {
       return {
         ok: true,
         message: `${added} aliases added for ${proxied} proxied nzbs`,
+      };
+    },
+  });
+  TaskManager.register({
+    id: 'usenet-guid-aliases',
+    label: 'Alias guid NZBs by their shaped URL',
+    description:
+      'Keys existing Newznab guid-based library entries by their shaped ' +
+      'URL hash so lookups match without re-downloading the NZB. Runs at ' +
+      'startup until it has succeeded once.',
+    category: 'usenet',
+    kind: 'manual',
+    enabled: true,
+    destructive: false,
+    multiReplica: 'single',
+    run: async () => {
+      const { matched, added } = await backfillGuidNzbAliases();
+      return {
+        ok: true,
+        message: `${added} aliases added for ${matched} guid nzbs`,
       };
     },
   });
@@ -534,6 +555,11 @@ async function start() {
         done ? undefined : TaskManager.runNow('usenet-proxied-aliases')
       )
       .catch((error) => logger.warn('Failed to alias proxied nzbs:', error));
+    void TaskManager.hasSucceeded('usenet-guid-aliases')
+      .then((done) =>
+        done ? undefined : TaskManager.runNow('usenet-guid-aliases')
+      )
+      .catch((error) => logger.warn('Failed to alias guid nzbs:', error));
     await initialiseAuth();
     await sharedBackend().start();
     startAnalytics();

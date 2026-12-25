@@ -1,4 +1,4 @@
-import { describe, it, before, mock } from 'node:test';
+import { describe, it, before, afterEach, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import '../index.js';
 import {
@@ -7,11 +7,12 @@ import {
   hashNzbUrl,
   sentNzbHash,
 } from './utils.js';
-import { NativeUsenetService } from './aiostreams.js';
+import { NativeService } from './aiostreams.js';
 import { UsenetLibraryRepository } from '../db/index.js';
 import { settingsStore } from '../config/index.js';
 import { SettingsRepository } from '../db/repositories/settings.js';
 import { downloadManager } from '../utils/index.js';
+import { backfillGuidNzbAliases } from '../usenet/integration/library.js';
 
 describe('Issue #1670: Spottarr and Newznab guid NZB URL hashing', () => {
   before(async () => {
@@ -32,6 +33,10 @@ describe('Issue #1670: Spottarr and Newznab guid NZB URL hashing', () => {
     mock.method(SettingsRepository, 'getAll', async () => []);
     mock.method(SettingsRepository, 'getVersion', async () => 0);
     await settingsStore.initialise();
+  });
+
+  afterEach(() => {
+    mock.restoreAll();
   });
   it('produces distinct canonical hashes for different Spottarr guid values', () => {
     const first = 'http://spottarr:8383/newznab/api?t=get&guid=6337';
@@ -69,6 +74,62 @@ describe('Issue #1670: Spottarr and Newznab guid NZB URL hashing', () => {
     assert.equal(hashNzbUrl(getNzbOne), hashNzbUrl(getNzbTwo));
   });
 
+  it('produces identical hashes regardless of query parameter order on guid URLs', () => {
+    const tFirst =
+      'http://spottarr:8383/newznab/api?t=get&guid=6337&apikey=key-one';
+    const guidFirst =
+      'http://spottarr:8383/newznab/api?guid=6337&t=get&apikey=key-two';
+    const keyFirst =
+      'http://spottarr:8383/newznab/api?apikey=key-three&guid=6337&t=get';
+
+    assert.equal(hashNzbUrl(tFirst), hashNzbUrl(guidFirst));
+    assert.equal(hashNzbUrl(tFirst), hashNzbUrl(keyFirst));
+    assert.equal(hashNzbUrl(tFirst, false), hashNzbUrl(guidFirst, false));
+    assert.equal(sentNzbHash(tFirst), sentNzbHash(guidFirst));
+  });
+
+  it('backfills shaped aliases for existing guid library entries', async () => {
+    const guidUrl = 'http://spottarr:8383/newznab/api?t=get&guid=6337&apikey=k';
+    const getNzbUrl = 'https://indexer.test/getnzb?guid=abc-123&apikey=k';
+    const nonShapedUrl = 'https://indexer.test/custom?guid=ignored';
+
+    mock.method(UsenetLibraryRepository, 'guidSourceUrls', async () => [
+      { nzbUrl: guidUrl, nzbHash: 'content-hash-1' },
+      { nzbUrl: getNzbUrl, nzbHash: 'content-hash-2' },
+      { nzbUrl: nonShapedUrl, nzbHash: 'content-hash-3' },
+    ]);
+
+    let recorded:
+      | { aliasHash: string; nzbHash: string; nzbUrl: string }[]
+      | undefined;
+    mock.method(
+      UsenetLibraryRepository,
+      'addMissingAliases',
+      async (
+        aliases: { aliasHash: string; nzbHash: string; nzbUrl: string }[]
+      ) => {
+        recorded = aliases;
+        return aliases.length;
+      }
+    );
+
+    const result = await backfillGuidNzbAliases();
+
+    assert.deepEqual(result, { matched: 2, added: 2 });
+    assert.deepEqual(recorded, [
+      {
+        aliasHash: hashNzbUrl(guidUrl),
+        nzbHash: 'content-hash-1',
+        nzbUrl: guidUrl,
+      },
+      {
+        aliasHash: hashNzbUrl(getNzbUrl),
+        nzbHash: 'content-hash-2',
+        nzbUrl: getNzbUrl,
+      },
+    ]);
+  });
+
   it('keeps standard t=get&id=... Newznab URLs unchanged', () => {
     const idUrlOne = 'https://indexer.test/api?t=get&id=rel-1&apikey=one';
     const idUrlTwo = 'https://indexer.test/api?t=get&id=rel-1&apikey=two';
@@ -79,7 +140,7 @@ describe('Issue #1670: Spottarr and Newznab guid NZB URL hashing', () => {
     assert.equal(hashNzbUrl(idUrlOne), hashNzbUrl(idWithGuid));
   });
 
-  it('isolates failed and imported Spottarr releases in NativeUsenetService', async () => {
+  it('isolates failed and imported Spottarr releases in NativeService', async () => {
     const urlA = 'http://spottarr:8383/newznab/api?t=get&guid=6337';
     const urlB = 'http://spottarr:8383/newznab/api?t=get&guid=6336';
     const hashA = hashNzbUrl(urlA);
@@ -97,7 +158,7 @@ describe('Issue #1670: Spottarr and Newznab guid NZB URL hashing', () => {
       nzbUrl: urlA,
     };
 
-    mock.method(downloadManager, 'fetchNzb', async () => {
+    mock.method(downloadManager, 'grabNzb', async () => {
       throw new Error('network disabled in unit test');
     });
     mock.method(
@@ -124,9 +185,7 @@ describe('Issue #1670: Spottarr and Newznab guid NZB URL hashing', () => {
       }
     );
 
-    const service = Object.create(
-      NativeUsenetService.prototype
-    ) as NativeUsenetService;
+    const service = Object.create(NativeService.prototype) as NativeService;
     (service as any).assertAuthorised = () => {};
 
     const statuses = await service.checkNzbs([
@@ -178,7 +237,5 @@ describe('Issue #1670: Spottarr and Newznab guid NZB URL hashing', () => {
         return true;
       }
     );
-
-    mock.restoreAll();
   });
 });
