@@ -586,6 +586,12 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
             : `${titlePlaceholder} E${metadata.absoluteEpisode!.toString().padStart(2, '0')}`,
           seriesTitles
         );
+        if (!metadata.isAnime && metadata.originalLanguage === 'tr') {
+          addQuery(
+            `${titlePlaceholder} ${metadata.absoluteEpisode!.toString().padStart(2, '0')}`,
+            seriesTitles
+          );
+        }
       } else if (parsedId.episode && !parsedId.season) {
         addQuery(
           `${titlePlaceholder} E${parsedId.episode!.toString().padStart(2, '0')}`,
