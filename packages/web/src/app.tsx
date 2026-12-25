@@ -54,6 +54,7 @@ import { WindowControls } from './components/shell/window-controls';
 import { InputSetup } from './components/shell/input-setup';
 import { LinkCode } from './components/shell/link-code';
 import { CrashReportDialog } from './components/shell/crash-report';
+import { WarmBadges } from './features/versions/version-badges';
 import { SplashEnd } from './lib/splash';
 
 /** The web app served at the Jellyfin API's `/web`. */
@@ -393,6 +394,7 @@ function Session({
           changeServer={changeServer}
         >
           <RouterProvider router={webRouter} />
+          <WarmBadges />
           {/* Inside a session, which its report is sent through. */}
           {crashReports && <CrashReportDialog reports={crashReports} />}
         </SessionProvider>
