@@ -742,7 +742,8 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
           parsedId.season,
           parsedId.episode,
           seasons,
-          animeEntry
+          animeEntry,
+          metadata.seasonsSource
         );
         absoluteEpisode =
           calculatedAbsolute !== undefined
@@ -767,9 +768,10 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
         animeEntry.trakt?.seasonNumber ??
         animeEntry.tmdb?.seasonNumber;
 
+      const requestedSeason = Number(parsedId.season).toString();
       if (
         startingSeason &&
-        nonSpecialSeasons.some((s) => s.number === parsedId.season)
+        nonSpecialSeasons.some((s) => s.number === requestedSeason)
       ) {
         // Calculate absolute episode from the starting season (AniDB episode number)
         const episodeNum = Number(parsedId.episode);
@@ -778,7 +780,7 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
         for (const s of nonSpecialSeasons) {
           const seasonNum = Number(s.number);
           if (seasonNum < startingSeason) continue; // Skip seasons before this AniDB entry
-          if (s.number === parsedId.season) break;
+          if (s.number === requestedSeason) break;
           totalEpisodesBeforeCurrentSeason += s.episodes;
         }
 

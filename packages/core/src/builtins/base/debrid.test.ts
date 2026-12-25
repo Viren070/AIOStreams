@@ -93,13 +93,14 @@ describe('Issue #1685: calculateAbsoluteEpisode with split-cour and missing seas
     await settingsStore.initialise();
   });
 
-  it('calculates absolute episode normally when the requested season exists in seasons', () => {
+  it('calculates absolute episode normally when the requested season exists in seasons, including zero-padded seasons', () => {
     const seasons = [
       { number: '0', episodes: 8 },
       { number: '1', episodes: 13 },
       { number: '2', episodes: 12 },
     ];
     assert.equal(calculateAbsoluteEpisode('2', '1', seasons), '14');
+    assert.equal(calculateAbsoluteEpisode('02', '1', seasons), '14');
     assert.equal(calculateAbsoluteEpisode('1', '5', seasons), '5');
   });
 
@@ -131,9 +132,62 @@ describe('Issue #1685: calculateAbsoluteEpisode with split-cour and missing seas
     ];
     const entry = {
       imdb: { seasonNumber: 2, fromEpisode: 14 },
+      tvdb: { seasonNumber: 3, fromEpisode: 1 },
     };
 
     assert.equal(calculateAbsoluteEpisode('3', '2', seasons, entry), '39');
+  });
+
+  it('does not map an unmatched season to another season’s fromEpisode offset', () => {
+    const cinemetaSeasons = [{ number: '1', episodes: 25 }];
+    const fateZeroS2Entry = {
+      imdb: { seasonNumber: 1, fromEpisode: 14 },
+      tmdb: { seasonNumber: 1, fromEpisode: 14 },
+      tvdb: { seasonNumber: 2, fromEpisode: 1 },
+      trakt: { seasonNumber: 2 },
+    };
+
+    assert.equal(
+      calculateAbsoluteEpisode('3', '1', cinemetaSeasons, fateZeroS2Entry),
+      undefined
+    );
+  });
+
+  it('selects the offset source matching seasonsSource when IMDb and TMDB offsets differ', () => {
+    const seasons = [{ number: '1', episodes: 25 }];
+    const entry = {
+      imdb: { seasonNumber: 1, fromEpisode: 14 },
+      tmdb: { seasonNumber: 1, fromEpisode: 13 },
+      tvdb: { seasonNumber: 2, fromEpisode: 1 },
+    };
+
+    assert.equal(
+      calculateAbsoluteEpisode('2', '1', seasons, entry, 'cinemeta'),
+      '14'
+    );
+    assert.equal(
+      calculateAbsoluteEpisode('2', '1', seasons, entry, 'tmdb'),
+      '13'
+    );
+    assert.equal(
+      calculateAbsoluteEpisode('2', '1', seasons, entry, 'skyhook'),
+      undefined
+    );
+  });
+
+  it('uses TVDB absolute-order fromEpisode when seasonNumber is null and requested season is absent', () => {
+    const seasons = [{ number: '1', episodes: 25 }];
+    const entry = {
+      tvdb: { seasonNumber: null, fromEpisode: 14, absoluteOrder: true },
+      trakt: { seasonNumber: 2 },
+    };
+
+    assert.equal(calculateAbsoluteEpisode('2', '1', seasons, entry), '14');
+    assert.equal(calculateAbsoluteEpisode('2', '5', seasons, entry), '18');
+    assert.equal(
+      calculateAbsoluteEpisode('3', '1', seasons, entry),
+      undefined
+    );
   });
 
   it('returns undefined instead of summing all seasons when season is absent and no mapping applies', () => {

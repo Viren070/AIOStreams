@@ -252,7 +252,8 @@ export class StreamContext {
             this.parsedId!.season,
             this.parsedId!.episode,
             seasons,
-            this.animeEntry
+            this.animeEntry,
+            metadata.seasonsSource
           );
           absoluteEpisode =
             calculatedAbsolute !== undefined
@@ -266,9 +267,10 @@ export class StreamContext {
             this.animeEntry?.trakt?.seasonNumber ??
             this.animeEntry?.tmdb?.seasonNumber;
 
+          const requestedSeason = Number(this.parsedId!.season).toString();
           if (
             startingSeason &&
-            nonSpecialSeasons.some((s) => s.number === this.parsedId!.season)
+            nonSpecialSeasons.some((s) => s.number === requestedSeason)
           ) {
             // Calculate absolute episode from the starting season (AniDB episode number)
             const episodeNum = Number(this.parsedId!.episode);
@@ -277,7 +279,7 @@ export class StreamContext {
             for (const s of nonSpecialSeasons) {
               const seasonNum = Number(s.number);
               if (seasonNum < startingSeason) continue; // Skip seasons before this AniDB entry
-              if (s.number === this.parsedId!.season) break;
+              if (s.number === requestedSeason) break;
               totalEpisodesBeforeCurrentSeason += s.episodes;
             }
 
