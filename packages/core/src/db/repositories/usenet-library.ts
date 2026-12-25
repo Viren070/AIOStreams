@@ -487,16 +487,24 @@ export class UsenetLibraryRepository {
     postedAt?: number;
   }): Promise<void> {
     const now = Date.now();
+    // Arrs remember a download id they have finished with, so an NZB added
+    // again after its removal needs one they have not seen.
+    const nzoId =
+      entry.origin === 'sabnzbd'
+        ? `${entry.nzbHash}-${now.toString(36)}`
+        : entry.nzbHash;
     await getDb().exec(
       sql`INSERT INTO usenet_library
             (nzb_hash, name, files, status, fail_count, added_at, last_used_at,
              nzo_id, progress, bytes_done, bytes_total, owner, source, nzb_url, category, release_key, origin, posted_at)
           VALUES
             (${entry.nzbHash}, ${entry.name ?? null}, '[]', 'queued', 0, ${now}, ${now},
-             ${entry.nzbHash}, 0, 0, ${entry.bytesTotal ?? 0}, ${entry.owner ?? null}, ${entry.source ?? 'auto'}, ${entry.nzbUrl ?? null}, ${entry.category ?? null}, ${entry.releaseKey ?? null}, ${entry.origin ?? null}, ${entry.postedAt ?? null})
+             ${nzoId}, 0, 0, ${entry.bytesTotal ?? 0}, ${entry.owner ?? null}, ${entry.source ?? 'auto'}, ${entry.nzbUrl ?? null}, ${entry.category ?? null}, ${entry.releaseKey ?? null}, ${entry.origin ?? null}, ${entry.postedAt ?? null})
           ON CONFLICT(nzb_hash) DO UPDATE SET
             name = COALESCE(EXCLUDED.name, usenet_library.name),
             status = 'queued',
+            nzo_id = CASE WHEN usenet_library.hidden_at IS NOT NULL AND EXCLUDED.origin = 'sabnzbd'
+                          THEN EXCLUDED.nzo_id ELSE usenet_library.nzo_id END,
             progress = 0,
             owner = COALESCE(EXCLUDED.owner, usenet_library.owner),
             source = EXCLUDED.source,
