@@ -76,11 +76,12 @@ export type ExternalPlayers = ShellAnswer<'external-players'>['players'];
 const externalPlayers = bridgeStore('external-players');
 
 /** The players the desktop app can start, and where it found each. */
-export function useExternalPlayers(): ExternalPlayers | null {
+export function useExternalPlayers(canLaunch: boolean): ExternalPlayers | null {
+  const found = externalPlayers.use();
   React.useEffect(() => {
-    appBridge()?.send({ type: 'external-players' });
-  }, []);
-  return externalPlayers.use()?.players ?? null;
+    if (canLaunch) appBridge()?.send({ type: 'external-players' });
+  }, [canLaunch]);
+  return canLaunch ? (found?.players ?? null) : null;
 }
 
 export function chooseExternalPlayer(id: string): void {
