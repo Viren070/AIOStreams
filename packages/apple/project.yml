@@ -9,7 +9,7 @@ options:
     mkdir -p $folder && cp Package.resolved $folder
 settings:
   base:
-    MARKETING_VERSION: 0.1.0 # x-release-please-version
+    MARKETING_VERSION: 0.2.0 # x-release-please-version
     CURRENT_PROJECT_VERSION: 1
     SWIFT_VERSION: '5.0'
     PRODUCT_BUNDLE_IDENTIFIER: io.github.viren070.aiostreams
