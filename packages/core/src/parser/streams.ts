@@ -9,6 +9,7 @@ import {
   normaliseLanguage,
   normaliseLangCode,
   ServiceId,
+  IdParser,
 } from '../utils/index.js';
 import { config as appConfig } from '../config/index.js';
 import FileParser from './file.js';
@@ -86,7 +87,11 @@ class StreamParser {
     return undefined;
   }
 
-  constructor(protected readonly addon: Addon) {}
+  /** `request` is what the streams were requested for, where that is known. */
+  constructor(
+    protected readonly addon: Addon,
+    protected readonly request?: { type: string; id: string }
+  ) {}
 
   protected getReleaseKey(stream: Stream): string | undefined {
     return undefined;
@@ -585,12 +590,25 @@ class StreamParser {
     return /\.m3u8?$/i.test(path);
   }
 
+  /**
+   * Whether the streams are for a title a database lists (`tt…`, `tmdb:…`)
+   * and not for a TV channel.
+   */
+  protected isKnownTitle(): boolean {
+    if (!this.request) return false;
+    const { type, id } = this.request;
+    if (type === constants.TV_TYPE || type === constants.CHANNEL_TYPE) {
+      return false;
+    }
+    return !!IdParser.parse(id, type);
+  }
+
   protected getStreamType(
     stream: Stream,
     service: ParsedStream['service'],
     currentParsedStream: ParsedStream
   ): ParsedStream['type'] {
-    if (this.isHlsUrl(stream.url)) {
+    if (this.isHlsUrl(stream.url) && !this.isKnownTitle()) {
       return 'live';
     }
 
