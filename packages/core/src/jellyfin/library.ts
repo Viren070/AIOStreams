@@ -331,7 +331,13 @@ export async function getCatalogPage(
     return res.data ?? [];
   };
 
-  while (!exhausted && guard < 60) {
+  while (!exhausted) {
+    /* The guard is a backstop against a walk that never ends. A global
+     * shuffle needs up to one page per fetch-cap's worth of items, so
+     * its budget is sized from the cap once the page size is known. */
+    const guardLimit =
+      globalShuffle && pageSize > 0 ? Math.ceil(fetchCap / pageSize) + 2 : 60;
+    if (guard >= guardLimit) break;
     if (opts.signal?.aborted) break;
     if (!opts.exactTotal && offset >= collectEnd) break;
     if (read >= collectCap) {
@@ -423,15 +429,15 @@ export async function getCatalogPage(
       modification?.persistShuffleFor
     );
     const shuffledAll = shuffled(out, seed);
-    const sliced = shuffledAll.slice(
-      opts.startIndex,
-      opts.startIndex + opts.limit
-    );
+    /* The fetch cap bounds what is shuffled; the display cap bounds how
+     * deep a client may page into the shuffled order. */
+    const exposed = cap === Infinity ? shuffledAll : shuffledAll.slice(0, cap);
+    const sliced = exposed.slice(opts.startIndex, opts.startIndex + opts.limit);
     return {
       items: sliced,
-      total: shuffledAll.length,
-      hasMore: opts.startIndex + opts.limit < shuffledAll.length,
-      keys: shuffledAll.map((item) => `${item.type}|${item.id}`),
+      total: exposed.length,
+      hasMore: opts.startIndex + opts.limit < exposed.length,
+      keys: exposed.map((item) => `${item.type}|${item.id}`),
     };
   }
 
