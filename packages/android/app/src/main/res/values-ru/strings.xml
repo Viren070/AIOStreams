@@ -21,4 +21,5 @@
     <string name="webview_version_unknown">неизвестно</string>
     <string name="webview_too_old">WebView на этом устройстве слишком устарел для приложения: установлена версия %1$s, а требуется %2$d или новее.</string>
     <string name="webview_update">Обновите Android System WebView или систему, затем откройте приложение ещё раз.</string>
+    <string name="renderer_gave_up"></string>
 </resources>
