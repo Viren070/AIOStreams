@@ -238,6 +238,7 @@ export const FIELD_META: Omit<Record<keyof UserData, FieldMeta>, IgnoredKeys> = 
   hideErrors: { label: 'Hide Errors', group: 'misc', type: 'scalar', page: 'results' },
   hideErrorsForResources: { label: 'Hide Errors for Resources', group: 'misc', type: 'list', page: 'results', sectionId: 'hideErrors' },
   externalDownloads: { label: 'External Downloads', group: 'misc', type: 'scalar', page: 'results' },
+  embeddedSubtitles: { label: 'Embedded Subtitles', group: 'misc', type: 'scalar', page: 'results' },
   preloadStreams: { label: 'Preload Streams', group: 'misc', type: 'scalar', page: 'playback' },
   precacheNextEpisode: { label: 'Precache Next Episode', group: 'misc', type: 'scalar', page: 'playback' },
   precacheSelector: { label: 'Precache Selector', group: 'misc', type: 'scalar', page: 'playback', sectionId: 'precacheNextEpisode' },
