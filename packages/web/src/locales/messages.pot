@@ -891,6 +891,10 @@ msgid "Back button"
 msgstr ""
 
 #: src/app/settings/player.tsx
+msgid "Back from the player"
+msgstr ""
+
+#: src/app/settings/player.tsx
 msgid "Back in the player"
 msgstr ""
 
@@ -1198,6 +1202,10 @@ msgstr ""
 #: src/features/downloads/choose-episodes.tsx
 #: src/features/downloads/download-button.tsx
 msgid "Choose episodes"
+msgstr ""
+
+#: src/app/settings/player.tsx
+msgid "Choose where Back takes you when you leave playback."
 msgstr ""
 
 #: src/app/settings/cache.tsx
@@ -4157,6 +4165,10 @@ msgstr ""
 msgid "Previous month"
 msgstr ""
 
+#: src/app/settings/player.tsx
+msgid "Previous screen"
+msgstr ""
+
 #: src/lib/input/keys.ts
 msgid "Previous track"
 msgstr ""
@@ -6041,6 +6053,10 @@ msgstr ""
 #: src/app/history/page.tsx
 #: src/app/settings/browsing.tsx
 msgid "Title"
+msgstr ""
+
+#: src/app/settings/player.tsx
+msgid "Title page"
 msgstr ""
 
 #: src/app/settings/apps.tsx

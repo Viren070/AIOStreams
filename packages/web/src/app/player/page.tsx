@@ -16,7 +16,7 @@ import { Button } from '@aiostreams/ui/button';
 import { copyToClipboard } from '@aiostreams/ui/utils/clipboard';
 import { cn } from '@aiostreams/ui/core/styling';
 import { useSession } from '@/lib/jellyfin/session';
-import { useItem } from '@/lib/jellyfin/queries';
+import { useItem, useListedItem } from '@/lib/jellyfin/queries';
 import {
   useLaterSubtitles,
   useMaxBitrate,
@@ -98,10 +98,12 @@ import {
 import { fullTitle, ticksToMs } from '@/lib/format';
 import { navigate, to, versionsPath } from '@/lib/paths';
 import {
+  backFromTitlePlayback,
   canMinimise,
   closePlayback,
   minimisePlayback,
   playbackNow,
+  playerBack,
   playOn,
   setLaunched,
   stopPlayback,
@@ -232,6 +234,9 @@ export function PlayerPage({
   const { client } = useSession();
   const fetched = useItem(itemId);
   const item = { ...fetched, data: fetched.data ?? local?.item };
+  const titleBack = !mini && playerBack() === 'title';
+  const listedForBack = useListedItem(itemId, titleBack && !item.data);
+  const backItem = item.data ?? listedForBack;
   const listed = usePlaybackInfo(itemId, { enabled: !local && !sourceId });
   const [instead, setInstead] = React.useState<string>();
   const [autoPlay] = useSetting(settings.playback.autoPlayFirst);
@@ -366,6 +371,21 @@ export function PlayerPage({
     return <MiniPlayer item={item.data} error={loading ? undefined : failed} />;
   return (
     <>
+      {titleBack &&
+        !playing &&
+        loading &&
+        !playbackNow()?.docked &&
+        (!backItem ||
+          backItem.Type === 'Movie' ||
+          backItem.Type === 'Episode') && (
+          <LoadingBack
+            itemId={itemId}
+            item={backItem}
+            resolveItem={async () =>
+              (await fetched.refetch({ cancelRefetch: false })).data
+            }
+          />
+        )}
       {!mini && (
         <Cover
           item={item.data}
@@ -392,10 +412,43 @@ export function PlayerPage({
           />
         </VersionPickerProvider>
       ) : loading ? null : (
-        <Failure itemId={itemId} message={failed} zap={zap} />
+        <Failure itemId={itemId} item={backItem} message={failed} zap={zap} />
       )}
     </>
   );
+}
+
+// The cover can show before there is a player to handle Back.
+function LoadingBack({
+  itemId,
+  item,
+  resolveItem,
+}: {
+  itemId: string;
+  item?: BaseItemDto;
+  resolveItem: () => Promise<BaseItemDto | undefined>;
+}) {
+  const pending = React.useRef(false);
+  useAction('back', () => {
+    if (pending.current) return;
+    if (item) return backFromTitlePlayback(itemId, item);
+    // Wait for the existing query: an episode's ID alone doesn't identify its show.
+    const playing = playbackNow();
+    const key = window.history.state?.__TSR_key;
+    pending.current = true;
+    const finish = (resolved?: BaseItemDto) => {
+      if (timer === undefined) return;
+      window.clearTimeout(timer);
+      timer = undefined;
+      pending.current = false;
+      if (playbackNow() === playing && window.history.state?.__TSR_key === key)
+        backFromTitlePlayback(itemId, resolved);
+    };
+    // Back must still leave if the server never answers.
+    let timer: number | undefined = window.setTimeout(finish, 1000);
+    void resolveItem().then(finish);
+  });
+  return null;
 }
 
 /** The page of what the session plays, which the layout draws whether full or mini. */
@@ -433,11 +486,15 @@ function useEnded(item: BaseItemDto, mini: boolean, close?: () => void) {
   latestClose.current = close;
   const small = React.useRef(mini);
   small.current = mini;
-  const stop = React.useCallback(() => {
-    latestClose.current?.();
-    if (small.current) closePlayback();
-    else stopPlayback(to.item(item.Id!));
-  }, [item.Id]);
+  const stop = React.useCallback(
+    (fromBack = false) => {
+      latestClose.current?.();
+      if (small.current) closePlayback();
+      else if (fromBack) backFromTitlePlayback(item.Id!, item);
+      else stopPlayback(to.item(item.Id!));
+    },
+    [item]
+  );
   const ended = React.useRef(stop);
   const onEnded = React.useCallback(() => ended.current(), []);
   const connect = (next: ReturnType<typeof useUpNextPrompt>) => {
@@ -639,7 +696,7 @@ function Failure({
 }) {
   const { client } = useSession();
   const step = zap?.step;
-  const leave = () => stopPlayback(to.item(itemId));
+  const leave = () => backFromTitlePlayback(itemId, item);
   // A TV's Back would look for the navigation, which the player covers.
   useAction('back', leave);
   useAction('live.channelUp', () => step?.(1) ?? false, !!step);
@@ -913,10 +970,14 @@ function Player({
   const playForParty = usePlayForParty();
   const queued = usePartyNeighbours(playlistItemId);
   const stopEnded = ended.stop;
-  const stop = React.useCallback(() => {
-    if (playlistItemId) leavePartyPlayback();
-    stopEnded();
-  }, [playlistItemId, stopEnded]);
+  const leave = React.useCallback(
+    (fromBack: boolean) => {
+      if (playlistItemId) leavePartyPlayback();
+      stopEnded(fromBack);
+    },
+    [playlistItemId, stopEnded]
+  );
+  const stop = React.useCallback(() => leave(false), [leave]);
   const minimise =
     canMinimise() && !launched
       ? () => minimisePlayback(to.item(item.Id!))
@@ -929,13 +990,9 @@ function Player({
   // A party's player stops, whatever the setting; a preview's goes back to it.
   const back = () => {
     if (docked && !playlistItemId && !launched) minimisePlayback(to.live());
-    else if (
-      minimise &&
-      !playlistItemId &&
-      settings.player.back.read() === 'minimise'
-    )
+    else if (minimise && !playlistItemId && playerBack() === 'minimise')
       minimise();
-    else stop();
+    else leave(true);
   };
   const openedAt = React.useMemo(() => Date.now(), [item.Id]);
   const onAir =
@@ -1062,7 +1119,7 @@ function Player({
     source,
     player,
     segments,
-    onBack: stop,
+    onBack: () => leave(true),
     group,
     playlist,
     finish,
@@ -1148,6 +1205,9 @@ function Player({
                   player={shownControls}
                   skipping={skipping}
                   onBack={back}
+                  onStop={
+                    !docked && playerBack() === 'title' ? stop : undefined
+                  }
                   onMinimise={minimise}
                   offeringNext={!!next.element}
                   onVersions={switchVersion}

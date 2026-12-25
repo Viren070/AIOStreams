@@ -20,6 +20,7 @@ import {
   canMinimise,
   closePlayback,
   minimisePlayback,
+  playerBack,
   stopPlayback,
 } from '@/lib/playback/session';
 import { useYouTubeStream } from '@/lib/playback/stream';
@@ -88,10 +89,7 @@ export function LinkPage({
     : undefined;
   const view: LinkView = {
     mini,
-    back: () =>
-      minimise && settings.player.back.read() === 'minimise'
-        ? minimise()
-        : stop(),
+    back: () => (minimise && playerBack() === 'minimise' ? minimise() : stop()),
     stop,
     minimise,
   };
