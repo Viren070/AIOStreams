@@ -20,4 +20,5 @@
     <string name="webview_version_unknown">necunoscut</string>
     <string name="webview_too_old">Versiunea WebView este prea veche pentru această aplicație: versiunea %1$s, și aplicația necesită %2$d sau mai nouă.</string>
     <string name="webview_update">Actualizează Android System WebView, sau sistemul, și apoi deschide aplicația din nou.</string>
+    <string name="renderer_gave_up"></string>
 </resources>
