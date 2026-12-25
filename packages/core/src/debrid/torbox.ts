@@ -16,6 +16,9 @@ import {
   hashNzbUrl,
   buildResolveKey,
   removeDownloadOnAbort,
+  watchKeptDownload,
+  waitUnlessAborted,
+  unlessAborted,
   parseFileNames,
   selectableFileNames,
 } from './utils.js';
@@ -810,28 +813,61 @@ export class TorboxDebridService
     }
 
     if (usenetDownload.status !== 'downloaded') {
+      if (
+        signal &&
+        ['failed', 'invalid'].includes(usenetDownload.status ?? '')
+      ) {
+        throw new DebridError(`Usenet download ${usenetDownload.status}`, {
+          statusCode: 400,
+          statusText: `Usenet download ${usenetDownload.status}`,
+          code: 'DOWNLOAD_FAILED',
+          headers: {},
+          body: { id: usenetDownload.id },
+          type: 'api_error',
+        });
+      }
       // temporarily cache the null value for 1m
       TorboxDebridService.playbackLinkCache.set(cacheKey, null, 60);
       if (!cacheAndPlay) {
         return undefined;
       }
+      const id = usenetDownload.id;
+      const watch = () =>
+        signal &&
+        watchKeptDownload(
+          signal,
+          async () =>
+            (await this._fetchNzbList(id.toString())).find(
+              (usenet) => usenet.id === id
+            )?.status,
+          this.pollInterval,
+          this.maxWaitTime,
+          (m) => logger.warn(m)
+        );
+      const aborted = () => {
+        watch();
+        return new DebridError('resolve aborted (failover lost)', {
+          statusCode: 499,
+          statusText: 'Client Closed Request',
+          code: 'UNKNOWN',
+          headers: {},
+          body: null,
+          type: 'api_error',
+        });
+      };
       // poll status when cacheAndPlay is true
       const maxPolls = Math.ceil(this.maxWaitTime / this.pollInterval);
       for (let i = 0; i < maxPolls; i++) {
-        if (signal?.aborted) {
-          throw new DebridError('resolve aborted (failover lost)', {
-            statusCode: 499,
-            statusText: 'Client Closed Request',
-            code: 'UNKNOWN',
-            headers: {},
-            body: null,
-            type: 'api_error',
-          });
-        }
-        await new Promise((resolve) => setTimeout(resolve, this.pollInterval));
-        const usenetList = await this._fetchNzbList(
-          usenetDownload.id.toString()
+        if (
+          signal?.aborted ||
+          (await waitUnlessAborted(this.pollInterval, signal))
+        )
+          throw aborted();
+        const usenetList = await unlessAborted(
+          this._fetchNzbList(usenetDownload.id.toString()),
+          signal
         );
+        if (!usenetList) throw aborted();
         const usenetDownloadInList = usenetList.find(
           (usenet) => usenet.hash === hash || usenet.id === usenetDownload.id
         );
@@ -877,6 +913,7 @@ export class TorboxDebridService
         }
       }
       if (usenetDownload.status !== 'downloaded') {
+        watch();
         throw new DebridError(
           `Usenet download timed out waiting for completion (status: ${usenetDownload.status})`,
           {

@@ -1192,12 +1192,17 @@ export function setPlaybackFallbackKey(
   return url.slice(0, headEnd) + segments.join('/');
 }
 
+/** Abort reason for a resolve attempt that lost a parallel failover race. */
+export const FAILOVER_LOST = 'failover lost';
+
 /**
  * Remove a debrid download if the resolve attempt that created it loses a
- * parallel failover race (its `signal` aborts). This is how a discarded
- * attempt undoes its side effect — every torrent/usenet resolve adds the item
- * to the account, even cached ones. Private torrents are left intact (seeding).
- * Idempotent and safe to call with an already-aborted signal.
+ * parallel failover race (its `signal` aborts with {@link FAILOVER_LOST}). This
+ * is how a discarded attempt undoes its side effect — every torrent/usenet
+ * resolve adds the item to the account, even cached ones. Any other abort (no
+ * winner, deadline) keeps a download that was already added, but one added
+ * after the signal aborted, for any reason, is removed: the race had already
+ * ended. Private torrents are left intact (seeding). Idempotent.
  */
 export function removeDownloadOnAbort(
   signal: AbortSignal | undefined,
@@ -1205,9 +1210,9 @@ export function removeDownloadOnAbort(
   remove: (id: string) => Promise<void>,
   onError?: (message: string) => void
 ): void {
-  if (!signal || download?.id === undefined || download.private) return;
+  if (!signal || download?.id === undefined) return;
   const id = String(download.id);
-  let done = false;
+  let done = download.private === true;
   const onAbort = () => {
     if (done) return;
     done = true;
@@ -1221,7 +1226,130 @@ export function removeDownloadOnAbort(
     onAbort();
     return;
   }
-  signal.addEventListener('abort', onAbort, { once: true });
+  registeredDownloads.set(signal, {
+    id,
+    kept: download.private === true,
+    remove: onAbort,
+    onFailed: [],
+  });
+  signal.addEventListener(
+    'abort',
+    () => {
+      if (signal.reason === FAILOVER_LOST) onAbort();
+    },
+    { once: true }
+  );
+}
+
+const registeredDownloads = new WeakMap<
+  AbortSignal,
+  {
+    id: string;
+    kept: boolean;
+    remove: () => void;
+    onFailed: (() => void)[];
+  }
+>();
+
+/** Whether the attempt behind `signal` registered a download before it aborted. */
+export function hasDownload(signal: AbortSignal): boolean {
+  return registeredDownloads.has(signal);
+}
+
+/** Call `listener` if a watch on the download behind `signal` sees it fail. */
+export function onWatchedFailure(
+  signal: AbortSignal,
+  listener: () => void
+): void {
+  registeredDownloads.get(signal)?.onFailed.push(listener);
+}
+
+/** Remove the download the attempt behind `signal` registered, if its id is `id`. */
+export function removeDownload(signal: AbortSignal, id: unknown): void {
+  const download = registeredDownloads.get(signal);
+  if (download && id !== undefined && download.id === String(id))
+    download.remove();
+}
+
+/**
+ * After a failover resolve stops polling without a result (a plain abort, or
+ * its own poll budget ran out), keep checking the download it added with
+ * `status`, every `intervalMs` for up to `maxWaitMs`, on unref'd timers
+ * outside the resolve. A download that fails at the service is removed and
+ * reported to {@link onWatchedFailure} listeners; one that is ready, or still
+ * running at the cap, is kept. Checking stops if the attempt later loses the
+ * race. Errors are logged and checking goes on. A resolve that answers
+ * "downloading" without polling (Cache and Play off) is not watched; its next
+ * play is what checks the item.
+ */
+export function watchKeptDownload(
+  signal: AbortSignal,
+  status: () => Promise<string | undefined>,
+  intervalMs: number,
+  maxWaitMs: number,
+  onError?: (message: string) => void
+): void {
+  const download = registeredDownloads.get(signal);
+  if (!download || download.kept || signal.reason === FAILOVER_LOST) return;
+  const stopAt = Date.now() + maxWaitMs;
+  const check = async () => {
+    if (Date.now() >= stopAt || signal.reason === FAILOVER_LOST) return;
+    let current: string | undefined;
+    try {
+      current = await status();
+    } catch (err: any) {
+      onError?.(
+        `failed to check download ${download.id} after failover: ${err?.code ?? err?.name ?? 'error'}`
+      );
+    }
+    if (Date.now() >= stopAt || current === 'downloaded') return;
+    if (current === 'failed' || current === 'invalid') {
+      download.remove();
+      for (const listener of download.onFailed) listener();
+      return;
+    }
+    setTimeout(check, intervalMs).unref();
+  };
+  setTimeout(check, intervalMs).unref();
+}
+
+/** Wait `ms`, ending early if `signal` aborts; resolves whether it aborted. */
+export function waitUnlessAborted(
+  ms: number,
+  signal: AbortSignal | undefined
+): Promise<boolean> {
+  if (signal?.aborted) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      resolve(true);
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort);
+      resolve(false);
+    }, ms);
+    signal?.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+/**
+ * Settle with `request`, or with `undefined` as soon as `signal` aborts. A
+ * request left behind by the abort has its rejection ignored.
+ */
+export function unlessAborted<T>(
+  request: Promise<T>,
+  signal: AbortSignal | undefined
+): Promise<T | undefined> {
+  if (!signal) return request;
+  request.catch(() => {});
+  if (signal.aborted) return Promise.resolve(undefined);
+  return new Promise((resolve, reject) => {
+    const onAbort = () => resolve(undefined);
+    signal.addEventListener('abort', onAbort, { once: true });
+    request
+      .then(resolve, reject)
+      .finally(() => signal.removeEventListener('abort', onAbort));
+  });
 }
 
 /** Encode the failover chain reference carried in the playback URL path. */

@@ -14,6 +14,10 @@ import { getDebridService } from '../debrid/index.js';
 import {
   metadataStore,
   fileInfoStore,
+  FAILOVER_LOST,
+  hasDownload,
+  onWatchedFailure,
+  removeDownload,
   type PlaybackTarget,
 } from '../debrid/utils.js';
 import { isFailoverRetryableError } from './play-chain.js';
@@ -391,15 +395,15 @@ function runParallel(
       if (graceTimer) clearTimeout(graceTimer);
     }
 
-    // Accept a winner. Abort every OTHER attempt — a loser's signal firing is how
-    // each service cleans up a discarded resolve (removeMagnet); the winner's
-    // signal must never fire.
+    // Accept a winner. Abort every OTHER attempt with FAILOVER_LOST — a loser's
+    // signal firing is how each service cleans up a discarded resolve
+    // (removeDownloadOnAbort); the winner's signal must never fire.
     function finishWin(b: { index: number; url: string }) {
       if (settled) return;
       settled = true;
       clearTimers();
       for (let i = 0; i < controllers.length; i++) {
-        if (i !== b.index) controllers[i]?.abort();
+        if (i !== b.index) controllers[i]?.abort(FAILOVER_LOST);
       }
       if (b.index > 0) {
         logger.info(
@@ -416,11 +420,16 @@ function runParallel(
 
     // No ready URL won. Prefer reporting "downloading" (a source is in progress)
     // over a static error video. Only report an error if nothing was downloading.
+    // Failed attempts are aborted with FAILOVER_LOST so their downloads are
+    // removed; a plain abort stops the rest polling but keeps their downloads.
     function finishNoWinner() {
       if (settled) return;
       settled = true;
       clearTimers();
-      for (const c of controllers) c?.abort();
+      for (let i = 0; i < controllers.length; i++) {
+        if (failed.has(i)) controllers[i]?.abort(FAILOVER_LOST);
+        else controllers[i]?.abort();
+      }
       if (downloading.size > 0) {
         logger.warn(
           {
@@ -457,8 +466,16 @@ function runParallel(
         },
         'failover deadline reached'
       );
-      if (best) finishWin(best);
-      else finishNoWinner();
+      if (best) {
+        finishWin(best);
+        return;
+      }
+      // Attempts still in flight that already added a download are in progress.
+      for (let j = 0; j < launched; j++) {
+        if (succeeded.has(j) || failed.has(j)) continue;
+        if (hasDownload(controllers[j].signal)) downloading.add(j);
+      }
+      finishNoWinner();
     }
 
     // Is a higher-priority (strictly-lower-RANK) attempt still in flight? Same-rank
@@ -526,20 +543,54 @@ function runParallel(
         },
         (err: Error) => {
           active--;
-          failed.add(i);
-          errors.push(err);
+          // A lower-index failure can unblock accepting the current best.
+          const afterFailure = () => {
+            maybeAccept();
+            if (settled) return;
+            if (best === null) {
+              launchNext();
+              if (active === 0 && launched >= attempts.length) finishNoWinner();
+            }
+          };
+          // A poll that timed out after adding its download is still downloading.
+          if (
+            (err as any).code === 'TIMEOUT' &&
+            hasDownload(controllers[i].signal)
+          ) {
+            downloading.add(i);
+            onWatchedFailure(controllers[i].signal, () => {
+              if (settled || !downloading.delete(i)) return;
+              failed.add(i);
+              errors.push(
+                new DebridError('Download failed', {
+                  statusCode: 400,
+                  statusText: 'Download failed',
+                  code: 'DOWNLOAD_FAILED',
+                  headers: {},
+                  body: null,
+                })
+              );
+              afterFailure();
+            });
+          } else {
+            failed.add(i);
+            errors.push(err);
+          }
           logger.warn(
             { attempt: i, label: attempts[i]?.label, err },
             'failover attempt failed'
           );
-          if (settled) return;
-          // A lower-index failure can unblock accepting the current best.
-          maybeAccept();
-          if (settled) return;
-          if (best === null) {
-            launchNext();
-            if (active === 0 && launched >= attempts.length) finishNoWinner();
+          if (settled) {
+            // The download failed after the race ended, so nothing will use it.
+            const { code, body } = err as any;
+            if (
+              code === 'DOWNLOAD_FAILED' ||
+              ['failed', 'invalid'].includes(body?.status)
+            )
+              removeDownload(controllers[i].signal, body?.id);
+            return;
           }
+          afterFailure();
         }
       );
 
