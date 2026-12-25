@@ -27,6 +27,15 @@ them with libass.
 A feature the page talks to is a `Channel`, added to the bridge in `PageController`. `VideoPlayer` is all the rest of the
 app knows of the player, so another one is another type beside `Player/Aether`.
 
+## Top Shelf on Apple TV
+
+Put AIOStreams in the first row of the Home Screen. When you highlight the app, its Continue Watching and Next Up
+cards show the movie or series logo, or the title in text if the logo is missing. Focus a card for the full label.
+Press Play to resume or select the card to open its details.
+
+The app prepares the pictures in the shared App Group cache. Until a picture is ready, the extension uses the
+original image.
+
 ## Building
 
 Needs a Mac with Xcode 27 or later, [XcodeGen](https://github.com/yonaskolb/XcodeGen), Node, pnpm and rustup:
