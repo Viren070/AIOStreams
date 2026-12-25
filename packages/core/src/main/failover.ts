@@ -1,10 +1,8 @@
 import { createLogger, makeRequest } from '../utils/index.js';
-import { fromUrlSafeBase64 } from '../utils/general.js';
 import { decryptString } from '../utils/crypto.js';
 import {
   DebridError,
   FileInfo,
-  FileInfoSchema,
   PlaybackInfo,
   ServiceAuth,
   ServiceAuthSchema,
@@ -14,6 +12,7 @@ import { getDebridService } from '../debrid/index.js';
 import {
   metadataStore,
   fileInfoStore,
+  decodeInlineFileInfo,
   type PlaybackTarget,
 } from '../debrid/utils.js';
 import { isFailoverRetryableError } from './play-chain.js';
@@ -34,15 +33,11 @@ function badRequest(message: string): DebridError {
   });
 }
 
-/** Decode a FileInfo from a URL segment (inline base64 or store-backed hash). */
+/** Decode a FileInfo from a URL segment (inline base64/deflated or store-backed hash). */
 export async function decodeFileInfo(
   fileInfoRaw: string
 ): Promise<FileInfo | undefined> {
-  try {
-    return FileInfoSchema.parse(JSON.parse(fromUrlSafeBase64(fileInfoRaw)));
-  } catch {
-    return fileInfoStore()?.get(fileInfoRaw);
-  }
+  return decodeInlineFileInfo(fileInfoRaw) ?? fileInfoStore()?.get(fileInfoRaw);
 }
 
 async function buildPlaybackInfo(
