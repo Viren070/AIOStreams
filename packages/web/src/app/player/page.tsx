@@ -16,7 +16,7 @@ import { Button } from '@aiostreams/ui/button';
 import { copyToClipboard } from '@aiostreams/ui/utils/clipboard';
 import { cn } from '@aiostreams/ui/core/styling';
 import { useSession } from '@/lib/jellyfin/session';
-import { useItem } from '@/lib/jellyfin/queries';
+import { useItem, useListedItem } from '@/lib/jellyfin/queries';
 import {
   useLaterSubtitles,
   useMaxBitrate,
@@ -234,6 +234,9 @@ export function PlayerPage({
   const { client } = useSession();
   const fetched = useItem(itemId);
   const item = { ...fetched, data: fetched.data ?? local?.item };
+  const titleBack = !mini && playerBack() === 'title';
+  const listedForBack = useListedItem(itemId, titleBack && !item.data);
+  const backItem = item.data ?? listedForBack;
   const listed = usePlaybackInfo(itemId, { enabled: !local && !sourceId });
   const [instead, setInstead] = React.useState<string>();
   const [autoPlay] = useSetting(settings.playback.autoPlayFirst);
@@ -368,12 +371,20 @@ export function PlayerPage({
     return <MiniPlayer item={item.data} error={loading ? undefined : failed} />;
   return (
     <>
-      {!mini &&
+      {titleBack &&
         !playing &&
         loading &&
-        (item.data?.Type === 'Movie' || item.data?.Type === 'Episode') &&
-        playerBack() === 'title' && (
-          <LoadingBack itemId={itemId} item={item.data} />
+        !playbackNow()?.docked &&
+        (!backItem ||
+          backItem.Type === 'Movie' ||
+          backItem.Type === 'Episode') && (
+          <LoadingBack
+            itemId={itemId}
+            item={backItem}
+            resolveItem={async () =>
+              (await fetched.refetch({ cancelRefetch: false })).data
+            }
+          />
         )}
       {!mini && (
         <Cover
@@ -401,15 +412,42 @@ export function PlayerPage({
           />
         </VersionPickerProvider>
       ) : loading ? null : (
-        <Failure itemId={itemId} item={item.data} message={failed} zap={zap} />
+        <Failure itemId={itemId} item={backItem} message={failed} zap={zap} />
       )}
     </>
   );
 }
 
 // The cover can show before there is a player to handle Back.
-function LoadingBack({ itemId, item }: { itemId: string; item: BaseItemDto }) {
-  useAction('back', () => backFromTitlePlayback(itemId, item));
+function LoadingBack({
+  itemId,
+  item,
+  resolveItem,
+}: {
+  itemId: string;
+  item?: BaseItemDto;
+  resolveItem: () => Promise<BaseItemDto | undefined>;
+}) {
+  const pending = React.useRef(false);
+  useAction('back', () => {
+    if (pending.current) return;
+    if (item) return backFromTitlePlayback(itemId, item);
+    // Wait for the existing query: an episode's ID alone doesn't identify its show.
+    const playing = playbackNow();
+    const key = window.history.state?.__TSR_key;
+    pending.current = true;
+    const finish = (resolved?: BaseItemDto) => {
+      if (timer === undefined) return;
+      window.clearTimeout(timer);
+      timer = undefined;
+      pending.current = false;
+      if (playbackNow() === playing && window.history.state?.__TSR_key === key)
+        backFromTitlePlayback(itemId, resolved);
+    };
+    // Back must still leave if the server never answers.
+    let timer: number | undefined = window.setTimeout(finish, 1000);
+    void resolveItem().then(finish);
+  });
   return null;
 }
 

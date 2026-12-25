@@ -491,16 +491,22 @@ export function useFetchItem() {
   return (itemId: string) => queryClient.fetchQuery(options(itemId));
 }
 
-export function useItem(itemId: string, opts: { page?: boolean } = {}) {
+/** The item in a list already on screen or in cache, without fetching its details. */
+export function useListedItem(itemId: string, enabled: boolean) {
   const { client, user } = useSession();
   const queryClient = useQueryClient();
-  const listed = React.useMemo(
+  return React.useMemo(
     () =>
-      opts.page
+      enabled
         ? listedItem(queryClient.getQueryCache(), client.base, user.Id, itemId)
         : undefined,
-    [opts.page, queryClient, client.base, user.Id, itemId]
+    [enabled, queryClient, client.base, user.Id, itemId]
   );
+}
+
+export function useItem(itemId: string, opts: { page?: boolean } = {}) {
+  const queryClient = useQueryClient();
+  const listed = useListedItem(itemId, !!opts.page);
   const options = useItemOptions()(itemId);
   if (opts.page && itemId && !queryClient.getQueryState(options.queryKey))
     void queryClient.prefetchQuery(options);

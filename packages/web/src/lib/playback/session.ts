@@ -36,6 +36,8 @@ let current: Playing | null = null;
 let zapping = false;
 /** What leaving the player's page does, when the player itself chose. */
 let leaving: 'keep' | 'stop' | null = null;
+/** The playback whose title exit has already started. */
+let exitingTitle: Playing | null = null;
 const listeners = new Set<() => void>();
 
 function set(next: typeof current) {
@@ -104,6 +106,7 @@ export function openPlayback(next: Playback | LinkPlayback): void {
 export function leftPlayback(how: 'back' | 'forward' | 'replace'): void {
   const chosen = leaving;
   leaving = null;
+  exitingTitle = null;
   if (!current) return;
   const keep =
     chosen === 'keep' ||
@@ -129,6 +132,7 @@ export function minimisePlayback(fallback: string): void {
 
 /** Leaves the player's page and stops, whatever Back does. */
 export function stopPlayback(fallback: string): void {
+  if (!onPlayerPage() || (current && current === exitingTitle)) return;
   leaving = 'stop';
   goBack(fallback);
 }
@@ -151,16 +155,17 @@ export function backFromTitlePlayback(
   itemId: string,
   item: BaseItemDto | undefined
 ): void {
+  if (!current || !onPlayerPage() || current === exitingTitle) return;
   if (
     playerBack() === 'title' &&
     (item?.Type === 'Movie' || item?.Type === 'Episode')
   ) {
+    exitingTitle = current;
+    leaving = 'stop';
     const path = itemPath(item);
-    if (!sameTitlePage(path, previousTitlePage())) {
-      leaving = 'stop';
-      navigate(path, { replace: true });
-      return;
-    }
+    if (sameTitlePage(path, previousTitlePage())) goBackInApp(path);
+    else navigate(path, { replace: true });
+    return;
   }
   stopPlayback(to.item(itemId));
 }
