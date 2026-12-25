@@ -494,7 +494,7 @@ const SERVICE_DETAILS: Record<
     id: PREMIUMIZE_SERVICE,
     name: 'Premiumize',
     shortName: 'PM',
-    capabilities: ['torrents'],
+    capabilities: ['torrents', 'usenet'],
     knownNames: ['PM', 'Premiumize'],
     signUpText:
       "Don't have an account? [Sign up here](https://www.premiumize.me/register)",

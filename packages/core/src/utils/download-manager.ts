@@ -1,6 +1,6 @@
 import { DiskBackedCache } from './disk-backed-cache.js';
 import { getCacheFolder } from './general.js';
-import { makeRequest, makeUrlLogSafe } from './http/index.js';
+import { makeRequest, makeUrlLogSafe, readBodyUpTo } from './http/index.js';
 import { config as appConfig } from '../config/index.js';
 import { createLogger } from '../logging/logger.js';
 
@@ -19,6 +19,8 @@ export interface GrabOptions {
   timeoutMs?: number;
   /** User-Agent fallback; per-host overrides still win (see {@link makeRequest}). */
   userAgent?: string | null;
+  /** Refuse plain-http hops whose URL can carry credentials. */
+  secureCredentials?: boolean;
 }
 
 /** The grab URL answered with a non-OK HTTP status. */
@@ -35,12 +37,14 @@ export class GrabHttpError extends Error {
 /** A grabbed NZB exceeded the configured `usenet.maxNzbSize` cap. */
 export class NzbTooLargeError extends Error {
   constructor(
-    readonly bytes: number,
+    readonly bytes: number | undefined,
     readonly maxBytes: number
   ) {
     super(
-      `NZB is too large (${Math.ceil(bytes / 1_000_000)}MB > ` +
-        `${Math.floor(maxBytes / 1_000_000)}MB limit)`
+      bytes === undefined
+        ? `NZB is larger than the ${Math.floor(maxBytes / 1_000_000)}MB limit`
+        : `NZB is too large (${Math.ceil(bytes / 1_000_000)}MB > ` +
+            `${Math.floor(maxBytes / 1_000_000)}MB limit)`
     );
     this.name = 'NzbTooLargeError';
   }
@@ -139,15 +143,16 @@ class DownloadManager {
     url: string,
     opts: Omit<GrabOptions, 'userAgent'> = {}
   ): Promise<Buffer> {
-    let grab = this.grabs.get(url);
+    const key = opts.secureCredentials ? `secure:${url}` : url;
+    let grab = this.grabs.get(key);
     if (!grab) {
       // Default user-agent; a `[nzb_grabs]` (or per-host) override in
       // REQUEST_HEADER_OVERRIDES takes priority inside makeRequest.
       const userAgent = appConfig.http.defaultUserAgent;
       grab = this.download(url, { ...opts, userAgent }).finally(() =>
-        this.grabs.delete(url)
+        this.grabs.delete(key)
       );
-      this.grabs.set(url, grab);
+      this.grabs.set(key, grab);
     }
     return grab;
   }
@@ -180,6 +185,7 @@ class DownloadManager {
       // `[nzb_grabs]` overrides (a UA or `{preset}`) take priority inside
       // makeRequest; this user-agent is the default fallback.
       context: 'nzb_grabs',
+      secureCredentials: opts.secureCredentials,
       headers: opts.userAgent ? { 'User-Agent': opts.userAgent } : undefined,
     });
     if (!response.ok) {
@@ -191,9 +197,9 @@ class DownloadManager {
     if (Number.isFinite(declared) && declared > maxBytes) {
       throw new NzbTooLargeError(declared, maxBytes);
     }
-    const buf = Buffer.from(await response.arrayBuffer());
-    if (buf.length > maxBytes) {
-      throw new NzbTooLargeError(buf.length, maxBytes);
+    const { body: buf, truncated } = await readBodyUpTo(response, maxBytes);
+    if (truncated) {
+      throw new NzbTooLargeError(undefined, maxBytes);
     }
     const notNzb = sniffNotNzb(buf);
     if (notNzb) {
