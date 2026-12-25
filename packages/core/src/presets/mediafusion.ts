@@ -439,10 +439,23 @@ export class MediaFusionPreset extends Preset {
   public static getCacheKey(
     options: CacheKeyRequestOptions
   ): string | undefined {
-    const { headers, resource, type, id, extras } = options;
+    const {
+      headers,
+      resource,
+      type,
+      id,
+      extras,
+      options: presetOptions,
+    } = options;
     if (headers?.encoded_user_data) {
+      // the same user data can be sent to different instances,
+      // so the instance URL has to be part of the key
+      const manifestUrl = this.generateManifestUrl(
+        presetOptions,
+        headers.encoded_user_data
+      );
       return getSimpleTextHash(
-        `${resource}:${type}:${id}:${extras ?? ''}:${headers.encoded_user_data}`
+        `${resource}:${type}:${id}:${extras ?? ''}:${manifestUrl}:${headers.encoded_user_data}`
       );
     }
     return undefined;
