@@ -82,7 +82,7 @@ const httpProxyMap = z.union([
         });
         return z.NEVER;
       }
-      if (!z.url().safeParse(v).success) {
+      if (!z.url().validate(v)) {
         ctx.addIssue({ code: 'custom', message: `Invalid URL: "${v}"` });
         return z.NEVER;
       }

@@ -699,14 +699,13 @@ router.patch('/targets/:id', async (req, res, next) => {
         if (!current) {
           // SECRET_KEY rotation recovery: only a complete config can
           // replace an undecryptable blob.
-          const full = provider.configSchema.safeParse(body.config);
-          if (!full.success) {
+          if (!provider.configSchema.validate(body.config)) {
             return badRequest(
               res,
               'stored config cannot be decrypted; re-enter the full configuration'
             );
           }
-          merged = full.data as Record<string, unknown>;
+          merged = body.config as Record<string, unknown>;
         } else {
           merged = applyConfigPatch(
             current,

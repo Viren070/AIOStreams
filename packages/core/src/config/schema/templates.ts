@@ -20,15 +20,14 @@ const jsonStringList = z.union([
       });
       return z.NEVER;
     }
-    const list = z.array(z.string()).safeParse(parsed);
-    if (!list.success) {
+    if (!z.array(z.string()).validate(parsed)) {
       ctx.addIssue({
         code: 'custom',
         message: 'Expected a JSON array of strings.',
       });
       return z.NEVER;
     }
-    return list.data;
+    return parsed;
   }),
 ]);
 

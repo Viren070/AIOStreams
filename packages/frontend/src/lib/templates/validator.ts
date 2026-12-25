@@ -424,14 +424,10 @@ export function validateTemplate(
               }
               if (typeof social.url !== 'string' || !social.url.trim()) {
                 errors.push(`${sPath}.url: must be a non-empty string`);
-              } else {
-                try {
-                  new URL(social.url);
-                } catch {
-                  errors.push(
-                    `${sPath}.url: "${social.url}" is not a valid URL`
-                  );
-                }
+              } else if (!z.url().validate(social.url)) {
+                errors.push(
+                  `${sPath}.url: "${social.url}" is not a valid URL`
+                );
               }
             });
           }
@@ -458,14 +454,10 @@ export function validateTemplate(
               errors.push(
                 `${basePath}.oauth.authorisationUrl: must be a non-empty string`
               );
-            } else {
-              try {
-                new URL(input.oauth.authorisationUrl);
-              } catch {
-                errors.push(
-                  `${basePath}.oauth.authorisationUrl: not a valid URL`
-                );
-              }
+            } else if (!z.url().validate(input.oauth.authorisationUrl)) {
+              errors.push(
+                `${basePath}.oauth.authorisationUrl: not a valid URL`
+              );
             }
             if (
               !input.oauth.oauthResultField ||

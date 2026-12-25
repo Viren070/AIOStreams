@@ -36,7 +36,7 @@ const aliasedConfigurations = z.union([
         });
         return z.NEVER;
       }
-      if (!guidSchema.safeParse(uuid).success) {
+      if (!guidSchema.validate(uuid)) {
         ctx.addIssue({
           code: 'custom',
           message: `Invalid UUID for alias "${alias}".`,
