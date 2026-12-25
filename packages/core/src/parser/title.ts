@@ -1,6 +1,90 @@
-import { parseTorrentTitle, ParsedResult } from '@aiostreams/release-parser';
+import {
+  Parser,
+  handlers as defaultHandlers,
+  transforms,
+  Handler,
+  ParsedResult,
+} from '@aiostreams/release-parser';
 import { BoundedMap } from '../utils/bounded-map.js';
 import { DEFAULT_REPOST_SUFFIXES } from '../utils/constants.js';
+
+const turkishSeasonHandlers: Handler[] = [
+  {
+    field: 'seasons',
+    pattern: /\b(\d{1,2})\.[ _-]+sez(?:on)?\b/iu,
+    transform: transforms.toIntArray(),
+    remove: true,
+  },
+];
+
+const turkishEpisodeHandlers: Handler[] = [
+  {
+    field: 'episodes',
+    pattern:
+      /\b(\d{1,4}[ .]*-[ .]*\d{1,4})\.?[ ._-]*(?:blm\.?|b[öo]l[üu]m(?:ler)?)\b/iu,
+    transform: transforms.toIntRange(),
+    remove: true,
+  },
+  {
+    field: 'episodes',
+    pattern: /\b(\d{1,4})\.?[ ._-]*(?:blm\.?|b[öo]l[üu]m)\b/iu,
+    transform: transforms.toIntArray(),
+    remove: true,
+  },
+  {
+    field: 'episodes',
+    pattern:
+      /\b(?:blm\.?|b[öo]l[üu]m(?:ler)?)[. _-]*[-:#№]?[. _-]*(\d{1,4}[ .]*-[ .]*\d{1,4})(?!\d)/iu,
+    transform: transforms.toIntRange(),
+    remove: true,
+  },
+  {
+    field: 'episodes',
+    pattern: /\b(?:blm\.?|b[öo]l[üu]m)[. _-]*[-:#№]?[. _-]*(\d{1,4})(?!\d)/iu,
+    transform: transforms.toIntArray(),
+    remove: true,
+  },
+];
+
+/**
+ * Builds a release-title {@link Parser} instance with default handlers and
+ * additional Turkish season/episode handlers inserted in handler priority order.
+ */
+function createReleaseParser(): Parser {
+  const list = [...defaultHandlers];
+  const firstSeasonIdx = list.findIndex((h) => h.field === 'seasons');
+  if (firstSeasonIdx !== -1) {
+    list.splice(firstSeasonIdx, 0, ...turkishSeasonHandlers);
+  } else {
+    list.push(...turkishSeasonHandlers);
+  }
+
+  // Insert before generic numeric-range episode handlers (e.g. `01-07`) so
+  // Turkish prefix/suffix ranges match and strip `Blm`/`Bölüm`, while keeping
+  // explicit season/episode handlers (e.g. `S01E02`, `E01-05`) ahead.
+  const genericRangeEpisodeIdx = list.findIndex(
+    (h) =>
+      h.field === 'episodes' &&
+      h.pattern !== undefined &&
+      h.pattern.source.includes('~') &&
+      !h.pattern.source.includes('s\\d')
+  );
+  const fallbackEpisodeIdx =
+    genericRangeEpisodeIdx !== -1
+      ? genericRangeEpisodeIdx
+      : list.findIndex(
+          (h) => h.field === 'episodes' && h.process !== undefined
+        );
+  if (fallbackEpisodeIdx !== -1) {
+    list.splice(fallbackEpisodeIdx, 0, ...turkishEpisodeHandlers);
+  } else {
+    list.push(...turkishEpisodeHandlers);
+  }
+
+  return new Parser().addHandlers(list);
+}
+
+const releaseParser = createReleaseParser();
 
 // Sized to cover the working set of a busy request without retaining much:
 // entries are small objects and the hit rate comes from repetition, not volume.
@@ -61,7 +145,7 @@ export function parseTorrentTitleCached(title: string): ParsedResult {
     return cached;
   }
 
-  const parsed = parseTorrentTitle(name);
+  const parsed = releaseParser.parse(name);
   cache.set(name, parsed);
   return parsed;
 }

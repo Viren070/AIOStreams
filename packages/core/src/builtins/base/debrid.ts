@@ -586,6 +586,12 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
             : `${titlePlaceholder} E${metadata.absoluteEpisode!.toString().padStart(2, '0')}`,
           seriesTitles
         );
+        if (!metadata.isAnime && metadata.originalLanguage === 'tr') {
+          addQuery(
+            `${titlePlaceholder} ${metadata.absoluteEpisode!.toString().padStart(2, '0')}`,
+            seriesTitles
+          );
+        }
       } else if (parsedId.episode && !parsedId.season) {
         addQuery(
           `${titlePlaceholder} E${parsedId.episode!.toString().padStart(2, '0')}`,
@@ -686,6 +692,14 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
           calculateAbsoluteEpisode(parsedId.season, parsedId.episode, seasons)
         );
       }
+    } else if (
+      nonAnimeAbsolute &&
+      metadata.originalLanguage === 'tr' &&
+      parsedId.season &&
+      Number(parsedId.season) === 1 &&
+      parsedId.episode
+    ) {
+      absoluteEpisode = Number(parsedId.episode);
     }
     if (animeEntry && parsedId.season && parsedId.episode && metadata.seasons) {
       const seasons = metadata.seasons.map(
