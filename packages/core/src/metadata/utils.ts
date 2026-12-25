@@ -63,6 +63,33 @@ export function deduplicateTitles(
   });
 }
 
+/**
+ * Merges episode titles from several sources, in priority order, keeping the
+ * first occurrence of each title (case-insensitive). When an earlier source
+ * has a title untagged and a later one has the same title with a language,
+ * the earlier entry takes that language, so a tag isn't lost just because an
+ * untagged copy came first (e.g. TMDB's base episode name before Skyhook's
+ * `en` title).
+ */
+export function mergeEpisodeTitles(
+  sources: MetadataTitle[][]
+): MetadataTitle[] {
+  const names: MetadataTitle[] = [];
+  for (const titles of sources) {
+    for (const title of titles) {
+      const index = names.findIndex(
+        (name) => name.title.toLowerCase() === title.title.toLowerCase()
+      );
+      if (index === -1) {
+        names.push(title);
+      } else if (!names[index].language && title.language) {
+        names[index] = { ...names[index], language: title.language };
+      }
+    }
+  }
+  return names;
+}
+
 /** Another title sharing this title's name (reboot or country variant). */
 export interface TitleConflict {
   title: string;
