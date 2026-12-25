@@ -362,7 +362,7 @@ export async function itemsFromPreviews(
 ): Promise<JellyfinItem[]> {
   const [evidence, holdsCollections] = await Promise.all([
     ctx.leafEvidence(),
-    opts.holdsCollections !== undefined
+    'holdsCollections' in opts
       ? Promise.resolve(opts.holdsCollections)
       : opts.catalog && isBoxsetCatalog(opts.catalog)
         ? cachedHoldsCollections(ctx.userData, opts.catalog)

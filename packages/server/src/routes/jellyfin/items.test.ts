@@ -171,6 +171,22 @@ describe('itemsFromPreviews holdsCollections resolution', () => {
     expect(items[0].Type).toBe('Movie');
   });
 
+  it('preserves explicit holdsCollections: undefined snapshot without querying cache', async () => {
+    const items = await itemsFromPreviews(makeCtx(), [moviePreview], {
+      parentId: 'view-1',
+      catalog: movieOnlyCollectionCatalog,
+      holdsCollections: undefined,
+    });
+
+    expect(cachedHoldsCollectionsMock).not.toHaveBeenCalled();
+    expect(isBoxsetEntryMock).toHaveBeenCalledWith(
+      moviePreview,
+      movieOnlyCollectionCatalog,
+      undefined
+    );
+    expect(items[0].Type).toBe('BoxSet');
+  });
+
   it('does not query cache for non-boxset catalogs', async () => {
     const items = await itemsFromPreviews(makeCtx(), [moviePreview], {
       parentId: 'view-2',
