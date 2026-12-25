@@ -17,6 +17,7 @@ import {
 import {
   NZB,
   selectFileInTorrentOrNZB,
+  canonicalNzbHash,
   hashNzbUrl,
   parseFileNames,
   selectableFileNames,
@@ -1405,6 +1406,40 @@ export async function backfillProxiedNzbAliases(): Promise<{
     'aliased proxied nzbs by their source'
   );
   return { proxied: rows.length, added };
+}
+
+/**
+ * Alias existing Newznab guid-based entries by their shaped URL hash so
+ * search and resolve lookups match without re-downloading the NZB.
+ */
+export async function backfillGuidNzbAliases(): Promise<{
+  matched: number;
+  added: number;
+}> {
+  const rows = await UsenetLibraryRepository.guidSourceUrls();
+  if (rows.length === 0) return { matched: 0, added: 0 };
+  const aliases: { aliasHash: string; nzbHash: string; nzbUrl: string }[] = [];
+  for (const r of rows) {
+    const source = unwrapProxyUrl(r.nzbUrl);
+    const parsed = URL.parse(source);
+    if (!parsed?.searchParams.get('guid') || parsed.searchParams.get('id')) {
+      continue;
+    }
+    const canonical = canonicalNzbHash(source);
+    if (!canonical.stable) continue;
+    aliases.push({
+      aliasHash: canonical.hash,
+      nzbHash: r.nzbHash,
+      nzbUrl: r.nzbUrl,
+    });
+  }
+  if (aliases.length === 0) return { matched: 0, added: 0 };
+  const added = await UsenetLibraryRepository.addMissingAliases(aliases);
+  logger.debug(
+    { matched: aliases.length, added },
+    'aliased guid nzbs by their shaped url'
+  );
+  return { matched: aliases.length, added };
 }
 
 /**

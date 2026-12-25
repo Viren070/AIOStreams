@@ -388,6 +388,19 @@ export class UsenetLibraryRepository {
     return rows.map((r) => ({ nzbUrl: r.nzb_url, nzbHash: r.nzb_hash }));
   }
 
+  static async guidSourceUrls(): Promise<
+    { nzbUrl: string; nzbHash: string }[]
+  > {
+    const rows = await getDb().query<{ nzb_url: string; nzb_hash: string }>(
+      sql`SELECT nzb_url, nzb_hash FROM usenet_library_aliases
+           WHERE nzb_url LIKE ${'%guid=%'} OR nzb_url LIKE ${'%/proxy/%'}
+          UNION
+          SELECT nzb_url, nzb_hash FROM usenet_library
+           WHERE nzb_url LIKE ${'%guid=%'} OR nzb_url LIKE ${'%/proxy/%'}`
+    );
+    return rows.map((r) => ({ nzbUrl: r.nzb_url, nzbHash: r.nzb_hash }));
+  }
+
   static async addMissingAliases(
     aliases: { aliasHash: string; nzbHash: string; nzbUrl: string }[]
   ): Promise<number> {
