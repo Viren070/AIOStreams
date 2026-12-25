@@ -3,6 +3,7 @@ import { config as appConfig } from '../config/index.js';
 import type { Meta, MetaPreview, UserData } from '../db/schemas.js';
 import type { AIOStreams } from '../main/index.js';
 import { shuffleAllSeed } from '../main/catalog.js';
+import { shuffleAllCache } from '../main/caches.js';
 import { Cache } from '../utils/cache.js';
 import { createLogger } from '../logging/logger.js';
 import { userScopeKey } from '../utils/user-scope.js';
@@ -232,6 +233,26 @@ export function buildExtras(
 }
 
 /**
+ * Serves one window of a `shuffleScope: 'all'` library from a shuffled
+ * order. The fetch cap bounds what is shuffled; the display cap bounds
+ * how deep a client may page into the shuffled order.
+ */
+function serveGlobalShuffle(
+  shuffledAll: MetaPreview[],
+  opts: CatalogPageOptions,
+  cap: number
+): CatalogPage {
+  const exposed = cap === Infinity ? shuffledAll : shuffledAll.slice(0, cap);
+  const sliced = exposed.slice(opts.startIndex, opts.startIndex + opts.limit);
+  return {
+    items: sliced,
+    total: exposed.length,
+    hasMore: opts.startIndex + opts.limit < exposed.length,
+    keys: exposed.map((item) => `${item.type}|${item.id}`),
+  };
+}
+
+/**
  * Maps StartIndex/Limit onto Stremio skip pages. Returns `limit` items unless
  * the catalog ends first. `maxCatalogItems` bounds the raw entries read, not the
  * entries that survive `select`.
@@ -266,6 +287,26 @@ export async function getCatalogPage(
     !opts.search &&
     !opts.singlePage;
   const fetchCap = appConfig.catalogs.shuffleAllMaxItems || Infinity;
+  /* The shuffled order is cached for the seed's lifetime, so a client
+   * paging through it never sees a permutation of a changed input. */
+  const shuffleSeed = globalShuffle
+    ? shuffleAllSeed(
+        catalog.type,
+        catalog.id,
+        `${opts.genre ?? ''}|${opts.search ?? ''}|${opts.similar ?? ''}`,
+        userScopeKey(engine.getUserData()),
+        modification?.persistShuffleFor
+      )
+    : undefined;
+  const shuffleCacheKey = shuffleSeed
+    ? `shuffle-all-jellyfin:${catalog.type}-${catalog.id}-${shuffleSeed}`
+    : undefined;
+  if (shuffleCacheKey) {
+    const cached = await shuffleAllCache
+      .get(shuffleCacheKey)
+      .catch(() => undefined);
+    if (cached) return serveGlobalShuffle(cached.items, opts, cap);
+  }
   const collectEnd = globalShuffle ? Infinity : wantEnd;
   const collectCap = globalShuffle ? fetchCap : cap;
   const out: MetaPreview[] = [];
@@ -420,25 +461,17 @@ export async function getCatalogPage(
     if (opts.singlePage) break;
   }
 
-  if (globalShuffle) {
-    const seed = shuffleAllSeed(
-      catalog.type,
-      catalog.id,
-      `${opts.genre ?? ''}|${opts.search ?? ''}|${opts.similar ?? ''}`,
-      userScopeKey(engine.getUserData()),
-      modification?.persistShuffleFor
-    );
-    const shuffledAll = shuffled(out, seed);
-    /* The fetch cap bounds what is shuffled; the display cap bounds how
-     * deep a client may page into the shuffled order. */
-    const exposed = cap === Infinity ? shuffledAll : shuffledAll.slice(0, cap);
-    const sliced = exposed.slice(opts.startIndex, opts.startIndex + opts.limit);
-    return {
-      items: sliced,
-      total: exposed.length,
-      hasMore: opts.startIndex + opts.limit < exposed.length,
-      keys: exposed.map((item) => `${item.type}|${item.id}`),
-    };
+  if (globalShuffle && shuffleSeed && shuffleCacheKey) {
+    const shuffledAll = shuffled(out, shuffleSeed);
+    const ttlHours = Math.max(modification?.persistShuffleFor ?? 0, 1);
+    await shuffleAllCache
+      .set(
+        shuffleCacheKey,
+        { items: shuffledAll, pageSize: 0 },
+        ttlHours * 3600
+      )
+      .catch(() => undefined);
+    return serveGlobalShuffle(shuffledAll, opts, cap);
   }
 
   const done = exhausted || capped;
