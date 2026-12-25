@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-25 11:42+0000\n"
+"PO-Revision-Date: 2027-01-01 02:52+0000\n"
 "Last-Translator: Krzysztof <krzysiek@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Polish <https://hosted.weblate.org/projects/aiostreams/web-app/pl/>\n"
 "Language: pl\n"
@@ -49,9 +49,8 @@ msgid "{count, plural, one {# second} other {# seconds}}"
 msgstr "{count, plural, one {# sekunda} few {# sekundy} many {# sekund} other {# sekundy}}"
 
 #: src/features/player/options.tsx
-#, fuzzy
 msgid "{count, plural, one {# subtitle} other {# subtitles}}"
-msgstr "{count, plural, one {# tytuł} few {# tytuły} many {# tytułów} other {# tytułu}}"
+msgstr "{count, plural, one {# ścieżka napisów} few {# ścieżki napisów} many {# ścieżek napisów} other {# ścieżki napisów}}"
 
 #: src/features/playlists/playlists.tsx
 msgid "{count, plural, one {# title} other {# titles}}"
@@ -162,9 +161,8 @@ msgid "{key} is taken by {taken}"
 msgstr "{key} jest zajęte przez {taken}"
 
 #: src/components/filter-bar.tsx
-#, fuzzy
 msgid "{label}: {shown}"
-msgstr "Teraz: {shown}"
+msgstr "{label}: {shown}"
 
 #: src/app/downloads/page.tsx src/app/home/page.tsx
 #: src/app/live-tv/_components/channel-details.tsx
@@ -235,9 +233,8 @@ msgid "{network} (not connected)"
 msgstr "{network} (niepołączono)"
 
 #: src/components/media/episodes.tsx
-#, fuzzy
 msgid "{number}. {name}"
-msgstr "Twój {name}"
+msgstr "{number}. {name}"
 
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "{off} off"
@@ -345,9 +342,8 @@ msgstr "{up} ({uploaded} łącznie)"
 
 #. Each {name} is written in the player link as it is here.
 #: src/app/settings/player.tsx
-#, fuzzy
 msgid "{url} is the stream address, {encodedUrl} the same address URL-encoded, {scheme} its scheme, {filename} the file's name, {subtitles} each external subtitle (its parameter repeats per file), {srt} the one your settings start with, as SRT, {title} the title with the episode, {position} the second to start at ({positionMs} in milliseconds), and {returnUrl} a link back here for a player that reports where it stopped. Values other than {url} are URL-encoded. After intent://, {url} goes without its scheme."
-msgstr "{url} to adres strumienia, {encodedUrl} to ten sam adres zakodowany w formacie URL, {scheme} to jego schemat, {filename} to nazwa pliku, {subtitles} to każde zewnętrzne napisy (ich parametr powtarza się dla każdego pliku), {title} to tytuł wraz z odcinkiem, {position} to sekunda, od której należy rozpocząć ({positionMs} w milisekundach), a {returnUrl} to link powrotny do tego miejsca dla odtwarzacza, który raportuje miejsce zatrzymania. Wartości inne niż {url} są zakodowane w formacie URL. Po intent://, {url} występuje bez swojego schematu."
+msgstr "{url} to adres strumienia, {encodedUrl} to ten sam adres zakodowany w formacie URL, {scheme} to jego schemat, {filename} to nazwa pliku, {subtitles} to każde zewnętrzne napisy (ich parametr powtarza się dla każdego pliku), {srt} to domyślne napisy według Twoich ustawień w formacie SRT, {title} to tytuł wraz z odcinkiem, {position} to sekunda, od której należy rozpocząć ({positionMs} w milisekundach), a {returnUrl} to link powrotny do tego miejsca dla odtwarzacza, który raportuje miejsce zatrzymania. Wartości inne niż {url} są zakodowane w formacie URL. Po intent://, {url} występuje bez swojego schematu."
 
 #: src/app/settings/streaming.tsx
 msgid "{used} of what was played, kept so it plays again without downloading. Clearing waits until nothing is playing."
@@ -728,9 +724,8 @@ msgid "Always shows subtitles, in your language when the version has them."
 msgstr "Zawsze pokazuj napisy w Twoim języku, jeśli wybrana wersja je posiada."
 
 #: src/app/settings/audio.tsx
-#, fuzzy
 msgid "An audio track you pick plays again the next time you watch that title, and in a show's other episodes. Picking what the settings above would play forgets it."
-msgstr "Ręcznie wybrana ścieżka audio obowiązuje również w kolejnych odcinkach. Wybór ścieżki dźwiękowej zgodnej z powyższymi ustawieniami spowoduje usunięcie zapamiętanego wyboru."
+msgstr "Wybrana ścieżka audio zostanie odtworzona ponownie przy następnym oglądaniu tego tytułu oraz w kolejnych odcinkach serialu. Wybór ścieżki zgodnej z powyższymi ustawieniami usuwa zapamiętany wybór."
 
 #: src/lib/hosts/jellyfin-android.ts src/lib/hosts/shell/android.ts
 msgid "Android app"
@@ -1199,9 +1194,8 @@ msgstr "Wybierz wersję"
 
 #: src/features/downloads/choose-episodes.tsx
 #: src/features/downloads/download-button.tsx
-#, fuzzy
 msgid "Choose episodes"
-msgstr "Pokaż odcinki"
+msgstr "Wybierz odcinki"
 
 #: src/app/settings/cache.tsx src/app/settings/streaming.tsx
 msgid "Clear"
@@ -1337,9 +1331,8 @@ msgid "Continue watching"
 msgstr "Kontynuuj oglądanie"
 
 #: src/lib/format.ts
-#, fuzzy
 msgid "Continuing"
-msgstr "Kontynuuj"
+msgstr "Emitowany"
 
 #: src/app/settings/player.tsx
 msgid "Controls"
@@ -1896,9 +1889,8 @@ msgid "Edit"
 msgstr "Edytuj"
 
 #: src/features/player/options.tsx
-#, fuzzy
 msgid "Embedded"
-msgstr "Dodano"
+msgstr "Osadzone"
 
 #: src/lib/format.ts
 msgid "Ended"
@@ -3395,9 +3387,8 @@ msgid "Older ones wait for the server instead. Without a connection, everything 
 msgstr "Starsze czekają na odpowiedź serwera. W przypadku braku połączenia wyświetlane jest wszystko, co zapisano."
 
 #: src/app/settings/interface.tsx
-#, fuzzy
 msgid "On"
-msgstr "Otwórz"
+msgstr "Włączone"
 
 #: src/features/party/in-party.tsx
 msgid "on {relay}"
@@ -4314,9 +4305,8 @@ msgid "Released"
 msgstr "Wydano"
 
 #: src/app/settings/audio.tsx src/app/settings/subtitles.tsx
-#, fuzzy
 msgid "Remember picks"
-msgstr "Zapamiętaj wybory dla serialu"
+msgstr "Zapamiętuj wybory"
 
 #: src/app/live-tv/_components/channel-details.tsx
 msgid "Remind me"
@@ -4698,9 +4688,8 @@ msgid "Season {season}"
 msgstr "Sezon {season}"
 
 #: src/app/item/_components/seasons.tsx
-#, fuzzy
 msgid "Seasons"
-msgstr "Sezon {season}"
+msgstr "Sezony"
 
 #: src/components/media/cards.tsx
 #, fuzzy
@@ -5224,9 +5213,8 @@ msgid "Stop"
 msgstr "Zatrzymaj"
 
 #: src/features/downloads/choose-episodes.tsx
-#, fuzzy
 msgid "Stop choosing"
-msgstr "Zakończ nasłuchiwanie"
+msgstr "Zakończ wybór"
 
 #: src/app/search/page.tsx
 msgid "Stop listening"
@@ -5342,9 +5330,8 @@ msgid "Subtitles the version marks as default or forced, in your language when i
 msgstr "Napisy oznaczone w danej wersji jako domyślne lub wymuszone, w Twoim języku, jeśli są dostępne."
 
 #: src/app/settings/subtitles.tsx
-#, fuzzy
 msgid "Subtitles you pick or turn off stay that way the next time you watch that title, and in a show's other episodes. Picking what the settings above would show forgets it."
-msgstr "Napisy wybrane lub wyłączone podczas oglądania serialu zostaną zachowane dla jego kolejnych odcinków. Wybranie opcji zgodnej z powyższymi ustawieniami resetuje ten wybór."
+msgstr "Napisy wybrane lub wyłączone zostaną zapamiętane przy następnym oglądaniu tego tytułu oraz w kolejnych odcinkach serialu. Wybór opcji zgodnej z powyższymi ustawieniami usuwa zapamiętany wybór."
 
 #: src/features/player/keys.ts
 msgid "Subtitles: {label}"
@@ -6151,9 +6138,8 @@ msgid "Turns it on or off for what is playing."
 msgstr "Włącza lub wyłącza tę opcję dla odtwarzanego wideo."
 
 #: src/app/settings/interface.tsx
-#, fuzzy
 msgid "TV layout"
-msgstr "Układ odcinków"
+msgstr "Układ dla TV"
 
 #: src/lib/format.ts
 #, fuzzy
@@ -6661,9 +6647,8 @@ msgid "Whether the bar at the bottom, and tabs along the top, name each page."
 msgstr "Określa, czy dolny pasek oraz górne karty wyświetlają nazwy poszczególnych stron."
 
 #: src/app/settings/interface.tsx
-#, fuzzy
 msgid "Whether the rail names each page only while you're in it, all the time, or never."
-msgstr "Czy pasek boczny pokazuje nazwę każdej strony tylko wtedy, gdy na niej jesteś, czy przez cały czas."
+msgstr "Czy pasek boczny pokazuje nazwę każdej strony tylko wtedy, gdy na niej jesteś, przez cały czas, czy nigdy."
 
 #: src/app/settings/interface.tsx
 msgid "Whether the rail names each page under its icon."
