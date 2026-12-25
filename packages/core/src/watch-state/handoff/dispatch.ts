@@ -375,8 +375,11 @@ function singleEvent(
       at: Math.floor(at / 1000),
       metaId: event.baseId,
       videoId: event.videoId,
-      ...(event.positionMs != null ? { positionMs: event.positionMs } : {}),
-      ...(event.durationMs ? { durationMs: event.durationMs } : {}),
+      ...(event.positionMs != null
+        ? { positionMs: Math.round(event.positionMs) }
+        : {}),
+      // Trackers may accept whole milliseconds only; runtimes can be fractional.
+      ...(event.durationMs ? { durationMs: Math.round(event.durationMs) } : {}),
       ...(event.played != null ? { played: event.played } : {}),
       ...(event.season != null ? { season: event.season } : {}),
       ...(event.episode != null ? { episode: event.episode } : {}),
