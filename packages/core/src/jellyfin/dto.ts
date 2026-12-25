@@ -24,7 +24,11 @@ import {
   viewId,
 } from './ids.js';
 import { imageTagsFor, rememberImages } from './images.js';
-import { listPlaceholderSources, msToTicks } from './media.js';
+import {
+  listPlaceholderSources,
+  msToTicks,
+  pendingMediaSource,
+} from './media.js';
 import { getSimpleTextHash } from '../utils/crypto.js';
 import { decodeEntities } from '../utils/entities.js';
 import type {
@@ -46,7 +50,41 @@ export interface ItemBuildContext {
   uuid: string;
   /** Whether list rows advertise placeholder versions, see `listPlaceholderSources`. */
   listVersions: boolean;
+  /**
+   * Whether the request's `fields` asked for `MediaSources`. Jellyfin always
+   * returns at least one for a playable item then, and clients rely on it.
+   */
+  sourcesRequested: boolean;
   markUnaired: boolean;
+}
+
+/**
+ * The MediaSources a playable movie or episode carries in a list: the version
+ * list document for clients that build a picker from it (Infuse), otherwise a
+ * single pending source when the client asked for MediaSources, and none when
+ * it did not.
+ */
+export function playableItemSources(
+  ctx: ItemBuildContext,
+  id: string,
+  name: string,
+  path: string
+): Partial<Pick<JellyfinItem, 'EnableMediaSourceDisplay' | 'MediaSources'>> {
+  if (ctx.listVersions) {
+    return {
+      EnableMediaSourceDisplay: true,
+      MediaSources: listPlaceholderSources(
+        id,
+        resolveMarkerId(ctx.uuid, id),
+        name,
+        path
+      ),
+    };
+  }
+  if (ctx.sourcesRequested) {
+    return { MediaSources: [pendingMediaSource(id, name, path)] };
+  }
+  return {};
 }
 
 type AnyMeta = (MetaPreview | Meta) & Record<string, unknown>;
@@ -650,13 +688,10 @@ export function buildContentItem(
       ...(backgroundVideo && { backgroundVideo }),
       ...(enrichment.ratings.length && { ratings: enrichment.ratings }),
     };
-  if (jellyfinType === 'Movie' && ctx.listVersions) {
-    item.EnableMediaSourceDisplay = true;
-    item.MediaSources = listPlaceholderSources(
-      id,
-      resolveMarkerId(ctx.uuid, id),
-      name,
-      item.Path as string
+  if (jellyfinType === 'Movie') {
+    Object.assign(
+      item,
+      playableItemSources(ctx, id, name, item.Path as string)
     );
   }
   return item;
@@ -887,17 +922,7 @@ export function buildEpisode(
         ...(sharedId && { sharedId }),
       },
     }),
-    ...(missing || !ctx.listVersions
-      ? {}
-      : {
-          EnableMediaSourceDisplay: true,
-          MediaSources: listPlaceholderSources(
-            id,
-            resolveMarkerId(ctx.uuid, id),
-            title,
-            path
-          ),
-        }),
+    ...(missing ? {} : playableItemSources(ctx, id, title, path)),
     _aio: { descriptor, ...(unaired ? { unaired: true } : {}) },
   };
 }
@@ -947,17 +972,7 @@ export function buildBoxSetChild(
     GenreItems: boxset.GenreItems,
     UserData: userDataFromRow(id, playstate, runtimeMs),
     Path: path,
-    ...(ctx.listVersions
-      ? {
-          EnableMediaSourceDisplay: true,
-          MediaSources: listPlaceholderSources(
-            id,
-            resolveMarkerId(ctx.uuid, id),
-            title,
-            path
-          ),
-        }
-      : {}),
+    ...playableItemSources(ctx, id, title, path),
     _aio: { descriptor },
   };
 }
