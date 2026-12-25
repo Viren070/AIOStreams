@@ -36,3 +36,28 @@ describe('getAge', () => {
     assert.equal(ageOf(-60 * 60 * 1000), 0);
   });
 });
+
+describe('getStreamType of an HLS playlist', () => {
+  const typeFor = (requestId?: string) =>
+    (
+      new StreamParser({} as never, requestId) as unknown as {
+        getStreamType: (...args: unknown[]) => string;
+      }
+    ).getStreamType(
+      { url: 'https://example.com/video/master.m3u8?token=1' },
+      undefined,
+      {}
+    );
+
+  it('is not live for a movie or an episode', () => {
+    for (const id of ['tt0111161', 'tt0944947:1:2', 'tmdb:278', 'kitsu:1:3']) {
+      assert.equal(typeFor(id), 'http', id);
+    }
+  });
+
+  it('stays live for a channel or an unknown id', () => {
+    for (const id of ['ustv:abc-news', 'tv.channel.1', undefined]) {
+      assert.equal(typeFor(id), 'live', id);
+    }
+  });
+});
