@@ -58,6 +58,7 @@ describe('walkAllPages', () => {
     const result = await walkAllPages(fetchPage, Infinity);
     assert.equal(result.items.length, 10);
     assert.equal(result.truncated, true);
+    assert.equal(result.failed, true);
     assert.equal(result.error, undefined);
   });
 

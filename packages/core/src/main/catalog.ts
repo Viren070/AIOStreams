@@ -844,6 +844,8 @@ export interface WalkAllPagesResult {
   pageSize: number;
   /** True when the walk stopped at the cap or a later page failed. */
   truncated: boolean;
+  /** Set when a later page failed; the partial result must not be cached. */
+  failed?: boolean;
   /** Set only when the first page failed; the caller falls back. */
   error?: { title: string; description: string };
 }
@@ -901,8 +903,9 @@ export async function walkAllPages(
       const page = pages[i];
       if (page instanceof Error) {
         // A later page failed: keep what was collected, do not pretend the
-        // catalog ended here.
-        return { items, pageSize, truncated: true };
+        // catalog ended here, and flag it so the partial result is not
+        // cached as if it were the whole catalog.
+        return { items, pageSize, truncated: true, failed: true };
       }
       if (!page.length) return { items, pageSize, truncated: false };
       const novel = collect(page);
@@ -989,7 +992,7 @@ async function getCatalogShuffledAcrossAllPages(
       type,
       baseExtras
     );
-    if (walked.error) return null;
+    if (walked.error || walked.failed) return null;
     entry = {
       items: shuffled(walked.items, seed),
       pageSize: walked.pageSize,
