@@ -59,9 +59,22 @@ function createReleaseParser(): Parser {
     list.push(...turkishSeasonHandlers);
   }
 
-  const fallbackEpisodeIdx = list.findIndex(
-    (h) => h.field === 'episodes' && h.process !== undefined
+  // Insert before generic numeric-range episode handlers (e.g. `01-07`) so
+  // Turkish prefix/suffix ranges match and strip `Blm`/`Bölüm`, while keeping
+  // explicit season/episode handlers (e.g. `S01E02`, `E01-05`) ahead.
+  const genericRangeEpisodeIdx = list.findIndex(
+    (h) =>
+      h.field === 'episodes' &&
+      h.pattern !== undefined &&
+      h.pattern.source.includes('~') &&
+      !h.pattern.source.includes('s\\d')
   );
+  const fallbackEpisodeIdx =
+    genericRangeEpisodeIdx !== -1
+      ? genericRangeEpisodeIdx
+      : list.findIndex(
+          (h) => h.field === 'episodes' && h.process !== undefined
+        );
   if (fallbackEpisodeIdx !== -1) {
     list.splice(fallbackEpisodeIdx, 0, ...turkishEpisodeHandlers);
   } else {
