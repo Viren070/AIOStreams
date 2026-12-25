@@ -549,6 +549,13 @@ export const presetsSchema = {
     timeoutEnv: 'DEFAULT_SUBDL_TIMEOUT',
     userAgentEnv: 'DEFAULT_SUBDL_USER_AGENT',
   }),
+  hebsync: basicPreset({
+    label: 'HebSync',
+    default: ['https://hebsync.vago.co.il'],
+    envBase: 'HEBSYNC_URL',
+    timeoutEnv: 'DEFAULT_HEBSYNC_TIMEOUT',
+    userAgentEnv: 'DEFAULT_HEBSYNC_USER_AGENT',
+  }),
   subsource: basicPreset({
     label: 'SubSource',
     default: ['https://subsource.strem.top'],
