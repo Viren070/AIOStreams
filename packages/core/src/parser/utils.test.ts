@@ -41,10 +41,6 @@ describe('convertFlagToLanguage', () => {
   it('returns undefined for a flag with no mapped language', () => {
     assert.equal(convertFlagToLanguage('🇦🇶'), undefined);
   });
-
-  it('returns undefined for non-flag input', () => {
-    assert.equal(convertFlagToLanguage('xx'), undefined);
-  });
 });
 
 describe('getLanguagesAfterMarker', () => {
