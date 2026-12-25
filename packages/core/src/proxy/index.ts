@@ -3,6 +3,7 @@ export * from './builtin.js';
 export * from './mediaflow.js';
 export * from './stremthru.js';
 export * from './token.js';
+export * from './hls.js';
 
 import { constants } from '../utils/index.js';
 import { BaseProxy } from './base.js';
