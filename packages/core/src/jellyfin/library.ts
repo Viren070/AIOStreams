@@ -235,14 +235,22 @@ export function buildExtras(
 /**
  * Serves one window of a `shuffleScope: 'all'` library from a shuffled
  * order. The fetch cap bounds what is shuffled; the display cap bounds
- * how deep a client may page into the shuffled order.
+ * how deep a client may page into the shuffled order. Request-specific
+ * `exclude` and `select` are applied here, after shuffling, so the
+ * cached order stays independent of them.
  */
-function serveGlobalShuffle(
+async function serveGlobalShuffle(
   shuffledAll: MetaPreview[],
   opts: CatalogPageOptions,
   cap: number
-): CatalogPage {
-  const exposed = cap === Infinity ? shuffledAll : shuffledAll.slice(0, cap);
+): Promise<CatalogPage> {
+  let items = opts.exclude
+    ? shuffledAll.filter(
+        (item) => !opts.exclude?.has(`${item.type}|${item.id}`)
+      )
+    : shuffledAll;
+  if (opts.select) items = await opts.select(items);
+  const exposed = cap === Infinity ? items : items.slice(0, cap);
   const sliced = exposed.slice(opts.startIndex, opts.startIndex + opts.limit);
   return {
     items: sliced,
@@ -320,6 +328,7 @@ export async function getCatalogPage(
   let guard = 0;
   /* Learned from the first page; 0 until then, which keeps the walk serial. */
   let pageSize = 0;
+  let minPageSize = 0;
   /* Set once a page arrives at a size the batched skips did not assume. */
   let variablePages = false;
 
@@ -383,7 +392,9 @@ export async function getCatalogPage(
      * shuffle needs up to one page per fetch-cap's worth of items, so
      * its budget is sized from the cap once the page size is known. */
     const guardLimit =
-      globalShuffle && pageSize > 0 ? Math.ceil(fetchCap / pageSize) + 2 : 60;
+      globalShuffle && minPageSize > 0
+        ? Math.ceil(fetchCap / minPageSize) + 2
+        : 60;
     if (guard >= guardLimit) break;
     if (opts.signal?.aborted) break;
     if (!opts.exactTotal && offset >= collectEnd) break;
@@ -418,6 +429,7 @@ export async function getCatalogPage(
         break;
       }
       if (!pageSize) pageSize = data.length;
+      minPageSize = Math.min(minPageSize || data.length, data.length);
       // Taken before the page is consumed: a mark is only usable by a request
       // whose StartIndex it does not overshoot, so it has to sit on a boundary.
       if (cursorKey) marks.push({ index: offset, skip: skips[i], read });
@@ -429,12 +441,18 @@ export async function getCatalogPage(
         if (seen.has(key)) continue;
         seen.add(key);
         novel++;
-        if (opts.exclude?.has(key)) continue;
+        /* A global shuffle caches the raw order, so request-specific
+         * filtering happens after shuffling, not during the walk. */
+        if (!globalShuffle && opts.exclude?.has(key)) continue;
         seenKeys.push(key);
         fresh.push(item);
       }
       read += fresh.length;
-      for (const item of opts.select ? await opts.select(fresh) : fresh) {
+      for (const item of globalShuffle
+        ? fresh
+        : opts.select
+          ? await opts.select(fresh)
+          : fresh) {
         /* A global shuffle collects everything fetched, then slices after
          * shuffling; other modes keep only this window. */
         const inWindow = globalShuffle
@@ -469,14 +487,19 @@ export async function getCatalogPage(
 
   if (globalShuffle && shuffleSeed && shuffleCacheKey) {
     const shuffledAll = shuffled(out, shuffleSeed);
-    const ttlHours = Math.max(modification?.persistShuffleFor ?? 0, 1);
-    await shuffleAllCache
-      .set(
-        shuffleCacheKey,
-        { items: shuffledAll, pageSize: 0 },
-        ttlHours * 3600
-      )
-      .catch(() => undefined);
+    /* Only a walk that ran to exhaustion or the fetch cap publishes its
+     * order; a guard stop or a cancelled request must not persist a
+     * partial collection as if it were the whole catalog. */
+    if ((exhausted || capped) && !opts.signal?.aborted) {
+      const ttlHours = Math.max(modification?.persistShuffleFor ?? 0, 1);
+      await shuffleAllCache
+        .set(
+          shuffleCacheKey,
+          { items: shuffledAll, pageSize: 0 },
+          ttlHours * 3600
+        )
+        .catch(() => undefined);
+    }
     return serveGlobalShuffle(shuffledAll, opts, cap);
   }
 
