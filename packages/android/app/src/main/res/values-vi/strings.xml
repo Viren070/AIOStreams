@@ -18,4 +18,5 @@
     <string name="webview_update">Cập nhật phiên bản mới nhất của Android System WebView, hoặc cả hệ thống, sau đó mở ứng dụng lại.</string>
     <string name="update_feed_answered">Nguồn dữ liệu phản hồi %1$d</string>
     <string name="webview_version_unknown">không xác định</string>
+    <string name="renderer_gave_up"></string>
 </resources>
