@@ -232,6 +232,7 @@ Track lists have no `u` variant of their own, because a track has several fields
 | `{service.shortName}` | string  | Abbreviated name (e.g. `RD`)           |
 | `{service.name}`      | string  | Full name (e.g. `Real-Debrid`)         |
 | `{service.cached}`    | boolean | Whether the stream is cached           |
+| `{service.deduped}`   | string[] | Names of other services whose copy of this release was discarded in favour of this result. Copies on this result's own service are not listed |
 
 ### Addon
 
@@ -240,6 +241,7 @@ Track lists have no `u` variant of their own, because a track has several fields
 | `{addon.presetId}`    | string | The preset ID the addon was generated from |
 | `{addon.name}`        | string | Display name of the addon                  |
 | `{addon.manifestUrl}` | string | The addon's manifest URL                   |
+| `{addon.deduped}`     | string[] | Names of other addons whose copy of this release was discarded in favour of this result. Copies from this result's own addon are not listed |
 
 ### Metadata
 

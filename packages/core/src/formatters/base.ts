@@ -222,11 +222,13 @@ export interface ParseValue {
     shortName: string | null;
     name: string | null;
     cached: boolean | null;
+    deduped: string[];
   };
   addon?: {
     name: string | null;
     presetId: string | null;
     manifestUrl: string | null;
+    deduped: string[];
   };
   debug?: {
     json: string | null;
@@ -835,6 +837,7 @@ export abstract class BaseFormatter {
         name: stream.addon?.name || null,
         presetId: stream.addon?.preset?.type || null,
         manifestUrl: stream.addon?.manifestUrl || null,
+        deduped: stream.dedupedAddons ?? [],
       },
       service: {
         id: stream.service?.id || null,
@@ -850,6 +853,12 @@ export abstract class BaseFormatter {
           : null,
         cached:
           stream.service?.cached !== undefined ? stream.service?.cached : null,
+        deduped: (stream.dedupedServices ?? []).map(
+          (id) =>
+            Object.values(constants.SERVICE_DETAILS).find(
+              (service) => service.id === id
+            )?.name || id
+        ),
       },
     };
     // spreading invokes the getters above, so every field is still present,
