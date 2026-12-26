@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-26 19:51+0000\n"
+"PO-Revision-Date: 2026-12-26 20:54+0000\n"
 "Last-Translator: Enric Pagès i Gassull <enpaga@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Catalan <https://hosted.weblate.org/projects/aiostreams/web-app/ca/>\n"
 "Language: ca\n"
@@ -5897,7 +5897,7 @@ msgstr ""
 
 #: src/app/settings/apps.tsx src/app/settings/page.tsx
 msgid "Troubleshooting"
-msgstr ""
+msgstr "Resolució de problemes"
 
 #: src/app/downloads/page.tsx src/app/sign-in/page.tsx
 #: src/components/media/random-pick.tsx src/features/party/not-in-party.tsx
@@ -5961,7 +5961,7 @@ msgstr "Escriu el nom d'una versió per veure quins distintius obté."
 
 #: src/app/settings/subtitles.tsx
 msgid "Typewriter"
-msgstr ""
+msgstr "Màquina d'escriure"
 
 #: src/components/media/episodes.tsx src/lib/format.ts
 msgid "Unaired"
