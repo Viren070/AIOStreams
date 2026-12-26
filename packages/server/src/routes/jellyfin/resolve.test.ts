@@ -11,6 +11,10 @@ const store = vi.hoisted(() => ({
 vi.mock('@aiostreams/core', () => ({
   constants: {},
   getSimpleTextHash: (text: string) => text,
+  parsePlaybackUrl: (url: string) => {
+    const [, auth, fileInfoRaw] = /^own:(.+)\/(.+)$/.exec(url) ?? [];
+    return auth ? { fileInfoRaw, metadataId: 'm', filename: 'f' } : undefined;
+  },
   unwrapProxyUrl: (url: string) => url.replace(/^.*\?proxied=/, ''),
   createLogger: () => ({ debug: () => {}, info: () => {} }),
   addonSubtitleTracks: (subs: { url: string }[]) =>
@@ -22,7 +26,8 @@ vi.mock('@aiostreams/core', () => ({
   videoHashFor: store.hash,
 }));
 
-const { enrichSourceSubtitles } = await import('./resolve.js');
+const { enrichSourceSubtitles, keepEnrichedSubtitles } =
+  await import('./resolve.js');
 
 const source = (msid: string, extra: object = {}) =>
   ({
@@ -121,11 +126,13 @@ describe('enrichSourceSubtitles', () => {
 
   it('keeps a newer run that replaced its memo meanwhile', async () => {
     const { ctx } = contextOf('new');
-    const memo = memoOf('old', [source('a'), source('gone')]);
+    const file = 'http://proxy/1?proxied=http://host/file';
+    const fresh = 'http://proxy/2?proxied=http://host/file';
+    const memo = memoOf('old', [source('a', { url: file }), source('gone')]);
     store.hash.mockImplementation(async () => {
       store.latest = memoOf('newer', [
         source('added'),
-        source('a', { url: 'http://host/fresh' }),
+        source('a', { url: fresh }),
       ]);
       return { hash: 'abc', size: 7 };
     });
@@ -133,7 +140,7 @@ describe('enrichSourceSubtitles', () => {
     expect(written().psid).toBe('newer');
     expect(written().sources.map((s) => s.msid)).toEqual(['added', 'a']);
     expect(written().sources[1]).toMatchObject({
-      url: 'http://host/fresh',
+      url: fresh,
       videoHash: 'abc',
       subtitlesEnriched: true,
     });
@@ -153,11 +160,76 @@ describe('enrichSourceSubtitles', () => {
     expect(urls(record)).toEqual(['theirs', 'new']);
   });
 
+  it('drops the hash when a newer run has another file under the id, then reads its own', async () => {
+    const { ctx, getSubtitles } = contextOf('new');
+    const memo = memoOf('old', [source('a')]);
+    store.hash.mockImplementationOnce(async () => {
+      store.latest = memoOf('newer', [
+        source('a', { url: 'http://host/other' }),
+      ]);
+      return { hash: 'abc', size: 7 };
+    });
+    await enrichSourceSubtitles(ctx, memo, 'a', { hash: true });
+    expect(written().sources[0].videoHash).toBeUndefined();
+    expect(written().sources[0].hashedSize).toBeUndefined();
+
+    store.hash.mockResolvedValueOnce({ hash: 'def', size: 8 });
+    await enrichSourceSubtitles(ctx, memo, 'a', { hash: true });
+    expect(getSubtitles.mock.calls.at(-1)?.[2]).toBe(
+      'videoHash=def&videoSize=8'
+    );
+    expect(urls(written().sources[0])).toEqual(['new']);
+  });
+
   it('adds its version to a newer run that lacks it', async () => {
     const { ctx } = contextOf('new');
     const memo = memoOf('old', [source('a')]);
     store.latest = memoOf('newer', [source('b')]);
     await enrichSourceSubtitles(ctx, memo, 'a');
     expect(written().sources.map((s) => s.msid)).toEqual(['b', 'a']);
+  });
+});
+
+describe('keepEnrichedSubtitles', () => {
+  const before = memoOf('old', [
+    source('a', {
+      url: 'http://proxy/1?proxied=http://host/file',
+      subtitles: [{ url: 'found' }],
+      subtitlesEnriched: true,
+      videoHash: 'abc',
+      hashedSize: 7,
+    }),
+  ]);
+
+  it('keeps the hash for the same file, whatever proxies it', () => {
+    const memo = memoOf('new', [
+      source('a', { url: 'http://proxy/2?proxied=http://host/file' }),
+    ]);
+    keepEnrichedSubtitles(memo, before);
+    expect(memo.sources[0]).toMatchObject({ videoHash: 'abc', hashedSize: 7 });
+  });
+
+  it('keeps the hash for our own playback URL, encrypted anew', () => {
+    const own = memoOf('old', [
+      source('a', {
+        url: 'own:auth1/file',
+        subtitlesEnriched: true,
+        videoHash: 'abc',
+      }),
+    ]);
+    const same = memoOf('new', [source('a', { url: 'own:auth2/file' })]);
+    keepEnrichedSubtitles(same, own);
+    expect(same.sources[0].videoHash).toBe('abc');
+    const other = memoOf('new', [source('a', { url: 'own:auth2/other' })]);
+    keepEnrichedSubtitles(other, own);
+    expect(other.sources[0].videoHash).toBeUndefined();
+  });
+
+  it('keeps only the subtitles for another file', () => {
+    const memo = memoOf('new', [source('a', { url: 'http://host/other' })]);
+    keepEnrichedSubtitles(memo, before);
+    expect(urls(memo.sources[0])).toEqual(['found']);
+    expect(memo.sources[0].videoHash).toBeUndefined();
+    expect(memo.sources[0].hashedSize).toBeUndefined();
   });
 });

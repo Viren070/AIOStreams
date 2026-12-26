@@ -16,6 +16,7 @@ import {
   resolveMarkerId as markerIdFor,
   newPlaySessionId,
   noticeRecordFrom,
+  parsePlaybackUrl,
   parseRuntimeMs,
   playableSources,
   rememberShowEpisodes,
@@ -236,11 +237,23 @@ export async function resolvePlayback(
   return (await resolveByItem(ctx.uuid, scope, itemId)) ?? null;
 }
 
+/** What a version's URL points at, without what each run encrypts afresh. */
+function targetOf(record: MediaSourceRecord): string {
+  const url = unwrapProxyUrl(record.url);
+  const owned = parsePlaybackUrl(url);
+  return owned
+    ? [owned.fileInfoRaw, owned.metadataId, owned.filename].join('/')
+    : url;
+}
+
+const sameFile = (a: MediaSourceRecord, b: MediaSourceRecord) =>
+  targetOf(a) === targetOf(b);
+
 /**
  * A version kept by a new run keeps the subtitles a lookup for its file added:
  * a player still showing it asks for them by their position in that list.
  */
-function keepEnrichedSubtitles(
+export function keepEnrichedSubtitles(
   memo: PlaybackMemo,
   previous: PlaybackMemo | null | undefined
 ): void {
@@ -254,8 +267,11 @@ function keepEnrichedSubtitles(
     if (!before) continue;
     source.subtitles = before.subtitles;
     source.subtitlesEnriched = true;
-    source.videoHash ??= before.videoHash;
-    source.hashedSize ??= before.hashedSize;
+    // An id can be kept for another file, whose hash is then read anew.
+    if (!source.videoHash && sameFile(source, before)) {
+      source.videoHash = before.videoHash;
+      source.hashedSize = before.hashedSize;
+    }
   }
 }
 
@@ -470,7 +486,7 @@ async function addVideoHash(
     },
     {
       // An id can outlive its file. Hashed, as URLs can carry credentials.
-      key: getSimpleTextHash(`${record.msid}|${unwrapProxyUrl(record.url)}`),
+      key: getSimpleTextHash(`${record.msid}|${targetOf(record)}`),
       waitMs: VIDEO_HASH_WAIT_MS,
       clientIp: ctx.userData.ip,
     }
@@ -499,14 +515,15 @@ async function saveEnriched(
     } else {
       const kept = latest.sources[at];
       const listed = new Set(kept.subtitles.map((t) => t.url));
+      const hashed = record.videoHash && sameFile(record, kept) ? record : kept;
       Object.assign(record, kept, {
         subtitles: [
           ...kept.subtitles,
           ...record.subtitles.filter((t) => !listed.has(t.url)),
         ],
         subtitlesEnriched: true,
-        videoHash: record.videoHash ?? kept.videoHash,
-        hashedSize: record.hashedSize ?? kept.hashedSize,
+        videoHash: hashed.videoHash,
+        hashedSize: hashed.hashedSize,
       });
       latest.sources[at] = record;
     }
