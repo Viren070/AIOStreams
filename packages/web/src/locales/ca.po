@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-26 10:51+0000\n"
+"PO-Revision-Date: 2026-12-26 11:51+0000\n"
 "Last-Translator: Enric Pagès i Gassull <enpaga@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Catalan <https://hosted.weblate.org/projects/aiostreams/web-app/ca/>\n"
 "Language: ca\n"
@@ -407,7 +407,7 @@ msgstr "0 a 9"
 
 #: src/lib/input/actions.ts
 msgid "1 jumps a tenth of the way in, 5 halfway and 0 back to the start."
-msgstr "1 salta una desena part, 5 a la meitat, i 0 torna a l'inici."
+msgstr "1 salta una desena part, 5 a la meitat, i 0 torna al començament."
 
 #: src/app/settings/interface.tsx
 msgid "12-hour ({twelve})"
@@ -1762,7 +1762,7 @@ msgstr "Descarregant"
 
 #: src/lib/streams/index.ts
 msgid "Downloading the start…"
-msgstr "Descarregant l'inici…"
+msgstr "Descarregant el començament…"
 
 #: src/lib/hosts/shell/updates.ts
 msgid "Downloading version {version}…"
@@ -2099,7 +2099,7 @@ msgstr "Des de la memòria cau"
 #: src/app/live-tv/_components/channel-details.tsx src/features/player/live.tsx
 #: src/features/versions/version-list.tsx
 msgid "From the start"
-msgstr "Des del principi"
+msgstr "Des del començament"
 
 #: src/app/settings/theme.tsx
 msgid "Frosted glass"
@@ -3727,7 +3727,7 @@ msgstr "Reprodueix el fitxer"
 
 #: src/app/item/_components/header.tsx
 msgid "Play from the start"
-msgstr "Reprodueix des de l'inici"
+msgstr "Reprodueix des del començament"
 
 #: src/features/player/next-episode.tsx
 msgid "Play in {seconds}s"
@@ -3889,7 +3889,7 @@ msgstr "Reproduint a {name}"
 
 #: src/app/settings/playback.tsx
 msgid "Playing on and the next and previous buttons pass over episodes marked as filler. You can still play one yourself."
-msgstr "La reproducció continuada, i els botons següent i anterior, passaran per sobre els episodis marcats com a falca. Tot i això, manualment en pots reproduir un."
+msgstr "La reproducció continuada, i els botons següent i anterior, passaran per sobre els episodis marcats com de farciment. Tot i això, manualment en pots reproduir un."
 
 #: src/app/item/_components/actions.tsx src/features/player/options.tsx
 #: src/features/playlists/playlists.tsx
@@ -3918,7 +3918,7 @@ msgstr "Es reproduirà més ràpid mentre es mantingui premuda la tecla, a la ve
 
 #: src/app/settings/audio.tsx
 msgid "Plays the heights in TrueHD Atmos and DTS:X, on a receiver with Atmos or headphones with spatial audio. Off, they play as plain surround sound. Needs Channels on Automatic, and Dialogue boost and Night mode off."
-msgstr ""
+msgstr "Reprodueix els canals de sostre en TrueHD Atmos i DTS:X, en un receptor amb Atmos o auriculars amb àudio espacial. Desactivat, es reprodueix com a so envoltant pla. Necessita els canals en automàtic, i que l'impuls de diàlegs i el mode nocturn estiguin desactivats."
 
 #: src/app/settings/about.tsx
 msgid "Plays the video."
@@ -4757,7 +4757,7 @@ msgstr "Mostra els vídeos HDR en HDR en pantalles que ho poden mostrar, en lloc
 
 #: src/app/settings/browsing.tsx
 msgid "Shows next episodes in the continue watching row, after what you are partway through."
-msgstr ""
+msgstr "Mostra els següents episodis a la filera de seguir mirant, a continuació del que hagis començat."
 
 #: src/app/settings/browsing.tsx
 msgid "Shows search results in one grid instead of a row each for movies and shows."
@@ -4833,99 +4833,99 @@ msgstr "Mida"
 
 #: src/features/player/segments.ts
 msgid "Skip"
-msgstr ""
+msgstr "Salta"
 
 #: src/features/player/segments.ts
 msgid "Skip ad"
-msgstr ""
+msgstr "Salta't la publicitat"
 
 #: src/app/settings/playback.tsx
 msgid "Skip automatically"
-msgstr ""
+msgstr "Saltar automàticament"
 
 #: src/lib/input/actions.ts
 msgid "Skip back"
-msgstr ""
+msgstr "Salta enrere"
 
 #: src/app/settings/playback.tsx
 msgid "Skip by the file's chapters"
-msgstr ""
+msgstr "Salta pels capítols del fitxer"
 
 #: src/features/player/segments.ts
 msgid "Skip credits"
-msgstr ""
+msgstr "Salta't els crèdits"
 
 #: src/app/settings/playback.tsx
 msgid "Skip filler episodes"
-msgstr ""
+msgstr "Salta't els episodis de farciment"
 
 #: src/lib/input/actions.ts
 msgid "Skip forward"
-msgstr ""
+msgstr "Salta endavant"
 
 #: src/features/player/segments.ts
 msgid "Skip intro"
-msgstr ""
+msgstr "Salta't la intro"
 
 #: src/app/settings/player.tsx
 msgid "Skip length"
-msgstr ""
+msgstr "Durada dels salts"
 
 #: src/features/player/segments.ts
 msgid "Skip preview"
-msgstr ""
+msgstr "Salta't la vista prèvia"
 
 #: src/features/player/segments.ts
 msgid "Skip recap"
-msgstr ""
+msgstr "Salta't el resum"
 
 #: src/app/settings/playback.tsx
 msgid "Skip recap episodes"
-msgstr ""
+msgstr "Salta't els episodis de resum"
 
 #: src/lib/input/actions.ts
 msgid "Skip the intro or credits"
-msgstr ""
+msgstr "Salta't la intro o els crèdits"
 
 #: src/features/player/segments.ts
 msgid "Skipped ad"
-msgstr ""
+msgstr "Publicitat saltada"
 
 #: src/features/player/segments.ts
 msgid "Skipped credits"
-msgstr ""
+msgstr "Crèdits saltats"
 
 #: src/features/player/segments.ts
 msgid "Skipped intro"
-msgstr ""
+msgstr "Intro saltada"
 
 #: src/features/player/segments.ts
 msgid "Skipped preview"
-msgstr ""
+msgstr "Vista prèvia saltada"
 
 #: src/features/player/segments.ts
 msgid "Skipped recap"
-msgstr ""
+msgstr "Resum saltat"
 
 #: src/features/player/segments.ts
 msgid "Skipped segment"
-msgstr ""
+msgstr "Segment saltat"
 
 #: src/app/settings/playback.tsx
 msgid "Skipping"
-msgstr ""
+msgstr "Saltant"
 
 #: src/app/settings/_components/reaction-setting.tsx
 msgid "Slot {n}: {emoji}"
-msgstr ""
+msgstr "Espai {n}: {emoji}"
 
 #: src/lib/input/actions.ts
 msgid "Slower"
-msgstr ""
+msgstr "Més lent"
 
 #: src/app/settings/browsing.tsx src/lib/subtitles/style.ts
 msgid "Small"
-msgstr ""
+msgstr "Petit"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Small labels on each version for what it has, from packs you link or badges you make."
@@ -4933,68 +4933,68 @@ msgstr "Petites etiquetes del seu contingut en cada versió, de paquets que enll
 
 #: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Smaller subtitles"
-msgstr ""
+msgstr "Subtítols més petits"
 
 #: src/app/settings/theme.tsx
 msgid "Solid"
-msgstr ""
+msgstr "Opac"
 
 #: src/lib/party/actions.ts src/lib/party/party.ts
 msgid "Someone"
-msgstr ""
+msgstr "Algú"
 
 #: src/lib/party/party.ts
 msgid "something this device cannot read"
-msgstr ""
+msgstr "alguna cosa que aquest dispositiu no pot llegir"
 
 #: src/features/party/in-party.tsx
 msgid "Something this device cannot read"
-msgstr ""
+msgstr "Alguna cosa que aquest dispositiu no pot obrir"
 
 #: src/components/media/sort-picker.tsx
 msgid "Sort by"
-msgstr ""
+msgstr "Ordena per"
 
 #: src/app/settings/audio.tsx src/app/settings/browsing.tsx
 #: src/features/player/options.tsx
 msgid "Sound"
-msgstr ""
+msgstr "So"
 
 #: src/app/history/page.tsx
 msgid "Source"
-msgstr ""
+msgstr "Font d'informació"
 
 #: src/app/settings/about.tsx
 msgid "Source code"
-msgstr ""
+msgstr "Codi font"
 
 #: src/lib/input/keys.ts
 msgid "Space"
-msgstr ""
+msgstr "Espai"
 
 #: src/app/settings/cache.tsx
 msgid "Space to use"
-msgstr ""
+msgstr "Espai per utilitzar"
 
 #: src/features/player/pause-screen.tsx src/lib/format.ts
 msgid "Specials"
-msgstr ""
+msgstr "Especials"
 
 #: src/features/player/options.tsx
 msgid "Speed"
-msgstr ""
+msgstr "Velocitat"
 
 #: src/features/player/keys.ts
 msgid "Speed {shown}×"
-msgstr ""
+msgstr "Velocitat {shown}×"
 
 #: src/lib/input/actions.ts
 msgid "Speed up while held"
-msgstr ""
+msgstr "Accelera mentre estigui premut"
 
 #: src/app/settings/apps.tsx
 msgid "Stable"
-msgstr ""
+msgstr "Estable"
 
 #: src/features/party/not-in-party.tsx
 msgid "Start a party"
@@ -5002,60 +5002,60 @@ msgstr "Comença una sessió conjunta"
 
 #: src/app/settings/interface.tsx
 msgid "Start on"
-msgstr ""
+msgstr "Comença a"
 
 #: src/app/settings/starting.tsx
 msgid "Start the next after"
-msgstr ""
+msgstr "Comença el següent després"
 
 #: src/lib/streams/index.ts
 msgid "Starting"
-msgstr ""
+msgstr "Començant"
 
 #: src/app/settings/starting.tsx
 msgid "Starting playback"
-msgstr ""
+msgstr "Comença la reproducció"
 
 #: src/features/remote/remote-sheet.tsx
 msgid "Starting…"
-msgstr ""
+msgstr "Començant…"
 
 #: src/app/settings/subtitles.tsx
 msgid "Starts without subtitles."
-msgstr ""
+msgstr "Comença sense subtítols."
 
 #: src/lib/streams/index.ts
 msgid "State"
-msgstr ""
+msgstr "Estat"
 
 #: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Statistics"
-msgstr ""
+msgstr "Estadístiques"
 
 #: src/app/history/page.tsx src/app/settings/apps.tsx
 msgid "Status"
-msgstr ""
+msgstr "Estat"
 
 #: src/app/settings/audio.tsx
 msgid "Stereo"
-msgstr ""
+msgstr "Estèreo"
 
 #: src/features/remote/remote-sheet.tsx src/lib/input/actions.ts
 #: src/lib/input/keys.ts
 msgid "Stop"
-msgstr ""
+msgstr "Atura"
 
 #: src/features/downloads/choose-episodes.tsx
 msgid "Stop choosing"
-msgstr ""
+msgstr "Para d'escollir"
 
 #: src/app/search/page.tsx
 msgid "Stop listening"
-msgstr ""
+msgstr "Para d'escoltar"
 
 #: src/app/settings/player.tsx
 msgid "Stops playing"
-msgstr ""
+msgstr "Para la reproducció"
 
 #: src/app/settings/about.tsx src/lib/playback/use-player.ts
 msgid "Stream engine"
@@ -5067,23 +5067,23 @@ msgstr "S'ha copiat l'enllaç del flux"
 
 #: src/lib/streams/index.ts
 msgid "Streaming"
-msgstr ""
+msgstr "Transmissió"
 
 #: src/app/settings/streaming.tsx
 msgid "Streaming on this device"
-msgstr ""
+msgstr "Transmeten a aquest dispositiu"
 
 #: src/features/player/options.tsx
 msgid "Stretch"
-msgstr ""
+msgstr "Estirar"
 
 #: src/app/item/_components/details.tsx
 msgid "Studios"
-msgstr ""
+msgstr "Estudis"
 
 #: src/app/settings/interface.tsx src/features/player/options.tsx
 msgid "Style"
-msgstr ""
+msgstr "Estil"
 
 #: src/app/settings/subtitles.tsx
 msgid "Styled subtitles, common in anime, keep their own fonts and colours unless this is on. Blu-ray and DVD subtitles always keep their look and never grow past their own size. Only in the desktop app."
@@ -5091,15 +5091,15 @@ msgstr ""
 
 #: src/app/settings/downloads.tsx
 msgid "Subtitle files go next to the video, named so players find them."
-msgstr ""
+msgstr "Els fitxers de subtítols han d'anar al costat del vídeo, anomenats perquè un reproductor els detecti."
 
 #: src/features/player/keys.ts
 msgid "Subtitle height {height}%"
-msgstr ""
+msgstr "Altura dels subtítols {height}%"
 
 #: src/app/settings/subtitles.tsx
 msgid "Subtitle languages"
-msgstr ""
+msgstr "Idioma del subtítols"
 
 #: src/features/player/keys.ts
 msgid "Subtitle size: {label}"
@@ -5107,16 +5107,16 @@ msgstr ""
 
 #: src/app/settings/subtitles.tsx
 msgid "Subtitle types"
-msgstr ""
+msgstr "Tipus de subtítols"
 
 #: src/app/settings/page.tsx src/app/settings/subtitles.tsx
 #: src/features/player/options.tsx src/features/remote/remote-sheet.tsx
 msgid "Subtitles"
-msgstr ""
+msgstr "Subtítols"
 
 #: src/lib/subtitles/delay.ts
 msgid "Subtitles {amount}"
-msgstr ""
+msgstr "Subtítols {amount}"
 
 #: src/features/player/subtitle-sync.tsx
 msgid "Subtitles back in sync. Another line refines it."
@@ -5124,15 +5124,15 @@ msgstr ""
 
 #: src/lib/input/actions.ts
 msgid "Subtitles earlier"
-msgstr ""
+msgstr "Subtítols abans"
 
 #: src/lib/subtitles/delay.ts
 msgid "Subtitles in sync"
-msgstr ""
+msgstr "Subtítols sincronitzats"
 
 #: src/lib/input/actions.ts
 msgid "Subtitles later"
-msgstr ""
+msgstr "Subtítols més tard"
 
 #: src/features/player/keys.ts
 msgid "Subtitles off"
@@ -5156,7 +5156,7 @@ msgstr ""
 
 #: src/lib/subtitles/delay.ts
 msgid "Subtitles synced: {amount}"
-msgstr ""
+msgstr "Subtítols sincronitzats: {amount}"
 
 #: src/app/settings/subtitles.tsx
 msgid "Subtitles the version marks as default or forced, in your language when it has them."
@@ -5169,15 +5169,15 @@ msgstr "Els subtítols que escullis o apaguis mentre mires una sèrie quedaran a
 
 #: src/features/player/keys.ts
 msgid "Subtitles: {label}"
-msgstr ""
+msgstr "Subtítols: {label}"
 
 #: src/app/settings/theme.tsx
 msgid "Sun"
-msgstr ""
+msgstr "Sol"
 
 #: src/app/settings/player.tsx
 msgid "Super resolution"
-msgstr ""
+msgstr "Super resolució"
 
 #: src/lib/i18n.ts
 msgid "Support AIOStreams"
@@ -5197,16 +5197,16 @@ msgstr ""
 
 #: src/app/settings/account.tsx
 msgid "Switch"
-msgstr ""
+msgstr "Canvia"
 
 #: src/app/settings/account.tsx src/components/media/no-catalogs.tsx
 #: src/components/shell/layout.tsx
 msgid "Switch profile"
-msgstr ""
+msgstr "Canvia el perfil"
 
 #: src/app.tsx
 msgid "Switch server"
-msgstr ""
+msgstr "Canvia el servidor"
 
 #: src/app/settings/player.tsx
 msgid "Switches the TV to a refresh rate that suits each video, so motion plays smoothly, and back when you stop. The screen goes blank for a moment as it switches."
@@ -5214,47 +5214,47 @@ msgstr ""
 
 #: src/features/player/options.tsx
 msgid "Sync automatically"
-msgstr ""
+msgstr "Sincronitza automàticament"
 
 #: src/features/player/subtitle-sync.tsx src/lib/input/actions.ts
 msgid "Sync by ear"
-msgstr ""
+msgstr "Sincronitza per oïda"
 
 #: src/features/player/options.tsx
 msgid "Sync by ear…"
-msgstr ""
+msgstr "Sincronitza per oïda…"
 
 #: src/features/player/subtitle-sync.tsx
 msgid "Sync to a line"
-msgstr ""
+msgstr "Sincronitza a una línia"
 
 #: src/features/player/options.tsx
 msgid "Sync to a line…"
-msgstr ""
+msgstr "Sincronitza a una línia…"
 
 #: src/features/player/options.tsx
 msgid "Synced automatically"
-msgstr ""
+msgstr "Sincronitzat automàticament"
 
 #: src/features/player/controls.tsx
 msgid "Syncing subtitles…"
-msgstr ""
+msgstr "Sincronitzant subtítols…"
 
 #: src/app/settings/player.tsx
 msgid "System"
-msgstr ""
+msgstr "Sistema"
 
 #: src/app/settings/interface.tsx
 msgid "System ({system})"
-msgstr ""
+msgstr "Sistema ({system})"
 
 #: src/app/settings/audio.tsx
 msgid "System default"
-msgstr ""
+msgstr "Predeterminat pel sistema"
 
 #: src/lib/input/keys.ts
 msgid "Tab"
-msgstr ""
+msgstr "Tabulador"
 
 #: src/app/settings/interface.tsx
 msgid "Tab names"
@@ -5400,7 +5400,7 @@ msgstr ""
 
 #: src/lib/hosts/jellyfin-android.ts
 msgid "The app's player and its options, such as starting videos in landscape."
-msgstr ""
+msgstr "El reproductor de l'aplicació i les seves opcions, com ara començar els vídeos apaïsats."
 
 #: src/app/settings/theme.tsx
 msgid "The artwork of the title you're on, blurred and darkened, behind these pages. The version list shows it with title pages."
@@ -5493,7 +5493,7 @@ msgstr ""
 
 #: src/components/shell/crash-report.tsx
 msgid "The page restarted unexpectedly"
-msgstr ""
+msgstr "La pàgina s'ha reiniciat de manera inesperada"
 
 #: src/app/settings/interface.tsx
 msgid "The page the app opens on. A link still opens what it points to."
@@ -5671,7 +5671,7 @@ msgstr ""
 
 #: src/lib/file-store.ts
 msgid "This browser keeps no files for this site."
-msgstr ""
+msgstr "Aquest reproductor no desa cap fitxer d'aquest lloc."
 
 #: src/app/settings/player.tsx
 msgid "This browser's own player, which plays the formats this browser supports."
