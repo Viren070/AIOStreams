@@ -17,7 +17,7 @@ import Combine
     var options = ["hardware-decoding", "dolby-vision", "audio-channels", "dialogue-boost", "night-mode", "audio-delay"]
     if #available(iOS 26, tvOS 26, *) { options.append("object-audio") }
     #if os(tvOS)
-      options += ["dolby-digital", "passthrough"]
+      options += ["dolby-digital", "passthrough", "dts-hd-8-channels"]
     #else
       options.append("background-play")
     #endif
@@ -381,7 +381,8 @@ extension PlayerSettings {
     options.dolbyVisionHandling = showsDolbyVision ? .automatic : .baseLayerOnly
     options.audioBridgeMode = encodesSurround ? .surroundCompat : .lossless
     options.audioBitstreamPassthroughCodecs = Set(passthrough.flatMap { bitstreams[$0] ?? [] })
-    // Without it, TrueHD is still decoded.
+    options.audioBitstreamDTSHDHighBitRate = passesDtsHdOver8Channels
+    // Without it, TrueHD is still decoded and DTS-HD goes over two channels.
     options.audioBitstreamMediaClock = true
     options.objectAudioRendering = rendersObjectAudio && channelsAtMost == nil ? .render(.l714) : .off
     options.upscalesLowResolutionVideo = upscales
