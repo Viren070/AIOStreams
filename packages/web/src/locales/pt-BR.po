@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-26 22:51+0000\n"
+"PO-Revision-Date: 2026-12-26 23:43+0000\n"
 "Last-Translator: Prokyro <prokyro@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/aiostreams/web-app/pt_BR/>\n"
 "Language: pt-BR\n"
@@ -920,7 +920,7 @@ msgstr "Preto"
 
 #: src/app/settings/player.tsx
 msgid "Blends subtitles on the graphics card instead of the processor, which takes less processor time. Only for videos ExoPlayer plays. Turn it off if subtitles look wrong."
-msgstr "Usa a placa de vídeo para sobrepor as legendas, reduzindo o uso do processador. Funciona apenas com o ExoPlayer. Desative se as legendas apresentarem problemas."
+msgstr "Usa aceleração gráfica para exibir as legendas, reduzindo a carga do processador. Só funciona com o ExoPlayer. Desative se as legendas não aparecerem corretamente."
 
 #: src/app/settings/player.tsx
 msgid "Blends subtitles on the graphics card instead of the processor, which takes less processor time. Turn it off if subtitles look wrong."
@@ -1569,7 +1569,7 @@ msgstr "Decodifica quase qualquer vídeo, usando software quando o dispositivo n
 
 #: src/app/settings/player.tsx
 msgid "Decodes on the graphics card. Turn it off if video shows artefacts or stays black."
-msgstr "Decodifica usando a placa de vídeo. Desative se o vídeo apresentar artefatos ou ficar com a tela preta."
+msgstr "Usa o decodificador de vídeo do dispositivo. Desative se a imagem apresentar falhas ou a tela ficar preta."
 
 #: src/app/settings/about.tsx
 msgid "Decodes what mpv plays."
