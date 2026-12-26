@@ -2,7 +2,7 @@ import type { Host } from '..';
 import { tvAppIdentity } from '@/lib/hosts/tv-app';
 import { youTubeResolver } from '@/lib/hosts/youtube';
 import { appHost } from './app-host';
-import { appBridge, appPlayer } from './bridge';
+import { appBridge, appPlayer, ask } from './bridge';
 import { shellCrashReports } from './reports';
 import { leaveOnSecondBack } from './leave';
 import { withPageSubtitles } from './page-subtitles';
@@ -33,7 +33,18 @@ function tvApp(name: 'tizen' | 'webos', system: string): Host {
       codecs: ['avc1', 'mp4a'],
       // Tizen's player starts a master at its lowest variant, whatever the order.
       onlyBest: name === 'tizen',
+      files: name === 'webos',
     }),
+    openYouTube:
+      name === 'webos'
+        ? (id) =>
+            ask({ type: 'open-youtube', id }, 'open-youtube', {
+              timeoutMs: 10_000,
+            }).then(
+              (m) => m.opened,
+              () => false
+            )
+        : undefined,
     crashReports: shellCrashReports,
     back: leaveOnSecondBack,
     exit: () => appBridge()?.send({ type: 'exit' }),

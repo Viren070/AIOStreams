@@ -73,6 +73,13 @@ const trailerQuery = (url: string) => ({
 export const useTrailerPlayback = (url: string | undefined) =>
   useQuery({ ...trailerQuery(url ?? ''), enabled: !!url });
 
+/** Looks a trailer up again, for one whose links stopped working. */
+export function useRefreshTrailer() {
+  const queryClient = useQueryClient();
+  return (url: string) =>
+    queryClient.fetchQuery({ ...trailerQuery(url), staleTime: 0 });
+}
+
 export function usePrefetchTrailer() {
   const queryClient = useQueryClient();
   return (url: string | undefined) => {

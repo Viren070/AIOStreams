@@ -12,6 +12,7 @@ import { usePlayer } from '@/lib/playback/use-player';
 import { videoEngine } from '@/lib/playback/video';
 import { useAction } from '@/lib/input';
 import { settings, useSetting } from '@/lib/settings';
+import { useLatest } from '@/hooks/use-latest';
 import {
   usePlaybackPrefs,
   type PlaybackPrefs,
@@ -22,6 +23,7 @@ import { closePlayback } from '@/lib/playback/session';
 import {
   trailerSource,
   trailersOf,
+  useRefreshTrailer,
   useTrailerPlayback,
   youTubeId,
   type Trailer,
@@ -83,9 +85,11 @@ export function TrailerPage({
   const found = playback.data;
   if (found.kind === 'external')
     return (
-      <TrailerFailure
+      <TrailerElsewhere
+        key={found.url}
+        item={item.data}
         message={t`This trailer can't play in the app.`}
-        external={found.url}
+        url={found.url}
         onBack={back}
       />
     );
@@ -93,6 +97,7 @@ export function TrailerPage({
     return <EmbeddedTrailer {...props} id={found.id} />;
   return (
     <PlayedTrailer
+      key={trailer.url}
       {...props}
       url={found.url}
       originalLanguage={found.originalLanguage}
@@ -112,9 +117,11 @@ function Controls({
 }: TrailerProps & { player: PlayerController }) {
   const failure = player.state.error ?? '';
   return player.state.error ? (
-    <TrailerFailure
+    <TrailerElsewhere
+      key={trailer.url}
+      item={item}
       message={t`This trailer didn't play: ${failure}`}
-      external={youTubeId(trailer.url) ? trailer.url : undefined}
+      url={trailer.url}
       onBack={onBack}
     />
   ) : (
@@ -131,8 +138,8 @@ function Controls({
 }
 
 function PlayedTrailer({
-  url,
-  originalLanguage,
+  url: found,
+  originalLanguage: foundLanguage,
   prefs,
   ...props
 }: TrailerProps & {
@@ -145,6 +152,26 @@ function PlayedTrailer({
   const [hostPlayer] = React.useState(() => currentHost().player);
   const [fit] = useSetting(settings.video.fit);
   const [subtitleStyle] = useSetting(settings.subtitle.style);
+  const [{ url, originalLanguage, startMs }, setPlayed] = React.useState({
+    url: found,
+    originalLanguage: foundLanguage,
+    startMs: 0,
+  });
+  const refresh = useRefreshTrailer();
+  const refreshed = React.useRef(false);
+  // YouTube can refuse the rest of a trailer it began to send, but not to new links.
+  const withNewLinks = async (positionMs: number) => {
+    if (refreshed.current || !youTubeId(props.trailer.url)) return false;
+    refreshed.current = true;
+    const next = await refresh(props.trailer.url).catch(() => null);
+    if (next?.kind !== 'video' || next.url === url) return false;
+    setPlayed({
+      url: next.url,
+      originalLanguage: next.originalLanguage,
+      startMs: positionMs,
+    });
+    return true;
+  };
   const source = React.useMemo(
     () => trailerSource(url, originalLanguage),
     [url, originalLanguage]
@@ -154,8 +181,9 @@ function PlayedTrailer({
     item: props.item,
     url,
     source,
-    startMs: 0,
+    startMs,
     onEnded: props.onBack,
+    onFailover: withNewLinks,
     prefs,
     subtitleStyle,
   });
@@ -250,6 +278,47 @@ function EmbeddedTrailer({
         className="min-h-0 w-full flex-1 border-0"
       />
     </div>
+  );
+}
+
+/** For a trailer that can't play here: the device's YouTube app where it opens it, or why. */
+function TrailerElsewhere({
+  item,
+  message,
+  url,
+  onBack,
+}: {
+  item: BaseItemDto;
+  message: string;
+  url: string;
+  onBack(): void;
+}) {
+  const id = youTubeId(url);
+  const [opening, setOpening] = React.useState(
+    () => !!id && !!currentHost().openYouTube
+  );
+  const back = useLatest(onBack);
+  React.useEffect(() => {
+    if (!opening || !id) return;
+    let left = false;
+    void currentHost()
+      .openYouTube?.(id)
+      .then((opened) => {
+        if (left) return;
+        if (opened) back.current();
+        else setOpening(false);
+      });
+    return () => {
+      left = true;
+    };
+  }, [opening, id, back]);
+  if (opening) return <Cover item={item} />;
+  return (
+    <TrailerFailure
+      message={message}
+      external={id ? url : undefined}
+      onBack={onBack}
+    />
   );
 }
 

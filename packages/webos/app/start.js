@@ -6,6 +6,9 @@
   const port = window.aiostreamsHost;
   const MEDIA = 'luna://com.webos.media';
   const POWER = 'luna://com.webos.service.tvpower/power';
+  // The TV refuses a native app its application manager, but starts YouTube for a phone that casts, over DIAL.
+  const CAST_YOUTUBE = 'http://127.0.0.1:36866/apps/YouTube';
+  const YOUTUBE_FILES = 'data:application/vnd.aiostreams.youtube+json,';
   const REPORT_MS = 500;
   // The pipeline tells the time less often than the page hears it, which moves it on in between,
   // this far at most.
@@ -14,6 +17,8 @@
   const AUDIO_UNSUPPORTED = 200;
   // The TV gave the pipeline to another app.
   const TAKEN = 600;
+  // The pipeline can wait forever on a trailer it can't start, without an error.
+  const TRAILER_START_MS = 15000;
 
   const emit = aiostreamsBridge.start({
     facts: {
@@ -102,6 +107,10 @@
         return post(message);
       case 'log':
         return post(message);
+      case 'open-youtube':
+        return void castYouTube(message.id).then((opened) =>
+          emit({ type: 'open-youtube', opened })
+        );
       case 'app-info':
         return emit({
           type: 'app-info',
@@ -147,6 +156,201 @@
     }
   }
 
+  async function castYouTube(id) {
+    try {
+      const { ok, status } = await fetch(CAST_YOUTUBE, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          Origin: 'https://www.youtube.com',
+        },
+        body: `v=${id}`,
+      });
+      log(`the YouTube app: the TV answered ${status}`);
+      return ok;
+    } catch (error) {
+      log(`the YouTube app didn't open: ${error}`);
+      return false;
+    }
+  }
+
+  /** An address the pipeline can fetch. */
+  async function playable(url) {
+    if (!url.startsWith('data:')) return url;
+    if (!url.startsWith(YOUTUBE_FILES))
+      return (await ask({ type: 'loopback', url })).url;
+    const files = JSON.parse(
+      decodeURIComponent(url.slice(YOUTUBE_FILES.length))
+    );
+    const [video, audio] = await Promise.all(files.map(indexed));
+    const folder = await ask({
+      type: 'loopback',
+      files: joined(video, audio),
+    });
+    if (!folder.url) throw new Error('the app has no address for it');
+    return `${folder.url}index.m3u8`;
+  }
+
+  // The pipeline never starts YouTube's own HLS, even served whole by the app, but plays an HLS playlist
+  // of byte ranges of its MP4 files with picture and sound in one. So the app serves such a playlist, and joins each
+  // segment from the two files as it is asked for.
+
+  const pieceOf = (file, [from, to]) => `${file.url}&range=${from}-${to}`;
+
+  /** The file's header, and the segments its `sidx` lists. */
+  async function indexed(file) {
+    const read = async (range) => {
+      const response = await fetch(pieceOf(file, range));
+      if (!response.ok) throw new Error(`YouTube answered ${response.status}`);
+      return new Uint8Array(await response.arrayBuffer());
+    };
+    const [head, bytes] = await Promise.all([
+      read(file.init),
+      read(file.index),
+    ]);
+    const index = viewOf(bytes);
+    if (index.byteLength < 32 || index.getUint32(4) !== 0x73696478)
+      throw new Error('the file has no index');
+    const wide = index.getUint8(8) > 0;
+    const scale = index.getUint32(16);
+    const count = index.getUint16(wide ? 38 : 30);
+    let from = file.index[1] + 1 + index.getUint32(wide ? 32 : 24);
+    let time = 0;
+    const segments = [];
+    for (let i = 0, at = wide ? 40 : 32; i < count; i++, at += 12) {
+      const size = index.getUint32(at) & 0x7fffffff;
+      const length = index.getUint32(at + 4) / scale;
+      segments.push({
+        time,
+        length,
+        url: pieceOf(file, [from, from + size - 1]),
+      });
+      time += length;
+      from += size;
+    }
+    return { head, segments };
+  }
+
+  /** The files of a playlist whose segments each have a segment of picture and the sound that starts within it. */
+  function joined(video, audio) {
+    const kind = 'video/mp4';
+    const last = video.segments.length - 1;
+    const segments = video.segments.map(({ time, length, url }, i) => {
+      const sound = audio.segments.filter(
+        (a) =>
+          (i === 0 || a.time >= time) && (i === last || a.time < time + length)
+      );
+      const parts = [{ url }, ...sound.map((a) => ({ url: a.url, track: 2 }))];
+      return { name: `${i}.m4s`, kind, parts, length };
+    });
+    const longest = Math.max(...segments.map((s) => s.length));
+    const playlist = [
+      '#EXTM3U',
+      '#EXT-X-VERSION:7',
+      `#EXT-X-TARGETDURATION:${Math.ceil(longest)}`,
+      '#EXT-X-MEDIA-SEQUENCE:0',
+      '#EXT-X-PLAYLIST-TYPE:VOD',
+      '#EXT-X-INDEPENDENT-SEGMENTS',
+      '#EXT-X-MAP:URI="head.mp4"',
+      ...segments.flatMap((s) => [`#EXTINF:${s.length.toFixed(5)},`, s.name]),
+      '#EXT-X-ENDLIST',
+      '',
+    ];
+    return [
+      {
+        name: 'index.m3u8',
+        kind: 'application/vnd.apple.mpegurl',
+        text: playlist.join('\n'),
+      },
+      {
+        name: 'head.mp4',
+        kind,
+        bytes: [...joinedHead(video.head, audio.head)],
+      },
+      ...segments.map(({ name, kind, parts }) => ({ name, kind, parts })),
+    ];
+  }
+
+  const viewOf = (bytes) =>
+    new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
+  function concat(parts) {
+    const all = new Uint8Array(parts.reduce((sum, p) => sum + p.length, 0));
+    let at = 0;
+    for (const part of parts) {
+      all.set(part, at);
+      at += part.length;
+    }
+    return all;
+  }
+
+  function boxesIn(bytes) {
+    const view = viewOf(bytes);
+    const boxes = [];
+    for (let at = 0; at + 8 <= bytes.length;) {
+      const size = view.getUint32(at);
+      if (size < 8 || at + size > bytes.length) break;
+      const all = bytes.subarray(at, at + size);
+      const type = String.fromCharCode(...all.subarray(4, 8));
+      boxes.push({ type, all, body: all.subarray(8) });
+      at += size;
+    }
+    return boxes;
+  }
+
+  function boxIn(bytes, type) {
+    const box = boxesIn(bytes).find((b) => b.type === type);
+    if (!box) throw new Error(`the file has no ${type}`);
+    return box;
+  }
+
+  function boxOf(type, ...parts) {
+    const box = concat([new Uint8Array(8), ...parts]);
+    viewOf(box).setUint32(0, box.length);
+    for (let i = 0; i < 4; i++) box[4 + i] = type.charCodeAt(i);
+    return box;
+  }
+
+  function withNumber(box, at, number) {
+    const changed = box.slice();
+    viewOf(changed).setUint32(at, number);
+    return changed;
+  }
+
+  /** The picture's header with the sound's track as its second. */
+  function joinedHead(video, audio) {
+    const [picture, sound] = [video, audio].map((h) => boxIn(h, 'moov').body);
+    // Version 1 of these two has 64-bit times.
+    const scaleOf = (movie) => {
+      const { all } = boxIn(movie, 'mvhd');
+      return viewOf(all).getUint32(all[8] === 1 ? 28 : 20);
+    };
+    const second = (header) => {
+      const wide = header[8] === 1;
+      const numbered = withNumber(header, wide ? 28 : 20, 2);
+      if (wide) return numbered;
+      // Its length is in the film's units, which are the picture's now.
+      const length = viewOf(header).getUint32(28);
+      const units = (length * scaleOf(picture)) / scaleOf(sound);
+      return withNumber(numbered, 28, Math.round(units));
+    };
+    const film = boxIn(picture, 'mvhd').all;
+    const defaults = (movie) => boxIn(boxIn(movie, 'mvex').body, 'trex').all;
+    const track = boxesIn(boxIn(sound, 'trak').body).map((b) =>
+      b.type === 'tkhd' ? second(b.all) : b.all
+    );
+    return concat([
+      boxIn(video, 'ftyp').all,
+      boxOf(
+        'moov',
+        withNumber(film, film.length - 4, 3),
+        boxIn(picture, 'trak').all,
+        boxOf('trak', ...track),
+        boxOf('mvex', defaults(picture), withNumber(defaults(sound), 12, 2))
+      ),
+    ]);
+  }
+
   function about() {
     return `AIOStreams ${app.version} on webOS ${os.webos_release}, ${device}`;
   }
@@ -168,6 +372,7 @@
     let restarting = false;
     let reporter = 0;
     let source = null;
+    let overdue = 0;
     // Unloaded where it was, to load again on Play.
     let taken = false;
     let reloading = false;
@@ -211,12 +416,14 @@
     }
 
     function ended(reason, error) {
+      clearTimeout(overdue);
       opening = false;
       if (error) log(`player: ${error}`);
       emit({ type: 'player-ended', reason, error });
     }
 
     function restarted() {
+      clearTimeout(overdue);
       restarting = false;
       emit({ type: 'player-event', name: 'restart' });
     }
@@ -245,14 +452,26 @@
       state = { buffering: true };
       opening = true;
       report();
-      const { url } = message.url.startsWith('data:')
-        ? await ask({ type: 'loopback', url: message.url })
-        : message;
+      const isYouTube = message.url.startsWith(YOUTUBE_FILES);
+      if (isYouTube)
+        overdue = setTimeout(() => {
+          if (load !== loads) return;
+          close();
+          ended('error', 'the TV did not start it in time');
+        }, TRAILER_START_MS);
+      let url;
+      try {
+        url = await playable(message.url);
+      } catch (error) {
+        if (load === loads) ended('error', String(error));
+        return;
+      }
       const video = await ask({ type: 'video-window' });
       if (load !== loads) return;
       if (!video.id) return ended('error', 'the TV has no window for video');
       const option = { appId: app.id, windowId: video.id };
-      if (message.live) option.mediaTransportType = isHls(url) ? 'HLS' : 'URI';
+      if (message.live || isYouTube)
+        option.mediaTransportType = isHls(url) ? 'HLS' : 'URI';
       else option.useSeekableRanges = true;
       const header = httpHeader(message.headers);
       if (header) option.transmission = { httpHeader: header };
@@ -454,6 +673,7 @@
 
     function close() {
       loads++;
+      clearTimeout(overdue);
       opening = false;
       taken = false;
       reloading = false;

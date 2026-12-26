@@ -263,6 +263,8 @@ export interface Host {
   fetchFile?: FetchPastCors;
   /** A YouTube video's stream, which only plays from the address that asked. */
   resolveYouTube?(id: string): Promise<YouTubeStream | null>;
+  /** Plays a YouTube video in the device's own YouTube app, false where it has none. */
+  openYouTube?(id: string): Promise<boolean>;
   /** Torrents streamed by the app's own engine. */
   streams?: EngineStreams;
   /** Shows these above the on-screen keyboard's keys, for the field it types into. */

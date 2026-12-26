@@ -53,9 +53,28 @@ const TIMEOUT_MS = 10_000;
 interface StreamingData {
   hlsManifestUrl?: string;
   formats?: { url?: string }[];
-  adaptiveFormats?: {
-    audioTrack?: { id?: string; audioIsDefault?: boolean };
-  }[];
+  adaptiveFormats?: AdaptiveFormat[];
+}
+
+interface ByteRange {
+  start: string;
+  end: string;
+}
+
+/** A file of picture or sound alone. */
+interface AdaptiveFormat {
+  url?: string;
+  /** Such as `video/mp4; codecs="avc1.640028"`. */
+  mimeType?: string;
+  bitrate?: number;
+  width?: number;
+  height?: number;
+  fps?: number;
+  /** Its volume evened out. */
+  isDrc?: boolean;
+  initRange?: ByteRange;
+  indexRange?: ByteRange;
+  audioTrack?: { id?: string; audioIsDefault?: boolean };
 }
 
 interface Answer {
@@ -120,6 +139,50 @@ function player(
 interface Keep {
   codecs: readonly string[];
   onlyBest?: boolean;
+  /**
+   * For a player that can't start YouTube's HLS: the best picture and sound
+   * files instead, as a `data:` address of `YOUTUBE_FILES` the app makes a playlist of.
+   */
+  files?: boolean;
+}
+
+const YOUTUBE_FILES = 'application/vnd.aiostreams.youtube+json';
+
+function bestFiles(
+  { adaptiveFormats = [] }: StreamingData,
+  codecs: readonly string[]
+): string | null {
+  const tallest = Math.round(screen.height * devicePixelRatio);
+  const usable = adaptiveFormats.flatMap((format) => {
+    const [, kind, codec] =
+      /^(video|audio)\/mp4; codecs="([^"]+)"/.exec(format.mimeType ?? '') ?? [];
+    if (!format.url || !format.initRange || !format.indexRange || !kind)
+      return [];
+    return codecs.includes(codec.split('.')[0])
+      ? [{ ...format, kind, codec, bitrate: format.bitrate ?? 0 }]
+      : [];
+  });
+  const best = (list: typeof usable) =>
+    list.sort(
+      (a, b) => (b.height ?? 0) - (a.height ?? 0) || b.bitrate - a.bitrate
+    )[0];
+  const pictures = usable.filter((f) => f.kind === 'video');
+  const video =
+    best(pictures.filter((f) => (f.height ?? 0) <= tallest)) ?? best(pictures);
+  const sounds = usable.filter((f) => f.kind === 'audio' && !f.isDrc);
+  const original = sounds.filter((f) => f.audioTrack?.audioIsDefault ?? true);
+  const audio = best(original.length ? original : sounds);
+  if (!video || !audio) return null;
+  const files = [video, audio].map(
+    ({ url, codec, bitrate, initRange, indexRange }) => ({
+      url,
+      codec,
+      bitrate,
+      init: [Number(initRange!.start), Number(initRange!.end)],
+      index: [Number(indexRange!.start), Number(indexRange!.end)],
+    })
+  );
+  return `data:${YOUTUBE_FILES},${encodeURIComponent(JSON.stringify(files))}`;
 }
 
 async function trimmed(
@@ -166,6 +229,8 @@ async function ask(
         : streaming.formats?.find((f) => f.url)?.url;
       if (!url) return null;
       const language = originalLanguage(streaming);
+      const files = keep?.files && bestFiles(streaming, keep.codecs);
+      if (files) return { url: files, originalLanguage: language };
       const master =
         client.hls && keep && (await trimmed(via, url, keep, language));
       return { url: master || url, originalLanguage: language };

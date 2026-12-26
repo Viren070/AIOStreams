@@ -149,6 +149,8 @@ export type ShellMessage =
       atMs: number;
     }
   | { type: 'levels'; volume: number; brightness: number }
+  /** Answers `open-youtube`: whether the device's YouTube app opened. */
+  | { type: 'open-youtube'; opened: boolean }
   /** The side the status bar runs down, if it does, and how wide it is. */
   | { type: 'status-column'; side: 'left' | 'right' | null; width?: number }
   | { type: 'window-state'; maximized: boolean }
