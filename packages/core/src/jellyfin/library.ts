@@ -1013,16 +1013,16 @@ export async function searchCatalogs(
           types.some((t) => wanted.has(sniffedKind(t, evidence[i]!.leaves)))
         );
       });
-  const results = await searchEach(
+  const hideAnime = !!userData?.jellyfin?.hideAnimeFromSearch;
+  return searchEach(
     engine,
     catalogs,
     term,
     limit,
-    (i) => !wanted || wanted.has(entryKind(i, leafEvidence))
+    async (item) =>
+      (!wanted || wanted.has(entryKind(item, leafEvidence))) &&
+      (!hideAnime || !(await isAnimeEntry(item)))
   );
-  return userData?.jellyfin?.hideAnimeFromSearch
-    ? filterAnimePreviews(results)
-    : results;
 }
 
 /** Whether a catalog entry is anime, by its type or an anime database record. */
@@ -1031,13 +1031,24 @@ export async function isAnimeEntry(entry: {
   type: string;
 }): Promise<boolean> {
   if (entry.type === 'anime' || entry.type.startsWith('anime.')) return true;
-  return AnimeDatabase.getInstance().isAnime(entry.id);
+  try {
+    return await AnimeDatabase.getInstance().isAnime(entry.id);
+  } catch (error) {
+    logger.warn(
+      {
+        id: entry.id,
+        err: error instanceof Error ? error.message : String(error),
+      },
+      'anime classification failed'
+    );
+    return false;
+  }
 }
 
 /** Drops anime entries from search results. */
-export async function filterAnimePreviews<T extends { id: string; type: string }>(
-  items: T[]
-): Promise<T[]> {
+export async function filterAnimePreviews<
+  T extends { id: string; type: string },
+>(items: T[]): Promise<T[]> {
   const anime = await Promise.all(items.map((item) => isAnimeEntry(item)));
   return items.filter((_, index) => !anime[index]);
 }
@@ -1062,7 +1073,7 @@ async function searchEach(
   catalogs: Catalog[],
   term: string,
   limit: number,
-  keep: (item: MetaPreview) => boolean = () => true
+  keep: (item: MetaPreview) => boolean | Promise<boolean> = () => true
 ): Promise<MetaPreview[]> {
   if (!catalogs.length) return [];
   /*
@@ -1083,8 +1094,13 @@ async function searchEach(
       )
     )
   );
-  const lists = results.map((r) =>
-    r.status === 'fulfilled' ? r.value.items.filter(keep) : []
+  const lists = await Promise.all(
+    results.map(async (r) => {
+      if (r.status !== 'fulfilled') return [];
+      const items = r.value.items;
+      const flags = await Promise.all(items.map((item) => keep(item)));
+      return items.filter((_, index) => flags[index]);
+    })
   );
   const seen = new Set<string>();
   const out: MetaPreview[] = [];

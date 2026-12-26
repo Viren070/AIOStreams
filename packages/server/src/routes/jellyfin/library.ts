@@ -808,7 +808,11 @@ async function handleItems(
       select: pageFilter(req, ctx, types, { parentId, catalog }),
       signal: untilClosed(res),
     });
-    const items = await itemsFromPreviews(ctx, page.items, {
+    const pageItems =
+      searchTerm && ctx.userData.jellyfin?.hideAnimeFromSearch
+        ? await filterAnimePreviews(page.items)
+        : page.items;
+    const items = await itemsFromPreviews(ctx, pageItems, {
       parentId,
       catalog,
     });
