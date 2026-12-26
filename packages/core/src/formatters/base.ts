@@ -646,8 +646,8 @@ export abstract class BaseFormatter {
         aspectRatio:
           stream.parsedFile?.videoWidth && stream.parsedFile?.videoHeight
             ? Math.round(
-                (stream.parsedFile.videoWidth / stream.parsedFile.videoHeight) *
-                  100
+                (stream.parsedFile.videoWidth * 100) /
+                  stream.parsedFile.videoHeight
               ) / 100
             : null,
         subbed:

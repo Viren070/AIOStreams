@@ -28,6 +28,15 @@ describe('BaseFormatter video dimensions', () => {
     assert.equal(result.name, '3840|2160|1.78');
   });
 
+  it('rounds an 804x800 frame half up to 1.01', async () => {
+    const result = await formatter.format({
+      id: 'stream',
+      type: 'http',
+      parsedFile: { videoWidth: 804, videoHeight: 800 },
+    } as ParsedStream);
+    assert.equal(result.name, '804|800|1.01');
+  });
+
   it('uses null values when the video track is missing', async () => {
     const result = await formatter.format({
       id: 'stream',
