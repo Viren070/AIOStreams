@@ -659,6 +659,10 @@ class StreamDeduplicator {
         (fields.includes('languages') || fields.includes('subtitles'))
       ) {
         winner.parsedFile.videoIndex = probed.videoIndex;
+        if (probed.videoWidth && probed.videoHeight) {
+          winner.parsedFile.videoWidth = probed.videoWidth;
+          winner.parsedFile.videoHeight = probed.videoHeight;
+        }
       }
       if (bestTier && bestTier !== winner.parsedFile.mediaInfoQuality) {
         winner.parsedFile.mediaInfoQuality = bestTier;

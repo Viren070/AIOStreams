@@ -1433,6 +1433,8 @@ export const ParsedFileSchema = z.object({
   audioTracks: z.array(MediaTrackSchema).optional(),
   subtitleTracks: z.array(MediaTrackSchema).optional(),
   videoIndex: z.number().int().nonnegative().optional(),
+  videoWidth: z.number().int().positive().optional(),
+  videoHeight: z.number().int().positive().optional(),
   dvProfile: z.number().int().nonnegative().optional(),
   dvCompatibilityId: z.number().int().nonnegative().optional(),
   dvLevel: z.number().int().nonnegative().optional(),
