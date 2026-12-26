@@ -399,6 +399,31 @@ class StreamDeduplicator {
         }
       }
 
+      // Record which other addons' copies each winner displaced. Copies from
+      // the winner's own addon (e.g. an uncached result beaten by a cached
+      // one) are not listed.
+      for (const winner of groupWinners) {
+        const names: string[] = [];
+        for (const loser of group) {
+          if (loser === winner || groupWinners.includes(loser)) continue;
+          if (!loser.addon) continue;
+          if (winner.addon && loser.addon.preset.id === winner.addon.preset.id)
+            continue;
+          if (!names.includes(loser.addon.name)) names.push(loser.addon.name);
+        }
+        if (names.length > 0) winner.dedupedAddons = names;
+
+        // Services of any discarded copy, other than the winner's own service.
+        const services: string[] = [];
+        for (const loser of group) {
+          if (loser === winner || groupWinners.includes(loser)) continue;
+          const id = loser.service?.id;
+          if (!id || id === winner.service?.id) continue;
+          if (!services.includes(id)) services.push(id);
+        }
+        if (services.length > 0) winner.dedupedServices = services;
+      }
+
       // Merge discarded duplicates' info into each surviving winner, then
       // add the winners to the result.
       if (merge?.enabled) {

@@ -137,3 +137,87 @@ describe('mergeLanguagesAndSubtitles', () => {
     assert.equal(winner.parsedFile?.mediaInfoQuality, 'addon');
   });
 });
+
+function sourced(
+  filename: string,
+  presetId: string,
+  addonName: string,
+  service?: { id: string; cached: boolean }
+): ParsedStream {
+  return {
+    id: Math.random().toString(),
+    type: service ? 'debrid' : 'p2p',
+    filename,
+    service,
+    parsedFile: { audioChannels: [], visualTags: [], audioTags: [], languages: [], subtitles: [] },
+    addon: {
+      instanceId: presetId,
+      name: addonName,
+      resultPassthrough: false,
+      preset: { id: presetId },
+    },
+  } as unknown as ParsedStream;
+}
+
+async function dedupDebrid(streams: ParsedStream[]) {
+  const deduplicator = new StreamDeduplicator({
+    deduplicator: {
+      enabled: true,
+      keys: ['filename'],
+      cached: 'single_result',
+      uncached: 'single_result',
+      p2p: 'single_result',
+    },
+    presets: [],
+    services: [],
+  } as unknown as UserData);
+  return deduplicator.deduplicate(streams);
+}
+
+describe('dedupedAddons / dedupedServices', () => {
+  it('lists the other addon whose copy was discarded', async () => {
+    const results = await dedup([
+      sourced('Same', 'a', 'Addon A'),
+      sourced('Same', 'b', 'Addon B'),
+    ]);
+    assert.equal(results.length, 1);
+    const winner = results[0];
+    const loserName = winner.addon.name === 'Addon A' ? 'Addon B' : 'Addon A';
+    assert.deepEqual(winner.dedupedAddons, [loserName]);
+  });
+
+  it('does not list a discarded copy from the winner\'s own addon', async () => {
+    const results = await dedupDebrid([
+      sourced('Same', 'a', 'Addon A', { id: 'realdebrid', cached: true }),
+      sourced('Same', 'a', 'Addon A', { id: 'realdebrid', cached: false }),
+    ]);
+    assert.equal(results.length, 1);
+    assert.equal(results[0].dedupedAddons, undefined);
+    assert.equal(results[0].dedupedServices, undefined);
+  });
+
+  it('lists the other service whose copy was discarded', async () => {
+    const results = await dedupDebrid([
+      sourced('Same', 'a', 'Addon A', { id: 'realdebrid', cached: true }),
+      sourced('Same', 'a', 'Addon A', { id: 'torbox', cached: true }),
+    ]);
+    assert.equal(results.length, 1);
+    const winner = results[0];
+    const other = winner.service?.id === 'realdebrid' ? 'torbox' : 'realdebrid';
+    assert.deepEqual(winner.dedupedServices, [other]);
+    assert.equal(winner.dedupedAddons, undefined);
+  });
+
+  it('lists each discarded addon once', async () => {
+    const results = await dedup([
+      sourced('Same', 'a', 'Addon A'),
+      sourced('Same', 'b', 'Addon B'),
+      sourced('Same', 'b', 'Addon B'),
+      sourced('Same', 'c', 'Addon C'),
+    ]);
+    assert.equal(results.length, 1);
+    const winner = results[0];
+    assert.equal(winner.dedupedAddons?.length, 2);
+    assert.ok(!winner.dedupedAddons?.includes(winner.addon.name));
+  });
+});
