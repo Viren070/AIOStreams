@@ -13,7 +13,6 @@
     <string name="update_no_build">Žiadna verzia pre procesor tohto zariadenia</string>
     <string name="update_damaged">Stiahnutie bolo poškodené</string>
     <string name="update_install_failed">Sťahovanie sa nepodarila: %1$s</string>
-    <string name="update_feed_answered"/>
     <string name="download_folder_title">Vyber miesto, kde sa stiahnutia uložia</string>
     <string name="download_folder_free">%1$s· %2$s voľné</string>
     <string name="file_saved">Uložené %1$s do stiahnutých súborov</string>
@@ -21,5 +20,4 @@
     <string name="renderer_gave_up">Vlastný renderer aplikácie na tomto zariadení nefungoval, preto bol vypnutý</string>
     <string name="webview_version_unknown">Neznáme</string>
     <string name="webview_too_old">WebView tohto zariadenia je starý pre túto aplikáciu: verzia %1$s, táto aplikácia potrebuje %2$d alebo novšie.</string>
-    <string name="webview_update"/>
 </resources>
