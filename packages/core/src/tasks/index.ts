@@ -122,6 +122,12 @@ const MAX_TIMEOUT_MS = 2_147_483_647;
 /** How often shared state is polled for due `single` tasks and run requests. */
 const POLL_MS = 10_000;
 
+/**
+ * How long a run request stays visible to replicas that have not answered it,
+ * such as one busy running the task when the request was made.
+ */
+const REQUEST_RETENTION_MS = 60 * 60_000;
+
 /** How long a claim survives without a renewal. */
 const CLAIM_TTL_MS = 60_000;
 
@@ -263,7 +269,11 @@ class TaskManagerImpl {
         continue;
       }
       const requested = row.runRequestedAt;
-      if (requested && requested > (this.honoured.get(def.id) ?? 0)) {
+      if (requested && now - requested > REQUEST_RETENTION_MS) {
+        await TaskStateRepository.clearRequest(def.id, requested).catch(
+          () => undefined
+        );
+      } else if (requested && requested > (this.honoured.get(def.id) ?? 0)) {
         this.honoured.set(def.id, requested);
         void this.execute(entry, true).catch(() => undefined);
       }
@@ -450,12 +460,13 @@ class TaskManagerImpl {
 
     const at = Date.now();
     await TaskStateRepository.requestRun(id, at).catch(() => undefined);
-    this.honoured.set(id, at);
-    const result = await this.execute(e, true);
-    // Cleared so the flag does not sit there re-triggering. A replica that has
-    // not polled within this run misses the request.
-    await TaskStateRepository.clearRequest(id, at).catch(() => undefined);
-    return result;
+    // A run already under way here began before this request, so the poll
+    // serves it once that run ends instead of treating it as answered.
+    if (!e.running) this.honoured.set(id, at);
+    // The request stays standing: replicas that have not polled yet, or are
+    // busy running the task, still need to see it. Each replica answers a
+    // request once, and the poll clears it after REQUEST_RETENTION_MS.
+    return this.execute(e, true);
   }
 
   isRunning(id: string): boolean {

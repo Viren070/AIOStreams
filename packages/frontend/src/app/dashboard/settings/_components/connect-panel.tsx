@@ -4,6 +4,7 @@ import { BiCopy } from 'react-icons/bi';
 import { Card } from '@aiostreams/ui/card';
 import { IconButton } from '@aiostreams/ui/button';
 import { useConfigValue } from './use-config-value';
+import { useStatus } from '@/context/status';
 
 /**
  * Ready-to-run mount recipes for the share, filled in from the live config.
@@ -169,8 +170,10 @@ export function ConnectPanel() {
   const webdavOn = useConfigValue('shares.webdav.enabled') !== 'false';
   const nfsOn = useConfigValue('shares.nfs.enabled') === 'true';
   const nfsPort = useConfigValue('shares.nfs.port') || '2049';
+  // `bootstrap.baseUrl` is not a settings key; the status response carries it.
+  const { status } = useStatus();
   const base = (
-    useConfigValue('bootstrap.baseUrl') ||
+    status?.settings?.baseUrl ||
     (typeof window !== 'undefined' ? window.location.origin : '')
   ).replace(/\/$/, '');
   const davUrl = `${base}/webdav`;

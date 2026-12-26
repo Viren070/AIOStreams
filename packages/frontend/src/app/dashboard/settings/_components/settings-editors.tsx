@@ -2,6 +2,15 @@ import React from 'react';
 import { ArrInstancesEditor } from './arr-instances-editor';
 import { QueueRulesEditor } from './queue-rules-editor';
 import { ConnectPanel } from './connect-panel';
+import { PlexTunerSetup } from '@/components/shared/plex-setup';
+import { useStatus } from '@/context/status';
+
+function PlexTunerPanel() {
+  // `bootstrap.baseUrl` is not a settings key; the status response carries it.
+  const { status } = useStatus();
+  const baseUrl = status?.settings?.baseUrl || window.location.origin;
+  return <PlexTunerSetup baseUrl={baseUrl} />;
+}
 
 /**
  * Bespoke editors for settings the generic schema renderer cannot express:
@@ -20,6 +29,7 @@ export const SETTINGS_EDITORS: Record<string, React.ComponentType> = {
   // Not a setting at all: mount recipes built from the live config, which is
   // the step users get wrong far more often than any of the toggles.
   'shares.connect': ConnectPanel,
+  'plex.tunerSetup': PlexTunerPanel,
   // `usenet.providers` is deliberately absent: the provider editor keeps its
   // own page.
 };

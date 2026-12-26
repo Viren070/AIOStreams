@@ -9,6 +9,7 @@ export const bootstrap = {
   port: Env.PORT,
   baseUrl: Env.BASE_URL,
   internalUrl: Env.INTERNAL_URL,
+  plexPlansFile: Env.AIOSTREAMS_PLEX_PLANS_FILE,
   internalSecret: Env.INTERNAL_SECRET,
   databaseUri: Env.DATABASE_URI,
   diskCacheDir: Env.DISK_CACHE_DIR,
