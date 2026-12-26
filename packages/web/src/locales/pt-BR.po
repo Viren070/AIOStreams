@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-26 04:51+0000\n"
+"PO-Revision-Date: 2026-12-26 22:51+0000\n"
 "Last-Translator: Prokyro <prokyro@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/aiostreams/web-app/pt_BR/>\n"
 "Language: pt-BR\n"
@@ -5287,7 +5287,7 @@ msgstr "Toque quando ouvir uma fala e quando a legenda dela aparecer, em qualque
 #. An episode whose title is still to be announced
 #: src/lib/format.ts
 msgid "TBA"
-msgstr ""
+msgstr "Título não divulgado"
 
 #: src/app/settings/_components/version-settings.tsx
 #: src/app/settings/subtitles.tsx
@@ -5606,7 +5606,7 @@ msgstr "Os servidores Usenet recusaram a autenticação"
 #. Follows "Playback failed:"
 #: src/lib/playback/use-player.ts
 msgid "the version played a short clip instead of the title"
-msgstr ""
+msgstr "essa versão exibiu um vídeo curto em vez do título escolhido"
 
 #: src/lib/playback/player-choice.ts
 msgid "the video app Android picks"
@@ -5955,9 +5955,8 @@ msgid "Turns it on or off for what is playing."
 msgstr "Ativa ou desativa a melhoria no vídeo atual."
 
 #: src/app/settings/interface.tsx
-#, fuzzy
 msgid "TV layout"
-msgstr "Layout dos episódios"
+msgstr "Layout de TV"
 
 #: src/app/settings/cache.tsx
 msgid "Two weeks"
