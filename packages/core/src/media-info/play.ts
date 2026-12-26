@@ -581,6 +581,8 @@ export function videoHashFor(
         () => 60_000
       );
       if (!source) return undefined;
+      // Resolving can outlast the read's timeout.
+      signal.throwIfAborted();
       return source.from === 'engine'
         ? openEngineFile(source.stream)
         : httpReader(source.url, signal);
