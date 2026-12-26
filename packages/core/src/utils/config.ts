@@ -1391,6 +1391,8 @@ export function validateOption(option: Option, value: any): any {
         `Option ${option.id} must be a string, got ${typeof value}`
       );
     }
+    // Addon paths are appended to these, where a pasted space is invalid.
+    value = value.trim();
   }
 
   return value;

@@ -27,6 +27,12 @@ describe('validateOption', () => {
     });
   }
 
+  it('trims a url value, but not a password', () => {
+    const pasted = ` ${url}\n`;
+    assert.equal(validateOption(option('url'), pasted), url);
+    assert.equal(validateOption(option('password'), pasted), pasted);
+  });
+
   it('leaves plain values alone', () => {
     assert.equal(validateOption(option('string'), url), url);
   });
