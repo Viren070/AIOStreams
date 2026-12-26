@@ -20,4 +20,5 @@
     <string name="renderer_gave_up">Vlastný renderer aplikácie na tomto zariadení nefungoval, preto bol vypnutý</string>
     <string name="webview_version_unknown">Neznáme</string>
     <string name="webview_too_old">WebView tohto zariadenia je starý pre túto aplikáciu: verzia %1$s, táto aplikácia potrebuje %2$d alebo novšie.</string>
+    <string name="webview_update">Aktualizuj Android System WebView alebo systém, potom otvor túto aplikáciu znovu</string>
 </resources>
