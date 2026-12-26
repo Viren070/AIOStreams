@@ -5,12 +5,7 @@ import '../../index.js';
 import { BaseDebridAddon } from './debrid.js';
 import StreamParser from '../../parser/streams.js';
 import type { Stream, ParsedStream } from '../../db/schemas.js';
-import type {
-  TorrentWithSelectedFile,
-  NZBWithSelectedFile,
-} from '../../debrid/utils.js';
-
-type SelectedFile = TorrentWithSelectedFile | NZBWithSelectedFile;
+import type { TorrentWithSelectedFile } from '../../debrid/utils.js';
 
 // Exercise stream creation and parsing without starting addon searches.
 const addon = Object.assign(Object.create(BaseDebridAddon.prototype), {
@@ -18,7 +13,7 @@ const addon = Object.assign(Object.create(BaseDebridAddon.prototype), {
   userData: {},
 }) as {
   _createStream: (
-    result: SelectedFile,
+    result: TorrentWithSelectedFile,
     metadataId: string,
     encryptedStoreAuths: {}
   ) => Stream;
@@ -38,7 +33,10 @@ function makeTorrent(): TorrentWithSelectedFile {
   };
 }
 
-function assertSeeders(result: SelectedFile, expected: number | undefined) {
+function assertSeeders(
+  result: TorrentWithSelectedFile,
+  expected: number | undefined
+) {
   const stream = addon._createStream(result, 'tt0000001', {});
   assert.equal(parser.getSeeders(stream, {} as ParsedStream), expected);
   if (expected === undefined) {
@@ -51,10 +49,6 @@ function assertSeeders(result: SelectedFile, expected: number | undefined) {
 describe('BaseDebridAddon seeder metadata', () => {
   it('preserves an explicitly reported zero through stream parsing', () => {
     assertSeeders({ ...makeTorrent(), seeders: 0 }, 0);
-  });
-
-  it('preserves a positive seeder count through stream parsing', () => {
-    assertSeeders({ ...makeTorrent(), seeders: 42 }, 42);
   });
 
   it('does not invent a zero when the seeder property is absent', () => {

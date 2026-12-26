@@ -3,14 +3,25 @@ import assert from 'node:assert/strict';
 import StreamDeduplicator from './deduplicator.js';
 import type { ParsedStream, UserData } from '../db/schemas.js';
 
-function makeStream(
-  mediaInfoQuality: 'probe' | 'indexer' | 'addon' | undefined,
-  languages: string[],
-  subtitles: string[],
-  filename?: string
-): ParsedStream {
+type Quality = 'probe' | 'indexer' | 'addon' | undefined;
+
+interface StreamOptions {
+  quality?: Quality;
+  languages?: string[];
+  subtitles?: string[];
+  filename?: string;
+}
+
+let nextStreamId = 1;
+
+function makeStream({
+  quality,
+  languages = [],
+  subtitles = [],
+  filename,
+}: StreamOptions = {}): ParsedStream {
   return {
-    id: Math.random().toString(),
+    id: `stream-${nextStreamId++}`,
     type: 'p2p',
     filename,
     parsedFile: {
@@ -19,7 +30,7 @@ function makeStream(
       audioTags: [],
       languages,
       subtitles,
-      mediaInfoQuality,
+      mediaInfoQuality: quality,
     },
     addon: {
       instanceId: 'test-instance',
@@ -56,84 +67,103 @@ async function dedup(streams: ParsedStream[]) {
 }
 
 describe('deduplicate', () => {
-  it('file extension gets stripped correctly', async () => {
-    const stream1 = makeStream(undefined, [], [], 'Name.mkv');
-    const stream2 = makeStream(undefined, [], [], 'Name');
-    const results = await dedup([stream1, stream2]);
-    assert.equal(results.length, 1);
-  });
+  const cases: Array<[string, string, string]> = [
+    ['file extension gets stripped correctly', 'Name.mkv', 'Name'],
+    ['repost suffix gets stripped correctly', 'Name-xpost', 'Name'],
+    [
+      'repost suffix and file extension get stripped correctly together',
+      'Name.mkv-xpost',
+      'Name',
+    ],
+  ];
 
-  it('repost suffix gets stripped correctly', async () => {
-    const stream1 = makeStream(undefined, [], [], 'Name-xpost');
-    const stream2 = makeStream(undefined, [], [], 'Name');
-    const results = await dedup([stream1, stream2]);
-    assert.equal(results.length, 1);
-  });
-
-  it('repost suffix and file extension get stripped correctly together', async () => {
-    const stream1 = makeStream(undefined, [], [], 'Name.mkv-xpost');
-    const stream2 = makeStream(undefined, [], [], 'Name');
-    const results = await dedup([stream1, stream2]);
-    assert.equal(results.length, 1);
-  });
+  for (const [name, filename1, filename2] of cases) {
+    it(name, async () => {
+      const results = await dedup([
+        makeStream({ filename: filename1 }),
+        makeStream({ filename: filename2 }),
+      ]);
+      assert.equal(results.length, 1);
+    });
+  }
 });
 
 describe('mergeLanguagesAndSubtitles', () => {
-  it('takes only the probe, discarding the indexer entirely', () => {
-    const winner = makeStream(undefined, [], []);
-    const indexerOther = makeStream('indexer', ['English'], ['English']);
-    const probeOther = makeStream('probe', ['French'], ['French']);
-    merge(winner, [indexerOther, probeOther]);
-    assert.deepEqual(winner.parsedFile?.languages, ['French']);
-    assert.deepEqual(winner.parsedFile?.subtitles, ['French']);
-    assert.equal(winner.parsedFile?.mediaInfoQuality, 'probe');
-  });
+  const cases: Array<{
+    name: string;
+    winner: StreamOptions;
+    others: StreamOptions[];
+    expected: { languages: string[]; subtitles: string[]; quality: Quality };
+  }> = [
+    {
+      name: 'takes only the probe, discarding the indexer entirely',
+      winner: {},
+      others: [
+        { quality: 'indexer', languages: ['English'], subtitles: ['English'] },
+        { quality: 'probe', languages: ['French'], subtitles: ['French'] },
+      ],
+      expected: { languages: ['French'], subtitles: ['French'], quality: 'probe' },
+    },
+    {
+      name: 'takes only the indexer, discarding the addon entirely',
+      winner: {},
+      others: [
+        { quality: 'indexer', languages: ['English'], subtitles: ['English'] },
+        { quality: 'addon', languages: ['French'], subtitles: ['French'] },
+      ],
+      expected: { languages: ['English'], subtitles: ['English'], quality: 'indexer' },
+    },
+    {
+      name: 'never lets a lower-tier other contaminate a winner already at the best tier',
+      winner: { quality: 'probe', languages: ['English'], subtitles: ['English'] },
+      others: [
+        { quality: 'addon', languages: ['French'], subtitles: ['French'] },
+      ],
+      expected: { languages: ['English'], subtitles: ['English'], quality: 'probe' },
+    },
+    {
+      name: 'unions two sources that share the same tier',
+      winner: { quality: 'addon', languages: ['English'] },
+      others: [
+        { quality: 'addon', languages: ['French'], subtitles: ['French'] },
+      ],
+      expected: {
+        languages: ['English', 'French'],
+        subtitles: ['French'],
+        quality: 'addon',
+      },
+    },
+    {
+      name: 'falls back to merging everything when nobody has any tier',
+      winner: {},
+      others: [
+        { languages: ['English'] },
+        { languages: ['French'], subtitles: ['French'] },
+      ],
+      expected: {
+        languages: ['English', 'French'],
+        subtitles: ['French'],
+        quality: undefined,
+      },
+    },
+    {
+      name: 'any real tier beats a source with no tier at all',
+      winner: {},
+      others: [
+        { quality: 'addon', languages: ['English'] },
+        { languages: ['French'], subtitles: ['French'] },
+      ],
+      expected: { languages: ['English'], subtitles: [], quality: 'addon' },
+    },
+  ];
 
-  it('takes only the indexer, discarding the addon entirely', () => {
-    const winner = makeStream(undefined, [], []);
-    const indexerOther = makeStream('indexer', ['English'], ['English']);
-    const addonOther = makeStream('addon', ['French'], ['French']);
-    merge(winner, [indexerOther, addonOther]);
-    assert.deepEqual(winner.parsedFile?.languages, ['English']);
-    assert.deepEqual(winner.parsedFile?.subtitles, ['English']);
-    assert.equal(winner.parsedFile?.mediaInfoQuality, 'indexer');
-  });
-
-  it('never lets a lower-tier other contaminate a winner already at the best tier', () => {
-    const winner = makeStream('probe', ['English'], ['English']);
-    const other = makeStream('addon', ['French'], ['French']);
-    merge(winner, [other]);
-    assert.deepEqual(winner.parsedFile?.languages, ['English']);
-    assert.deepEqual(winner.parsedFile?.subtitles, ['English']);
-    assert.equal(winner.parsedFile?.mediaInfoQuality, 'probe');
-  });
-
-  it('unions two sources that share the same tier', () => {
-    const winner = makeStream('addon', ['English'], []);
-    const other = makeStream('addon', ['French'], ['French']);
-    merge(winner, [other]);
-    assert.deepEqual(winner.parsedFile?.languages, ['English', 'French']);
-    assert.deepEqual(winner.parsedFile?.subtitles, ['French']);
-    assert.equal(winner.parsedFile?.mediaInfoQuality, 'addon');
-  });
-
-  it('falls back to merging everything when nobody has any tier', () => {
-    const winner = makeStream(undefined, [], []);
-    const other1 = makeStream(undefined, ['English'], []);
-    const other2 = makeStream(undefined, ['French'], ['French']);
-    merge(winner, [other1, other2]);
-    assert.deepEqual(winner.parsedFile?.languages, ['English', 'French']);
-    assert.deepEqual(winner.parsedFile?.subtitles, ['French']);
-    assert.equal(winner.parsedFile?.mediaInfoQuality, undefined);
-  });
-
-  it('any real tier beats a source with no tier at all', () => {
-    const winner = makeStream(undefined, [], []);
-    const addonOther = makeStream('addon', ['English'], []);
-    const unrankedOther = makeStream(undefined, ['French'], ['French']);
-    merge(winner, [addonOther, unrankedOther]);
-    assert.deepEqual(winner.parsedFile?.languages, ['English']);
-    assert.deepEqual(winner.parsedFile?.subtitles, []);
-    assert.equal(winner.parsedFile?.mediaInfoQuality, 'addon');
-  });
+  for (const { name, winner: winnerOpts, others, expected } of cases) {
+    it(name, () => {
+      const winner = makeStream(winnerOpts);
+      merge(winner, others.map(makeStream));
+      assert.deepEqual(winner.parsedFile?.languages, expected.languages);
+      assert.deepEqual(winner.parsedFile?.subtitles, expected.subtitles);
+      assert.equal(winner.parsedFile?.mediaInfoQuality, expected.quality);
+    });
+  }
 });

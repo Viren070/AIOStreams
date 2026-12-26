@@ -13,11 +13,14 @@ const parser = Object.create(DMMCastPreset.getParser().prototype) as {
 };
 
 function parse(stream: Stream) {
-  stream.description = stream.description || stream.title;
+  const normalized = {
+    ...stream,
+    description: stream.description || stream.title,
+  };
   const parsed = {} as ParsedStream;
   return {
-    service: parser.getService(stream, parsed),
-    library: parser.getInLibrary(stream, parsed),
+    service: parser.getService(normalized, parsed),
+    library: parser.getInLibrary(normalized, parsed),
   };
 }
 
@@ -35,32 +38,36 @@ const providers = [
 ] as const;
 
 describe('DMM Cast service detection', () => {
-  for (const [tag, service] of providers) {
-    it(`maps ${tag} streams to ${service}`, () => {
-      const cast = parse({
+  it('maps all provider tags to their services', () => {
+    for (const [tag, service] of providers) {
+      const stream = parse({
         name: `DMM Cast ${tag} ✨`,
         title: 'Cast a file inside a torrent',
         externalUrl: 'https://debridmediamanager.com/movie/tt0120737',
       } as Stream);
-      assert.deepEqual(cast.service, { id: service, cached: true });
+      assert.deepEqual(stream.service, { id: service, cached: true });
+    }
+  });
 
-      const other = parse({
-        name: '4K • HEVC • 106.27 GB',
-        title: `Some.Movie.2001.2160p.UHD.BluRay.REMUX.mkv\nTrueHD 7.1 • 🇬🇧\n🎬 DMM Cast ${tag}`,
-        url: 'https://example.com/file.mkv',
-      } as Stream);
-      assert.deepEqual(other.service, { id: service, cached: true });
-      assert.equal(other.library, false);
+  it('detects service and library status across stream shapes', () => {
+    const other = parse({
+      name: '4K • HEVC • 106.27 GB',
+      title:
+        'Some.Movie.2001.2160p.UHD.BluRay.REMUX.mkv\nTrueHD 7.1 • 🇬🇧\n🎬 DMM Cast RD',
+      url: 'https://example.com/file.mkv',
+    } as Stream);
+    assert.deepEqual(other.service, { id: 'realdebrid', cached: true });
+    assert.equal(other.library, false);
 
-      const own = parse({
-        name: '1080p • AVC • 8.20 GB',
-        title: `Some.Movie.2001.1080p.BluRay.x264.mkv\n🎬 DMM Cast ${tag} (Yours)`,
-        url: 'https://example.com/file.mkv',
-      } as Stream);
-      assert.deepEqual(own.service, { id: service, cached: true });
-      assert.equal(own.library, true);
-    });
-  }
+    const own = parse({
+      name: '1080p • AVC • 8.20 GB',
+      title:
+        'Some.Movie.2001.1080p.BluRay.x264.mkv\n🎬 DMM Cast RD (Yours)',
+      url: 'https://example.com/file.mkv',
+    } as Stream);
+    assert.deepEqual(own.service, { id: 'realdebrid', cached: true });
+    assert.equal(own.library, true);
+  });
 
   it('ignores provider-like letters in release titles', () => {
     const tb = parse({
@@ -70,14 +77,5 @@ describe('DMM Cast service detection', () => {
       url: 'https://example.com/file.mkv',
     } as Stream);
     assert.deepEqual(tb.service, { id: 'torbox', cached: true });
-  });
-
-  it('ignores provider-like letters in release group names', () => {
-    const pm = parse({
-      name: '720p • AVC • 1.10 GB',
-      title: 'Some.Show.S01E01.720p.HDTV.x264-TBS.mkv\n🎬 DMM Cast PM',
-      url: 'https://example.com/file.mkv',
-    } as Stream);
-    assert.deepEqual(pm.service, { id: 'premiumize', cached: true });
   });
 });

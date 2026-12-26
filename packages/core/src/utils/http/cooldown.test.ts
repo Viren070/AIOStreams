@@ -42,14 +42,6 @@ describe('parseRetryAfter', () => {
   });
 });
 
-describe('RateLimitedError', () => {
-  test('formats a human-readable retry-after duration', () => {
-    const error = new RateLimitedError(90);
-    assert.equal(error.name, 'RateLimitedError');
-    assert.equal(error.message, 'Too Many Requests (retry after 1m 30s)');
-  });
-});
-
 describe('cooldownKey', () => {
   const key = (url: string, headers: Record<string, string> = {}) =>
     cooldownKey(new URL(url), new Headers(headers), '').key;

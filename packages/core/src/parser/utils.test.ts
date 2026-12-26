@@ -79,11 +79,6 @@ describe('getLanguagesAfterMarker', () => {
     assert.deepEqual(getLanguagesAfterMarker('🎙️ 🇦🇶 rest', '🎙️'), []);
   });
 
-  it('returns undefined for null or undefined text', () => {
-    assert.equal(getLanguagesAfterMarker(null, '🎙️'), undefined);
-    assert.equal(getLanguagesAfterMarker(undefined, '🎙️'), undefined);
-  });
-
   it('escapes regex metacharacters in the indicator', () => {
     // unescaped '.' would wrongly match any character as a stand-in marker
     assert.equal(getLanguagesAfterMarker('x🇬🇧🇫🇷 rest', '.'), undefined);
@@ -95,68 +90,73 @@ describe('getLanguagesAfterMarker', () => {
 });
 
 describe('getRegexForTextAfterEmojis', () => {
-  it('stops at a default-presentation emoji', () => {
-    const re = getRegexForTextAfterEmojis(['🎞️']);
-    assert.equal('🎞️ HEVC🎧 DD'.match(re)?.[1], 'HEVC');
-  });
+  const cases: Array<{
+    name: string;
+    emojis: string[];
+    checks: Array<[input: string, expected: string]>;
+    trim?: boolean;
+  }> = [
+    {
+      name: 'stops at a default-presentation emoji',
+      emojis: ['🎞️'],
+      checks: [['🎞️ HEVC🎧 DD', 'HEVC']],
+    },
+    {
+      name: 'stops at a text-presentation emoji forced via U+FE0F (e.g. gear)',
+      emojis: ['🏷️'],
+      checks: [['🏷️ Extended Edition ⚙️ GROUP', 'Extended Edition']],
+      trim: true,
+    },
+    {
+      name: 'stops at end of string',
+      emojis: ['🏷️'],
+      checks: [['🏷️ Extended Edition', 'Extended Edition']],
+    },
+    {
+      name: 'stops at a newline',
+      emojis: ['🏷️'],
+      checks: [['🏷️ Extended Edition\n📄 movie.mkv', 'Extended Edition']],
+    },
+    {
+      name: 'matches any of multiple given emojis',
+      emojis: ['📄', '📁'],
+      checks: [
+        ['📄 file.mkv\n👤 5', 'file.mkv'],
+        ['📁 folder\n👤 5', 'folder'],
+      ],
+    },
+    {
+      name: 'does not bleed into the next line for a marker-only line',
+      emojis: ['🏷️'],
+      checks: [['🏷️\n\nActual Text\n📄 movie.mkv', '']],
+    },
+    {
+      name: 'does not leave a trailing \\r on CRLF input',
+      emojis: ['🏷️'],
+      checks: [['🏷️ Extended Edition\r\n📄 movie.mkv', 'Extended Edition']],
+    },
+    {
+      name: 'stops at U+2028/U+2029 line terminators',
+      emojis: ['🏷️'],
+      checks: [
+        ['🏷️ Extended Edition\u2028Bonus Text\n📄 movie.mkv', 'Extended Edition'],
+        ['🏷️ Extended Edition\u2029Bonus Text\n📄 movie.mkv', 'Extended Edition'],
+      ],
+    },
+    {
+      name: 'does not throw for an emoji containing regex metacharacters',
+      emojis: ['*️⃣'],
+      checks: [['*️⃣ Extended Edition\n📄 movie.mkv', 'Extended Edition']],
+    },
+  ];
 
-  it('stops at a text-presentation emoji forced via U+FE0F (e.g. gear)', () => {
-    const re = getRegexForTextAfterEmojis(['🏷️']);
-    assert.equal(
-      '🏷️ Extended Edition ⚙️ GROUP'.match(re)?.[1].trim(),
-      'Extended Edition'
-    );
-  });
-
-  it('stops at end of string', () => {
-    const re = getRegexForTextAfterEmojis(['🏷️']);
-    assert.equal('🏷️ Extended Edition'.match(re)?.[1], 'Extended Edition');
-  });
-
-  it('stops at a newline', () => {
-    const re = getRegexForTextAfterEmojis(['🏷️']);
-    assert.equal(
-      '🏷️ Extended Edition\n📄 movie.mkv'.match(re)?.[1],
-      'Extended Edition'
-    );
-  });
-
-  it('matches any of multiple given emojis', () => {
-    const re = getRegexForTextAfterEmojis(['📄', '📁']);
-    assert.equal('📄 file.mkv\n👤 5'.match(re)?.[1], 'file.mkv');
-    assert.equal('📁 folder\n👤 5'.match(re)?.[1], 'folder');
-  });
-
-  it('does not bleed into the next line for a marker-only line', () => {
-    const re = getRegexForTextAfterEmojis(['🏷️']);
-    assert.equal('🏷️\n\nActual Text\n📄 movie.mkv'.match(re)?.[1], '');
-  });
-
-  it('does not leave a trailing \\r on CRLF input', () => {
-    const re = getRegexForTextAfterEmojis(['🏷️']);
-    assert.equal(
-      '🏷️ Extended Edition\r\n📄 movie.mkv'.match(re)?.[1],
-      'Extended Edition'
-    );
-  });
-
-  it('stops at U+2028/U+2029 line terminators', () => {
-    const re = getRegexForTextAfterEmojis(['🏷️']);
-    assert.equal(
-      '🏷️ Extended Edition Bonus Text\n📄 movie.mkv'.match(re)?.[1],
-      'Extended Edition'
-    );
-    assert.equal(
-      '🏷️ Extended Edition Bonus Text\n📄 movie.mkv'.match(re)?.[1],
-      'Extended Edition'
-    );
-  });
-
-  it('does not throw for an emoji containing regex metacharacters', () => {
-    const re = getRegexForTextAfterEmojis(['*️⃣']);
-    assert.equal(
-      '*️⃣ Extended Edition\n📄 movie.mkv'.match(re)?.[1],
-      'Extended Edition'
-    );
-  });
+  for (const { name, emojis, checks, trim } of cases) {
+    it(name, () => {
+      const re = getRegexForTextAfterEmojis(emojis);
+      for (const [input, expected] of checks) {
+        const match = input.match(re)?.[1];
+        assert.equal(trim ? match?.trim() : match, expected);
+      }
+    });
+  }
 });

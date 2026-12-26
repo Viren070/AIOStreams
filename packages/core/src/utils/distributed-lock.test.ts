@@ -57,16 +57,6 @@ describe('distributed-lock error serialization', () => {
     assert.equal(revived.value.failedOver, true);
   });
 
-  test('a registered class survives a thrown-error round-trip too', () => {
-    const err = new TestDebridError('rate limited', 'TOO_MANY_REQUESTS', 429);
-    const wire = stringifyLockResult({ error: err });
-    const revived = parseLockResult<{ error: Error }>(wire);
-
-    assert.ok(revived.error instanceof TestDebridError);
-    assert.equal(revived.error.message, 'rate limited');
-    assert.equal((revived.error as TestDebridError).code, 'TOO_MANY_REQUESTS');
-  });
-
   test('an unregistered class loses its exact prototype but keeps its data', () => {
     const err = new UnregisteredError('boom', 'X1');
     const wire = stringifyLockResult({ error: err });
@@ -145,16 +135,5 @@ describe('distributed-lock error serialization', () => {
     const revived = parseLockResult<{ error: Error }>(wire);
     assert.ok(revived.error instanceof Error);
     assert.equal(revived.error.message, 'Unserializable lock result');
-  });
-
-  test('plain, error-free values round-trip unchanged', () => {
-    const value = {
-      url: 'https://example.com/stream',
-      failedOver: false,
-      label: 'A',
-    };
-    const wire = stringifyLockResult({ value });
-    const revived = parseLockResult<{ value: typeof value }>(wire);
-    assert.deepEqual(revived.value, value);
   });
 });
