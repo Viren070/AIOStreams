@@ -31,10 +31,16 @@ const failedAt = new Map<SuggestionProvider['id'], number>();
  * Titles completing a partly typed search, from the instance's provider;
  * null when it suggests from each configuration's catalog search instead.
  */
+export interface SuggestTitlesOptions {
+  /** Keep only suggestions this returns true for, applied before the limit. */
+  filter?: (suggestion: TitleSuggestion) => boolean | Promise<boolean>;
+}
+
 export async function suggestTitles(
   term: string,
   kinds: readonly ContentKind[],
-  limit: number
+  limit: number,
+  options?: SuggestTitlesOptions
 ): Promise<TitleSuggestion[] | null> {
   const source = appConfig.jellyfin.searchSuggestions;
   if (source === 'catalogs') return null;
@@ -44,8 +50,25 @@ export async function suggestTitles(
     return [];
   const chosen = SUGGESTION_PROVIDER_REGISTRY[source];
   const provider = chosen.configured?.() === false ? FALLBACK : chosen;
-  const found = await ask(provider, { term: trimmed, words, kinds, limit });
-  return found.slice(0, limit);
+  if (!options?.filter) {
+    const found = await ask(provider, { term: trimmed, words, kinds, limit });
+    return found.slice(0, limit);
+  }
+  // Ask for extra candidates so filtering cannot leave the list short of `limit`.
+  const found = await ask(provider, {
+    term: trimmed,
+    words,
+    kinds,
+    limit: Math.min(50, Math.max(limit * 4, limit + 10)),
+  });
+  const kept: TitleSuggestion[] = [];
+  for (const suggestion of found) {
+    if (await options.filter(suggestion)) {
+      kept.push(suggestion);
+      if (kept.length >= limit) break;
+    }
+  }
+  return kept;
 }
 
 async function ask(

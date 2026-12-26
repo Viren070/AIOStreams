@@ -7,6 +7,7 @@ import { createLogger } from '../logging/logger.js';
 import { userScopeKey } from '../utils/user-scope.js';
 import { firstGenre } from '../utils/extras.js';
 import { shuffled } from '../utils/shuffle.js';
+import { AnimeDatabase, AnimeType } from '../anime-database/index.js';
 import { viewId } from './ids.js';
 import { hasProgrammeVideos, isLeafEntry } from './dto.js';
 import type { LeafEvidence } from './dto.js';
@@ -1012,13 +1013,63 @@ export async function searchCatalogs(
           types.some((t) => wanted.has(sniffedKind(t, evidence[i]!.leaves)))
         );
       });
+  const hideAnime = !!userData?.jellyfin?.hideAnimeFromSearch;
   return searchEach(
     engine,
     catalogs,
     term,
     limit,
-    (i) => !wanted || wanted.has(entryKind(i, leafEvidence))
+    async (item) =>
+      (!wanted || wanted.has(entryKind(item, leafEvidence))) &&
+      (!hideAnime || !(await isAnimeEntry(item)))
   );
+}
+
+/** Whether a catalog entry is anime, by its type or an anime database record. */
+export async function isAnimeEntry(entry: {
+  id: string;
+  type: string;
+}): Promise<boolean> {
+  if (entry.type === 'anime' || entry.type.startsWith('anime.')) return true;
+  const db = AnimeDatabase.getInstance();
+  if (db.isDisabled() && !warnedAnimeDbDisabled) {
+    warnedAnimeDbDisabled = true;
+    logger.warn(
+      'hideAnimeFromSearch is enabled but the anime database is disabled; only explicitly anime-typed entries will be hidden'
+    );
+  }
+  try {
+    // TMDB movie and series numbers are separate namespaces, but the anime
+    // database stores both under one id. Match the record's kind to the
+    // catalogue so a film sharing a series' number is not hidden.
+    if (entry.id.startsWith('tmdb')) {
+      const found = await db.resolve(entry.id);
+      if (!found) return false;
+      return entry.type === 'movie'
+        ? found.type === AnimeType.MOVIE
+        : found.type !== AnimeType.MOVIE;
+    }
+    return await db.isAnime(entry.id);
+  } catch (error) {
+    logger.warn(
+      {
+        id: entry.id,
+        err: error instanceof Error ? error.message : String(error),
+      },
+      'anime classification failed'
+    );
+    return false;
+  }
+}
+
+let warnedAnimeDbDisabled = false;
+
+/** Drops anime entries from search results. */
+export async function filterAnimePreviews<
+  T extends { id: string; type: string },
+>(items: T[]): Promise<T[]> {
+  const anime = await Promise.all(items.map((item) => isAnimeEntry(item)));
+  return items.filter((_, index) => !anime[index]);
 }
 
 export function searchPersonCatalogs(
@@ -1041,7 +1092,7 @@ async function searchEach(
   catalogs: Catalog[],
   term: string,
   limit: number,
-  keep: (item: MetaPreview) => boolean = () => true
+  keep: (item: MetaPreview) => boolean | Promise<boolean> = () => true
 ): Promise<MetaPreview[]> {
   if (!catalogs.length) return [];
   /*
@@ -1050,6 +1101,10 @@ async function searchEach(
    * breadth instead.
    */
   const pool = pLimit(SEARCH_CONCURRENCY);
+  const select = async (items: MetaPreview[]) => {
+    const flags = await Promise.all(items.map((item) => keep(item)));
+    return items.filter((_, index) => flags[index]);
+  };
   const results = await Promise.allSettled(
     catalogs.map((c) =>
       pool(() =>
@@ -1058,12 +1113,13 @@ async function searchEach(
           limit,
           search: term,
           singlePage: true,
+          select,
         })
       )
     )
   );
   const lists = results.map((r) =>
-    r.status === 'fulfilled' ? r.value.items.filter(keep) : []
+    r.status === 'fulfilled' ? r.value.items : []
   );
   const seen = new Set<string>();
   const out: MetaPreview[] = [];
