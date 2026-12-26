@@ -7,6 +7,7 @@ import { createLogger } from '../logging/logger.js';
 import { userScopeKey } from '../utils/user-scope.js';
 import { firstGenre } from '../utils/extras.js';
 import { shuffled } from '../utils/shuffle.js';
+import { AnimeDatabase } from '../anime-database/index.js';
 import { viewId } from './ids.js';
 import { hasProgrammeVideos, isLeafEntry } from './dto.js';
 import type { LeafEvidence } from './dto.js';
@@ -1012,13 +1013,33 @@ export async function searchCatalogs(
           types.some((t) => wanted.has(sniffedKind(t, evidence[i]!.leaves)))
         );
       });
-  return searchEach(
+  const results = await searchEach(
     engine,
     catalogs,
     term,
     limit,
     (i) => !wanted || wanted.has(entryKind(i, leafEvidence))
   );
+  return userData?.jellyfin?.hideAnimeFromSearch
+    ? filterAnimePreviews(results)
+    : results;
+}
+
+/** Whether a catalog entry is anime, by its type or an anime database record. */
+export async function isAnimeEntry(entry: {
+  id: string;
+  type: string;
+}): Promise<boolean> {
+  if (entry.type === 'anime' || entry.type.startsWith('anime.')) return true;
+  return AnimeDatabase.getInstance().isAnime(entry.id);
+}
+
+/** Drops anime entries from search results. */
+export async function filterAnimePreviews<T extends { id: string; type: string }>(
+  items: T[]
+): Promise<T[]> {
+  const anime = await Promise.all(items.map((item) => isAnimeEntry(item)));
+  return items.filter((_, index) => !anime[index]);
 }
 
 export function searchPersonCatalogs(

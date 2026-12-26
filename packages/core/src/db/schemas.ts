@@ -242,6 +242,8 @@ const JellyfinSettings = z.object({
   segmentTypes: z.array(z.enum(['Intro', 'Recap', 'Outro'])).optional(),
   /** Send unaired episodes as missing, which clients won't offer to play. Default on. */
   markUnaired: z.boolean().optional(),
+  /** Leave anime out of Jellyfin search hints and results. */
+  hideAnimeFromSearch: z.boolean().optional(),
   /** Seconds a play waits for its version's tracks; absent uses the instance's. */
   playWait: z.number().int().min(0).max(30).optional(),
   apiKeys: z

@@ -20,6 +20,7 @@ import {
   contentItemType,
   defaultUserData,
   encodeItemId,
+  filterAnimePreviews,
   findCatalog,
   genreId,
   genreOptions,
@@ -1679,11 +1680,15 @@ async function hintItems(
   types: Set<string> | null
 ): Promise<JellyfinItem[]> {
   const kinds = searchKindsFor(types);
-  const suggested = await suggestTitles(
+  const suggestedRaw = await suggestTitles(
     term,
     kinds ?? ['movie', 'series'],
     limit
   );
+  const suggested =
+    suggestedRaw && ctx.userData.jellyfin?.hideAnimeFromSearch
+      ? await filterAnimePreviews(suggestedRaw)
+      : suggestedRaw;
   if (!suggested) {
     const engine = await ctx.engine();
     const previews = await searchCatalogs(
