@@ -7,7 +7,7 @@ import { createLogger } from '../logging/logger.js';
 import { userScopeKey } from '../utils/user-scope.js';
 import { firstGenre } from '../utils/extras.js';
 import { shuffled } from '../utils/shuffle.js';
-import { AnimeDatabase } from '../anime-database/index.js';
+import { AnimeDatabase, AnimeType } from '../anime-database/index.js';
 import { viewId } from './ids.js';
 import { hasProgrammeVideos, isLeafEntry } from './dto.js';
 import type { LeafEvidence } from './dto.js';
@@ -1039,6 +1039,16 @@ export async function isAnimeEntry(entry: {
     );
   }
   try {
+    // TMDB movie and series numbers are separate namespaces, but the anime
+    // database stores both under one id. Match the record's kind to the
+    // catalogue so a film sharing a series' number is not hidden.
+    if (entry.id.startsWith('tmdb')) {
+      const found = await db.resolve(entry.id);
+      if (!found) return false;
+      return entry.type === 'movie'
+        ? found.type === AnimeType.MOVIE
+        : found.type !== AnimeType.MOVIE;
+    }
     return await db.isAnime(entry.id);
   } catch (error) {
     logger.warn(
