@@ -31,8 +31,8 @@ function tvApp(name: 'tizen' | 'webos', system: string): Host {
     // The renderer's requests aren't held to CORS.
     resolveYouTube: youTubeResolver((url, init) => fetch(url, init), {
       codecs: ['avc1', 'mp4a'],
-      // Tizen's player starts a master at its lowest variant, whatever the order.
-      onlyBest: name === 'tizen',
+      // Tizen's player starts a master at its lowest variant, whatever the order. LG's is only known to play one.
+      onlyBest: true,
     }),
     crashReports: shellCrashReports,
     back: leaveOnSecondBack,
