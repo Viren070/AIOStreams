@@ -240,10 +240,14 @@ export async function resolvePlayback(
 /** What a version's URL points at, without what each run encrypts afresh. */
 function targetOf(record: MediaSourceRecord): string {
   const url = unwrapProxyUrl(record.url);
-  const owned = parsePlaybackUrl(url);
-  return owned
-    ? [owned.fileInfoRaw, owned.metadataId, owned.filename].join('/')
-    : url;
+  try {
+    const owned = parsePlaybackUrl(url);
+    if (owned)
+      return [owned.fileInfoRaw, owned.metadataId, owned.filename].join('/');
+  } catch {
+    // Not one of ours: an addon's, with a name that can't be decoded.
+  }
+  return url;
 }
 
 const sameFile = (a: MediaSourceRecord, b: MediaSourceRecord) =>

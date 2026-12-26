@@ -12,6 +12,7 @@ vi.mock('@aiostreams/core', () => ({
   constants: {},
   getSimpleTextHash: (text: string) => text,
   parsePlaybackUrl: (url: string) => {
+    if (url.includes('%ZZ')) throw new URIError('URI malformed');
     const [, auth, fileInfoRaw] = /^own:(.+)\/(.+)$/.exec(url) ?? [];
     return auth ? { fileInfoRaw, metadataId: 'm', filename: 'f' } : undefined;
   },
@@ -223,6 +224,16 @@ describe('keepEnrichedSubtitles', () => {
     const other = memoOf('new', [source('a', { url: 'own:auth2/other' })]);
     keepEnrichedSubtitles(other, own);
     expect(other.sources[0].videoHash).toBeUndefined();
+  });
+
+  it('compares URLs as they are when one cannot be parsed', () => {
+    const url = 'http://host/api/v1/debrid/playback/auth/-/file/meta/%ZZ.mkv';
+    const broken = memoOf('old', [
+      source('a', { url, subtitlesEnriched: true, videoHash: 'abc' }),
+    ]);
+    const memo = memoOf('new', [source('a', { url })]);
+    keepEnrichedSubtitles(memo, broken);
+    expect(memo.sources[0].videoHash).toBe('abc');
   });
 
   it('keeps only the subtitles for another file', () => {
