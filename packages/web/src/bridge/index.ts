@@ -82,7 +82,10 @@ export function start(side: AppSide): ((message: unknown) => void) | null {
   return (message) => {
     const read = typeof message === 'string' ? parse(message) : message;
     if (!read) return;
-    for (const listener of listeners) {
+    // A failure can synchronously reopen the player. Its new subscription
+    // must not receive the failure that triggered the retry.
+    for (const listener of [...listeners]) {
+      if (!listeners.has(listener)) continue;
       try {
         listener(read as ShellMessage);
       } catch (error) {

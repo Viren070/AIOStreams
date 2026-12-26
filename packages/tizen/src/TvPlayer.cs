@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
+using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 using ElmSharp;
 using Tizen.Applications;
@@ -9,13 +12,22 @@ using Tizen.Multimedia;
 sealed class TvPlayer
 {
     const double REPORT_SECONDS = 0.5;
+    const double START_SECONDS = 30;
+    static readonly Lazy<HttpClient> resolver = new Lazy<HttpClient>(() =>
+        new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }));
+    CancellationTokenSource resolving;
 
     readonly Window window;
-    readonly Action<object> send;
+    readonly Action<Dictionary<string, object>> send;
     readonly Action<bool> showVideo;
     Player player;
+    // The page can replace a load while notifications are still in flight.
+    // Keep its ID through an internal Stop so the final error reaches its owner.
+    double loadId;
     int loads;
     bool paused, buffering, seeking, loaded;
+    Stopwatch starting;
+    int? previousPosition;
     bool pageSubtitles;
     int? nextSeek;
     float speed = 1;
@@ -26,13 +38,19 @@ sealed class TvPlayer
     public TvPlayer(Window window, Action<object> send, Action<bool> showVideo)
     {
         this.window = window;
-        this.send = send;
+        this.send = message =>
+        {
+            message["loadId"] = loadId;
+            send(message);
+        };
         this.showVideo = showVideo;
     }
 
     public void Take(Dictionary<string, object> m)
     {
-        switch (m.Text("type"))
+        string type = m.Text("type");
+        if (type == "player-load" || type == "player-stop") loadId = m.Number("loadId") ?? 0;
+        switch (type)
         {
             case "player-load": _ = Load(m); break;
             case "player-set": Set(m); break;
@@ -63,18 +81,18 @@ sealed class TvPlayer
         catch (Exception error) { Log.Write("player: frame: " + error.Message); }
     }
 
-    async Task Load(Dictionary<string, object> m)
+    async Task Load(Dictionary<string, object> m, Stopwatch resumeRetry = null, string resolvedUrl = null)
     {
         Close();
         int load = ++loads;
-        string url = Loopback.Playable(m.Text("url"));
+        string url = resolvedUrl ?? Loopback.Playable(m.Text("url"));
         int startMs = (int)(m.Number("startMs") ?? 0);
         // Its address can hold a key.
         Log.Write("player: loading from " + (Uri.TryCreate(url, UriKind.Absolute, out Uri from) ? from.Host : "?"));
-        var next = new Player();
-        player = next;
         try
         {
+            var next = new Player();
+            player = next;
             next.Display = new Display(window);
             Show(next);
             // The player takes these two headers alone.
@@ -96,6 +114,30 @@ sealed class TvPlayer
                 ["text"] = e.Text,
                 ["durationMs"] = (double)e.Duration,
             }));
+            showVideo(true);
+            buffering = true;
+            // Live streams may have no clock. The page handles their recovery.
+            if (m.Flag("live") != true)
+            {
+                previousPosition = startMs > 0 ? null : 0;
+                starting = resumeRetry ?? new Stopwatch();
+                if (!paused) starting.Start();
+            }
+            reporter = EcoreMainloop.AddTimer(REPORT_SECONDS, Tick);
+            Report();
+            if (resolvedUrl == null && starting != null && from != null && from.UserInfo.Length == 0 &&
+                (from.Scheme == "http" || from.Scheme == "https") &&
+                from.AbsolutePath.Contains("/api/v1/debrid/playback/") &&
+                !(h is Dictionary<string, object> supplied && supplied.Count > 0))
+            {
+                using (var pending = new CancellationTokenSource())
+                {
+                    resolving = pending;
+                    try { url = await Resolve(from, pending.Token); }
+                    finally { if (resolving == pending) resolving = null; }
+                }
+                if (load != loads) return;
+            }
             next.SetSource(new MediaUriSource(url));
             // A file of its own keeps it from the video's: reading a heavy ASS track stalls every call to it for seconds.
             if (pageSubtitles)
@@ -103,25 +145,33 @@ sealed class TvPlayer
                 try { next.SetSubtitle(Path.Combine(Application.Current.DirectoryInfo.Resource, "blank.srt")); }
                 catch (Exception error) { Log.Write("player: blank subtitles: " + error.Message); }
             }
-            showVideo(true);
-            buffering = true;
-            Report();
             await next.PrepareAsync();
             if (load != loads) return;
-            if (startMs > 0) await next.SetPlayPositionAsync(startMs, false);
+            if (startMs > 0)
+            {
+                try { await next.SetPlayPositionAsync(startMs, false); }
+                catch (InvalidOperationException) when (load == loads && resumeRetry == null &&
+                    starting != null && starting.Elapsed.TotalSeconds < START_SECONDS)
+                {
+                    // A failed resume can leave even State unreadable. Retry the
+                    // same position once on a fresh player within the original budget.
+                    Log.Write("player: retrying resume on a fresh player");
+                    await Load(m, starting, url);
+                    return;
+                }
+            }
             if (load != loads) return;
             if (speed != 1) next.SetPlaybackRate(speed);
             if (!paused) next.Start();
-            loaded = true;
             buffering = false;
             try { video = next.StreamInfo.GetVideoProperties(); }
             catch (Exception error) { Log.Write("player: video: " + error.Message); }
             string tracks = SendTracks();
             Log.Write($"player: loaded {video?.Size.Width}x{video?.Size.Height} at {video?.Fps} fps, {tracks}");
+            loaded = true;
             Event("loaded");
-            Event("restart");
+            if (starting == null) Event("restart");
             Report();
-            reporter = EcoreMainloop.AddTimer(REPORT_SECONDS, () => { Report(); return true; });
         }
         catch (Exception error)
         {
@@ -129,11 +179,33 @@ sealed class TvPlayer
         }
     }
 
+    // Tizen can stall following the debrid redirect and repeats it for each range.
+    // This route rejects HEAD. Read only the response headers and keep signed URLs out of logs.
+    static async Task<string> Resolve(Uri source, CancellationToken token)
+    {
+        try
+        {
+            using (var response = await resolver.Value.GetAsync(source, HttpCompletionOption.ResponseHeadersRead, token))
+            {
+                if ((int)response.StatusCode != 307) return source.OriginalString;
+                Uri location = response.Headers.Location;
+                if (location != null && Uri.TryCreate(source, location, out Uri target) &&
+                    target.UserInfo.Length == 0 &&
+                    (target.Scheme == "https" || (source.Scheme == "http" && target.Scheme == "http")))
+                    return target.AbsoluteUri;
+            }
+        }
+        catch (HttpRequestException) { }
+        throw new InvalidOperationException("Could not resolve the playback link");
+    }
+
     void Set(Dictionary<string, object> m)
     {
         if (m.Flag("paused") is bool pause)
         {
             paused = pause;
+            if (pause) starting?.Stop();
+            else starting?.Start();
             var state = State;
             // Until then Load plays it as `paused` says: started during Load's seek, it never ends the seek.
             try
@@ -181,7 +253,8 @@ sealed class TvPlayer
         }
         if (load != loads) return;
         seeking = false;
-        Event("restart");
+        previousPosition = null;
+        if (loaded && starting == null) Event("restart");
         Report();
     }
 
@@ -195,7 +268,11 @@ sealed class TvPlayer
     void Close()
     {
         loads++;
-        (seeking, nextSeek, video, loaded) = (false, null, null, false);
+        starting = null;
+        var pending = resolving;
+        resolving = null;
+        pending?.Cancel();
+        (seeking, nextSeek, video, loaded, buffering) = (false, null, null, false, false);
         if (reporter != IntPtr.Zero) EcoreMainloop.RemoveTimer(reporter);
         reporter = IntPtr.Zero;
         if (player == null) return;
@@ -208,11 +285,13 @@ sealed class TvPlayer
             if (last.State == PlayerState.Ready || last.State == PlayerState.Paused) last.Unprepare();
         }
         catch (Exception error) { Log.Write("player: closing: " + error.Message); }
-        last.Dispose();
+        try { last.Dispose(); }
+        catch (InvalidOperationException error) { Log.Write("player: disposing: " + error.Message); }
     }
 
     void Ended(string reason, string error)
     {
+        if (reason == "error" || !loaded || starting != null) Stop();
         if (error != null) Log.Write("player: " + error);
         send(new Dictionary<string, object> { ["type"] = "player-ended", ["reason"] = reason, ["error"] = error });
     }
@@ -220,13 +299,35 @@ sealed class TvPlayer
     /// `restart` is the first frame after opening or seeking.
     void Event(string name) => send(new Dictionary<string, object> { ["type"] = "player-event", ["name"] = name });
 
+    bool Tick()
+    {
+        if (loaded) Report();
+        if (starting == null || paused || starting.Elapsed.TotalSeconds < START_SECONDS) return true;
+        reporter = IntPtr.Zero;
+        Ended("error", $"Playback did not start within {START_SECONDS} seconds");
+        return false;
+    }
+
+    // Start() can return while the first buffer is still filling. A nonzero
+    // resume or seek target alone isn't progress either.
+    void CheckStart(PlayerState state, int position)
+    {
+        if (starting == null || !loaded || paused || seeking || state != PlayerState.Playing || position <= 0) return;
+        if (position > previousPosition)
+        {
+            Log.Write($"player: playback started after {starting.ElapsedMilliseconds} ms");
+            starting = null;
+            Event("restart");
+        }
+        previousPosition = position;
+    }
+
     void Report()
     {
         var state = new Dictionary<string, object>
         {
             ["type"] = "player-state",
             ["paused"] = paused,
-            ["buffering"] = buffering,
             ["seeking"] = seeking,
             ["speed"] = (double)speed,
             ["idle"] = player == null,
@@ -236,7 +337,9 @@ sealed class TvPlayer
             // The player can change state between the check and these.
             try
             {
-                state["positionMs"] = player.GetPlayPosition();
+                int position = player.GetPlayPosition();
+                state["positionMs"] = position;
+                CheckStart(now, position);
                 state["durationMs"] = player.StreamInfo.GetDuration();
                 state["audio"] = Selected(Count(player.AudioTrackInfo.GetCount), () => player.AudioTrackInfo.Selected);
                 state["subtitle"] = Selected(Count(player.SubtitleTrackInfo.GetCount), () => player.SubtitleTrackInfo.Selected);
@@ -249,6 +352,7 @@ sealed class TvPlayer
             }
             catch (InvalidOperationException) { }
         }
+        state["buffering"] = buffering || (starting != null && !paused);
         send(state);
     }
 
