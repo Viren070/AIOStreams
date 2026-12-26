@@ -24,6 +24,7 @@ import {
 } from '@aiostreams/core';
 import { ZodError } from 'zod';
 import { createResponse } from '../../../utils/responses.js';
+import { resolveDashboardNewznabUrl } from '../../../utils/resolve-newznab.js';
 import {
   nzbUpload,
   pickUploadedFile,
@@ -274,8 +275,10 @@ router.post('/library', async (req, res, next) => {
         })
       );
     }
+    const url = body.url.trim();
     const entry = await addUsenetNzb({
-      url: body.url.trim(),
+      url,
+      resolveUrl: (input) => resolveDashboardNewznabUrl(input, req, res),
       name: typeof body.name === 'string' ? body.name : undefined,
       owner: username(req),
     });

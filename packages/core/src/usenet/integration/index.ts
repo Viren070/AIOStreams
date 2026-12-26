@@ -17,3 +17,4 @@ export * from './sabnzbd-ids.js';
 export * from './arr-bridge.js';
 export * from './files.js';
 export * from '../engine/index.js';
+export * from './newznab-url.js';

@@ -91,7 +91,16 @@ const md5 = (value: string): string =>
 function shapeOf(url: string): { url: string; stable: boolean } | undefined {
   try {
     const u = new URL(url);
-    const pathName = u.pathname.replace(/\/$/, '');
+    let pathName = u.pathname.replace(/\/$/, '');
+    // NZBGeek's CDN is another endpoint for the same Newznab release ID.
+    if (
+      u.hostname === 'api.nzbgeek.info' &&
+      pathName === '/cdn' &&
+      u.searchParams.has('id') &&
+      ['get', 'g'].includes(u.searchParams.get('t') ?? '')
+    ) {
+      u.pathname = pathName = '/api';
+    }
     for (const shape of NZB_URL_SHAPES) {
       if (!pathName.endsWith(shape.pathSuffix)) continue;
       if (shape.keep.some((key) => !u.searchParams.get(key))) continue;
