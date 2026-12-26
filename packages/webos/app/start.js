@@ -109,7 +109,7 @@
         return post(message);
       case 'open-youtube':
         return void castYouTube(message.id).then((opened) =>
-          emit({ type: 'open-youtube', opened })
+          emit({ type: 'open-youtube', id: message.id, opened })
         );
       case 'app-info':
         return emit({
@@ -199,6 +199,9 @@
 
   /** The file's header, and the segments its `sidx` lists. */
   async function indexed(file) {
+    // A server names a trailer's address, and could name this format with any address in it.
+    if (!/^https:\/\/[\w.-]+\.googlevideo\.com\//.test(file.url))
+      throw new Error("the file isn't on YouTube");
     const read = async (range) => {
       const response = await fetch(pieceOf(file, range));
       if (!response.ok) throw new Error(`YouTube answered ${response.status}`);

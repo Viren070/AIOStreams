@@ -40,6 +40,7 @@ function tvApp(name: 'tizen' | 'webos', system: string): Host {
         ? (id) =>
             ask({ type: 'open-youtube', id }, 'open-youtube', {
               timeoutMs: 10_000,
+              matches: (m) => m.id === id,
             }).then(
               (m) => m.opened,
               () => false
