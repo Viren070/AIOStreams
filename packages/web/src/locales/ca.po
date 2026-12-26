@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-25 21:40+0000\n"
+"PO-Revision-Date: 2026-12-26 10:51+0000\n"
 "Last-Translator: Enric Pagès i Gassull <enpaga@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Catalan <https://hosted.weblate.org/projects/aiostreams/web-app/ca/>\n"
 "Language: ca\n"
@@ -3889,7 +3889,7 @@ msgstr "Reproduint a {name}"
 
 #: src/app/settings/playback.tsx
 msgid "Playing on and the next and previous buttons pass over episodes marked as filler. You can still play one yourself."
-msgstr ""
+msgstr "La reproducció continuada, i els botons següent i anterior, passaran per sobre els episodis marcats com a falca. Tot i això, manualment en pots reproduir un."
 
 #: src/app/item/_components/actions.tsx src/features/player/options.tsx
 #: src/features/playlists/playlists.tsx
@@ -4590,15 +4590,15 @@ msgstr "Enviant…"
 
 #: src/app/settings/audio.tsx
 msgid "Sends Dolby and DTS audio as it is even when your TV or receiver does not say it decodes them, as some do without saying so."
-msgstr ""
+msgstr "Envia l'àudio Dolby i DTS directament, fins i tot quan el teu televisor o receptor no indica que els descodifica, perquè alguns ho poden fer sense indicar-ho."
 
 #: src/app/settings/audio.tsx
 msgid "Sends Dolby and DTS audio as it is when your TV or receiver says it decodes them, which keeps Atmos. Otherwise this app decodes it."
-msgstr ""
+msgstr "Envia l'àudio Dolby i DTS directament quan el teu televisor o receptor indica que els descodifica, cosa que manté Atmos. Sinó, aquesta aplicació ho descodificarà."
 
 #: src/app/settings/audio.tsx
 msgid "Sends Dolby and DTS audio to your receiver as it is. Only turn this on if your receiver decodes them."
-msgstr ""
+msgstr "Envia l'àudio Dolby i DTS directament. Activa-ho només si el teu receptor ho pot descodificar."
 
 #: src/features/party/chat.tsx
 msgid "Sends once the party is back"
@@ -4606,7 +4606,7 @@ msgstr "S'enviaran així que retorni la sessió conjunta"
 
 #: src/app/settings/apps.tsx
 msgid "Sends this device's details and the app's recent log to the server, with a code to give whoever looks into it."
-msgstr ""
+msgstr "Envia els detalls d'aquest dispositiu al servidor, amb el registre recent d'aquesta aplicació, amb un codi per a enviar a qualsevol revisor."
 
 #: src/app/settings/streaming.tsx
 msgid "Sends this device's torrent and usenet traffic through a VPN. While the VPN isn't up, that traffic stops rather than leaving another way. Versions that play from a link go straight to the player and don't use it."
@@ -4642,11 +4642,11 @@ msgstr "Paràmetres"
 
 #: src/app/settings/page.tsx
 msgid "Settings for"
-msgstr ""
+msgstr "Paràmetres per"
 
 #: src/app/settings/player.tsx
 msgid "Shader files (.wgsl) for the WebGPU engine, applied in name order to what plays. They stay in this browser. Heavy ones can make video stutter."
-msgstr ""
+msgstr "Els fitxers d'ombrejat (.wgsl) per al motor WebGPU, aplicats en ordre alfabètic del que es reprodueix. Queden en aquest navegador. Els més pesats poden fer que el vídeo vagi a batzegades."
 
 #: src/app/settings/_components/common.tsx
 msgid "Shaders"
@@ -4703,11 +4703,11 @@ msgstr "Mostra al selector de perfils"
 
 #: src/app/settings/playback.tsx
 msgid "Show reactions over the video"
-msgstr ""
+msgstr "Mostra les reaccions al vídeo"
 
 #: src/app/settings/cache.tsx
 msgid "Show saved pages for up to"
-msgstr ""
+msgstr "Mostra les pàgines desades fins a"
 
 #: src/features/player/options.tsx
 msgid "Show subtitles earlier"
@@ -4719,7 +4719,7 @@ msgstr "Mostra el subtítols més tard"
 
 #: src/app/settings/playback.tsx
 msgid "Show the prompt"
-msgstr ""
+msgstr "Mostra la indicació"
 
 #: src/app/settings/player.tsx
 msgid "Show the time"
@@ -4765,71 +4765,71 @@ msgstr "Mostra els resultats de la cerca en una graella en lloc de files diferen
 
 #: src/app/settings/subtitles.tsx
 msgid "Shows subtitles in your language unless the audio already is."
-msgstr ""
+msgstr "Mostra els subtítols en el teu idioma, excepte si l'àudio ja hi està."
 
 #: src/app/settings/player.tsx
 msgid "Shows the time of day at the top of the player with the controls."
-msgstr ""
+msgstr "Mostra l'hora actual a la part superior del reproductor, amb els controls."
 
 #: src/features/playlists/playlists.tsx
 msgid "Shuffle"
-msgstr ""
+msgstr "Barreja"
 
 #: src/app/settings/interface.tsx
 msgid "Side rail"
-msgstr ""
+msgstr "Franja lateral"
 
 #: src/app/settings/interface.tsx
 msgid "Side rail runs down the side of the screen; Top tabs sit along the top of each page."
-msgstr ""
+msgstr "La franja lateral recorre el costat de la pantalla, les pestanyes superiors es col·loquen a la part superior de cada pàgina."
 
 #: src/app/settings/interface.tsx
 msgid "Sidebar"
-msgstr ""
+msgstr "Barra lateral"
 
 #: src/app/settings/account.tsx
 msgid "Sign another device in as you, with the code it shows."
-msgstr ""
+msgstr "Inicia la sessió en un altre dispositiu amb el teu compte, amb el codi mostrat."
 
 #: src/app/sign-in/page.tsx
 msgid "Sign in"
-msgstr ""
+msgstr "Inicia la sessió"
 
 #: src/app/sign-in/page.tsx
 msgid "Sign in failed"
-msgstr ""
+msgstr "Ha fallat l'inici de sessió"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "Sign in there, then you can delete this app."
-msgstr ""
+msgstr "Inicia allà la sessió, després pots suprimir aquesta aplicació."
 
 #: src/app/servers/page.tsx src/app/settings/account.tsx
 msgid "Sign out"
-msgstr ""
+msgstr "Tanca la sessió"
 
 #: src/app/servers/page.tsx
 msgid "Sign out of {targetName}?"
-msgstr ""
+msgstr "Vols tancar la sessió de {targetName}?"
 
 #: src/app/settings/account.tsx
 msgid "Sign out of this browser?"
-msgstr ""
+msgstr "Vols tancar la sessió d'aquest navegador?"
 
 #: src/app/settings/account.tsx
 msgid "Sign out of this server?"
-msgstr ""
+msgstr "Vols tancar la sessió d'aquest servidor?"
 
 #: src/app/servers/page.tsx
 msgid "Signed out"
-msgstr ""
+msgstr "S'ha tancat la sessió"
 
 #: src/app/settings/subtitles.tsx src/lib/playback/controller.ts
 msgid "Signs and songs"
-msgstr ""
+msgstr "Símbols i cançons"
 
 #: src/app/settings/subtitles.tsx src/features/player/options.tsx
 msgid "Size"
-msgstr ""
+msgstr "Mida"
 
 #: src/features/player/segments.ts
 msgid "Skip"
