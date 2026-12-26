@@ -16,6 +16,7 @@ class App : CoreUIApplication
     Renderer.Tizen.Renderer renderer;
     TvPlayer player;
     Keyboard keyboard;
+    bool wasPaused;
 
     static string Version => typeof(App).Assembly.GetName().Version.ToString(3);
     static string SystemVersion => Info("http://tizen.org/feature/platform.version");
@@ -44,7 +45,9 @@ class App : CoreUIApplication
         try
         {
             // Shown first, as a window shown later goes above it.
-            var video = new Window("video") { Alpha = true };
+            // Keep the native video surface opaque so other apps cannot show through letterboxing.
+            // Leave the renderer transparent over this video window during playback.
+            var video = new Window("video") { Alpha = false };
             video.Show();
             renderer = Renderer.Tizen.Renderer.Open(Path.Combine(Path.GetDirectoryName(DirectoryInfo.Resource.TrimEnd('/')), "lib"), new Page
             {
@@ -89,17 +92,36 @@ class App : CoreUIApplication
     protected override void OnResume()
     {
         base.OnResume();
+        Log.Write("Lifecycle: OnResume");
         Crashes.InFront(true);
+        try { player?.SetForeground(true); }
+        catch (Exception e) { Log.Write("Lifecycle: foreground failed " + e.GetType().Name); }
+        if (wasPaused)
+        {
+            wasPaused = false;
+            try
+            {
+                Log.Write("Lifecycle: requesting renderer focus");
+                renderer?.Focus();
+                Log.Write("Lifecycle: renderer focus requested");
+            }
+            catch (Exception e) { Log.Write("Lifecycle: focus failed " + e.GetType().Name); }
+        }
     }
 
     protected override void OnPause()
     {
+        Log.Write("Lifecycle: OnPause");
+        wasPaused = true;
         Crashes.InFront(false);
-        base.OnPause();
+        try { player?.SetForeground(false); }
+        catch (Exception e) { Log.Write("Lifecycle: background failed " + e.GetType().Name); }
+        finally { base.OnPause(); }
     }
 
     protected override void OnTerminate()
     {
+        Log.Write("Lifecycle: OnTerminate");
         Crashes.InFront(false);
         renderer?.Dispose();
         base.OnTerminate();
