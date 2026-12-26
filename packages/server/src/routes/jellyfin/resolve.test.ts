@@ -10,6 +10,8 @@ const store = vi.hoisted(() => ({
 
 vi.mock('@aiostreams/core', () => ({
   constants: {},
+  getSimpleTextHash: (text: string) => text,
+  unwrapProxyUrl: (url: string) => url.replace(/^.*\?proxied=/, ''),
   createLogger: () => ({ debug: () => {}, info: () => {} }),
   addonSubtitleTracks: (subs: { url: string }[]) =>
     subs.map(({ url }) => ({ url })),
@@ -84,10 +86,37 @@ describe('enrichSourceSubtitles', () => {
     ]);
     await enrichSourceSubtitles(ctx, memo, 'a', { hash: true });
     await enrichSourceSubtitles(ctx, memo, 'b', { hash: true });
-    expect(store.hash.mock.calls.map(([, opts]) => opts.key)).toEqual([
-      'a',
-      'b',
-    ]);
+    const [a, b] = store.hash.mock.calls.map(([, opts]) => opts.key);
+    expect(a).not.toBe(b);
+  });
+
+  it('reads a hash again once an id points at another file, whatever proxies it', async () => {
+    const { ctx } = contextOf();
+    for (const url of [
+      'http://proxy/1?proxied=http://host/file',
+      'http://proxy/2?proxied=http://host/file',
+      'http://proxy/3?proxied=http://host/other',
+    ])
+      await enrichSourceSubtitles(
+        ctx,
+        memoOf('one', [source('a', { url })]),
+        'a',
+        { hash: true }
+      );
+    const [first, again, other] = store.hash.mock.calls.map(
+      ([, opts]) => opts.key
+    );
+    expect(again).toBe(first);
+    expect(other).not.toBe(first);
+  });
+
+  it('reads no file its service has yet to download', async () => {
+    const { ctx, getSubtitles } = contextOf('new');
+    const memo = memoOf('one', [source('a', { extension: { cached: false } })]);
+    await enrichSourceSubtitles(ctx, memo, 'a', { hash: true });
+    expect(store.hash).not.toHaveBeenCalled();
+    expect(getSubtitles).toHaveBeenCalledOnce();
+    expect(urls(written().sources[0])).toEqual(['new']);
   });
 
   it('keeps a newer run that replaced its memo meanwhile', async () => {

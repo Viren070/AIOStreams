@@ -26,6 +26,7 @@ import {
   sourceIdentities,
   sourceRecordFrom,
   generateBingeGroup,
+  getSimpleTextHash,
   writeMoreSources,
   writePlaybackMemo,
   type ContentDescriptor,
@@ -34,6 +35,7 @@ import {
   type ParsedStream,
   type PlaybackMemo,
   type SubtitleTrack,
+  unwrapProxyUrl,
   videoHashFor,
 } from '@aiostreams/core';
 import type { JellyfinRequestContext } from './context.js';
@@ -444,7 +446,7 @@ function fileExtrasFor(record: MediaSourceRecord): string {
   return parts.join('&');
 }
 
-/* The app asks for these while the video already plays, so it can wait. */
+/* The app's own player asks for these while the video already plays. */
 const VIDEO_HASH_WAIT_MS = 10_000;
 
 /**
@@ -457,6 +459,8 @@ async function addVideoHash(
 ): Promise<boolean> {
   // The reader can't send headers or open what the client streams itself.
   if (record.videoHash || record.live || record.needs) return false;
+  // Resolving one would have the service download it.
+  if (record.extension.cached === false) return false;
   const found = await videoHashFor(
     {
       url: record.url,
@@ -465,7 +469,8 @@ async function addVideoHash(
       proxied: record.extension.proxied,
     },
     {
-      key: record.msid,
+      // An id can outlive its file. Hashed, as URLs can carry credentials.
+      key: getSimpleTextHash(`${record.msid}|${unwrapProxyUrl(record.url)}`),
       waitMs: VIDEO_HASH_WAIT_MS,
       clientIp: ctx.userData.ip,
     }
