@@ -1127,6 +1127,14 @@ export async function getMeta(
   return { success: false, data: null, errors };
 }
 
+export function servesSubtitles(
+  ctx: AIOStreamsContext,
+  type: string,
+  id: string
+): boolean {
+  return getAddonsForResource(ctx, 'subtitles', type, id).length > 0;
+}
+
 export async function getSubtitles(
   ctx: AIOStreamsContext,
   type: string,

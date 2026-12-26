@@ -38,6 +38,7 @@ export {
   onProxiedPlay,
   probesOn,
   idsFromVideoId,
+  videoHashFor,
   type PlaybackPlay,
 } from './media-info/play.js';
 export {

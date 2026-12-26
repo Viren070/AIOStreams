@@ -16,6 +16,7 @@ import {
   resolveMarkerId as markerIdFor,
   newPlaySessionId,
   noticeRecordFrom,
+  parsePlaybackUrl,
   parseRuntimeMs,
   playableSources,
   rememberShowEpisodes,
@@ -26,6 +27,7 @@ import {
   sourceIdentities,
   sourceRecordFrom,
   generateBingeGroup,
+  getSimpleTextHash,
   writeMoreSources,
   writePlaybackMemo,
   type ContentDescriptor,
@@ -34,6 +36,8 @@ import {
   type ParsedStream,
   type PlaybackMemo,
   type SubtitleTrack,
+  unwrapProxyUrl,
+  videoHashFor,
 } from '@aiostreams/core';
 import type { JellyfinRequestContext } from './context.js';
 
@@ -233,11 +237,27 @@ export async function resolvePlayback(
   return (await resolveByItem(ctx.uuid, scope, itemId)) ?? null;
 }
 
+/** What a version's URL points at, without what each run encrypts afresh. */
+function targetOf(record: MediaSourceRecord): string {
+  const url = unwrapProxyUrl(record.url);
+  try {
+    const owned = parsePlaybackUrl(url);
+    if (owned)
+      return [owned.fileInfoRaw, owned.metadataId, owned.filename].join('/');
+  } catch {
+    // Not one of ours: an addon's, with a name that can't be decoded.
+  }
+  return url;
+}
+
+const sameFile = (a: MediaSourceRecord, b: MediaSourceRecord) =>
+  targetOf(a) === targetOf(b);
+
 /**
  * A version kept by a new run keeps the subtitles a lookup for its file added:
  * a player still showing it asks for them by their position in that list.
  */
-function keepEnrichedSubtitles(
+export function keepEnrichedSubtitles(
   memo: PlaybackMemo,
   previous: PlaybackMemo | null | undefined
 ): void {
@@ -251,6 +271,11 @@ function keepEnrichedSubtitles(
     if (!before) continue;
     source.subtitles = before.subtitles;
     source.subtitlesEnriched = true;
+    // An id can be kept for another file, whose hash is then read anew.
+    if (!source.videoHash && sameFile(source, before)) {
+      source.videoHash = before.videoHash;
+      source.hashedSize = before.hashedSize;
+    }
   }
 }
 
@@ -434,24 +459,104 @@ async function resolveUncached(
 function fileExtrasFor(record: MediaSourceRecord): string {
   const parts: string[] = [];
   if (record.videoHash) parts.push(`videoHash=${record.videoHash}`);
-  if (record.size) parts.push(`videoSize=${record.size}`);
+  const size = record.hashedSize ?? record.size;
+  if (size) parts.push(`videoSize=${size}`);
   if (record.filename)
     parts.push(`filename=${encodeURIComponent(record.filename)}`);
   return parts.join('&');
 }
 
+/* The app's own player asks for these while the video already plays. */
+const VIDEO_HASH_WAIT_MS = 10_000;
+
+/**
+ * Subtitle addons can list more for a file's hash, and put those made for that
+ * file first, but few streams carry one.
+ */
+async function addVideoHash(
+  ctx: JellyfinRequestContext,
+  record: MediaSourceRecord
+): Promise<boolean> {
+  // The reader can't send headers or open what the client streams itself.
+  if (record.videoHash || record.live || record.needs) return false;
+  // Resolving one would have the service download it.
+  if (record.extension.cached === false) return false;
+  const found = await videoHashFor(
+    {
+      url: record.url,
+      mediaInfo: record.mediaInfo,
+      service: record.extension.service,
+      proxied: record.extension.proxied,
+    },
+    {
+      // An id can outlive its file. Hashed, as URLs can carry credentials.
+      key: getSimpleTextHash(`${record.msid}|${targetOf(record)}`),
+      waitMs: VIDEO_HASH_WAIT_MS,
+      clientIp: ctx.userData.ip,
+    }
+  );
+  if (!found) return false;
+  record.videoHash = found.hash;
+  record.hashedSize = found.size;
+  return true;
+}
+
+/**
+ * A lookup can outlast its memo: another run may have replaced it, or another
+ * request added subtitles. The version joins the latest one, which `memo` then
+ * becomes, and new subtitles go last as players ask for them by position.
+ */
+async function saveEnriched(
+  ctx: JellyfinRequestContext,
+  memo: PlaybackMemo,
+  record: MediaSourceRecord
+): Promise<void> {
+  const latest = await resolveByItem(ctx.uuid, ctx.scope(), memo.itemId);
+  if (latest && latest !== memo) {
+    const at = latest.sources.findIndex((s) => s.msid === record.msid);
+    if (at < 0) {
+      latest.sources.push(record);
+    } else {
+      const kept = latest.sources[at];
+      const listed = new Set(kept.subtitles.map((t) => t.url));
+      const hashed = record.videoHash && sameFile(record, kept) ? record : kept;
+      Object.assign(record, kept, {
+        subtitles: [
+          ...kept.subtitles,
+          ...record.subtitles.filter((t) => !listed.has(t.url)),
+        ],
+        subtitlesEnriched: true,
+        videoHash: hashed.videoHash,
+        hashedSize: hashed.hashedSize,
+      });
+      latest.sources[at] = record;
+    }
+    Object.assign(memo, latest, { more: latest.more });
+  }
+  await writePlaybackMemo(memo, ctx.scope(), ctx.profile.id || undefined);
+}
+
 export async function enrichSourceSubtitles(
   ctx: JellyfinRequestContext,
   memo: PlaybackMemo,
-  msid?: string
+  msid?: string,
+  /* Reads the file's hash first, for a client whose playback isn't waiting. */
+  opts: { hash?: boolean } = {}
 ): Promise<void> {
   const record = msid
     ? memo.sources.find((s) => s.msid === msid)
     : memo.sources[0];
-  if (!record || record.notice || record.subtitlesEnriched) return;
-  const extras = fileExtrasFor(record);
+  if (!record || record.notice) return;
+  if (record.subtitlesEnriched && (!opts.hash || record.videoHash)) return;
 
   const engine = await ctx.engine();
+  const hashed =
+    !!opts.hash &&
+    engine.servesSubtitles(memo.type, memo.videoId) &&
+    (await addVideoHash(ctx, record));
+  if (record.subtitlesEnriched && !hashed) return;
+  const extras = fileExtrasFor(record);
+
   const res = await engine
     .getSubtitles(memo.type, memo.videoId, extras || undefined)
     .catch((error) => {
@@ -480,7 +585,7 @@ export async function enrichSourceSubtitles(
     { itemId: memo.itemId, msid: record.msid, added },
     'file-matched subtitles merged'
   );
-  await writePlaybackMemo(memo, ctx.scope(), ctx.profile.id || undefined);
+  await saveEnriched(ctx, memo, record);
 }
 
 export async function applyProbedMediaInfo(

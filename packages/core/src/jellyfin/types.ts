@@ -104,6 +104,8 @@ export interface MediaSourceRecord {
   subtitlesEnriched?: boolean;
   mediaInfo?: MediaInfoIdentity;
   videoHash?: string;
+  /** The file's own size, read with its hash. */
+  hashedSize?: number;
   live: boolean;
   /** Carries text only: an addon notice, a pipeline error or a statistic. */
   notice?: boolean;

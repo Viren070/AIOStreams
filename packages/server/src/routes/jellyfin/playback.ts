@@ -318,7 +318,10 @@ async function playbackInfo(req: Request, res: Response) {
     );
   const target = loc.requestedMsid ?? offered[0].msid;
   if (bodyOf(req).SkipSubtitles !== true)
-    await enrichSourceSubtitles(loc.ctx, memo, target);
+    // The app starts a version without them, then asks again by its id.
+    await enrichSourceSubtitles(loc.ctx, memo, target, {
+      hash: all && !!loc.requestedMsid,
+    });
   await applyProbedMediaInfo(loc.ctx, memo, target, {
     playing: isPlaying(req, loc),
   });

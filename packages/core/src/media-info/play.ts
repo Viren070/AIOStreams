@@ -51,6 +51,8 @@ import {
 } from './readers.js';
 import { isMediaInfoKey } from './remote.js';
 import type { MediaInfoRecord } from './record.js';
+import type { FileReader } from './loopback.js';
+import { videoHashOf, type VideoHash } from './video-hash.js';
 
 const logger = createLogger('media-info');
 
@@ -440,12 +442,22 @@ export interface PrePlayVersion {
   proxied?: boolean;
 }
 
-async function queuePrePlay(
+/** Where a version's file can be read without adding an IP to an account. */
+type PrePlaySource =
+  | { from: 'engine'; stream: EngineStream }
+  | { from: 'debrid'; url: string; fileInfo: FileInfo; filename: string }
+  | { from: 'addon'; url: string };
+
+const infoHashOf = (identity: MediaInfoIdentity | undefined) =>
+  identity?.releaseKeys
+    .find((k) => k.startsWith('btih:'))
+    ?.slice('btih:'.length);
+
+async function resolvePrePlay(
   version: PrePlayVersion,
   clientIp: string | undefined,
-  remaining: () => number,
-  ids: ContributionIds | undefined
-): Promise<string | undefined> {
+  remaining: () => number
+): Promise<PrePlaySource | undefined> {
   const owned = parsePlaybackUrl(unwrapProxyUrl(version.url));
   if (owned) {
     const storeAuth = decodeStoreAuth(owned);
@@ -456,12 +468,8 @@ async function queuePrePlay(
         resolvePlaybackTarget(owned, { clientIp }),
         remaining()
       );
-      const engineStream = resolved
-        ? decodeEngineStreamUrl(resolved)
-        : undefined;
-      return engineStream
-        ? queueEngineProbe(engineStream, 'jellyfin')
-        : undefined;
+      const stream = resolved ? decodeEngineStreamUrl(resolved) : undefined;
+      return stream ? { from: 'engine', stream } : undefined;
     }
     // Our proxy reads from this server, so a link resolved here is the same IP.
     const viaOurProxy =
@@ -469,52 +477,111 @@ async function queuePrePlay(
     if (!viaOurProxy && storeAuth.id !== constants.TORBOX_SERVICE) {
       return undefined;
     }
-    const resolved = await within(
+    const url = await within(
       resolvePlaybackTarget(owned, {
         clientIp: viaOurProxy ? undefined : clientIp,
       }),
       remaining()
     );
-    return resolved
-      ? queueDebridProbe({
-          url: resolved,
-          fileInfo,
-          filename: owned.filename,
-          path: 'jellyfin',
-          ids,
-          waited: true,
-        })
+    return url
+      ? { from: 'debrid', url, fileInfo, filename: owned.filename }
       : undefined;
   }
 
-  const identity = version.mediaInfo;
-  const releaseKeys = identity?.releaseKeys ?? [];
-  const infoHash = releaseKeys
-    .find((k) => k.startsWith('btih:'))
-    ?.slice('btih:'.length);
-  const remote = (url: string) =>
-    queueRemoteProbe({
-      url,
-      releaseKeys,
-      kind: infoHash ? 'torrent' : 'usenet',
-      file: identity?.file,
-      title: identity?.title,
-      pendingName: identity ? (identity.filename ?? '') : md5(version.url),
-      path: 'jellyfin',
-      source: infoHash ? { kind: 'torrent', infoHash } : undefined,
-      ids,
-      waited: true,
-    });
   // An external proxy's IP is the one the player reads through too.
-  if (version.proxied) return remote(version.url);
-  if (version.service === constants.TORBOX_SERVICE && infoHash) {
-    const resolved = await within(
+  if (version.proxied) return { from: 'addon', url: version.url };
+  if (
+    version.service === constants.TORBOX_SERVICE &&
+    infoHashOf(version.mediaInfo)
+  ) {
+    const url = await within(
       resolveExternalTarget(version.url, { clientIp }),
       remaining()
     );
-    return resolved ? remote(resolved) : undefined;
+    return url ? { from: 'addon', url } : undefined;
   }
   return undefined;
+}
+
+async function queuePrePlay(
+  version: PrePlayVersion,
+  clientIp: string | undefined,
+  remaining: () => number,
+  ids: ContributionIds | undefined
+): Promise<string | undefined> {
+  const source = await resolvePrePlay(version, clientIp, remaining);
+  if (!source) return undefined;
+  if (source.from === 'engine') {
+    return queueEngineProbe(source.stream, 'jellyfin');
+  }
+  if (source.from === 'debrid') {
+    return queueDebridProbe({
+      url: source.url,
+      fileInfo: source.fileInfo,
+      filename: source.filename,
+      path: 'jellyfin',
+      ids,
+      waited: true,
+    });
+  }
+  const identity = version.mediaInfo;
+  const infoHash = infoHashOf(identity);
+  return queueRemoteProbe({
+    url: source.url,
+    releaseKeys: identity?.releaseKeys ?? [],
+    kind: infoHash ? 'torrent' : 'usenet',
+    file: identity?.file,
+    title: identity?.title,
+    pendingName: identity ? (identity.filename ?? '') : md5(version.url),
+    path: 'jellyfin',
+    source: infoHash ? { kind: 'torrent', infoHash } : undefined,
+    ids,
+    waited: true,
+  });
+}
+
+function openEngineFile(stream: EngineStream): Promise<FileReader> {
+  switch (stream.kind) {
+    case 'usenet':
+      return usenetReader(stream.token);
+    case 'torrent':
+      return torrentReader(stream.token);
+    case 'qbittorrent':
+      return qbittorrentReader(stream.token);
+  }
+}
+
+/**
+ * The hash subtitle addons match a version's file by, read from the file when
+ * that is safe. A read that outlasts `waitMs` is kept for the next request.
+ */
+export function videoHashFor(
+  version: PrePlayVersion,
+  opts: {
+    /** Kept under this, which must name one file: a release can hold several. */
+    key: string;
+    waitMs: number;
+    clientIp?: string;
+  }
+): Promise<VideoHash | undefined> {
+  return videoHashOf(
+    opts.key,
+    async (signal) => {
+      const source = await resolvePrePlay(
+        version,
+        opts.clientIp,
+        // The hash's own read timeout ends it sooner.
+        () => 60_000
+      );
+      if (!source) return undefined;
+      // Resolving can outlast the read's timeout.
+      signal.throwIfAborted();
+      return source.from === 'engine'
+        ? openEngineFile(source.stream)
+        : httpReader(source.url, signal);
+    },
+    opts.waitMs
+  );
 }
 
 /**

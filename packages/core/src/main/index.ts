@@ -30,6 +30,7 @@ import {
   getMeta as _getMeta,
   getMetaCandidates,
   getSubtitles as _getSubtitles,
+  servesSubtitles as _servesSubtitles,
   getAddonCatalog as _getAddonCatalog,
 } from './resources.js';
 
@@ -97,6 +98,11 @@ export class AIOStreams {
 
   public async getMeta(type: string, id: string) {
     return _getMeta(this.ctx, type, id);
+  }
+
+  /** Whether any addon would be asked for this video's subtitles. */
+  public servesSubtitles(type: string, id: string): boolean {
+    return _servesSubtitles(this.ctx, type, id);
   }
 
   public async getSubtitles(type: string, id: string, extras?: string) {
