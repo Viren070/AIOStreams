@@ -15,6 +15,7 @@ import {
   SessionProvider,
   useSessionPhase,
 } from './lib/jellyfin/session';
+import { useAeroSharing } from './lib/jellyfin/aero-sharing';
 import { pickerServers, usePickerProfiles } from './lib/profiles';
 import { webRouter } from './router';
 import { SignInScreen, Unreachable, UserPicker } from './app/sign-in/page';
@@ -312,6 +313,7 @@ function Session({
   React.useEffect(() => currentHost().start?.({ base }), [base]);
 
   const ready = phase.kind === 'ready' ? phase : null;
+  const aero = useAeroSharing(ready?.client, ready?.user.Id ?? undefined);
   // Built anew in another language, as some text is written outside React.
   const { i18n } = useLingui();
   const anonymous = React.useMemo(() => new JellyfinClient(base), [base]);
@@ -388,9 +390,9 @@ function Session({
         <SessionProvider
           client={phase.client}
           user={phase.user}
-          switchUser={switchUser}
-          signOut={signOut}
-          changeServer={changeServer}
+          switchUser={() => { aero.stop(); void switchUser(); }}
+          signOut={() => { aero.stop(); void signOut(); }}
+          changeServer={changeServer ? () => { aero.stop(); changeServer(); } : undefined}
         >
           <RouterProvider router={webRouter} />
           {/* Inside a session, which its report is sent through. */}

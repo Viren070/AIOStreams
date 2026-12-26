@@ -34,6 +34,8 @@ export type VideoOutput = 'mpv' | 'system' | 'compatibility';
 
 /** `external` marks what the player in its own window sends. */
 export type ShellMessage =
+  | { type: 'aero-read'; nonce: string }
+  | { type: 'aero-open'; nonce: string; id: string }
   | {
       type: 'youtube-resolved';
       request: string;
