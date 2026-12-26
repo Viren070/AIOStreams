@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-26 23:43+0000\n"
+"PO-Revision-Date: 2026-12-26 23:51+0000\n"
 "Last-Translator: Prokyro <prokyro@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/aiostreams/web-app/pt_BR/>\n"
 "Language: pt-BR\n"
@@ -2200,7 +2200,7 @@ msgstr "Tem um PIN"
 
 #: src/app/settings/player.tsx
 msgid "Has the graphics card sharpen video as it enlarges it to fill the screen. Some cards also turn SDR video into HDR on a screen in HDR mode, and some need these turned on in their own app first. HDR videos stay as they are, and Anime upscaling takes over for anime where it's on. Uses more power, and turns itself off for a video this device can't keep up with."
-msgstr "A placa de vídeo melhora a nitidez ao ampliar o vídeo para preencher a tela. Algumas placas também convertem SDR em HDR quando a tela está no modo HDR; pode ser necessário ativar esses recursos no software da fabricante. Vídeos HDR não são alterados, e o upscaling de anime tem prioridade quando ativado. Consome mais energia e desativa automaticamente se o dispositivo não acompanhar a reprodução."
+msgstr "A placa de vídeo melhora a nitidez ao ampliar a imagem para o tamanho da tela. Com a tela no modo HDR, algumas placas também convertem SDR em HDR. Pode ser preciso ativar esses recursos primeiro no app do fabricante. Vídeos em HDR não são alterados. O upscaling de animes tem prioridade quando ativado. A super-resolução consome mais energia. Se houver perda excessiva de quadros, o app a desativa só para o vídeo atual."
 
 #: src/lib/streams/index.ts
 msgid "Hash failures"
