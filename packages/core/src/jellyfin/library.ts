@@ -1031,8 +1031,15 @@ export async function isAnimeEntry(entry: {
   type: string;
 }): Promise<boolean> {
   if (entry.type === 'anime' || entry.type.startsWith('anime.')) return true;
+  const db = AnimeDatabase.getInstance();
+  if (db.isDisabled() && !warnedAnimeDbDisabled) {
+    warnedAnimeDbDisabled = true;
+    logger.warn(
+      'hideAnimeFromSearch is enabled but the anime database is disabled; only explicitly anime-typed entries will be hidden'
+    );
+  }
   try {
-    return await AnimeDatabase.getInstance().isAnime(entry.id);
+    return await db.isAnime(entry.id);
   } catch (error) {
     logger.warn(
       {
@@ -1044,6 +1051,8 @@ export async function isAnimeEntry(entry: {
     return false;
   }
 }
+
+let warnedAnimeDbDisabled = false;
 
 /** Drops anime entries from search results. */
 export async function filterAnimePreviews<
@@ -1082,6 +1091,10 @@ async function searchEach(
    * breadth instead.
    */
   const pool = pLimit(SEARCH_CONCURRENCY);
+  const select = async (items: MetaPreview[]) => {
+    const flags = await Promise.all(items.map((item) => keep(item)));
+    return items.filter((_, index) => flags[index]);
+  };
   const results = await Promise.allSettled(
     catalogs.map((c) =>
       pool(() =>
@@ -1090,17 +1103,13 @@ async function searchEach(
           limit,
           search: term,
           singlePage: true,
+          select,
         })
       )
     )
   );
-  const lists = await Promise.all(
-    results.map(async (r) => {
-      if (r.status !== 'fulfilled') return [];
-      const items = r.value.items;
-      const flags = await Promise.all(items.map((item) => keep(item)));
-      return items.filter((_, index) => flags[index]);
-    })
+  const lists = results.map((r) =>
+    r.status === 'fulfilled' ? r.value.items : []
   );
   const seen = new Set<string>();
   const out: MetaPreview[] = [];
