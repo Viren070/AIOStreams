@@ -1,0 +1,134 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { MediaSourceRecord, PlaybackMemo } from '@aiostreams/core';
+import type { JellyfinRequestContext } from './context.js';
+
+const store = vi.hoisted(() => ({
+  latest: undefined as unknown,
+  written: [] as unknown[],
+  hash: vi.fn(),
+}));
+
+vi.mock('@aiostreams/core', () => ({
+  constants: {},
+  createLogger: () => ({ debug: () => {}, info: () => {} }),
+  addonSubtitleTracks: (subs: { url: string }[]) =>
+    subs.map(({ url }) => ({ url })),
+  resolveByItem: async () => store.latest,
+  writePlaybackMemo: async (memo: unknown) => {
+    store.written.push(structuredClone(memo));
+  },
+  videoHashFor: store.hash,
+}));
+
+const { enrichSourceSubtitles } = await import('./resolve.js');
+
+const source = (msid: string, extra: object = {}) =>
+  ({
+    msid,
+    url: `http://host/${msid}`,
+    subtitles: [],
+    live: false,
+    extension: {},
+    ...extra,
+  }) as unknown as MediaSourceRecord;
+
+const memoOf = (psid: string, sources: MediaSourceRecord[]) =>
+  ({
+    psid,
+    itemId: 'item',
+    type: 'movie',
+    videoId: 'tt1',
+    sources,
+  }) as unknown as PlaybackMemo;
+
+const contextOf = (...urls: string[]) => {
+  const getSubtitles = vi.fn(async (..._args: unknown[]) => ({
+    data: urls.map((url) => ({ url })),
+  }));
+  const ctx = {
+    uuid: 'user',
+    userData: {},
+    profile: {},
+    scope: () => 'scope',
+    engine: async () => ({ servesSubtitles: () => true, getSubtitles }),
+  } as unknown as JellyfinRequestContext;
+  return { ctx, getSubtitles };
+};
+
+const urls = (record?: MediaSourceRecord) =>
+  record?.subtitles.map((t) => t.url);
+const written = () => store.written.at(-1) as PlaybackMemo;
+
+beforeEach(() => {
+  store.latest = undefined;
+  store.written = [];
+  store.hash.mockReset();
+});
+
+describe('enrichSourceSubtitles', () => {
+  it('sends the hash and the size read with it', async () => {
+    store.hash.mockResolvedValue({ hash: 'abc', size: 7 });
+    const { ctx, getSubtitles } = contextOf('new');
+    const memo = memoOf('one', [source('a', { size: 5 })]);
+    await enrichSourceSubtitles(ctx, memo, 'a', { hash: true });
+    expect(getSubtitles.mock.calls[0][2]).toBe('videoHash=abc&videoSize=7');
+    expect(urls(written().sources[0])).toEqual(['new']);
+  });
+
+  it('keeps hashes apart for versions of one release', async () => {
+    const mediaInfo = { releaseKeys: ['btih:same'] };
+    const { ctx } = contextOf();
+    const memo = memoOf('one', [
+      source('a', { mediaInfo }),
+      source('b', { mediaInfo }),
+    ]);
+    await enrichSourceSubtitles(ctx, memo, 'a', { hash: true });
+    await enrichSourceSubtitles(ctx, memo, 'b', { hash: true });
+    expect(store.hash.mock.calls.map(([, opts]) => opts.key)).toEqual([
+      'a',
+      'b',
+    ]);
+  });
+
+  it('keeps a newer run that replaced its memo meanwhile', async () => {
+    const { ctx } = contextOf('new');
+    const memo = memoOf('old', [source('a'), source('gone')]);
+    store.hash.mockImplementation(async () => {
+      store.latest = memoOf('newer', [
+        source('added'),
+        source('a', { url: 'http://host/fresh' }),
+      ]);
+      return { hash: 'abc', size: 7 };
+    });
+    await enrichSourceSubtitles(ctx, memo, 'a', { hash: true });
+    expect(written().psid).toBe('newer');
+    expect(written().sources.map((s) => s.msid)).toEqual(['added', 'a']);
+    expect(written().sources[1]).toMatchObject({
+      url: 'http://host/fresh',
+      videoHash: 'abc',
+      subtitlesEnriched: true,
+    });
+    expect(urls(written().sources[1])).toEqual(['new']);
+    expect(memo.psid).toBe('newer');
+  });
+
+  it('adds after subtitles another request listed, and answers with the same order', async () => {
+    const { ctx } = contextOf('new', 'theirs');
+    const record = source('a');
+    const memo = memoOf('one', [record]);
+    store.latest = memoOf('one', [
+      source('a', { subtitles: [{ url: 'theirs' }], subtitlesEnriched: true }),
+    ]);
+    await enrichSourceSubtitles(ctx, memo, 'a');
+    expect(urls(written().sources[0])).toEqual(['theirs', 'new']);
+    expect(urls(record)).toEqual(['theirs', 'new']);
+  });
+
+  it('adds its version to a newer run that lacks it', async () => {
+    const { ctx } = contextOf('new');
+    const memo = memoOf('old', [source('a')]);
+    store.latest = memoOf('newer', [source('b')]);
+    await enrichSourceSubtitles(ctx, memo, 'a');
+    expect(written().sources.map((s) => s.msid)).toEqual(['b', 'a']);
+  });
+});

@@ -557,22 +557,15 @@ function openEngineFile(stream: EngineStream): Promise<FileReader> {
  */
 export function videoHashFor(
   version: PrePlayVersion,
-  opts: { waitMs: number; videoId: string; clientIp?: string }
+  opts: {
+    /** Kept under this, which must name one file: a release can hold several. */
+    key: string;
+    waitMs: number;
+    clientIp?: string;
+  }
 ): Promise<VideoHash | undefined> {
-  const identity = version.mediaInfo;
-  const release = identity?.releaseKeys[0] ?? identity?.nzbHash;
-  // The video id tells a pack's episodes apart when the stream names no file.
-  const key = md5(
-    release
-      ? [
-          release,
-          identity?.file ?? identity?.filename ?? '',
-          opts.videoId,
-        ].join('|')
-      : version.url
-  );
   return videoHashOf(
-    key,
+    opts.key,
     async (signal) => {
       const source = await resolvePrePlay(
         version,

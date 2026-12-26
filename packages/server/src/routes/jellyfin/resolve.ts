@@ -453,7 +453,6 @@ const VIDEO_HASH_WAIT_MS = 10_000;
  */
 async function addVideoHash(
   ctx: JellyfinRequestContext,
-  memo: PlaybackMemo,
   record: MediaSourceRecord
 ): Promise<boolean> {
   // The reader can't send headers or open what the client streams itself.
@@ -466,8 +465,8 @@ async function addVideoHash(
       proxied: record.extension.proxied,
     },
     {
+      key: record.msid,
       waitMs: VIDEO_HASH_WAIT_MS,
-      videoId: memo.videoId,
       clientIp: ctx.userData.ip,
     }
   );
@@ -475,6 +474,40 @@ async function addVideoHash(
   record.videoHash = found.hash;
   record.hashedSize = found.size;
   return true;
+}
+
+/**
+ * A lookup can outlast its memo: another run may have replaced it, or another
+ * request added subtitles. The version joins the latest one, which `memo` then
+ * becomes, and new subtitles go last as players ask for them by position.
+ */
+async function saveEnriched(
+  ctx: JellyfinRequestContext,
+  memo: PlaybackMemo,
+  record: MediaSourceRecord
+): Promise<void> {
+  const latest = await resolveByItem(ctx.uuid, ctx.scope(), memo.itemId);
+  if (latest && latest !== memo) {
+    const at = latest.sources.findIndex((s) => s.msid === record.msid);
+    if (at < 0) {
+      latest.sources.push(record);
+    } else {
+      const kept = latest.sources[at];
+      const listed = new Set(kept.subtitles.map((t) => t.url));
+      Object.assign(record, kept, {
+        subtitles: [
+          ...kept.subtitles,
+          ...record.subtitles.filter((t) => !listed.has(t.url)),
+        ],
+        subtitlesEnriched: true,
+        videoHash: record.videoHash ?? kept.videoHash,
+        hashedSize: record.hashedSize ?? kept.hashedSize,
+      });
+      latest.sources[at] = record;
+    }
+    Object.assign(memo, latest, { more: latest.more });
+  }
+  await writePlaybackMemo(memo, ctx.scope(), ctx.profile.id || undefined);
 }
 
 export async function enrichSourceSubtitles(
@@ -494,7 +527,7 @@ export async function enrichSourceSubtitles(
   const hashed =
     !!opts.hash &&
     engine.servesSubtitles(memo.type, memo.videoId) &&
-    (await addVideoHash(ctx, memo, record));
+    (await addVideoHash(ctx, record));
   if (record.subtitlesEnriched && !hashed) return;
   const extras = fileExtrasFor(record);
 
@@ -526,7 +559,7 @@ export async function enrichSourceSubtitles(
     { itemId: memo.itemId, msid: record.msid, added },
     'file-matched subtitles merged'
   );
-  await writePlaybackMemo(memo, ctx.scope(), ctx.profile.id || undefined);
+  await saveEnriched(ctx, memo, record);
 }
 
 export async function applyProbedMediaInfo(
