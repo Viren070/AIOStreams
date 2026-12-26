@@ -136,7 +136,7 @@ Anything an addon sent with nothing to play, such as a notice, an error, or a li
 
 ### Audio and subtitle tracks
 
-Subtitles from your subtitle addons show up as subtitle tracks in every app. The file's own audio and subtitle tracks depend on what AIOStreams knows about the stream:
+Subtitles from your subtitle addons show up as subtitle tracks in every app. In the AIOStreams app, versions this server can read safely are also looked up by the file's hash, which can find more subtitles and those made for that exact file. The file's own audio and subtitle tracks depend on what AIOStreams knows about the stream:
 
 - **Media info that lists the tracks:** every track, named as in the file.
 - **Only the languages**, as some addons and indexers report: one numbered track per language, such as **Audio 2** or **Subtitle 1**. A file with two tracks in one language has one more than is listed.

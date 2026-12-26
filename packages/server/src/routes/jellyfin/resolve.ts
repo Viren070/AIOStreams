@@ -34,6 +34,7 @@ import {
   type ParsedStream,
   type PlaybackMemo,
   type SubtitleTrack,
+  videoHashFor,
 } from '@aiostreams/core';
 import type { JellyfinRequestContext } from './context.js';
 
@@ -251,6 +252,8 @@ function keepEnrichedSubtitles(
     if (!before) continue;
     source.subtitles = before.subtitles;
     source.subtitlesEnriched = true;
+    source.videoHash ??= before.videoHash;
+    source.hashedSize ??= before.hashedSize;
   }
 }
 
@@ -434,24 +437,67 @@ async function resolveUncached(
 function fileExtrasFor(record: MediaSourceRecord): string {
   const parts: string[] = [];
   if (record.videoHash) parts.push(`videoHash=${record.videoHash}`);
-  if (record.size) parts.push(`videoSize=${record.size}`);
+  const size = record.hashedSize ?? record.size;
+  if (size) parts.push(`videoSize=${size}`);
   if (record.filename)
     parts.push(`filename=${encodeURIComponent(record.filename)}`);
   return parts.join('&');
 }
 
+/* The app asks for these while the video already plays, so it can wait. */
+const VIDEO_HASH_WAIT_MS = 10_000;
+
+/**
+ * Subtitle addons can list more for a file's hash, and put those made for that
+ * file first, but few streams carry one.
+ */
+async function addVideoHash(
+  ctx: JellyfinRequestContext,
+  memo: PlaybackMemo,
+  record: MediaSourceRecord
+): Promise<boolean> {
+  // The reader can't send headers or open what the client streams itself.
+  if (record.videoHash || record.live || record.needs) return false;
+  const found = await videoHashFor(
+    {
+      url: record.url,
+      mediaInfo: record.mediaInfo,
+      service: record.extension.service,
+      proxied: record.extension.proxied,
+    },
+    {
+      waitMs: VIDEO_HASH_WAIT_MS,
+      videoId: memo.videoId,
+      clientIp: ctx.userData.ip,
+    }
+  );
+  if (!found) return false;
+  record.videoHash = found.hash;
+  record.hashedSize = found.size;
+  return true;
+}
+
 export async function enrichSourceSubtitles(
   ctx: JellyfinRequestContext,
   memo: PlaybackMemo,
-  msid?: string
+  msid?: string,
+  /* Reads the file's hash first, for a client whose playback isn't waiting. */
+  opts: { hash?: boolean } = {}
 ): Promise<void> {
   const record = msid
     ? memo.sources.find((s) => s.msid === msid)
     : memo.sources[0];
-  if (!record || record.notice || record.subtitlesEnriched) return;
-  const extras = fileExtrasFor(record);
+  if (!record || record.notice) return;
+  if (record.subtitlesEnriched && (!opts.hash || record.videoHash)) return;
 
   const engine = await ctx.engine();
+  const hashed =
+    !!opts.hash &&
+    engine.servesSubtitles(memo.type, memo.videoId) &&
+    (await addVideoHash(ctx, memo, record));
+  if (record.subtitlesEnriched && !hashed) return;
+  const extras = fileExtrasFor(record);
+
   const res = await engine
     .getSubtitles(memo.type, memo.videoId, extras || undefined)
     .catch((error) => {
