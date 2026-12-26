@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-20 15:54+0000\n"
+"PO-Revision-Date: 2026-12-26 07:51+0000\n"
 "Last-Translator: Nicola Bortoletto <translate@nicolabortoletto.com>\n"
 "Language-Team: Italian <https://hosted.weblate.org/projects/aiostreams/web-app/it/>\n"
 "Language: it\n"
@@ -431,7 +431,7 @@ msgstr "7.1 surround"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "A badge shows on each version whose text matches its pattern: the name and description your formatter writes, the file name, and the tags read from it."
-msgstr "Un badge viene mostrato su ogni versione il cui testo corrisponde al modello: il nome e la descrizione generati dal formatter, il nome del file e i tag letti dal file."
+msgstr "Su ogni versione il cui testo corrisponde al suo pattern compare un badge: il nome e la descrizione generati dal tuo formatter, il nome del file e i tag che ne vengono letti."
 
 #: src/features/party/not-in-party.tsx
 msgid "A code is looked up on the relay picked above."
@@ -751,9 +751,8 @@ msgid "App's own renderer"
 msgstr "Renderer integrato dell'app"
 
 #: src/lib/hosts/shell/tvos.ts
-#, fuzzy
 msgid "Apple TV app"
-msgstr "App per TV LG"
+msgstr "App per Apple TV"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Applied in this order, under your own CSS. Updates wait until you apply them."
@@ -761,7 +760,7 @@ msgstr "Applicati in quest'ordine, sotto il tuo CSS. Gli aggiornamenti restano i
 
 #: src/app/settings/theme.tsx
 msgid "Applied on top of the theme. If it ever hides the page, hold Play/Pause on the remote to reload without it."
-msgstr ""
+msgstr "Applicato sopra il tema. Se dovesse nascondere la pagina, tieni premuto Riproduci/Pausa sul telecomando per ricaricarla senza."
 
 #: src/app/settings/theme.tsx
 msgid "Applied on top of the theme. Parts of the app carry a <0>data-ui</0> attribute to style them by, such as <1>[data-ui=\"progress-bar\"]</1>. If it ever hides the page, add <2>?safe</2> to the address to turn it off. See the <3>guide</3> for every selector and examples."
@@ -1694,7 +1693,7 @@ msgstr "Ancorata"
 
 #: src/app/settings/interface.tsx
 msgid "Docked keeps it in a column of its own. Floating hovers it over the page, a little in from the edge. Corner button shrinks it to the current page's button in the top corner, which opens into the whole menu."
-msgstr "Ancorata la mantiene in una colonna a parte. Fluttuante la fa comparire sopra la pagina, leggermente staccata dal bordo. Pulsante nell'angolo la riduce al pulsante della pagina corrente, in alto nell'angolo, che si apre nel menu completo."
+msgstr "Ancorata mantiene la barra in una colonna a sé. Fluttuante la fa comparire sopra la pagina, leggermente staccata dal bordo. Pulsante nell'angolo la riduce al pulsante della pagina corrente, nell'angolo superiore, che si apre nel menu completo."
 
 #: src/app/settings/about.tsx
 msgid "Documentation"
@@ -1838,7 +1837,7 @@ msgstr "Aggiunto"
 
 #: src/lib/format.ts
 msgid "Ended"
-msgstr ""
+msgstr "Conclusa"
 
 #: src/features/player/controls.tsx
 msgid "Ends at {endsAt}"
@@ -1952,7 +1951,7 @@ msgstr "Esporta"
 
 #: src/features/player/options.tsx
 msgid "External"
-msgstr ""
+msgstr "Esterno"
 
 #: src/app/settings/interface.tsx
 msgid "Fade"
@@ -2245,7 +2244,7 @@ msgstr "Banner in evidenza"
 
 #: src/app/settings/browsing.tsx src/app/settings/interface.tsx
 msgid "Hidden"
-msgstr "Nascosto"
+msgstr "Nascosti"
 
 #: src/app/settings/browsing.tsx
 msgid "Hidden, channels also leave search and favourites."
@@ -2427,9 +2426,8 @@ msgid "Invite link copied"
 msgstr "Link di invito copiato"
 
 #: src/lib/hosts/shell/ios.ts
-#, fuzzy
 msgid "iOS app"
-msgstr "Altra app"
+msgstr "App iOS"
 
 #: src/app/settings/_components/licenses.tsx
 msgid "It came with no licence text."
@@ -2551,7 +2549,7 @@ msgstr "Grande"
 
 #: src/app/settings/interface.tsx
 msgid "Larger, for reading from across the room and moving around with a remote or controller. Automatic uses it on TVs and games consoles. The app reloads to change it."
-msgstr ""
+msgstr "Più grande, per poter leggere da lontano e navigare tramite telecomando o controller. L'opzione Automatico la usa su TV e console. L'app si ricarica per cambiare l'impostazione."
 
 #: src/app/live-tv/_components/channel-details.tsx
 #: src/components/shell/new-app-notice.tsx
@@ -2814,7 +2812,7 @@ msgstr "Potrai inviarne altri quando il watch party tornerà attivo."
 
 #: src/features/player/options.tsx
 msgid "More dialogue boost"
-msgstr "Più amplificazione dialoghi"
+msgstr "Maggior potenziamento dei dialoghi"
 
 #: src/components/media/hero.tsx
 msgid "More info"
@@ -3237,7 +3235,7 @@ msgstr "User agent NZB"
 
 #: src/app/settings/audio.tsx
 msgid "Object audio"
-msgstr ""
+msgstr "Audio a oggetti"
 
 #: src/app/settings/theme.tsx
 msgid "Ocean"
@@ -3252,7 +3250,7 @@ msgstr "Disattivato"
 
 #: src/app/settings/theme.tsx
 msgid "Off for now. Fix or clear it here, then hold Play/Pause on the remote to reload with it."
-msgstr ""
+msgstr "Disattivato per ora. Correggilo o cancellalo qui, poi tieni premuto Riproduci/Pausa sul telecomando per ricaricare con la modifica."
 
 #: src/app/settings/theme.tsx
 msgid "Off for this visit, since the address ends in <0>?safe</0>. Fix or clear it here, then open the app without it."
@@ -3275,9 +3273,8 @@ msgid "Older ones wait for the server instead. Without a connection, everything 
 msgstr "I meno recenti attendono invece il server. In assenza di connessione, vengono mostrati tutti i contenuti salvati."
 
 #: src/app/settings/interface.tsx
-#, fuzzy
 msgid "On"
-msgstr "Apri"
+msgstr "Attivo"
 
 #: src/features/party/in-party.tsx
 msgid "on {relay}"
@@ -3411,9 +3408,8 @@ msgid "Open the app's downloads"
 msgstr "Apri i download dell'app"
 
 #: src/components/shell/link-code.tsx
-#, fuzzy
 msgid "Open this on another device"
-msgstr "Riproduci su un altro dispositivo"
+msgstr "Apri su un altro dispositivo"
 
 #: src/lib/input/actions.ts
 msgid "Opens the menu of what is selected, as a right click does."
@@ -3581,9 +3577,8 @@ msgid "Paste the .conf file your VPN service gives out, or import it. It stays o
 msgstr "Incolla il file .conf fornito dal tuo servizio VPN, oppure importalo. Rimane su questo dispositivo."
 
 #: src/app/settings/streaming.tsx
-#, fuzzy
 msgid "Paste the text of the .conf file your VPN service gives out. It stays on this device."
-msgstr "Incolla il file .conf fornito dal tuo servizio VPN, oppure importalo. Rimane su questo dispositivo."
+msgstr "Incolla il file .conf fornito dal tuo servizio VPN. Rimane su questo dispositivo."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Pattern"
@@ -3663,11 +3658,11 @@ msgstr "Scegli la versione da scaricare."
 
 #: src/features/downloads/choose-episodes.tsx
 msgid "Pick where to start: an episode or a whole season"
-msgstr ""
+msgstr "Scegli da dove iniziare: un episodio o una stagione intera"
 
 #: src/features/downloads/choose-episodes.tsx
 msgid "Pick where to stop"
-msgstr ""
+msgstr "Scegli dove fermarti"
 
 #: src/app/settings/player.tsx src/features/player/options.tsx
 #: src/lib/input/actions.ts
@@ -3930,7 +3925,7 @@ msgstr "Riproduce più velocemente finché il tasto è premuto, alla velocità d
 
 #: src/app/settings/audio.tsx
 msgid "Plays the heights in TrueHD Atmos and DTS:X, on a receiver with Atmos or headphones with spatial audio. Off, they play as plain surround sound. Needs Channels on Automatic, and Dialogue boost and Night mode off."
-msgstr ""
+msgstr "Su un ricevitore con Atmos o su cuffie con audio spaziale, riproduce i canali di altezza in TrueHD Atmos e DTS:X. Se disattivato, vengono riprodotti come semplice surround. Richiede Canali su Automatico e Potenziamento dei dialoghi e Modalità notte disattivati."
 
 #: src/app/settings/about.tsx
 msgid "Plays the video."
@@ -4033,9 +4028,8 @@ msgid "QR code"
 msgstr "Codice QR"
 
 #: src/components/shell/link-code.tsx
-#, fuzzy
 msgid "QR code of the address"
-msgstr "Codice QR dell'invito"
+msgstr "Codice QR dell'indirizzo"
 
 #: src/features/party/in-party.tsx
 msgid "QR code of the invite"
@@ -4494,9 +4488,8 @@ msgid "Saw its subtitle"
 msgstr "Sottotitolo rilevato"
 
 #: src/components/shell/link-code.tsx
-#, fuzzy
 msgid "Scan the code with your phone, or open this address in a browser."
-msgstr "Modificale da un telefono, da un computer o da un browser."
+msgstr "Scansiona il codice con il telefono, o apri l'indirizzo in un browser."
 
 #: src/app/item/_components/trailer.tsx
 msgid "Scroll up for playback controls"
@@ -4753,7 +4746,7 @@ msgstr "Visualizzazione delle pagine salvate"
 
 #: src/app/settings/interface.tsx
 msgid "Shown"
-msgstr "Mostrato"
+msgstr "Visibili"
 
 #: src/app/discover/page.tsx src/app/favourites/page.tsx
 #: src/app/search/page.tsx src/components/media/kind-tabs.tsx
@@ -5294,7 +5287,7 @@ msgstr "Tocca quando senti una battuta e quando compare il relativo sottotitolo,
 #. An episode whose title is still to be announced
 #: src/lib/format.ts
 msgid "TBA"
-msgstr ""
+msgstr "Da annunciare"
 
 #: src/app/settings/_components/version-settings.tsx
 #: src/app/settings/subtitles.tsx
@@ -5613,7 +5606,7 @@ msgstr "Il server usenet ha rifiutato l'accesso"
 #. Follows "Playback failed:"
 #: src/lib/playback/use-player.ts
 msgid "the version played a short clip instead of the title"
-msgstr ""
+msgstr "la versione ha riprodotto una breve clip invece del titolo"
 
 #: src/lib/playback/player-choice.ts
 msgid "the video app Android picks"
@@ -5962,9 +5955,8 @@ msgid "Turns it on or off for what is playing."
 msgstr "Lo attiva o lo disattiva per il contenuto in riproduzione."
 
 #: src/app/settings/interface.tsx
-#, fuzzy
 msgid "TV layout"
-msgstr "Layout degli episodi"
+msgstr "Layout TV"
 
 #: src/app/settings/cache.tsx
 msgid "Two weeks"
