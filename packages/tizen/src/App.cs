@@ -43,8 +43,8 @@ class App : CoreUIApplication
         }
         try
         {
-            // Shown first, as a window shown later goes above it.
-            var video = new Window("video") { Alpha = true };
+            // Show the video window first, below the renderer. Keep it opaque so Home can't show through the bars.
+            var video = new Window("video") { Alpha = false };
             video.Show();
             renderer = Renderer.Tizen.Renderer.Open(Path.Combine(Path.GetDirectoryName(DirectoryInfo.Resource.TrimEnd('/')), "lib"), new Page
             {
