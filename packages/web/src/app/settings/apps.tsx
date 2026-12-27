@@ -13,20 +13,14 @@ import {
 } from '@/components/send-report';
 import {
   currentHost,
-  type AppDiscord,
   type AppUpdates,
-  type DiscordStatus,
   type Host,
 } from '@/lib/hosts';
 import { applyLabel, updateStatus } from '@/lib/hosts/shell/updates';
-import {
-  settings,
-  useSetting,
-  DISCORD_EVENTS,
-  type DiscordEvent,
-} from '@/lib/settings';
+import { settings, useSetting } from '@/lib/settings';
 import { useServerInfo } from '@/lib/jellyfin/server-info';
 import { SettingsCard, SettingsRow } from './_components/settings-card';
+import { DiscordCard } from './_components/discord-card';
 
 function UpdatesCard({ updates }: { updates: AppUpdates }) {
   const [setting, setSetting] = useSetting(settings.app.updateChannel);
@@ -64,92 +58,6 @@ function UpdatesCard({ updates }: { updates: AppUpdates }) {
           </Button>
         )}
       </SettingsRow>
-    </SettingsCard>
-  );
-}
-
-const discordLabels = (event: DiscordEvent): { label: string; help?: string } =>
-  ({
-    playing: {
-      label: t`What's playing`,
-      help: t`The title, the episode and the time left.`,
-    },
-    titles: {
-      label: t`Title pages`,
-      help: t`The movie or show whose page is open.`,
-    },
-    home: { label: t`Home` },
-    discover: { label: t`Discover` },
-    search: {
-      label: t`Search`,
-      help: t`That you are searching, not what for.`,
-    },
-    calendar: { label: t`Calendar` },
-    favourites: { label: t`Favourites` },
-    activity: { label: t`Activity` },
-  })[event];
-
-function discordStatus(status: DiscordStatus | null): string {
-  switch (status?.state) {
-    case undefined:
-      return t`Checking…`;
-    case 'connected':
-      return t`Connected to Discord.`;
-    case 'not-found':
-      return t`Discord is not running on this computer.`;
-    case 'failed': {
-      const message = status.message ?? '';
-      return t`Could not connect: ${message}`;
-    }
-    case 'refused': {
-      const message = status.message ?? '';
-      return t`Discord refused the status: ${message}`;
-    }
-  }
-}
-
-function DiscordEventSwitch({ event }: { event: DiscordEvent }) {
-  const [value, setValue] = useSetting(settings.app.discord[event]);
-  const { label, help } = discordLabels(event);
-  return (
-    <Switch
-      side="right"
-      label={label}
-      help={help}
-      value={value}
-      onValueChange={setValue}
-    />
-  );
-}
-
-function DiscordCard({ discord }: { discord: AppDiscord }) {
-  const [events] = useSetting(settings.app.discordEvents);
-  const any = Object.values(events).some(Boolean);
-  const status = discord.useStatus();
-  React.useEffect(() => {
-    if (any) discord.check();
-  }, [any, discord]);
-  return (
-    <SettingsCard
-      name="discord"
-      title={t`Discord`}
-      description={t`What your Discord profile shows.`}
-      holds="device"
-    >
-      {DISCORD_EVENTS.map((event) => (
-        <DiscordEventSwitch key={event} event={event} />
-      ))}
-      {any && (
-        <SettingsRow label={t`Status`} help={discordStatus(status)}>
-          <Button
-            intent="gray-outline"
-            className="w-full rounded-full sm:w-auto"
-            onClick={discord.check}
-          >
-            <Trans>Check now</Trans>
-          </Button>
-        </SettingsRow>
-      )}
     </SettingsCard>
   );
 }

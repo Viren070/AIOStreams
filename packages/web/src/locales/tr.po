@@ -96,7 +96,8 @@ msgstr "{downloaded} indirildi"
 msgid "{episodeCount, plural, one {# episode watched} other {# episodes watched}}"
 msgstr "{episodeCount, plural, one {# bölüm izlendi} other {# bölüm izlendi}}"
 
-#: src/app/downloads/page.tsx src/app/history/page.tsx
+#: src/app/downloads/page.tsx
+#: src/app/history/page.tsx
 #: src/app/item/_components/seasons.tsx
 #: src/features/downloads/choose-episodes.tsx
 msgid "{episodeCount, plural, one {# episode} other {# episodes}}"
@@ -169,9 +170,11 @@ msgstr "{key}, {taken} tarafından kullanılıyor"
 msgid "{label}: {shown}"
 msgstr "Şimdi: {shown}"
 
-#: src/app/downloads/page.tsx src/app/home/page.tsx
+#: src/app/downloads/page.tsx
+#: src/app/home/page.tsx
 #: src/app/live-tv/_components/channel-details.tsx
-#: src/components/media/card-preview.tsx src/components/media/episodes.tsx
+#: src/components/media/card-preview.tsx
+#: src/components/media/episodes.tsx
 msgid "{left} left"
 msgstr "{left} kaldı"
 
@@ -318,11 +321,13 @@ msgstr ""
 msgid "{source} · version {next} is out"
 msgstr ""
 
-#: src/features/player/controls.tsx src/features/player/picture-in-picture.tsx
+#: src/features/player/controls.tsx
+#: src/features/player/picture-in-picture.tsx
 msgid "{stepSeconds, plural, one {Back # second} other {Back # seconds}}"
 msgstr "{stepSeconds, plural, one {# saniye geri sar} other {# saniye geri sar}}"
 
-#: src/features/player/controls.tsx src/features/player/picture-in-picture.tsx
+#: src/features/player/controls.tsx
+#: src/features/player/picture-in-picture.tsx
 msgid "{stepSeconds, plural, one {Forward # second} other {Forward # seconds}}"
 msgstr "{stepSeconds, plural, one {# saniye ileri sar} other {# saniye ileri sar}}"
 
@@ -517,7 +522,8 @@ msgstr "Vurgu"
 msgid "Accept incoming connections"
 msgstr ""
 
-#: src/app/settings/page.tsx src/components/shell/layout.tsx
+#: src/app/settings/page.tsx
+#: src/components/shell/layout.tsx
 #: src/components/shell/nav/mobile-nav.tsx
 #: src/components/shell/nav/top-account-menu.tsx
 #: src/components/shell/nav/top-tabs.tsx
@@ -532,21 +538,45 @@ msgstr "Hesap ve sunucu"
 msgid "Actions"
 msgstr "Eylemler"
 
-#: src/app/history/page.tsx src/app/home/page.tsx src/app/settings/apps.tsx
-#: src/app/settings/cache.tsx src/app/settings/interface.tsx
+#: src/app/history/page.tsx
+#: src/app/home/page.tsx
+#: src/app/settings/_components/discord-card.tsx
+#: src/app/settings/cache.tsx
+#: src/app/settings/interface.tsx
 #: src/components/shell/layout.tsx
 msgid "Activity"
 msgstr "Faaliyet"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Activity from adult sources is never shown on Discord."
+msgstr ""
+
 #: src/app/settings/_components/css-items.tsx
-#: src/app/settings/_components/pack-list.tsx src/app/settings/streaming.tsx
+#: src/app/settings/_components/pack-list.tsx
+#: src/app/settings/streaming.tsx
 #: src/features/community/browser.tsx
 msgid "Add"
 msgstr "Ekle"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Add 'On your wishlist' to the card when the title you browse is in favourites."
+msgstr ""
+
 #: src/app/settings/_components/version-settings.tsx
 msgid "Add a badge"
 msgstr "Bir rozet ekle"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Add a button that opens the AIOStreams website."
+msgstr ""
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Add a button that opens the episode that plays on the site above."
+msgstr ""
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Add a button that opens the title on the site above."
+msgstr ""
 
 #: src/features/player/options.tsx
 msgid "Add a file…"
@@ -561,6 +591,10 @@ msgstr "Bir filtre ekle"
 msgid "Add a font"
 msgstr "Bir filtre ekle"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Add a Join button with your room link while you're in a watch party."
+msgstr ""
+
 #: src/app/settings/_components/shortcut-settings.tsx
 msgid "Add a key for {label}"
 msgstr "{label} için bir tuş ekle"
@@ -569,7 +603,8 @@ msgstr "{label} için bir tuş ekle"
 msgid "Add a language"
 msgstr "Bir dil ekle"
 
-#: src/app.tsx src/app/servers/page.tsx
+#: src/app.tsx
+#: src/app/servers/page.tsx
 msgid "Add a server"
 msgstr "Bir sunucu ekle"
 
@@ -577,6 +612,10 @@ msgstr "Bir sunucu ekle"
 #, fuzzy
 msgid "Add a shader"
 msgstr "Bir rozet ekle"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Add a title"
+msgstr ""
 
 #: src/app/settings/_components/common.tsx
 msgid "Add another language"
@@ -596,7 +635,12 @@ msgstr "Favori ekle"
 msgid "Add from Continue watching"
 msgstr "İzlemeye devam et içinden ekle"
 
-#: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
+#: src/app/settings/_components/discord-card.tsx
+msgid "Add title"
+msgstr ""
+
+#: src/app/item/_components/actions.tsx
+#: src/components/media/item-menu.tsx
 #: src/features/playlists/playlists.tsx
 msgid "Add to playlist"
 msgstr "Oynatma listesine ekle"
@@ -605,7 +649,8 @@ msgstr "Oynatma listesine ekle"
 msgid "Add to this playlist"
 msgstr "Bu oynatma listesine ekle"
 
-#: src/features/community/browser.tsx src/features/player/options.tsx
+#: src/features/community/browser.tsx
+#: src/features/player/options.tsx
 msgid "Added"
 msgstr ""
 
@@ -613,7 +658,8 @@ msgstr ""
 msgid "Added {name}"
 msgstr "{name} eklendi"
 
-#: src/app/player/page.tsx src/features/playlists/playlists.tsx
+#: src/app/player/page.tsx
+#: src/features/playlists/playlists.tsx
 msgid "Added to {name}"
 msgstr "{name} öğesine eklendi"
 
@@ -651,6 +697,14 @@ msgstr ""
 msgid "AIOStreams is a solo project built and maintained by me in my free time. If you find it useful, please consider supporting my work. Your donation helps me keep the project alive and improve it for everyone!"
 msgstr "AIOStreams, boş zamanlarımda tek başıma geliştirip sürdürdüğüm bir proje. İşine yarıyorsa çalışmamı destekleyebilirsin. Bağışların projeyi sürdürmeme ve herkes için geliştirmeme yardımcı olur!"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "AIOStreams uses the Discord app on this computer. No account link is needed."
+msgstr ""
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "AIOStreams website button"
+msgstr ""
+
 #: src/app/item/_components/details.tsx
 msgid "Airs"
 msgstr "Yayınlanıyor"
@@ -659,12 +713,15 @@ msgstr "Yayınlanıyor"
 msgid "Airs {day} · {until}"
 msgstr "Yayınlanma: {day} · {until}"
 
-#: src/app/discover/page.tsx src/app/favourites/page.tsx
-#: src/components/media/kind-tabs.tsx src/features/versions/version-list.tsx
+#: src/app/discover/page.tsx
+#: src/app/favourites/page.tsx
+#: src/components/media/kind-tabs.tsx
+#: src/features/versions/version-list.tsx
 msgid "All"
 msgstr "Hepsi"
 
-#: src/app/home/page.tsx src/features/live-tv/live-tv.ts
+#: src/app/home/page.tsx
+#: src/features/live-tv/live-tv.ts
 #, fuzzy
 msgid "All channels"
 msgstr "Kanallar"
@@ -705,7 +762,8 @@ msgstr "Yarım saat sonra uygulamaya döndüğünde de sorulur. İzleyen kişi P
 msgid "Alt"
 msgstr "Alt"
 
-#: src/app/settings/audio.tsx src/app/settings/interface.tsx
+#: src/app/settings/audio.tsx
+#: src/app/settings/interface.tsx
 #: src/app/settings/subtitles.tsx
 msgid "Always"
 msgstr "Her zaman"
@@ -719,7 +777,8 @@ msgstr "Sürümde mevcut olduğunda, altyazıları her zaman kendi dilinizde gö
 msgid "An audio track you pick plays again the next time you watch that title, and in a show's other episodes. Picking what the settings above would play forgets it."
 msgstr "Bir diziyi izlerken seçtiğin ses parçasının dili, diğer bölümlerde de kullanılır. Yukarıdaki ayarların seçeceği parçayı seçersen bu tercih sıfırlanır."
 
-#: src/lib/hosts/jellyfin-android.ts src/lib/hosts/shell/android.ts
+#: src/lib/hosts/jellyfin-android.ts
+#: src/lib/hosts/shell/android.ts
 msgid "Android app"
 msgstr "Android uygulaması"
 
@@ -727,7 +786,8 @@ msgstr "Android uygulaması"
 msgid "Android's own player, which uses less battery: the screen shows the video as the device decodes it, at the video's frame rate. Plays video the device can decode. Styled subtitles look as they do in mpv."
 msgstr "Daha az pil tüketen Android oynatıcısı. Video, cihazın çözdüğü biçimde ve kendi kare hızında gösterilir. Cihazın çözebildiği videoları oynatır. Biçimlendirilmiş altyazılar mpv ile aynı görünür."
 
-#: src/app/settings/player.tsx src/lib/input/actions.ts
+#: src/app/settings/player.tsx
+#: src/lib/input/actions.ts
 msgid "Anime upscaling"
 msgstr ""
 
@@ -747,7 +807,8 @@ msgstr "Başka ara sunucu"
 msgid "Anyone with the invite can join, from any server."
 msgstr "Davetiyesi olan herkes, herhangi bir sunucudan katılabilir."
 
-#: src/app/settings/page.tsx src/lib/hosts/native-shell.ts
+#: src/app/settings/page.tsx
+#: src/lib/hosts/native-shell.ts
 msgid "App"
 msgstr "Uygulama"
 
@@ -836,7 +897,8 @@ msgstr "Uygulama açıldığı zaman sor"
 msgid "At 0% there is no background."
 msgstr "%0 olduğunda arkaplan yok."
 
-#: src/app/settings/page.tsx src/features/player/options.tsx
+#: src/app/settings/page.tsx
+#: src/features/player/options.tsx
 #: src/features/remote/remote-sheet.tsx
 msgid "Audio"
 msgstr "Ses"
@@ -861,8 +923,10 @@ msgstr "Ses: {label}"
 msgid "Auto-play the first version"
 msgstr "İlk sürümü otomatik oynat"
 
-#: src/app/settings/audio.tsx src/app/settings/browsing.tsx
-#: src/app/settings/interface.tsx src/app/settings/player.tsx
+#: src/app/settings/audio.tsx
+#: src/app/settings/browsing.tsx
+#: src/app/settings/interface.tsx
+#: src/app/settings/player.tsx
 msgid "Automatic"
 msgstr "Otomatik"
 
@@ -870,12 +934,19 @@ msgstr "Otomatik"
 msgid "Automatic lists episodes on narrow screens and puts them in a row on wide ones."
 msgstr "Otomatik, bölümleri dar ekranlarda listelerken geniş ekranlarda sıra halinde gösterir."
 
-#: src/app/link/page.tsx src/app/player/page.tsx src/app/servers/page.tsx
-#: src/app/settings/_components/licenses.tsx src/app/sign-in/page.tsx
-#: src/app/trailer/page.tsx src/components/back-button.tsx
-#: src/components/shell/history-buttons.tsx src/features/party/not-in-party.tsx
-#: src/features/player/controls.tsx src/features/player/failure.tsx
-#: src/features/player/next-episode.tsx src/lib/input/actions.ts
+#: src/app/link/page.tsx
+#: src/app/player/page.tsx
+#: src/app/servers/page.tsx
+#: src/app/settings/_components/licenses.tsx
+#: src/app/sign-in/page.tsx
+#: src/app/trailer/page.tsx
+#: src/components/back-button.tsx
+#: src/components/shell/history-buttons.tsx
+#: src/features/party/not-in-party.tsx
+#: src/features/player/controls.tsx
+#: src/features/player/failure.tsx
+#: src/features/player/next-episode.tsx
+#: src/lib/input/actions.ts
 msgid "Back"
 msgstr "Geri"
 
@@ -889,7 +960,8 @@ msgid "Back in the player"
 msgstr "Yerleşik oynatıcı"
 
 #: src/app/settings/_components/version-settings.tsx
-#: src/app/settings/subtitles.tsx src/app/settings/theme.tsx
+#: src/app/settings/subtitles.tsx
+#: src/app/settings/theme.tsx
 msgid "Background"
 msgstr "Arkaplan"
 
@@ -922,7 +994,8 @@ msgstr "Sondan önce"
 msgid "Below zero plays the sound earlier, as for wireless headphones that lag behind the picture."
 msgstr "Sıfırın altı, görüntüye göre geciken kablosuz kulaklıklar için sesi daha erken çalar."
 
-#: src/features/player/options.tsx src/lib/input/actions.ts
+#: src/features/player/options.tsx
+#: src/lib/input/actions.ts
 msgid "Bigger subtitles"
 msgstr "Daha büyük altyazılar"
 
@@ -1008,7 +1081,7 @@ msgstr "Tarayıcı Ana Sayfası"
 msgid "Browser Search"
 msgstr "Tarayıcı Arama"
 
-#: src/app/settings/page.tsx src/lib/discord.ts
+#: src/app/settings/page.tsx
 msgid "Browsing"
 msgstr "Gezinme"
 
@@ -1032,7 +1105,8 @@ msgstr "Düğmeler, ilerleme çubukları ve vurgular."
 msgid "Bytes already played were wrong"
 msgstr ""
 
-#: src/app/settings/page.tsx src/lib/hosts/shell/player.ts
+#: src/app/settings/page.tsx
+#: src/lib/hosts/shell/player.ts
 msgid "Cache"
 msgstr "Önbellek"
 
@@ -1040,16 +1114,21 @@ msgstr "Önbellek"
 msgid "Cache size"
 msgstr "Önbellek boyutu"
 
-#: src/app/calendar/page.tsx src/app/home/page.tsx src/app/settings/apps.tsx
-#: src/app/settings/interface.tsx src/components/shell/layout.tsx
+#: src/app/calendar/page.tsx
+#: src/app/home/page.tsx
+#: src/app/settings/_components/discord-card.tsx
+#: src/app/settings/interface.tsx
+#: src/components/shell/layout.tsx
 msgid "Calendar"
 msgstr "Takvim"
 
-#: src/app/servers/page.tsx src/app/sign-in/page.tsx
+#: src/app/servers/page.tsx
+#: src/app/sign-in/page.tsx
 msgid "Can’t reach"
 msgstr "Ulaşılamıyor"
 
-#: src/app/sign-in/page.tsx src/components/shell/unreachable.tsx
+#: src/app/sign-in/page.tsx
+#: src/components/shell/unreachable.tsx
 #: src/lib/jellyfin/client.ts
 msgid "Can't reach the server"
 msgstr "Sunucuya ulaşılamıyor"
@@ -1058,11 +1137,19 @@ msgstr "Sunucuya ulaşılamıyor"
 msgid "Can’t reach the server"
 msgstr "Sunucuya ulaşılamıyor"
 
-#: src/app/downloads/page.tsx src/app/settings/_components/version-settings.tsx
-#: src/app/settings/streaming.tsx src/components/send-report.tsx
-#: src/features/playlists/playlists.tsx src/lib/i18n.ts
+#: src/app/downloads/page.tsx
+#: src/app/settings/_components/discord-card.tsx
+#: src/app/settings/_components/version-settings.tsx
+#: src/app/settings/streaming.tsx
+#: src/components/send-report.tsx
+#: src/features/playlists/playlists.tsx
+#: src/lib/i18n.ts
 msgid "Cancel"
 msgstr "İptal et"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Card language"
+msgstr ""
 
 #: src/app/settings/browsing.tsx
 msgid "Cards"
@@ -1092,7 +1179,8 @@ msgstr "Klasörü değiştir"
 msgid "Change reactions"
 msgstr "Tepkileri değiştir"
 
-#: src/app/settings/account.tsx src/app/sign-in/page.tsx
+#: src/app/settings/account.tsx
+#: src/app/sign-in/page.tsx
 #: src/components/media/no-catalogs.tsx
 msgid "Change server"
 msgstr "Sunucuyu değiştir"
@@ -1123,9 +1211,13 @@ msgstr "Kanal"
 msgid "Channel up"
 msgstr "Kanal"
 
-#: src/app/favourites/page.tsx src/app/live-tv/page.tsx src/app/search/page.tsx
-#: src/app/settings/audio.tsx src/features/live-tv/channel-list.tsx
-#: src/features/player/live.tsx src/features/player/options.tsx
+#: src/app/favourites/page.tsx
+#: src/app/live-tv/page.tsx
+#: src/app/search/page.tsx
+#: src/app/settings/audio.tsx
+#: src/features/live-tv/channel-list.tsx
+#: src/features/player/live.tsx
+#: src/features/player/options.tsx
 msgid "Channels"
 msgstr "Kanallar"
 
@@ -1133,11 +1225,13 @@ msgstr "Kanallar"
 msgid "Channels show here once your setup has an addon with live TV."
 msgstr ""
 
-#: src/features/player/chapters.tsx src/features/player/keys.ts
+#: src/features/player/chapters.tsx
+#: src/features/player/keys.ts
 msgid "Chapter {number}"
 msgstr "Bölüm {number}"
 
-#: src/features/player/chapters.tsx src/features/player/options.tsx
+#: src/features/player/chapters.tsx
+#: src/features/player/options.tsx
 msgid "Chapters"
 msgstr "Bölümler"
 
@@ -1145,11 +1239,13 @@ msgstr "Bölümler"
 msgid "Chat"
 msgstr "Sohbet"
 
+#: src/app/settings/_components/discord-card.tsx
 #: src/app/settings/apps.tsx
 msgid "Check now"
 msgstr "Şimdi kontrol et"
 
-#: src/app/settings/apps.tsx src/lib/hosts/shell/updates.ts
+#: src/app/settings/_components/discord-card.tsx
+#: src/lib/hosts/shell/updates.ts
 msgid "Checking…"
 msgstr "Kontrol ediliyor…"
 
@@ -1181,7 +1277,8 @@ msgstr "Sürüm seç"
 msgid "Choose episodes"
 msgstr "Bölümleri göster"
 
-#: src/app/settings/cache.tsx src/app/settings/streaming.tsx
+#: src/app/settings/cache.tsx
+#: src/app/settings/streaming.tsx
 msgid "Clear"
 msgstr "Temizle"
 
@@ -1201,8 +1298,13 @@ msgstr "Puanı kaldır"
 msgid "Clear selection"
 msgstr "Seçimi temizle"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Clear the music presence a few seconds after pausing instead of leaving 'Paused' visible. It comes back when playback resumes."
+msgstr ""
+
 #: src/components/shell/crash-report.tsx
-#: src/components/shell/window-controls.tsx src/features/player/mini-player.tsx
+#: src/components/shell/window-controls.tsx
+#: src/features/player/mini-player.tsx
 #: src/features/player/picture-in-picture.tsx
 msgid "Close"
 msgstr "Kapat"
@@ -1219,8 +1321,10 @@ msgstr "Kod kopyalandı"
 msgid "Code or invite link"
 msgstr "Kod veya davet bağlantısı"
 
-#: src/app/discover/page.tsx src/app/item/_components/collection.tsx
-#: src/app/search/page.tsx src/lib/format.ts
+#: src/app/discover/page.tsx
+#: src/app/item/_components/collection.tsx
+#: src/app/search/page.tsx
+#: src/lib/format.ts
 msgid "Collections"
 msgstr "Koleksiyonlar"
 
@@ -1242,7 +1346,8 @@ msgstr "Renkler ve özel CSS"
 msgid "Combine movie and show results"
 msgstr "Film ve dizi sonuçlarını birleştir"
 
-#: src/app/settings/audio.tsx src/lib/playback/controller.ts
+#: src/app/settings/audio.tsx
+#: src/lib/playback/controller.ts
 msgid "Commentary"
 msgstr "Yorum parçası"
 
@@ -1271,7 +1376,8 @@ msgstr "Onlara gönderilen kopyaya yapılandırma kimlikleri de eklenmez."
 msgid "Configuration password"
 msgstr "Yapılandırma parolası"
 
-#: src/app/item/_components/no-details.tsx src/components/media/no-catalogs.tsx
+#: src/app/item/_components/no-details.tsx
+#: src/components/media/no-catalogs.tsx
 msgid "Configure"
 msgstr "Yapılandır"
 
@@ -1283,7 +1389,7 @@ msgstr "Onayla"
 msgid "Connect"
 msgstr "Bağlan"
 
-#: src/app/settings/apps.tsx
+#: src/app/settings/_components/discord-card.tsx
 msgid "Connected to Discord."
 msgstr "Discord bağlantısı kuruldu."
 
@@ -1306,12 +1412,15 @@ msgstr "Bağlantı kesildi"
 msgid "Connections"
 msgstr "Bağlantı kesildi"
 
-#: src/app.tsx src/app/sign-in/page.tsx
+#: src/app.tsx
+#: src/app/sign-in/page.tsx
 msgid "Continue"
 msgstr "Devam et"
 
-#: src/app/home/page.tsx src/app/settings/browsing.tsx
-#: src/components/shell/watch-next.tsx src/features/player/next-episode.tsx
+#: src/app/home/page.tsx
+#: src/app/settings/browsing.tsx
+#: src/components/shell/watch-next.tsx
+#: src/features/player/next-episode.tsx
 msgid "Continue watching"
 msgstr "İzlemeye devam et"
 
@@ -1319,6 +1428,10 @@ msgstr "İzlemeye devam et"
 #, fuzzy
 msgid "Continuing"
 msgstr "Devam et"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Control what appears on your Discord profile while you use AIOStreams."
+msgstr ""
 
 #: src/app/settings/player.tsx
 msgid "Controls"
@@ -1328,7 +1441,8 @@ msgstr "Kontroller"
 msgid "Copied as JSON"
 msgstr "JSON olarak kopyalandı"
 
-#: src/app/settings/apps.tsx src/components/shell/crash-report.tsx
+#: src/app/settings/apps.tsx
+#: src/components/shell/crash-report.tsx
 msgid "Copy"
 msgstr "Kopyala"
 
@@ -1340,7 +1454,8 @@ msgstr "JSON olarak kopyala"
 msgid "Copy code"
 msgstr "Kodu kopyala"
 
-#: src/app/player/page.tsx src/features/party/in-party.tsx
+#: src/app/player/page.tsx
+#: src/features/party/in-party.tsx
 msgid "Copy link"
 msgstr "Bağlantıyı kopyala"
 
@@ -1352,7 +1467,8 @@ msgstr "Yayın bağlantısını kopyala"
 msgid "Corner button"
 msgstr "Köşe düğmesi"
 
-#: src/app/player/page.tsx src/features/playlists/playlists.tsx
+#: src/app/player/page.tsx
+#: src/features/playlists/playlists.tsx
 msgid "Could not add to {name}"
 msgstr "{name} listesine eklenemedi"
 
@@ -1360,7 +1476,7 @@ msgstr "{name} listesine eklenemedi"
 msgid "Could not check: {error}"
 msgstr "Kontrol edilemedi: {error}"
 
-#: src/app/settings/apps.tsx
+#: src/app/settings/_components/discord-card.tsx
 msgid "Could not connect: {message}"
 msgstr "Bağlanılamadı: {message}"
 
@@ -1376,11 +1492,13 @@ msgstr "Kod kopyalanamadı"
 msgid "Could not copy the invite link"
 msgstr "Davet bağlantısı kopyalanamadı"
 
-#: src/app/player/page.tsx src/features/versions/version-list.tsx
+#: src/app/player/page.tsx
+#: src/features/versions/version-list.tsx
 msgid "Could not copy the link"
 msgstr "Bağlantı kopyalanamadı"
 
-#: src/app/settings/_components/version-settings.tsx src/app/settings/apps.tsx
+#: src/app/settings/_components/version-settings.tsx
+#: src/app/settings/apps.tsx
 msgid "Could not copy them"
 msgstr "Kopyalanamadılar"
 
@@ -1611,7 +1729,9 @@ msgstr "Koyu mor"
 
 #. No colour of its own
 #: src/app/settings/_components/version-settings.tsx
-#: src/app/settings/subtitles.tsx src/app/settings/theme.tsx src/lib/i18n.ts
+#: src/app/settings/subtitles.tsx
+#: src/app/settings/theme.tsx
+#: src/lib/i18n.ts
 msgid "Default"
 msgstr "Varsayılan"
 
@@ -1623,7 +1743,8 @@ msgstr "Gecikme"
 msgid "Delay: {delayLabel}"
 msgstr "Gecikme: {delayLabel}"
 
-#: src/app/downloads/page.tsx src/features/playlists/playlists.tsx
+#: src/app/downloads/page.tsx
+#: src/features/playlists/playlists.tsx
 msgid "Delete"
 msgstr "Sil"
 
@@ -1648,11 +1769,13 @@ msgstr "Gönderiliyor…"
 msgid "Desert"
 msgstr "Çöl"
 
-#: src/app/settings/about.tsx src/lib/hosts/shell/desktop.ts
+#: src/app/settings/about.tsx
+#: src/lib/hosts/shell/desktop.ts
 msgid "Desktop app"
 msgstr "Masaüstü uygulaması"
 
-#: src/app/item/_components/details.tsx src/components/media/item-menu.tsx
+#: src/app/item/_components/details.tsx
+#: src/components/media/item-menu.tsx
 #: src/features/versions/version-list.tsx
 msgid "Details"
 msgstr "Detaylar"
@@ -1693,26 +1816,49 @@ msgstr "Ölüm: {date} ({age} yaşında)"
 msgid "Director"
 msgstr "Yönetmen"
 
-#: src/app/settings/apps.tsx
-msgid "Discord"
-msgstr "Discord"
-
-#: src/app/settings/apps.tsx
+#: src/app/settings/_components/discord-card.tsx
 msgid "Discord is not running on this computer."
 msgstr "Bu bilgisayarda Discord çalışmıyor."
 
-#: src/app/settings/apps.tsx
+#: src/app/settings/_components/discord-card.tsx
+msgid "Discord presence is available in the desktop app."
+msgstr ""
+
+#: src/app/settings/_components/discord-card.tsx
 msgid "Discord refused the status: {message}"
 msgstr "Discord durum bilgisini reddetti: {message}"
 
-#: src/app/discover/page.tsx src/app/settings/apps.tsx
-#: src/app/settings/interface.tsx src/components/shell/layout.tsx
+#: src/app/settings/_components/discord-card.tsx
+msgid "Discord Rich Presence"
+msgstr ""
+
+#: src/app/discover/page.tsx
+#: src/app/settings/_components/discord-card.tsx
+#: src/app/settings/interface.tsx
+#: src/components/shell/layout.tsx
 msgid "Discover"
 msgstr "Keşfet"
 
-#: src/components/shell/unreachable.tsx src/features/live-tv/live-reminders.tsx
+#: src/components/shell/unreachable.tsx
+#: src/features/live-tv/live-reminders.tsx
 msgid "Dismiss"
 msgstr "Kapat"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Display 'Browsing AIOStreams' when nothing is playing."
+msgstr ""
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Display the live progress bar showing how far into the title you are."
+msgstr ""
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Display the progress bar for this title."
+msgstr ""
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Display what you are watching on your Discord profile, with the show poster and a live progress bar. Needs the Discord app open on this computer."
+msgstr ""
 
 #: src/app/settings/playback.tsx
 msgid "Do nothing"
@@ -1753,7 +1899,8 @@ msgstr "Bana bağış yap"
 #: src/app/settings/_components/gesture-settings.tsx
 #: src/app/settings/_components/reaction-setting.tsx
 #: src/app/settings/_components/version-settings.tsx
-#: src/components/send-report.tsx src/features/player/subtitle-sync.tsx
+#: src/components/send-report.tsx
+#: src/features/player/subtitle-sync.tsx
 #: src/features/playlists/playlists.tsx
 msgid "Done"
 msgstr "Bitti"
@@ -1766,11 +1913,13 @@ msgstr ""
 msgid "Down"
 msgstr "Aşağı"
 
-#: src/app/item/_components/actions.tsx src/app/settings/about.tsx
+#: src/app/item/_components/actions.tsx
+#: src/app/settings/about.tsx
 #: src/components/media/item-menu.tsx
 #: src/features/downloads/choose-episodes.tsx
 #: src/features/downloads/download-button.tsx
-#: src/features/versions/version-list.tsx src/lib/streams/index.ts
+#: src/features/versions/version-list.tsx
+#: src/lib/streams/index.ts
 msgid "Download"
 msgstr "İndir"
 
@@ -1791,11 +1940,13 @@ msgstr "İndirme duraklatıldı"
 msgid "Download the show"
 msgstr "Diziyi indir"
 
-#: src/app/downloads/page.tsx src/features/downloads/download-button.tsx
+#: src/app/downloads/page.tsx
+#: src/features/downloads/download-button.tsx
 msgid "Downloaded"
 msgstr "İndirildi"
 
-#: src/app/downloads/page.tsx src/features/downloads/download-button.tsx
+#: src/app/downloads/page.tsx
+#: src/features/downloads/download-button.tsx
 msgid "Downloading"
 msgstr "İndiriliyor"
 
@@ -1812,8 +1963,10 @@ msgstr "{version} sürümü indiriliyor…"
 msgid "Downloading, {percent}%"
 msgstr "İndiriliyor, %{percent}"
 
-#: src/app/downloads/page.tsx src/app/settings/interface.tsx
-#: src/app/settings/page.tsx src/components/shell/layout.tsx
+#: src/app/downloads/page.tsx
+#: src/app/settings/interface.tsx
+#: src/app/settings/page.tsx
+#: src/components/shell/layout.tsx
 #: src/components/shell/unreachable.tsx
 msgid "Downloads"
 msgstr "İndirilenler"
@@ -1843,7 +1996,8 @@ msgstr ""
 msgid "Drop"
 msgstr "Diziyi takipten çıkar"
 
-#: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
+#: src/app/item/_components/actions.tsx
+#: src/components/media/item-menu.tsx
 msgid "Drop show"
 msgstr "Diziyi takipten çıkar"
 
@@ -1914,9 +2068,14 @@ msgstr "Bu kodu oturum açmış bir uygulamanın Hızlı bağlantı bölümüne 
 msgid "Enter your password."
 msgstr "Parolanı gir."
 
-#: src/components/media/episodes.tsx src/features/player/pause-screen.tsx
+#: src/components/media/episodes.tsx
+#: src/features/player/pause-screen.tsx
 msgid "Episode {number}"
 msgstr "{number}. bölüm"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Episode description"
+msgstr ""
 
 #: src/components/media/episodes.tsx
 msgid "Episode details"
@@ -1926,8 +2085,10 @@ msgstr "Bölüm ayrıntıları"
 msgid "Episode layout"
 msgstr "Bölüm görünümü"
 
-#: src/app/item/_components/seasons.tsx src/app/search/page.tsx
-#: src/app/settings/browsing.tsx src/features/player/episodes.tsx
+#: src/app/item/_components/seasons.tsx
+#: src/app/search/page.tsx
+#: src/app/settings/browsing.tsx
+#: src/features/player/episodes.tsx
 #: src/features/player/options.tsx
 msgid "Episodes"
 msgstr "Bölümler"
@@ -1956,7 +2117,8 @@ msgstr "Her {list}"
 msgid "Every {list} at {time}"
 msgstr "Her {list}, saat {time}"
 
-#: src/app/history/page.tsx src/app/settings/page.tsx
+#: src/app/history/page.tsx
+#: src/app/settings/page.tsx
 msgid "Everyone"
 msgstr "Herkes"
 
@@ -1968,7 +2130,8 @@ msgstr "Her şey"
 msgid "Everything unwatched"
 msgstr "İzlenmemiş tüm içerikler"
 
-#: src/components/shell/window-controls.tsx src/features/player/options.tsx
+#: src/components/shell/window-controls.tsx
+#: src/features/player/options.tsx
 msgid "Exit full screen"
 msgstr "Tam ekrandan çık"
 
@@ -1993,11 +2156,13 @@ msgstr ""
 msgid "Fade"
 msgstr "Solma"
 
-#: src/app/downloads/page.tsx src/lib/streams/index.ts
+#: src/app/downloads/page.tsx
+#: src/lib/streams/index.ts
 msgid "Failed"
 msgstr "Başarısız"
 
-#: src/features/remote/remote-sheet.tsx src/lib/input/keys.ts
+#: src/features/remote/remote-sheet.tsx
+#: src/lib/input/keys.ts
 msgid "Fast forward"
 msgstr "İleri sar"
 
@@ -2005,14 +2170,18 @@ msgstr "İleri sar"
 msgid "Faster"
 msgstr "Hızlandır"
 
-#: src/app/item/_components/actions.tsx src/features/live-tv/channel-list.tsx
+#: src/app/item/_components/actions.tsx
+#: src/features/live-tv/channel-list.tsx
 #, fuzzy
 msgid "Favourite"
 msgstr "Favoriler"
 
-#: src/app/discover/page.tsx src/app/favourites/page.tsx
-#: src/app/settings/apps.tsx src/app/settings/interface.tsx
-#: src/components/shell/layout.tsx src/features/live-tv/live-tv.ts
+#: src/app/discover/page.tsx
+#: src/app/favourites/page.tsx
+#: src/app/settings/_components/discord-card.tsx
+#: src/app/settings/interface.tsx
+#: src/components/shell/layout.tsx
+#: src/features/live-tv/live-tv.ts
 msgid "Favourites"
 msgstr "Favoriler"
 
@@ -2052,7 +2221,8 @@ msgstr "Bir başlık açıldığında sürümleri bul"
 msgid "Finding a version to download"
 msgstr "İndirilecek sürüm aranıyor"
 
-#: src/app/downloads/page.tsx src/app/player/page.tsx
+#: src/app/downloads/page.tsx
+#: src/app/player/page.tsx
 #: src/features/versions/version-picker.tsx
 msgid "Finding a version…"
 msgstr "Sürüm aranıyor…"
@@ -2077,6 +2247,10 @@ msgstr "İlk yayın tarihi"
 #: src/features/player/options.tsx
 msgid "Fit"
 msgstr "Sığdır"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Fit the poster"
+msgstr ""
 
 #: src/app/settings/interface.tsx
 msgid "Floating"
@@ -2119,6 +2293,10 @@ msgstr "Optik veya ARC bağlantısı kullanan, diğer çevresel ses biçimlerini
 msgid "For clocks and times of day, such as the player's clock and the TV guide."
 msgstr ""
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "For example: Harry Potter"
+msgstr ""
+
 #: src/lib/playback/controller.ts
 msgid "Forced"
 msgstr ""
@@ -2144,7 +2322,8 @@ msgstr "Kare zamanlamaları"
 msgid "From the cache"
 msgstr "Baştan"
 
-#: src/app/live-tv/_components/channel-details.tsx src/features/player/live.tsx
+#: src/app/live-tv/_components/channel-details.tsx
+#: src/features/player/live.tsx
 #: src/features/versions/version-list.tsx
 msgid "From the start"
 msgstr "Baştan"
@@ -2158,7 +2337,8 @@ msgid "Full"
 msgstr "Tam"
 
 #: src/app/live-tv/_components/channel-details.tsx
-#: src/features/player/options.tsx src/lib/input/actions.ts
+#: src/features/player/options.tsx
+#: src/lib/input/actions.ts
 msgid "Full screen"
 msgstr "Tam ekran"
 
@@ -2170,8 +2350,20 @@ msgstr "Genel"
 msgid "Gestures"
 msgstr ""
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Get AIOStreams button"
+msgstr ""
+
 #: src/lib/streams/index.ts
 msgid "Getting the torrent's details…"
+msgstr ""
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Give a single show or movie its own card, or keep it off Discord completely."
+msgstr ""
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Give a single show or movie its own Discord card."
 msgstr ""
 
 #: src/components/send-report.tsx
@@ -2188,6 +2380,14 @@ msgstr ""
 
 #: src/app/settings/theme.tsx
 msgid "Glass surface"
+msgstr ""
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Global"
+msgstr ""
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Global is the card for every title. A title has its own choices."
 msgstr ""
 
 #: src/app/settings/player.tsx
@@ -2214,7 +2414,8 @@ msgstr "Yeşil"
 msgid "Grey"
 msgstr "Gri"
 
-#: src/app/live-tv/page.tsx src/app/settings/_components/version-settings.tsx
+#: src/app/live-tv/page.tsx
+#: src/app/settings/_components/version-settings.tsx
 msgid "Group"
 msgstr "Grup"
 
@@ -2227,7 +2428,8 @@ msgstr "Güne göre grupla"
 msgid "Groups"
 msgstr "Grup"
 
-#: src/app/live-tv/_components/guide.tsx src/app/live-tv/page.tsx
+#: src/app/live-tv/_components/guide.tsx
+#: src/app/live-tv/page.tsx
 msgid "Guide"
 msgstr ""
 
@@ -2284,7 +2486,8 @@ msgstr "Burada"
 msgid "Hero"
 msgstr "Vitrin"
 
-#: src/app/settings/browsing.tsx src/app/settings/interface.tsx
+#: src/app/settings/browsing.tsx
+#: src/app/settings/interface.tsx
 msgid "Hidden"
 msgstr "Gizli"
 
@@ -2300,9 +2503,17 @@ msgstr "Gizle"
 msgid "Hide episodes"
 msgstr "Bölümleri gizle"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Hide music after pausing"
+msgstr ""
+
 #: src/features/party/in-party.tsx
 msgid "Hide QR code"
 msgstr "QR kodunu gizle"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Hide the title"
+msgstr ""
 
 #. Holding the next key down, as in Hold + Enter
 #: src/lib/input/keys.ts
@@ -2314,8 +2525,10 @@ msgstr "Basılı tut"
 msgid "Hold to speed up"
 msgstr "Basılı tutma hızı"
 
-#: src/app/settings/apps.tsx src/app/settings/browsing.tsx
-#: src/app/settings/interface.tsx src/components/shell/layout.tsx
+#: src/app/settings/_components/discord-card.tsx
+#: src/app/settings/browsing.tsx
+#: src/app/settings/interface.tsx
+#: src/components/shell/layout.tsx
 #: src/lib/input/actions.ts
 msgid "Home"
 msgstr "Ana sayfa"
@@ -2397,6 +2610,10 @@ msgstr ""
 msgid "Image"
 msgstr "Resim"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "IMDb or TMDB id (optional)"
+msgstr ""
+
 #: src/app/settings/_components/version-settings.tsx
 msgid "Import"
 msgstr "İçe aktar"
@@ -2422,11 +2639,13 @@ msgstr "Favorilerde"
 msgid "In progress"
 msgstr ""
 
-#: src/lib/playback/sound.ts src/lib/subtitles/delay.ts
+#: src/lib/playback/sound.ts
+#: src/lib/subtitles/delay.ts
 msgid "In sync"
 msgstr "Eşitlenmiş"
 
-#: src/app/downloads/page.tsx src/features/downloads/download-button.tsx
+#: src/app/downloads/page.tsx
+#: src/features/downloads/download-button.tsx
 msgid "In the app's downloads"
 msgstr "Uygulamanın indirmelerinde"
 
@@ -2504,7 +2723,8 @@ msgstr "Jellyfin API"
 msgid "Join"
 msgstr "Katıl"
 
-#: src/features/party/not-in-party.tsx src/features/party/party-sheet.tsx
+#: src/features/party/not-in-party.tsx
+#: src/features/party/party-sheet.tsx
 msgid "Join a party"
 msgstr "Birlikte izlemeye katıl"
 
@@ -2536,6 +2756,14 @@ msgstr "Hızı değiştirerek eşitle"
 msgid "Keep on disk"
 msgstr ""
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Keep the presence visible when playback is paused."
+msgstr ""
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Keep the whole poster inside a square with empty sides, so Discord does not crop it. Uses the public wsrv.nl image resizer."
+msgstr ""
+
 #: src/features/party/in-party.tsx
 msgid "Keeping in step"
 msgstr "Eşitleniyor"
@@ -2561,7 +2789,8 @@ msgstr "Bu cihazda saklanır."
 msgid "Kept on this device. Select + and press a key to add it; a remote, a gamepad or the scroll wheel works too."
 msgstr "Bu cihazda saklanır. Eklemek için + simgesini seçip bir tuşa bas; kumanda, oyun kumandası veya fare tekerleği de kullanılabilir."
 
-#: src/components/shell/input-setup.tsx src/lib/input/actions.ts
+#: src/components/shell/input-setup.tsx
+#: src/lib/input/actions.ts
 msgid "Keyboard shortcuts"
 msgstr "Klavye kısayolları"
 
@@ -2573,8 +2802,10 @@ msgstr "Tuşlar, kumandalar ve oyun kolları"
 msgid "Label"
 msgstr "Etiket"
 
-#: src/app/settings/audio.tsx src/app/settings/interface.tsx
-#: src/app/settings/page.tsx src/app/settings/subtitles.tsx
+#: src/app/settings/audio.tsx
+#: src/app/settings/interface.tsx
+#: src/app/settings/page.tsx
+#: src/app/settings/subtitles.tsx
 msgid "Language"
 msgstr "Dil"
 
@@ -2591,7 +2822,12 @@ msgstr "Dil ve çıkış"
 msgid "Language and output"
 msgstr "Dil ve çıkış"
 
-#: src/app/settings/browsing.tsx src/lib/subtitles/style.ts
+#: src/app/settings/_components/discord-card.tsx
+msgid "Language of the text AIOStreams writes on your Discord card. Titles and episodes keep the language of their own metadata."
+msgstr ""
+
+#: src/app/settings/browsing.tsx
+#: src/lib/subtitles/style.ts
 msgid "Large"
 msgstr "Büyük"
 
@@ -2669,10 +2905,22 @@ msgstr "Lisanslar"
 msgid "Link a pack someone shares, in this app's format or the one Fusion and Nuvio use. It stays up to date with its author's changes."
 msgstr "Bu uygulamanın ya da Fusion ve Nuvio uygulamalarının biçiminde paylaşılan bir paket bağlantısı ekle. Paket, hazırlayan kişinin değişiklikleriyle güncel kalır."
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Link Discord"
+msgstr ""
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Link it"
+msgstr ""
+
 #: src/app/settings/_components/version-settings.tsx
 #, fuzzy
 msgid "Link quick filters someone shares. They stay up to date with their author's changes."
 msgstr "Bu uygulamanın ya da Fusion ve Nuvio uygulamalarının biçiminde paylaşılan bir paket bağlantısı ekle. Paket, hazırlayan kişinin değişiklikleriyle güncel kalır."
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Link this entry to the title you look at now, so the card finds it in any language."
+msgstr ""
 
 #: src/app/settings/theme.tsx
 msgid "Liquid glass"
@@ -2702,17 +2950,22 @@ msgstr ""
 msgid "Live"
 msgstr ""
 
-#: src/app/home/page.tsx src/app/live-tv/page.tsx src/app/settings/browsing.tsx
-#: src/app/settings/interface.tsx src/components/shell/layout.tsx
+#: src/app/home/page.tsx
+#: src/app/live-tv/page.tsx
+#: src/app/settings/browsing.tsx
+#: src/app/settings/interface.tsx
+#: src/components/shell/layout.tsx
 #: src/lib/input/actions.ts
 msgid "Live TV"
 msgstr ""
 
-#: src/components/media/media-row/loading.tsx src/features/party/in-party.tsx
+#: src/components/media/media-row/loading.tsx
+#: src/features/party/in-party.tsx
 msgid "Loading"
 msgstr "Yükleniyor"
 
-#: src/app/settings/_components/pack-list.tsx src/app/settings/streaming.tsx
+#: src/app/settings/_components/pack-list.tsx
+#: src/app/settings/streaming.tsx
 msgid "Loading…"
 msgstr "Yükleniyor…"
 
@@ -2740,7 +2993,8 @@ msgstr "Oynat ve sürüm listesi beklemesin diye bir başlığın sayfası açı
 msgid "Lost the connection to {relay}. Reconnecting… Your player carries on, and gets back in step once it's back."
 msgstr "{relay} bağlantısı kesildi. Yeniden bağlanılıyor… Oynatıcı devam eder; bağlantı kurulduğunda yeniden eşitlenir."
 
-#: src/features/player/options.tsx src/lib/input/actions.ts
+#: src/features/player/options.tsx
+#: src/lib/input/actions.ts
 msgid "Lower subtitles"
 msgstr "Altyazıları aşağı taşı"
 
@@ -2774,12 +3028,14 @@ msgstr "İzlendi olarak işaretle"
 msgid "Mark unaired episodes"
 msgstr "Özet bölümleri atla"
 
-#: src/app/history/page.tsx src/app/item/_components/actions.tsx
+#: src/app/history/page.tsx
+#: src/app/item/_components/actions.tsx
 #: src/components/media/item-menu.tsx
 msgid "Mark unwatched"
 msgstr "İzlenmedi olarak işaretle"
 
-#: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
+#: src/app/item/_components/actions.tsx
+#: src/components/media/item-menu.tsx
 msgid "Mark watched"
 msgstr "İzlendi olarak işaretle"
 
@@ -2795,9 +3051,17 @@ msgstr "İzlendi olarak işaretlendi"
 msgid "Marked unwatched"
 msgstr "İzlenmedi olarak işaretlendi"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Match app language"
+msgstr ""
+
 #: src/app/settings/player.tsx
 msgid "Match the video's frame rate"
 msgstr "Videonun kare hızına eşleştir"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "matched"
+msgstr ""
 
 #: src/components/shell/window-controls.tsx
 msgid "Maximise"
@@ -2853,9 +3117,12 @@ msgstr "Eksik"
 msgid "Monospace"
 msgstr "Sabit genişlikli"
 
-#: src/app/downloads/page.tsx src/app/item/_components/header.tsx
-#: src/components/media/episodes.tsx src/components/media/overview.tsx
-#: src/features/playlists/playlists.tsx src/features/versions/version-list.tsx
+#: src/app/downloads/page.tsx
+#: src/app/item/_components/header.tsx
+#: src/components/media/episodes.tsx
+#: src/components/media/overview.tsx
+#: src/features/playlists/playlists.tsx
+#: src/features/versions/version-list.tsx
 msgid "More"
 msgstr "Daha fazla"
 
@@ -2901,9 +3168,12 @@ msgstr "Yukarı taşı"
 msgid "Moves between what's on screen, and to Search and Home. A gamepad's d-pad and left stick move too."
 msgstr "Ekrandaki öğeler, Arama ve Ana sayfa arasında gezinir. Oyun kumandasının yön tuşları ve sol çubuğu da kullanılabilir."
 
-#: src/app/discover/page.tsx src/app/favourites/page.tsx
-#: src/app/search/page.tsx src/components/media/kind-tabs.tsx
-#: src/components/media/random-pick.tsx src/lib/format.ts
+#: src/app/discover/page.tsx
+#: src/app/favourites/page.tsx
+#: src/app/search/page.tsx
+#: src/components/media/kind-tabs.tsx
+#: src/components/media/random-pick.tsx
+#: src/lib/format.ts
 msgid "Movies"
 msgstr "Filmler"
 
@@ -2933,7 +3203,8 @@ msgstr "Bu pencerede, uygulamanın kontrolleri ve oynatma ayarlarıyla çalışa
 msgid "mpv.conf, input.conf, scripts and shaders in this folder apply to the built-in mpv."
 msgstr "Bu klasördeki mpv.conf, input.conf, betikler ve shader'lar yerleşik mpv'ye uygulanır."
 
-#: src/features/player/picture-in-picture.tsx src/features/player/volume.tsx
+#: src/features/player/picture-in-picture.tsx
+#: src/features/player/volume.tsx
 #: src/lib/input/actions.ts
 msgid "Mute"
 msgstr "Sesi kapat"
@@ -2943,7 +3214,8 @@ msgid "Mute key"
 msgstr "Sessize alma tuşu"
 
 #: src/app/settings/_components/version-settings.tsx
-#: src/components/media/sort-picker.tsx src/features/playlists/playlists.tsx
+#: src/components/media/sort-picker.tsx
+#: src/features/playlists/playlists.tsx
 msgid "Name"
 msgstr "İsim"
 
@@ -2977,7 +3249,8 @@ msgstr "Yeni kod"
 msgid "New playlist"
 msgstr "Yeni oynatma listesi"
 
-#: src/features/player/controls.tsx src/features/remote/remote-sheet.tsx
+#: src/features/player/controls.tsx
+#: src/features/remote/remote-sheet.tsx
 #: src/lib/i18n.ts
 msgid "Next"
 msgstr "Sonraki"
@@ -2986,7 +3259,8 @@ msgstr "Sonraki"
 msgid "Next audio track"
 msgstr "Sonraki ses parçası"
 
-#: src/app/player/page.tsx src/features/player/controls.tsx
+#: src/app/player/page.tsx
+#: src/features/player/controls.tsx
 #: src/lib/input/actions.ts
 #, fuzzy
 msgid "Next channel"
@@ -2996,8 +3270,10 @@ msgstr "Sonraki sahne"
 msgid "Next chapter"
 msgstr "Sonraki sahne"
 
-#: src/app/settings/playback.tsx src/features/player/controls.tsx
-#: src/features/player/next-episode.tsx src/lib/input/actions.ts
+#: src/app/settings/playback.tsx
+#: src/features/player/controls.tsx
+#: src/features/player/next-episode.tsx
+#: src/lib/input/actions.ts
 msgid "Next episode"
 msgstr "Sonraki bölüm"
 
@@ -3017,16 +3293,19 @@ msgstr "Sonraki altyazı"
 msgid "Next track"
 msgstr "Sonraki parça"
 
-#: src/app/trailer/page.tsx src/features/player/controls.tsx
+#: src/app/trailer/page.tsx
+#: src/features/player/controls.tsx
 msgid "Next trailer"
 msgstr "Sonraki fragman"
 
-#: src/app/home/page.tsx src/app/settings/browsing.tsx
+#: src/app/home/page.tsx
+#: src/app/settings/browsing.tsx
 #: src/components/shell/watch-next.tsx
 msgid "Next up"
 msgstr "Sıradaki"
 
-#: src/app/settings/audio.tsx src/features/player/options.tsx
+#: src/app/settings/audio.tsx
+#: src/features/player/options.tsx
 msgid "Night mode"
 msgstr "Gece modu"
 
@@ -3071,7 +3350,8 @@ msgstr "Burada indirilecek bölüm yok"
 msgid "No favourite channels yet."
 msgstr ""
 
-#: src/app/settings/cache.tsx src/app/settings/streaming.tsx
+#: src/app/settings/cache.tsx
+#: src/app/settings/streaming.tsx
 msgid "No limit"
 msgstr "Sınırsız"
 
@@ -3151,7 +3431,8 @@ msgstr "Eşleşen sürüm yok."
 msgid "No versions were found."
 msgstr "Sürüm bulunamadı."
 
-#: src/app/settings/audio.tsx src/app/settings/subtitles.tsx
+#: src/app/settings/audio.tsx
+#: src/app/settings/subtitles.tsx
 msgid "None"
 msgstr "Yok"
 
@@ -3164,12 +3445,14 @@ msgstr "Katalogları yapılandırmanıza ekleyin, sonra yenileyin."
 msgid "None yet, so traffic waits until one is added."
 msgstr ""
 
-#: src/app/settings/subtitles.tsx src/features/player/keys.ts
+#: src/app/settings/subtitles.tsx
+#: src/features/player/keys.ts
 #: src/lib/subtitles/style.ts
 msgid "Normal"
 msgstr "Normal"
 
-#: src/features/player/keys.ts src/lib/input/actions.ts
+#: src/features/player/keys.ts
+#: src/lib/input/actions.ts
 msgid "Normal speed"
 msgstr "Normal hız"
 
@@ -3190,6 +3473,10 @@ msgstr "bulunamadı"
 msgid "Not found on this computer. Choose where {name} is installed."
 msgstr "Bu bilgisayarda bulunamadı. {name} uygulamasının kurulu olduğu konumu seç."
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "not matched"
+msgstr ""
+
 #: src/app/settings/_components/css-items.tsx
 #: src/features/versions/external-prompt.tsx
 msgid "Not now"
@@ -3199,7 +3486,8 @@ msgstr "Şimdi değil"
 msgid "Not sent. Try again"
 msgstr "Gönderilemedi. Yeniden dene"
 
-#: src/app/settings/browsing.tsx src/app/settings/streaming.tsx
+#: src/app/settings/browsing.tsx
+#: src/app/settings/streaming.tsx
 msgid "Nothing"
 msgstr "Hiçbiri"
 
@@ -3227,7 +3515,8 @@ msgstr ""
 msgid "Nothing here yet. Add titles from their menu, or from the suggestions below."
 msgstr "Burada henüz içerik yok. İçerikleri menülerinden veya aşağıdaki önerilerden ekle."
 
-#: src/app/discover/page.tsx src/app/item/_components/collection.tsx
+#: src/app/discover/page.tsx
+#: src/app/item/_components/collection.tsx
 msgid "Nothing here."
 msgstr "Burada içerik yok."
 
@@ -3235,13 +3524,16 @@ msgstr "Burada içerik yok."
 msgid "Nothing is playing there."
 msgstr "Orada hiçbir şey oynatılmıyor."
 
-#: src/app/favourites/page.tsx src/components/media/random-pick.tsx
+#: src/app/favourites/page.tsx
+#: src/components/media/random-pick.tsx
 msgid "Nothing marked as a favourite yet."
 msgstr "Henüz favorilere eklenen içerik yok."
 
 #: src/app/settings/_components/licenses.tsx
-#: src/app/settings/_components/version-settings.tsx src/app/settings/audio.tsx
-#: src/app/settings/browsing.tsx src/app/settings/theme.tsx
+#: src/app/settings/_components/version-settings.tsx
+#: src/app/settings/audio.tsx
+#: src/app/settings/browsing.tsx
+#: src/app/settings/theme.tsx
 #: src/components/option-menu.tsx
 msgid "Nothing matches."
 msgstr "Eşleşme yok."
@@ -3286,7 +3578,8 @@ msgstr "Şimdi replik göründüğünde Gördüm düğmesine dokun."
 msgid "Now: {shown}"
 msgstr "Şimdi: {shown}"
 
-#: src/app/settings/browsing.tsx src/app/settings/theme.tsx
+#: src/app/settings/browsing.tsx
+#: src/app/settings/theme.tsx
 #, fuzzy
 msgid "Nowhere"
 msgstr "Burada içerik yok."
@@ -3308,9 +3601,12 @@ msgstr ""
 msgid "Ocean"
 msgstr "Okyanus"
 
-#: src/app/settings/audio.tsx src/app/settings/interface.tsx
-#: src/app/settings/streaming.tsx src/app/settings/subtitles.tsx
-#: src/features/player/options.tsx src/features/remote/remote-sheet.tsx
+#: src/app/settings/audio.tsx
+#: src/app/settings/interface.tsx
+#: src/app/settings/streaming.tsx
+#: src/app/settings/subtitles.tsx
+#: src/features/player/options.tsx
+#: src/features/remote/remote-sheet.tsx
 #: src/lib/playback/sound.ts
 msgid "Off"
 msgstr "Kapalı"
@@ -3331,7 +3627,8 @@ msgstr ""
 msgid "Off, the video jumps instead."
 msgstr "Kapalıysa video konumu doğrudan değiştirilir."
 
-#: src/components/shell/new-app-notice.tsx src/components/shell/usage-stats.tsx
+#: src/components/shell/new-app-notice.tsx
+#: src/components/shell/usage-stats.tsx
 msgid "OK"
 msgstr ""
 
@@ -3358,6 +3655,11 @@ msgstr ""
 
 #: src/app/settings/browsing.tsx
 msgid "On home while the hero rotates, in search and in grids. Under a mouse a card pops out; with a keyboard or remote it opens out to its details."
+msgstr ""
+
+#. placeholder {0}: onScreen.name
+#: src/app/settings/_components/discord-card.tsx
+msgid "On screen now: {0}"
 msgstr ""
 
 #: src/lib/discord.ts
@@ -3441,13 +3743,17 @@ msgstr "Eyvah!"
 msgid "Opacity: {backgroundOpacity}%"
 msgstr "Opaklık: %{backgroundOpacity}"
 
-#: src/app/history/page.tsx src/app/settings/account.tsx
-#: src/app/settings/apps.tsx src/app/settings/downloads.tsx
-#: src/components/media/item-menu.tsx src/components/media/random-pick.tsx
+#: src/app/history/page.tsx
+#: src/app/settings/account.tsx
+#: src/app/settings/apps.tsx
+#: src/app/settings/downloads.tsx
+#: src/components/media/item-menu.tsx
+#: src/components/media/random-pick.tsx
 msgid "Open"
 msgstr "Aç"
 
-#: src/app/downloads/page.tsx src/app/settings/apps.tsx
+#: src/app/downloads/page.tsx
+#: src/app/settings/apps.tsx
 #: src/app/settings/player.tsx
 msgid "Open folder"
 msgstr "Klasörü aç"
@@ -3459,6 +3765,10 @@ msgstr "Sayfasını aç"
 #: src/features/versions/version-list.tsx
 msgid "Open link"
 msgstr "Bağlantıyı aç"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Open links on"
+msgstr ""
 
 #: src/lib/i18n.ts
 msgid "Open main menu"
@@ -3659,10 +3969,12 @@ msgstr ""
 msgid "Pattern"
 msgstr "Desen"
 
-#: src/app/downloads/page.tsx src/features/player/controls.tsx
+#: src/app/downloads/page.tsx
+#: src/features/player/controls.tsx
 #: src/features/player/mini-player.tsx
 #: src/features/player/picture-in-picture.tsx
-#: src/features/remote/remote-sheet.tsx src/lib/input/actions.ts
+#: src/features/remote/remote-sheet.tsx
+#: src/lib/input/actions.ts
 #: src/lib/input/keys.ts
 msgid "Pause"
 msgstr "Duraklat"
@@ -3739,7 +4051,8 @@ msgstr ""
 msgid "Pick where to stop"
 msgstr ""
 
-#: src/app/settings/player.tsx src/features/player/options.tsx
+#: src/app/settings/player.tsx
+#: src/features/player/options.tsx
 #: src/lib/input/actions.ts
 msgid "Picture-in-picture"
 msgstr "Küçük pencere (PiP)"
@@ -3782,14 +4095,19 @@ msgstr "Tam ekrandan çık"
 msgid "Pink"
 msgstr "Pembe"
 
-#: src/app/item/_components/header.tsx src/app/item/_components/no-details.tsx
+#: src/app/item/_components/header.tsx
+#: src/app/item/_components/no-details.tsx
 #: src/app/live-tv/_components/channel-details.tsx
-#: src/components/media/hero.tsx src/components/media/item-menu.tsx
-#: src/components/media/random-pick.tsx src/features/player/controls.tsx
+#: src/components/media/hero.tsx
+#: src/components/media/item-menu.tsx
+#: src/components/media/random-pick.tsx
+#: src/features/player/controls.tsx
 #: src/features/player/mini-player.tsx
 #: src/features/player/picture-in-picture.tsx
-#: src/features/playlists/playlists.tsx src/features/remote/remote-sheet.tsx
-#: src/lib/input/actions.ts src/lib/input/keys.ts
+#: src/features/playlists/playlists.tsx
+#: src/features/remote/remote-sheet.tsx
+#: src/lib/input/actions.ts
+#: src/lib/input/keys.ts
 msgid "Play"
 msgstr "Oynat"
 
@@ -3846,7 +4164,8 @@ msgstr "Şimdi oynat"
 msgid "Play on"
 msgstr "Şimdi oynat"
 
-#: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
+#: src/app/item/_components/actions.tsx
+#: src/components/media/item-menu.tsx
 #: src/features/remote/remote-sheet.tsx
 msgid "Play on another device"
 msgstr "Başka cihazda oynat"
@@ -3918,8 +4237,10 @@ msgstr "mpv ile oynat"
 msgid "Play/Pause"
 msgstr "Oynat/Duraklat"
 
-#: src/app/settings/page.tsx src/lib/hosts/shell/player-stats.ts
-#: src/lib/hosts/shell/player.ts src/lib/playback/webgpu.ts
+#: src/app/settings/page.tsx
+#: src/lib/hosts/shell/player-stats.ts
+#: src/lib/hosts/shell/player.ts
+#: src/lib/playback/webgpu.ts
 msgid "Playback"
 msgstr "Oynatma"
 
@@ -3933,7 +4254,8 @@ msgstr "Oynatma"
 msgid "Playback failed"
 msgstr "Oynatılamadı: {failure}"
 
-#: src/app/link/page.tsx src/app/player/page.tsx
+#: src/app/link/page.tsx
+#: src/app/player/page.tsx
 msgid "Playback failed: {failure}"
 msgstr "Oynatılamadı: {failure}"
 
@@ -3941,8 +4263,10 @@ msgstr "Oynatılamadı: {failure}"
 msgid "Played here"
 msgstr "Burada oynatıldı"
 
-#: src/app/settings/about.tsx src/app/settings/page.tsx
-#: src/app/settings/player.tsx src/lib/input/actions.ts
+#: src/app/settings/about.tsx
+#: src/app/settings/page.tsx
+#: src/app/settings/player.tsx
+#: src/lib/input/actions.ts
 msgid "Player"
 msgstr "Oynatıcı"
 
@@ -3956,9 +4280,12 @@ msgid "Player window"
 msgstr "Şimdi oynat"
 
 #: src/app/history/_components/sessions.tsx
-#: src/app/item/_components/trailer.tsx src/features/party/in-party.tsx
-#: src/features/player/chapters.tsx src/features/player/episodes.tsx
-#: src/features/playlists/playlists.tsx src/features/versions/version-list.tsx
+#: src/app/item/_components/trailer.tsx
+#: src/features/party/in-party.tsx
+#: src/features/player/chapters.tsx
+#: src/features/player/episodes.tsx
+#: src/features/playlists/playlists.tsx
+#: src/features/versions/version-list.tsx
 msgid "Playing"
 msgstr "Oynatılıyor"
 
@@ -3987,12 +4314,14 @@ msgstr "{name} üzerinde oynatılıyor"
 msgid "Playing on and the next and previous buttons pass over episodes marked as filler. You can still play one yourself."
 msgstr "Otomatik devam ederken ve sonraki/önceki düğmeleri kullanıldığında dolgu olarak işaretlenen bölümler atlanır. İstersen bunları kendin oynatabilirsin."
 
-#: src/app/item/_components/actions.tsx src/features/player/options.tsx
+#: src/app/item/_components/actions.tsx
+#: src/features/player/options.tsx
 #: src/features/playlists/playlists.tsx
 msgid "Playlist"
 msgstr "Oynatma listesi"
 
-#: src/components/shell/layout.tsx src/features/playlists/playlists.tsx
+#: src/components/shell/layout.tsx
+#: src/features/playlists/playlists.tsx
 msgid "Playlists"
 msgstr "Oynatma listeleri"
 
@@ -4067,13 +4396,16 @@ msgctxt "Episode segments showing the next episode"
 msgid "Previews"
 msgstr "Önizlemeler"
 
-#: src/features/player/controls.tsx src/features/remote/remote-sheet.tsx
+#: src/features/player/controls.tsx
+#: src/features/remote/remote-sheet.tsx
 #: src/lib/i18n.ts
 msgid "Previous"
 msgstr "Önceki"
 
-#: src/app/player/page.tsx src/features/player/controls.tsx
-#: src/features/player/live.tsx src/lib/input/actions.ts
+#: src/app/player/page.tsx
+#: src/features/player/controls.tsx
+#: src/features/player/live.tsx
+#: src/lib/input/actions.ts
 #, fuzzy
 msgid "Previous channel"
 msgstr "Önceki sahne"
@@ -4082,7 +4414,8 @@ msgstr "Önceki sahne"
 msgid "Previous chapter"
 msgstr "Önceki sahne"
 
-#: src/features/player/controls.tsx src/lib/input/actions.ts
+#: src/features/player/controls.tsx
+#: src/lib/input/actions.ts
 msgid "Previous episode"
 msgstr "Önceki bölüm"
 
@@ -4094,7 +4427,8 @@ msgstr "Önceki ay"
 msgid "Previous track"
 msgstr "Önceki parça"
 
-#: src/app/trailer/page.tsx src/features/player/controls.tsx
+#: src/app/trailer/page.tsx
+#: src/features/player/controls.tsx
 msgid "Previous trailer"
 msgstr "Önceki fragman"
 
@@ -4132,11 +4466,13 @@ msgstr "Daveti paylaş"
 msgid "QR code of the page with the new app"
 msgstr ""
 
-#: src/app/settings/player.tsx src/features/player/options.tsx
+#: src/app/settings/player.tsx
+#: src/features/player/options.tsx
 msgid "Quality"
 msgstr ""
 
-#: src/app/settings/account.tsx src/app/sign-in/page.tsx
+#: src/app/settings/account.tsx
+#: src/app/sign-in/page.tsx
 msgid "Quick Connect"
 msgstr "Hızlı bağlantı"
 
@@ -4161,7 +4497,8 @@ msgstr "Yan menü"
 msgid "Rainforest"
 msgstr "Yağmur ormanı"
 
-#: src/features/player/options.tsx src/lib/input/actions.ts
+#: src/features/player/options.tsx
+#: src/lib/input/actions.ts
 msgid "Raise subtitles"
 msgstr "Altyazıları yukarı taşı"
 
@@ -4174,7 +4511,8 @@ msgstr "Çevresel seste diyalogların bulunduğu merkez kanalın sesini yükselt
 msgid "Random"
 msgstr "Rastgele seç"
 
-#: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
+#: src/app/item/_components/actions.tsx
+#: src/components/media/item-menu.tsx
 #: src/components/media/random-pick.tsx
 msgid "Random episode"
 msgstr "Rastgele bölüm"
@@ -4187,7 +4525,8 @@ msgstr "Rastgele favori"
 msgid "Random pick"
 msgstr "Rastgele seç"
 
-#: src/app/item/_components/actions.tsx src/app/item/_components/rating.tsx
+#: src/app/item/_components/actions.tsx
+#: src/app/item/_components/rating.tsx
 msgid "Rate"
 msgstr "Puan ver"
 
@@ -4195,7 +4534,8 @@ msgstr "Puan ver"
 msgid "Rate season"
 msgstr "Sezona puan ver"
 
-#: src/components/media/scores.tsx src/components/media/sort-picker.tsx
+#: src/components/media/scores.tsx
+#: src/components/media/sort-picker.tsx
 msgid "Rating"
 msgstr "Puan"
 
@@ -4241,7 +4581,8 @@ msgstr "Son aramalar"
 msgid "Reconnecting to the party…"
 msgstr "Birlikte izlemeye yeniden bağlanılıyor…"
 
-#: src/components/shell/unreachable.tsx src/features/player/controls.tsx
+#: src/components/shell/unreachable.tsx
+#: src/features/player/controls.tsx
 #: src/features/player/picture-in-picture.tsx
 msgid "Reconnecting…"
 msgstr "Yeniden bağlanılıyor…"
@@ -4250,7 +4591,8 @@ msgstr "Yeniden bağlanılıyor…"
 msgid "Red"
 msgstr "Kırmızı"
 
-#: src/app/item/_components/no-details.tsx src/components/media/no-catalogs.tsx
+#: src/app/item/_components/no-details.tsx
+#: src/components/media/no-catalogs.tsx
 msgid "Refresh"
 msgstr "Yenile"
 
@@ -4275,7 +4617,8 @@ msgstr "Yayın tarihi"
 msgid "Released"
 msgstr "Yayın tarihi"
 
-#: src/app/settings/audio.tsx src/app/settings/subtitles.tsx
+#: src/app/settings/audio.tsx
+#: src/app/settings/subtitles.tsx
 #, fuzzy
 msgid "Remember picks"
 msgstr "Dil seçimini diziye göre hatırla"
@@ -4296,7 +4639,8 @@ msgstr ""
 msgid "Reminder set"
 msgstr ""
 
-#: src/app/search/page.tsx src/app/servers/page.tsx
+#: src/app/search/page.tsx
+#: src/app/servers/page.tsx
 #: src/app/settings/_components/common.tsx
 #: src/app/settings/_components/version-settings.tsx
 #: src/app/settings/streaming.tsx
@@ -4307,7 +4651,8 @@ msgstr "Kaldır"
 msgid "Remove {key}"
 msgstr "{key} tuşunu kaldır"
 
-#: src/app/settings/_components/common.tsx src/features/party/in-party.tsx
+#: src/app/settings/_components/common.tsx
+#: src/features/party/in-party.tsx
 msgid "Remove {name}"
 msgstr "{name} öğesini kaldır"
 
@@ -4345,6 +4690,10 @@ msgstr "Listeden kaldır, dosyayı tut"
 msgid "Remove server"
 msgstr "Sunucuyu kaldır"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Remove this title"
+msgstr ""
+
 #: src/app/history/page.tsx
 msgid "Removed from history"
 msgstr "Geçmişten kaldırıldı"
@@ -4373,7 +4722,8 @@ msgstr "Rapor kopyalandı"
 msgid "Request failed ({status})"
 msgstr "İstek başarısız ({status})"
 
-#: src/app/history/page.tsx src/app/settings/_components/reaction-setting.tsx
+#: src/app/history/page.tsx
+#: src/app/settings/_components/reaction-setting.tsx
 #: src/features/player/options.tsx
 msgid "Reset"
 msgstr "Sıfırla"
@@ -4426,7 +4776,8 @@ msgstr "Önceki boyuta dön"
 msgid "Results of what you searched for."
 msgstr "Yaptığın aramaların sonuçları."
 
-#: src/app/downloads/page.tsx src/components/media/item-menu.tsx
+#: src/app/downloads/page.tsx
+#: src/components/media/item-menu.tsx
 #: src/components/media/random-pick.tsx
 msgid "Resume"
 msgstr "Devam et"
@@ -4439,7 +4790,8 @@ msgstr "{code} devam et"
 msgid "Resume all"
 msgstr "Tümünü devam ettir"
 
-#: src/app/item/_components/header.tsx src/features/versions/version-list.tsx
+#: src/app/item/_components/header.tsx
+#: src/features/versions/version-list.tsx
 #: src/lib/playback/use-player.ts
 msgid "Resume from {resumeAt}"
 msgstr "{resumeAt} konumundan devam et"
@@ -4452,7 +4804,16 @@ msgstr "Zamanlaması düzeltildi ve otomatik eşitlendi"
 msgid "Retry"
 msgstr "Yeniden dene"
 
-#: src/features/remote/remote-sheet.tsx src/lib/input/keys.ts
+#: src/app/settings/_components/discord-card.tsx
+msgid "Reveal the artwork for this title."
+msgstr ""
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Reveal the show or movie artwork. Off keeps the title but hides the poster."
+msgstr ""
+
+#: src/features/remote/remote-sheet.tsx
+#: src/lib/input/keys.ts
 msgid "Rewind"
 msgstr "Geri sar"
 
@@ -4502,7 +4863,8 @@ msgid "Sans serif"
 msgstr "Serifsiz"
 
 #: src/app/settings/_components/version-settings.tsx
-#: src/app/settings/player.tsx src/app/settings/streaming.tsx
+#: src/app/settings/player.tsx
+#: src/app/settings/streaming.tsx
 #: src/features/playlists/playlists.tsx
 msgid "Save"
 msgstr "Kaydet"
@@ -4601,10 +4963,14 @@ msgstr ""
 msgid "SDH, with sounds described"
 msgstr "SDH, sesleri betimleyen altyazı"
 
-#: src/app/search/page.tsx src/app/settings/_components/licenses.tsx
-#: src/app/settings/_components/version-settings.tsx src/app/settings/apps.tsx
-#: src/components/option-menu.tsx src/components/shell/layout.tsx
-#: src/features/community/browser.tsx src/lib/input/actions.ts
+#: src/app/search/page.tsx
+#: src/app/settings/_components/discord-card.tsx
+#: src/app/settings/_components/licenses.tsx
+#: src/app/settings/_components/version-settings.tsx
+#: src/components/option-menu.tsx
+#: src/components/shell/layout.tsx
+#: src/features/community/browser.tsx
+#: src/lib/input/actions.ts
 msgid "Search"
 msgstr "Ara"
 
@@ -4637,7 +5003,8 @@ msgstr "Arama sonuçları"
 msgid "Searching"
 msgstr "Aranıyor"
 
-#: src/features/player/pause-screen.tsx src/lib/format.ts
+#: src/features/player/pause-screen.tsx
+#: src/lib/format.ts
 msgid "Season {season}"
 msgstr "{season}. sezon"
 
@@ -4666,7 +5033,9 @@ msgstr "Konuma atla"
 msgid "Seek bar previews"
 msgstr "İlerleme çubuğu önizlemeleri"
 
-#: src/app/history/page.tsx src/lib/i18n.ts src/lib/input/actions.ts
+#: src/app/history/page.tsx
+#: src/lib/i18n.ts
+#: src/lib/input/actions.ts
 msgid "Select"
 msgstr "Seç"
 
@@ -4674,7 +5043,8 @@ msgstr "Seç"
 msgid "Select all"
 msgstr "Tümünü seç"
 
-#: src/components/send-report.tsx src/features/party/chat.tsx
+#: src/components/send-report.tsx
+#: src/features/party/chat.tsx
 msgid "Send"
 msgstr "Gönder"
 
@@ -4682,7 +5052,8 @@ msgstr "Gönder"
 msgid "Send a report"
 msgstr "Rapor gönder"
 
-#: src/app/settings/apps.tsx src/components/shell/crash-report.tsx
+#: src/app/settings/apps.tsx
+#: src/components/shell/crash-report.tsx
 msgid "Send report"
 msgstr "Raporu gönder"
 
@@ -4727,7 +5098,8 @@ msgstr ""
 msgid "Serif"
 msgstr "Serifli"
 
-#: src/app/settings/about.tsx src/app/settings/account.tsx
+#: src/app/settings/about.tsx
+#: src/app/settings/account.tsx
 msgid "Server"
 msgstr "Sunucu"
 
@@ -4743,10 +5115,12 @@ msgstr "sunucu hatası"
 msgid "Set by hand"
 msgstr "Elle ayarlandı"
 
-#: src/app/settings/page.tsx src/components/shell/layout.tsx
+#: src/app/settings/page.tsx
+#: src/components/shell/layout.tsx
 msgid "Settings"
 msgstr "Ayarlar"
 
+#: src/app/settings/_components/discord-card.tsx
 #: src/app/settings/page.tsx
 #, fuzzy
 msgid "Settings for"
@@ -4769,6 +5143,10 @@ msgstr "Gölge"
 msgid "Share the invite"
 msgstr "Daveti paylaş"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Share the track, artist and album art while music plays, with a Listen in AIOStreams button."
+msgstr ""
+
 #: src/features/community/browser.tsx
 msgid "Share yours on the community site"
 msgstr ""
@@ -4785,6 +5163,10 @@ msgstr "Shift"
 msgid "Shortcuts"
 msgstr "Kısayollar"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Show 'Watching something' with no show name or poster."
+msgstr ""
+
 #. A dot under the banner that brings this title up
 #: src/components/media/hero.tsx
 msgid "Show {name}"
@@ -4793,6 +5175,10 @@ msgstr "{name} göster"
 #: src/app/settings/playback.tsx
 msgid "Show a skip button"
 msgstr "Atlama düğmesi göster"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Show elapsed time"
+msgstr ""
 
 #: src/app/history/page.tsx
 msgid "Show episodes"
@@ -4806,10 +5192,18 @@ msgstr "Klasörde göster"
 msgid "Show messages over the video"
 msgstr "Mesajları videonun üzerinde göster"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Show on Discord"
+msgstr ""
+
 #: src/app/servers/page.tsx
 #, fuzzy
 msgid "Show on the profile picker"
 msgstr "Bildirimi göster"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Show poster"
+msgstr ""
 
 #: src/app/settings/playback.tsx
 msgid "Show reactions over the video"
@@ -4827,6 +5221,18 @@ msgstr "Altyazıları öne al"
 msgid "Show subtitles later"
 msgstr "Altyazıları geriye al"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Show the episode's description on the card. Off keeps the card short: the name, the score, and the season or year."
+msgstr ""
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Show the episode's description on this title's card."
+msgstr ""
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Show the name"
+msgstr ""
+
 #: src/app/settings/playback.tsx
 msgid "Show the prompt"
 msgstr "Bildirimi göster"
@@ -4836,6 +5242,10 @@ msgstr "Bildirimi göster"
 msgid "Show the time"
 msgstr "Bildirimi göster"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Show the title name. Off keeps 'Watching something'."
+msgstr ""
+
 #: src/features/player/controls.tsx
 msgid "Show time left"
 msgstr "Kalan süreyi göster"
@@ -4843,6 +5253,18 @@ msgstr "Kalan süreyi göster"
 #: src/features/player/controls.tsx
 msgid "Show time played"
 msgstr "Geçen süreyi göster"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Show what you are listening to"
+msgstr ""
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Show while browsing"
+msgstr ""
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Show while paused"
+msgstr ""
 
 #: src/components/shell/unreachable.tsx
 msgid "Showing saved pages"
@@ -4852,9 +5274,12 @@ msgstr "Kayıtlı sayfalar gösteriliyor"
 msgid "Shown"
 msgstr "Görünür"
 
-#: src/app/discover/page.tsx src/app/favourites/page.tsx
-#: src/app/search/page.tsx src/components/media/kind-tabs.tsx
-#: src/components/media/random-pick.tsx src/lib/format.ts
+#: src/app/discover/page.tsx
+#: src/app/favourites/page.tsx
+#: src/app/search/page.tsx
+#: src/components/media/kind-tabs.tsx
+#: src/components/media/random-pick.tsx
+#: src/lib/format.ts
 msgid "Shows"
 msgstr "Diziler"
 
@@ -4915,7 +5340,8 @@ msgstr "Oturum açılamadı"
 msgid "Sign in there, then you can delete this app."
 msgstr ""
 
-#: src/app/servers/page.tsx src/app/settings/account.tsx
+#: src/app/servers/page.tsx
+#: src/app/settings/account.tsx
 msgid "Sign out"
 msgstr "Oturumu kapat"
 
@@ -4935,11 +5361,13 @@ msgstr "Bu sunucudaki oturum kapatılsın mı?"
 msgid "Signed out"
 msgstr "Oturum kapatıldı"
 
-#: src/app/settings/subtitles.tsx src/lib/playback/controller.ts
+#: src/app/settings/subtitles.tsx
+#: src/lib/playback/controller.ts
 msgid "Signs and songs"
 msgstr "Yazılar ve şarkılar"
 
-#: src/app/settings/subtitles.tsx src/features/player/options.tsx
+#: src/app/settings/subtitles.tsx
+#: src/features/player/options.tsx
 msgid "Size"
 msgstr "Boyut"
 
@@ -5035,7 +5463,8 @@ msgstr "{n}. alan: {emoji}"
 msgid "Slower"
 msgstr "Daha yavaş"
 
-#: src/app/settings/browsing.tsx src/lib/subtitles/style.ts
+#: src/app/settings/browsing.tsx
+#: src/lib/subtitles/style.ts
 msgid "Small"
 msgstr "Küçük"
 
@@ -5043,7 +5472,8 @@ msgstr "Küçük"
 msgid "Small labels on each version for what it has, from packs you link or badges you make."
 msgstr "Her sürümün özelliklerini gösteren küçük etiketler. Eklediğin paketlerden veya kendi oluşturduğun rozetlerden gelir."
 
-#: src/features/player/options.tsx src/lib/input/actions.ts
+#: src/features/player/options.tsx
+#: src/lib/input/actions.ts
 msgid "Smaller subtitles"
 msgstr "Altyazıları küçült"
 
@@ -5051,7 +5481,8 @@ msgstr "Altyazıları küçült"
 msgid "Solid"
 msgstr "Düz"
 
-#: src/lib/party/actions.ts src/lib/party/party.ts
+#: src/lib/party/actions.ts
+#: src/lib/party/party.ts
 msgid "Someone"
 msgstr "Birisi"
 
@@ -5067,7 +5498,8 @@ msgstr "Bu cihazın okuyamadığı bir içerik"
 msgid "Sort by"
 msgstr ""
 
-#: src/app/settings/audio.tsx src/app/settings/browsing.tsx
+#: src/app/settings/audio.tsx
+#: src/app/settings/browsing.tsx
 #: src/features/player/options.tsx
 msgid "Sound"
 msgstr "Ses"
@@ -5088,7 +5520,8 @@ msgstr "Boşluk"
 msgid "Space to use"
 msgstr "Kullanılacak alan"
 
-#: src/features/player/pause-screen.tsx src/lib/format.ts
+#: src/features/player/pause-screen.tsx
+#: src/lib/format.ts
 msgid "Specials"
 msgstr "Özel bölümler"
 
@@ -5145,11 +5578,14 @@ msgstr "Altyazısız başlatır."
 msgid "State"
 msgstr "Durum"
 
-#: src/features/player/options.tsx src/lib/input/actions.ts
+#: src/features/player/options.tsx
+#: src/lib/input/actions.ts
 msgid "Statistics"
 msgstr "İstatistikler"
 
-#: src/app/history/page.tsx src/app/settings/apps.tsx
+#: src/app/history/page.tsx
+#: src/app/settings/_components/discord-card.tsx
+#: src/app/settings/apps.tsx
 msgid "Status"
 msgstr "Durum"
 
@@ -5157,7 +5593,8 @@ msgstr "Durum"
 msgid "Stereo"
 msgstr "Stereo"
 
-#: src/features/remote/remote-sheet.tsx src/lib/input/actions.ts
+#: src/features/remote/remote-sheet.tsx
+#: src/lib/input/actions.ts
 #: src/lib/input/keys.ts
 msgid "Stop"
 msgstr "Dur"
@@ -5176,12 +5613,14 @@ msgstr "Dinlemeyi durdur"
 msgid "Stops playing"
 msgstr "Şimdi oynatılıyor"
 
-#: src/app/settings/about.tsx src/lib/playback/use-player.ts
+#: src/app/settings/about.tsx
+#: src/lib/playback/use-player.ts
 #, fuzzy
 msgid "Stream engine"
 msgstr "Yayın bağlantısı kopyalandı"
 
-#: src/app/player/page.tsx src/features/versions/version-list.tsx
+#: src/app/player/page.tsx
+#: src/features/versions/version-list.tsx
 msgid "Stream link copied"
 msgstr "Yayın bağlantısı kopyalandı"
 
@@ -5202,7 +5641,8 @@ msgstr "Uzat"
 msgid "Studios"
 msgstr "Stüdyolar"
 
-#: src/app/settings/interface.tsx src/features/player/options.tsx
+#: src/app/settings/interface.tsx
+#: src/features/player/options.tsx
 msgid "Style"
 msgstr "Stil"
 
@@ -5231,8 +5671,10 @@ msgstr "Altyazı boyutu: {label}"
 msgid "Subtitle types"
 msgstr "Altyazı türleri"
 
-#: src/app/settings/page.tsx src/app/settings/subtitles.tsx
-#: src/features/player/options.tsx src/features/remote/remote-sheet.tsx
+#: src/app/settings/page.tsx
+#: src/app/settings/subtitles.tsx
+#: src/features/player/options.tsx
+#: src/features/remote/remote-sheet.tsx
 msgid "Subtitles"
 msgstr "Altyazılar"
 
@@ -5322,7 +5764,8 @@ msgstr ""
 msgid "Switch"
 msgstr "Geçiş yap"
 
-#: src/app/settings/account.tsx src/components/media/no-catalogs.tsx
+#: src/app/settings/account.tsx
+#: src/components/media/no-catalogs.tsx
 #: src/components/shell/layout.tsx
 #, fuzzy
 msgid "Switch profile"
@@ -5340,7 +5783,8 @@ msgstr "TV'yi her videoya uygun yenileme hızına geçirerek akıcı hareket sa�
 msgid "Sync automatically"
 msgstr "Otomatik eşitle"
 
-#: src/features/player/subtitle-sync.tsx src/lib/input/actions.ts
+#: src/features/player/subtitle-sync.tsx
+#: src/lib/input/actions.ts
 msgid "Sync by ear"
 msgstr "Dinleyerek eşitle"
 
@@ -5423,7 +5867,8 @@ msgstr "Eşleşmedi. Yeniden dene."
 msgid "That file is not a font"
 msgstr "Bu dosya çok büyük"
 
-#: src/lib/subtitles/files.ts src/lib/subtitles/font-file.ts
+#: src/lib/subtitles/files.ts
+#: src/lib/subtitles/font-file.ts
 msgid "That file is too big"
 msgstr "Bu dosya çok büyük"
 
@@ -5475,13 +5920,17 @@ msgstr "Bu aracı sunucu farklı bir birlikte izleme sürümü kullanıyor."
 msgid "That title could not be opened"
 msgstr "Bu içerik açılamadı"
 
-#: src/app/settings/apps.tsx
+#: src/app/settings/_components/discord-card.tsx
 msgid "That you are searching, not what for."
 msgstr "Ne aradığını değil, yalnızca arama yaptığını gösterir."
 
 #: src/app/settings/player.tsx
 msgid "The {name} installed on this computer, in a window of its own with its own controls and configuration. This app still saves your place, marks what you watched and plays the next episode. Compared with the built-in player, you lose:<0><1>The controls, skip buttons and next episode card over the video. They stay in this window, which works as a remote.</1><2>This app's subtitle style, video fit, hardware decoding and audio output settings.</2></0>"
 msgstr "Bu bilgisayara kurulu {name}, kendi kontrolleri ve yapılandırmasıyla ayrı bir pencerede çalışır. Bu uygulama izleme konumunu kaydetmeye, izlediklerini işaretlemeye ve sonraki bölümü oynatmaya devam eder. Yerleşik oynatıcıya kıyasla şu özellikler kullanılamaz:<0><1>Video üzerindeki kontroller, atlama düğmeleri ve sonraki bölüm kartı. Bunlar kumanda görevi gören bu pencerede kalır.</1><2>Bu uygulamanın altyazı biçimi, görüntüyü sığdırma, donanımla çözme ve ses çıkışı ayarları.</2></0>"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "The activity page."
+msgstr ""
 
 #: src/lib/jellyfin/servers.ts
 msgid "The address must start with http:// or https://."
@@ -5531,6 +5980,14 @@ msgstr "Uygulamanın oynatıcısı ve videoları yatay başlatma gibi seçenekle
 msgid "The artwork of the title you're on, blurred and darkened, behind these pages. The version list shows it with title pages."
 msgstr ""
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "The calendar page."
+msgstr ""
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "The card clears while this title plays or is on screen."
+msgstr ""
+
 #: src/features/community/browser.tsx
 msgid "The community site didn't answer. Try again in a moment."
 msgstr ""
@@ -5551,8 +6008,20 @@ msgstr ""
 msgid "The device is signed in"
 msgstr ""
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "The Discover page."
+msgstr ""
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "The favourites page."
+msgstr ""
+
 #: src/app/settings/_components/css-items.tsx
 msgid "The file at this address changed since you added it."
+msgstr ""
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "The home page."
 msgstr ""
 
 #: src/lib/party/party.ts
@@ -5596,7 +6065,7 @@ msgstr ""
 msgid "The most a version may stream at. Above it, the server converts it down, which helps on a slow connection. Original plays every version as it is. The player's own quality menu changes this too."
 msgstr ""
 
-#: src/app/settings/apps.tsx
+#: src/app/settings/_components/discord-card.tsx
 msgid "The movie or show whose page is open."
 msgstr "Sayfası açık olan film veya dizi."
 
@@ -5678,6 +6147,10 @@ msgstr "Özet olarak işaretlenen bölümler de aynı şekilde atlanır."
 msgid "the server could not convert this version"
 msgstr "oynatıcı bu sürümü oynatamadı"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "The site that the card's title and episode buttons open."
+msgstr ""
+
 #. Follows "Playback failed:"
 #: src/lib/playback/use-player.ts
 msgid "the stream ended early"
@@ -5699,10 +6172,6 @@ msgstr "yayın erken sona erdi"
 #, fuzzy
 msgid "The stream was closed"
 msgstr "yayın erken sona erdi"
-
-#: src/app/settings/apps.tsx
-msgid "The title, the episode and the time left."
-msgstr "İçerik adı, bölüm ve kalan süre."
 
 #: src/lib/streams/index.ts
 msgid "The torrent has no such file"
@@ -5908,6 +6377,10 @@ msgstr "Bu sunucu uygulamanın görünümünü herkes için belirler. Kendi CSS 
 msgid "This show has no episodes to pick from yet."
 msgstr "Bu dizide henüz seçilebilecek bölüm yok."
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "This title is not on screen now."
+msgstr ""
+
 #: src/app/trailer/page.tsx
 msgid "This trailer can't play in the app."
 msgstr "Bu fragman uygulamada oynatılamıyor."
@@ -5933,7 +6406,8 @@ msgstr "Bu video yüklenemedi."
 msgid "This version is no longer available."
 msgstr "Bu sürüm artık mevcut değil."
 
-#: src/app/link/page.tsx src/app/player/page.tsx
+#: src/app/link/page.tsx
+#: src/app/player/page.tsx
 msgid "This video didn't load."
 msgstr "Bu video yüklenemedi."
 
@@ -5965,21 +6439,33 @@ msgstr "Zamanlama"
 msgid "Tiny"
 msgstr ""
 
-#: src/app/history/page.tsx src/app/settings/browsing.tsx
+#: src/app/history/page.tsx
+#: src/app/settings/browsing.tsx
 msgid "Title"
 msgstr "Başlık"
 
-#: src/app/settings/apps.tsx src/app/settings/browsing.tsx
-#: src/app/settings/cache.tsx src/app/settings/theme.tsx
+#: src/app/settings/_components/discord-card.tsx
+msgid "Title name"
+msgstr ""
+
+#: src/app/settings/_components/discord-card.tsx
+#: src/app/settings/browsing.tsx
+#: src/app/settings/cache.tsx
+#: src/app/settings/theme.tsx
 msgid "Title pages"
 msgstr "İçerik sayfaları"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Titles"
+msgstr ""
 
 #: src/app/settings/interface.tsx
 #, fuzzy
 msgid "Titles, synopses and version names stay in the language the server sends."
 msgstr "İçerik adları, özetler ve yayın adları, eklentilerinin gönderdiği dilde kalır."
 
-#: src/app/calendar/page.tsx src/app/live-tv/page.tsx
+#: src/app/calendar/page.tsx
+#: src/app/live-tv/page.tsx
 msgid "Today"
 msgstr "Bugün"
 
@@ -6023,12 +6509,14 @@ msgstr "Ses parçaları"
 msgid "Traffic only leaves through this network adapter, such as a VPN app's. While it isn't connected, nothing leaves."
 msgstr ""
 
-#: src/app/item/_components/actions.tsx src/features/trailers/preview.tsx
+#: src/app/item/_components/actions.tsx
+#: src/features/trailers/preview.tsx
 #: src/lib/playback/trailers.ts
 msgid "Trailer"
 msgstr "Fragman"
 
-#: src/app/item/_components/trailers.tsx src/app/settings/browsing.tsx
+#: src/app/item/_components/trailers.tsx
+#: src/app/settings/browsing.tsx
 msgid "Trailers"
 msgstr "Fragmanlar"
 
@@ -6036,14 +6524,19 @@ msgstr "Fragmanlar"
 msgid "Tried in order for the subtitles the setting below shows."
 msgstr "Aşağıdaki ayarın göstereceği altyazılar için sırayla denenir."
 
-#: src/app/settings/apps.tsx src/app/settings/page.tsx
+#: src/app/settings/apps.tsx
+#: src/app/settings/page.tsx
 msgid "Troubleshooting"
 msgstr "Sorun giderme"
 
-#: src/app/downloads/page.tsx src/app/sign-in/page.tsx
-#: src/components/media/random-pick.tsx src/features/party/not-in-party.tsx
-#: src/features/versions/version-list.tsx src/lib/playback/failover.ts
-#: src/lib/playback/transcoding.ts src/lib/playback/use-player.ts
+#: src/app/downloads/page.tsx
+#: src/app/sign-in/page.tsx
+#: src/components/media/random-pick.tsx
+#: src/features/party/not-in-party.tsx
+#: src/features/versions/version-list.tsx
+#: src/lib/playback/failover.ts
+#: src/lib/playback/transcoding.ts
+#: src/lib/playback/use-player.ts
 msgid "Try again"
 msgstr "Yeniden dene"
 
@@ -6105,7 +6598,8 @@ msgstr "Alacağı rozetleri görmek için bir yayın adı yaz."
 msgid "Typewriter"
 msgstr "Daktilo"
 
-#: src/components/media/episodes.tsx src/lib/format.ts
+#: src/components/media/episodes.tsx
+#: src/lib/format.ts
 msgid "Unaired"
 msgstr "Yayınlanmadı"
 
@@ -6121,12 +6615,14 @@ msgstr "Diziyi yeniden takip et"
 msgid "Unfinished"
 msgstr "Yarım kalanlar"
 
-#: src/features/player/options.tsx src/lib/playback/controller.ts
+#: src/features/player/options.tsx
+#: src/lib/playback/controller.ts
 #, fuzzy
 msgid "Unknown language"
 msgstr "Ses dilleri"
 
-#: src/features/player/picture-in-picture.tsx src/features/player/volume.tsx
+#: src/features/player/picture-in-picture.tsx
+#: src/features/player/volume.tsx
 msgid "Unmute"
 msgstr "Sesi aç"
 
@@ -6207,7 +6703,8 @@ msgstr ""
 msgid "Upload while playing"
 msgstr "Şimdi oynatılıyor"
 
-#: src/app/settings/about.tsx src/components/shell/usage-stats.tsx
+#: src/app/settings/about.tsx
+#: src/components/shell/usage-stats.tsx
 #, fuzzy
 msgid "Usage statistics"
 msgstr "İstatistikler"
@@ -6233,6 +6730,14 @@ msgstr "{name} izleniyor"
 #: src/app/sign-in/page.tsx
 msgid "Use the configuration’s password."
 msgstr "Yapılandırma parolasını kullan."
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Use the title on screen"
+msgstr ""
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Use the title on screen to link it to this profile."
+msgstr ""
 
 #: src/app/settings/theme.tsx
 msgid "Use this server's CSS"
@@ -6290,7 +6795,8 @@ msgstr "{version} sürümü yüklenmeye hazır."
 msgid "Version searches at once"
 msgstr "Eş zamanlı sürüm araması"
 
-#: src/app/settings/playback.tsx src/features/player/options.tsx
+#: src/app/settings/playback.tsx
+#: src/features/player/options.tsx
 #: src/features/versions/version-picker.tsx
 msgid "Versions"
 msgstr "Sürümler"
@@ -6341,7 +6847,18 @@ msgstr "Video çıkışı"
 msgid "View"
 msgstr "Görüntüle"
 
-#: src/app/settings/_components/licenses.tsx src/app/settings/about.tsx
+#. placeholder {0}: siteLabel(site)
+#: src/app/settings/_components/discord-card.tsx
+msgid "View Episode on {0}"
+msgstr ""
+
+#. placeholder {0}: siteLabel(site)
+#: src/app/settings/_components/discord-card.tsx
+msgid "View on {0}"
+msgstr ""
+
+#: src/app/settings/_components/licenses.tsx
+#: src/app/settings/about.tsx
 msgid "Visit"
 msgstr "Ziyaret et"
 
@@ -6353,7 +6870,8 @@ msgstr "Sesli arama başarısız"
 msgid "Volume"
 msgstr "Ses düzeyi"
 
-#: src/features/player/gestures.ts src/features/player/keys.ts
+#: src/features/player/gestures.ts
+#: src/features/player/keys.ts
 msgid "Volume {percent}%"
 msgstr "Ses düzeyi %{percent}"
 
@@ -6431,18 +6949,27 @@ msgstr "Bu yapılandırmadaki başka bir kullanıcı olarak izle. PIN'i olan kul
 msgid "Watch parties"
 msgstr "Birlikte izleme oturumları"
 
-#: src/app/item/_components/actions.tsx src/components/shell/layout.tsx
-#: src/features/party/party-sheet.tsx src/features/player/options.tsx
+#: src/app/item/_components/actions.tsx
+#: src/components/shell/layout.tsx
+#: src/features/party/party-sheet.tsx
+#: src/features/player/options.tsx
 msgid "Watch party"
 msgstr "Birlikte izleme"
 
-#: src/app/item/_components/actions.tsx src/components/shell/layout.tsx
-#: src/features/party/in-party.tsx src/features/party/party-sheet.tsx
+#: src/app/settings/_components/discord-card.tsx
+msgid "Watch party join button"
+msgstr ""
+
+#: src/app/item/_components/actions.tsx
+#: src/components/shell/layout.tsx
+#: src/features/party/in-party.tsx
+#: src/features/party/party-sheet.tsx
 #: src/features/player/options.tsx
 msgid "Watch together"
 msgstr "Birlikte izle"
 
-#: src/app/discover/page.tsx src/app/history/page.tsx
+#: src/app/discover/page.tsx
+#: src/app/history/page.tsx
 #: src/app/item/_components/actions.tsx
 msgid "Watched"
 msgstr "İzlendi"
@@ -6455,7 +6982,8 @@ msgstr "İzlendi ×{playCount}"
 msgid "Watched marks and resume points are removed from this server. Favourites stay. Titles a tracker still lists come back when it next syncs."
 msgstr "İzlendi işaretleri ve devam etme konumları bu sunucudan kaldırılır. Favoriler kalır. İzleme takip hizmetinde hâlâ listelenen içerikler, bir sonraki eşitlemede geri gelir."
 
-#: src/app/settings/page.tsx src/features/party/in-party.tsx
+#: src/app/settings/page.tsx
+#: src/features/party/in-party.tsx
 msgid "Watching"
 msgstr "İzleniyor"
 
@@ -6516,18 +7044,9 @@ msgstr ""
 msgid "What you can send from a party's chat."
 msgstr "Birlikte izleme sohbetinden gönderebileceğin tepkiler."
 
-#: src/app/settings/apps.tsx
-#, fuzzy
-msgid "What your Discord profile shows."
-msgstr "Discord profilinde gösterilen bilgiler. Bu cihazda saklanır."
-
 #: src/app/settings/audio.tsx
 msgid "What your speakers or receiver take. Surround sound with more is mixed down, with its dialogue kept in."
 msgstr "Hoparlörlerinin veya alıcının desteklediği kanal sayısı. Daha fazla kanallı çevresel ses, diyaloglar korunarak bu sayıya indirilir."
-
-#: src/app/settings/apps.tsx
-msgid "What's playing"
-msgstr "Oynatılan içerik"
 
 #: src/lib/input/keys.ts
 msgid "Wheel down"
@@ -6650,6 +7169,10 @@ msgstr "Win"
 msgid "WireGuard file"
 msgstr ""
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Wishlist note"
+msgstr ""
+
 #: src/features/party/not-in-party.tsx
 msgid "With {names}"
 msgstr "{names} ile"
@@ -6678,11 +7201,13 @@ msgstr "Sarı"
 msgid "Yesterday"
 msgstr ""
 
-#: src/app/settings/page.tsx src/components/shell/nav/account.tsx
+#: src/app/settings/page.tsx
+#: src/components/shell/nav/account.tsx
 #: src/components/shell/nav/corner-menu.tsx
 #: src/components/shell/nav/mobile-nav.tsx
 #: src/components/shell/nav/top-account-menu.tsx
-#: src/components/shell/nav/touch-rail.tsx src/components/shell/nav/tv-rail.tsx
+#: src/components/shell/nav/touch-rail.tsx
+#: src/components/shell/nav/tv-rail.tsx
 msgid "You"
 msgstr "Siz"
 

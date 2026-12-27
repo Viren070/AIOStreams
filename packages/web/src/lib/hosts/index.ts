@@ -112,6 +112,11 @@ export interface AppDiscord {
   useStatus(): DiscordStatus | null;
 }
 
+export interface DiscordButton {
+  label: string;
+  url: string;
+}
+
 export interface DiscordPresence {
   title: string;
   subtitle: string | null;
@@ -120,6 +125,26 @@ export interface DiscordPresence {
   duration: number | null;
   paused: boolean;
   browsing: boolean;
+  /** Title shown in Discord's "Watching <name>" status line. */
+  name?: string | null;
+  /** Line shown instead of the title, such as "Watching something". */
+  details?: string | null;
+  /** Line shown instead of the subtitle, such as the episode description. */
+  state?: string | null;
+  /** Localized word for the paused state. */
+  pausedText?: string | null;
+  largeImage?: string | null;
+  largeText?: string | null;
+  smallImage?: string | null;
+  smallText?: string | null;
+  buttons?: DiscordButton[];
+  detailsUrl?: string | null;
+  showTimestamps?: boolean;
+  showWhenPaused?: boolean;
+  /** 3 watches, 2 listens. */
+  activityType?: number;
+  /** 0 app name, 2 details line; null leaves the app name for browsing. */
+  statusDisplayType?: number | null;
 }
 
 export interface AppWindow {
@@ -152,6 +177,8 @@ export interface AppNowPlaying {
   previous: boolean;
   next: boolean;
   discord: boolean;
+  /** Full Discord card built by the page; desktop uses it when discord is true. */
+  presence?: DiscordPresence | null;
   pip: boolean;
   background: boolean;
 }

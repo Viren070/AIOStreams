@@ -508,6 +508,35 @@ export function local<T>(setting: Setting<T>): Setting<T> {
   return setting;
 }
 
+/** A JSON value kept on this device, such as the Discord title profiles. */
+export function deviceJson<T>(
+  key: string,
+  fallback: T,
+  parse: (value: unknown) => T
+): Setting<T> {
+  let lastRaw: string | undefined;
+  let lastValue: T = fallback;
+  const setting: Setting<T> = {
+    kind: 'device',
+    read() {
+      const stored = storage.get<unknown>(key);
+      const raw = stored === null ? '' : JSON.stringify(stored);
+      if (raw !== lastRaw) {
+        lastRaw = raw;
+        lastValue = stored === null ? fallback : parse(stored);
+      }
+      return lastValue;
+    },
+    write(value) {
+      storage.set(key, value);
+      lastRaw = JSON.stringify(value);
+      lastValue = value;
+      announce();
+    },
+  };
+  return setting;
+}
+
 /** Lists of strings by name, kept on this device; an empty record clears it. */
 export function deviceLists(
   key: string,

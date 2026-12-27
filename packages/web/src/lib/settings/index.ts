@@ -7,10 +7,18 @@ import {
   readQuickFilterSettings,
   type QuickFilterSettings,
 } from '@/lib/versions';
+import {
+  DISCORD_GLOBAL_DEFAULTS,
+  sanitizeDiscordGlobal,
+  sanitizeTitleProfiles,
+  type DiscordGlobalSettings,
+  type DiscordTitleProfile,
+} from '@/lib/discord/profiles';
 import { readBadgeSettings, type BadgeSettings } from '@/lib/badges';
 import {
   type Setting,
   device,
+  deviceJson,
   deviceLists,
   group,
   local,
@@ -919,6 +927,25 @@ export const settings = {
     ),
     discord,
     discordEvents: group(discord),
+    /** Discord card choices for every title without its own profile. */
+    discordGlobal: local(
+      deviceJson<DiscordGlobalSettings>(
+        'aiostreams-web-discord-global',
+        DISCORD_GLOBAL_DEFAULTS,
+        sanitizeDiscordGlobal
+      )
+    ),
+    /** Per-title Discord profiles, kept on this device. */
+    discordTitleProfilesEnabled: local(
+      device<boolean>('aiostreams-web-discord-title-profiles-enabled', true)
+    ),
+    discordTitleProfiles: local(
+      deviceJson<DiscordTitleProfile[]>(
+        'aiostreams-web-discord-title-profiles',
+        [],
+        sanitizeTitleProfiles
+      )
+    ),
     usageStats: local(device<boolean>('aiostreams-web-app-usage-stats', true)),
     usageStatsNoticed: local(
       device<boolean>('aiostreams-web-app-usage-stats-noticed', false)
