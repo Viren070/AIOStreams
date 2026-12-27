@@ -21,8 +21,63 @@ const EMPTY_PARAMS: readonly unknown[] = [];
 
 const STMT_CACHE_MAX = 256;
 const STMT_CACHE_MAX_SQL_LEN = 4096;
-const NON_CACHEABLE_SQL =
-  /^(?:\s|--[^\n]*\n|\/\*[\s\S]*?\*\/)*(?:CREATE|ALTER|DROP|PRAGMA|ATTACH|DETACH|VACUUM)\b/i;
+const NON_CACHEABLE_KEYWORDS = new Set([
+  'CREATE',
+  'ALTER',
+  'DROP',
+  'PRAGMA',
+  'ATTACH',
+  'DETACH',
+  'VACUUM',
+]);
+
+/**
+ * Linear-time check for schema-mutating / non-cacheable leading SQL keywords
+ * after skipping leading whitespace, `--` line comments, and `/* ... *\/`
+ * block comments.
+ */
+function isNonCacheableSql(sql: string): boolean {
+  const len = sql.length;
+  let i = 0;
+
+  while (i < len) {
+    const ch = sql.charCodeAt(i);
+    if (ch === 32 || (ch >= 9 && ch <= 13)) {
+      i++;
+      continue;
+    }
+    if (ch === 45 && i + 1 < len && sql.charCodeAt(i + 1) === 45) {
+      const nl = sql.indexOf('\n', i + 2);
+      if (nl === -1) return false;
+      i = nl + 1;
+      continue;
+    }
+    if (ch === 47 && i + 1 < len && sql.charCodeAt(i + 1) === 42) {
+      const end = sql.indexOf('*/', i + 2);
+      if (end === -1) return false;
+      i = end + 2;
+      continue;
+    }
+    break;
+  }
+
+  const start = i;
+  while (i < len) {
+    const ch = sql.charCodeAt(i);
+    if (
+      (ch >= 65 && ch <= 90) ||
+      (ch >= 97 && ch <= 122) ||
+      (ch >= 48 && ch <= 57) ||
+      ch === 95
+    ) {
+      i++;
+    } else {
+      break;
+    }
+  }
+  if (i === start) return false;
+  return NON_CACHEABLE_KEYWORDS.has(sql.slice(start, i).toUpperCase());
+}
 
 function normalize(
   s: SqlInput,
@@ -33,11 +88,28 @@ function normalize(
 }
 
 /**
+ * Snapshot and coerce params synchronously before deferred mutex execution so
+ * later caller mutations cannot affect queued queries.
+ */
+function snapshotAndCoerce(params: readonly unknown[]): readonly unknown[] {
+  const len = params.length;
+  if (len === 0) return EMPTY_PARAMS;
+  const out = new Array<unknown>(len);
+  for (let i = 0; i < len; i++) {
+    const v = params[i];
+    out[i] =
+      v === undefined ? null : typeof v === 'boolean' ? (v ? 1 : 0) : v;
+  }
+  return out;
+}
+
+/**
  * Coerce JS values into types better-sqlite3 accepts.
  * - undefined → null
  * - boolean → 0 / 1
  *
- * Returns `params` untouched when no coercion is needed.
+ * Zero-copy fast path for synchronous transaction execution: returns `params`
+ * untouched when no coercion is needed.
  */
 function coerce(params: readonly unknown[]): readonly unknown[] {
   for (let i = 0; i < params.length; i++) {
@@ -85,7 +157,7 @@ class StatementCache {
       return cached;
     }
 
-    const isDdl = NON_CACHEABLE_SQL.test(text);
+    const isDdl = isNonCacheableSql(text);
     if (isDdl) {
       this.cache.clear();
     }
@@ -109,10 +181,10 @@ class StatementCache {
 function execSync(
   stmts: StatementCache,
   text: string,
-  params: readonly unknown[]
+  args: readonly unknown[]
 ): ExecResult {
   try {
-    const info = stmts.prepare(text).run(...coerce(params));
+    const info = stmts.prepare(text).run(...args);
     return { rowCount: Number(info.changes ?? 0) };
   } catch (err) {
     throw new DbError(classifySqliteError(err), (err as Error).message, err);
@@ -122,7 +194,7 @@ function execSync(
 function querySync<T>(
   stmts: StatementCache,
   text: string,
-  params: readonly unknown[]
+  args: readonly unknown[]
 ): T[] {
   try {
     const stmt = stmts.prepare(text);
@@ -130,10 +202,10 @@ function querySync<T>(
     // detect and switch to .run() in that case so a misclassified query
     // still works.
     if (!stmt.reader) {
-      stmt.run(...coerce(params));
+      stmt.run(...args);
       return [];
     }
-    return stmt.all(...coerce(params)) as T[];
+    return stmt.all(...args) as T[];
   } catch (err) {
     throw new DbError(classifySqliteError(err), (err as Error).message, err);
   }
@@ -142,15 +214,18 @@ function querySync<T>(
 function getSync<T>(
   stmts: StatementCache,
   text: string,
-  params: readonly unknown[]
+  args: readonly unknown[]
 ): T | undefined {
   try {
     const stmt = stmts.prepare(text);
     if (!stmt.reader) {
-      stmt.run(...coerce(params));
+      stmt.run(...args);
       return undefined;
     }
-    return stmt.get(...coerce(params)) as T | undefined;
+    if (!stmt.readonly) {
+      return (stmt.all(...args) as T[])[0];
+    }
+    return stmt.get(...args) as T | undefined;
   } catch (err) {
     throw new DbError(classifySqliteError(err), (err as Error).message, err);
   }
@@ -195,7 +270,8 @@ export class SqliteDriver implements DbDriver {
 
   async exec(s: SqlInput, params?: readonly unknown[]): Promise<ExecResult> {
     const { text, params: p } = normalize(s, params);
-    return this.mutex.run(() => execSync(this.stmts, text, p));
+    const args = snapshotAndCoerce(p);
+    return this.mutex.run(() => execSync(this.stmts, text, args));
   }
 
   async query<T extends Row = Row>(
@@ -203,7 +279,8 @@ export class SqliteDriver implements DbDriver {
     params?: readonly unknown[]
   ): Promise<T[]> {
     const { text, params: p } = normalize(s, params);
-    return this.mutex.run(() => querySync<T>(this.stmts, text, p));
+    const args = snapshotAndCoerce(p);
+    return this.mutex.run(() => querySync<T>(this.stmts, text, args));
   }
 
   async one<T extends Row = Row>(
@@ -211,7 +288,8 @@ export class SqliteDriver implements DbDriver {
     params?: readonly unknown[]
   ): Promise<T> {
     const { text, params: p } = normalize(s, params);
-    const row = await this.mutex.run(() => getSync<T>(this.stmts, text, p));
+    const args = snapshotAndCoerce(p);
+    const row = await this.mutex.run(() => getSync<T>(this.stmts, text, args));
     if (row === undefined) {
       throw new DbError('not-found', 'Expected 1 row, got 0');
     }
@@ -223,13 +301,17 @@ export class SqliteDriver implements DbDriver {
     params?: readonly unknown[]
   ): Promise<T | null> {
     const { text, params: p } = normalize(s, params);
-    const row = await this.mutex.run(() => getSync<T>(this.stmts, text, p));
+    const args = snapshotAndCoerce(p);
+    const row = await this.mutex.run(() => getSync<T>(this.stmts, text, args));
     return row ?? null;
   }
 
   async count(s: SqlInput, params?: readonly unknown[]): Promise<number> {
     const { text, params: p } = normalize(s, params);
-    const row = await this.mutex.run(() => getSync<Row>(this.stmts, text, p));
+    const args = snapshotAndCoerce(p);
+    const row = await this.mutex.run(() =>
+      getSync<Row>(this.stmts, text, args)
+    );
     return extractCount(row);
   }
 
@@ -277,7 +359,7 @@ class SqliteTxDriver implements DbDriver {
 
   async exec(s: SqlInput, params?: readonly unknown[]): Promise<ExecResult> {
     const { text, params: p } = normalize(s, params);
-    return execSync(this.stmts, text, p);
+    return execSync(this.stmts, text, coerce(p));
   }
 
   async query<T extends Row = Row>(
@@ -285,7 +367,7 @@ class SqliteTxDriver implements DbDriver {
     params?: readonly unknown[]
   ): Promise<T[]> {
     const { text, params: p } = normalize(s, params);
-    return querySync<T>(this.stmts, text, p);
+    return querySync<T>(this.stmts, text, coerce(p));
   }
 
   async one<T extends Row = Row>(
@@ -293,7 +375,7 @@ class SqliteTxDriver implements DbDriver {
     params?: readonly unknown[]
   ): Promise<T> {
     const { text, params: p } = normalize(s, params);
-    const row = getSync<T>(this.stmts, text, p);
+    const row = getSync<T>(this.stmts, text, coerce(p));
     if (row === undefined) {
       throw new DbError('not-found', 'Expected 1 row, got 0');
     }
@@ -305,13 +387,13 @@ class SqliteTxDriver implements DbDriver {
     params?: readonly unknown[]
   ): Promise<T | null> {
     const { text, params: p } = normalize(s, params);
-    const row = getSync<T>(this.stmts, text, p);
+    const row = getSync<T>(this.stmts, text, coerce(p));
     return row ?? null;
   }
 
   async count(s: SqlInput, params?: readonly unknown[]): Promise<number> {
     const { text, params: p } = normalize(s, params);
-    const row = getSync<Row>(this.stmts, text, p);
+    const row = getSync<Row>(this.stmts, text, coerce(p));
     return extractCount(row);
   }
 
