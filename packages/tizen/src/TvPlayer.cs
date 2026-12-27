@@ -49,6 +49,19 @@ sealed class TvPlayer
         if (player != null) Show(player);
     }
 
+    // BufferingTime was added after the API 4 baseline. Keep the platform
+    // defaults when the property is missing or the player rejects the hint.
+    static void SetLiveBuffer(Player player)
+    {
+        try
+        {
+            var property = typeof(Player).GetProperty("BufferingTime");
+            if (property?.CanWrite == true)
+                property.SetValue(player, Activator.CreateInstance(property.PropertyType, 2000, 2000));
+        }
+        catch (Exception error) { Log.Write("player: live buffer: " + (error.InnerException ?? error).GetType().Name); }
+    }
+
     void Show(Player on)
     {
         try
@@ -77,6 +90,7 @@ sealed class TvPlayer
         {
             next.Display = new Display(window);
             Show(next);
+            if (m.Flag("live") == true) SetLiveBuffer(next);
             // The player takes these two headers alone.
             if (m.TryGetValue("headers", out object h) && h is Dictionary<string, object> headers)
             {
