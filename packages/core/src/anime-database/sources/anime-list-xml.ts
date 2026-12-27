@@ -177,7 +177,10 @@ export const animeListXmlSource: AnimeSource = {
       if (imdbId) entry.ids.imdbId = imdbId;
       // tmdbid wins over tmdbtv when present.
       const tmdb = tmdbId ?? tmdbTv;
-      if (tmdb !== null && tmdb !== undefined) entry.ids.themoviedbId = tmdb;
+      if (tmdb !== null) {
+        entry.ids.themoviedbId = tmdb;
+        entry.tmdb = { type: tmdbId !== null ? 'movie' : 'tv' };
+      }
 
       if (
         defaultTvdbSeason !== null ||
@@ -192,6 +195,7 @@ export const animeListXmlSource: AnimeSource = {
       }
       if (tmdbSeason !== null || tmdbOffset !== null) {
         entry.tmdb = {
+          ...entry.tmdb,
           seasonNumber: tmdbSeason,
           fromEpisode: tmdbOffset !== null ? tmdbOffset + 1 : null,
         };

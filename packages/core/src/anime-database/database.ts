@@ -36,6 +36,8 @@ import {
 import { mergeSources, type SourceBatch } from './merger.js';
 import { filterCandidatesBySeasonType, selectBestRecord } from './selector.js';
 import { buildAnimeEntry } from './builder.js';
+import { isTvTmdbMapping } from './enrich.js';
+import { getEntryEpisodeTitles } from './episode-titles.js';
 
 const logger = createLogger('anime-database');
 
@@ -327,11 +329,11 @@ export class AnimeDatabase {
    * Identity of the data a build was made from. The ETag is the real signal;
    * file size covers the rare source that serves none.
    *
-   * A parsing change with no source change is not covered: run the
-   * `anime-db-rebuild` task, or wait for the next refresh.
+   * Include the parser version so cached source files are rebuilt when
+   * their interpretation changes.
    */
   private async fingerprint(sources: readonly AnimeSource[]): Promise<string> {
-    const parts: string[] = [];
+    const parts = ['tmdb-media-type-v2'];
     for (const source of sources) {
       const etag = await readCachedEtag(source.filePath);
       const size = await fs
@@ -367,10 +369,12 @@ export class AnimeDatabase {
     idType: IdType,
     idValue: IdValue,
     season?: number,
-    episode?: number
+    episode?: number,
+    mediaType?: string
   ): Promise<AnimeEntry | null> {
     if (this.disabled) return null;
-    const key = `${idType}:${canonicalIdValue(idValue)}:${season ?? ''}:${episode ?? ''}`;
+    const tmdbMovieLookup = idType === 'themoviedbId' && mediaType === 'movie';
+    const key = `${idType}:${canonicalIdValue(idValue)}:${season ?? ''}:${episode ?? ''}${tmdbMovieLookup ? ':movie' : ''}`;
     const cached = this.cache.get(key);
     if (cached !== undefined) {
       // Re-insert so the hot set survives eviction.
@@ -379,8 +383,52 @@ export class AnimeDatabase {
       return cached;
     }
 
-    const candidates = await AnimeRepository.findCandidates(idType, idValue);
-    const entry = chooseEntry(candidates, idType, idValue, season, episode);
+    const records = await AnimeRepository.findCandidates(idType, idValue);
+    const candidates = tmdbMovieLookup
+      ? records.filter((record) => !isTvTmdbMapping(record.tmdb))
+      : records;
+    const chosen = chooseRecord(candidates, idType, idValue, season, episode);
+    const entry = chosen ? buildSelectedEntry(chosen, idType, idValue) : null;
+    if (
+      chosen &&
+      entry &&
+      season !== undefined &&
+      episode !== undefined &&
+      ['imdbId', 'thetvdbId', 'themoviedbId'].includes(idType)
+    ) {
+      // Related records supply title uniqueness, never selection coordinates.
+      let incomplete = false;
+      const related = await Promise.all(
+        (['imdbId', 'thetvdbId', 'themoviedbId'] as const)
+          .filter(
+            (key) =>
+              key !== idType &&
+              chosen.ids?.[key] != null &&
+              chosen.ids?.[key] !== ''
+          )
+          .map((key) =>
+            AnimeRepository.findCandidates(key, chosen.ids[key]!).catch(
+              (error) => {
+                logger.warn(
+                  { error, key },
+                  'failed to load related anime titles'
+                );
+                incomplete = true;
+                return [];
+              }
+            )
+          )
+      );
+      // Missing siblings cannot establish that an alias is unique. Retry on the next lookup.
+      if (incomplete) {
+        entry.localEpisodeTitles = [];
+        return entry;
+      }
+      entry.localEpisodeTitles = getEntryEpisodeTitles(chosen, [
+        ...candidates,
+        ...related.flat(),
+      ]);
+    }
 
     this.cache.set(key, entry);
     if (this.cache.size > CACHE_MAX_ENTRIES) {
@@ -402,13 +450,13 @@ export class AnimeDatabase {
   }
 }
 
-function chooseEntry(
+function chooseRecord(
   candidates: AnimeRecord[],
   idType: IdType,
   idValue: IdValue,
   season?: number,
   episode?: number
-): AnimeEntry | null {
+): AnimeRecord | null {
   if (idType === 'imdbId') {
     const imdbId = String(idValue);
     if (!season) {
@@ -432,11 +480,29 @@ function chooseEntry(
     season,
     episode
   );
-  if (!chosen) return null;
+  return chosen;
+}
+
+function buildSelectedEntry(
+  chosen: AnimeRecord,
+  idType: IdType,
+  idValue: IdValue
+): AnimeEntry {
   const entry = buildAnimeEntry(chosen);
-  // match keys follow this id, so a hint-found entry must not carry another
+  // Match keys follow this ID even when the record was found through a hint.
   if (idType === 'imdbId') {
     entry.mappings = { ...entry.mappings, imdbId: String(idValue) };
   }
   return entry;
+}
+
+function chooseEntry(
+  candidates: AnimeRecord[],
+  idType: IdType,
+  idValue: IdValue,
+  season?: number,
+  episode?: number
+): AnimeEntry | null {
+  const chosen = chooseRecord(candidates, idType, idValue, season, episode);
+  return chosen ? buildSelectedEntry(chosen, idType, idValue) : null;
 }

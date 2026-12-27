@@ -110,8 +110,15 @@ export const fribbSource: AnimeSource = {
       if (seasonRaw?.tvdb !== undefined) {
         entry.tvdb = { ...(entry.tvdb ?? {}), seasonNumber: seasonRaw.tvdb };
       }
+      if (
+        typeof tmdbId === 'object' &&
+        tmdbId !== null &&
+        themoviedbId != null
+      ) {
+        entry.tmdb = { type: tmdbId.tv != null ? 'tv' : 'movie' };
+      }
       if (seasonRaw?.tmdb !== undefined) {
-        entry.tmdb = { ...(entry.tmdb ?? {}), seasonNumber: seasonRaw.tmdb };
+        entry.tmdb = { ...entry.tmdb, seasonNumber: seasonRaw.tmdb };
       }
 
       yield entry;

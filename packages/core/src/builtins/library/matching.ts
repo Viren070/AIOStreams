@@ -16,6 +16,10 @@ import {
 import { titleMatch, cleanTitle, preprocessTitle } from '../../parser/utils.js';
 import { parseTorrentTitleCached } from '../../parser/title.js';
 import { SearchMetadata } from '../base/debrid.js';
+import {
+  matchAnimeAbsolute,
+  isSeasonAbsoluteEpisodePairWrong,
+} from '../../anime-database/episode-pairs.js';
 
 const logger = createLogger('library');
 
@@ -63,6 +67,23 @@ export function isItemMatch(
     const parsedDate = parsed.date || undefined;
     if (parsedDate && metadata.airDates?.length) {
       return metadata.airDates.includes(parsedDate);
+    }
+
+    const dual = matchAnimeAbsolute(
+      itemName,
+      parsed,
+      metadata.animeAbsoluteEpisode,
+      metadata.titles
+    );
+    if (dual !== undefined) return dual;
+    if (
+      isSeasonAbsoluteEpisodePairWrong(itemName, parsed, {
+        ...metadata,
+        season,
+        episode,
+      })
+    ) {
+      return false;
     }
 
     // If the item has season info, check it matches

@@ -10,6 +10,7 @@ import {
   type StoredFile,
 } from '../db/repositories/media-info.js';
 import { UsenetLibraryRepository } from '../db/repositories/usenet-library.js';
+import { matchAnimeAbsolute } from '../anime-database/episode-pairs.js';
 import type { TitleMetadata } from '../debrid/base.js';
 import {
   featureFiles,
@@ -49,6 +50,7 @@ export async function requestTitleMetadata(
     season: Number(context.parsedId?.season) || undefined,
     episode: Number(context.parsedId?.episode) || undefined,
     absoluteEpisode: metadata?.absoluteEpisode,
+    animeAbsoluteEpisode: metadata?.animeAbsoluteEpisode,
     relativeAbsoluteEpisode: metadata?.relativeAbsoluteEpisode,
     originalLanguage: metadata?.originalLanguage,
   };
@@ -189,8 +191,14 @@ async function pickFile(
   if (
     picked?.index !== undefined &&
     pickedParse?.episodes?.length &&
-    !isEpisodeWrong(pickedParse, episode) &&
-    !isSeasonWrong(pickedParse, episode)
+    !isEpisodeWrong(pickedParse, episode, picked.name) &&
+    (!isSeasonWrong(pickedParse, episode) ||
+      matchAnimeAbsolute(
+        picked.name,
+        pickedParse,
+        episode.animeAbsoluteEpisode,
+        episode.titles
+      ))
   ) {
     return { file: rows[picked.index] };
   }

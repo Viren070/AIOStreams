@@ -1,11 +1,22 @@
 /**
  * Helpers that apply anime-database knowledge to a parsed Stremio id, in place.
  */
+import { precedingEpisodes } from './episode-numbers.js';
+import {
+  getExternalEntryEpisode,
+  usesTvdbSeasonRule,
+} from './episode-coordinates.js';
 import type { ParsedId } from '../utils/id-parser.js';
 import { createLogger } from '../logging/logger.js';
-import { AnimeSeason, type AnimeEntry } from './types.js';
+import { AnimeSeason, type AnimeEntry, type TmdbHints } from './types.js';
 
 const logger = createLogger('anime-database:enrich');
+
+/** Legacy records can identify a TV mapping by its season coordinates. */
+export function isTvTmdbMapping(mapping: TmdbHints | undefined): boolean {
+  if (mapping?.type !== undefined) return mapping.type === 'tv';
+  return mapping?.seasonNumber != null || mapping?.seasonId != null;
+}
 
 /** Id types whose episode numbers count within the anime entry. */
 const ENTRY_EPISODE_ID_TYPES = ['malId', 'kitsuId', 'anilistId', 'anidbId'];
@@ -153,12 +164,10 @@ function getEntryEpisode(
   const season = Number(parsedId.season);
   const episode = Number(parsedId.episode);
 
-  let before = 0;
-  for (const s of seasons) {
-    if (s.season_number === 0 || s.season_number < start) continue;
-    if (String(s.season_number) === parsedId.season) break;
-    before += s.episode_count;
-  }
+  // Same-season enrichment needs only the entry offset, even without counts.
+  const before =
+    season === start ? 0 : precedingEpisodes(seasons, start, season);
+  if (before === undefined) return getExternalEntryEpisode(parsedId, entry);
   const from =
     (parsedId.type === 'imdbId'
       ? entry.imdb?.seasonNumber != null
@@ -245,6 +254,11 @@ export function getTvdbEpisode(
   const season = Number(parsedId.season);
   // specials numbering differs everywhere, so a mapping there can't be trusted
   if (season < 1 || entry.tvdb.seasonNumber < 1) return undefined;
-  if (entry.tvdb.seasonNumber === season) return undefined;
+  if (
+    entry.tvdb.seasonNumber === season ||
+    parsedId.type === 'thetvdbId' ||
+    usesTvdbSeasonRule(parsedId, entry)
+  )
+    return undefined;
   return getProviderEpisode(parsedId, entry, seasons, entry.tvdb);
 }
