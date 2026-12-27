@@ -110,10 +110,13 @@ function excludeTypes(req: Request, items: JellyfinItem[]): JellyfinItem[] {
     : items;
 }
 
-// The Roku apps list versions from the item alone, yet their Fields never ask for MediaSources.
 const ROKU_CLIENTS = /^(jellyfin roku|jellyrock)$/i;
 
-/** Undefined without Fields: Jellyfin's single-item route takes none and always sends MediaSources. */
+/**
+ * Undefined without Fields: Jellyfin's single-item route takes none and always sends MediaSources.
+ * Undefined too for the Roku apps: they build their version list from the item, but their Fields
+ * leave out MediaSources.
+ */
 function wantsVersions(
   req: Request,
   ctx: JellyfinRequestContext
