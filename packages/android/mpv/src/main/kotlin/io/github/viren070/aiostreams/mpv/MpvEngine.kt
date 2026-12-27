@@ -596,8 +596,8 @@ class MpvEngine(private val context: Context) : Engine {
                 val params = value as? JsonObject ?: return
                 if ((params["gamma"] as? JsonPrimitive)?.contentOrNull in HDR_GAMMAS) calls.execute { blockUpscaling("HDR") }
                 return listener.onVideo(
-                    width = (params["dw"] as? JsonPrimitive)?.intOrNull,
-                    height = (params["dh"] as? JsonPrimitive)?.intOrNull,
+                    width = ((params["dw"] ?: params["w"]) as? JsonPrimitive)?.intOrNull,
+                    height = ((params["dh"] ?: params["h"]) as? JsonPrimitive)?.intOrNull,
                 )
             }
             "container-fps" -> return listener.onVideo(frameRate = number ?: return)

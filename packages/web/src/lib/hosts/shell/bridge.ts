@@ -58,7 +58,7 @@ export type ShellMessage =
       fullscreen?: boolean;
       passthrough?: boolean;
       external?: boolean;
-      /** From a player whose subtitles the page draws. */
+      /** From a player whose subtitles the page draws, or an internal app player. */
       videoWidth?: number;
       videoHeight?: number;
       frameRate?: number;

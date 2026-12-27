@@ -226,7 +226,14 @@ export function usePlayer(
   };
   const restart = () => {
     setRetry(undefined);
-    patch({ error: null, started: false, loaded: false, waiting: true });
+    patch({
+      error: null,
+      started: false,
+      loaded: false,
+      waiting: true,
+      videoWidth: undefined,
+      videoHeight: undefined,
+    });
   };
 
   // Reopening keeps the last picture and the controls up, unlike a restart.
@@ -485,6 +492,7 @@ export function usePlayer(
     timing.clearRetimed();
     const file = latestFile.current(startMs);
     if (file.volume) patch(file.volume);
+    patch({ videoWidth: undefined, videoHeight: undefined });
     carried.current = null;
     (engineAt.current ? use(0) : active.current).load(file);
     return () => active.current.close();

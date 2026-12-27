@@ -125,6 +125,8 @@ data class PlayerState(
     val audio: Pick? = null,
     val subtitle: Pick? = null,
     val passthrough: Boolean? = null,
+    val videoWidth: Int? = null,
+    val videoHeight: Int? = null,
 ) {
     /** `next` over this, as a later report wins. */
     fun then(next: PlayerState) = PlayerState(
@@ -132,6 +134,7 @@ data class PlayerState(
         next.paused ?: paused, next.buffering ?: buffering, next.seeking ?: seeking, next.idle ?: idle,
         next.volume ?: volume, next.maxVolume ?: maxVolume, next.muted ?: muted, next.speed ?: speed,
         next.audio ?: audio, next.subtitle ?: subtitle, next.passthrough ?: passthrough,
+        next.videoWidth ?: videoWidth, next.videoHeight ?: videoHeight,
     )
 
     fun changesFrom(previous: PlayerState) = PlayerState(
@@ -149,6 +152,8 @@ data class PlayerState(
         audio = audio.takeIf { it != previous.audio },
         subtitle = subtitle.takeIf { it != previous.subtitle },
         passthrough = passthrough.takeIf { it != previous.passthrough },
+        videoWidth = videoWidth.takeIf { it != previous.videoWidth },
+        videoHeight = videoHeight.takeIf { it != previous.videoHeight },
     )
 }
 
@@ -296,6 +301,8 @@ object PlayerProtocol {
         state.audio?.let { put("audio", it.id) }
         state.subtitle?.let { put("subtitle", it.id) }
         state.passthrough?.let { put("passthrough", it) }
+        state.videoWidth?.let { put("videoWidth", it) }
+        state.videoHeight?.let { put("videoHeight", it) }
     }
 
     fun tracks(tracks: List<PlayerTrack>) = buildJsonObject {

@@ -146,6 +146,7 @@ class PlayerChannel(
             "player-stop" -> {
                 leave(closed = true)
                 loaded = null
+                state = state.copy(videoWidth = null, videoHeight = null)
                 engine.stop()
                 thumbnailer.execute(::closeThumbnails)
             }
@@ -257,7 +258,7 @@ class PlayerChannel(
         main.post {
             when (name) {
                 // Reports about the last file come before its end and this start.
-                "start" -> state = state.copy(positionMs = null, durationMs = null)
+                "start" -> state = state.copy(positionMs = null, durationMs = null, videoWidth = null, videoHeight = null)
                 "loaded" -> addRequestedSubtitles()
             }
             session.onEvent(name)
@@ -306,7 +307,12 @@ class PlayerChannel(
     override fun onVideo(width: Int?, height: Int?, frameRate: Double?) {
         main.post {
             frameRate?.takeIf { it > 0 }?.let(this.frameRate)
-            if (width != null && height != null) session.onVideoSize(width, height)
+            if (width != null && height != null && width > 0 && height > 0) {
+                session.onVideoSize(width, height)
+                if (width != state.videoWidth || height != state.videoHeight) {
+                    receive(PlayerState(videoWidth = width, videoHeight = height))
+                }
+            }
         }
     }
 

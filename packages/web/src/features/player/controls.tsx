@@ -38,7 +38,13 @@ import {
 import { ChaptersSheet } from './chapters';
 import { EpisodesSheet } from './episodes';
 import { NumberEntry, useNumberEntry } from '@/features/live-tv/channel-number';
-import { ChannelsSheet, LiveBar, useBehindLive, useLiveChannel } from './live';
+import {
+  ChannelsSheet,
+  LiveBar,
+  liveResolutionLabel,
+  useBehindLive,
+  useLiveChannel,
+} from './live';
 import { PlaylistSheet } from '@/features/playlists/playlists';
 import {
   Notice,
@@ -161,6 +167,11 @@ export function PlayerControls({
   const [channels, setChannels] = React.useState(false);
   const channel = useLiveChannel(item, live);
   const behind = useBehindLive(player);
+  const host = currentHost().name;
+  const liveResolution =
+    !player.external && (host === 'android-app' || host === 'desktop')
+      ? liveResolutionLabel(state.videoWidth, state.videoHeight)
+      : undefined;
   const [scrub] = React.useState(() =>
     createLive<{
       fromMs: number;
@@ -690,6 +701,7 @@ export function PlayerControls({
           <LiveBar
             channel={channel}
             behindMs={behind.behindMs}
+            resolution={liveResolution}
             onGoLive={behind.goLive}
           />
         ) : (

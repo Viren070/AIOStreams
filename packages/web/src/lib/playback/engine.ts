@@ -90,6 +90,8 @@ export type EngineState = Partial<
     | 'passthrough'
     | 'stream'
     | 'pictureInPicture'
+    | 'videoWidth'
+    | 'videoHeight'
   >
 >;
 
