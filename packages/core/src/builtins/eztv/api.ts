@@ -16,7 +16,7 @@ const logger = createLogger('eztv');
 // screenshot urls, peers) would otherwise be cached for a week per torrent.
 const EztvTorrentSchema = z
   .object({
-    hash: z.string().transform((h) => h.toLowerCase()),
+    hash: z.string().toLowerCase(),
     filename: z.string(),
     magnet_url: z.string(),
     title: z.string(),
@@ -109,7 +109,7 @@ class EztvAPI {
   private async request<T>(
     endpoint: string,
     options: {
-      schema: z.ZodSchema<T>;
+      schema: z.ZodType<T>;
       timeout?: number;
       queryParams?: URLSearchParams;
     }
@@ -136,7 +136,7 @@ class EztvAPI {
   private async _request<T>(
     endpoint: string,
     options: {
-      schema: z.ZodSchema<T>;
+      schema: z.ZodType<T>;
       timeout?: number;
       queryParams?: URLSearchParams;
     }

@@ -35,7 +35,6 @@ const ProwlarrApiTagItemSchema = z.object({
   label: z.string(),
   id: z.number(),
 });
-const ProwlarrApiTagsListSchema = z.array(ProwlarrApiTagItemSchema);
 export type ProwlarrApiTagItem = z.infer<typeof ProwlarrApiTagItemSchema>;
 // minimise schema to only include the fields we need
 const ProwlarrApiIndexerSchema = z.object({
@@ -50,8 +49,6 @@ const ProwlarrApiIndexerSchema = z.object({
 
 export type ProwlarrApiIndexer = z.infer<typeof ProwlarrApiIndexerSchema>;
 
-const ProwlarrApiIndexersListSchema = z.array(ProwlarrApiIndexerSchema);
-
 const ProwlarrApiSearchItemSchema = z.object({
   guid: z.string().optional(), // can sometimes be the raw magnet url
   ageHours: z.number(),
@@ -62,14 +59,9 @@ const ProwlarrApiSearchItemSchema = z.object({
   downloadUrl: z.url().optional(),
   magnetUrl: z.url().optional(),
   infoUrl: z.string().optional(),
-  infoHash: z
-    .string()
-    .optional()
-    .transform((val) => val?.toLowerCase()),
+  infoHash: z.string().toLowerCase().optional(),
   seeders: z.number().optional(),
 });
-
-const ProwlarrApiSearchSchema = z.array(ProwlarrApiSearchItemSchema);
 
 const logger = createLogger('prowlarr');
 
@@ -117,7 +109,7 @@ class ProwlarrApi {
         this.request<ProwlarrApiTagItem[]>(
           'tag',
           {},
-          ProwlarrApiTagsListSchema
+          z.array(ProwlarrApiTagItemSchema)
         ),
       `${this.baseUrl}:tag`,
       appConfig.builtins.prowlarr.indexersCacheTtl
@@ -130,7 +122,7 @@ class ProwlarrApi {
         this.request<ProwlarrApiIndexer[]>(
           'indexer',
           {},
-          ProwlarrApiIndexersListSchema,
+          z.array(ProwlarrApiIndexerSchema),
           3000
         ),
       `${this.baseUrl}:indexer`,
@@ -168,7 +160,7 @@ class ProwlarrApi {
             ...(limit !== undefined && { limit }),
             ...(offset !== undefined && { offset }),
           },
-          ProwlarrApiSearchSchema
+          z.array(ProwlarrApiSearchItemSchema)
         ),
       isEmptyResult: (result) => result.length === 0,
       logger,

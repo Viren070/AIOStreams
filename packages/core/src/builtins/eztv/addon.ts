@@ -1,9 +1,9 @@
 import {
   BaseDebridAddon,
+  BaseDebridConfig,
   BaseDebridConfigSchema,
   SearchMetadata,
 } from '../base/debrid.js';
-import { z } from 'zod';
 import {
   createLogger,
   getTimeTakenSincePoint,
@@ -21,23 +21,19 @@ import {
 
 const logger = createLogger('eztv');
 
-export const EztvAddonConfigSchema = BaseDebridConfigSchema;
-
-export type EztvAddonConfig = z.infer<typeof EztvAddonConfigSchema>;
-
 /**
  * EZTV only supports TV series and can only be searched by IMDB ID.
  * Returns empty for movies and when IMDB ID or season/episode are missing.
  */
-export class EztvAddon extends BaseDebridAddon<EztvAddonConfig> {
+export class EztvAddon extends BaseDebridAddon<BaseDebridConfig> {
   readonly id = 'eztv';
   readonly name = 'EZTV';
   readonly version = '1.0.0';
   readonly logger = logger;
   readonly api: EztvAPI;
 
-  constructor(userData: EztvAddonConfig, clientIp?: string) {
-    super(userData, EztvAddonConfigSchema, clientIp);
+  constructor(userData: BaseDebridConfig, clientIp?: string) {
+    super(userData, BaseDebridConfigSchema, clientIp);
     this.api = new EztvAPI();
   }
 
