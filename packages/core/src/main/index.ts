@@ -1,4 +1,5 @@
-﻿import { config as appConfig } from '../config/index.js';
+﻿import { z } from 'zod';
+import { config as appConfig } from '../config/index.js';
 import {
   Addon,
   Manifest,
@@ -34,6 +35,10 @@ import {
 } from './resources.js';
 
 const logger = createLogger('core');
+
+const AutoPlayStateSchema = z
+  .object({ count: z.number(), lastAt: z.number() })
+  .catch({ count: 0, lastAt: 0 });
 
 export class AIOStreams {
   private ctx: AIOStreamsContext;
@@ -197,11 +202,10 @@ export class AIOStreams {
     const cfg = this.ctx.userData.areYouStillThere;
     const threshold = cfg.episodesBeforeCheck ?? 3;
     const cooldownMs = (cfg.cooldownMinutes ?? 60) * 60 * 1000;
-    const cache = Cache.getInstance<string, { count: number; lastAt: number }>(
-      'ays',
-      10000,
-      appConfig.bootstrap.redisUri ? undefined : 'sql'
-    );
+    const cache = Cache.getInstance<
+      string,
+      z.infer<typeof AutoPlayStateSchema>
+    >('ays', 10000, appConfig.bootstrap.redisUri ? undefined : 'sql');
     const parsed = IdParser.parse(id, type);
     const baseSeriesKey = parsed
       ? `${parsed.type}:${parsed.value}`
@@ -209,7 +213,7 @@ export class AIOStreams {
     const key = `${userScopeKey(this.ctx.userData)}:${baseSeriesKey}`;
     logger.trace({ key }, 'formed ays cache key');
     const now = Date.now();
-    const prev = (await cache.get(key)) || { count: 0, lastAt: 0 };
+    const prev = AutoPlayStateSchema.parse(await cache.get(key));
     const withinWindow = now - prev.lastAt <= cooldownMs;
     const nextCount = withinWindow ? prev.count + 1 : 1;
     if (nextCount >= threshold) {
