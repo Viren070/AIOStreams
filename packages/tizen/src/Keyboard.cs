@@ -16,6 +16,8 @@ sealed class Keyboard
     PanelChanged panelChanged;
     bool panelShown;
 
+    public bool IsOpen => window != null && window.IsVisible;
+
     public Keyboard(Action<string> type, Action closed)
     {
         this.type = type;
