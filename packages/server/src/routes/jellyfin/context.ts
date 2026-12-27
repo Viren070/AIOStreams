@@ -52,6 +52,9 @@ const logger = createLogger('jellyfin');
  */
 export const ANDROID_PLAYER_CLIENT = 'Jellyfin for Android';
 
+/** The AIOStreams app on every platform, by the client name it sends. */
+export const OWN_APPS = /^aiostreams /i;
+
 export interface JellyfinRequestContext {
   uuid: string;
   encryptedPassword: string;
