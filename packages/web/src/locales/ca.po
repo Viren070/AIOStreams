@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-27 09:51+0000\n"
+"PO-Revision-Date: 2026-12-27 14:51+0000\n"
 "Last-Translator: Enric Pagès i Gassull <enpaga@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Catalan <https://hosted.weblate.org/projects/aiostreams/web-app/ca/>\n"
 "Language: ca\n"
@@ -5356,7 +5356,7 @@ msgstr "El que busques, sense el perquè."
 
 #: src/app/settings/player.tsx
 msgid "The {name} installed on this computer, in a window of its own with its own controls and configuration. This app still saves your place, marks what you watched and plays the next episode. Compared with the built-in player, you lose:<0><1>The controls, skip buttons and next episode card over the video. They stay in this window, which works as a remote.</1><2>This app's subtitle style, video fit, hardware decoding and audio output settings.</2></0>"
-msgstr ""
+msgstr "{name} instal·lat en aquest ordinador, en una finestra pròpia amb els seus propis controls i paràmetres. Aquesta aplicació encara et desa el punt, marca el que ja has vist i reprodueix l'episodi següent. Comparat amb el reproductor integrat, perdràs: <0><1>Els controls, botons de salt i la targeta del següent episodi sobre el vídeo. Queden en aquesta finestra, que funciona com un comandament remot.</1><2>L'estil de subtítols d'aquesta aplicació, encaix del vídeo, descodificació per hardware i paràmetres de sortida de l'àudio.</2></0>"
 
 #: src/lib/jellyfin/servers.ts
 msgid "The address must start with http:// or https://."
@@ -5469,7 +5469,7 @@ msgstr "El mini reproductor manté el vídeo per sobre les pàgines mentre naveg
 
 #: src/app/settings/player.tsx
 msgid "The most a version may stream at. Above it, the server converts it down, which helps on a slow connection. Original plays every version as it is. The player's own quality menu changes this too."
-msgstr ""
+msgstr "La major que pot transmetre una versió. Sobre aquesta, el servidor en baixarà la qualitat, cosa que ajuda en connexions lentes. Original reprodueix cada versió tal qual. El menú de qualitat del mateix reproductor també pot canviar-ho."
 
 #: src/app/settings/apps.tsx
 msgid "The movie or show whose page is open."
@@ -5485,7 +5485,7 @@ msgstr "La manera anterior de renderitzar mpv, per a Mac i en d'altres on falli.
 
 #: src/app/settings/_components/licenses.tsx
 msgid "The open-source software in this app, and the licence of each."
-msgstr ""
+msgstr "El software de codi lliure d'aquesta aplicació, i la llicència de cada un."
 
 #: src/features/remote/remote-sheet.tsx
 msgid "The other device could not be reached"
@@ -5497,7 +5497,7 @@ msgstr "La pàgina s'ha reiniciat de manera inesperada"
 
 #: src/app/settings/interface.tsx
 msgid "The page the app opens on. A link still opens what it points to."
-msgstr ""
+msgstr "La pàgina inicial de l'aplicació. Un enllaç seguirà obrint el seu objectiu."
 
 #: src/lib/party/party.ts
 msgid "The party ended after a long time with nothing playing."
@@ -5932,7 +5932,7 @@ msgstr "Activa"
 
 #: src/lib/playback/links.ts
 msgid "Turn on Play torrent versions in settings to play torrents."
-msgstr ""
+msgstr "Activa als paràmetres Reprodueix versions torrents per reproduir torrents."
 
 #: src/app/settings/audio.tsx
 msgid "Turn other surround sound into Dolby Digital"
@@ -5981,27 +5981,27 @@ msgstr ""
 
 #: src/features/player/options.tsx src/lib/playback/controller.ts
 msgid "Unknown language"
-msgstr ""
+msgstr "Idioma desconegut"
 
 #: src/features/player/picture-in-picture.tsx src/features/player/volume.tsx
 msgid "Unmute"
-msgstr ""
+msgstr "Sonar"
 
 #: src/lib/i18n.ts
 msgid "Unnamed"
-msgstr ""
+msgstr "Sense nom"
 
 #: src/app/discover/page.tsx
 msgid "Unwatched"
-msgstr ""
+msgstr "No vist"
 
 #: src/features/downloads/download-button.tsx
 msgid "Unwatched in {seasonName}"
-msgstr ""
+msgstr "No vists a {seasonName}"
 
 #: src/features/downloads/download-button.tsx
 msgid "Unwatched in this season"
-msgstr ""
+msgstr "No vistos aquesta temporada"
 
 #: src/lib/input/actions.ts
 msgid "Up"
@@ -6021,11 +6021,11 @@ msgstr ""
 
 #: src/lib/hosts/shell/updates.ts
 msgid "Up to date."
-msgstr ""
+msgstr "Al dia."
 
 #: src/app/home/page.tsx
 msgid "Upcoming"
-msgstr ""
+msgstr "Properament"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Update"
@@ -6037,39 +6037,39 @@ msgstr "Vols actualitzar {name} a la versió {version}?"
 
 #: src/components/shell/update-prompt.tsx
 msgid "Update ready"
-msgstr ""
+msgstr "Actualització preparada"
 
 #: src/app/settings/apps.tsx
 msgid "Updates"
-msgstr ""
+msgstr "Actualitzacions"
 
 #: src/app/settings/page.tsx
 msgid "Updates and troubleshooting"
-msgstr ""
+msgstr "Actualitzacions i resolució de problemes"
 
 #: src/app/settings/page.tsx
 msgid "Updates, Discord and troubleshooting"
-msgstr ""
+msgstr "Actualitzacions, Discord i resolució de problemes"
 
 #: src/lib/streams/index.ts
 msgid "Upload"
-msgstr ""
+msgstr "Penjar"
 
 #: src/app/settings/streaming.tsx
 msgid "Upload while playing"
-msgstr ""
+msgstr "Penja-ho mentre es reprodueix"
 
 #: src/app/settings/about.tsx src/components/shell/usage-stats.tsx
 msgid "Usage statistics"
-msgstr ""
+msgstr "Estadístiques d'ús"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Use {name}"
-msgstr ""
+msgstr "Utilitza {name}"
 
 #: src/app/settings/subtitles.tsx
 msgid "Use another font"
-msgstr ""
+msgstr "Utilitza una altra tipografia"
 
 #: src/app/sign-in/page.tsx
 msgid "Use Quick Connect, or the configuration’s password."
@@ -6077,11 +6077,11 @@ msgstr ""
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Use the changed {name}?"
-msgstr ""
+msgstr "Vols utilitzar el {name} canviat?"
 
 #: src/app/sign-in/page.tsx
 msgid "Use the configuration’s password."
-msgstr ""
+msgstr "Utilitza la contrasenya dels paràmetres."
 
 #: src/app/settings/theme.tsx
 msgid "Use this server's CSS"
@@ -6097,11 +6097,11 @@ msgstr ""
 
 #: src/app/sign-in/page.tsx
 msgid "Use your PIN."
-msgstr ""
+msgstr "Utilitza el teu codi PIN."
 
 #: src/app/sign-in/page.tsx
 msgid "Use your user name and password."
-msgstr ""
+msgstr "Utilitza el teu nom d'usuari i contrasenya."
 
 #: src/app/sign-in/page.tsx
 msgid "Use your user name and PIN, or the configuration’s UUID and its password."
@@ -6125,7 +6125,7 @@ msgstr ""
 
 #: src/lib/downloads/index.ts
 msgid "Version"
-msgstr ""
+msgstr "Versió"
 
 #: src/lib/hosts/shell/updates.ts
 msgid "Version {version} installs on the next start."
@@ -6142,7 +6142,7 @@ msgstr ""
 #: src/app/settings/playback.tsx src/features/player/options.tsx
 #: src/features/versions/version-picker.tsx
 msgid "Versions"
-msgstr ""
+msgstr "Versions"
 
 #: src/app/settings/page.tsx
 msgid "Versions and links"
@@ -6174,15 +6174,15 @@ msgstr ""
 
 #: src/app/settings/player.tsx
 msgid "Video"
-msgstr ""
+msgstr "Vídeo"
 
 #: src/app/settings/player.tsx
 msgid "Video only"
-msgstr ""
+msgstr "Només vídeo"
 
 #: src/app/settings/player.tsx
 msgid "Video output"
-msgstr ""
+msgstr "Sortida de vídeo"
 
 #: src/app/settings/_components/licenses.tsx
 msgid "View"
@@ -6198,72 +6198,72 @@ msgstr ""
 
 #: src/features/player/volume.tsx
 msgid "Volume"
-msgstr ""
+msgstr "Volum"
 
 #: src/features/player/gestures.ts src/features/player/keys.ts
 msgid "Volume {percent}%"
-msgstr ""
+msgstr "Volum {percent}%"
 
 #: src/lib/input/actions.ts
 msgid "Volume down"
-msgstr ""
+msgstr "Baixa el volum"
 
 #: src/lib/input/keys.ts
 msgid "Volume down key"
-msgstr ""
+msgstr "Tecla per baixar el volum"
 
 #: src/app/settings/player.tsx
 msgid "Volume step"
-msgstr ""
+msgstr "Pas de volum"
 
 #: src/lib/input/actions.ts
 msgid "Volume up"
-msgstr ""
+msgstr "Puja el volum"
 
 #: src/lib/input/keys.ts
 msgid "Volume up key"
-msgstr ""
+msgstr "Tecla per pujar el volum"
 
 #: src/app/settings/streaming.tsx
 msgid "VPN"
-msgstr ""
+msgstr "VPN"
 
 #: src/app/settings/starting.tsx
 msgid "Wait for the one chosen"
-msgstr ""
+msgstr "Espera pel que s'ha triat"
 
 #: src/app/downloads/page.tsx
 msgid "Waiting"
-msgstr ""
+msgstr "Esperant"
 
 #: src/app/downloads/page.tsx
 msgid "Waiting · {of}"
-msgstr ""
+msgstr "Esperant · {of}"
 
 #: src/features/party/party-layer.tsx
 msgid "Waiting for {names}"
-msgstr ""
+msgstr "Esperant a {names}"
 
 #: src/app/sign-in/page.tsx
 msgid "Waiting for approval…"
-msgstr ""
+msgstr "Esperant l'aprovació…"
 
 #: src/lib/streams/index.ts
 msgid "Waiting for peers to send…"
-msgstr ""
+msgstr "Esperant l'enviament dels parells…"
 
 #: src/lib/streams/index.ts
 msgid "Wasted"
-msgstr ""
+msgstr "Infructuós"
 
 #: src/app/live-tv/_components/channel-details.tsx
 #: src/features/live-tv/live-reminders.tsx
 msgid "Watch"
-msgstr ""
+msgstr "Mira"
 
 #: src/features/party/in-party.tsx
 msgid "Watch along"
-msgstr ""
+msgstr "Mireu-ho plegats"
 
 #: src/app/settings/account.tsx
 msgid "Watch as someone else on this configuration. A profile with a PIN needs it again after switching away."
