@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-27 00:51+0000\n"
+"PO-Revision-Date: 2026-12-27 01:51+0000\n"
 "Last-Translator: Prokyro <prokyro@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/aiostreams/web-app/pt_BR/>\n"
 "Language: pt-BR\n"
@@ -699,7 +699,7 @@ msgstr "Sempre"
 
 #: src/app/settings/subtitles.tsx
 msgid "Always shows subtitles, in your language when the version has them."
-msgstr "Sempre exibe legendas no seu idioma, quando disponíveis na versão."
+msgstr "Sempre exibe legendas e usa o seu idioma quando disponível."
 
 #: src/app/settings/audio.tsx
 #, fuzzy
@@ -2244,7 +2244,7 @@ msgstr "Destaque"
 
 #: src/app/settings/browsing.tsx src/app/settings/interface.tsx
 msgid "Hidden"
-msgstr "Não exibir"
+msgstr "Ocultar"
 
 #: src/app/settings/browsing.tsx
 msgid "Hidden, channels also leave search and favourites."
@@ -3018,7 +3018,7 @@ msgstr "Sem limite"
 
 #: src/features/player/subtitle-sync.tsx
 msgid "No line matches."
-msgstr "Nenhuma linha correspondente."
+msgstr "Nenhuma fala encontrada."
 
 #: src/app/live-tv/page.tsx
 msgid "No live TV here"
@@ -3433,7 +3433,7 @@ msgstr "Opcional."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Optional. An image address, shown in place of the label."
-msgstr "Opcional. Endereço de uma imagem exibida no lugar do rótulo."
+msgstr "Opcional. Link da imagem que aparece no lugar do texto do selo."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Optional. Match only these parts of a version, named as the formatter names them, such as seMatched for the stream expression it matched."
@@ -3650,7 +3650,7 @@ msgstr "Selecione os campos para limitar a busca a essas partes da versão."
 
 #: src/features/player/subtitle-sync.tsx
 msgid "Pick the line you heard at {heardAt}."
-msgstr "Selecione a linha da legenda correspondente à fala que você ouviu em {heardAt}."
+msgstr "Selecione a fala que você ouviu em {heardAt}."
 
 #: src/features/versions/version-list.tsx
 msgid "Pick the version to download."
@@ -4625,7 +4625,7 @@ msgstr "Enviado quando este dispositivo baixa o NZB de um release. Alguns indexa
 
 #: src/app/settings/subtitles.tsx
 msgid "Serif"
-msgstr "Serifa"
+msgstr "Com serifa"
 
 #: src/app/settings/about.tsx src/app/settings/account.tsx
 msgid "Server"
@@ -4746,7 +4746,7 @@ msgstr "Mostrando páginas salvas"
 
 #: src/app/settings/interface.tsx
 msgid "Shown"
-msgstr "Exibido"
+msgstr "Exibir"
 
 #: src/app/discover/page.tsx src/app/favourites/page.tsx
 #: src/app/search/page.tsx src/components/media/kind-tabs.tsx
@@ -4772,7 +4772,7 @@ msgstr "Mostra os resultados da busca em uma única grade em vez de uma fileira 
 
 #: src/app/settings/subtitles.tsx
 msgid "Shows subtitles in your language unless the audio already is."
-msgstr "Mostra legendas no seu idioma, a menos que o áudio já esteja."
+msgstr "Exibe legendas no seu idioma se o áudio estiver em outro."
 
 #: src/app/settings/player.tsx
 msgid "Shows the time of day at the top of the player with the controls."
@@ -5152,7 +5152,7 @@ msgstr "Legendas ativadas ou desativadas"
 
 #: src/lib/subtitles/delay.ts
 msgid "Subtitles retimed and synced: {amount}"
-msgstr "Legendas com tempo ajustado e sincronizadas: {amount}"
+msgstr "Legendas ajustadas e sincronizadas: {amount}"
 
 #: src/lib/subtitles/delay.ts
 msgid "Subtitles retimed to the video's speed"
@@ -6463,7 +6463,7 @@ msgstr "Ao sincronizar legendas de ouvido."
 
 #: src/app/settings/interface.tsx
 msgid "While you're in it"
-msgstr "Só quando você está nela"
+msgstr "Com a barra lateral em foco"
 
 #: src/lib/i18n.ts
 msgid "White"
