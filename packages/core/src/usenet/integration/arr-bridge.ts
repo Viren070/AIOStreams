@@ -37,7 +37,7 @@ function asDownload(entry: UsenetLibraryEntry): ArrLinkedDownload {
 }
 
 /** The SABnzbd API as the arrs see it. */
-const sabnzbd: ArrDownloadClient = {
+export const sabnzbd: ArrDownloadClient = {
   // SABnzbd's own presets, in its order, plus the two arr defaults.
   presets: ['*', 'movies', 'tv', 'audio', 'software', 'sonarr', 'radarr'],
   assigned: () => UsenetLibraryRepository.distinctCategories(),
@@ -45,8 +45,13 @@ const sabnzbd: ArrDownloadClient = {
     const rows = await UsenetLibraryRepository.listPendingArrRepairs(limit);
     return rows.map(asDownload);
   },
-  retire: (downloadId) =>
-    UsenetLibraryRepository.setHidden(hashFromNzoId(downloadId), true),
+  async retire(downloadId) {
+    const hash = hashFromNzoId(downloadId);
+    const entry = await UsenetLibraryRepository.get(hash);
+    // The row may have been re-added under a new id while the repair ran.
+    if (entry && isStaleNzoId(downloadId, entry)) return;
+    await UsenetLibraryRepository.setHidden(hash, true);
+  },
   isOurs: async (downloadId) => downloadId.startsWith(NZO_PREFIX),
   async isGone(downloadId) {
     const hash = hashFromNzoId(downloadId);

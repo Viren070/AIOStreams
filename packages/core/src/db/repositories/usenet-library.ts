@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { getDb } from '../db.js';
 import { sql, join, raw, SqlFragment } from '../sql.js';
@@ -51,12 +52,7 @@ export interface UsenetRebuild {
 }
 
 export type UsenetLibraryStatus =
-  | 'queued'
-  | 'inspecting'
-  | 'available'
-  | 'degraded'
-  | 'failed'
-  | 'streaming';
+  'queued' | 'inspecting' | 'available' | 'degraded' | 'failed' | 'streaming';
 
 export type UsenetLibrarySource = 'auto' | 'manual';
 
@@ -491,7 +487,7 @@ export class UsenetLibraryRepository {
     // again after its removal needs one they have not seen.
     const nzoId =
       entry.origin === 'sabnzbd'
-        ? `${entry.nzbHash}-${now.toString(36)}`
+        ? `${entry.nzbHash}-${randomBytes(6).toString('hex')}`
         : entry.nzbHash;
     await getDb().exec(
       sql`INSERT INTO usenet_library
@@ -505,6 +501,8 @@ export class UsenetLibraryRepository {
             status = 'queued',
             nzo_id = CASE WHEN usenet_library.hidden_at IS NOT NULL AND EXCLUDED.origin = 'sabnzbd'
                           THEN EXCLUDED.nzo_id ELSE usenet_library.nzo_id END,
+            arr_link = CASE WHEN usenet_library.hidden_at IS NOT NULL AND EXCLUDED.origin = 'sabnzbd'
+                          THEN NULL ELSE usenet_library.arr_link END,
             progress = 0,
             owner = COALESCE(EXCLUDED.owner, usenet_library.owner),
             source = EXCLUDED.source,
