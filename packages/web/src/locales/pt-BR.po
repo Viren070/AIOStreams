@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-27 01:51+0000\n"
+"PO-Revision-Date: 2026-12-27 02:51+0000\n"
 "Last-Translator: Prokyro <prokyro@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/aiostreams/web-app/pt_BR/>\n"
 "Language: pt-BR\n"
@@ -5156,7 +5156,7 @@ msgstr "Legendas ajustadas e sincronizadas: {amount}"
 
 #: src/lib/subtitles/delay.ts
 msgid "Subtitles retimed to the video's speed"
-msgstr "Legendas com tempo ajustado para a velocidade do vídeo"
+msgstr "Legendas ajustadas à velocidade do vídeo"
 
 #: src/features/player/subtitle-sync.tsx
 msgid "Subtitles set to {amount}. Another line refines it."
