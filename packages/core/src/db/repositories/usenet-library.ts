@@ -52,7 +52,12 @@ export interface UsenetRebuild {
 }
 
 export type UsenetLibraryStatus =
-  'queued' | 'inspecting' | 'available' | 'degraded' | 'failed' | 'streaming';
+  | 'queued'
+  | 'inspecting'
+  | 'available'
+  | 'degraded'
+  | 'failed'
+  | 'streaming';
 
 export type UsenetLibrarySource = 'auto' | 'manual';
 
