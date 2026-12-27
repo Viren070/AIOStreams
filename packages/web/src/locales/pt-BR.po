@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-27 02:51+0000\n"
+"PO-Revision-Date: 2026-12-27 03:51+0000\n"
 "Last-Translator: Prokyro <prokyro@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/aiostreams/web-app/pt_BR/>\n"
 "Language: pt-BR\n"
@@ -5168,7 +5168,7 @@ msgstr "Legendas sincronizadas: {amount}"
 
 #: src/app/settings/subtitles.tsx
 msgid "Subtitles the version marks as default or forced, in your language when it has them."
-msgstr "Legendas que a versão marca como padrão ou forçadas, no seu idioma quando ela as tem."
+msgstr "Exibe as legendas marcadas como padrão ou forçadas, de preferência no seu idioma."
 
 #: src/app/settings/subtitles.tsx
 #, fuzzy
@@ -5234,7 +5234,7 @@ msgstr "Sincronizar de ouvido…"
 
 #: src/features/player/subtitle-sync.tsx
 msgid "Sync to a line"
-msgstr "Sincronizar por uma linha"
+msgstr "Sincronizar com uma fala"
 
 #: src/features/player/options.tsx
 msgid "Sync to a line…"
