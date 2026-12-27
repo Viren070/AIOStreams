@@ -135,7 +135,8 @@ class App : CoreUIApplication
         }
         if (type.StartsWith("player-"))
         {
-            player.Take(message);
+            try { player.Take(message); }
+            catch (Exception error) { Log.Write("player: " + type + ": " + error.Message); }
             return;
         }
         switch (type)
