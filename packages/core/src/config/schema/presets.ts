@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import {
   applyNullableUserAgentTemplate,
-  nullableUserAgentString,
   optionalPositiveInt,
   positiveInt,
   urlOrUrlList,
@@ -9,12 +8,8 @@ import {
 } from './helpers.js';
 import type { RuntimeConfigField, RuntimeConfigSection } from '../types.js';
 
-const nullableString = z.string().nullable();
-const nullableUrl = z.union([urlString, z.null()]);
-
-const stringList = z.array(z.string());
 const stringOrStringList = z.union([
-  stringList,
+  z.array(z.string()),
   z.string().transform((value) => {
     const trimmed = value.trim();
     if (!trimmed) return [] as string[];
@@ -79,7 +74,7 @@ function userAgentField(
   env: string
 ): RuntimeConfigField<string | null> {
   return {
-    schema: nullableUserAgentString,
+    schema: z.string().nullable(),
     transform: applyNullableUserAgentTemplate,
     default: null,
     label: `Default ${label} user agent`,
@@ -189,7 +184,7 @@ export const presetsSchema = {
         secret: false,
       },
       forcedUseCachedResultsOnly: {
-        schema: z.union([z.boolean(), z.null()]),
+        schema: z.boolean().nullable(),
         default: null,
         label: 'MediaFusion: force cached results only',
         description:
@@ -208,7 +203,7 @@ export const presetsSchema = {
     userAgentEnv: 'DEFAULT_JACKETTIO_USER_AGENT',
     extras: {
       defaultIndexers: {
-        schema: stringList,
+        schema: z.array(z.string()),
         default: ['eztv', 'thepiratebay', 'therarbg', 'yts'],
         label: 'Jackettio default indexers',
         description:
@@ -285,7 +280,7 @@ export const presetsSchema = {
     userAgentEnv: 'DEFAULT_EASYNEWS_PLUS_PLUS_USER_AGENT',
     extras: {
       publicUrl: {
-        schema: nullableUrl,
+        schema: urlString.nullable(),
         default: null,
         label: 'Easynews++ public URL',
         description:

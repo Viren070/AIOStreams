@@ -5,15 +5,12 @@ import {
   applyUserAgentTemplate,
   urlOrUrlList,
   userAgentMap,
-  userAgentString,
 } from './helpers.js';
 import type { RuntimeConfigSection } from '../types.js';
 
-const stringRecord = z.record(z.string(), z.string());
-
 export const httpSchema = {
   defaultUserAgent: {
-    schema: userAgentString,
+    schema: z.string(),
     transform: applyUserAgentTemplate,
     default: 'AIOStreams/{version}',
     label: 'Default user agent',
@@ -24,7 +21,7 @@ export const httpSchema = {
     secret: false,
   },
   aiostreamsUserAgent: {
-    schema: userAgentString,
+    schema: z.string(),
     transform: applyUserAgentTemplate,
     default: 'AIOStreams/{version}',
     label: 'AIOStreams user agent',
@@ -95,7 +92,7 @@ export const httpSchema = {
     secret: false,
   },
   requestUrlMappings: {
-    schema: z.union([stringRecord, z.string()]).transform((value) => {
+    schema: z.union([z.record(z.string(), z.string()), z.string()]).transform((value) => {
       if (typeof value === 'object') return value;
       const trimmed = value.trim();
       if (!trimmed) return {} as Record<string, string>;
