@@ -1,11 +1,16 @@
+import { z } from 'zod';
 import {
   Cache,
   appConfig,
   constants,
   createLogger,
-  type ServiceId,
 } from '../utils/index.js';
-import { ParsedStream, StreamProxyConfig } from '../db/schemas.js';
+import {
+  ParsedStream,
+  ServiceIdSchema,
+  StreamProxyConfig,
+  type FailoverContentType,
+} from '../db/schemas.js';
 import { DebridError } from '../debrid/base.js';
 import { shouldProxyStream } from '../streams/proxifier.js';
 import {
@@ -17,7 +22,7 @@ import {
 
 const logger = createLogger('failover');
 
-export type FailoverContentType = 'usenet' | 'debrid';
+export type { FailoverContentType };
 
 /** One link in an ordered failover chain (an AIOStreams-owned playback URL). */
 export interface PlayChainItem {
@@ -48,7 +53,7 @@ type DescribableTarget = Pick<
 
 function serviceName(id: string | undefined): string | undefined {
   if (!id) return undefined;
-  return constants.SERVICE_DETAILS[id as ServiceId]?.name ?? id;
+  return ServiceIdSchema.validate(id) ? constants.SERVICE_DETAILS[id].name : id;
 }
 
 /**
@@ -403,22 +408,22 @@ export async function getPlayChain(
   };
 }
 
+const NonRetryableErrorSchema = z.object({
+  code: z.enum([
+    'UNAUTHORIZED',
+    'FORBIDDEN',
+    'TOO_MANY_REQUESTS',
+    'PAYMENT_REQUIRED',
+    'STORE_LIMIT_EXCEEDED',
+    'NOT_IMPLEMENTED',
+  ]),
+});
+
 /**
  * Whether a resolve error warrants moving on to the next chain item. Auth and
  * quota failures are terminal for that service, so they stop the chain; a
  * legal block is one file's, so the next may play.
  */
 export function isFailoverRetryableError(error: DebridError | Error): boolean {
-  const code = (error as any).code;
-  switch (code) {
-    case 'UNAUTHORIZED':
-    case 'FORBIDDEN':
-    case 'TOO_MANY_REQUESTS':
-    case 'PAYMENT_REQUIRED':
-    case 'STORE_LIMIT_EXCEEDED':
-    case 'NOT_IMPLEMENTED':
-      return false;
-    default:
-      return true;
-  }
+  return !NonRetryableErrorSchema.validate(error);
 }

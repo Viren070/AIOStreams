@@ -55,12 +55,18 @@ function formatterTemplate() {
   });
 }
 
-const ServiceIds = z.preprocess(
-  (id) => (typeof id === 'string' && constants.LEGACY_SERVICE_IDS[id]) || id,
-  z.enum(constants.SERVICES)
+export const ServiceIdSchema = z.enum(constants.SERVICES);
+
+export const BuiltinServiceIdSchema = z.enum(
+  constants.BUILTIN_SUPPORTED_SERVICES
 );
 
-const Resolutions = z.enum(constants.RESOLUTIONS);
+const ServiceIds = z.preprocess(
+  (id) => (typeof id === 'string' && constants.LEGACY_SERVICE_IDS[id]) || id,
+  ServiceIdSchema
+);
+
+export const Resolutions = z.enum(constants.RESOLUTIONS);
 
 const Qualities = z.enum(constants.QUALITIES);
 
@@ -341,6 +347,12 @@ export type Service = z.infer<typeof ServiceSchema>;
 
 const ServiceList = z.array(ServiceSchema);
 
+export const MediaTypeSchema = z.enum(constants.TYPES);
+
+export const FailoverContentTypeSchema = z.enum(['usenet', 'debrid']);
+
+export type FailoverContentType = z.infer<typeof FailoverContentTypeSchema>;
+
 const ResourceSchema = z.enum(constants.RESOURCES);
 
 export type Resource = z.infer<typeof ResourceSchema>;
@@ -357,7 +369,7 @@ const AddonSchema = z.object({
   manifestUrl: z.url(),
   enabled: z.boolean(),
   resources: ResourceList.optional(),
-  mediaTypes: z.array(z.enum(constants.TYPES)).optional(),
+  mediaTypes: z.array(MediaTypeSchema).optional(),
   name: z.string(),
   identifier: z.string().optional(), // true identifier for generating IDs
   displayIdentifier: z.string().optional(), // identifier for display purposes
@@ -1134,7 +1146,7 @@ export const UserDataSchema = z.object({
     .object({
       enabled: z.boolean().optional(),
       /** Which result kinds may appear as failover targets. Default ['usenet']. */
-      contentTypes: z.array(z.enum(['usenet', 'debrid'])).optional(),
+      contentTypes: z.array(FailoverContentTypeSchema).optional(),
       /** Allow a click on one kind to fail over into a different kind. Default false. */
       allowCrossType: z.boolean().optional(),
       /** Max total failover attempts (after de-duplication) tried after the clicked item. */
@@ -1376,6 +1388,9 @@ export type Stream = z.infer<typeof StreamSchema>;
 /** Best-to-worst provenance tiers for ParsedFile.mediaInfoQuality. */
 export const MEDIA_INFO_QUALITY_TIERS = ['probe', 'indexer', 'addon'] as const;
 
+export const MediaInfoQualityTierSchema = z.enum(MEDIA_INFO_QUALITY_TIERS);
+export type MediaInfoQualityTier = z.infer<typeof MediaInfoQualityTierSchema>;
+
 export const MEDIA_INFO_SOURCES = [
   'local',
   ...MEDIA_INFO_BACKFILL_SOURCES,
@@ -1383,7 +1398,8 @@ export const MEDIA_INFO_SOURCES = [
   'stremthru-addon',
 ] as const;
 
-export type MediaInfoSource = (typeof MEDIA_INFO_SOURCES)[number];
+export const MediaInfoSourceSchema = z.enum(MEDIA_INFO_SOURCES);
+export type MediaInfoSource = z.infer<typeof MediaInfoSourceSchema>;
 
 /** One probed audio or subtitle track; see ParsedMediaTrack in utils/media-info. */
 export const MediaTrackSchema = z.object({
@@ -1415,8 +1431,8 @@ export const ParsedFileSchema = z.object({
   audioChannels: z.array(z.string()),
   visualTags: z.array(z.string()),
   audioTags: z.array(z.string()),
-  mediaInfoQuality: z.enum(MEDIA_INFO_QUALITY_TIERS).optional(),
-  mediaInfoSource: z.enum(MEDIA_INFO_SOURCES).optional(),
+  mediaInfoQuality: MediaInfoQualityTierSchema.optional(),
+  mediaInfoSource: MediaInfoSourceSchema.optional(),
   languages: z.array(z.string()),
   subtitles: z.array(z.string()).optional(),
   audioTracks: z.array(MediaTrackSchema).optional(),
@@ -1795,36 +1811,30 @@ export const ExtrasSchema = z.looseObject({
 export type Extras = z.infer<typeof ExtrasSchema>;
 
 export const AIOStream = StreamSchema.extend({
-  streamData: z
-    .object({
-      error: z
-        .object({
-          title: z.string().min(1),
-          description: z.string().min(1),
-        })
-        .optional(),
-      proxied: z.boolean().optional(),
+  streamData: ParsedStreamSchema.pick({
+    error: true,
+    proxied: true,
+    filename: true,
+    folderName: true,
+    service: true,
+    parsedFile: true,
+    message: true,
+    regexMatched: true,
+    rankedRegexesMatched: true,
+    regexScore: true,
+    keywordMatched: true,
+    rankedStreamExpressionsMatched: true,
+    streamExpressionScore: true,
+    seadex: true,
+    size: true,
+    folderSize: true,
+    indexer: true,
+    releaseKey: true,
+    duration: true,
+    library: true,
+  })
+    .extend({
       addon: z.string().optional(),
-      filename: z.string().optional(),
-      folderName: z.string().optional(),
-      service: z
-        .object({
-          id: ServiceIds,
-          cached: z.boolean(),
-        })
-        .optional(),
-      parsedFile: ParsedFileSchema.optional(),
-      message: z.string().max(1000).optional(),
-      regexMatched: z
-        .object({
-          name: z.string().optional(),
-          pattern: z.string().min(1).optional(),
-          index: z.number(),
-        })
-        .optional(),
-      rankedRegexesMatched: z.array(z.string()).optional(),
-      regexScore: z.number().optional(),
-      keywordMatched: z.boolean().optional(),
       streamExpressionMatched: z
         .object({
           name: z.string().optional(),
@@ -1832,24 +1842,9 @@ export const AIOStream = StreamSchema.extend({
         })
         .or(z.number())
         .optional(),
-      rankedStreamExpressionsMatched: z
-        .array(z.string().min(1).optional())
-        .optional(),
-      streamExpressionScore: z.number().optional(),
-      seadex: z
-        .object({
-          isBest: z.boolean(),
-          isSeadex: z.boolean(),
-          method: z.enum(['hash', 'group']).optional(),
-        })
-        .optional(),
-      size: z.number().optional(),
-      folderSize: z.number().optional(),
       type: StreamTypes.optional(),
-      indexer: z.string().optional(),
       age: z.number().or(z.string()).optional(), // Age in hours since upload
       nzbUrl: z.string().nullable().optional(),
-      releaseKey: ReleaseKeySchema,
       torrent: z
         .object({
           infoHash: z.string().min(1).optional(),
@@ -1859,8 +1854,6 @@ export const AIOStream = StreamSchema.extend({
           private: z.boolean().optional(),
         })
         .optional(),
-      duration: z.number().optional(),
-      library: z.boolean().optional(),
       id: z.string().min(1).optional(),
     })
     .optional(),
