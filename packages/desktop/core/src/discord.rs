@@ -25,8 +25,16 @@ const OP_HANDSHAKE: u32 = 0;
 const OP_FRAME: u32 = 1;
 const OP_CLOSE: u32 = 2;
 
+/// A button on the card. Discord shows at most two.
+#[derive(Debug, Clone, Deserialize, PartialEq, Eq)]
+pub struct Button {
+    pub label: String,
+    pub url: String,
+}
+
 /// What the page shows; `position` and `duration` are milliseconds.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
 pub struct Presence {
     pub title: String,
     pub subtitle: Option<String>,
@@ -37,6 +45,40 @@ pub struct Presence {
     pub paused: bool,
     #[serde(default)]
     pub browsing: bool,
+    /// The title Discord shows in the "Watching <name>" status line.
+    #[serde(default)]
+    pub name: Option<String>,
+    /// The first line, when it is not the title (for example "Watching something").
+    #[serde(default)]
+    pub details: Option<String>,
+    /// The second line, when it is not the subtitle (for example the episode description).
+    #[serde(default)]
+    pub state: Option<String>,
+    /// Localized word for the paused state.
+    #[serde(default)]
+    pub paused_text: Option<String>,
+    #[serde(default)]
+    pub large_image: Option<String>,
+    #[serde(default)]
+    pub large_text: Option<String>,
+    #[serde(default)]
+    pub small_image: Option<String>,
+    #[serde(default)]
+    pub small_text: Option<String>,
+    #[serde(default)]
+    pub buttons: Option<Vec<Button>>,
+    #[serde(default)]
+    pub details_url: Option<String>,
+    #[serde(default)]
+    pub show_timestamps: Option<bool>,
+    #[serde(default)]
+    pub show_when_paused: Option<bool>,
+    /// 3 watches; 2 listens.
+    #[serde(default)]
+    pub activity_type: Option<u8>,
+    /// 0 app name; 2 details line; absent falls back to the old behaviour.
+    #[serde(default)]
+    pub status_display_type: Option<u8>,
 }
 
 enum Command {
@@ -222,62 +264,107 @@ fn clock(ms: i64) -> String {
     }
 }
 
+fn clean(value: Option<&str>) -> Option<&str> {
+    value.map(str::trim).filter(|s| !s.is_empty())
+}
+
 fn activity(p: &Presence) -> Value {
     let imdb = p.imdb.as_deref().filter(|id| {
         id.len() <= 12 && id.starts_with("tt") && id[2..].bytes().all(|b| b.is_ascii_digit())
     });
-    let subtitle = p
-        .subtitle
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty());
+    let subtitle = clean(p.subtitle.as_deref());
     let duration = p.duration.filter(|d| *d > 0);
+    let paused_label = clean(p.paused_text.as_deref()).unwrap_or("Paused");
     let state = if p.paused {
         Some(match duration {
-            Some(d) => format!("Paused at {} of {}", clock(p.position), clock(d)),
-            None => format!("Paused at {}", clock(p.position)),
+            Some(d) => format!(
+                "{paused_label} · {} / {}",
+                clock(p.position),
+                clock(d)
+            ),
+            None => format!("{paused_label} · {}", clock(p.position)),
         })
     } else {
-        subtitle.map(str::to_owned)
+        clean(p.state.as_deref())
+            .or(subtitle)
+            .map(str::to_owned)
     };
+    let details = clean(p.details.as_deref())
+        .unwrap_or_else(|| p.title.trim())
+        .to_owned();
     let hover = match subtitle {
         Some(sub) => format!("{} · {sub}", p.title.trim()),
         None => p.title.clone(),
     };
+    let large_text = clean(p.large_text.as_deref())
+        .map(str::to_owned)
+        .unwrap_or(hover);
+    let fallback_image = match imdb {
+        Some(id) => format!("https://images.metahub.space/poster/medium/{id}/img"),
+        None => LOGO.to_owned(),
+    };
+    let large_image = clean(p.large_image.as_deref())
+        .map(str::to_owned)
+        .unwrap_or(fallback_image);
     let mut activity = json!({
-        "type": 3,
-        "details": clip(&p.title),
-        "assets": { "large_image": LOGO, "large_text": clip(&hover) },
+        "type": p.activity_type.unwrap_or(3),
+        "details": clip(&details),
+        "assets": { "large_image": large_image, "large_text": clip(&large_text) },
         "buttons": [{ "label": "AIOStreams", "url": REPO_URL }],
     });
+    if let Some(name) = clean(p.name.as_deref()) {
+        activity["name"] = json!(clip(name));
+    }
     if let Some(state) = state {
         activity["state"] = json!(clip(&state));
-    }
-    // Names the title in the member list; browsing leaves the app's name there.
-    if !p.browsing {
-        activity["status_display_type"] = json!(2);
     }
     if let Some(id) = imdb {
         let page = format!("https://www.imdb.com/title/{id}/");
         activity["details_url"] = json!(page);
-        activity["assets"]["large_image"] = json!(format!(
-            "https://images.metahub.space/poster/medium/{id}/img"
-        ));
         activity["buttons"] = json!([
             { "label": "View on IMDb", "url": page },
             { "label": "AIOStreams", "url": REPO_URL },
         ]);
     }
-    if imdb.is_some() {
-        activity["assets"]["small_image"] = json!(LOGO);
-        activity["assets"]["small_text"] = json!("AIOStreams");
+    if let Some(url) = clean(p.details_url.as_deref()) {
+        activity["details_url"] = json!(url);
     }
-    if let (false, Some(d)) = (p.paused, duration) {
-        let now = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |t| t.as_millis() as i64);
-        let start = now - p.position;
-        activity["timestamps"] = json!({ "start": start, "end": start + d });
+    if let Some(buttons) = &p.buttons {
+        let list: Vec<Value> = buttons
+            .iter()
+            .filter(|b| !b.label.trim().is_empty() && !b.url.trim().is_empty())
+            .take(2)
+            .map(|b| json!({ "label": b.label, "url": b.url }))
+            .collect();
+        if list.is_empty() {
+            if let Some(obj) = activity.as_object_mut() {
+                obj.remove("buttons");
+            }
+        } else {
+            activity["buttons"] = json!(list);
+        }
+    }
+    if let Some(image) = clean(p.small_image.as_deref())
+        .filter(|url| url.starts_with("https://") && url.len() <= 256)
+    {
+        activity["assets"]["small_image"] = json!(image);
+        activity["assets"]["small_text"] =
+            json!(clip(clean(p.small_text.as_deref()).unwrap_or("AIOStreams")));
+    }
+    match p.status_display_type {
+        Some(kind) => activity["status_display_type"] = json!(kind),
+        // Names the title in the member list; browsing leaves the app's name there.
+        None if !p.browsing => activity["status_display_type"] = json!(2),
+        None => {}
+    }
+    if !p.paused && p.show_timestamps.unwrap_or(true) {
+        if let Some(d) = duration {
+            let now = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map_or(0, |t| t.as_millis() as i64);
+            let start = now - p.position;
+            activity["timestamps"] = json!({ "start": start, "end": start + d });
+        }
     }
     activity
 }

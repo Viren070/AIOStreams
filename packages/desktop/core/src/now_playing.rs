@@ -22,6 +22,10 @@ pub struct Item {
     /// Shown on the user's Discord profile too.
     #[serde(default)]
     pub discord: bool,
+    /// The card the page built, with its options and language; live playback state
+    /// and position are filled in here from mpv.
+    #[serde(default)]
+    pub presence: Option<Presence>,
 }
 
 /// A press on the system's media controls; positions and offsets are milliseconds.
@@ -145,14 +149,43 @@ fn publish(state: &mut State) {
     let presence = snapshot
         .as_ref()
         .filter(|s| s.item.discord)
-        .map(|s| Presence {
-            title: s.item.title.clone(),
-            subtitle: s.item.subtitle.clone(),
-            imdb: s.item.imdb.clone(),
-            position: s.position.as_millis() as i64,
-            duration: s.duration.map(|d| d.as_millis() as i64),
-            paused: !s.playing,
-            browsing: false,
+        .and_then(|s| {
+            let paused = !s.playing;
+            let mut presence = match s.item.presence.clone() {
+                Some(presence) => presence,
+                // An older page sends no card: build the original one from the item.
+                None => Presence {
+                    title: s.item.title.clone(),
+                    subtitle: s.item.subtitle.clone(),
+                    imdb: s.item.imdb.clone(),
+                    position: 0,
+                    duration: None,
+                    paused: false,
+                    browsing: false,
+                    name: None,
+                    details: None,
+                    state: None,
+                    paused_text: None,
+                    large_image: None,
+                    large_text: None,
+                    small_image: None,
+                    small_text: None,
+                    buttons: None,
+                    details_url: None,
+                    show_timestamps: None,
+                    show_when_paused: None,
+                    activity_type: None,
+                    status_display_type: None,
+                },
+            };
+            presence.position = s.position.as_millis() as i64;
+            presence.duration = s.duration.map(|d| d.as_millis() as i64);
+            presence.paused = paused;
+            presence.browsing = false;
+            if paused && !presence.show_when_paused.unwrap_or(true) {
+                return None;
+            }
+            Some(presence)
         });
     if presence.is_some() || state.on_discord {
         state.on_discord = presence.is_some();

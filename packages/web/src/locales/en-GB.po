@@ -524,12 +524,16 @@ msgstr "Actions"
 
 #: src/app/history/page.tsx
 #: src/app/home/page.tsx
-#: src/app/settings/apps.tsx
+#: src/app/settings/_components/discord-card.tsx
 #: src/app/settings/cache.tsx
 #: src/app/settings/interface.tsx
 #: src/components/shell/layout.tsx
 msgid "Activity"
 msgstr "Activity"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Activity from adult sources is never shown on Discord."
+msgstr "Activity from adult sources is never shown on Discord."
 
 #: src/app/settings/_components/css-items.tsx
 #: src/app/settings/_components/pack-list.tsx
@@ -538,9 +542,25 @@ msgstr "Activity"
 msgid "Add"
 msgstr "Add"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Add 'On your wishlist' to the card when the title you browse is in favourites."
+msgstr "Add 'On your wishlist' to the card when the title you browse is in favourites."
+
 #: src/app/settings/_components/version-settings.tsx
 msgid "Add a badge"
 msgstr "Add a badge"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Add a button that opens the AIOStreams website."
+msgstr "Add a button that opens the AIOStreams website."
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Add a button that opens the episode that plays on the site above."
+msgstr "Add a button that opens the episode that plays on the site above."
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Add a button that opens the title on the site above."
+msgstr "Add a button that opens the title on the site above."
 
 #: src/features/player/options.tsx
 msgid "Add a file…"
@@ -553,6 +573,10 @@ msgstr "Add a filter"
 #: src/app/settings/subtitles.tsx
 msgid "Add a font"
 msgstr "Add a font"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Add a Join button with your room link while you're in a watch party."
+msgstr "Add a Join button with your room link while you're in a watch party."
 
 #: src/app/settings/_components/shortcut-settings.tsx
 msgid "Add a key for {label}"
@@ -571,6 +595,10 @@ msgstr "Add a server"
 msgid "Add a shader"
 msgstr "Add a shader"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Add a title"
+msgstr "Add a title"
+
 #: src/app/settings/_components/common.tsx
 msgid "Add another language"
 msgstr "Add another language"
@@ -588,6 +616,10 @@ msgstr "Add favourite"
 #: src/features/playlists/playlists.tsx
 msgid "Add from Continue watching"
 msgstr "Add from Continue watching"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Add title"
+msgstr "Add title"
 
 #: src/app/item/_components/actions.tsx
 #: src/components/media/item-menu.tsx
@@ -644,6 +676,14 @@ msgstr "Ahead"
 #: src/lib/i18n.ts
 msgid "AIOStreams is a solo project built and maintained by me in my free time. If you find it useful, please consider supporting my work. Your donation helps me keep the project alive and improve it for everyone!"
 msgstr "AIOStreams is a solo project built and maintained by me in my free time. If you find it useful, please consider supporting my work. Your donation helps me keep the project alive and improve it for everyone!"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "AIOStreams uses the Discord app on this computer. No account link is needed."
+msgstr "AIOStreams uses the Discord app on this computer. No account link is needed."
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "AIOStreams website button"
+msgstr "AIOStreams website button"
 
 #: src/app/item/_components/details.tsx
 msgid "Airs"
@@ -1016,7 +1056,6 @@ msgid "Browser Search"
 msgstr "Browser Search"
 
 #: src/app/settings/page.tsx
-#: src/lib/discord.ts
 msgid "Browsing"
 msgstr "Browsing"
 
@@ -1051,7 +1090,7 @@ msgstr "Cache size"
 
 #: src/app/calendar/page.tsx
 #: src/app/home/page.tsx
-#: src/app/settings/apps.tsx
+#: src/app/settings/_components/discord-card.tsx
 #: src/app/settings/interface.tsx
 #: src/components/shell/layout.tsx
 msgid "Calendar"
@@ -1073,6 +1112,7 @@ msgid "Can’t reach the server"
 msgstr "Can’t reach the server"
 
 #: src/app/downloads/page.tsx
+#: src/app/settings/_components/discord-card.tsx
 #: src/app/settings/_components/version-settings.tsx
 #: src/app/settings/streaming.tsx
 #: src/components/send-report.tsx
@@ -1080,6 +1120,10 @@ msgstr "Can’t reach the server"
 #: src/lib/i18n.ts
 msgid "Cancel"
 msgstr "Cancel"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Card language"
+msgstr "Card language"
 
 #: src/app/settings/browsing.tsx
 msgid "Cards"
@@ -1167,11 +1211,12 @@ msgstr "Chapters"
 msgid "Chat"
 msgstr "Chat"
 
+#: src/app/settings/_components/discord-card.tsx
 #: src/app/settings/apps.tsx
 msgid "Check now"
 msgstr "Check now"
 
-#: src/app/settings/apps.tsx
+#: src/app/settings/_components/discord-card.tsx
 #: src/lib/hosts/shell/updates.ts
 msgid "Checking…"
 msgstr "Checking…"
@@ -1221,6 +1266,10 @@ msgstr "Clear rating"
 #: src/app/history/page.tsx
 msgid "Clear selection"
 msgstr "Clear selection"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Clear the music presence a few seconds after pausing instead of leaving 'Paused' visible. It comes back when playback resumes."
+msgstr "Clear the music presence a few seconds after pausing instead of leaving 'Paused' visible. It comes back when playback resumes."
 
 #: src/components/shell/crash-report.tsx
 #: src/components/shell/window-controls.tsx
@@ -1306,7 +1355,7 @@ msgstr "Confirm"
 msgid "Connect"
 msgstr "Connect"
 
-#: src/app/settings/apps.tsx
+#: src/app/settings/_components/discord-card.tsx
 msgid "Connected to Discord."
 msgstr "Connected to Discord."
 
@@ -1341,6 +1390,10 @@ msgstr "Continue watching"
 #: src/lib/format.ts
 msgid "Continuing"
 msgstr "Continuing"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Control what appears on your Discord profile while you use AIOStreams."
+msgstr "Control what appears on your Discord profile while you use AIOStreams."
 
 #: src/app/settings/player.tsx
 msgid "Controls"
@@ -1385,7 +1438,7 @@ msgstr "Could not add to {name}"
 msgid "Could not check: {error}"
 msgstr "Could not check: {error}"
 
-#: src/app/settings/apps.tsx
+#: src/app/settings/_components/discord-card.tsx
 msgid "Could not connect: {message}"
 msgstr "Could not connect: {message}"
 
@@ -1721,20 +1774,24 @@ msgstr "Died {date} (aged {age})"
 msgid "Director"
 msgstr "Director"
 
-#: src/app/settings/apps.tsx
-msgid "Discord"
-msgstr "Discord"
-
-#: src/app/settings/apps.tsx
+#: src/app/settings/_components/discord-card.tsx
 msgid "Discord is not running on this computer."
 msgstr "Discord is not running on this computer."
 
-#: src/app/settings/apps.tsx
+#: src/app/settings/_components/discord-card.tsx
+msgid "Discord presence is available in the desktop app."
+msgstr "Discord presence is available in the desktop app."
+
+#: src/app/settings/_components/discord-card.tsx
 msgid "Discord refused the status: {message}"
 msgstr "Discord refused the status: {message}"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Discord Rich Presence"
+msgstr "Discord Rich Presence"
+
 #: src/app/discover/page.tsx
-#: src/app/settings/apps.tsx
+#: src/app/settings/_components/discord-card.tsx
 #: src/app/settings/interface.tsx
 #: src/components/shell/layout.tsx
 msgid "Discover"
@@ -1744,6 +1801,22 @@ msgstr "Discover"
 #: src/features/live-tv/live-reminders.tsx
 msgid "Dismiss"
 msgstr "Dismiss"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Display 'Browsing AIOStreams' when nothing is playing."
+msgstr "Display 'Browsing AIOStreams' when nothing is playing."
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Display the live progress bar showing how far into the title you are."
+msgstr "Display the live progress bar showing how far into the title you are."
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Display the progress bar for this title."
+msgstr "Display the progress bar for this title."
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Display what you are watching on your Discord profile, with the show poster and a live progress bar. Needs the Discord app open on this computer."
+msgstr "Display what you are watching on your Discord profile, with the show poster and a live progress bar. Needs the Discord app open on this computer."
 
 #: src/app/settings/playback.tsx
 msgid "Do nothing"
@@ -1953,6 +2026,10 @@ msgstr "Enter your password."
 msgid "Episode {number}"
 msgstr "Episode {number}"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Episode description"
+msgstr "Episode description"
+
 #: src/components/media/episodes.tsx
 msgid "Episode details"
 msgstr "Episode details"
@@ -2052,7 +2129,7 @@ msgstr "Favourite"
 
 #: src/app/discover/page.tsx
 #: src/app/favourites/page.tsx
-#: src/app/settings/apps.tsx
+#: src/app/settings/_components/discord-card.tsx
 #: src/app/settings/interface.tsx
 #: src/components/shell/layout.tsx
 #: src/features/live-tv/live-tv.ts
@@ -2121,6 +2198,10 @@ msgstr "First aired"
 msgid "Fit"
 msgstr "Fit"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Fit the poster"
+msgstr "Fit the poster"
+
 #: src/app/settings/interface.tsx
 msgid "Floating"
 msgstr "Floating"
@@ -2160,6 +2241,10 @@ msgstr "For a receiver on an optical or ARC link, which gets other surround form
 #: src/app/settings/interface.tsx
 msgid "For clocks and times of day, such as the player's clock and the TV guide."
 msgstr "For clocks and times of day, such as the player's clock and the TV guide."
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "For example: Harry Potter"
+msgstr "For example: Harry Potter"
 
 #: src/lib/playback/controller.ts
 msgid "Forced"
@@ -2213,9 +2298,21 @@ msgstr "General"
 msgid "Gestures"
 msgstr "Gestures"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Get AIOStreams button"
+msgstr "Get AIOStreams button"
+
 #: src/lib/streams/index.ts
 msgid "Getting the torrent's details…"
 msgstr "Getting the torrent's details…"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Give a single show or movie its own card, or keep it off Discord completely."
+msgstr "Give a single show or movie its own card, or keep it off Discord completely."
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Give a single show or movie its own Discord card."
+msgstr "Give a single show or movie its own Discord card."
 
 #: src/components/send-report.tsx
 msgid "Give this code to whoever looks into it."
@@ -2232,6 +2329,14 @@ msgstr "Glass panels"
 #: src/app/settings/theme.tsx
 msgid "Glass surface"
 msgstr "Glass surface"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Global"
+msgstr "Global"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Global is the card for every title. A title has its own choices."
+msgstr "Global is the card for every title. A title has its own choices."
 
 #: src/app/settings/player.tsx
 msgid "GLSL shader files for the built-in mpv, applied in name order to what plays. Heavy ones can make video stutter."
@@ -2344,9 +2449,17 @@ msgstr "Hide"
 msgid "Hide episodes"
 msgstr "Hide episodes"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Hide music after pausing"
+msgstr "Hide music after pausing"
+
 #: src/features/party/in-party.tsx
 msgid "Hide QR code"
 msgstr "Hide QR code"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Hide the title"
+msgstr "Hide the title"
 
 #. Holding the next key down, as in Hold + Enter
 #: src/lib/input/keys.ts
@@ -2357,7 +2470,7 @@ msgstr "Hold"
 msgid "Hold to speed up"
 msgstr "Hold to speed up"
 
-#: src/app/settings/apps.tsx
+#: src/app/settings/_components/discord-card.tsx
 #: src/app/settings/browsing.tsx
 #: src/app/settings/interface.tsx
 #: src/components/shell/layout.tsx
@@ -2440,6 +2553,10 @@ msgstr "If this app doesn't update by itself, the page this code opens has the n
 #: src/app/settings/_components/version-settings.tsx
 msgid "Image"
 msgstr "Image"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "IMDb or TMDB id (optional)"
+msgstr "IMDb or TMDB id (optional)"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Import"
@@ -2580,6 +2697,14 @@ msgstr "Keep in step by changing speed"
 msgid "Keep on disk"
 msgstr "Keep on disk"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Keep the presence visible when playback is paused."
+msgstr "Keep the presence visible when playback is paused."
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Keep the whole poster inside a square with empty sides, so Discord does not crop it. Uses the public wsrv.nl image resizer."
+msgstr "Keep the whole poster inside a square with empty sides, so Discord does not crop it. Uses the public wsrv.nl image resizer."
+
 #: src/features/party/in-party.tsx
 msgid "Keeping in step"
 msgstr "Keeping in step"
@@ -2636,6 +2761,10 @@ msgstr "Language and navigation"
 #: src/app/settings/page.tsx
 msgid "Language and output"
 msgstr "Language and output"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Language of the text AIOStreams writes on your Discord card. Titles and episodes keep the language of their own metadata."
+msgstr "Language of the text AIOStreams writes on your Discord card. Titles and episodes keep the language of their own metadata."
 
 #: src/app/settings/browsing.tsx
 #: src/lib/subtitles/style.ts
@@ -2716,9 +2845,21 @@ msgstr "Licences"
 msgid "Link a pack someone shares, in this app's format or the one Fusion and Nuvio use. It stays up to date with its author's changes."
 msgstr "Link a pack someone shares, in this app's format or the one Fusion and Nuvio use. It stays up to date with its author's changes."
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Link Discord"
+msgstr "Link Discord"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Link it"
+msgstr "Link it"
+
 #: src/app/settings/_components/version-settings.tsx
 msgid "Link quick filters someone shares. They stay up to date with their author's changes."
 msgstr "Link quick filters someone shares. They stay up to date with their author's changes."
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Link this entry to the title you look at now, so the card finds it in any language."
+msgstr "Link this entry to the title you look at now, so the card finds it in any language."
 
 #: src/app/settings/theme.tsx
 msgid "Liquid glass"
@@ -2847,9 +2988,17 @@ msgstr "Marked as watched"
 msgid "Marked unwatched"
 msgstr "Marked unwatched"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Match app language"
+msgstr "Match app language"
+
 #: src/app/settings/player.tsx
 msgid "Match the video's frame rate"
 msgstr "Match the video's frame rate"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "matched"
+msgstr "matched"
 
 #: src/components/shell/window-controls.tsx
 msgid "Maximise"
@@ -3247,6 +3396,10 @@ msgstr "not found"
 msgid "Not found on this computer. Choose where {name} is installed."
 msgstr "Not found on this computer. Choose where {name} is installed."
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "not matched"
+msgstr "not matched"
+
 #: src/app/settings/_components/css-items.tsx
 #: src/features/versions/external-prompt.tsx
 msgid "Not now"
@@ -3424,6 +3577,11 @@ msgstr "On home and in the navigation"
 msgid "On home while the hero rotates, in search and in grids. Under a mouse a card pops out; with a keyboard or remote it opens out to its details."
 msgstr "On home while the hero rotates, in search and in grids. Under a mouse a card pops out; with a keyboard or remote it opens out to its details."
 
+#. placeholder {0}: onScreen.name
+#: src/app/settings/_components/discord-card.tsx
+msgid "On screen now: {0}"
+msgstr "On screen now: {0}"
+
 #: src/lib/discord.ts
 msgid "On the calendar"
 msgstr "On the calendar"
@@ -3526,6 +3684,10 @@ msgstr "Open its page"
 #: src/features/versions/version-list.tsx
 msgid "Open link"
 msgstr "Open link"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Open links on"
+msgstr "Open links on"
 
 #: src/lib/i18n.ts
 msgid "Open main menu"
@@ -4419,6 +4581,10 @@ msgstr "Remove from the list, keep the file"
 msgid "Remove server"
 msgstr "Remove server"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Remove this title"
+msgstr "Remove this title"
+
 #: src/app/history/page.tsx
 msgid "Removed from history"
 msgstr "Removed from history"
@@ -4528,6 +4694,14 @@ msgstr "Retimed and synced automatically"
 #: src/lib/i18n.ts
 msgid "Retry"
 msgstr "Retry"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Reveal the artwork for this title."
+msgstr "Reveal the artwork for this title."
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Reveal the show or movie artwork. Off keeps the title but hides the poster."
+msgstr "Reveal the show or movie artwork. Off keeps the title but hides the poster."
 
 #: src/features/remote/remote-sheet.tsx
 #: src/lib/input/keys.ts
@@ -4679,9 +4853,9 @@ msgid "SDH, with sounds described"
 msgstr "SDH, with sounds described"
 
 #: src/app/search/page.tsx
+#: src/app/settings/_components/discord-card.tsx
 #: src/app/settings/_components/licenses.tsx
 #: src/app/settings/_components/version-settings.tsx
-#: src/app/settings/apps.tsx
 #: src/components/option-menu.tsx
 #: src/components/shell/layout.tsx
 #: src/features/community/browser.tsx
@@ -4832,6 +5006,7 @@ msgstr "Set by hand"
 msgid "Settings"
 msgstr "Settings"
 
+#: src/app/settings/_components/discord-card.tsx
 #: src/app/settings/page.tsx
 msgid "Settings for"
 msgstr "Settings for"
@@ -4852,6 +5027,10 @@ msgstr "Shadow"
 msgid "Share the invite"
 msgstr "Share the invite"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Share the track, artist and album art while music plays, with a Listen in AIOStreams button."
+msgstr "Share the track, artist and album art while music plays, with a Listen in AIOStreams button."
+
 #: src/features/community/browser.tsx
 msgid "Share yours on the community site"
 msgstr "Share yours on the community site"
@@ -4868,6 +5047,10 @@ msgstr "Shift"
 msgid "Shortcuts"
 msgstr "Shortcuts"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Show 'Watching something' with no show name or poster."
+msgstr "Show 'Watching something' with no show name or poster."
+
 #. A dot under the banner that brings this title up
 #: src/components/media/hero.tsx
 msgid "Show {name}"
@@ -4876,6 +5059,10 @@ msgstr "Show {name}"
 #: src/app/settings/playback.tsx
 msgid "Show a skip button"
 msgstr "Show a skip button"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Show elapsed time"
+msgstr "Show elapsed time"
 
 #: src/app/history/page.tsx
 msgid "Show episodes"
@@ -4889,9 +5076,17 @@ msgstr "Show in folder"
 msgid "Show messages over the video"
 msgstr "Show messages over the video"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Show on Discord"
+msgstr "Show on Discord"
+
 #: src/app/servers/page.tsx
 msgid "Show on the profile picker"
 msgstr "Show on the profile picker"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Show poster"
+msgstr "Show poster"
 
 #: src/app/settings/playback.tsx
 msgid "Show reactions over the video"
@@ -4909,6 +5104,18 @@ msgstr "Show subtitles earlier"
 msgid "Show subtitles later"
 msgstr "Show subtitles later"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Show the episode's description on the card. Off keeps the card short: the name, the score, and the season or year."
+msgstr "Show the episode's description on the card. Off keeps the card short: the name, the score, and the season or year."
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Show the episode's description on this title's card."
+msgstr "Show the episode's description on this title's card."
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Show the name"
+msgstr "Show the name"
+
 #: src/app/settings/playback.tsx
 msgid "Show the prompt"
 msgstr "Show the prompt"
@@ -4917,6 +5124,10 @@ msgstr "Show the prompt"
 msgid "Show the time"
 msgstr "Show the time"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Show the title name. Off keeps 'Watching something'."
+msgstr "Show the title name. Off keeps 'Watching something'."
+
 #: src/features/player/controls.tsx
 msgid "Show time left"
 msgstr "Show time left"
@@ -4924,6 +5135,18 @@ msgstr "Show time left"
 #: src/features/player/controls.tsx
 msgid "Show time played"
 msgstr "Show time played"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Show what you are listening to"
+msgstr "Show what you are listening to"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Show while browsing"
+msgstr "Show while browsing"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Show while paused"
+msgstr "Show while paused"
 
 #: src/components/shell/unreachable.tsx
 msgid "Showing saved pages"
@@ -5237,6 +5460,7 @@ msgid "Statistics"
 msgstr "Statistics"
 
 #: src/app/history/page.tsx
+#: src/app/settings/_components/discord-card.tsx
 #: src/app/settings/apps.tsx
 msgid "Status"
 msgstr "Status"
@@ -5563,13 +5787,17 @@ msgstr "That relay runs a different version of watch parties."
 msgid "That title could not be opened"
 msgstr "That title could not be opened"
 
-#: src/app/settings/apps.tsx
+#: src/app/settings/_components/discord-card.tsx
 msgid "That you are searching, not what for."
 msgstr "That you are searching, not what for."
 
 #: src/app/settings/player.tsx
 msgid "The {name} installed on this computer, in a window of its own with its own controls and configuration. This app still saves your place, marks what you watched and plays the next episode. Compared with the built-in player, you lose:<0><1>The controls, skip buttons and next episode card over the video. They stay in this window, which works as a remote.</1><2>This app's subtitle style, video fit, hardware decoding and audio output settings.</2></0>"
 msgstr "The {name} installed on this computer, in a window of its own with its own controls and configuration. This app still saves your place, marks what you watched and plays the next episode. Compared with the built-in player, you lose:<0><1>The controls, skip buttons and next episode card over the video. They stay in this window, which works as a remote.</1><2>This app's subtitle style, video fit, hardware decoding and audio output settings.</2></0>"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "The activity page."
+msgstr "The activity page."
 
 #: src/lib/jellyfin/servers.ts
 msgid "The address must start with http:// or https://."
@@ -5619,6 +5847,14 @@ msgstr "The app's player and its options, such as starting videos in landscape."
 msgid "The artwork of the title you're on, blurred and darkened, behind these pages. The version list shows it with title pages."
 msgstr "The artwork of the title you're on, blurred and darkened, behind these pages. The version list shows it with title pages."
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "The calendar page."
+msgstr "The calendar page."
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "The card clears while this title plays or is on screen."
+msgstr "The card clears while this title plays or is on screen."
+
 #: src/features/community/browser.tsx
 msgid "The community site didn't answer. Try again in a moment."
 msgstr "The community site didn't answer. Try again in a moment."
@@ -5639,9 +5875,21 @@ msgstr "The default for every profile. A profile that changes it keeps its own."
 msgid "The device is signed in"
 msgstr "The device is signed in"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "The Discover page."
+msgstr "The Discover page."
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "The favourites page."
+msgstr "The favourites page."
+
 #: src/app/settings/_components/css-items.tsx
 msgid "The file at this address changed since you added it."
 msgstr "The file at this address changed since you added it."
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "The home page."
+msgstr "The home page."
 
 #: src/lib/party/party.ts
 msgid "The host removed you from the party."
@@ -5684,7 +5932,7 @@ msgstr "The mini player keeps the video going over the pages while you look arou
 msgid "The most a version may stream at. Above it, the server converts it down, which helps on a slow connection. Original plays every version as it is. The player's own quality menu changes this too."
 msgstr "The most a version may stream at. Above it, the server converts it down, which helps on a slow connection. Original plays every version as it is. The player's own quality menu changes this too."
 
-#: src/app/settings/apps.tsx
+#: src/app/settings/_components/discord-card.tsx
 msgid "The movie or show whose page is open."
 msgstr "The movie or show whose page is open."
 
@@ -5765,6 +6013,10 @@ msgstr "The same for episodes marked as a recap."
 msgid "the server could not convert this version"
 msgstr "the server could not convert this version"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "The site that the card's title and episode buttons open."
+msgstr "The site that the card's title and episode buttons open."
+
 #. Follows "Playback failed:"
 #: src/lib/playback/use-player.ts
 msgid "the stream ended early"
@@ -5783,10 +6035,6 @@ msgstr "the stream stopped loading"
 #: src/lib/streams/index.ts
 msgid "The stream was closed"
 msgstr "The stream was closed"
-
-#: src/app/settings/apps.tsx
-msgid "The title, the episode and the time left."
-msgstr "The title, the episode and the time left."
 
 #: src/lib/streams/index.ts
 msgid "The torrent has no such file"
@@ -5982,6 +6230,10 @@ msgstr "This server styles the app for everyone. Your own CSS applies on top of 
 msgid "This show has no episodes to pick from yet."
 msgstr "This show has no episodes to pick from yet."
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "This title is not on screen now."
+msgstr "This title is not on screen now."
+
 #: src/app/trailer/page.tsx
 msgid "This trailer can't play in the app."
 msgstr "This trailer can't play in the app."
@@ -6044,12 +6296,20 @@ msgstr "Tiny"
 msgid "Title"
 msgstr "Title"
 
-#: src/app/settings/apps.tsx
+#: src/app/settings/_components/discord-card.tsx
+msgid "Title name"
+msgstr "Title name"
+
+#: src/app/settings/_components/discord-card.tsx
 #: src/app/settings/browsing.tsx
 #: src/app/settings/cache.tsx
 #: src/app/settings/theme.tsx
 msgid "Title pages"
 msgstr "Title pages"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Titles"
+msgstr "Titles"
 
 #: src/app/settings/interface.tsx
 msgid "Titles, synopses and version names stay in the language the server sends."
@@ -6311,6 +6571,14 @@ msgstr "Use the changed {name}?"
 msgid "Use the configuration’s password."
 msgstr "Use the configuration’s password."
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Use the title on screen"
+msgstr "Use the title on screen"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Use the title on screen to link it to this profile."
+msgstr "Use the title on screen to link it to this profile."
+
 #: src/app/settings/theme.tsx
 msgid "Use this server's CSS"
 msgstr "Use this server's CSS"
@@ -6417,6 +6685,16 @@ msgstr "Video output"
 msgid "View"
 msgstr "View"
 
+#. placeholder {0}: siteLabel(site)
+#: src/app/settings/_components/discord-card.tsx
+msgid "View Episode on {0}"
+msgstr "View Episode on {0}"
+
+#. placeholder {0}: siteLabel(site)
+#: src/app/settings/_components/discord-card.tsx
+msgid "View on {0}"
+msgstr "View on {0}"
+
 #: src/app/settings/_components/licenses.tsx
 #: src/app/settings/about.tsx
 msgid "Visit"
@@ -6511,6 +6789,10 @@ msgstr "Watch parties"
 msgid "Watch party"
 msgstr "Watch party"
 
+#: src/app/settings/_components/discord-card.tsx
+msgid "Watch party join button"
+msgstr "Watch party join button"
+
 #: src/app/item/_components/actions.tsx
 #: src/components/shell/layout.tsx
 #: src/features/party/in-party.tsx
@@ -6594,17 +6876,9 @@ msgstr "What touching or holding the video does."
 msgid "What you can send from a party's chat."
 msgstr "What you can send from a party's chat."
 
-#: src/app/settings/apps.tsx
-msgid "What your Discord profile shows."
-msgstr "What your Discord profile shows."
-
 #: src/app/settings/audio.tsx
 msgid "What your speakers or receiver take. Surround sound with more is mixed down, with its dialogue kept in."
 msgstr "What your speakers or receiver take. Surround sound with more is mixed down, with its dialogue kept in."
-
-#: src/app/settings/apps.tsx
-msgid "What's playing"
-msgstr "What's playing"
 
 #: src/lib/input/keys.ts
 msgid "Wheel down"
@@ -6725,6 +6999,10 @@ msgstr "Win"
 #: src/app/settings/streaming.tsx
 msgid "WireGuard file"
 msgstr "WireGuard file"
+
+#: src/app/settings/_components/discord-card.tsx
+msgid "Wishlist note"
+msgstr "Wishlist note"
 
 #: src/features/party/not-in-party.tsx
 msgid "With {names}"
