@@ -8,7 +8,11 @@ import { BodyInit, Dispatcher, HeadersInit, request } from 'undici';
 import { config as appConfig } from '../../config/index.js';
 import { createLogger } from '../../logging/logger.js';
 import { encodeBody, releaseBody, toResponse } from './body.js';
-import { checkCooldown, recordCooldown } from './cooldown.js';
+import {
+  checkCooldown,
+  recordCooldown,
+  recordRateLimited,
+} from './cooldown.js';
 import { resolveDispatcher } from './dispatcher.js';
 import { headersFor, RequestHeaders } from './headers.js';
 import { impersonates, impersonationHost } from './impersonation.js';
@@ -58,6 +62,38 @@ export interface RequestOptions {
   ignoreCooldown?: boolean;
 }
 
+function initialHeaders(
+  options: Pick<RequestOptions, 'headers' | 'forwardIp'>
+): RequestHeaders {
+  const headers = new RequestHeaders(options.headers);
+  if (options.forwardIp) {
+    for (const header of HEADERS_FOR_IP_FORWARDING) {
+      headers.set(header, options.forwardIp);
+    }
+  }
+  return headers;
+}
+
+/**
+ * Cools an endpoint down as if it had answered a request sent at `sentAt` with
+ * a 429, for upstreams that report rate limits in a successful response.
+ */
+export async function markRateLimited(
+  url: string,
+  options: Pick<
+    RequestOptions,
+    'headers' | 'forwardIp' | 'forceProxy' | 'context'
+  >,
+  sentAt: number
+): Promise<void> {
+  const cooldown = await checkCooldown(
+    rewriteRequestUrl(new URL(url)),
+    initialHeaders(options),
+    { ...options, ignoreCooldown: true }
+  );
+  await recordRateLimited(cooldown, sentAt);
+}
+
 const STANDARD_METHODS = ['DELETE', 'GET', 'HEAD', 'OPTIONS', 'POST', 'PUT'];
 
 export async function makeRequest(url: string, options: RequestOptions) {
@@ -70,12 +106,7 @@ export async function makeRequest(url: string, options: RequestOptions) {
   }
 
   let urlObj = rewriteRequestUrl(new URL(url));
-  const headers = new RequestHeaders(options.headers);
-  if (options.forwardIp) {
-    for (const header of HEADERS_FOR_IP_FORWARDING) {
-      headers.set(header, options.forwardIp);
-    }
-  }
+  const headers = initialHeaders(options);
 
   // Checked before recursion accounting so an active cooldown isn't
   // misreported as a possible recursive request.
