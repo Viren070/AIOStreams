@@ -22,7 +22,7 @@ import {
 } from './use-datagrid-editing';
 import { dateRangeFilter } from './use-datagrid-filtering';
 import { DataGridOnRowSelect } from './use-datagrid-row-selection';
-import { ZodObject } from 'zod/v3';
+import { z } from 'zod';
 
 export type DataGridInstanceProps<T extends Record<string, any>> = {
   data: T[] | null | undefined;
@@ -101,7 +101,7 @@ export type DataGridInstanceProps<T extends Record<string, any>> = {
   /**
    * Zod validation schema for the columns.
    */
-  validationSchema?: ZodObject<any, any>;
+  validationSchema?: z.ZodObject;
   /**
    * Callback invoked when a cell is successfully edited.
    */
