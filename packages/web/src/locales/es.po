@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-28 22:51+0000\n"
+"PO-Revision-Date: 2027-01-01 02:52+0000\n"
 "Last-Translator: thorin <thorin@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Spanish <https://hosted.weblate.org/projects/aiostreams/web-app/es/>\n"
 "Language: es\n"
@@ -49,9 +49,8 @@ msgid "{count, plural, one {# second} other {# seconds}}"
 msgstr "{count, plural, one {# segundo} other {# segundos}}"
 
 #: src/features/player/options.tsx
-#, fuzzy
 msgid "{count, plural, one {# subtitle} other {# subtitles}}"
-msgstr "{count, plural, one {# título} other {# títulos}}"
+msgstr "{count, plural, one {# subtitlo} other {# subtitulos}}"
 
 #: src/features/playlists/playlists.tsx
 msgid "{count, plural, one {# title} other {# titles}}"
@@ -162,9 +161,8 @@ msgid "{key} is taken by {taken}"
 msgstr "{key} está tomada por {taken}"
 
 #: src/components/filter-bar.tsx
-#, fuzzy
 msgid "{label}: {shown}"
-msgstr "Ahora: {shown}"
+msgstr "{label}: {shown}"
 
 #: src/app/downloads/page.tsx src/app/home/page.tsx
 #: src/app/live-tv/_components/channel-details.tsx
@@ -235,9 +233,8 @@ msgid "{network} (not connected)"
 msgstr "{network} (no conectado)"
 
 #: src/components/media/episodes.tsx
-#, fuzzy
 msgid "{number}. {name}"
-msgstr "Tu {name}"
+msgstr "{number}. {name}"
 
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "{off} off"
@@ -345,9 +342,8 @@ msgstr "{up} ({uploaded} en todo)"
 
 #. Each {name} is written in the player link as it is here.
 #: src/app/settings/player.tsx
-#, fuzzy
 msgid "{url} is the stream address, {encodedUrl} the same address URL-encoded, {scheme} its scheme, {filename} the file's name, {subtitles} each external subtitle (its parameter repeats per file), {srt} the one your settings start with, as SRT, {title} the title with the episode, {position} the second to start at ({positionMs} in milliseconds), and {returnUrl} a link back here for a player that reports where it stopped. Values other than {url} are URL-encoded. After intent://, {url} goes without its scheme."
-msgstr "{url} es la dirección de la transmisión, {encodedUrl} es la misma dirección codificada para URL, {scheme} es su esquema, {filename} es el nombre del archivo, {subtitles} representa cada subtítulo externo (este parámetro se repite por cada archivo), {title} el título junto con el episodio, {position} es el segundo en el que comenzar ({positionMs} en milisegundos), y {returnUrl} es un enlace de retorno a esta ubicación, destinado a un reproductor que informe sobre el punto en el que se detuvo la reproducción. Todos los valores, a excepción de {url}, están codificados para URL. Después de intent://, {url} se incluye sin su esquema."
+msgstr "{url} es la dirección de la transmisión, {encodedUrl} la misma dirección codificada en URL, {scheme} su esquema, {filename} el nombre del archivo, {subtitles} cada subtítulo externo (su parámetro se repite por cada archivo), {srt} el que aparece al principio de tu configuración, en formato SRT, {title} el título del episodio, {position} el segundo en el que debe comenzar ({positionMs} en milisegundos), y {returnUrl} un enlace de vuelta a esta página para un reproductor que informe de dónde se detuvo. Los valores distintos de {url} están codificados en URL. Después de intent://, {url} se indica sin su esquema."
 
 #: src/app/settings/streaming.tsx
 msgid "{used} of what was played, kept so it plays again without downloading. Clearing waits until nothing is playing."
@@ -726,9 +722,8 @@ msgid "Always shows subtitles, in your language when the version has them."
 msgstr "Siempre mostrar subtítulos, en tu idioma cuando la versión los tiene."
 
 #: src/app/settings/audio.tsx
-#, fuzzy
 msgid "An audio track you pick plays again the next time you watch that title, and in a show's other episodes. Picking what the settings above would play forgets it."
-msgstr "La pista de audio que elijas al ver una serie determina el idioma para el resto de sus episodios. Si seleccionas una opción distinta esa elección previa dejará de tenerse en cuenta."
+msgstr "La pista de audio que elijas se reproducirá de nuevo la próxima vez que veas ese título, así como en los demás episodios de la serie. Si eliges qué se reproducirá según los ajustes anteriores, el sistema lo olvidará."
 
 #: src/lib/hosts/jellyfin-android.ts src/lib/hosts/shell/android.ts
 msgid "Android app"
@@ -1195,9 +1190,8 @@ msgstr "Seleccionar una versión"
 
 #: src/features/downloads/choose-episodes.tsx
 #: src/features/downloads/download-button.tsx
-#, fuzzy
 msgid "Choose episodes"
-msgstr "Mostrar episodios"
+msgstr "Elegir episodios"
 
 #: src/app/settings/cache.tsx src/app/settings/streaming.tsx
 msgid "Clear"
@@ -1333,9 +1327,8 @@ msgid "Continue watching"
 msgstr "Seguir viendo"
 
 #: src/lib/format.ts
-#, fuzzy
 msgid "Continuing"
-msgstr "Continuar"
+msgstr "Continuando"
 
 #: src/app/settings/player.tsx
 msgid "Controls"
@@ -1890,9 +1883,8 @@ msgid "Edit"
 msgstr "Editar"
 
 #: src/features/player/options.tsx
-#, fuzzy
 msgid "Embedded"
-msgstr "Fecha de adición"
+msgstr "Integrado"
 
 #: src/lib/format.ts
 msgid "Ended"
@@ -3387,9 +3379,8 @@ msgid "Older ones wait for the server instead. Without a connection, everything 
 msgstr "Los más antiguos, en cambio, esperan al servidor. Si no hay conexión, se muestra todo lo que está guardado."
 
 #: src/app/settings/interface.tsx
-#, fuzzy
 msgid "On"
-msgstr "Abrir"
+msgstr "Activado"
 
 #: src/features/party/in-party.tsx
 msgid "on {relay}"
@@ -4305,9 +4296,8 @@ msgid "Released"
 msgstr "Estrenado"
 
 #: src/app/settings/audio.tsx src/app/settings/subtitles.tsx
-#, fuzzy
 msgid "Remember picks"
-msgstr "Recordar las selecciones por serie"
+msgstr "Recordar selecciones"
 
 #: src/app/live-tv/_components/channel-details.tsx
 msgid "Remind me"
@@ -4688,9 +4678,8 @@ msgid "Season {season}"
 msgstr "Temporada {season}"
 
 #: src/app/item/_components/seasons.tsx
-#, fuzzy
 msgid "Seasons"
-msgstr "Temporada {season}"
+msgstr "Temporadas"
 
 #: src/components/media/cards.tsx
 #, fuzzy
@@ -5213,9 +5202,8 @@ msgid "Stop"
 msgstr "Detener"
 
 #: src/features/downloads/choose-episodes.tsx
-#, fuzzy
 msgid "Stop choosing"
-msgstr "Dejar de escuchar"
+msgstr "Dejar de elegir"
 
 #: src/app/search/page.tsx
 msgid "Stop listening"
@@ -5331,9 +5319,8 @@ msgid "Subtitles the version marks as default or forced, in your language when i
 msgstr "Subtítulos que la versión marque como predeterminados o forzados, en su idioma cuando los tenga."
 
 #: src/app/settings/subtitles.tsx
-#, fuzzy
 msgid "Subtitles you pick or turn off stay that way the next time you watch that title, and in a show's other episodes. Picking what the settings above would show forgets it."
-msgstr "Subtítulos que selecciones o desactives mientras ves una serie se mantienen así para los siguientes episodios. Si modificas la configuración mencionada anteriormente, esa elección se pierde."
+msgstr "Los subtítulos que elijas o desactives se mantendrán así la próxima vez que veas ese título, así como en los demás episodios de la serie. Si seleccionas qué se mostrará según los ajustes anteriores, el sistema lo olvidará."
 
 #: src/features/player/keys.ts
 msgid "Subtitles: {label}"
@@ -6139,9 +6126,8 @@ msgid "Turns it on or off for what is playing."
 msgstr "Activa o desactiva para lo que se está reproduciendo."
 
 #: src/app/settings/interface.tsx
-#, fuzzy
 msgid "TV layout"
-msgstr "Disposición de los episodios"
+msgstr "Disposición de televisión"
 
 #: src/lib/format.ts
 msgctxt "genre"
@@ -6646,9 +6632,8 @@ msgid "Whether the bar at the bottom, and tabs along the top, name each page."
 msgstr "Si la barra en la parte inferior o las pestañas en la parte superior, tienen los nombre a cada página."
 
 #: src/app/settings/interface.tsx
-#, fuzzy
 msgid "Whether the rail names each page only while you're in it, all the time, or never."
-msgstr "Si la barra lateral asigna un nombre a cada página solo mientras estás en ella, o bien de forma permanente."
+msgstr "Si la barra de navegación muestra el nombre de cada página solo mientras estás en ella, siempre o nunca."
 
 #: src/app/settings/interface.tsx
 msgid "Whether the rail names each page under its icon."
