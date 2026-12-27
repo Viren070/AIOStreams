@@ -111,17 +111,7 @@ const providerConfigSchema = z.object({
 /** A fraction in the closed interval [0, 1]; accepts numeric env strings. */
 const unitInterval = z
   .union([z.number(), z.string()])
-  .transform((value, ctx) => {
-    const n = typeof value === 'string' ? Number(value.trim()) : value;
-    if (!Number.isFinite(n) || n < 0 || n > 1) {
-      ctx.addIssue({
-        code: 'custom',
-        message: `Expected a number between 0 and 1, got ${JSON.stringify(value)}.`,
-      });
-      return z.NEVER;
-    }
-    return n;
-  });
+  .pipe(z.coerce.number<string | number>().min(0).max(1));
 
 /**
  * Global, admin-only configuration for the built-in native usenet engine.

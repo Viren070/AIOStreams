@@ -42,17 +42,7 @@ const bandwidthLimitMap = z.union([
 /** A concurrent-stream cap: a whole number, where `0` and `-1` mean unlimited. */
 const connectionLimit = z
   .union([z.number(), z.string()])
-  .transform((value, ctx) => {
-    const n = typeof value === 'string' ? Number(value.trim()) : value;
-    if (!Number.isInteger(n) || n < -1) {
-      ctx.addIssue({
-        code: 'custom',
-        message: `Connection limit must be a whole number, 0 or -1 for unlimited, got ${JSON.stringify(value)}.`,
-      });
-      return z.NEVER;
-    }
-    return n;
-  });
+  .pipe(z.coerce.number<string | number>().int().min(-1));
 
 /** Concurrent-stream caps. Env shape is comma-separated `key:limit`. */
 const connectionLimitMap = z.union([
@@ -74,15 +64,15 @@ const connectionLimitMap = z.union([
         });
         return z.NEVER;
       }
-      const n = Number(limit);
-      if (!Number.isInteger(n) || n < -1) {
+      const parsed = connectionLimit.safeParse(limit);
+      if (!parsed.success) {
         ctx.addIssue({
           code: 'custom',
           message: `Invalid connection limit "${limit}" for "${username}". Expected a whole number, 0 or -1 for unlimited.`,
         });
         return z.NEVER;
       }
-      out[username] = n;
+      out[username] = parsed.data;
     }
     return out;
   }),
@@ -150,17 +140,9 @@ export const streamsSchema = {
       ui: { kind: 'enum' as const, options: ['rolling', 'monthly'] },
     },
     resetDay: {
-      schema: z.union([z.number(), z.string()]).transform((value, ctx) => {
-        const n = typeof value === 'string' ? Number(value.trim()) : value;
-        if (!Number.isInteger(n) || n < 1 || n > 28) {
-          ctx.addIssue({
-            code: 'custom',
-            message: `Reset day must be a whole number from 1 to 28, got ${JSON.stringify(value)}.`,
-          });
-          return z.NEVER;
-        }
-        return n;
-      }),
+      schema: z
+        .union([z.number(), z.string()])
+        .pipe(z.coerce.number<string | number>().int().min(1).max(28)),
       default: 1,
       label: 'Bandwidth reset day',
       description:

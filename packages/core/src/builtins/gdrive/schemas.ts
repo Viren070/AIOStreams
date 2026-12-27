@@ -44,7 +44,7 @@ const GDriveFile = z.object({
   id: z.string(),
   name: z.string(),
   description: z.string().optional(),
-  size: z.string().optional(),
+  size: z.coerce.number().optional(),
   createdTime: z.string(),
   modifiedTime: z.string(),
   videoMediaMetadata: z

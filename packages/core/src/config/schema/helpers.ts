@@ -382,20 +382,21 @@ export const byteSize = z
   ])
   .meta({ uiKind: 'size' });
 
-const numericInput = z.union([
-  z.number(),
-  z.string().trim().min(1).transform(Number),
-]);
+const numericInput = z.union([z.number(), z.string()]);
 
 /**
  * Strictly positive integer. Accepts a number or a numeric string (env-supplied).
  */
-export const positiveInt = numericInput.pipe(z.int().positive());
+export const positiveInt = numericInput.pipe(
+  z.coerce.number<string | number>().int().positive()
+);
 
 /**
  * Non-negative integer (0 allowed). Accepts a number or a numeric string (env-supplied).
  */
-export const nonNegativeInt = numericInput.pipe(z.int().nonnegative());
+export const nonNegativeInt = numericInput.pipe(
+  z.coerce.number<string | number>().int().nonnegative()
+);
 
 /**
  * Positive integer or null. Accepts number, null, or a numeric string.
