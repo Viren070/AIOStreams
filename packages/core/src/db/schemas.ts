@@ -121,9 +121,6 @@ const Formatter = z.object({
     .optional(),
 });
 
-const CONFIG_UUID_SHAPE =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 export const PROFILE_PIN_PATTERN = /^\d{4,12}$/;
 const BCRYPT_HASH_PATTERN = /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/;
 /** A plain PIN as entered, or the bcrypt hash it was saved as. */
@@ -214,7 +211,7 @@ const ProfilesSchema = z.array(ProfileSchema).superRefine((profiles, ctx) => {
     }
     names.add(name);
     // It would shadow the configuration's own sign-in.
-    if (CONFIG_UUID_SHAPE.test(profile.name)) {
+    if (z.guid().validate(profile.name)) {
       issue(`Profile name "${profile.name}" looks like a configuration id.`);
     }
   }
@@ -320,7 +317,7 @@ const SizeFilterOptions = z.object({
 });
 
 const BitrateFilterOptions = z.object({
-  useMetadataRuntime: z.boolean().optional().default(true),
+  useMetadataRuntime: z.boolean().default(true),
   global: SizeFilter.optional(),
   resolution: z.partialRecord(Resolutions, SizeFilter).optional(),
 });
@@ -547,7 +544,7 @@ const OptionDefinition = z.looseObject({
 export type Option = z.infer<typeof OptionDefinition>;
 
 const NameableRegex = z.object({
-  name: z.string().min(0),
+  name: z.string(),
   pattern: z.string().min(1),
 });
 
@@ -1136,7 +1133,7 @@ export const UserDataSchema = z.object({
   cacheAndPlay: CacheAndPlaySchema.optional(),
 
   autoRemoveDownloads: z.boolean().optional(),
-  checkOwned: z.boolean().optional().default(true),
+  checkOwned: z.boolean().default(true),
   failover: z
     .object({
       enabled: z.boolean().optional(),
@@ -1273,7 +1270,7 @@ export const ManifestSchema = z.looseObject({
   types: z.array(z.string()),
   idPrefixes: z.array(z.string()).nullable().optional(),
   resources: z.array(ManifestResourceSchema),
-  catalogs: z.array(ManifestCatalogSchema).optional().default([]),
+  catalogs: z.array(ManifestCatalogSchema).default([]),
   addonCatalogs: z.array(AddonCatalogDefinitionSchema).optional(),
   background: z.string().nullable().optional(),
   logo: z.string().nullable().optional(),
@@ -2083,24 +2080,21 @@ export const TemplateSchema = z.object({
       .string()
       .min(1)
       .max(100)
-      .optional()
-      .transform((val) => val ?? crypto.randomUUID()),
+      .default(() => crypto.randomUUID()),
     name: z.string().min(1).max(100), // name of the template
     description: z.string().min(1).max(1000), // description of the template
     author: z.string().min(1).max(20), // author of the template
     source: z
       .enum(['builtin', 'custom', 'external', 'community'])
-      .optional()
       .default('builtin'),
     version: z
       .stringFormat('semver', /^[0-9]+\.[0-9]+\.[0-9]+$/)
-      .optional()
       .default('1.0.0'),
     category: z.string().min(1).max(20), // category of the template
     tags: z.array(z.string().min(1).max(20)).max(5).optional(), // multi-tag; `category` stays as the single-tag fallback
     services: z.array(ServiceIds).optional(),
     serviceRequired: z.boolean().optional(), // whether a service is required for this template or not.
-    setToSaveInstallMenu: z.boolean().optional().default(true), // whether to set the menu to save-install after importing the template
+    setToSaveInstallMenu: z.boolean().default(true), // whether to set the menu to save-install after importing the template
     sourceUrl: z.url().optional(), // URL from which the template was imported (for auto-updates)
     inputs: z.array(OptionDefinition).optional(), // template-creator-defined options shown to the user before loading
     changelog: z

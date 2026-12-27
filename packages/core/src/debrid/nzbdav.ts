@@ -11,14 +11,13 @@ import { ServiceId, createLogger, fromUrlSafeBase64 } from '../utils/index.js';
 
 const logger = createLogger('nzbdav');
 
+const trimmedUrl = z
+  .string()
+  .overwrite((s) => s.trim().replace(/^\/+/, '').replace(/\/+$/, ''));
+
 export const NzbDavConfig = z.object({
-  nzbdavUrl: z
-    .string()
-    .transform((s) => s.trim().replace(/^\/+/, '').replace(/\/+$/, '')),
-  publicNzbdavUrl: z
-    .string()
-    .optional()
-    .transform((s) => s?.trim().replace(/^\/+/, '').replace(/\/+$/, '')),
+  nzbdavUrl: trimmedUrl,
+  publicNzbdavUrl: trimmedUrl.optional(),
   nzbdavApiKey: z.string(),
   webdavUser: z.string().optional(),
   webdavPassword: z.string().optional(),
