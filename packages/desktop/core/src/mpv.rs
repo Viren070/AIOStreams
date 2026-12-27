@@ -401,7 +401,7 @@ impl Mpv {
     }
 }
 
-fn string_value(s: String, kind: Kind) -> Value {
+pub(crate) fn string_value(s: String, kind: Kind) -> Value {
     if kind == Kind::Json {
         serde_json::from_str(&s).unwrap_or(Value::Null)
     } else {
