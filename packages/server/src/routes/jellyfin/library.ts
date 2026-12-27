@@ -90,12 +90,6 @@ function isKodi(ctx: JellyfinRequestContext): boolean {
   return /kodi/i.test(ctx.client.name);
 }
 
-// Jellyfin for Roku and JellyRock open an item with Fields that leave out MediaSources,
-// and their version picker shows only the versions that item carries.
-function isRoku(ctx: JellyfinRequestContext): boolean {
-  return /^(jellyfin roku|jellyrock)$/i.test(ctx.client.name);
-}
-
 function typeFilter(req: Request): Set<string> | null {
   const types = qlist(req, 'IncludeItemTypes').map((t) => t.toLowerCase());
   return types.length ? new Set(types) : null;
@@ -116,11 +110,18 @@ function excludeTypes(req: Request, items: JellyfinItem[]): JellyfinItem[] {
     : items;
 }
 
+// The Roku apps list versions from the item alone, yet their Fields never ask for MediaSources.
+const ROKU_CLIENTS = /^(jellyfin roku|jellyrock)$/i;
+
 /** Undefined without Fields: Jellyfin's single-item route takes none and always sends MediaSources. */
-function wantsVersions(req: Request): boolean | undefined {
+function wantsVersions(
+  req: Request,
+  ctx: JellyfinRequestContext
+): boolean | undefined {
   const fields = qlist(req, 'Fields');
-  if (!fields.length) return undefined;
-  return fields.some((f) => f.toLowerCase() === 'mediasources');
+  if (fields.some((f) => f.toLowerCase() === 'mediasources')) return true;
+  if (!fields.length || ROKU_CLIENTS.test(ctx.client.name)) return undefined;
+  return false;
 }
 
 /** Jellyfin's SortOrder, when a request gives one. */
@@ -512,7 +513,7 @@ async function handleItems(
 
   if (ids.length) {
     // Resolving runs the stream pipeline, so a lookup of several ids never does.
-    const resolve = ids.length === 1 && (wantsVersions(req) ?? false);
+    const resolve = ids.length === 1 && (wantsVersions(req, ctx) ?? false);
     const built = await mapLimited(ids.slice(0, 200), ROW_CONCURRENCY, (id) =>
       itemForId(req, ctx, id, { resolve, listed: true }).catch(() => null)
     );
@@ -1412,10 +1413,7 @@ router.get(
     RESERVED_ITEM_IDS.test(param(req, 'itemId')) ? next('route') : next(),
   jf(async (req, res, ctx) => {
     const item = await itemForId(req, ctx, param(req, 'itemId'), {
-      // A Roku app's Fields never ask for versions, so its item follows the user's setting instead.
-      resolve: isRoku(ctx)
-        ? wantsVersions(req) || undefined
-        : wantsVersions(req),
+      resolve: wantsVersions(req, ctx),
     });
     if (!item) {
       res.status(404).json({ Message: 'Item not found' });
