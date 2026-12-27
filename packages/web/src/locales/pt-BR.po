@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-27 03:51+0000\n"
+"PO-Revision-Date: 2026-12-27 04:52+0000\n"
 "Last-Translator: Prokyro <prokyro@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/aiostreams/web-app/pt_BR/>\n"
 "Language: pt-BR\n"
@@ -5308,7 +5308,7 @@ msgstr "O arquivo não é uma fonte válida"
 
 #: src/lib/subtitles/files.ts src/lib/subtitles/font-file.ts
 msgid "That file is too big"
-msgstr "Aquele arquivo é grande demais"
+msgstr "Arquivo muito grande"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "That has no badges this app can read."
@@ -5537,7 +5537,7 @@ msgstr "Reprodutor, controles e vídeo"
 
 #: src/app/settings/subtitles.tsx
 msgid "The player's subtitle menu lists subtitles in your languages, ones without a language and the one on. The rest wait under More languages."
-msgstr "O menu de legendas do Player lista legendas nos seus idiomas, as sem idioma e a ativada. As demais ficam em Mais idiomas."
+msgstr "O menu de legendas do player mostra os idiomas escolhidos, o da legenda ativa e as faixas sem idioma identificado. Os demais ficam em Mais idiomas."
 
 #: src/features/playlists/playlists.tsx
 msgid "The playlist goes; the titles in it stay."
@@ -5650,7 +5650,7 @@ msgstr "Estas legendas não correspondem às do próprio vídeo"
 
 #: src/lib/subtitles/delay.ts
 msgid "These subtitles run at a different speed to the video"
-msgstr "Estas legendas estão em uma velocidade diferente da do vídeo"
+msgstr "As legendas e o vídeo estão em velocidades diferentes"
 
 #: src/features/player/subtitle-sync.tsx
 msgid "These subtitles' lines could not be read."
