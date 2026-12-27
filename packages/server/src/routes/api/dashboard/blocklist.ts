@@ -49,12 +49,8 @@ const logger = createLogger('dashboard:blocklist');
 
 const IMPORT_BODY_LIMIT = '64mb';
 
-const VerdictSchema = z.enum(
-  BLOCKLIST_VERDICTS as [BlocklistVerdict, ...BlocklistVerdict[]]
-);
 const TrustSchema = z.enum(BLOCKLIST_TRUSTS as [string, ...string[]]);
 const RefreshSecondsSchema = z
-  .number()
   .int()
   .min(MIN_REFRESH_SECONDS)
   .max(MAX_REFRESH_SECONDS);
@@ -65,27 +61,26 @@ const RemoteSourcesSchema = z.object({
   refreshSeconds: RefreshSecondsSchema.optional(),
 });
 
-const SourceIdsSchema = z
-  .object({
-    ids: z.array(z.string().trim().min(1)).min(1).max(200),
-  })
-  .refine((data) => new Set(data.ids).size === data.ids.length, {
+const UniqueIdsSchema = z
+  .array(z.string().trim().min(1))
+  .min(1)
+  .max(200)
+  .refine((ids) => new Set(ids).size === ids.length, {
     message: 'duplicate IDs are not allowed',
-    path: ['ids'],
   });
+
+const SourceIdsSchema = z.object({
+  ids: UniqueIdsSchema,
+});
 
 const PatchSourcesSchema = z
   .object({
-    ids: z.array(z.string().trim().min(1)).min(1).max(200),
+    ids: UniqueIdsSchema,
     name: z.string().trim().min(1).max(120).optional(),
     url: z.string().trim().min(1).max(2000).optional(),
     enabled: z.boolean().optional(),
     trust: TrustSchema.optional(),
     refreshSeconds: RefreshSecondsSchema.optional(),
-  })
-  .refine((data) => new Set(data.ids).size === data.ids.length, {
-    message: 'duplicate IDs are not allowed',
-    path: ['ids'],
   })
   .refine(
     (data) =>
@@ -107,7 +102,6 @@ const PatchSourcesSchema = z
   );
 
 const PublishIntervalSchema = z
-  .number()
   .int()
   .min(MIN_PUBLISH_INTERVAL_SECONDS)
   .max(MAX_PUBLISH_INTERVAL_SECONDS);
@@ -157,11 +151,11 @@ const ReleasesSchema = z
 
 const MarkSchema = z.object({
   releases: ReleasesSchema,
-  verdict: VerdictSchema,
+  verdict: z.enum(
+    BLOCKLIST_VERDICTS as [BlocklistVerdict, ...BlocklistVerdict[]]
+  ),
   backbones: z.array(z.string().trim().min(1)).max(50).optional(),
 });
-
-const UnmarkSchema = z.object({ releases: ReleasesSchema });
 
 function badRequest(res: express.Response, message: string) {
   return res.status(400).json(
@@ -702,14 +696,13 @@ router.patch('/targets/:id', async (req, res, next) => {
         if (!current) {
           // SECRET_KEY rotation recovery: only a complete config can
           // replace an undecryptable blob.
-          const full = provider.configSchema.safeParse(body.config);
-          if (!full.success) {
+          if (!provider.configSchema.validate(body.config)) {
             return badRequest(
               res,
               'stored config cannot be decrypted; re-enter the full configuration'
             );
           }
-          merged = full.data as Record<string, unknown>;
+          merged = body.config as Record<string, unknown>;
         } else {
           merged = applyConfigPatch(
             current,
@@ -916,7 +909,7 @@ router.delete('/entries', async (req, res, next) => {
 // deletes any local verdict and writes an override suppressing remote ones.
 router.post('/unmark', async (req, res, next) => {
   try {
-    const body = UnmarkSchema.parse(req.body ?? {});
+    const body = z.object({ releases: ReleasesSchema }).parse(req.body ?? {});
     const keys = [...new Set(body.releases.flat())];
     if (!keys.every((k) => isValidReleaseKey(k))) {
       return badRequest(res, 'invalid release key');
