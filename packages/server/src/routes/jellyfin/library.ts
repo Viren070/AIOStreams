@@ -90,6 +90,12 @@ function isKodi(ctx: JellyfinRequestContext): boolean {
   return /kodi/i.test(ctx.client.name);
 }
 
+// Jellyfin for Roku and JellyRock open an item with Fields that leave out MediaSources,
+// and their version picker shows only the versions that item carries.
+function isRoku(ctx: JellyfinRequestContext): boolean {
+  return /^(jellyfin roku|jellyrock)$/i.test(ctx.client.name);
+}
+
 function typeFilter(req: Request): Set<string> | null {
   const types = qlist(req, 'IncludeItemTypes').map((t) => t.toLowerCase());
   return types.length ? new Set(types) : null;
@@ -1406,9 +1412,10 @@ router.get(
     RESERVED_ITEM_IDS.test(param(req, 'itemId')) ? next('route') : next(),
   jf(async (req, res, ctx) => {
     const item = await itemForId(req, ctx, param(req, 'itemId'), {
-      // Jellyfin always sends MediaSources here, whatever Fields says. Roku apps send Fields without
-      // MediaSources, so that must not block loading versions: it follows the user's setting instead.
-      resolve: wantsVersions(req) || undefined,
+      // A Roku app's Fields never ask for versions, so its item follows the user's setting instead.
+      resolve: isRoku(ctx)
+        ? wantsVersions(req) || undefined
+        : wantsVersions(req),
     });
     if (!item) {
       res.status(404).json({ Message: 'Item not found' });
