@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-25 21:39+0000\n"
+"PO-Revision-Date: 2026-12-27 16:51+0000\n"
 "Last-Translator: thorin <thorin@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Spanish <https://hosted.weblate.org/projects/aiostreams/web-app/es/>\n"
 "Language: es\n"
@@ -17,9 +17,8 @@ msgstr "(tú)"
 
 #. placeholder {0}: badges.length
 #: src/app/settings/_components/version-settings.tsx
-#, fuzzy
 msgid "{0, plural, one {# badge of your own} other {# badges of your own}}"
-msgstr "{badgeCount, plural, one {# insignia propia} other {# insignias propias}}"
+msgstr "{0, plural, one {# insignia propia} other {# insignias propias}}"
 
 #: src/app/sign-in/page.tsx
 msgid "{address} did not answer. Check that it is running, then try again."
@@ -42,9 +41,8 @@ msgid "{count, plural, one {# minute} other {# minutes}}"
 msgstr "{count, plural, one {# minuto} other {# minutos}}"
 
 #: src/app/settings/_components/version-settings.tsx
-#, fuzzy
 msgid "{count, plural, one {# pack} other {# packs}}"
-msgstr "{packCount, plural, one {# paquete} other {# paquetes}}"
+msgstr "{count, plural, one {# paquete} other {# paquetes}}"
 
 #: src/app/settings/_components/common.tsx
 msgid "{count, plural, one {# second} other {# seconds}}"
@@ -153,7 +151,7 @@ msgstr "{hours}h {rest}min"
 
 #: src/lib/streams/index.ts
 msgid "{inFlight} of {most} articles on the way"
-msgstr ""
+msgstr "{inFlight}de {most} artículos en camino"
 
 #: src/app/history/page.tsx
 msgid "{inProgress, plural, one {# in progress} other {# in progress}}"
@@ -196,14 +194,12 @@ msgid "{movies} and {episodes} watched"
 msgstr "{movies} y {episodes} vistos"
 
 #: src/app/settings/_components/version-settings.tsx
-#, fuzzy
 msgid "{n, plural, one {# badge} other {# badges}}"
-msgstr "{count, plural, one {# insignia} other {# insignias}}"
+msgstr "{n, plural, one {#insignia} other {#insignias}}"
 
 #: src/app/settings/_components/version-settings.tsx
-#, fuzzy
 msgid "{n, plural, one {# quick filter} other {# quick filters}}"
-msgstr "{count, plural, one {# Filtro rápido agregado} other {# Filtros rápidos agregados}}"
+msgstr "{n, plural, one {#filtro rápido} other {# filtros rápidos}}"
 
 #: src/app/settings/playback.tsx
 msgid "{n, plural, one {After # episode} other {After # episodes}}"
@@ -232,7 +228,7 @@ msgstr "{name} dejó el grupo"
 #: src/app/settings/_components/css-items.tsx
 #: src/components/shell/theme-styles.tsx
 msgid "{name} was taken down from the community site, so it's off"
-msgstr ""
+msgstr "{name} se ha eliminado de la página de la comunidad, así que ya no está disponible"
 
 #: src/app/settings/streaming.tsx
 msgid "{network} (not connected)"
@@ -265,7 +261,7 @@ msgstr "{r}×"
 
 #: src/lib/streams/index.ts
 msgid "{ready}/{allowed} connected, {articles} articles, {missing} missing, first byte {firstByte}"
-msgstr ""
+msgstr "{ready}/{allowed} conectado, {articles} artículos, {missing} faltante, primer byte {firstByte}"
 
 #: src/lib/party/party.ts
 msgid "{relay} didn't answer."
@@ -301,7 +297,7 @@ msgstr "{selected, plural, one {# seleccionado} other {# seleccionados}}"
 
 #: src/lib/streams/index.ts
 msgid "{sending} working, {connected} open, {known} allowed"
-msgstr ""
+msgstr "{sending} funcionando, {connected} abierto, {known} permitido"
 
 #: src/features/player/keys.ts
 msgid "{shown}×"
@@ -309,11 +305,11 @@ msgstr "{shown}×"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "{source} · the file changed"
-msgstr ""
+msgstr "{source} · el archivo cambió"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "{source} · version {next} is out"
-msgstr ""
+msgstr "{source} · versión {next} ha sido publicada"
 
 #: src/features/player/controls.tsx src/features/player/picture-in-picture.tsx
 msgid "{stepSeconds, plural, one {Back # second} other {Back # seconds}}"
@@ -355,7 +351,7 @@ msgstr "{url} es la dirección de la transmisión, {encodedUrl} es la misma dire
 
 #: src/app/settings/streaming.tsx
 msgid "{used} of what was played, kept so it plays again without downloading. Clearing waits until nothing is playing."
-msgstr ""
+msgstr "{used} de lo que se ha reproducido, se guarda para que se pueda volver a reproducir sin necesidad de descargarlo. El borrado espera hasta que no haya nada en reproducción."
 
 #: src/app/settings/cache.tsx
 msgid "{used} used. Past this, what was used longest ago goes first."
@@ -363,7 +359,7 @@ msgstr "{used} usado. Aparte de esto, lo que se utilizó hace más tiempo va pri
 
 #: src/app/settings/subtitles.tsx
 msgid "{value}%"
-msgstr ""
+msgstr "{value}%"
 
 #: src/features/party/party-layer.tsx
 msgid "{who} jumped to {to}"
@@ -447,7 +443,7 @@ msgstr "Un día"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "A faster app takes this one's place, on TVs from 2018 on. It installs beside this one, the way you installed this one: the page this code opens has it."
-msgstr ""
+msgstr "Una aplicación más rápida sustituye a esta en los televisores a partir de 2018. Se instala junto a esta, igual que instalaste esta: la página que abre este código la contiene."
 
 #: src/app/settings/cache.tsx
 msgid "A month"
@@ -455,15 +451,15 @@ msgstr "Un mes"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "A new app for LG TVs"
-msgstr ""
+msgstr "Una nueva aplicación para televisores LG"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "A new app for Samsung TVs"
-msgstr ""
+msgstr "Una nueva aplicación para televisores Samsung"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "A new major version can change how it looks a lot."
-msgstr ""
+msgstr "Una nueva versión grande puede cambiar mucho su aspecto."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "A regular expression. Case never matters."
@@ -495,7 +491,7 @@ msgstr "Una versión reproduce la primera de las opciones disponibles; de lo con
 
 #: src/app/settings/starting.tsx
 msgid "A version that stops partway or stalls is opened again once. When that fails too, or a version doesn't load at all, the next one in the list plays from the same point."
-msgstr ""
+msgstr "Si una versión se detiene a mitad o se bloquea, se vuelve a abrir una vez. Cuando eso tampoco funciona, o si una versión no se carga en absoluto, la siguiente de la lista se reproduce desde el mismo punto."
 
 #: src/app/settings/cache.tsx
 msgid "A week"
@@ -601,7 +597,7 @@ msgstr "Agregar a esta lista de reproducción"
 
 #: src/features/community/browser.tsx src/features/player/options.tsx
 msgid "Added"
-msgstr ""
+msgstr "Añadido"
 
 #: src/features/player/controls.tsx
 msgid "Added {name}"
@@ -612,22 +608,20 @@ msgid "Added to {name}"
 msgstr "Agregado a {name}"
 
 #: src/app/settings/account.tsx
-#, fuzzy
 msgid "Addons, catalogs and profiles are set up on the configuration page."
-msgstr "Los complementos, catálogos y usuarios se configuran en la página de configuración."
+msgstr "Los complementos, catálogos y perfiles se ajustan en la página de configuración."
 
 #: src/app/settings/about.tsx
 msgid "Address"
 msgstr "Dirección"
 
 #: src/app/settings/_components/css-items.tsx
-#, fuzzy
 msgid "Address of a CSS file"
-msgstr "Agregar un filtro"
+msgstr "Dirección de un archivo CSS"
 
 #: src/app/settings/subtitles.tsx
 msgid "Adds a .ttf or .otf font of your own to the fonts above."
-msgstr ""
+msgstr "Añade una fuente propia con extensión .ttf u .otf a las fuentes anteriores."
 
 #: src/app/settings/playback.tsx
 msgid "Ads"
@@ -762,11 +756,11 @@ msgstr "Aplicación Apple TV"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Applied in this order, under your own CSS. Updates wait until you apply them."
-msgstr ""
+msgstr "Se aplican en este orden, debajo de tu propio CSS. Las actualizaciones no se aplican hasta que tú las actives."
 
 #: src/app/settings/theme.tsx
 msgid "Applied on top of the theme. If it ever hides the page, hold Play/Pause on the remote to reload without it."
-msgstr ""
+msgstr "Se aplica sobre el tema. Si en algún momento oculta la página, mantén pulsado el botón «Reproducir/Pausa» del mando a distancia para volver a cargarla sin él."
 
 #: src/app/settings/theme.tsx
 msgid "Applied on top of the theme. Parts of the app carry a <0>data-ui</0> attribute to style them by, such as <1>[data-ui=\"progress-bar\"]</1>. If it ever hides the page, add <2>?safe</2> to the address to turn it off. See the <3>guide</3> for every selector and examples."
@@ -802,7 +796,7 @@ msgstr "Articulos"
 
 #: src/lib/streams/index.ts
 msgid "Articles the file can't play without are missing"
-msgstr ""
+msgstr "Faltan los elementos sin los cuales el archivo no se puede reproducir"
 
 #: src/app/settings/cache.tsx
 msgid "Artwork"
@@ -898,7 +892,7 @@ msgstr "Insignias"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Badges from the community"
-msgstr ""
+msgstr "Insignias de la comunidad"
 
 #: src/app/settings/interface.tsx
 msgid "Bar"
@@ -926,11 +920,11 @@ msgstr "Negro"
 
 #: src/app/settings/player.tsx
 msgid "Blends subtitles on the graphics card instead of the processor, which takes less processor time. Only for videos ExoPlayer plays. Turn it off if subtitles look wrong."
-msgstr ""
+msgstr "Mezcla los subtítulos en la tarjeta gráfica en lugar de en el procesador, lo que consume menos tiempo de procesamiento. Solo para los vídeos que reproduce ExoPlayer. Desactívalo si los subtítulos se ven mal."
 
 #: src/app/settings/player.tsx
 msgid "Blends subtitles on the graphics card instead of the processor, which takes less processor time. Turn it off if subtitles look wrong."
-msgstr ""
+msgstr "Procesa los subtítulos en la tarjeta gráfica en lugar de en el procesador, lo que consume menos recursos del procesador. Desactívalo si los subtítulos se ven mal."
 
 #: src/lib/i18n.ts
 msgid "Blue"
@@ -1003,7 +997,7 @@ msgstr "Navegar"
 
 #: src/lib/streams/index.ts
 msgid "Buffering"
-msgstr ""
+msgstr "Almacenamiento en búfer"
 
 #: src/lib/playback/player-choice.ts
 msgid "Built-in mpv"
@@ -1019,7 +1013,7 @@ msgstr "Botones, barras de progreso y elementos destacados."
 
 #: src/lib/streams/index.ts
 msgid "Bytes already played were wrong"
-msgstr ""
+msgstr "Los bytes ya reproducidos eran incorrectos"
 
 #: src/app/settings/page.tsx src/lib/hosts/shell/player.ts
 msgid "Cache"
@@ -1214,14 +1208,12 @@ msgid "Colour"
 msgstr "Color"
 
 #: src/app/settings/theme.tsx
-#, fuzzy
 msgid "Colours"
-msgstr "Color"
+msgstr "Colores"
 
 #: src/app/settings/page.tsx
-#, fuzzy
 msgid "Colours, glass and custom CSS"
-msgstr "Colores y CSS personalizado"
+msgstr "Colores, cristal y CSS personalizado"
 
 #: src/app/settings/browsing.tsx
 msgid "Combine movie and show results"
@@ -1276,18 +1268,16 @@ msgid "Connecting to peers…"
 msgstr "Conectando con pares…"
 
 #: src/lib/streams/index.ts
-#, fuzzy
 msgid "Connecting to the usenet servers…"
-msgstr "Reconectando con el grupo…"
+msgstr "Conectándo a los servidores de Usenet…"
 
 #: src/features/party/in-party.tsx
 msgid "Connection lost"
 msgstr "Conexión perdida"
 
 #: src/lib/streams/index.ts
-#, fuzzy
 msgid "Connections"
-msgstr "Conexión perdida"
+msgstr "Conexiones"
 
 #: src/app.tsx src/app/sign-in/page.tsx
 msgid "Continue"
