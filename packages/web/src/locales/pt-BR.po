@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-26 23:51+0000\n"
+"PO-Revision-Date: 2026-12-27 00:51+0000\n"
 "Last-Translator: Prokyro <prokyro@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/aiostreams/web-app/pt_BR/>\n"
 "Language: pt-BR\n"
@@ -2766,7 +2766,7 @@ msgstr "Menus, listas, campos e cards sobre a imagem de fundo usam o efeito de v
 
 #: src/app/settings/browsing.tsx
 msgid "Merge continue watching and next up"
-msgstr "Mesclar Continuar assistindo e A seguir"
+msgstr "Unir “Continuar assistindo” e “Próximos episódios”"
 
 #: src/features/party/chat.tsx
 msgid "Message"
@@ -3282,7 +3282,7 @@ msgstr "em {relay}"
 
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "On either side of the video, by the skip length."
-msgstr "À esquerda para voltar, à direita para avançar, pelo intervalo definido."
+msgstr "À esquerda para voltar ou à direita para avançar, sempre pelo tempo definido."
 
 #: src/app/settings/browsing.tsx
 msgid "On home and in the navigation"
@@ -4350,7 +4350,7 @@ msgstr "Retomar de {resumeAt}"
 
 #: src/features/player/options.tsx
 msgid "Retimed and synced automatically"
-msgstr "Sincronizadas com ajuste de tempo automaticamente"
+msgstr "Sincronizada automaticamente com ajuste de velocidade"
 
 #: src/lib/i18n.ts
 msgid "Retry"
@@ -4876,7 +4876,7 @@ msgstr "Pular abertura"
 
 #: src/app/settings/player.tsx
 msgid "Skip length"
-msgstr "Duração do salto"
+msgstr "Intervalo de avanço e retrocesso"
 
 #: src/features/player/segments.ts
 msgid "Skip preview"
@@ -5238,11 +5238,11 @@ msgstr "Sincronizar por uma linha"
 
 #: src/features/player/options.tsx
 msgid "Sync to a line…"
-msgstr "Sincronizar por uma linha…"
+msgstr "Sincronizar com uma fala…"
 
 #: src/features/player/options.tsx
 msgid "Synced automatically"
-msgstr "Sincronizado automaticamente"
+msgstr "Sincronizada automaticamente"
 
 #: src/features/player/controls.tsx
 msgid "Syncing subtitles…"
@@ -5296,7 +5296,7 @@ msgstr "Texto"
 
 #: src/lib/packs.ts
 msgid "That address answered {status}."
-msgstr "Aquele endereço respondeu {status}."
+msgstr "Erro {status} ao acessar o endereço."
 
 #: src/app/sign-in/page.tsx
 msgid "That did not match. Try again."
@@ -5356,7 +5356,7 @@ msgstr "Aquele Relay usa uma versão diferente de sessões compartilhadas."
 
 #: src/features/remote/remote-target.tsx
 msgid "That title could not be opened"
-msgstr "Aquele título não pôde ser aberto"
+msgstr "Não foi possível abrir esse título"
 
 #: src/app/settings/apps.tsx
 msgid "That you are searching, not what for."
@@ -5964,7 +5964,7 @@ msgstr "Duas semanas"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Type a release name to see the badges it gets."
-msgstr "Digite o nome de um lançamento para ver os selos que ele recebe."
+msgstr "Digite o nome de um release para ver quais selos aparecem."
 
 #: src/app/settings/subtitles.tsx
 msgid "Typewriter"
@@ -6221,7 +6221,7 @@ msgstr "Tecla de diminuir volume"
 
 #: src/app/settings/player.tsx
 msgid "Volume step"
-msgstr "Passo do volume"
+msgstr "Incremento de volume"
 
 #: src/lib/input/actions.ts
 msgid "Volume up"
