@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-26 20:54+0000\n"
+"PO-Revision-Date: 2026-12-27 09:51+0000\n"
 "Last-Translator: Enric Pagès i Gassull <enpaga@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Catalan <https://hosted.weblate.org/projects/aiostreams/web-app/ca/>\n"
 "Language: ca\n"
@@ -459,7 +459,7 @@ msgstr "Una nova versió major pot canviar molt com el veus."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "A regular expression. Case never matters."
-msgstr "Una expressió regular. Les majúscules no es tenen en compte."
+msgstr "Una expressió estàndard. Les majúscules no es tenen en compte."
 
 #: src/features/party/not-in-party.tsx
 msgid "A relay someone else runs, for people on other servers."
@@ -1817,7 +1817,7 @@ msgstr "E{e}"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Each filter shows as a pill above the version list. Its search is words that must all appear, or a regular expression between slashes, such as /2160p|4k/. Case never matters."
-msgstr "Cada filtre es mostre com una pastilla sobre la llista de versions. La seva cerca és per paraules que han d'aparèixer totes, o una expressió regular entre barres, com ara /2160p|4k/. No es distingeixen les majúscules."
+msgstr "Cada filtre es mostre com una pastilla sobre la llista de versions. La seva cerca és per paraules que han d'aparèixer totes, o una expressió estàndard entre barres, com ara /2160p|4k/. No es distingeixen les majúscules."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Edit"
@@ -4666,7 +4666,7 @@ msgstr "Comparteix la teva al lloc de la comunitat"
 
 #: src/app/settings/player.tsx
 msgid "Sharpens the lines and cleans up the compression in anime as it plays, most of all in older and lower-resolution shows. It applies to titles marked as anime. With a keyboard, U in the player switches it for what's playing. Uses more power, and turns itself off for a video this device can't keep up with. HDR videos, and videos about as large as the screen, stay as they are."
-msgstr ""
+msgstr "Afila les línies i neteja la compressió a l'anime mentre es reprodueix, en la majoria de les sèries antigues i de baixa resolució. S'aplica als títols indicats com a anime. Amb un teclat, quan es premi U el reproductor l'activa o desactiva. Utilitza més energia, i es desactiva sol si el dispositiu no pot amb el vídeo. Els vídeos HDR, i vídeos pràcticament grans com la pantalla, queden com estan."
 
 #: src/lib/input/keys.ts
 msgid "Shift"
@@ -5210,7 +5210,7 @@ msgstr "Canvia el servidor"
 
 #: src/app/settings/player.tsx
 msgid "Switches the TV to a refresh rate that suits each video, so motion plays smoothly, and back when you stop. The screen goes blank for a moment as it switches."
-msgstr ""
+msgstr "Canvia el televisor a una taxa de refresc ajustada a cada vídeo, de tal manera que els moviments siguin més fluids, i en aturar-ho torna a l'anterior. La pantalla quedarà en negre un moment mentre es fa el canvi."
 
 #: src/features/player/options.tsx
 msgid "Sync automatically"
@@ -5279,7 +5279,7 @@ msgstr "Toca quan escoltis una línia i quan se'n mostri el subtítol, en qualse
 #. An episode whose title is still to be announced
 #: src/lib/format.ts
 msgid "TBA"
-msgstr ""
+msgstr "Pendent d'anunciar"
 
 #: src/app/settings/_components/version-settings.tsx
 #: src/app/settings/subtitles.tsx
@@ -5292,7 +5292,7 @@ msgstr "Aquesta adreça ha contestat {status}."
 
 #: src/app/sign-in/page.tsx
 msgid "That did not match. Try again."
-msgstr ""
+msgstr "No hi ha coincidències. Torna-ho a provar."
 
 #: src/lib/subtitles/font-file.ts
 msgid "That file is not a font"
@@ -5308,7 +5308,7 @@ msgstr "No té cap distintiu que pugui llegir aquesta aplicació."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "That has no quick filters this app can read."
-msgstr ""
+msgstr "No té cap filtre ràpid que es pugui llegir amb aquesta aplicació."
 
 #: src/lib/jellyfin/servers.ts
 msgid "That is not a valid address."
@@ -5316,7 +5316,7 @@ msgstr "Aquesta adreça no és vàlida."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "That is not a valid regular expression."
-msgstr ""
+msgstr "No és una expressió estàndard vàlida."
 
 #: src/lib/party/party.ts
 msgid "That party has ended."
@@ -5332,7 +5332,7 @@ msgstr "Aquesta sessió conjunta no permet que ningú nou s'hi uneixi."
 
 #: src/features/versions/version-list.tsx
 msgid "That pattern is not a valid regular expression."
-msgstr ""
+msgstr "Aquest patró no és una expressió estàndard vàlida."
 
 #: src/lib/party/party.ts
 msgid "That relay doesn't let you in."
@@ -5352,7 +5352,7 @@ msgstr "Aquest títol no es pot obrir"
 
 #: src/app/settings/apps.tsx
 msgid "That you are searching, not what for."
-msgstr ""
+msgstr "El que busques, sense el perquè."
 
 #: src/app/settings/player.tsx
 msgid "The {name} installed on this computer, in a window of its own with its own controls and configuration. This app still saves your place, marks what you watched and plays the next episode. Compared with the built-in player, you lose:<0><1>The controls, skip buttons and next episode card over the video. They stay in this window, which works as a remote.</1><2>This app's subtitle style, video fit, hardware decoding and audio output settings.</2></0>"
@@ -5424,7 +5424,7 @@ msgstr "El predefinit per a cada perfil. Un perfil que ho canviï mantindrà el 
 
 #: src/app/settings/account.tsx
 msgid "The device is signed in"
-msgstr ""
+msgstr "El dispositiu ha iniciat la sessió"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "The file at this address changed since you added it."
@@ -5436,7 +5436,7 @@ msgstr "L'amfitrió t'ha fet fora de la sessió conjunta."
 
 #: src/app/settings/about.tsx
 msgid "The interface is built on its components."
-msgstr ""
+msgstr "La interfície es forma amb els seus components."
 
 #: src/app/settings/_components/licenses.tsx
 msgid "The licences couldn't be loaded."
@@ -5448,15 +5448,15 @@ msgstr "l'enllaç ha respost HTTP {status}"
 
 #: src/lib/hosts/shell/player.ts
 msgid "the link answered HTTP {status} ({meaning})"
-msgstr ""
+msgstr "l'enllaç ha respost HTTP {status} ({meaning})"
 
 #: src/router.tsx
 msgid "The link may be old, or the page moved."
-msgstr ""
+msgstr "L'enllaç podria ser antic, o la pàgina s'ha mogut."
 
 #: src/lib/hosts/shell/player.ts
 msgid "the link returned something other than a video"
-msgstr ""
+msgstr "l'enllaç ha retornat una cosa que no és un vídeo"
 
 #. Follows "Playback failed:"
 #: src/lib/playback/use-player.ts
@@ -5711,19 +5711,19 @@ msgstr "Aquest és un ombrejador GLSL. Converteix-lo abans en un fitxer de pas .
 
 #: src/app/settings/subtitles.tsx
 msgid "This is how subtitles will look."
-msgstr ""
+msgstr "Així es veuran els subtítols."
 
 #: src/components/shell/crash-report.tsx
 msgid "This is what the device recorded about it. Sending or saving the report helps get it fixed."
-msgstr ""
+msgstr "Això és el que n'ha desat el dispositiu. Enviar o desar l'informe ajudarà a corregir-ho."
 
 #: src/lib/playback/shaders.ts
 msgid "This isn't a .wgsl pass file."
-msgstr ""
+msgstr "No és un fitxer de pas .wgsl."
 
 #: src/lib/playback/links.ts
 msgid "This isn't a link the app can play."
-msgstr ""
+msgstr "No és un enllaç que pugui reproduir l'aplicació."
 
 #: src/lib/jellyfin/queries.ts
 msgid "This item was not found"
@@ -5767,11 +5767,11 @@ msgstr ""
 
 #: src/components/media/random-pick.tsx
 msgid "This show has no episodes to pick from yet."
-msgstr ""
+msgstr "Aquesta sèrie encara no té episodis per triar."
 
 #: src/app/trailer/page.tsx
 msgid "This trailer can't play in the app."
-msgstr ""
+msgstr "Aquest tràiler no es pot reproduir a l'aplicació."
 
 #: src/app/trailer/page.tsx
 msgid "This trailer didn't load."
@@ -5799,11 +5799,11 @@ msgstr "Aquest vídeo no carrega."
 
 #: src/app/settings/about.tsx
 msgid "This web app with a player of its own, which plays what a browser can't, on Windows, Mac and Linux."
-msgstr ""
+msgstr "Aquesta aplicació web amb un reproductor web integrat, que reprodueix el que un navegador no pot, a Windows, Mac, i Linux."
 
 #: src/features/player/subtitle-sync.tsx
 msgid "Those were too far apart to be one line. Try another line."
-msgstr ""
+msgstr "Estan massa separades per ser una sola línia. Prova-ho amb una altra línia."
 
 #: src/app/settings/cache.tsx
 msgid "Three days"
