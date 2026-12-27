@@ -1406,7 +1406,9 @@ router.get(
     RESERVED_ITEM_IDS.test(param(req, 'itemId')) ? next('route') : next(),
   jf(async (req, res, ctx) => {
     const item = await itemForId(req, ctx, param(req, 'itemId'), {
-      resolve: wantsVersions(req),
+      // Jellyfin always sends MediaSources here, whatever Fields says. Roku apps send Fields without
+      // MediaSources, so that must not block loading versions: it follows the user's setting instead.
+      resolve: wantsVersions(req) || undefined,
     });
     if (!item) {
       res.status(404).json({ Message: 'Item not found' });
