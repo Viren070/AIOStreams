@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using ElmSharp;
 using Renderer.Tizen;
@@ -16,6 +17,8 @@ class App : CoreUIApplication
     Renderer.Tizen.Renderer renderer;
     TvPlayer player;
     Keyboard keyboard;
+
+    [DllImport("libelementary.so.1")] static extern void elm_win_prop_focus_skip_set(IntPtr window, bool skip);
 
     static string Version => typeof(App).Assembly.GetName().Version.ToString(3);
     static string SystemVersion => Info("http://tizen.org/feature/platform.version");
@@ -45,6 +48,8 @@ class App : CoreUIApplication
         {
             // Show the video window first, below the renderer. Keep it opaque so Home can't show through the bars.
             var video = new Window("video") { Alpha = false };
+            // It hears no keys, and a TV can give it the remote on the way back from Home.
+            elm_win_prop_focus_skip_set(video.Handle, true);
             video.Show();
             renderer = Renderer.Tizen.Renderer.Open(Path.Combine(Path.GetDirectoryName(DirectoryInfo.Resource.TrimEnd('/')), "lib"), new Page
             {
@@ -92,6 +97,7 @@ class App : CoreUIApplication
         Crashes.InFront(true);
         renderer?.Hidden(false);
         player?.Resume();
+        if (keyboard?.IsOpen != true) renderer?.Focus();
     }
 
     protected override void OnPause()
