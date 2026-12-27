@@ -751,7 +751,12 @@ function regionTag(
   name: string | undefined,
   listed: string[] | undefined
 ): string | undefined {
-  return listed?.find((l) => l.includes('-') && tagLanguage(l) === name);
+  if (!name) return undefined;
+  return listed?.find((l) => {
+    const [language, region] = l.split('-');
+    // Most regions are read as their language, so they name none apart.
+    return region && tagLanguage(l) === name && tagLanguage(language) !== name;
+  });
 }
 
 export function buildMediaStreams(

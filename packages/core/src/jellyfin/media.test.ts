@@ -48,6 +48,18 @@ describe('buildMediaStreams', () => {
     assert.deepEqual(languages([], 'pob'), ['por']);
   });
 
+  it('keeps the language code for a region read as its language', () => {
+    assert.deepEqual(languages(['fr-CA'], 'fre'), languages(undefined, 'fre'));
+    assert.deepEqual(languages(['pt-PT'], 'por', 'pob'), ['por', 'por']);
+  });
+
+  it('tags nothing when neither language is known', () => {
+    assert.deepEqual(
+      languages(['qq-QQ'], 'gibberish'),
+      languages(undefined, 'gibberish')
+    );
+  });
+
   it('keeps the language code for a client that is not given the languages', () => {
     assert.deepEqual(languages(undefined, 'pob', 'por'), ['por', 'por']);
   });
@@ -77,10 +89,11 @@ describe('buildMediaSource', () => {
   });
 
   it('falls back to the other region', () => {
-    assert.equal(
-      start(['por', 'pt-BR'], 'eng', 'pob'),
-      start(['pt-BR'], 'eng', 'pob')
-    );
-    assert.notEqual(start(['por', 'pt-BR'], 'pob'), -1);
+    const [eng, pob] = buildMediaStreams(record('eng', 'pob'), opts)
+      .filter((s) => s.Type === 'Subtitle')
+      .map((s) => s.Index);
+    assert.notEqual(eng, pob);
+    assert.equal(start(['por', 'pt-BR'], 'eng', 'pob'), pob);
+    assert.equal(start(['pt-BR'], 'eng', 'pob'), pob);
   });
 });
