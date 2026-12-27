@@ -716,6 +716,11 @@ export const ParentConfigSchema = z.object({
 
 export type ParentConfig = z.infer<typeof ParentConfigSchema>;
 
+const optionalNonEmptyString = z
+  .string()
+  .transform((v) => v || undefined)
+  .optional();
+
 export const UserDataSchema = z.object({
   uuid: z.guid().optional(),
   parentConfig: ParentConfigSchema.optional(),
@@ -1001,18 +1006,9 @@ export const UserDataSchema = z.object({
   aioratingsApiKey: z.string().optional(),
   aioratingsProfileId: z.string().optional(),
   openposterdbApiKey: z.string().optional(),
-  openposterdbUrl: z.preprocess(
-    (v) => (v === '' ? undefined : v),
-    z.url().optional()
-  ),
-  openposterdbParameters: z.preprocess(
-    (v) => (v === '' ? undefined : v),
-    z.string().optional()
-  ),
-  customPosterUrl: z.preprocess(
-    (v) => (v === '' ? undefined : v),
-    z.string().optional()
-  ),
+  openposterdbUrl: optionalNonEmptyString.pipe(z.url().optional()),
+  openposterdbParameters: optionalNonEmptyString,
+  customPosterUrl: optionalNonEmptyString,
   posterService: z
     .enum([
       'rpdb',
