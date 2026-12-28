@@ -410,6 +410,13 @@ async function resolveUncached(
       index,
     });
   }
+  // Clients keep notices in the order given.
+  const notices = sources.splice(top.length);
+  sources.push(
+    ...notices.sort(
+      (a, b) => (a.extension.index ?? 0) - (b.extension.index ?? 0)
+    )
+  );
 
   const memo: PlaybackMemo = {
     uuid: ctx.uuid,
