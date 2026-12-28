@@ -184,7 +184,7 @@ export const presetsSchema = {
         secret: false,
       },
       forcedUseCachedResultsOnly: {
-        schema: z.boolean().nullable(),
+        schema: z.union([z.boolean(), z.null()]),
         default: null,
         label: 'MediaFusion: force cached results only',
         description:

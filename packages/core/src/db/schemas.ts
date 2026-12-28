@@ -138,7 +138,8 @@ export function isProfileLockHash(value: string): boolean {
   return BCRYPT_HASH_PATTERN.test(value);
 }
 
-const PROFILE_ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,31}$/;
+const ID_PATTERN = /^[a-z0-9][a-z0-9_-]{0,31}$/;
+const ConfigUuid = z.guid();
 
 /** The first, with id `''`, is the owner. */
 const ProfileSchema = z.object({
@@ -146,14 +147,14 @@ const ProfileSchema = z.object({
   id: z
     .string()
     .regex(
-      new RegExp(`^$|${PROFILE_ID_PATTERN.source}`),
+      new RegExp(`^$|${ID_PATTERN.source}`),
       'Profile id must be 1-32 characters: lowercase letters, digits, "-" or "_", starting with a letter or digit.'
     ),
   /** Required on every profile but the owner, which falls back to the addon name. */
   name: z.string().min(1).max(32).optional(),
   avatar: z.url().max(2048).optional(),
   /** Variants applied while this profile is signed in, in this order. */
-  variants: z.array(z.string().regex(PROFILE_ID_PATTERN)).optional(),
+  variants: z.array(z.string().regex(ID_PATTERN)).optional(),
   /** `shared` reads and writes the owner's rows, trackers included. */
   history: z.enum(['own', 'shared']).optional(),
   /** Preset ids of the trackers it syncs with; absent is all for the owner, automatic for others. */
@@ -217,7 +218,7 @@ const ProfilesSchema = z.array(ProfileSchema).superRefine((profiles, ctx) => {
     }
     names.add(name);
     // It would shadow the configuration's own sign-in.
-    if (z.guid().validate(profile.name)) {
+    if (ConfigUuid.validate(profile.name)) {
       issue(`Profile name "${profile.name}" looks like a configuration id.`);
     }
   }
@@ -617,7 +618,7 @@ export const VariantSchema = z.object({
   id: z
     .string()
     .regex(
-      PROFILE_ID_PATTERN,
+      ID_PATTERN,
       'Variant id must be 1-32 characters: lowercase letters, digits, "-" or "_", starting with a letter or digit.'
     ),
   /** Display label only. Use `set addonName = ...` to rebrand in Stremio. */
@@ -672,7 +673,7 @@ export const HealthCheckSchema = z.object({
   id: z
     .string()
     .regex(
-      PROFILE_ID_PATTERN,
+      ID_PATTERN,
       'Health check id must be 1-32 characters: lowercase letters, digits, "-" or "_", starting with a letter or digit.'
     ),
   name: z.string().min(1).max(64).optional(),

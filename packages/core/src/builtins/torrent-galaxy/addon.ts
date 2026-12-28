@@ -1,7 +1,4 @@
-import {
-  BaseDebridConfig,
-  BaseDebridConfigSchema,
-} from '../base/debrid.js';
+import { BaseDebridConfig, BaseDebridConfigSchema } from '../base/debrid.js';
 import { TrbBaseAddon } from '../base/trb.js';
 import { TrbSite } from '../base/trb-api.js';
 import { config as appConfig } from '../../config/index.js';

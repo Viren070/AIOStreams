@@ -392,6 +392,10 @@ export class SABnzbdApi {
   }
 }
 
+export const ServiceUrlSchema = z
+  .string()
+  .overwrite((s) => s.trim().replace(/^\/+/, '').replace(/\/+$/, ''));
+
 /**
  * Configuration for streaming usenet services that use SABnzbd-compatible APIs
  */

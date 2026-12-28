@@ -73,7 +73,7 @@ export const proxySchema = {
   },
   default: {
     enabled: {
-      schema: z.boolean().nullable(),
+      schema: z.union([z.boolean(), z.null()]),
       default: null,
       label: 'Default proxy enabled',
       description:
@@ -141,7 +141,7 @@ export const proxySchema = {
   },
   force: {
     enabled: {
-      schema: z.boolean().nullable(),
+      schema: z.union([z.boolean(), z.null()]),
       default: null,
       label: 'Force proxy enabled',
       description: 'Override user choice of whether the proxy is enabled.',

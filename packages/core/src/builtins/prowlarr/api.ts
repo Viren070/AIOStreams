@@ -35,6 +35,7 @@ const ProwlarrApiTagItemSchema = z.object({
   label: z.string(),
   id: z.number(),
 });
+const ProwlarrApiTagsListSchema = z.array(ProwlarrApiTagItemSchema);
 export type ProwlarrApiTagItem = z.infer<typeof ProwlarrApiTagItemSchema>;
 // minimise schema to only include the fields we need
 const ProwlarrApiIndexerSchema = z.object({
@@ -49,6 +50,8 @@ const ProwlarrApiIndexerSchema = z.object({
 
 export type ProwlarrApiIndexer = z.infer<typeof ProwlarrApiIndexerSchema>;
 
+const ProwlarrApiIndexersListSchema = z.array(ProwlarrApiIndexerSchema);
+
 const ProwlarrApiSearchItemSchema = z.object({
   guid: z.string().optional(), // can sometimes be the raw magnet url
   ageHours: z.number(),
@@ -62,6 +65,8 @@ const ProwlarrApiSearchItemSchema = z.object({
   infoHash: z.string().toLowerCase().optional(),
   seeders: z.number().optional(),
 });
+
+const ProwlarrApiSearchSchema = z.array(ProwlarrApiSearchItemSchema);
 
 const logger = createLogger('prowlarr');
 
@@ -109,7 +114,7 @@ class ProwlarrApi {
         this.request<ProwlarrApiTagItem[]>(
           'tag',
           {},
-          z.array(ProwlarrApiTagItemSchema)
+          ProwlarrApiTagsListSchema
         ),
       `${this.baseUrl}:tag`,
       appConfig.builtins.prowlarr.indexersCacheTtl
@@ -122,7 +127,7 @@ class ProwlarrApi {
         this.request<ProwlarrApiIndexer[]>(
           'indexer',
           {},
-          z.array(ProwlarrApiIndexerSchema),
+          ProwlarrApiIndexersListSchema,
           3000
         ),
       `${this.baseUrl}:indexer`,
@@ -160,7 +165,7 @@ class ProwlarrApi {
             ...(limit !== undefined && { limit }),
             ...(offset !== undefined && { offset }),
           },
-          z.array(ProwlarrApiSearchItemSchema)
+          ProwlarrApiSearchSchema
         ),
       isEmptyResult: (result) => result.length === 0,
       logger,

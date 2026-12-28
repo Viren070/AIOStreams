@@ -146,7 +146,7 @@ const EasynewsSearchResponseSchema = z.object({
   returned: z.number().optional(),
   numPages: z.number().optional(),
   page: z.number().optional(),
-  perPage: z.coerce.number().optional(),
+  perPage: z.union([z.string(), z.number()]).optional(),
   thumbURL: z.string().optional(),
   thumbUrl: z.string().optional(),
   dlFarm: z.coerce.string().optional(),

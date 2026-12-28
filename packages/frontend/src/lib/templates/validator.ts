@@ -425,9 +425,7 @@ export function validateTemplate(
               if (typeof social.url !== 'string' || !social.url.trim()) {
                 errors.push(`${sPath}.url: must be a non-empty string`);
               } else if (!z.url().validate(social.url)) {
-                errors.push(
-                  `${sPath}.url: "${social.url}" is not a valid URL`
-                );
+                errors.push(`${sPath}.url: "${social.url}" is not a valid URL`);
               }
             });
           }

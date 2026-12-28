@@ -3,6 +3,7 @@
 
 import { z } from 'zod';
 import {
+  ServiceUrlSchema,
   UsenetStreamService,
   UsenetStreamServiceConfig,
 } from './usenet-stream-base.js';
@@ -11,13 +12,9 @@ import { ServiceId, createLogger, fromUrlSafeBase64 } from '../utils/index.js';
 
 const logger = createLogger('nzbdav');
 
-const trimmedUrl = z
-  .string()
-  .overwrite((s) => s.trim().replace(/^\/+/, '').replace(/\/+$/, ''));
-
 export const NzbDavConfig = z.object({
-  nzbdavUrl: trimmedUrl,
-  publicNzbdavUrl: trimmedUrl.optional(),
+  nzbdavUrl: ServiceUrlSchema,
+  publicNzbdavUrl: ServiceUrlSchema.optional(),
   nzbdavApiKey: z.string(),
   webdavUser: z.string().optional(),
   webdavPassword: z.string().optional(),

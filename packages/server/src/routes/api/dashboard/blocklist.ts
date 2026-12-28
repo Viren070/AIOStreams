@@ -157,6 +157,8 @@ const MarkSchema = z.object({
   backbones: z.array(z.string().trim().min(1)).max(50).optional(),
 });
 
+const UnmarkSchema = z.object({ releases: ReleasesSchema });
+
 function badRequest(res: express.Response, message: string) {
   return res.status(400).json(
     createResponse({
@@ -696,13 +698,14 @@ router.patch('/targets/:id', async (req, res, next) => {
         if (!current) {
           // SECRET_KEY rotation recovery: only a complete config can
           // replace an undecryptable blob.
-          if (!provider.configSchema.validate(body.config)) {
+          const full = provider.configSchema.safeParse(body.config);
+          if (!full.success) {
             return badRequest(
               res,
               'stored config cannot be decrypted; re-enter the full configuration'
             );
           }
-          merged = body.config as Record<string, unknown>;
+          merged = full.data as Record<string, unknown>;
         } else {
           merged = applyConfigPatch(
             current,
@@ -909,7 +912,7 @@ router.delete('/entries', async (req, res, next) => {
 // deletes any local verdict and writes an override suppressing remote ones.
 router.post('/unmark', async (req, res, next) => {
   try {
-    const body = z.object({ releases: ReleasesSchema }).parse(req.body ?? {});
+    const body = UnmarkSchema.parse(req.body ?? {});
     const keys = [...new Set(body.releases.flat())];
     if (!keys.every((k) => isValidReleaseKey(k))) {
       return badRequest(res, 'invalid release key');

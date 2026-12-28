@@ -164,6 +164,8 @@ router.post('/quickconnect/approve', async (req, res, next) => {
   }
 });
 
+const pendingQuery = z.object({ code: codeField });
+
 /*
  * Codes are one six-digit space across every configuration, so a lookup is a
  * probe: repeated misses lock the caller out for a minute, and every kind of
@@ -196,7 +198,7 @@ router.get('/quickconnect/pending', async (req, res, next) => {
       );
       return;
     }
-    const parsed = z.object({ code: codeField }).safeParse(req.query ?? {});
+    const parsed = pendingQuery.safeParse(req.query ?? {});
     if (!parsed.success) {
       next(
         new APIError(
@@ -254,6 +256,8 @@ router.get('/quickconnect/pending', async (req, res, next) => {
   }
 });
 
+const apiKeyBody = z.object({ id: z.string().regex(/^[a-z0-9]{8,32}$/) });
+
 router.post('/api-keys/token', async (req, res, next) => {
   try {
     if (!appConfig.jellyfin.enabled) {
@@ -266,9 +270,7 @@ router.post('/api-keys/token', async (req, res, next) => {
       );
       return;
     }
-    const parsed = z
-      .object({ id: z.string().regex(/^[a-z0-9]{8,32}$/) })
-      .safeParse(req.body ?? {});
+    const parsed = apiKeyBody.safeParse(req.body ?? {});
     if (!parsed.success) {
       next(
         new APIError(

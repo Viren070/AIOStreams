@@ -48,7 +48,9 @@ export type SubmitErrorHandler<TFieldValues extends FieldValues> = (
  * Form
  * -----------------------------------------------------------------------------------------------*/
 
-export type FormProps<Schema extends z.ZodObject = z.ZodObject> = UseFormProps<NoInfer<z.infer<Schema>>> &
+export type FormProps<Schema extends z.ZodObject = z.ZodObject> = UseFormProps<
+  NoInfer<z.infer<Schema>>
+> &
   Omit<
     React.ComponentPropsWithRef<'form'>,
     'children' | 'onChange' | 'onSubmit' | 'onError' | 'ref'
