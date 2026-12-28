@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-28 13:51+0000\n"
+"PO-Revision-Date: 2026-12-28 14:51+0000\n"
 "Last-Translator: Enric Pagès i Gassull <enpaga@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Catalan <https://hosted.weblate.org/projects/aiostreams/web-app/ca/>\n"
 "Language: ca\n"
@@ -5679,7 +5679,7 @@ msgstr "El reproductor integrat d'aquest navegador, que reprodueix els formats q
 
 #: src/app/settings/player.tsx
 msgid "This browser's own window of the video alone, without that bar, but with no subtitles and only the browser's play and pause."
-msgstr ""
+msgstr "La finestra pròpia d'aquesta navegador amb només el vídeo, sense aquesta barra, però sense subtítols i només amb els botons de reproduir i pausa del reproductor."
 
 #: src/app/sign-in/page.tsx
 msgid "This code has expired."
@@ -5893,7 +5893,7 @@ msgstr "Tràilers"
 
 #: src/app/settings/subtitles.tsx
 msgid "Tried in order for the subtitles the setting below shows."
-msgstr ""
+msgstr "Provats en ordre per als subtítols segons els paràmetres inferiors."
 
 #: src/app/settings/apps.tsx src/app/settings/page.tsx
 msgid "Troubleshooting"
