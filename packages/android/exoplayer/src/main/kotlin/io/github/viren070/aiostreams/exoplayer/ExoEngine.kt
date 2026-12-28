@@ -497,20 +497,26 @@ class ExoEngine(private val context: Context) : Engine {
         if (request.live && Util.inferContentType(uri) == C.CONTENT_TYPE_OTHER && FileTypes.inferFileTypeFromUri(uri) == FileTypes.UNKNOWN) {
             loader.execute {
                 val type = ManifestType.of(http.createDataSource(), request.url)
-                main.post { if (opens == opening) prepare(request, type) }
+                main.post { if (opens == opening) prepare(request, type, opening) }
             }
         } else {
-            prepare(request, null)
+            prepare(request, null, opening)
         }
     }
 
-    private fun prepare(request: LoadRequest, mimeType: String?) {
-        val item = MediaItem.Builder().setUri(request.url).setMimeType(mimeType).build()
+    private fun prepare(request: LoadRequest, mimeType: String?, opening: Int) {
+        val item = MediaItem.Builder()
+            .setMediaId(opening.toString())
+            .setUri(request.url)
+            .setMimeType(mimeType)
+            .build()
         // Any start position, 0 too, moves a live stream off its live edge.
         if (request.live) player.setMediaItem(item) else player.setMediaItem(item, request.startMs.toLong())
         player.prepare()
         updatePolling()
     }
+
+    private fun isCurrentMediaItem(): Boolean = player.currentMediaItem?.mediaId == opens.toString()
 
     private fun chooseTracks() {
         val audio = tracks.chooseAudio(options)
@@ -698,7 +704,7 @@ class ExoEngine(private val context: Context) : Engine {
         override fun onPlaybackStateChanged(state: Int) {
             when (state) {
                 Player.STATE_READY -> {
-                    if (!loaded) {
+                    if (!loaded && isCurrentMediaItem()) {
                         loaded = true
                         listener?.onEvent("loaded")
                         player.duration.takeIf { it != C.TIME_UNSET }?.let { state(PlayerState(durationMs = it.toDouble())) }
@@ -748,7 +754,9 @@ class ExoEngine(private val context: Context) : Engine {
             if (size.width == 0 || size.height == 0) return
             if (upscaled) upscaler?.setVideoSize(size.width, size.height)
             subtitles.videoSized(size.width, size.height)
-            listener?.onVideo(width = (size.width * size.pixelWidthHeightRatio).toInt(), height = size.height)
+            if (isCurrentMediaItem()) {
+                listener?.onVideo(width = (size.width * size.pixelWidthHeightRatio).toInt(), height = size.height)
+            }
         }
 
         override fun onTracksChanged(tracks: Tracks) {
