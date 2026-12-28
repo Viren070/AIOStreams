@@ -97,6 +97,7 @@ import {
 } from '@/lib/jellyfin/user-config';
 import { fullTitle, ticksToMs } from '@/lib/format';
 import { navigate, to, versionsPath } from '@/lib/paths';
+import { playbackTitlePage } from '@/lib/title-history';
 import {
   backFromTitlePlayback,
   canMinimise,
@@ -371,13 +372,11 @@ export function PlayerPage({
     return <MiniPlayer item={item.data} error={loading ? undefined : failed} />;
   return (
     <>
-      {titleBack &&
+      {!mini &&
         !playing &&
         loading &&
-        !playbackNow()?.docked &&
-        (!backItem ||
-          backItem.Type === 'Movie' ||
-          backItem.Type === 'Episode') && (
+        currentHost().name === 'android-app' &&
+        !playbackNow()?.docked && (
           <LoadingBack
             itemId={itemId}
             item={backItem}
@@ -431,7 +430,8 @@ function LoadingBack({
   const pending = React.useRef(false);
   useAction('back', () => {
     if (pending.current) return;
-    if (item) return backFromTitlePlayback(itemId, item);
+    if (item || playerBack() !== 'title' || playbackTitlePage())
+      return backFromTitlePlayback(itemId, item);
     // Wait for the existing query: an episode's ID alone doesn't identify its show.
     const playing = playbackNow();
     const key = window.history.state?.__TSR_key;

@@ -11,6 +11,7 @@ declare module '@tanstack/react-router' {
   interface HistoryState {
     titleEntryKey?: string;
     previousTitleEntry?: Entry;
+    playbackTitle?: string;
   }
 }
 
@@ -22,14 +23,15 @@ const changed = new Map<string, string>();
 export function titleHistoryState(
   location: HistoryLocation,
   path: string,
-  replace?: boolean
+  replace?: boolean,
+  playbackTitle?: string
 ): HistoryState | undefined {
   if (currentHost().name !== 'android-app') return;
   const { pathname, search, state } = location;
   const key = state.titleEntryKey ?? state.__TSR_key ?? state.key;
   if (!key) return;
   const title = pathname.startsWith(titlePrefix) ? pathname + search : '';
-  if (!replace) return { previousTitleEntry: { key, title } };
+  if (!replace) return { previousTitleEntry: { key, title }, playbackTitle };
 
   const nextTitle = path.startsWith(titlePrefix) ? path.split('#', 1)[0] : '';
   if (nextTitle !== title) {
@@ -41,8 +43,18 @@ export function titleHistoryState(
       // Still usable until reload when the WebView denies storage.
     }
   }
-  return { titleEntryKey: key, previousTitleEntry: state.previousTitleEntry };
+  return {
+    titleEntryKey: key,
+    previousTitleEntry: state.previousTitleEntry,
+    // Changing versions of the same item doesn't change its title page.
+    playbackTitle:
+      playbackTitle ??
+      (path.split('?')[0] === pathname ? state.playbackTitle : undefined),
+  };
 }
+
+export const playbackTitlePage = (): string | undefined =>
+  window.history.state?.playbackTitle;
 
 export function previousTitlePage(): string | undefined {
   const entry: Entry | undefined = window.history.state?.previousTitleEntry;

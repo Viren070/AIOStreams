@@ -100,6 +100,8 @@ interface NavigateOptions {
   replace?: boolean;
   keepScroll?: boolean;
   fromHero?: boolean;
+  /** A player entry opened with a known movie or episode. */
+  playbackTitle?: string;
   /** Slides in over this page, as a title does. */
   over?: boolean;
 }

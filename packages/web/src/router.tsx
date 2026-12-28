@@ -7,6 +7,7 @@ import {
   createRoute,
   createRouter,
   Outlet,
+  useRouterState,
 } from '@tanstack/react-router';
 import { PageMessage } from './components/shell/page';
 import { WebLayout } from './components/shell/layout';
@@ -253,9 +254,18 @@ function LinkRouteView(): null {
 function PlayRouteView(): null {
   const { itemId } = playRoute.useParams();
   const { source, start, playlist } = playRoute.useSearch();
+  const titlePage = useRouterState({
+    select: (s) => s.location.state.playbackTitle,
+  });
   React.useLayoutEffect(() => {
-    openPlayback({ itemId, sourceId: source, startMs: start, playlist });
-  }, [itemId, source, start, playlist]);
+    openPlayback({
+      itemId,
+      sourceId: source,
+      startMs: start,
+      playlist,
+      titlePage,
+    });
+  }, [itemId, source, start, playlist, titlePage]);
   return null;
 }
 
@@ -308,9 +318,14 @@ export const webRouter = createRouter({
   scrollRestoration: true,
 });
 
-setNavigator((path, { replace, keepScroll }) => {
+setNavigator((path, { replace, keepScroll, playbackTitle }) => {
   const { history } = webRouter;
-  const state = titleHistoryState(history.location, path, replace);
+  const state = titleHistoryState(
+    history.location,
+    path,
+    replace,
+    playbackTitle
+  );
   if (keepScroll)
     void webRouter.navigate({ href: path, replace, resetScroll: false, state });
   else if (replace) history.replace(path, state);
