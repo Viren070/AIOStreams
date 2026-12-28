@@ -1,7 +1,7 @@
 import path from 'path';
 import fs from 'fs';
 import { URL } from 'url';
-import type { DbDriver, Dialect } from './driver/types.js';
+import type { DbDriver } from './driver/types.js';
 import { SqliteDriver } from './driver/sqlite.js';
 import { PostgresDriver } from './driver/postgres.js';
 
@@ -43,8 +43,4 @@ export function createDriver(uri: string): DbDriver {
     return new SqliteDriver(parsed.filename);
   }
   return new PostgresDriver(parsed.connectionString);
-}
-
-export function dialectFromUri(uri: string): Dialect {
-  return parseUri(uri).dialect;
 }

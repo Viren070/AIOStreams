@@ -1,4 +1,4 @@
-import { XMLParser, XMLValidator } from 'fast-xml-parser';
+import { XMLParser } from 'fast-xml-parser';
 
 /**
  * Configured to reproduce the result shape of xml2js with
@@ -31,22 +31,6 @@ const compatParser = new XMLParser({
       : jpath.getDepth() > 1;
   },
 });
-
-/**
- * Parse an XML document into the xml2js-compatible shape described above.
- * Malformed/non-XML input throws (xml2js rejected it too); fast-xml-parser
- * alone would silently best-effort it, so validation runs first.
- */
-export function parseXmlCompat(xml: string | Buffer): any {
-  const text = typeof xml === 'string' ? xml : xml.toString('utf8');
-  const validation = XMLValidator.validate(text);
-  if (validation !== true) {
-    throw new Error(
-      `Invalid XML: ${validation.err.msg} (line ${validation.err.line})`
-    );
-  }
-  return compatParser.parse(text);
-}
 
 /**
  * Parse one well-formed XML element, skipping the whole-document validation
