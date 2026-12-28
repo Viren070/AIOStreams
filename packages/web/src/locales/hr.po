@@ -520,6 +520,17 @@ msgstr "Račun"
 msgid "Account and server"
 msgstr "Račun i poslužitelj"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Action"
+msgstr "Radnje"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Action & Adventure"
+msgstr ""
+
 #: src/app/history/page.tsx
 msgid "Actions"
 msgstr "Radnje"
@@ -631,6 +642,11 @@ msgstr "Oglasi"
 msgid "Advanced"
 msgstr "Napredno"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Adventure"
+msgstr ""
+
 #: src/lib/streams/index.ts
 msgid "Ahead"
 msgstr "Ispred"
@@ -645,6 +661,11 @@ msgstr "Emitiranje"
 
 #: src/lib/format.ts
 msgid "Airs {day} · {until}"
+msgstr "Emitiranje {day} · {until}"
+
+#: src/app/item/_components/header.tsx
+#, fuzzy
+msgid "airs {until}"
 msgstr "Emitiranje {day} · {until}"
 
 #: src/app/discover/page.tsx src/app/favourites/page.tsx
@@ -713,6 +734,17 @@ msgstr "Aplikacija za Android"
 #: src/app/settings/player.tsx
 msgid "Android's own player, which uses less battery: the screen shows the video as the device decodes it, at the video's frame rate. Plays video the device can decode. Styled subtitles look as they do in mpv."
 msgstr "Ugrađeni reproduktor Androida troši manje baterije. Videozapis se prikazuje čim ga uređaj dekodira, izvornom brzinom izmjene kadrova. Podržani su videozapisi koje uređaj može dekodirati. Oblikovani titlovi izgledaju kao u reproduktoru mpv."
+
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Animation"
+msgstr "Konfiguracija"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Anime"
+msgstr ""
 
 #: src/app/settings/player.tsx src/lib/input/actions.ts
 msgid "Anime upscaling"
@@ -909,6 +941,12 @@ msgstr "Negativne vrijednosti pomiču zvuk unaprijed, primjerice kad na bežičn
 #: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Bigger subtitles"
 msgstr "Povećaj titlove"
+
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Biography"
+msgstr "Filmografija"
 
 #: src/lib/streams/index.ts
 msgid "Bitrate"
@@ -1219,6 +1257,11 @@ msgstr "Boje, efekt stakla i prilagođeni CSS"
 msgid "Combine movie and show results"
 msgstr "Objedini rezultate za filmove i serije"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Comedy"
+msgstr ""
+
 #: src/app/settings/audio.tsx src/lib/playback/controller.ts
 msgid "Commentary"
 msgstr "Komentar"
@@ -1507,6 +1550,12 @@ msgstr "Ako se prikaže upit za sljedeću epizodu, njime možeš preskočiti odj
 msgid "Crew"
 msgstr "Ekipa"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Crime"
+msgstr "Grimizna"
+
 #: src/app/settings/theme.tsx
 msgid "Crimson"
 msgstr "Grimizna"
@@ -1695,6 +1744,12 @@ msgstr "Usidreno"
 msgid "Docked keeps it in a column of its own. Floating hovers it over the page, a little in from the edge. Corner button shrinks it to the current page's button in the top corner, which opens into the whole menu."
 msgstr "Usidreni izbornik ima vlastiti stupac. Plutajući izbornik lebdi iznad stranice, malo odmaknut od ruba. Opcija „Gumb u kutu” prikazuje samo gumb trenutačne stranice u gornjem kutu. Njime se otvara cijeli izbornik."
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Documentary"
+msgstr "Komentar"
+
 #: src/app/settings/about.tsx
 msgid "Documentation"
 msgstr "Dokumentacija"
@@ -1792,6 +1847,11 @@ msgstr "Istodobna preuzimanja"
 #: src/app/settings/downloads.tsx
 msgid "Downloads wait for Wi-Fi or another unmetered network rather than use mobile data."
 msgstr "Preuzimanja čekaju Wi-Fi ili drugu mrežu bez ograničenja prometa kako se ne bi trošili mobilni podaci."
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Drama"
+msgstr ""
 
 #: src/app/settings/player.tsx
 msgid "Draw subtitles on the graphics card"
@@ -1961,6 +2021,16 @@ msgstr "Postupni prijelaz"
 msgid "Failed"
 msgstr "Nije uspjelo"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Family"
+msgstr ""
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Fantasy"
+msgstr ""
+
 #: src/features/remote/remote-sheet.tsx src/lib/input/keys.ts
 msgid "Fast forward"
 msgstr "Premotaj unaprijed"
@@ -2122,6 +2192,11 @@ msgstr "Potpuno"
 msgid "Full screen"
 msgstr "Cijeli zaslon"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Game Show"
+msgstr ""
+
 #: src/lib/input/actions.ts
 msgid "General"
 msgstr "Općenito"
@@ -2262,6 +2337,12 @@ msgstr "Sakrij epizode"
 msgid "Hide QR code"
 msgstr "Sakrij QR kôd"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "History"
+msgstr "Izbriši povijest"
+
 #. Holding the next key down, as in Hold + Enter
 #: src/lib/input/keys.ts
 msgid "Hold"
@@ -2288,6 +2369,11 @@ msgstr "Početna stranica, plakati, najave i epizode"
 #: src/app/settings/theme.tsx
 msgid "Home, search and catalogs"
 msgstr "Početna stranica, pretraživanje i katalozi"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Horror"
+msgstr ""
 
 #: src/features/party/in-party.tsx
 msgid "Host"
@@ -2522,6 +2608,11 @@ msgstr "Tipkovni prečaci"
 #: src/app/settings/page.tsx
 msgid "Keys, remotes and gamepads"
 msgstr "Tipke, daljinski upravljači i igraći kontroleri"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Kids"
+msgstr ""
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Label"
@@ -2879,6 +2970,16 @@ msgstr "mpv radi u ovom prozoru s kontrolama i postavkama reprodukcije ove aplik
 msgid "mpv.conf, input.conf, scripts and shaders in this folder apply to the built-in mpv."
 msgstr "Datoteke mpv.conf i input.conf te skripte i sjenčari iz ove mape primjenjuju se na ugrađeni mpv."
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Music"
+msgstr ""
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Musical"
+msgstr ""
+
 #: src/features/player/picture-in-picture.tsx src/features/player/volume.tsx
 #: src/lib/input/actions.ts
 msgid "Mute"
@@ -2887,6 +2988,12 @@ msgstr "Isključi zvuk"
 #: src/lib/input/keys.ts
 msgid "Mute key"
 msgstr "Tipka za isključivanje zvuka"
+
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Mystery"
+msgstr "Jučer"
 
 #: src/app/settings/_components/version-settings.tsx
 #: src/components/media/sort-picker.tsx src/features/playlists/playlists.tsx
@@ -2920,6 +3027,11 @@ msgstr "Novi kôd"
 #: src/features/playlists/playlists.tsx
 msgid "New playlist"
 msgstr "Novi popis za reprodukciju"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "News"
+msgstr ""
 
 #: src/features/player/controls.tsx src/features/remote/remote-sheet.tsx
 #: src/lib/i18n.ts
@@ -3309,6 +3421,11 @@ msgstr "Na ovom poslužitelju"
 #: src/app/settings/interface.tsx
 msgid "On wide screens"
 msgstr "Na širokim zaslonima"
+
+#: src/app/servers/page.tsx
+#, fuzzy
+msgid "On your network"
+msgstr "Samo jedna mreža"
 
 #: src/components/shell/usage-stats.tsx
 msgid "Once a day, the app sends an anonymous count with your type of device, system, app version, language, and country and region. Nothing that identifies you or what you watch is kept."
@@ -4133,6 +4250,12 @@ msgid "Reads and decodes the file itself and draws it on the graphics card, so i
 msgstr "Samostalno čita i dekodira datoteku te prikazuje sliku s pomoću grafičke kartice. Tako podržava i formate koje preglednik ne može reproducirati, primjerice HEVC, Dolby Vision, AC-3, E-AC-3, TrueHD i DTS. Verziju koju ne može reproducirati otvara u ugrađenom reproduktoru preglednika."
 
 #: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Reality"
+msgstr "Kvaliteta"
+
+#: src/lib/format.ts
 msgid "Recap"
 msgstr "Sažetak prethodnih događaja"
 
@@ -4370,6 +4493,12 @@ msgstr "Premotaj unatrag"
 msgid "Right"
 msgstr "Desno"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Romance"
+msgstr "Odustani"
+
 #: src/app/settings/browsing.tsx
 msgid "Rotates through featured titles"
 msgstr "Izmjenjuje istaknute naslove"
@@ -4497,6 +4626,21 @@ msgstr "Vidim titl"
 #, fuzzy
 msgid "Scan the code with your phone, or open this address in a browser."
 msgstr "Promijeni ove postavke na telefonu, računalu ili u pregledniku."
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Sci-Fi"
+msgstr ""
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Sci-Fi & Fantasy"
+msgstr ""
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Science Fiction"
+msgstr ""
 
 #: src/app/item/_components/trailer.tsx
 msgid "Scroll up for playback controls"
@@ -4949,6 +5093,11 @@ msgstr "Male oznake uz verzije prikazuju njihova obilježja. Možeš ih preuzeti
 msgid "Smaller subtitles"
 msgstr "Smanji titlove"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Soap"
+msgstr ""
+
 #: src/app/settings/theme.tsx
 msgid "Solid"
 msgstr "Jednobojno"
@@ -5005,6 +5154,12 @@ msgstr "Brzina {shown}×"
 #: src/lib/input/actions.ts
 msgid "Speed up while held"
 msgstr "Ubrzaj dok držim tipku"
+
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Sport"
+msgstr "Izvezi"
 
 #: src/app/settings/apps.tsx
 msgid "Stable"
@@ -5198,6 +5353,11 @@ msgstr "Superrazlučivost"
 msgid "Support AIOStreams"
 msgstr "Podrži AIOStreams"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Suspense"
+msgstr ""
+
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "Swipe across to seek"
 msgstr "Povuci prstom vodoravno za premotavanje"
@@ -5282,6 +5442,16 @@ msgstr "Tablica"
 #: src/app/settings/_components/css-items.tsx
 msgid "Taken down from the community site"
 msgstr "Uklonjeno sa stranice zajednice"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Talk"
+msgstr ""
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Talk Show"
+msgstr ""
 
 #: src/features/player/lock.tsx
 msgid "Tap to unlock"
@@ -5824,6 +5994,12 @@ msgstr "Vremenski je razmak prevelik da bi bila riječ o istoj replici. Pokušaj
 msgid "Three days"
 msgstr "Tri dana"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Thriller"
+msgstr "Dopunska epizoda"
+
 #: src/app/settings/interface.tsx
 msgid "Time format"
 msgstr "Oblik prikaza vremena"
@@ -5965,6 +6141,12 @@ msgstr "Uključuje ili isključuje ovu opciju za trenutačni sadržaj."
 #, fuzzy
 msgid "TV layout"
 msgstr "Raspored epizoda"
+
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "TV Movie"
+msgstr "Filmovi"
 
 #: src/app/settings/cache.tsx
 msgid "Two weeks"
@@ -6267,6 +6449,17 @@ msgstr "Čeka se odobrenje…"
 msgid "Waiting for peers to send…"
 msgstr "Čeka se da drugi korisnici počnu slati podatke…"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "War"
+msgstr "Traka"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "War & Politics"
+msgstr ""
+
 #: src/lib/streams/index.ts
 msgid "Wasted"
 msgstr "Uzalud preneseno"
@@ -6331,6 +6524,12 @@ msgstr "Gleda se „{name}” · {at} od početka"
 #: src/app/settings/about.tsx
 msgid "Web app"
 msgstr "Web-aplikacija"
+
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Western"
+msgstr "Jučer"
 
 #: src/components/send-report.tsx
 msgid "What happened"

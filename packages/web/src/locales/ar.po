@@ -527,6 +527,17 @@ msgstr "الحساب"
 msgid "Account and server"
 msgstr "الحساب والخادم"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Action"
+msgstr "الإجراءات"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Action & Adventure"
+msgstr ""
+
 #: src/app/history/page.tsx
 msgid "Actions"
 msgstr "الإجراءات"
@@ -641,6 +652,11 @@ msgstr "الإعلانات"
 msgid "Advanced"
 msgstr ""
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Adventure"
+msgstr ""
+
 #: src/lib/streams/index.ts
 msgid "Ahead"
 msgstr ""
@@ -655,6 +671,11 @@ msgstr "موعد العرض"
 
 #: src/lib/format.ts
 msgid "Airs {day} · {until}"
+msgstr "يُعرض {day} · {until}"
+
+#: src/app/item/_components/header.tsx
+#, fuzzy
+msgid "airs {until}"
 msgstr "يُعرض {day} · {until}"
 
 #: src/app/discover/page.tsx src/app/favourites/page.tsx
@@ -723,6 +744,17 @@ msgstr "تطبيق أندرويد"
 #: src/app/settings/player.tsx
 msgid "Android's own player, which uses less battery: the screen shows the video as the device decodes it, at the video's frame rate. Plays video the device can decode. Styled subtitles look as they do in mpv."
 msgstr "مشغّل أندرويد نفسه، ويستهلك بطارية أقل: تعرض الشاشة الفيديو كما يفك الجهاز ترميزه، بمعدل إطارات الفيديو. يشغّل الفيديو الذي يستطيع الجهاز فك ترميزه. تبدو الترجمة المنسّقة كما تبدو في mpv."
+
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Animation"
+msgstr "التهيئة"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Anime"
+msgstr ""
 
 #: src/app/settings/player.tsx src/lib/input/actions.ts
 msgid "Anime upscaling"
@@ -919,6 +951,12 @@ msgstr "القيمة الأقل من الصفر تشغّل الصوت أبكر،
 #: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Bigger subtitles"
 msgstr "ترجمة أكبر"
+
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Biography"
+msgstr "الأعمال السينمائية"
 
 #: src/lib/streams/index.ts
 msgid "Bitrate"
@@ -1234,6 +1272,11 @@ msgstr "الألوان وCSS مخصص"
 msgid "Combine movie and show results"
 msgstr "دمج نتائج الأفلام والمسلسلات"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Comedy"
+msgstr ""
+
 #: src/app/settings/audio.tsx src/lib/playback/controller.ts
 msgid "Commentary"
 msgstr "التعليق"
@@ -1526,6 +1569,12 @@ msgstr "تُترك شارات نهاية الحلقة لعرض الحلقة ال
 msgid "Crew"
 msgstr "طاقم العمل"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Crime"
+msgstr "قرمزي"
+
 #: src/app/settings/theme.tsx
 msgid "Crimson"
 msgstr "قرمزي"
@@ -1715,6 +1764,12 @@ msgstr "مثبّت"
 msgid "Docked keeps it in a column of its own. Floating hovers it over the page, a little in from the edge. Corner button shrinks it to the current page's button in the top corner, which opens into the whole menu."
 msgstr "خيار «مثبّت» يبقيها في عمود خاص بها. وخيار «عائم» يجعلها تطفو فوق الصفحة، بعيدًا قليلًا عن الحافة. وخيار «زر الزاوية» يقلّصها إلى زر الصفحة الحالية في الزاوية العلوية، الذي ينفتح إلى القائمة كاملة."
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Documentary"
+msgstr "التعليق"
+
 #: src/app/settings/about.tsx
 msgid "Documentation"
 msgstr "الوثائق"
@@ -1813,6 +1868,11 @@ msgstr "التنزيلات المتزامنة"
 #: src/app/settings/downloads.tsx
 msgid "Downloads wait for Wi-Fi or another unmetered network rather than use mobile data."
 msgstr "تنتظر التنزيلات شبكة وايفاي أو شبكة أخرى غير محدودة بدلًا من استخدام بيانات الجوال."
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Drama"
+msgstr ""
 
 #: src/app/settings/player.tsx
 msgid "Draw subtitles on the graphics card"
@@ -1982,6 +2042,16 @@ msgstr "تلاشٍ"
 msgid "Failed"
 msgstr "فشل"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Family"
+msgstr ""
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Fantasy"
+msgstr ""
+
 #: src/features/remote/remote-sheet.tsx src/lib/input/keys.ts
 msgid "Fast forward"
 msgstr "تقديم سريع"
@@ -2146,6 +2216,11 @@ msgstr "كامل"
 msgid "Full screen"
 msgstr "ملء الشاشة"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Game Show"
+msgstr ""
+
 #: src/lib/input/actions.ts
 msgid "General"
 msgstr "عام"
@@ -2286,6 +2361,12 @@ msgstr "إخفاء الحلقات"
 msgid "Hide QR code"
 msgstr "إخفاء رمز QR"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "History"
+msgstr "إعادة ضبط السجل"
+
 #. Holding the next key down, as in Hold + Enter
 #: src/lib/input/keys.ts
 msgid "Hold"
@@ -2313,6 +2394,11 @@ msgstr "اللغة والرئيسية والشبكات والحلقات"
 
 #: src/app/settings/theme.tsx
 msgid "Home, search and catalogs"
+msgstr ""
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Horror"
 msgstr ""
 
 #: src/features/party/in-party.tsx
@@ -2549,6 +2635,11 @@ msgstr "اختصارات لوحة المفاتيح"
 #: src/app/settings/page.tsx
 msgid "Keys, remotes and gamepads"
 msgstr "المفاتيح وأجهزة التحكم ووحدات الألعاب"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Kids"
+msgstr ""
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Label"
@@ -2912,6 +3003,16 @@ msgstr "mpv داخل هذه النافذة، بعناصر تحكم هذا الت
 msgid "mpv.conf, input.conf, scripts and shaders in this folder apply to the built-in mpv."
 msgstr "تنطبق الملفات mpv.conf وinput.conf والسكربتات والشيدرات الموجودة في هذا المجلد على mpv المدمج."
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Music"
+msgstr ""
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Musical"
+msgstr ""
+
 #: src/features/player/picture-in-picture.tsx src/features/player/volume.tsx
 #: src/lib/input/actions.ts
 msgid "Mute"
@@ -2920,6 +3021,12 @@ msgstr "كتم الصوت"
 #: src/lib/input/keys.ts
 msgid "Mute key"
 msgstr "مفتاح كتم الصوت"
+
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Mystery"
+msgstr "أمس"
 
 #: src/app/settings/_components/version-settings.tsx
 #: src/components/media/sort-picker.tsx src/features/playlists/playlists.tsx
@@ -2955,6 +3062,11 @@ msgstr "رمز جديد"
 #: src/features/playlists/playlists.tsx
 msgid "New playlist"
 msgstr "قائمة تشغيل جديدة"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "News"
+msgstr ""
 
 #: src/features/player/controls.tsx src/features/remote/remote-sheet.tsx
 #: src/lib/i18n.ts
@@ -3350,6 +3462,10 @@ msgstr "على هذا الخادم"
 #: src/app/settings/interface.tsx
 msgid "On wide screens"
 msgstr "على الشاشات العريضة"
+
+#: src/app/servers/page.tsx
+msgid "On your network"
+msgstr ""
 
 #: src/components/shell/usage-stats.tsx
 msgid "Once a day, the app sends an anonymous count with your type of device, system, app version, language, and country and region. Nothing that identifies you or what you watch is kept."
@@ -4186,6 +4302,12 @@ msgid "Reads and decodes the file itself and draws it on the graphics card, so i
 msgstr "يقرأ الملف ويفك ترميزه بنفسه ويرسمه على بطاقة الرسومات، فيشغّل بذلك صيغًا لا يستطيع هذا المتصفح تشغيلها، مثل HEVC ودولبي فيجن وAC-3 وE-AC-3 وTrueHD وDTS. وتنتقل النسخة التي لا يستطيع تشغيلها إلى مشغّل هذا المتصفح نفسه."
 
 #: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Reality"
+msgstr "الجودة"
+
+#: src/lib/format.ts
 msgid "Recap"
 msgstr "ملخص"
 
@@ -4423,6 +4545,12 @@ msgstr "إرجاع"
 msgid "Right"
 msgstr "لليمين"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Romance"
+msgstr "إلغاء"
+
 #: src/app/settings/browsing.tsx
 msgid "Rotates through featured titles"
 msgstr "يتنقل بين العناوين المميزة"
@@ -4551,6 +4679,21 @@ msgstr "شاهدت ترجمته"
 #, fuzzy
 msgid "Scan the code with your phone, or open this address in a browser."
 msgstr "غيّر هذه من هاتف أو حاسوب أو متصفح."
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Sci-Fi"
+msgstr ""
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Sci-Fi & Fantasy"
+msgstr ""
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Science Fiction"
+msgstr ""
 
 #: src/app/item/_components/trailer.tsx
 msgid "Scroll up for playback controls"
@@ -5006,6 +5149,11 @@ msgstr "تسميات صغيرة على كل نسخة بحسب ما تحتويه�
 msgid "Smaller subtitles"
 msgstr "ترجمة أصغر"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Soap"
+msgstr ""
+
 #: src/app/settings/theme.tsx
 msgid "Solid"
 msgstr "مصمت"
@@ -5062,6 +5210,12 @@ msgstr "السرعة {shown}×"
 #: src/lib/input/actions.ts
 msgid "Speed up while held"
 msgstr "التسريع أثناء الضغط المطوّل"
+
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Sport"
+msgstr "تصدير"
 
 #: src/app/settings/apps.tsx
 msgid "Stable"
@@ -5262,6 +5416,11 @@ msgstr ""
 msgid "Support AIOStreams"
 msgstr "دعم AIOStreams"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Suspense"
+msgstr ""
+
 #: src/app/settings/_components/gesture-settings.tsx
 #, fuzzy
 msgid "Swipe across to seek"
@@ -5347,6 +5506,16 @@ msgstr "جدول"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Taken down from the community site"
+msgstr ""
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Talk"
+msgstr ""
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Talk Show"
 msgstr ""
 
 #: src/features/player/lock.tsx
@@ -5903,6 +6072,12 @@ msgstr "كانا متباعدين جدًا بحيث لا يكونان سطرًا
 msgid "Three days"
 msgstr "ثلاثة أيام"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Thriller"
+msgstr "حلقات حشو"
+
 #: src/app/settings/interface.tsx
 msgid "Time format"
 msgstr "تنسيق الوقت"
@@ -6046,6 +6221,12 @@ msgstr "يشغّله أو يوقفه لما يُشغَّل الآن."
 #, fuzzy
 msgid "TV layout"
 msgstr "تخطيط الحلقات"
+
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "TV Movie"
+msgstr "الأفلام"
 
 #: src/app/settings/cache.tsx
 msgid "Two weeks"
@@ -6357,6 +6538,17 @@ msgstr "بانتظار الموافقة…"
 msgid "Waiting for peers to send…"
 msgstr "بانتظار الموافقة…"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "War"
+msgstr "الشريط"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "War & Politics"
+msgstr ""
+
 #: src/lib/streams/index.ts
 #, fuzzy
 msgid "Wasted"
@@ -6423,6 +6615,12 @@ msgstr "يشاهد {name}، عند {at}"
 #: src/app/settings/about.tsx
 msgid "Web app"
 msgstr "تطبيق الويب"
+
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Western"
+msgstr "أمس"
 
 #: src/components/send-report.tsx
 msgid "What happened"

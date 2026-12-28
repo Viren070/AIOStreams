@@ -528,6 +528,17 @@ msgstr "账户"
 msgid "Account and server"
 msgstr "账户与服务器"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Action"
+msgstr "操作"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Action & Adventure"
+msgstr ""
+
 #: src/app/history/page.tsx
 msgid "Actions"
 msgstr "操作"
@@ -643,6 +654,11 @@ msgstr "广告"
 msgid "Advanced"
 msgstr ""
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Adventure"
+msgstr ""
+
 #: src/lib/streams/index.ts
 msgid "Ahead"
 msgstr ""
@@ -657,6 +673,11 @@ msgstr "播出时间"
 
 #: src/lib/format.ts
 msgid "Airs {day} · {until}"
+msgstr "{day} 播出 · 至 {until}"
+
+#: src/app/item/_components/header.tsx
+#, fuzzy
+msgid "airs {until}"
 msgstr "{day} 播出 · 至 {until}"
 
 #: src/app/discover/page.tsx src/app/favourites/page.tsx
@@ -726,6 +747,17 @@ msgstr "Android 应用"
 #: src/app/settings/player.tsx
 msgid "Android's own player, which uses less battery: the screen shows the video as the device decodes it, at the video's frame rate. Plays video the device can decode. Styled subtitles look as they do in mpv."
 msgstr "Android 系统播放器，耗电更少：设备会按视频帧率解码并在屏幕上显示画面。只能播放设备能够解码的视频。样式化字幕的显示效果与 mpv 中相同。"
+
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Animation"
+msgstr "配置"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Anime"
+msgstr ""
 
 #: src/app/settings/player.tsx src/lib/input/actions.ts
 msgid "Anime upscaling"
@@ -925,6 +957,12 @@ msgstr "设为负值会让声音提前播放，适用于声音比画面延迟的
 #: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Bigger subtitles"
 msgstr "更大的字幕"
+
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Biography"
+msgstr "影视作品"
 
 #: src/lib/streams/index.ts
 msgid "Bitrate"
@@ -1242,6 +1280,11 @@ msgstr "颜色和自定义 CSS"
 msgid "Combine movie and show results"
 msgstr "合并电影和剧集的搜索结果"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Comedy"
+msgstr ""
+
 #: src/app/settings/audio.tsx src/lib/playback/controller.ts
 msgid "Commentary"
 msgstr "评论音轨"
@@ -1535,6 +1578,12 @@ msgstr "片尾字幕结束时，会将剩余时间留给下一集播放提示。
 msgid "Crew"
 msgstr "制作人员"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Crime"
+msgstr "深红色"
+
 #: src/app/settings/theme.tsx
 msgid "Crimson"
 msgstr "深红色"
@@ -1726,6 +1775,12 @@ msgstr "停靠"
 msgid "Docked keeps it in a column of its own. Floating hovers it over the page, a little in from the edge. Corner button shrinks it to the current page's button in the top corner, which opens into the whole menu."
 msgstr "「停靠」会将其固定在独立栏中；「浮动」会让其悬浮在页面上，并与边缘保持少许距离；「角落按钮」会将其缩为页面顶部角落的按钮，点击后可展开完整菜单。"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Documentary"
+msgstr "评论音轨"
+
 #: src/app/settings/about.tsx
 msgid "Documentation"
 msgstr "文档"
@@ -1825,6 +1880,11 @@ msgstr "同时下载数"
 #: src/app/settings/downloads.tsx
 msgid "Downloads wait for Wi-Fi or another unmetered network rather than use mobile data."
 msgstr "下载任务会等待 Wi-Fi 或其他不按流量计费的网络，不会使用移动数据。"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Drama"
+msgstr ""
 
 #: src/app/settings/player.tsx
 msgid "Draw subtitles on the graphics card"
@@ -1997,6 +2057,16 @@ msgstr "渐隐"
 msgid "Failed"
 msgstr "失败"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Family"
+msgstr ""
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Fantasy"
+msgstr ""
+
 #: src/features/remote/remote-sheet.tsx src/lib/input/keys.ts
 msgid "Fast forward"
 msgstr "快进"
@@ -2163,6 +2233,11 @@ msgstr "完整"
 msgid "Full screen"
 msgstr "全屏"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Game Show"
+msgstr ""
+
 #: src/lib/input/actions.ts
 msgid "General"
 msgstr "常规"
@@ -2305,6 +2380,12 @@ msgstr "隐藏剧集"
 msgid "Hide QR code"
 msgstr "隐藏二维码"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "History"
+msgstr "重置观看历史"
+
 #. Holding the next key down, as in Hold + Enter
 #: src/lib/input/keys.ts
 msgid "Hold"
@@ -2332,6 +2413,11 @@ msgstr "语言、首页、网格和剧集"
 
 #: src/app/settings/theme.tsx
 msgid "Home, search and catalogs"
+msgstr ""
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Horror"
 msgstr ""
 
 #: src/features/party/in-party.tsx
@@ -2569,6 +2655,11 @@ msgstr "键盘快捷键"
 #: src/app/settings/page.tsx
 msgid "Keys, remotes and gamepads"
 msgstr "按键、遥控器和游戏手柄"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Kids"
+msgstr ""
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Label"
@@ -2934,6 +3025,16 @@ msgstr "在此窗口中使用 mpv 播放视频，并使用本应用的控制项�
 msgid "mpv.conf, input.conf, scripts and shaders in this folder apply to the built-in mpv."
 msgstr "此文件夹中的 mpv.conf、input.conf、脚本和着色器会应用于内置 mpv。"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Music"
+msgstr ""
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Musical"
+msgstr ""
+
 #: src/features/player/picture-in-picture.tsx src/features/player/volume.tsx
 #: src/lib/input/actions.ts
 msgid "Mute"
@@ -2942,6 +3043,12 @@ msgstr "静音"
 #: src/lib/input/keys.ts
 msgid "Mute key"
 msgstr "静音键"
+
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Mystery"
+msgstr "更快"
 
 #: src/app/settings/_components/version-settings.tsx
 #: src/components/media/sort-picker.tsx src/features/playlists/playlists.tsx
@@ -2977,6 +3084,11 @@ msgstr "新代码"
 #: src/features/playlists/playlists.tsx
 msgid "New playlist"
 msgstr "新建播放列表"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "News"
+msgstr ""
 
 #: src/features/player/controls.tsx src/features/remote/remote-sheet.tsx
 #: src/lib/i18n.ts
@@ -3376,6 +3488,10 @@ msgstr "在此服务器上"
 #: src/app/settings/interface.tsx
 msgid "On wide screens"
 msgstr "在宽屏上"
+
+#: src/app/servers/page.tsx
+msgid "On your network"
+msgstr ""
 
 #: src/components/shell/usage-stats.tsx
 msgid "Once a day, the app sends an anonymous count with your type of device, system, app version, language, and country and region. Nothing that identifies you or what you watch is kept."
@@ -4224,6 +4340,11 @@ msgid "Reads and decodes the file itself and draws it on the graphics card, so i
 msgstr ""
 
 #: src/lib/format.ts
+msgctxt "genre"
+msgid "Reality"
+msgstr ""
+
+#: src/lib/format.ts
 msgid "Recap"
 msgstr "剧情回顾"
 
@@ -4463,6 +4584,12 @@ msgstr "快退"
 msgid "Right"
 msgstr "向右"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Romance"
+msgstr "取消"
+
 #: src/app/settings/browsing.tsx
 msgid "Rotates through featured titles"
 msgstr "轮播精选内容"
@@ -4591,6 +4718,21 @@ msgstr "已看到对应字幕"
 #, fuzzy
 msgid "Scan the code with your phone, or open this address in a browser."
 msgstr "可在手机、电脑或浏览器中更改这些设置。"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Sci-Fi"
+msgstr ""
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Sci-Fi & Fantasy"
+msgstr ""
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Science Fiction"
+msgstr ""
 
 #: src/app/item/_components/trailer.tsx
 msgid "Scroll up for playback controls"
@@ -5052,6 +5194,11 @@ msgstr "在每个版本上显示其所包含内容的小标签，来源可以是
 msgid "Smaller subtitles"
 msgstr "更小的字幕"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Soap"
+msgstr ""
+
 #: src/app/settings/theme.tsx
 msgid "Solid"
 msgstr "纯色"
@@ -5108,6 +5255,12 @@ msgstr "速度 {shown}×"
 #: src/lib/input/actions.ts
 msgid "Speed up while held"
 msgstr "按住时加速播放"
+
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Sport"
+msgstr "导出"
 
 #: src/app/settings/apps.tsx
 msgid "Stable"
@@ -5310,6 +5463,11 @@ msgstr ""
 msgid "Support AIOStreams"
 msgstr "支持 AIOStreams"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Suspense"
+msgstr ""
+
 #: src/app/settings/_components/gesture-settings.tsx
 #, fuzzy
 msgid "Swipe across to seek"
@@ -5396,6 +5554,16 @@ msgstr "表格"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Taken down from the community site"
+msgstr ""
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Talk"
+msgstr ""
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Talk Show"
 msgstr ""
 
 #: src/features/player/lock.tsx
@@ -5956,6 +6124,12 @@ msgstr "这两句间隔太远，无法视为同一句台词。请尝试其他台
 msgid "Three days"
 msgstr "三天"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Thriller"
+msgstr "填充内容"
+
 #: src/app/settings/interface.tsx
 msgid "Time format"
 msgstr ""
@@ -6099,6 +6273,12 @@ msgstr ""
 #, fuzzy
 msgid "TV layout"
 msgstr "剧集布局"
+
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "TV Movie"
+msgstr "电影"
 
 #: src/app/settings/cache.tsx
 msgid "Two weeks"
@@ -6414,6 +6594,17 @@ msgstr "正在等待批准…"
 msgid "Waiting for peers to send…"
 msgstr "正在等待批准…"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "War"
+msgstr "栏"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "War & Politics"
+msgstr ""
+
 #: src/lib/streams/index.ts
 #, fuzzy
 msgid "Wasted"
@@ -6481,6 +6672,12 @@ msgstr "正在观看 {name}，已播放 {at}"
 #: src/app/settings/about.tsx
 msgid "Web app"
 msgstr "网页应用"
+
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Western"
+msgstr "更快"
 
 #: src/components/send-report.tsx
 msgid "What happened"

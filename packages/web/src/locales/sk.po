@@ -1,15 +1,15 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=utf-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"X-Generator: Weblate 2027.1.0.dev0\n"
-"Language: sk\n"
+"PO-Revision-Date: 2026-12-27 00:51+0000\n"
 "Last-Translator: Tomáš Ragan <traga722@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Slovak <https://hosted.weblate.org/projects/aiostreams/web-app/sk/>\n"
+"Language: sk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 "Plural-Forms: nplurals=3; plural=((n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2);\n"
-"PO-Revision-Date: 2026-12-27 00:51+0000\n"
 
 #: src/features/party/in-party.tsx
 msgid "(you)"
@@ -92,8 +92,7 @@ msgstr "Stiahnuté: {downloaded}"
 msgid "{episodeCount, plural, one {# episode watched} other {# episodes watched}}"
 msgstr "{episodeCount, plural, one {# pozretá epizóda} few {# pozreté epizódy} many {# pozretej epizódy} other {# pozretých epizód}}"
 
-#: src/app/downloads/page.tsx
-#: src/app/history/page.tsx
+#: src/app/downloads/page.tsx src/app/history/page.tsx
 #: src/app/item/_components/seasons.tsx
 #: src/features/downloads/choose-episodes.tsx
 msgid "{episodeCount, plural, one {# episode} other {# episodes}}"
@@ -165,11 +164,9 @@ msgstr "{key} už používa {taken}"
 msgid "{label}: {shown}"
 msgstr "{label}: {shown}"
 
-#: src/app/downloads/page.tsx
-#: src/app/home/page.tsx
+#: src/app/downloads/page.tsx src/app/home/page.tsx
 #: src/app/live-tv/_components/channel-details.tsx
-#: src/components/media/card-preview.tsx
-#: src/components/media/episodes.tsx
+#: src/components/media/card-preview.tsx src/components/media/episodes.tsx
 msgid "{left} left"
 msgstr "Zostáva {left}"
 
@@ -311,13 +308,11 @@ msgstr "{source} · súbor sa zmenil"
 msgid "{source} · version {next} is out"
 msgstr "{source} · vyšla verzia {next}"
 
-#: src/features/player/controls.tsx
-#: src/features/player/picture-in-picture.tsx
+#: src/features/player/controls.tsx src/features/player/picture-in-picture.tsx
 msgid "{stepSeconds, plural, one {Back # second} other {Back # seconds}}"
 msgstr "{stepSeconds, plural, one {Späť o # sekundu} few {Späť o # sekundy} many {Späť o # sekundy} other {Späť o # sekúnd}}"
 
-#: src/features/player/controls.tsx
-#: src/features/player/picture-in-picture.tsx
+#: src/features/player/controls.tsx src/features/player/picture-in-picture.tsx
 msgid "{stepSeconds, plural, one {Forward # second} other {Forward # seconds}}"
 msgstr "{stepSeconds, plural, one {Dopredu o # sekundu} few {Dopredu o # sekundy} many {Dopredu o # sekundy} other {Dopredu o # sekúnd}}"
 
@@ -510,8 +505,7 @@ msgstr "Farba zvýraznenia"
 msgid "Accept incoming connections"
 msgstr "Prijímanie prichádzajúcich pripojení"
 
-#: src/app/settings/page.tsx
-#: src/components/shell/layout.tsx
+#: src/app/settings/page.tsx src/components/shell/layout.tsx
 #: src/components/shell/nav/mobile-nav.tsx
 #: src/components/shell/nav/top-account-menu.tsx
 #: src/components/shell/nav/top-tabs.tsx
@@ -522,22 +516,29 @@ msgstr "Účet"
 msgid "Account and server"
 msgstr "Účet a server"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Action"
+msgstr "Akcie"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Action & Adventure"
+msgstr ""
+
 #: src/app/history/page.tsx
 msgid "Actions"
 msgstr "Akcie"
 
-#: src/app/history/page.tsx
-#: src/app/home/page.tsx
-#: src/app/settings/apps.tsx
-#: src/app/settings/cache.tsx
-#: src/app/settings/interface.tsx
+#: src/app/history/page.tsx src/app/home/page.tsx src/app/settings/apps.tsx
+#: src/app/settings/cache.tsx src/app/settings/interface.tsx
 #: src/components/shell/layout.tsx
 msgid "Activity"
 msgstr "Aktivita"
 
 #: src/app/settings/_components/css-items.tsx
-#: src/app/settings/_components/pack-list.tsx
-#: src/app/settings/streaming.tsx
+#: src/app/settings/_components/pack-list.tsx src/app/settings/streaming.tsx
 #: src/features/community/browser.tsx
 msgid "Add"
 msgstr "Pridajte"
@@ -566,8 +567,7 @@ msgstr "Pridajte kláves pre akciu {label}"
 msgid "Add a language"
 msgstr "Pridajte jazyk"
 
-#: src/app.tsx
-#: src/app/servers/page.tsx
+#: src/app.tsx src/app/servers/page.tsx
 msgid "Add a server"
 msgstr "Pridajte server"
 
@@ -593,8 +593,7 @@ msgstr "Pridajte medzi obľúbené"
 msgid "Add from Continue watching"
 msgstr "Pridajte zo sekcie „Pokračujte v pozeraní“"
 
-#: src/app/item/_components/actions.tsx
-#: src/components/media/item-menu.tsx
+#: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
 #: src/features/playlists/playlists.tsx
 msgid "Add to playlist"
 msgstr "Pridajte do zoznamu"
@@ -603,8 +602,7 @@ msgstr "Pridajte do zoznamu"
 msgid "Add to this playlist"
 msgstr "Pridajte do tohto zoznamu"
 
-#: src/features/community/browser.tsx
-#: src/features/player/options.tsx
+#: src/features/community/browser.tsx src/features/player/options.tsx
 msgid "Added"
 msgstr "Pridané"
 
@@ -612,8 +610,7 @@ msgstr "Pridané"
 msgid "Added {name}"
 msgstr "Pridané: {name}"
 
-#: src/app/player/page.tsx
-#: src/features/playlists/playlists.tsx
+#: src/app/player/page.tsx src/features/playlists/playlists.tsx
 msgid "Added to {name}"
 msgstr "Pridané do: {name}"
 
@@ -641,6 +638,11 @@ msgstr "Reklamy"
 msgid "Advanced"
 msgstr "Pokročilé"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Adventure"
+msgstr ""
+
 #: src/lib/streams/index.ts
 msgid "Ahead"
 msgstr "V predstihu"
@@ -657,15 +659,17 @@ msgstr "Vysiela sa"
 msgid "Airs {day} · {until}"
 msgstr "Vysiela sa {day} · {until}"
 
-#: src/app/discover/page.tsx
-#: src/app/favourites/page.tsx
-#: src/components/media/kind-tabs.tsx
-#: src/features/versions/version-list.tsx
+#: src/app/item/_components/header.tsx
+#, fuzzy
+msgid "airs {until}"
+msgstr "Vysiela sa {day} · {until}"
+
+#: src/app/discover/page.tsx src/app/favourites/page.tsx
+#: src/components/media/kind-tabs.tsx src/features/versions/version-list.tsx
 msgid "All"
 msgstr "Všetky"
 
-#: src/app/home/page.tsx
-#: src/features/live-tv/live-tv.ts
+#: src/app/home/page.tsx src/features/live-tv/live-tv.ts
 msgid "All channels"
 msgstr "Všetky kanály"
 
@@ -705,8 +709,7 @@ msgstr "Platí to aj pri návrate po pol hodine. Ktokoľvek, kto práve pozeral,
 msgid "Alt"
 msgstr "Alt"
 
-#: src/app/settings/audio.tsx
-#: src/app/settings/interface.tsx
+#: src/app/settings/audio.tsx src/app/settings/interface.tsx
 #: src/app/settings/subtitles.tsx
 msgid "Always"
 msgstr "Vždy"
@@ -719,8 +722,7 @@ msgstr "Vždy zobrazuje titulky, vo vašom jazyku, ak ich verzia obsahuje."
 msgid "An audio track you pick plays again the next time you watch that title, and in a show's other episodes. Picking what the settings above would play forgets it."
 msgstr "Zvuková stopa, ktorú vyberiete, sa prehrá aj pri ďalšom sledovaní daného titulu a v ostatných epizódach seriálu. Výber stopy, ktorú by určili nastavenia vyššie, túto voľbu vymaže."
 
-#: src/lib/hosts/jellyfin-android.ts
-#: src/lib/hosts/shell/android.ts
+#: src/lib/hosts/jellyfin-android.ts src/lib/hosts/shell/android.ts
 msgid "Android app"
 msgstr "Aplikácia pre Android"
 
@@ -728,8 +730,18 @@ msgstr "Aplikácia pre Android"
 msgid "Android's own player, which uses less battery: the screen shows the video as the device decodes it, at the video's frame rate. Plays video the device can decode. Styled subtitles look as they do in mpv."
 msgstr "Vlastný prehrávač systému Android s nižšou spotrebou batérie: obrazovka zobrazuje video tak, ako ho zariadenie dekóduje, pri jeho snímkovej frekvencii. Prehrá video, ktoré zariadenie dokáže dekódovať. Štylizované titulky vyzerajú rovnako ako v mpv."
 
-#: src/app/settings/player.tsx
-#: src/lib/input/actions.ts
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Animation"
+msgstr "Konfigurácia"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Anime"
+msgstr ""
+
+#: src/app/settings/player.tsx src/lib/input/actions.ts
 msgid "Anime upscaling"
 msgstr "Zlepšenie rozlíšenia anime"
 
@@ -749,8 +761,7 @@ msgstr "Iný relay server"
 msgid "Anyone with the invite can join, from any server."
 msgstr "Pripojiť sa môže ktokoľvek s pozvánkou z akéhokoľvek servera."
 
-#: src/app/settings/page.tsx
-#: src/lib/hosts/native-shell.ts
+#: src/app/settings/page.tsx src/lib/hosts/native-shell.ts
 msgid "App"
 msgstr "Aplikácia"
 
@@ -838,8 +849,7 @@ msgstr "Opýtajte sa pri otvorení aplikácie"
 msgid "At 0% there is no background."
 msgstr "Pri 0 % nie je žiadne pozadie."
 
-#: src/app/settings/page.tsx
-#: src/features/player/options.tsx
+#: src/app/settings/page.tsx src/features/player/options.tsx
 #: src/features/remote/remote-sheet.tsx
 msgid "Audio"
 msgstr "Zvuk"
@@ -864,10 +874,8 @@ msgstr "Zvuk: {label}"
 msgid "Auto-play the first version"
 msgstr "Automatické prehratie prvej verzie"
 
-#: src/app/settings/audio.tsx
-#: src/app/settings/browsing.tsx
-#: src/app/settings/interface.tsx
-#: src/app/settings/player.tsx
+#: src/app/settings/audio.tsx src/app/settings/browsing.tsx
+#: src/app/settings/interface.tsx src/app/settings/player.tsx
 msgid "Automatic"
 msgstr "Automaticky"
 
@@ -875,19 +883,12 @@ msgstr "Automaticky"
 msgid "Automatic lists episodes on narrow screens and puts them in a row on wide ones."
 msgstr "Automatické rozloženie zobrazí epizódy na úzkych obrazovkách ako zoznam a na širokých v riadku."
 
-#: src/app/link/page.tsx
-#: src/app/player/page.tsx
-#: src/app/servers/page.tsx
-#: src/app/settings/_components/licenses.tsx
-#: src/app/sign-in/page.tsx
-#: src/app/trailer/page.tsx
-#: src/components/back-button.tsx
-#: src/components/shell/history-buttons.tsx
-#: src/features/party/not-in-party.tsx
-#: src/features/player/controls.tsx
-#: src/features/player/failure.tsx
-#: src/features/player/next-episode.tsx
-#: src/lib/input/actions.ts
+#: src/app/link/page.tsx src/app/player/page.tsx src/app/servers/page.tsx
+#: src/app/settings/_components/licenses.tsx src/app/sign-in/page.tsx
+#: src/app/trailer/page.tsx src/components/back-button.tsx
+#: src/components/shell/history-buttons.tsx src/features/party/not-in-party.tsx
+#: src/features/player/controls.tsx src/features/player/failure.tsx
+#: src/features/player/next-episode.tsx src/lib/input/actions.ts
 msgid "Back"
 msgstr "Späť"
 
@@ -900,8 +901,7 @@ msgid "Back in the player"
 msgstr "Späť v prehrávači"
 
 #: src/app/settings/_components/version-settings.tsx
-#: src/app/settings/subtitles.tsx
-#: src/app/settings/theme.tsx
+#: src/app/settings/subtitles.tsx src/app/settings/theme.tsx
 msgid "Background"
 msgstr "Pozadie"
 
@@ -933,10 +933,15 @@ msgstr "Pred koncom"
 msgid "Below zero plays the sound earlier, as for wireless headphones that lag behind the picture."
 msgstr "Záporná hodnota posunie zvuk dopredu, čo pomáha napríklad pri bezdrôtových slúchadlách s oneskorením oproti obrazu."
 
-#: src/features/player/options.tsx
-#: src/lib/input/actions.ts
+#: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Bigger subtitles"
 msgstr "Väčšie titulky"
+
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Biography"
+msgstr "Filmografia"
 
 #: src/lib/streams/index.ts
 msgid "Bitrate"
@@ -1019,8 +1024,7 @@ msgstr "Domov v prehliadači"
 msgid "Browser Search"
 msgstr "Vyhľadávanie v prehliadači"
 
-#: src/app/settings/page.tsx
-#: src/lib/discord.ts
+#: src/app/settings/page.tsx src/lib/discord.ts
 msgid "Browsing"
 msgstr "Prehliadanie"
 
@@ -1044,8 +1048,7 @@ msgstr "Tlačidlá, indikátory priebehu a zvýraznenia."
 msgid "Bytes already played were wrong"
 msgstr "Už prehrané bajty boli poškodené"
 
-#: src/app/settings/page.tsx
-#: src/lib/hosts/shell/player.ts
+#: src/app/settings/page.tsx src/lib/hosts/shell/player.ts
 msgid "Cache"
 msgstr "Cache"
 
@@ -1053,21 +1056,16 @@ msgstr "Cache"
 msgid "Cache size"
 msgstr "Veľkosť cache"
 
-#: src/app/calendar/page.tsx
-#: src/app/home/page.tsx
-#: src/app/settings/apps.tsx
-#: src/app/settings/interface.tsx
-#: src/components/shell/layout.tsx
+#: src/app/calendar/page.tsx src/app/home/page.tsx src/app/settings/apps.tsx
+#: src/app/settings/interface.tsx src/components/shell/layout.tsx
 msgid "Calendar"
 msgstr "Kalendár"
 
-#: src/app/servers/page.tsx
-#: src/app/sign-in/page.tsx
+#: src/app/servers/page.tsx src/app/sign-in/page.tsx
 msgid "Can’t reach"
 msgstr "Nedostupné"
 
-#: src/app/sign-in/page.tsx
-#: src/components/shell/unreachable.tsx
+#: src/app/sign-in/page.tsx src/components/shell/unreachable.tsx
 #: src/lib/jellyfin/client.ts
 msgid "Can't reach the server"
 msgstr "Server nie je dostupný"
@@ -1076,12 +1074,9 @@ msgstr "Server nie je dostupný"
 msgid "Can’t reach the server"
 msgstr "Server nie je dostupný"
 
-#: src/app/downloads/page.tsx
-#: src/app/settings/_components/version-settings.tsx
-#: src/app/settings/streaming.tsx
-#: src/components/send-report.tsx
-#: src/features/playlists/playlists.tsx
-#: src/lib/i18n.ts
+#: src/app/downloads/page.tsx src/app/settings/_components/version-settings.tsx
+#: src/app/settings/streaming.tsx src/components/send-report.tsx
+#: src/features/playlists/playlists.tsx src/lib/i18n.ts
 msgid "Cancel"
 msgstr "Zrušte"
 
@@ -1113,8 +1108,7 @@ msgstr "Zmeňte priečinok"
 msgid "Change reactions"
 msgstr "Zmeňte reakcie"
 
-#: src/app/settings/account.tsx
-#: src/app/sign-in/page.tsx
+#: src/app/settings/account.tsx src/app/sign-in/page.tsx
 #: src/components/media/no-catalogs.tsx
 msgid "Change server"
 msgstr "Zmeňte server"
@@ -1143,13 +1137,9 @@ msgstr "Kanál nadol"
 msgid "Channel up"
 msgstr "Kanál nahor"
 
-#: src/app/favourites/page.tsx
-#: src/app/live-tv/page.tsx
-#: src/app/search/page.tsx
-#: src/app/settings/audio.tsx
-#: src/features/live-tv/channel-list.tsx
-#: src/features/player/live.tsx
-#: src/features/player/options.tsx
+#: src/app/favourites/page.tsx src/app/live-tv/page.tsx src/app/search/page.tsx
+#: src/app/settings/audio.tsx src/features/live-tv/channel-list.tsx
+#: src/features/player/live.tsx src/features/player/options.tsx
 msgid "Channels"
 msgstr "Kanály"
 
@@ -1157,13 +1147,11 @@ msgstr "Kanály"
 msgid "Channels show here once your setup has an addon with live TV."
 msgstr "Kanály sa tu zobrazia, keď bude vaše nastavenie obsahovať doplnok so živým vysielaním."
 
-#: src/features/player/chapters.tsx
-#: src/features/player/keys.ts
+#: src/features/player/chapters.tsx src/features/player/keys.ts
 msgid "Chapter {number}"
 msgstr "Kapitola {number}"
 
-#: src/features/player/chapters.tsx
-#: src/features/player/options.tsx
+#: src/features/player/chapters.tsx src/features/player/options.tsx
 msgid "Chapters"
 msgstr "Kapitoly"
 
@@ -1175,8 +1163,7 @@ msgstr "Chat"
 msgid "Check now"
 msgstr "Skontrolujte teraz"
 
-#: src/app/settings/apps.tsx
-#: src/lib/hosts/shell/updates.ts
+#: src/app/settings/apps.tsx src/lib/hosts/shell/updates.ts
 msgid "Checking…"
 msgstr "Kontroluje sa…"
 
@@ -1205,8 +1192,7 @@ msgstr "Vyberte verziu"
 msgid "Choose episodes"
 msgstr "Vyberte epizódy"
 
-#: src/app/settings/cache.tsx
-#: src/app/settings/streaming.tsx
+#: src/app/settings/cache.tsx src/app/settings/streaming.tsx
 msgid "Clear"
 msgstr "Vymažte"
 
@@ -1227,8 +1213,7 @@ msgid "Clear selection"
 msgstr "Zrušte výber"
 
 #: src/components/shell/crash-report.tsx
-#: src/components/shell/window-controls.tsx
-#: src/features/player/mini-player.tsx
+#: src/components/shell/window-controls.tsx src/features/player/mini-player.tsx
 #: src/features/player/picture-in-picture.tsx
 msgid "Close"
 msgstr "Zavrite"
@@ -1245,10 +1230,8 @@ msgstr "Kód skopírovaný"
 msgid "Code or invite link"
 msgstr "Kód alebo odkaz s pozvánkou"
 
-#: src/app/discover/page.tsx
-#: src/app/item/_components/collection.tsx
-#: src/app/search/page.tsx
-#: src/lib/format.ts
+#: src/app/discover/page.tsx src/app/item/_components/collection.tsx
+#: src/app/search/page.tsx src/lib/format.ts
 msgid "Collections"
 msgstr "Kolekcie"
 
@@ -1268,8 +1251,12 @@ msgstr "Farby, sklo a vlastné CSS"
 msgid "Combine movie and show results"
 msgstr "Zlúčenie výsledkov filmov a seriálov"
 
-#: src/app/settings/audio.tsx
-#: src/lib/playback/controller.ts
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Comedy"
+msgstr ""
+
+#: src/app/settings/audio.tsx src/lib/playback/controller.ts
 msgid "Commentary"
 msgstr "Komentár"
 
@@ -1297,8 +1284,7 @@ msgstr "ID konfigurácie sa z ich kópie tiež vynechávajú."
 msgid "Configuration password"
 msgstr "Heslo konfigurácie"
 
-#: src/app/item/_components/no-details.tsx
-#: src/components/media/no-catalogs.tsx
+#: src/app/item/_components/no-details.tsx src/components/media/no-catalogs.tsx
 msgid "Configure"
 msgstr "Nastavte"
 
@@ -1330,15 +1316,12 @@ msgstr "Spojenie sa prerušilo"
 msgid "Connections"
 msgstr "Pripojenia"
 
-#: src/app.tsx
-#: src/app/sign-in/page.tsx
+#: src/app.tsx src/app/sign-in/page.tsx
 msgid "Continue"
 msgstr "Pokračujte"
 
-#: src/app/home/page.tsx
-#: src/app/settings/browsing.tsx
-#: src/components/shell/watch-next.tsx
-#: src/features/player/next-episode.tsx
+#: src/app/home/page.tsx src/app/settings/browsing.tsx
+#: src/components/shell/watch-next.tsx src/features/player/next-episode.tsx
 msgid "Continue watching"
 msgstr "Pokračujte v pozeraní"
 
@@ -1354,8 +1337,7 @@ msgstr "Ovládanie"
 msgid "Copied as JSON"
 msgstr "Skopírované ako JSON"
 
-#: src/app/settings/apps.tsx
-#: src/components/shell/crash-report.tsx
+#: src/app/settings/apps.tsx src/components/shell/crash-report.tsx
 msgid "Copy"
 msgstr "Skopírujte"
 
@@ -1367,8 +1349,7 @@ msgstr "Skopírujte ako JSON"
 msgid "Copy code"
 msgstr "Skopírujte kód"
 
-#: src/app/player/page.tsx
-#: src/features/party/in-party.tsx
+#: src/app/player/page.tsx src/features/party/in-party.tsx
 msgid "Copy link"
 msgstr "Skopírujte odkaz"
 
@@ -1380,8 +1361,7 @@ msgstr "Skopírujte odkaz na stream"
 msgid "Corner button"
 msgstr "Tlačidlo v rohu"
 
-#: src/app/player/page.tsx
-#: src/features/playlists/playlists.tsx
+#: src/app/player/page.tsx src/features/playlists/playlists.tsx
 msgid "Could not add to {name}"
 msgstr "Nepodarilo sa pridať do: {name}"
 
@@ -1405,13 +1385,11 @@ msgstr "Kód sa nepodarilo skopírovať"
 msgid "Could not copy the invite link"
 msgstr "Odkaz s pozvánkou sa nepodarilo skopírovať"
 
-#: src/app/player/page.tsx
-#: src/features/versions/version-list.tsx
+#: src/app/player/page.tsx src/features/versions/version-list.tsx
 msgid "Could not copy the link"
 msgstr "Odkaz sa nepodarilo skopírovať"
 
-#: src/app/settings/_components/version-settings.tsx
-#: src/app/settings/apps.tsx
+#: src/app/settings/_components/version-settings.tsx src/app/settings/apps.tsx
 msgid "Could not copy them"
 msgstr "Nepodarilo sa ich skopírovať"
 
@@ -1565,6 +1543,12 @@ msgstr "Titulky na konci epizódy prenechá výzve pre ďalšiu epizódu, ak sa 
 msgid "Crew"
 msgstr "Štáb"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Crime"
+msgstr "Karmínová"
+
 #: src/app/settings/theme.tsx
 msgid "Crimson"
 msgstr "Karmínová"
@@ -1639,9 +1623,7 @@ msgstr "Tmavofialová"
 
 #. No colour of its own
 #: src/app/settings/_components/version-settings.tsx
-#: src/app/settings/subtitles.tsx
-#: src/app/settings/theme.tsx
-#: src/lib/i18n.ts
+#: src/app/settings/subtitles.tsx src/app/settings/theme.tsx src/lib/i18n.ts
 msgid "Default"
 msgstr "Predvolené"
 
@@ -1653,8 +1635,7 @@ msgstr "Oneskorenie"
 msgid "Delay: {delayLabel}"
 msgstr "Oneskorenie: {delayLabel}"
 
-#: src/app/downloads/page.tsx
-#: src/features/playlists/playlists.tsx
+#: src/app/downloads/page.tsx src/features/playlists/playlists.tsx
 msgid "Delete"
 msgstr "Zmažte"
 
@@ -1678,13 +1659,11 @@ msgstr "Zostupne"
 msgid "Desert"
 msgstr "Púšť"
 
-#: src/app/settings/about.tsx
-#: src/lib/hosts/shell/desktop.ts
+#: src/app/settings/about.tsx src/lib/hosts/shell/desktop.ts
 msgid "Desktop app"
 msgstr "Počítačová aplikácia"
 
-#: src/app/item/_components/details.tsx
-#: src/components/media/item-menu.tsx
+#: src/app/item/_components/details.tsx src/components/media/item-menu.tsx
 #: src/features/versions/version-list.tsx
 msgid "Details"
 msgstr "Podrobnosti"
@@ -1737,15 +1716,12 @@ msgstr "Discord na tomto počítači nebeží."
 msgid "Discord refused the status: {message}"
 msgstr "Discord odmietol stav: {message}"
 
-#: src/app/discover/page.tsx
-#: src/app/settings/apps.tsx
-#: src/app/settings/interface.tsx
-#: src/components/shell/layout.tsx
+#: src/app/discover/page.tsx src/app/settings/apps.tsx
+#: src/app/settings/interface.tsx src/components/shell/layout.tsx
 msgid "Discover"
 msgstr "Objavujte"
 
-#: src/components/shell/unreachable.tsx
-#: src/features/live-tv/live-reminders.tsx
+#: src/components/shell/unreachable.tsx src/features/live-tv/live-reminders.tsx
 msgid "Dismiss"
 msgstr "Skryte"
 
@@ -1760,6 +1736,12 @@ msgstr "Pripnutý"
 #: src/app/settings/interface.tsx
 msgid "Docked keeps it in a column of its own. Floating hovers it over the page, a little in from the edge. Corner button shrinks it to the current page's button in the top corner, which opens into the whole menu."
 msgstr "Režim Pripnutý ho ponechá vo vlastnom stĺpci. Plávajúci ho zobrazí nad stránkou kúsok od okraja. Tlačidlo v rohu ho zmenší na tlačidlo aktuálnej stránky v hornom rohu, ktoré otvorí celú ponuku."
+
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Documentary"
+msgstr "Komentár"
 
 #: src/app/settings/about.tsx
 msgid "Documentation"
@@ -1788,8 +1770,7 @@ msgstr "Podporte ma"
 #: src/app/settings/_components/gesture-settings.tsx
 #: src/app/settings/_components/reaction-setting.tsx
 #: src/app/settings/_components/version-settings.tsx
-#: src/components/send-report.tsx
-#: src/features/player/subtitle-sync.tsx
+#: src/components/send-report.tsx src/features/player/subtitle-sync.tsx
 #: src/features/playlists/playlists.tsx
 msgid "Done"
 msgstr "Hotovo"
@@ -1802,13 +1783,11 @@ msgstr "Dvojité ťuknutie na preskočenie"
 msgid "Down"
 msgstr "Nadol"
 
-#: src/app/item/_components/actions.tsx
-#: src/app/settings/about.tsx
+#: src/app/item/_components/actions.tsx src/app/settings/about.tsx
 #: src/components/media/item-menu.tsx
 #: src/features/downloads/choose-episodes.tsx
 #: src/features/downloads/download-button.tsx
-#: src/features/versions/version-list.tsx
-#: src/lib/streams/index.ts
+#: src/features/versions/version-list.tsx src/lib/streams/index.ts
 msgid "Download"
 msgstr "Stiahnite"
 
@@ -1828,13 +1807,11 @@ msgstr "Sťahovanie pozastavené"
 msgid "Download the show"
 msgstr "Stiahnite seriál"
 
-#: src/app/downloads/page.tsx
-#: src/features/downloads/download-button.tsx
+#: src/app/downloads/page.tsx src/features/downloads/download-button.tsx
 msgid "Downloaded"
 msgstr "Stiahnuté"
 
-#: src/app/downloads/page.tsx
-#: src/features/downloads/download-button.tsx
+#: src/app/downloads/page.tsx src/features/downloads/download-button.tsx
 msgid "Downloading"
 msgstr "Sťahuje sa"
 
@@ -1850,10 +1827,8 @@ msgstr "Sťahuje sa verzia {version}…"
 msgid "Downloading, {percent}%"
 msgstr "Sťahuje sa, {percent} %"
 
-#: src/app/downloads/page.tsx
-#: src/app/settings/interface.tsx
-#: src/app/settings/page.tsx
-#: src/components/shell/layout.tsx
+#: src/app/downloads/page.tsx src/app/settings/interface.tsx
+#: src/app/settings/page.tsx src/components/shell/layout.tsx
 #: src/components/shell/unreachable.tsx
 msgid "Downloads"
 msgstr "Stiahnuté"
@@ -1865,6 +1840,11 @@ msgstr "Súbežné sťahovania"
 #: src/app/settings/downloads.tsx
 msgid "Downloads wait for Wi-Fi or another unmetered network rather than use mobile data."
 msgstr "Sťahovania počkajú na Wi-Fi alebo inú neobmedzenú sieť namiesto využívania mobilných dát."
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Drama"
+msgstr ""
 
 #: src/app/settings/player.tsx
 msgid "Draw subtitles on the graphics card"
@@ -1882,8 +1862,7 @@ msgstr "Vykresľuje aplikáciu vlastným rendererom namiesto systémového webov
 msgid "Drop"
 msgstr "Odložte"
 
-#: src/app/item/_components/actions.tsx
-#: src/components/media/item-menu.tsx
+#: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
 msgid "Drop show"
 msgstr "Odložte seriál"
 
@@ -1952,8 +1931,7 @@ msgstr "Zadajte tento kód v časti Quick Connect v už prihlásenej aplikácii 
 msgid "Enter your password."
 msgstr "Zadajte svoje heslo."
 
-#: src/components/media/episodes.tsx
-#: src/features/player/pause-screen.tsx
+#: src/components/media/episodes.tsx src/features/player/pause-screen.tsx
 msgid "Episode {number}"
 msgstr "Epizóda {number}"
 
@@ -1965,10 +1943,8 @@ msgstr "Podrobnosti epizódy"
 msgid "Episode layout"
 msgstr "Rozloženie epizód"
 
-#: src/app/item/_components/seasons.tsx
-#: src/app/search/page.tsx
-#: src/app/settings/browsing.tsx
-#: src/features/player/episodes.tsx
+#: src/app/item/_components/seasons.tsx src/app/search/page.tsx
+#: src/app/settings/browsing.tsx src/features/player/episodes.tsx
 #: src/features/player/options.tsx
 msgid "Episodes"
 msgstr "Epizódy"
@@ -1997,8 +1973,7 @@ msgstr "Týždenne: {list}"
 msgid "Every {list} at {time}"
 msgstr "Týždenne: {list} o {time}"
 
-#: src/app/history/page.tsx
-#: src/app/settings/page.tsx
+#: src/app/history/page.tsx src/app/settings/page.tsx
 msgid "Everyone"
 msgstr "Všetci"
 
@@ -2010,8 +1985,7 @@ msgstr "Všetko"
 msgid "Everything unwatched"
 msgstr "Všetko nepozreté"
 
-#: src/components/shell/window-controls.tsx
-#: src/features/player/options.tsx
+#: src/components/shell/window-controls.tsx src/features/player/options.tsx
 msgid "Exit full screen"
 msgstr "Ukončite celú obrazovku"
 
@@ -2035,13 +2009,21 @@ msgstr "Externé"
 msgid "Fade"
 msgstr "Prelínanie"
 
-#: src/app/downloads/page.tsx
-#: src/lib/streams/index.ts
+#: src/app/downloads/page.tsx src/lib/streams/index.ts
 msgid "Failed"
 msgstr "Zlyhalo"
 
-#: src/features/remote/remote-sheet.tsx
-#: src/lib/input/keys.ts
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Family"
+msgstr ""
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Fantasy"
+msgstr ""
+
+#: src/features/remote/remote-sheet.tsx src/lib/input/keys.ts
 msgid "Fast forward"
 msgstr "Posun dopredu"
 
@@ -2049,17 +2031,13 @@ msgstr "Posun dopredu"
 msgid "Faster"
 msgstr "Rýchlejšie"
 
-#: src/app/item/_components/actions.tsx
-#: src/features/live-tv/channel-list.tsx
+#: src/app/item/_components/actions.tsx src/features/live-tv/channel-list.tsx
 msgid "Favourite"
 msgstr "Obľúbené"
 
-#: src/app/discover/page.tsx
-#: src/app/favourites/page.tsx
-#: src/app/settings/apps.tsx
-#: src/app/settings/interface.tsx
-#: src/components/shell/layout.tsx
-#: src/features/live-tv/live-tv.ts
+#: src/app/discover/page.tsx src/app/favourites/page.tsx
+#: src/app/settings/apps.tsx src/app/settings/interface.tsx
+#: src/components/shell/layout.tsx src/features/live-tv/live-tv.ts
 msgid "Favourites"
 msgstr "Obľúbené"
 
@@ -2099,8 +2077,7 @@ msgstr "Hľadanie verzií po otvorení titulu"
 msgid "Finding a version to download"
 msgstr "Hľadanie verzie na stiahnutie"
 
-#: src/app/downloads/page.tsx
-#: src/app/player/page.tsx
+#: src/app/downloads/page.tsx src/app/player/page.tsx
 #: src/features/versions/version-picker.tsx
 msgid "Finding a version…"
 msgstr "Hľadá sa verzia…"
@@ -2189,8 +2166,7 @@ msgstr "Časovanie snímok"
 msgid "From the cache"
 msgstr "Z cache"
 
-#: src/app/live-tv/_components/channel-details.tsx
-#: src/features/player/live.tsx
+#: src/app/live-tv/_components/channel-details.tsx src/features/player/live.tsx
 #: src/features/versions/version-list.tsx
 msgid "From the start"
 msgstr "Od začiatku"
@@ -2204,10 +2180,14 @@ msgid "Full"
 msgstr "Plné"
 
 #: src/app/live-tv/_components/channel-details.tsx
-#: src/features/player/options.tsx
-#: src/lib/input/actions.ts
+#: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Full screen"
 msgstr "Celá obrazovka"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Game Show"
+msgstr ""
 
 #: src/lib/input/actions.ts
 msgid "General"
@@ -2261,8 +2241,7 @@ msgstr "Zelená"
 msgid "Grey"
 msgstr "Sivá"
 
-#: src/app/live-tv/page.tsx
-#: src/app/settings/_components/version-settings.tsx
+#: src/app/live-tv/page.tsx src/app/settings/_components/version-settings.tsx
 msgid "Group"
 msgstr "Skupina"
 
@@ -2274,8 +2253,7 @@ msgstr "Zoskupenie podľa dní"
 msgid "Groups"
 msgstr "Skupiny"
 
-#: src/app/live-tv/_components/guide.tsx
-#: src/app/live-tv/page.tsx
+#: src/app/live-tv/_components/guide.tsx src/app/live-tv/page.tsx
 msgid "Guide"
 msgstr "Program"
 
@@ -2331,8 +2309,7 @@ msgstr "Tu"
 msgid "Hero"
 msgstr "Hlavný banner"
 
-#: src/app/settings/browsing.tsx
-#: src/app/settings/interface.tsx
+#: src/app/settings/browsing.tsx src/app/settings/interface.tsx
 msgid "Hidden"
 msgstr "Skryté"
 
@@ -2352,6 +2329,12 @@ msgstr "Skryte epizódy"
 msgid "Hide QR code"
 msgstr "Skryte QR kód"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "History"
+msgstr "Vynulujte históriu"
+
 #. Holding the next key down, as in Hold + Enter
 #: src/lib/input/keys.ts
 msgid "Hold"
@@ -2361,10 +2344,8 @@ msgstr "Podržanie"
 msgid "Hold to speed up"
 msgstr "Podržanie na zrýchlenie"
 
-#: src/app/settings/apps.tsx
-#: src/app/settings/browsing.tsx
-#: src/app/settings/interface.tsx
-#: src/components/shell/layout.tsx
+#: src/app/settings/apps.tsx src/app/settings/browsing.tsx
+#: src/app/settings/interface.tsx src/components/shell/layout.tsx
 #: src/lib/input/actions.ts
 msgid "Home"
 msgstr "Domov"
@@ -2380,6 +2361,11 @@ msgstr "Domov, plagáty, ukážky a epizódy"
 #: src/app/settings/theme.tsx
 msgid "Home, search and catalogs"
 msgstr "Domovská obrazovka, vyhľadávanie a katalógy"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Horror"
+msgstr ""
 
 #: src/features/party/in-party.tsx
 msgid "Host"
@@ -2469,13 +2455,11 @@ msgstr "V Obľúbených"
 msgid "In progress"
 msgstr "Rozpozerané"
 
-#: src/lib/playback/sound.ts
-#: src/lib/subtitles/delay.ts
+#: src/lib/playback/sound.ts src/lib/subtitles/delay.ts
 msgid "In sync"
 msgstr "Synchronizované"
 
-#: src/app/downloads/page.tsx
-#: src/features/downloads/download-button.tsx
+#: src/app/downloads/page.tsx src/features/downloads/download-button.tsx
 msgid "In the app's downloads"
 msgstr "V stiahnutých súboroch aplikácie"
 
@@ -2551,8 +2535,7 @@ msgstr "Jellyfin API"
 msgid "Join"
 msgstr "Pripojte sa"
 
-#: src/features/party/not-in-party.tsx
-#: src/features/party/party-sheet.tsx
+#: src/features/party/not-in-party.tsx src/features/party/party-sheet.tsx
 msgid "Join a party"
 msgstr "Pripojte sa k spoločnému pozeraniu"
 
@@ -2609,8 +2592,7 @@ msgstr "Uchováva sa v tomto zariadení."
 msgid "Kept on this device. Select + and press a key to add it; a remote, a gamepad or the scroll wheel works too."
 msgstr "Uložené len v tomto zariadení. Vyberte + a stlačte kláves, ktorý chcete pridať; funguje aj diaľkový ovládač, gamepad alebo koliesko myši."
 
-#: src/components/shell/input-setup.tsx
-#: src/lib/input/actions.ts
+#: src/components/shell/input-setup.tsx src/lib/input/actions.ts
 msgid "Keyboard shortcuts"
 msgstr "Klávesové skratky"
 
@@ -2618,14 +2600,17 @@ msgstr "Klávesové skratky"
 msgid "Keys, remotes and gamepads"
 msgstr "Klávesy, diaľkové ovládače a gamepady"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Kids"
+msgstr ""
+
 #: src/app/settings/_components/version-settings.tsx
 msgid "Label"
 msgstr "Označenie"
 
-#: src/app/settings/audio.tsx
-#: src/app/settings/interface.tsx
-#: src/app/settings/page.tsx
-#: src/app/settings/subtitles.tsx
+#: src/app/settings/audio.tsx src/app/settings/interface.tsx
+#: src/app/settings/page.tsx src/app/settings/subtitles.tsx
 msgid "Language"
 msgstr "Jazyk"
 
@@ -2641,8 +2626,7 @@ msgstr "Jazyk a navigácia"
 msgid "Language and output"
 msgstr "Jazyk a výstup"
 
-#: src/app/settings/browsing.tsx
-#: src/lib/subtitles/style.ts
+#: src/app/settings/browsing.tsx src/lib/subtitles/style.ts
 msgid "Large"
 msgstr "Veľké"
 
@@ -2752,22 +2736,17 @@ msgstr "Zobrazí verzie, ktoré toto zariadenie samo sťahuje z Usenetu zo serve
 msgid "Live"
 msgstr "Naživo"
 
-#: src/app/home/page.tsx
-#: src/app/live-tv/page.tsx
-#: src/app/settings/browsing.tsx
-#: src/app/settings/interface.tsx
-#: src/components/shell/layout.tsx
+#: src/app/home/page.tsx src/app/live-tv/page.tsx src/app/settings/browsing.tsx
+#: src/app/settings/interface.tsx src/components/shell/layout.tsx
 #: src/lib/input/actions.ts
 msgid "Live TV"
 msgstr "Živé vysielanie"
 
-#: src/components/media/media-row/loading.tsx
-#: src/features/party/in-party.tsx
+#: src/components/media/media-row/loading.tsx src/features/party/in-party.tsx
 msgid "Loading"
 msgstr "Načítava sa"
 
-#: src/app/settings/_components/pack-list.tsx
-#: src/app/settings/streaming.tsx
+#: src/app/settings/_components/pack-list.tsx src/app/settings/streaming.tsx
 msgid "Loading…"
 msgstr "Načítava sa…"
 
@@ -2795,8 +2774,7 @@ msgstr "Vyhľadá verzie hneď po otvorení stránky titulu, takže tlačidlo �
 msgid "Lost the connection to {relay}. Reconnecting… Your player carries on, and gets back in step once it's back."
 msgstr "Spojenie s {relay} sa prerušilo. Opätovné pripájanie… Váš prehrávač pokračuje a po obnovení spojenia sa znova zosynchronizuje."
 
-#: src/features/player/options.tsx
-#: src/lib/input/actions.ts
+#: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Lower subtitles"
 msgstr "Posuňte titulky nižšie"
 
@@ -2828,14 +2806,12 @@ msgstr "Označte ako pozreté"
 msgid "Mark unaired episodes"
 msgstr "Označovanie neodvysielaných epizód"
 
-#: src/app/history/page.tsx
-#: src/app/item/_components/actions.tsx
+#: src/app/history/page.tsx src/app/item/_components/actions.tsx
 #: src/components/media/item-menu.tsx
 msgid "Mark unwatched"
 msgstr "Označte ako nepozreté"
 
-#: src/app/item/_components/actions.tsx
-#: src/components/media/item-menu.tsx
+#: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
 msgid "Mark watched"
 msgstr "Označte ako pozreté"
 
@@ -2907,12 +2883,9 @@ msgstr "Chýbajúce údaje"
 msgid "Monospace"
 msgstr "Neproporcionálne"
 
-#: src/app/downloads/page.tsx
-#: src/app/item/_components/header.tsx
-#: src/components/media/episodes.tsx
-#: src/components/media/overview.tsx
-#: src/features/playlists/playlists.tsx
-#: src/features/versions/version-list.tsx
+#: src/app/downloads/page.tsx src/app/item/_components/header.tsx
+#: src/components/media/episodes.tsx src/components/media/overview.tsx
+#: src/features/playlists/playlists.tsx src/features/versions/version-list.tsx
 msgid "More"
 msgstr "Viac"
 
@@ -2958,12 +2931,9 @@ msgstr "Posuňte nahor"
 msgid "Moves between what's on screen, and to Search and Home. A gamepad's d-pad and left stick move too."
 msgstr "Presúva medzi prvkami na obrazovke a na Vyhľadávanie a Domov. Funguje aj smerový ovládač a ľavá páčka gamepadu."
 
-#: src/app/discover/page.tsx
-#: src/app/favourites/page.tsx
-#: src/app/search/page.tsx
-#: src/components/media/kind-tabs.tsx
-#: src/components/media/random-pick.tsx
-#: src/lib/format.ts
+#: src/app/discover/page.tsx src/app/favourites/page.tsx
+#: src/app/search/page.tsx src/components/media/kind-tabs.tsx
+#: src/components/media/random-pick.tsx src/lib/format.ts
 msgid "Movies"
 msgstr "Filmy"
 
@@ -2991,8 +2961,17 @@ msgstr "mpv priamo v tomto okne s ovládacími prvkami a nastaveniami prehrávan
 msgid "mpv.conf, input.conf, scripts and shaders in this folder apply to the built-in mpv."
 msgstr "mpv.conf, input.conf, skripty a shadery v tomto priečinku sa použijú pre vstavaný mpv."
 
-#: src/features/player/picture-in-picture.tsx
-#: src/features/player/volume.tsx
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Music"
+msgstr ""
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Musical"
+msgstr ""
+
+#: src/features/player/picture-in-picture.tsx src/features/player/volume.tsx
 #: src/lib/input/actions.ts
 msgid "Mute"
 msgstr "Stlmte"
@@ -3001,9 +2980,14 @@ msgstr "Stlmte"
 msgid "Mute key"
 msgstr "Tlačidlo stlmenia"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Mystery"
+msgstr "Včera"
+
 #: src/app/settings/_components/version-settings.tsx
-#: src/components/media/sort-picker.tsx
-#: src/features/playlists/playlists.tsx
+#: src/components/media/sort-picker.tsx src/features/playlists/playlists.tsx
 msgid "Name"
 msgstr "Názov"
 
@@ -3035,8 +3019,12 @@ msgstr "Nový kód"
 msgid "New playlist"
 msgstr "Nový zoznam"
 
-#: src/features/player/controls.tsx
-#: src/features/remote/remote-sheet.tsx
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "News"
+msgstr ""
+
+#: src/features/player/controls.tsx src/features/remote/remote-sheet.tsx
 #: src/lib/i18n.ts
 msgid "Next"
 msgstr "Ďalej"
@@ -3045,8 +3033,7 @@ msgstr "Ďalej"
 msgid "Next audio track"
 msgstr "Ďalšia zvuková stopa"
 
-#: src/app/player/page.tsx
-#: src/features/player/controls.tsx
+#: src/app/player/page.tsx src/features/player/controls.tsx
 #: src/lib/input/actions.ts
 msgid "Next channel"
 msgstr "Ďalší kanál"
@@ -3055,10 +3042,8 @@ msgstr "Ďalší kanál"
 msgid "Next chapter"
 msgstr "Ďalšia kapitola"
 
-#: src/app/settings/playback.tsx
-#: src/features/player/controls.tsx
-#: src/features/player/next-episode.tsx
-#: src/lib/input/actions.ts
+#: src/app/settings/playback.tsx src/features/player/controls.tsx
+#: src/features/player/next-episode.tsx src/lib/input/actions.ts
 msgid "Next episode"
 msgstr "Ďalšia epizóda"
 
@@ -3078,19 +3063,16 @@ msgstr "Ďalšie titulky"
 msgid "Next track"
 msgstr "Ďalšia stopa"
 
-#: src/app/trailer/page.tsx
-#: src/features/player/controls.tsx
+#: src/app/trailer/page.tsx src/features/player/controls.tsx
 msgid "Next trailer"
 msgstr "Ďalšia ukážka"
 
-#: src/app/home/page.tsx
-#: src/app/settings/browsing.tsx
+#: src/app/home/page.tsx src/app/settings/browsing.tsx
 #: src/components/shell/watch-next.tsx
 msgid "Next up"
 msgstr "Ďalej na rade"
 
-#: src/app/settings/audio.tsx
-#: src/features/player/options.tsx
+#: src/app/settings/audio.tsx src/features/player/options.tsx
 msgid "Night mode"
 msgstr "Nočný režim"
 
@@ -3134,8 +3116,7 @@ msgstr "Nie sú tu žiadne epizódy na stiahnutie"
 msgid "No favourite channels yet."
 msgstr "Zatiaľ nemáte žiadne obľúbené kanály."
 
-#: src/app/settings/cache.tsx
-#: src/app/settings/streaming.tsx
+#: src/app/settings/cache.tsx src/app/settings/streaming.tsx
 msgid "No limit"
 msgstr "Bez limitu"
 
@@ -3211,8 +3192,7 @@ msgstr "Žiadne verzie nevyhovujú."
 msgid "No versions were found."
 msgstr "Nenašli sa žiadne verzie."
 
-#: src/app/settings/audio.tsx
-#: src/app/settings/subtitles.tsx
+#: src/app/settings/audio.tsx src/app/settings/subtitles.tsx
 msgid "None"
 msgstr "Žiadne"
 
@@ -3224,14 +3204,12 @@ msgstr "Žiadny z vašich doplnkov nemá podrobnosti pre {id}. Pridajte do svoje
 msgid "None yet, so traffic waits until one is added."
 msgstr "Zatiaľ žiadny, takže prenos čaká, kým nejaký pridáte."
 
-#: src/app/settings/subtitles.tsx
-#: src/features/player/keys.ts
+#: src/app/settings/subtitles.tsx src/features/player/keys.ts
 #: src/lib/subtitles/style.ts
 msgid "Normal"
 msgstr "Normálne"
 
-#: src/features/player/keys.ts
-#: src/lib/input/actions.ts
+#: src/features/player/keys.ts src/lib/input/actions.ts
 msgid "Normal speed"
 msgstr "Normálna rýchlosť"
 
@@ -3260,8 +3238,7 @@ msgstr "Teraz nie"
 msgid "Not sent. Try again"
 msgstr "Neodoslané. Skúste to znova"
 
-#: src/app/settings/browsing.tsx
-#: src/app/settings/streaming.tsx
+#: src/app/settings/browsing.tsx src/app/settings/streaming.tsx
 msgid "Nothing"
 msgstr "Nič"
 
@@ -3289,8 +3266,7 @@ msgstr "Nič z tohto zatiaľ nefunguje v tejto verzii aplikácie."
 msgid "Nothing here yet. Add titles from their menu, or from the suggestions below."
 msgstr "Zatiaľ tu nič nie je. Pridajte tituly cez ich ponuku alebo z návrhov nižšie."
 
-#: src/app/discover/page.tsx
-#: src/app/item/_components/collection.tsx
+#: src/app/discover/page.tsx src/app/item/_components/collection.tsx
 msgid "Nothing here."
 msgstr "Nič tu nie je."
 
@@ -3298,16 +3274,13 @@ msgstr "Nič tu nie je."
 msgid "Nothing is playing there."
 msgstr "Tam sa momentálne nič neprehráva."
 
-#: src/app/favourites/page.tsx
-#: src/components/media/random-pick.tsx
+#: src/app/favourites/page.tsx src/components/media/random-pick.tsx
 msgid "Nothing marked as a favourite yet."
 msgstr "Zatiaľ nemáte nič označené ako obľúbené."
 
 #: src/app/settings/_components/licenses.tsx
-#: src/app/settings/_components/version-settings.tsx
-#: src/app/settings/audio.tsx
-#: src/app/settings/browsing.tsx
-#: src/app/settings/theme.tsx
+#: src/app/settings/_components/version-settings.tsx src/app/settings/audio.tsx
+#: src/app/settings/browsing.tsx src/app/settings/theme.tsx
 #: src/components/option-menu.tsx
 msgid "Nothing matches."
 msgstr "Nič nezodpovedá."
@@ -3352,8 +3325,7 @@ msgstr "Keď sa zobrazí táto veta, ťuknite na „Vidím“."
 msgid "Now: {shown}"
 msgstr "Teraz: {shown}"
 
-#: src/app/settings/browsing.tsx
-#: src/app/settings/theme.tsx
+#: src/app/settings/browsing.tsx src/app/settings/theme.tsx
 msgid "Nowhere"
 msgstr "Nikde"
 
@@ -3373,12 +3345,9 @@ msgstr "Objektový zvuk"
 msgid "Ocean"
 msgstr "Oceán"
 
-#: src/app/settings/audio.tsx
-#: src/app/settings/interface.tsx
-#: src/app/settings/streaming.tsx
-#: src/app/settings/subtitles.tsx
-#: src/features/player/options.tsx
-#: src/features/remote/remote-sheet.tsx
+#: src/app/settings/audio.tsx src/app/settings/interface.tsx
+#: src/app/settings/streaming.tsx src/app/settings/subtitles.tsx
+#: src/features/player/options.tsx src/features/remote/remote-sheet.tsx
 #: src/lib/playback/sound.ts
 msgid "Off"
 msgstr "Vypnuté"
@@ -3399,8 +3368,7 @@ msgstr "Ak je táto možnosť vypnutá, ukážka sa aj tak prehrá so zvukom, ke
 msgid "Off, the video jumps instead."
 msgstr "Ak je to vypnuté, video namiesto toho preskočí."
 
-#: src/components/shell/new-app-notice.tsx
-#: src/components/shell/usage-stats.tsx
+#: src/components/shell/new-app-notice.tsx src/components/shell/usage-stats.tsx
 msgid "OK"
 msgstr "OK"
 
@@ -3443,6 +3411,11 @@ msgstr "Na tomto serveri"
 #: src/app/settings/interface.tsx
 msgid "On wide screens"
 msgstr "Na širokých obrazovkách"
+
+#: src/app/servers/page.tsx
+#, fuzzy
+msgid "On your network"
+msgstr "Len jedna sieť"
 
 #: src/components/shell/usage-stats.tsx
 msgid "Once a day, the app sends an anonymous count with your type of device, system, app version, language, and country and region. Nothing that identifies you or what you watch is kept."
@@ -3508,17 +3481,13 @@ msgstr "Ups!"
 msgid "Opacity: {backgroundOpacity}%"
 msgstr "Nepriehľadnosť: {backgroundOpacity} %"
 
-#: src/app/history/page.tsx
-#: src/app/settings/account.tsx
-#: src/app/settings/apps.tsx
-#: src/app/settings/downloads.tsx
-#: src/components/media/item-menu.tsx
-#: src/components/media/random-pick.tsx
+#: src/app/history/page.tsx src/app/settings/account.tsx
+#: src/app/settings/apps.tsx src/app/settings/downloads.tsx
+#: src/components/media/item-menu.tsx src/components/media/random-pick.tsx
 msgid "Open"
 msgstr "Otvorte"
 
-#: src/app/downloads/page.tsx
-#: src/app/settings/apps.tsx
+#: src/app/downloads/page.tsx src/app/settings/apps.tsx
 #: src/app/settings/player.tsx
 msgid "Open folder"
 msgstr "Otvorte priečinok"
@@ -3724,12 +3693,10 @@ msgstr "Vložte text súboru .conf od vašej služby VPN. Zostane v tomto zariad
 msgid "Pattern"
 msgstr "Vzor"
 
-#: src/app/downloads/page.tsx
-#: src/features/player/controls.tsx
+#: src/app/downloads/page.tsx src/features/player/controls.tsx
 #: src/features/player/mini-player.tsx
 #: src/features/player/picture-in-picture.tsx
-#: src/features/remote/remote-sheet.tsx
-#: src/lib/input/actions.ts
+#: src/features/remote/remote-sheet.tsx src/lib/input/actions.ts
 #: src/lib/input/keys.ts
 msgid "Pause"
 msgstr "Pozastavte"
@@ -3806,8 +3773,7 @@ msgstr "Vyberte, kde začať: epizódu alebo celú sériu"
 msgid "Pick where to stop"
 msgstr "Vyberte, kde skončiť"
 
-#: src/app/settings/player.tsx
-#: src/features/player/options.tsx
+#: src/app/settings/player.tsx src/features/player/options.tsx
 #: src/lib/input/actions.ts
 msgid "Picture-in-picture"
 msgstr "Obraz v obraze"
@@ -3848,19 +3814,14 @@ msgstr "Roztiahnutie prstov na vyplnenie obrazovky"
 msgid "Pink"
 msgstr "Ružová"
 
-#: src/app/item/_components/header.tsx
-#: src/app/item/_components/no-details.tsx
+#: src/app/item/_components/header.tsx src/app/item/_components/no-details.tsx
 #: src/app/live-tv/_components/channel-details.tsx
-#: src/components/media/hero.tsx
-#: src/components/media/item-menu.tsx
-#: src/components/media/random-pick.tsx
-#: src/features/player/controls.tsx
+#: src/components/media/hero.tsx src/components/media/item-menu.tsx
+#: src/components/media/random-pick.tsx src/features/player/controls.tsx
 #: src/features/player/mini-player.tsx
 #: src/features/player/picture-in-picture.tsx
-#: src/features/playlists/playlists.tsx
-#: src/features/remote/remote-sheet.tsx
-#: src/lib/input/actions.ts
-#: src/lib/input/keys.ts
+#: src/features/playlists/playlists.tsx src/features/remote/remote-sheet.tsx
+#: src/lib/input/actions.ts src/lib/input/keys.ts
 msgid "Play"
 msgstr "Prehrajte"
 
@@ -3912,8 +3873,7 @@ msgstr "Prehrajte teraz"
 msgid "Play on"
 msgstr "Prehrajte na"
 
-#: src/app/item/_components/actions.tsx
-#: src/components/media/item-menu.tsx
+#: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
 #: src/features/remote/remote-sheet.tsx
 msgid "Play on another device"
 msgstr "Prehrajte na inom zariadení"
@@ -3982,10 +3942,8 @@ msgstr "Prehrajte cez mpv"
 msgid "Play/Pause"
 msgstr "Prehrávanie/Pozastavenie"
 
-#: src/app/settings/page.tsx
-#: src/lib/hosts/shell/player-stats.ts
-#: src/lib/hosts/shell/player.ts
-#: src/lib/playback/webgpu.ts
+#: src/app/settings/page.tsx src/lib/hosts/shell/player-stats.ts
+#: src/lib/hosts/shell/player.ts src/lib/playback/webgpu.ts
 msgid "Playback"
 msgstr "Prehrávanie"
 
@@ -3997,8 +3955,7 @@ msgstr "Ovládanie prehrávania"
 msgid "Playback failed"
 msgstr "Prehrávanie zlyhalo"
 
-#: src/app/link/page.tsx
-#: src/app/player/page.tsx
+#: src/app/link/page.tsx src/app/player/page.tsx
 msgid "Playback failed: {failure}"
 msgstr "Prehrávanie zlyhalo: {failure}"
 
@@ -4006,10 +3963,8 @@ msgstr "Prehrávanie zlyhalo: {failure}"
 msgid "Played here"
 msgstr "Prehrané tu"
 
-#: src/app/settings/about.tsx
-#: src/app/settings/page.tsx
-#: src/app/settings/player.tsx
-#: src/lib/input/actions.ts
+#: src/app/settings/about.tsx src/app/settings/page.tsx
+#: src/app/settings/player.tsx src/lib/input/actions.ts
 msgid "Player"
 msgstr "Prehrávač"
 
@@ -4022,12 +3977,9 @@ msgid "Player window"
 msgstr "Okno prehrávača"
 
 #: src/app/history/_components/sessions.tsx
-#: src/app/item/_components/trailer.tsx
-#: src/features/party/in-party.tsx
-#: src/features/player/chapters.tsx
-#: src/features/player/episodes.tsx
-#: src/features/playlists/playlists.tsx
-#: src/features/versions/version-list.tsx
+#: src/app/item/_components/trailer.tsx src/features/party/in-party.tsx
+#: src/features/player/chapters.tsx src/features/player/episodes.tsx
+#: src/features/playlists/playlists.tsx src/features/versions/version-list.tsx
 msgid "Playing"
 msgstr "Prehráva sa"
 
@@ -4055,14 +4007,12 @@ msgstr "Prehráva sa na zariadení {name}"
 msgid "Playing on and the next and previous buttons pass over episodes marked as filler. You can still play one yourself."
 msgstr "Pokračovanie v prehrávaní a tlačidlá ďalšej a predchádzajúcej epizódy preskočia epizódy označené ako výplň. Stále ich však môžete spustiť manuálne."
 
-#: src/app/item/_components/actions.tsx
-#: src/features/player/options.tsx
+#: src/app/item/_components/actions.tsx src/features/player/options.tsx
 #: src/features/playlists/playlists.tsx
 msgid "Playlist"
 msgstr "Zoznam prehrávania"
 
-#: src/components/shell/layout.tsx
-#: src/features/playlists/playlists.tsx
+#: src/components/shell/layout.tsx src/features/playlists/playlists.tsx
 msgid "Playlists"
 msgstr "Zoznamy prehrávania"
 
@@ -4136,16 +4086,13 @@ msgctxt "Episode segments showing the next episode"
 msgid "Previews"
 msgstr "Ukážky"
 
-#: src/features/player/controls.tsx
-#: src/features/remote/remote-sheet.tsx
+#: src/features/player/controls.tsx src/features/remote/remote-sheet.tsx
 #: src/lib/i18n.ts
 msgid "Previous"
 msgstr "Predchádzajúce"
 
-#: src/app/player/page.tsx
-#: src/features/player/controls.tsx
-#: src/features/player/live.tsx
-#: src/lib/input/actions.ts
+#: src/app/player/page.tsx src/features/player/controls.tsx
+#: src/features/player/live.tsx src/lib/input/actions.ts
 msgid "Previous channel"
 msgstr "Predchádzajúci kanál"
 
@@ -4153,8 +4100,7 @@ msgstr "Predchádzajúci kanál"
 msgid "Previous chapter"
 msgstr "Predchádzajúca kapitola"
 
-#: src/features/player/controls.tsx
-#: src/lib/input/actions.ts
+#: src/features/player/controls.tsx src/lib/input/actions.ts
 msgid "Previous episode"
 msgstr "Predchádzajúca epizóda"
 
@@ -4166,8 +4112,7 @@ msgstr "Predchádzajúci mesiac"
 msgid "Previous track"
 msgstr "Predchádzajúca stopa"
 
-#: src/app/trailer/page.tsx
-#: src/features/player/controls.tsx
+#: src/app/trailer/page.tsx src/features/player/controls.tsx
 msgid "Previous trailer"
 msgstr "Predchádzajúca ukážka"
 
@@ -4203,13 +4148,11 @@ msgstr "QR kód pozvánky"
 msgid "QR code of the page with the new app"
 msgstr "QR kód stránky s novou aplikáciou"
 
-#: src/app/settings/player.tsx
-#: src/features/player/options.tsx
+#: src/app/settings/player.tsx src/features/player/options.tsx
 msgid "Quality"
 msgstr "Kvalita"
 
-#: src/app/settings/account.tsx
-#: src/app/sign-in/page.tsx
+#: src/app/settings/account.tsx src/app/sign-in/page.tsx
 msgid "Quick Connect"
 msgstr "Rýchle pripojenie"
 
@@ -4234,8 +4177,7 @@ msgstr "Bočný pruh"
 msgid "Rainforest"
 msgstr "Dažďový prales"
 
-#: src/features/player/options.tsx
-#: src/lib/input/actions.ts
+#: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Raise subtitles"
 msgstr "Posuňte titulky vyššie"
 
@@ -4247,8 +4189,7 @@ msgstr "Zosilní stredový kanál, do ktorého priestorový zvuk umiestňuje dia
 msgid "Random"
 msgstr "Náhodne"
 
-#: src/app/item/_components/actions.tsx
-#: src/components/media/item-menu.tsx
+#: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
 #: src/components/media/random-pick.tsx
 msgid "Random episode"
 msgstr "Náhodná epizóda"
@@ -4261,8 +4202,7 @@ msgstr "Náhodný obľúbený titul"
 msgid "Random pick"
 msgstr "Náhodný výber"
 
-#: src/app/item/_components/actions.tsx
-#: src/app/item/_components/rating.tsx
+#: src/app/item/_components/actions.tsx src/app/item/_components/rating.tsx
 msgid "Rate"
 msgstr "Ohodnoťte"
 
@@ -4270,8 +4210,7 @@ msgstr "Ohodnoťte"
 msgid "Rate season"
 msgstr "Ohodnoťte sériu"
 
-#: src/components/media/scores.tsx
-#: src/components/media/sort-picker.tsx
+#: src/components/media/scores.tsx src/components/media/sort-picker.tsx
 msgid "Rating"
 msgstr "Hodnotenie"
 
@@ -4297,6 +4236,12 @@ msgid "Reads and decodes the file itself and draws it on the graphics card, so i
 msgstr "Súbor si sám prečíta, dekóduje a vykreslí na grafickej karte, takže prehrá aj formáty, ktoré tento prehliadač nezvládne, napríklad HEVC, Dolby Vision, AC-3, E-AC-3, TrueHD a DTS. Verziu, ktorú neprehrá, odovzdá vlastnému prehrávaču tohto prehliadača."
 
 #: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Reality"
+msgstr "Kvalita"
+
+#: src/lib/format.ts
 msgid "Recap"
 msgstr "Súhrn"
 
@@ -4316,8 +4261,7 @@ msgstr "Posledné vyhľadávania"
 msgid "Reconnecting to the party…"
 msgstr "Opätovné pripájanie k spoločnému pozeraniu…"
 
-#: src/components/shell/unreachable.tsx
-#: src/features/player/controls.tsx
+#: src/components/shell/unreachable.tsx src/features/player/controls.tsx
 #: src/features/player/picture-in-picture.tsx
 msgid "Reconnecting…"
 msgstr "Opätovne sa pripája…"
@@ -4326,8 +4270,7 @@ msgstr "Opätovne sa pripája…"
 msgid "Red"
 msgstr "Červená"
 
-#: src/app/item/_components/no-details.tsx
-#: src/components/media/no-catalogs.tsx
+#: src/app/item/_components/no-details.tsx src/components/media/no-catalogs.tsx
 msgid "Refresh"
 msgstr "Obnovte"
 
@@ -4351,8 +4294,7 @@ msgstr "Dátum vydania"
 msgid "Released"
 msgstr "Vydané"
 
-#: src/app/settings/audio.tsx
-#: src/app/settings/subtitles.tsx
+#: src/app/settings/audio.tsx src/app/settings/subtitles.tsx
 msgid "Remember picks"
 msgstr "Zapamätanie výberu"
 
@@ -4372,8 +4314,7 @@ msgstr "Pripomienka odstránená"
 msgid "Reminder set"
 msgstr "Pripomienka nastavená"
 
-#: src/app/search/page.tsx
-#: src/app/servers/page.tsx
+#: src/app/search/page.tsx src/app/servers/page.tsx
 #: src/app/settings/_components/common.tsx
 #: src/app/settings/_components/version-settings.tsx
 #: src/app/settings/streaming.tsx
@@ -4384,8 +4325,7 @@ msgstr "Odstráňte"
 msgid "Remove {key}"
 msgstr "Odstráňte {key}"
 
-#: src/app/settings/_components/common.tsx
-#: src/features/party/in-party.tsx
+#: src/app/settings/_components/common.tsx src/features/party/in-party.tsx
 msgid "Remove {name}"
 msgstr "Odstráňte {name}"
 
@@ -4451,8 +4391,7 @@ msgstr "Hlásenie sa skopírovalo"
 msgid "Request failed ({status})"
 msgstr "Požiadavka zlyhala ({status})"
 
-#: src/app/history/page.tsx
-#: src/app/settings/_components/reaction-setting.tsx
+#: src/app/history/page.tsx src/app/settings/_components/reaction-setting.tsx
 #: src/features/player/options.tsx
 msgid "Reset"
 msgstr "Obnovte"
@@ -4505,8 +4444,7 @@ msgstr "Obnovte"
 msgid "Results of what you searched for."
 msgstr "Výsledky Vašich vyhľadávaní."
 
-#: src/app/downloads/page.tsx
-#: src/components/media/item-menu.tsx
+#: src/app/downloads/page.tsx src/components/media/item-menu.tsx
 #: src/components/media/random-pick.tsx
 msgid "Resume"
 msgstr "Pokračujte"
@@ -4519,8 +4457,7 @@ msgstr "Pokračujte: {code}"
 msgid "Resume all"
 msgstr "Obnovte všetko"
 
-#: src/app/item/_components/header.tsx
-#: src/features/versions/version-list.tsx
+#: src/app/item/_components/header.tsx src/features/versions/version-list.tsx
 #: src/lib/playback/use-player.ts
 msgid "Resume from {resumeAt}"
 msgstr "Pokračujte od {resumeAt}"
@@ -4533,14 +4470,19 @@ msgstr "Automaticky prečasované a synchronizované"
 msgid "Retry"
 msgstr "Skúste znova"
 
-#: src/features/remote/remote-sheet.tsx
-#: src/lib/input/keys.ts
+#: src/features/remote/remote-sheet.tsx src/lib/input/keys.ts
 msgid "Rewind"
 msgstr "Posun dozadu"
 
 #: src/lib/input/actions.ts
 msgid "Right"
 msgstr "Doprava"
+
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Romance"
+msgstr "Zrušte"
 
 #: src/app/settings/browsing.tsx
 msgid "Rotates through featured titles"
@@ -4584,8 +4526,7 @@ msgid "Sans serif"
 msgstr "Bezpätkové"
 
 #: src/app/settings/_components/version-settings.tsx
-#: src/app/settings/player.tsx
-#: src/app/settings/streaming.tsx
+#: src/app/settings/player.tsx src/app/settings/streaming.tsx
 #: src/features/playlists/playlists.tsx
 msgid "Save"
 msgstr "Uložte"
@@ -4670,6 +4611,21 @@ msgstr "Zobrazil sa titulok"
 msgid "Scan the code with your phone, or open this address in a browser."
 msgstr "Naskenujte kód telefónom alebo otvorte túto adresu v prehliadači."
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Sci-Fi"
+msgstr ""
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Sci-Fi & Fantasy"
+msgstr ""
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Science Fiction"
+msgstr ""
+
 #: src/app/item/_components/trailer.tsx
 msgid "Scroll up for playback controls"
 msgstr "Ovládanie prehrávania zobrazíte potiahnutím nahor"
@@ -4682,14 +4638,10 @@ msgstr "SDH"
 msgid "SDH, with sounds described"
 msgstr "SDH, s opisom zvukov"
 
-#: src/app/search/page.tsx
-#: src/app/settings/_components/licenses.tsx
-#: src/app/settings/_components/version-settings.tsx
-#: src/app/settings/apps.tsx
-#: src/components/option-menu.tsx
-#: src/components/shell/layout.tsx
-#: src/features/community/browser.tsx
-#: src/lib/input/actions.ts
+#: src/app/search/page.tsx src/app/settings/_components/licenses.tsx
+#: src/app/settings/_components/version-settings.tsx src/app/settings/apps.tsx
+#: src/components/option-menu.tsx src/components/shell/layout.tsx
+#: src/features/community/browser.tsx src/lib/input/actions.ts
 msgid "Search"
 msgstr "Vyhľadávanie"
 
@@ -4721,8 +4673,7 @@ msgstr "Vyhľadávania"
 msgid "Searching"
 msgstr "Vyhľadávanie"
 
-#: src/features/player/pause-screen.tsx
-#: src/lib/format.ts
+#: src/features/player/pause-screen.tsx src/lib/format.ts
 msgid "Season {season}"
 msgstr "Séria {season}"
 
@@ -4750,9 +4701,7 @@ msgstr "Posun"
 msgid "Seek bar previews"
 msgstr "Náhľady na posuvníku"
 
-#: src/app/history/page.tsx
-#: src/lib/i18n.ts
-#: src/lib/input/actions.ts
+#: src/app/history/page.tsx src/lib/i18n.ts src/lib/input/actions.ts
 msgid "Select"
 msgstr "Vyberte"
 
@@ -4760,8 +4709,7 @@ msgstr "Vyberte"
 msgid "Select all"
 msgstr "Vyberte všetko"
 
-#: src/components/send-report.tsx
-#: src/features/party/chat.tsx
+#: src/components/send-report.tsx src/features/party/chat.tsx
 msgid "Send"
 msgstr "Odošlite"
 
@@ -4769,8 +4717,7 @@ msgstr "Odošlite"
 msgid "Send a report"
 msgstr "Odošlite hlásenie"
 
-#: src/app/settings/apps.tsx
-#: src/components/shell/crash-report.tsx
+#: src/app/settings/apps.tsx src/components/shell/crash-report.tsx
 msgid "Send report"
 msgstr "Odošlite hlásenie"
 
@@ -4814,8 +4761,7 @@ msgstr "Odosiela sa, keď toto zariadenie sťahuje súbor NZB pre vydanie. Niekt
 msgid "Serif"
 msgstr "Pätkové"
 
-#: src/app/settings/about.tsx
-#: src/app/settings/account.tsx
+#: src/app/settings/about.tsx src/app/settings/account.tsx
 msgid "Server"
 msgstr "Server"
 
@@ -4831,8 +4777,7 @@ msgstr "chyba servera"
 msgid "Set by hand"
 msgstr "Nastavené ručne"
 
-#: src/app/settings/page.tsx
-#: src/components/shell/layout.tsx
+#: src/app/settings/page.tsx src/components/shell/layout.tsx
 msgid "Settings"
 msgstr "Nastavenia"
 
@@ -4937,12 +4882,9 @@ msgstr "Zobrazujú sa uložené stránky"
 msgid "Shown"
 msgstr "Zobrazené"
 
-#: src/app/discover/page.tsx
-#: src/app/favourites/page.tsx
-#: src/app/search/page.tsx
-#: src/components/media/kind-tabs.tsx
-#: src/components/media/random-pick.tsx
-#: src/lib/format.ts
+#: src/app/discover/page.tsx src/app/favourites/page.tsx
+#: src/app/search/page.tsx src/components/media/kind-tabs.tsx
+#: src/components/media/random-pick.tsx src/lib/format.ts
 msgid "Shows"
 msgstr "Seriály"
 
@@ -5002,8 +4944,7 @@ msgstr "Prihlásenie zlyhalo"
 msgid "Sign in there, then you can delete this app."
 msgstr "Prihláste sa tam a potom môžete túto aplikáciu odstrániť."
 
-#: src/app/servers/page.tsx
-#: src/app/settings/account.tsx
+#: src/app/servers/page.tsx src/app/settings/account.tsx
 msgid "Sign out"
 msgstr "Odhláste sa"
 
@@ -5023,13 +4964,11 @@ msgstr "Chcete sa odhlásiť z tohto servera?"
 msgid "Signed out"
 msgstr "Odhlásené"
 
-#: src/app/settings/subtitles.tsx
-#: src/lib/playback/controller.ts
+#: src/app/settings/subtitles.tsx src/lib/playback/controller.ts
 msgid "Signs and songs"
 msgstr "Nápisy a piesne"
 
-#: src/app/settings/subtitles.tsx
-#: src/features/player/options.tsx
+#: src/app/settings/subtitles.tsx src/features/player/options.tsx
 msgid "Size"
 msgstr "Veľkosť"
 
@@ -5125,8 +5064,7 @@ msgstr "Pozícia {n}: {emoji}"
 msgid "Slower"
 msgstr "Pomalšie"
 
-#: src/app/settings/browsing.tsx
-#: src/lib/subtitles/style.ts
+#: src/app/settings/browsing.tsx src/lib/subtitles/style.ts
 msgid "Small"
 msgstr "Malé"
 
@@ -5134,17 +5072,20 @@ msgstr "Malé"
 msgid "Small labels on each version for what it has, from packs you link or badges you make."
 msgstr "Malé štítky pri každej verzii zobrazujúce jej vlastnosti z prepojených balíkov alebo vlastných štítkov."
 
-#: src/features/player/options.tsx
-#: src/lib/input/actions.ts
+#: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Smaller subtitles"
 msgstr "Menšie titulky"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Soap"
+msgstr ""
 
 #: src/app/settings/theme.tsx
 msgid "Solid"
 msgstr "Nepriehľadný"
 
-#: src/lib/party/actions.ts
-#: src/lib/party/party.ts
+#: src/lib/party/actions.ts src/lib/party/party.ts
 msgid "Someone"
 msgstr "Niekto"
 
@@ -5160,8 +5101,7 @@ msgstr "Niečo, čo toto zariadenie nedokáže prečítať"
 msgid "Sort by"
 msgstr "Zoradenie podľa"
 
-#: src/app/settings/audio.tsx
-#: src/app/settings/browsing.tsx
+#: src/app/settings/audio.tsx src/app/settings/browsing.tsx
 #: src/features/player/options.tsx
 msgid "Sound"
 msgstr "Zvuk"
@@ -5182,8 +5122,7 @@ msgstr "Medzerník"
 msgid "Space to use"
 msgstr "Priestor na ukladanie"
 
-#: src/features/player/pause-screen.tsx
-#: src/lib/format.ts
+#: src/features/player/pause-screen.tsx src/lib/format.ts
 msgid "Specials"
 msgstr "Špeciály"
 
@@ -5198,6 +5137,12 @@ msgstr "Rýchlosť {shown}×"
 #: src/lib/input/actions.ts
 msgid "Speed up while held"
 msgstr "Zrýchlenie počas podržania"
+
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Sport"
+msgstr "Exportujte"
 
 #: src/app/settings/apps.tsx
 msgid "Stable"
@@ -5235,13 +5180,11 @@ msgstr "Spustí prehrávanie bez titulkov."
 msgid "State"
 msgstr "Stav"
 
-#: src/features/player/options.tsx
-#: src/lib/input/actions.ts
+#: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Statistics"
 msgstr "Štatistiky"
 
-#: src/app/history/page.tsx
-#: src/app/settings/apps.tsx
+#: src/app/history/page.tsx src/app/settings/apps.tsx
 msgid "Status"
 msgstr "Stav"
 
@@ -5249,8 +5192,7 @@ msgstr "Stav"
 msgid "Stereo"
 msgstr "Stereo"
 
-#: src/features/remote/remote-sheet.tsx
-#: src/lib/input/actions.ts
+#: src/features/remote/remote-sheet.tsx src/lib/input/actions.ts
 #: src/lib/input/keys.ts
 msgid "Stop"
 msgstr "Zastavte"
@@ -5267,13 +5209,11 @@ msgstr "Zastavte počúvanie"
 msgid "Stops playing"
 msgstr "Zastaví prehrávanie"
 
-#: src/app/settings/about.tsx
-#: src/lib/playback/use-player.ts
+#: src/app/settings/about.tsx src/lib/playback/use-player.ts
 msgid "Stream engine"
 msgstr "Streamovací engine"
 
-#: src/app/player/page.tsx
-#: src/features/versions/version-list.tsx
+#: src/app/player/page.tsx src/features/versions/version-list.tsx
 msgid "Stream link copied"
 msgstr "Odkaz na stream skopírovaný"
 
@@ -5293,8 +5233,7 @@ msgstr "Roztiahnutie"
 msgid "Studios"
 msgstr "Štúdiá"
 
-#: src/app/settings/interface.tsx
-#: src/features/player/options.tsx
+#: src/app/settings/interface.tsx src/features/player/options.tsx
 msgid "Style"
 msgstr "Štýl"
 
@@ -5322,10 +5261,8 @@ msgstr "Veľkosť titulkov: {label}"
 msgid "Subtitle types"
 msgstr "Typy titulkov"
 
-#: src/app/settings/page.tsx
-#: src/app/settings/subtitles.tsx
-#: src/features/player/options.tsx
-#: src/features/remote/remote-sheet.tsx
+#: src/app/settings/page.tsx src/app/settings/subtitles.tsx
+#: src/features/player/options.tsx src/features/remote/remote-sheet.tsx
 msgid "Subtitles"
 msgstr "Titulky"
 
@@ -5397,6 +5334,11 @@ msgstr "Superrozlíšenie"
 msgid "Support AIOStreams"
 msgstr "Podporte AIOStreams"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Suspense"
+msgstr ""
+
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "Swipe across to seek"
 msgstr "Potiahnutie do strán na posun v čase"
@@ -5413,8 +5355,7 @@ msgstr "Potiahnutie vpravo nahor alebo nadol na zmenu hlasitosti"
 msgid "Switch"
 msgstr "Prepnite"
 
-#: src/app/settings/account.tsx
-#: src/components/media/no-catalogs.tsx
+#: src/app/settings/account.tsx src/components/media/no-catalogs.tsx
 #: src/components/shell/layout.tsx
 msgid "Switch profile"
 msgstr "Prepnite profil"
@@ -5431,8 +5372,7 @@ msgstr "Prepne televízor na obnovovaciu frekvenciu vhodnú pre každé video, a
 msgid "Sync automatically"
 msgstr "Synchronizujte automaticky"
 
-#: src/features/player/subtitle-sync.tsx
-#: src/lib/input/actions.ts
+#: src/features/player/subtitle-sync.tsx src/lib/input/actions.ts
 msgid "Sync by ear"
 msgstr "Synchronizácia podľa sluchu"
 
@@ -5484,6 +5424,16 @@ msgstr "Tabuľka"
 msgid "Taken down from the community site"
 msgstr "Odstránené zo stránky komunity"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Talk"
+msgstr ""
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Talk Show"
+msgstr ""
+
 #: src/features/player/lock.tsx
 msgid "Tap to unlock"
 msgstr "Odomknite ťuknutím"
@@ -5514,8 +5464,7 @@ msgstr "Údaje sa nezhodujú. Skúste to znova."
 msgid "That file is not a font"
 msgstr "Tento súbor nie je písmo"
 
-#: src/lib/subtitles/files.ts
-#: src/lib/subtitles/font-file.ts
+#: src/lib/subtitles/files.ts src/lib/subtitles/font-file.ts
 msgid "That file is too big"
 msgstr "Tento súbor je príliš veľký"
 
@@ -6010,8 +5959,7 @@ msgstr "Táto verzia sa nespustila."
 msgid "This version is no longer available."
 msgstr "Táto verzia už nie je dostupná."
 
-#: src/app/link/page.tsx
-#: src/app/player/page.tsx
+#: src/app/link/page.tsx src/app/player/page.tsx
 msgid "This video didn't load."
 msgstr "Toto video sa nenačítalo."
 
@@ -6026,6 +5974,12 @@ msgstr "Boli príliš ďaleko od seba, než aby išlo o jednu vetu. Skúste inú
 #: src/app/settings/cache.tsx
 msgid "Three days"
 msgstr "Tri dni"
+
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Thriller"
+msgstr "Filler"
 
 #: src/app/settings/interface.tsx
 msgid "Time format"
@@ -6043,15 +5997,12 @@ msgstr "Časovanie"
 msgid "Tiny"
 msgstr "Drobné"
 
-#: src/app/history/page.tsx
-#: src/app/settings/browsing.tsx
+#: src/app/history/page.tsx src/app/settings/browsing.tsx
 msgid "Title"
 msgstr "Titul"
 
-#: src/app/settings/apps.tsx
-#: src/app/settings/browsing.tsx
-#: src/app/settings/cache.tsx
-#: src/app/settings/theme.tsx
+#: src/app/settings/apps.tsx src/app/settings/browsing.tsx
+#: src/app/settings/cache.tsx src/app/settings/theme.tsx
 msgid "Title pages"
 msgstr "Stránky titulov"
 
@@ -6059,8 +6010,7 @@ msgstr "Stránky titulov"
 msgid "Titles, synopses and version names stay in the language the server sends."
 msgstr "Názvy, popisy a názvy verzií zostanú v jazyku, ktorý posiela server."
 
-#: src/app/calendar/page.tsx
-#: src/app/live-tv/page.tsx
+#: src/app/calendar/page.tsx src/app/live-tv/page.tsx
 msgid "Today"
 msgstr "Dnes"
 
@@ -6104,14 +6054,12 @@ msgstr "Stopy"
 msgid "Traffic only leaves through this network adapter, such as a VPN app's. While it isn't connected, nothing leaves."
 msgstr "Prenos odchádza iba cez tento sieťový adaptér, napríklad od aplikácie VPN. Kým nie je pripojený, neodchádza nič."
 
-#: src/app/item/_components/actions.tsx
-#: src/features/trailers/preview.tsx
+#: src/app/item/_components/actions.tsx src/features/trailers/preview.tsx
 #: src/lib/playback/trailers.ts
 msgid "Trailer"
 msgstr "Ukážka"
 
-#: src/app/item/_components/trailers.tsx
-#: src/app/settings/browsing.tsx
+#: src/app/item/_components/trailers.tsx src/app/settings/browsing.tsx
 msgid "Trailers"
 msgstr "Ukážky"
 
@@ -6119,19 +6067,14 @@ msgstr "Ukážky"
 msgid "Tried in order for the subtitles the setting below shows."
 msgstr "Skúšajú sa v poradí pre titulky podľa nastavenia nižšie."
 
-#: src/app/settings/apps.tsx
-#: src/app/settings/page.tsx
+#: src/app/settings/apps.tsx src/app/settings/page.tsx
 msgid "Troubleshooting"
 msgstr "Riešenie problémov"
 
-#: src/app/downloads/page.tsx
-#: src/app/sign-in/page.tsx
-#: src/components/media/random-pick.tsx
-#: src/features/party/not-in-party.tsx
-#: src/features/versions/version-list.tsx
-#: src/lib/playback/failover.ts
-#: src/lib/playback/transcoding.ts
-#: src/lib/playback/use-player.ts
+#: src/app/downloads/page.tsx src/app/sign-in/page.tsx
+#: src/components/media/random-pick.tsx src/features/party/not-in-party.tsx
+#: src/features/versions/version-list.tsx src/lib/playback/failover.ts
+#: src/lib/playback/transcoding.ts src/lib/playback/use-player.ts
 msgid "Try again"
 msgstr "Skúste znova"
 
@@ -6179,6 +6122,12 @@ msgstr "Zapne alebo vypne túto funkciu pre práve prehrávaný obsah."
 msgid "TV layout"
 msgstr "Rozloženie pre TV"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "TV Movie"
+msgstr "Filmy"
+
 #: src/app/settings/cache.tsx
 msgid "Two weeks"
 msgstr "Dva týždne"
@@ -6191,8 +6140,7 @@ msgstr "Zadajte názov vydania a pozrite si, aké štítky dostane."
 msgid "Typewriter"
 msgstr "Písací stroj"
 
-#: src/components/media/episodes.tsx
-#: src/lib/format.ts
+#: src/components/media/episodes.tsx src/lib/format.ts
 msgid "Unaired"
 msgstr "Nevysielané"
 
@@ -6208,13 +6156,11 @@ msgstr "Vráťte seriál"
 msgid "Unfinished"
 msgstr "Nedokončené"
 
-#: src/features/player/options.tsx
-#: src/lib/playback/controller.ts
+#: src/features/player/options.tsx src/lib/playback/controller.ts
 msgid "Unknown language"
 msgstr "Neznámy jazyk"
 
-#: src/features/player/picture-in-picture.tsx
-#: src/features/player/volume.tsx
+#: src/features/player/picture-in-picture.tsx src/features/player/volume.tsx
 msgid "Unmute"
 msgstr "Zapnite zvuk"
 
@@ -6290,8 +6236,7 @@ msgstr "Odosielanie"
 msgid "Upload while playing"
 msgstr "Odosielanie počas prehrávania"
 
-#: src/app/settings/about.tsx
-#: src/components/shell/usage-stats.tsx
+#: src/app/settings/about.tsx src/components/shell/usage-stats.tsx
 msgid "Usage statistics"
 msgstr "Štatistiky používania"
 
@@ -6371,8 +6316,7 @@ msgstr "Verzia {version} je pripravená na inštaláciu."
 msgid "Version searches at once"
 msgstr "Súbežné vyhľadávania verzií"
 
-#: src/app/settings/playback.tsx
-#: src/features/player/options.tsx
+#: src/app/settings/playback.tsx src/features/player/options.tsx
 #: src/features/versions/version-picker.tsx
 msgid "Versions"
 msgstr "Verzie"
@@ -6421,8 +6365,7 @@ msgstr "Výstup videa"
 msgid "View"
 msgstr "Zobrazte"
 
-#: src/app/settings/_components/licenses.tsx
-#: src/app/settings/about.tsx
+#: src/app/settings/_components/licenses.tsx src/app/settings/about.tsx
 msgid "Visit"
 msgstr "Navštívte"
 
@@ -6434,8 +6377,7 @@ msgstr "Hlasové vyhľadávanie zlyhalo"
 msgid "Volume"
 msgstr "Hlasitosť"
 
-#: src/features/player/gestures.ts
-#: src/features/player/keys.ts
+#: src/features/player/gestures.ts src/features/player/keys.ts
 msgid "Volume {percent}%"
 msgstr "Hlasitosť {percent} %"
 
@@ -6487,6 +6429,17 @@ msgstr "Čaká sa na schválenie…"
 msgid "Waiting for peers to send…"
 msgstr "Čaká sa na údaje od peerov…"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "War"
+msgstr "Lišta"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "War & Politics"
+msgstr ""
+
 #: src/lib/streams/index.ts
 msgid "Wasted"
 msgstr "Zahodené"
@@ -6508,23 +6461,18 @@ msgstr "Pozerajte ako iný profil v tejto konfigurácii. Profil s PIN kódom ho 
 msgid "Watch parties"
 msgstr "Spoločné pozeranie"
 
-#: src/app/item/_components/actions.tsx
-#: src/components/shell/layout.tsx
-#: src/features/party/party-sheet.tsx
-#: src/features/player/options.tsx
+#: src/app/item/_components/actions.tsx src/components/shell/layout.tsx
+#: src/features/party/party-sheet.tsx src/features/player/options.tsx
 msgid "Watch party"
 msgstr "Spoločné pozeranie"
 
-#: src/app/item/_components/actions.tsx
-#: src/components/shell/layout.tsx
-#: src/features/party/in-party.tsx
-#: src/features/party/party-sheet.tsx
+#: src/app/item/_components/actions.tsx src/components/shell/layout.tsx
+#: src/features/party/in-party.tsx src/features/party/party-sheet.tsx
 #: src/features/player/options.tsx
 msgid "Watch together"
 msgstr "Pozerajte spolu"
 
-#: src/app/discover/page.tsx
-#: src/app/history/page.tsx
+#: src/app/discover/page.tsx src/app/history/page.tsx
 #: src/app/item/_components/actions.tsx
 msgid "Watched"
 msgstr "Pozreté"
@@ -6537,8 +6485,7 @@ msgstr "Pozreté ×{playCount}"
 msgid "Watched marks and resume points are removed from this server. Favourites stay. Titles a tracker still lists come back when it next syncs."
 msgstr "Značky pozretia a pozície pokračovania sa z tohto servera odstránia. Obľúbené zostanú. Tituly, ktoré tracker stále eviduje, sa vrátia pri ďalšej synchronizácii."
 
-#: src/app/settings/page.tsx
-#: src/features/party/in-party.tsx
+#: src/app/settings/page.tsx src/features/party/in-party.tsx
 msgid "Watching"
 msgstr "Pozeranie"
 
@@ -6557,6 +6504,12 @@ msgstr "Pozerá sa: {name}, v čase {at}"
 #: src/app/settings/about.tsx
 msgid "Web app"
 msgstr "Webová aplikácia"
+
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Western"
+msgstr "Včera"
 
 #: src/components/send-report.tsx
 msgid "What happened"
@@ -6758,13 +6711,11 @@ msgstr "Žltá"
 msgid "Yesterday"
 msgstr "Včera"
 
-#: src/app/settings/page.tsx
-#: src/components/shell/nav/account.tsx
+#: src/app/settings/page.tsx src/components/shell/nav/account.tsx
 #: src/components/shell/nav/corner-menu.tsx
 #: src/components/shell/nav/mobile-nav.tsx
 #: src/components/shell/nav/top-account-menu.tsx
-#: src/components/shell/nav/touch-rail.tsx
-#: src/components/shell/nav/tv-rail.tsx
+#: src/components/shell/nav/touch-rail.tsx src/components/shell/nav/tv-rail.tsx
 msgid "You"
 msgstr "Vy"
 

@@ -520,6 +520,17 @@ msgstr "Λογαριασμός"
 msgid "Account and server"
 msgstr "Λογαριασμός και διακομιστής"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Action"
+msgstr "Ενέργειες"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Action & Adventure"
+msgstr ""
+
 #: src/app/history/page.tsx
 msgid "Actions"
 msgstr "Ενέργειες"
@@ -632,6 +643,11 @@ msgstr "Διαφημίσεις"
 msgid "Advanced"
 msgstr "Για προχωρημένους"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Adventure"
+msgstr ""
+
 #: src/lib/streams/index.ts
 msgid "Ahead"
 msgstr "Μπροστά"
@@ -646,6 +662,11 @@ msgstr "Προβολή"
 
 #: src/lib/format.ts
 msgid "Airs {day} · {until}"
+msgstr "Προβάλλεται {day} · {until}"
+
+#: src/app/item/_components/header.tsx
+#, fuzzy
+msgid "airs {until}"
 msgstr "Προβάλλεται {day} · {until}"
 
 #: src/app/discover/page.tsx src/app/favourites/page.tsx
@@ -714,6 +735,17 @@ msgstr "Εφαρμογή Android"
 #: src/app/settings/player.tsx
 msgid "Android's own player, which uses less battery: the screen shows the video as the device decodes it, at the video's frame rate. Plays video the device can decode. Styled subtitles look as they do in mpv."
 msgstr "Το πρόγραμμα αναπαραγωγής του Android καταναλώνει λιγότερη μπαταρία: η οθόνη εμφανίζει το βίντεο καθώς το αποκωδικοποιεί η συσκευή, στον ρυθμό καρέ του βίντεο. Αναπαράγει βίντεο που μπορεί να αποκωδικοποιήσει η συσκευή. Οι υπότιτλοι με μορφοποίηση εμφανίζονται όπως στο mpv."
+
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Animation"
+msgstr "Διαμόρφωση"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Anime"
+msgstr ""
 
 #: src/app/settings/player.tsx src/lib/input/actions.ts
 msgid "Anime upscaling"
@@ -910,6 +942,12 @@ msgstr "Οι αρνητικές τιμές αναπαράγουν τον ήχο 
 #: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Bigger subtitles"
 msgstr "Μεγαλύτεροι υπότιτλοι"
+
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Biography"
+msgstr "Φιλμογραφία"
 
 #: src/lib/streams/index.ts
 msgid "Bitrate"
@@ -1221,6 +1259,11 @@ msgstr "Χρώματα, γυαλί και προσαρμοσμένο CSS"
 msgid "Combine movie and show results"
 msgstr "Ενιαία αποτελέσματα για ταινίες και σειρές"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Comedy"
+msgstr ""
+
 #: src/app/settings/audio.tsx src/lib/playback/controller.ts
 msgid "Commentary"
 msgstr "Σχολιασμός"
@@ -1509,6 +1552,12 @@ msgstr "Όταν εμφανίζεται η προτροπή για το επόμ
 msgid "Crew"
 msgstr "Ομάδα παραγωγής"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Crime"
+msgstr "Βυσσινί"
+
 #: src/app/settings/theme.tsx
 msgid "Crimson"
 msgstr "Βυσσινί"
@@ -1697,6 +1746,12 @@ msgstr "Σταθερή στήλη"
 msgid "Docked keeps it in a column of its own. Floating hovers it over the page, a little in from the edge. Corner button shrinks it to the current page's button in the top corner, which opens into the whole menu."
 msgstr "Η σταθερή στήλη διατηρεί το μενού σε ξεχωριστή στήλη. Το αιωρούμενο μενού εμφανίζεται πάνω από τη σελίδα, λίγο μέσα από την άκρη. Το κουμπί στη γωνία το περιορίζει στο κουμπί της τρέχουσας σελίδας στην επάνω γωνία, που ανοίγει ολόκληρο το μενού."
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Documentary"
+msgstr "Σχολιασμός"
+
 #: src/app/settings/about.tsx
 msgid "Documentation"
 msgstr "Τεκμηρίωση"
@@ -1794,6 +1849,11 @@ msgstr "Ταυτόχρονες λήψεις"
 #: src/app/settings/downloads.tsx
 msgid "Downloads wait for Wi-Fi or another unmetered network rather than use mobile data."
 msgstr "Οι λήψεις περιμένουν σύνδεση Wi-Fi ή άλλο δίκτυο χωρίς χρέωση βάσει χρήσης, αντί να χρησιμοποιούν δεδομένα κινητής."
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Drama"
+msgstr ""
 
 #: src/app/settings/player.tsx
 msgid "Draw subtitles on the graphics card"
@@ -1963,6 +2023,16 @@ msgstr "Διαβαθμισμένη σκίαση"
 msgid "Failed"
 msgstr "Απέτυχε"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Family"
+msgstr ""
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Fantasy"
+msgstr ""
+
 #: src/features/remote/remote-sheet.tsx src/lib/input/keys.ts
 msgid "Fast forward"
 msgstr "Γρήγορη προώθηση"
@@ -2125,6 +2195,11 @@ msgstr "Πλήρεις"
 msgid "Full screen"
 msgstr "Πλήρης οθόνη"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Game Show"
+msgstr ""
+
 #: src/lib/input/actions.ts
 msgid "General"
 msgstr "Γενικά"
@@ -2265,6 +2340,12 @@ msgstr "Απόκρυψη επεισοδίων"
 msgid "Hide QR code"
 msgstr "Απόκρυψη κωδικού QR"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "History"
+msgstr "Επαναφορά ιστορικού"
+
 #. Holding the next key down, as in Hold + Enter
 #: src/lib/input/keys.ts
 msgid "Hold"
@@ -2291,6 +2372,11 @@ msgstr "Αρχική, αφίσες, τρέιλερ και επεισόδια"
 #: src/app/settings/theme.tsx
 msgid "Home, search and catalogs"
 msgstr "Αρχική, αναζήτηση και κατάλογοι"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Horror"
+msgstr ""
 
 #: src/features/party/in-party.tsx
 msgid "Host"
@@ -2525,6 +2611,11 @@ msgstr "Συντομεύσεις πληκτρολογίου"
 #: src/app/settings/page.tsx
 msgid "Keys, remotes and gamepads"
 msgstr "Πλήκτρα, τηλεχειριστήρια και χειριστήρια παιχνιδιών"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Kids"
+msgstr ""
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Label"
@@ -2882,6 +2973,16 @@ msgstr "Χρησιμοποιεί το mpv σε αυτό το παράθυρο, �
 msgid "mpv.conf, input.conf, scripts and shaders in this folder apply to the built-in mpv."
 msgstr "Τα mpv.conf, input.conf, scripts και shaders σε αυτόν τον φάκελο εφαρμόζονται στο ενσωματωμένο mpv."
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Music"
+msgstr ""
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Musical"
+msgstr ""
+
 #: src/features/player/picture-in-picture.tsx src/features/player/volume.tsx
 #: src/lib/input/actions.ts
 msgid "Mute"
@@ -2890,6 +2991,12 @@ msgstr "Σίγαση"
 #: src/lib/input/keys.ts
 msgid "Mute key"
 msgstr "Πλήκτρο σίγασης"
+
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Mystery"
+msgstr "Χθες"
 
 #: src/app/settings/_components/version-settings.tsx
 #: src/components/media/sort-picker.tsx src/features/playlists/playlists.tsx
@@ -2923,6 +3030,11 @@ msgstr "Νέος κωδικός"
 #: src/features/playlists/playlists.tsx
 msgid "New playlist"
 msgstr "Νέα λίστα αναπαραγωγής"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "News"
+msgstr ""
 
 #: src/features/player/controls.tsx src/features/remote/remote-sheet.tsx
 #: src/lib/i18n.ts
@@ -3312,6 +3424,11 @@ msgstr "Σε αυτόν τον διακομιστή"
 #: src/app/settings/interface.tsx
 msgid "On wide screens"
 msgstr "Σε πλατιές οθόνες"
+
+#: src/app/servers/page.tsx
+#, fuzzy
+msgid "On your network"
+msgstr "Μόνο ένα δίκτυο"
 
 #: src/components/shell/usage-stats.tsx
 msgid "Once a day, the app sends an anonymous count with your type of device, system, app version, language, and country and region. Nothing that identifies you or what you watch is kept."
@@ -4137,6 +4254,12 @@ msgid "Reads and decodes the file itself and draws it on the graphics card, so i
 msgstr "Διαβάζει και αποκωδικοποιεί το αρχείο και εμφανίζει το βίντεο μέσω της κάρτας γραφικών. Έτσι υποστηρίζει και μορφές που δεν παίζει το πρόγραμμα περιήγησης, όπως HEVC, Dolby Vision, AC-3, E-AC-3, TrueHD και DTS. Αν δεν μπορεί να παίξει μια έκδοση, τη μεταβιβάζει στο πρόγραμμα αναπαραγωγής του προγράμματος περιήγησης."
 
 #: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Reality"
+msgstr "Ποιότητα"
+
+#: src/lib/format.ts
 msgid "Recap"
 msgstr "Ανακεφαλαίωση"
 
@@ -4374,6 +4497,12 @@ msgstr "Γρήγορη επιστροφή"
 msgid "Right"
 msgstr "Δεξιά"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Romance"
+msgstr "Ακύρωση"
+
 #: src/app/settings/browsing.tsx
 msgid "Rotates through featured titles"
 msgstr "Εναλλαγή προβεβλημένων τίτλων"
@@ -4501,6 +4630,21 @@ msgstr "Εμφανίστηκε ο υπότιτλος"
 #, fuzzy
 msgid "Scan the code with your phone, or open this address in a browser."
 msgstr "Άλλαξέ τα από κινητό, υπολογιστή ή πρόγραμμα περιήγησης."
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Sci-Fi"
+msgstr ""
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Sci-Fi & Fantasy"
+msgstr ""
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Science Fiction"
+msgstr ""
 
 #: src/app/item/_components/trailer.tsx
 msgid "Scroll up for playback controls"
@@ -4953,6 +5097,11 @@ msgstr "Μικρές ετικέτες σε κάθε έκδοση για τα χ�
 msgid "Smaller subtitles"
 msgstr "Μικρότεροι υπότιτλοι"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Soap"
+msgstr ""
+
 #: src/app/settings/theme.tsx
 msgid "Solid"
 msgstr "Αδιαφανές"
@@ -5009,6 +5158,12 @@ msgstr "Ταχύτητα {shown}×"
 #: src/lib/input/actions.ts
 msgid "Speed up while held"
 msgstr "Επιτάχυνση με παρατεταμένο πάτημα"
+
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Sport"
+msgstr "Εξαγωγή"
 
 #: src/app/settings/apps.tsx
 msgid "Stable"
@@ -5202,6 +5357,11 @@ msgstr "Υπερανάλυση"
 msgid "Support AIOStreams"
 msgstr "Στήριξε το AIOStreams"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Suspense"
+msgstr ""
+
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "Swipe across to seek"
 msgstr "Οριζόντια σάρωση για μετακίνηση στο βίντεο"
@@ -5286,6 +5446,16 @@ msgstr "Πίνακας"
 #: src/app/settings/_components/css-items.tsx
 msgid "Taken down from the community site"
 msgstr "Αποσύρθηκε από τον ιστότοπο της κοινότητας"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Talk"
+msgstr ""
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Talk Show"
+msgstr ""
 
 #: src/features/player/lock.tsx
 msgid "Tap to unlock"
@@ -5829,6 +5999,12 @@ msgstr "Τα δύο πατήματα απείχαν πολύ για να αντ�
 msgid "Three days"
 msgstr "Τρεις ημέρες"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Thriller"
+msgstr "Επεισόδιο εκτός κύριας πλοκής"
+
 #: src/app/settings/interface.tsx
 msgid "Time format"
 msgstr "Μορφή ώρας"
@@ -5970,6 +6146,12 @@ msgstr "Ενεργοποιεί ή απενεργοποιεί τη ρύθμιση
 #, fuzzy
 msgid "TV layout"
 msgstr "Διάταξη επεισοδίων"
+
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "TV Movie"
+msgstr "Ταινίες"
 
 #: src/app/settings/cache.tsx
 msgid "Two weeks"
@@ -6272,6 +6454,17 @@ msgstr "Αναμονή έγκρισης…"
 msgid "Waiting for peers to send…"
 msgstr "Αναμονή δεδομένων από ομότιμους…"
 
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "War"
+msgstr "Γραμμή"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "War & Politics"
+msgstr ""
+
 #: src/lib/streams/index.ts
 msgid "Wasted"
 msgstr "Περιττά δεδομένα"
@@ -6336,6 +6529,12 @@ msgstr "Προβάλλεται: {name}, στο {at}"
 #: src/app/settings/about.tsx
 msgid "Web app"
 msgstr "Web εφαρμογή"
+
+#: src/lib/format.ts
+#, fuzzy
+msgctxt "genre"
+msgid "Western"
+msgstr "Χθες"
 
 #: src/components/send-report.tsx
 msgid "What happened"
