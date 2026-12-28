@@ -31,6 +31,7 @@ import {
   dayLabel,
   duration,
   episodeCode,
+  genreName,
   ticksToMs,
   seriesStatus,
   untilLabel,
@@ -292,14 +293,17 @@ export function Header({
                   intent="white"
                   size="md"
                 >
-                  {genre}
+                  {genreName(genre)}
                 </Badge>
               ))}
             </div>
           )}
           <Overview
             title={item.Name ?? ''}
-            line={[item.ProductionYear, item.Genres?.slice(0, 3).join(', ')]
+            line={[
+              item.ProductionYear,
+              item.Genres?.slice(0, 3).map(genreName).join(', '),
+            ]
               .filter(Boolean)
               .join(' · ')}
             overview={item.Overview}
@@ -469,6 +473,7 @@ function NextAiring({ series }: { series: BaseItemDto }) {
     (e) => e.PremiereDate && Date.parse(e.PremiereDate) > Date.now()
   );
   if (!next?.PremiereDate) return null;
+  const until = untilLabel(next.PremiereDate);
   return (
     <p
       data-ui="item-next-airing"
@@ -478,7 +483,9 @@ function NextAiring({ series }: { series: BaseItemDto }) {
       <span className="font-semibold">
         {episodeCode(next.ParentIndexNumber, next.IndexNumber)}
       </span>
-      <span>airs {untilLabel(next.PremiereDate)}</span>
+      <span>
+        <Trans>airs {until}</Trans>
+      </span>
       <span className="text-[--muted]">{dayLabel(next.PremiereDate)}</span>
     </p>
   );

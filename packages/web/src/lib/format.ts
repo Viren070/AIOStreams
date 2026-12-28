@@ -1,4 +1,5 @@
-import { t } from '@lingui/core/macro';
+import { i18n, type MessageDescriptor } from '@lingui/core';
+import { msg, t } from '@lingui/core/macro';
 import { formatLocale } from './i18n';
 import { settings } from './settings';
 import { currentHost } from './hosts';
@@ -128,6 +129,52 @@ export function seriesStatus(status: string): string {
   if (status === 'Continuing') return t`Continuing`;
   if (status === 'Ended') return t`Ended`;
   return status;
+}
+
+const GENRES: Record<string, MessageDescriptor> = {
+  action: msg({ context: 'genre', message: 'Action' }),
+  'action & adventure': msg({
+    context: 'genre',
+    message: 'Action & Adventure',
+  }),
+  adventure: msg({ context: 'genre', message: 'Adventure' }),
+  animation: msg({ context: 'genre', message: 'Animation' }),
+  anime: msg({ context: 'genre', message: 'Anime' }),
+  biography: msg({ context: 'genre', message: 'Biography' }),
+  comedy: msg({ context: 'genre', message: 'Comedy' }),
+  crime: msg({ context: 'genre', message: 'Crime' }),
+  documentary: msg({ context: 'genre', message: 'Documentary' }),
+  drama: msg({ context: 'genre', message: 'Drama' }),
+  family: msg({ context: 'genre', message: 'Family' }),
+  fantasy: msg({ context: 'genre', message: 'Fantasy' }),
+  'game show': msg({ context: 'genre', message: 'Game Show' }),
+  history: msg({ context: 'genre', message: 'History' }),
+  horror: msg({ context: 'genre', message: 'Horror' }),
+  kids: msg({ context: 'genre', message: 'Kids' }),
+  music: msg({ context: 'genre', message: 'Music' }),
+  musical: msg({ context: 'genre', message: 'Musical' }),
+  mystery: msg({ context: 'genre', message: 'Mystery' }),
+  news: msg({ context: 'genre', message: 'News' }),
+  reality: msg({ context: 'genre', message: 'Reality' }),
+  romance: msg({ context: 'genre', message: 'Romance' }),
+  'sci-fi': msg({ context: 'genre', message: 'Sci-Fi' }),
+  'sci-fi & fantasy': msg({ context: 'genre', message: 'Sci-Fi & Fantasy' }),
+  'science fiction': msg({ context: 'genre', message: 'Science Fiction' }),
+  soap: msg({ context: 'genre', message: 'Soap' }),
+  sport: msg({ context: 'genre', message: 'Sport' }),
+  suspense: msg({ context: 'genre', message: 'Suspense' }),
+  talk: msg({ context: 'genre', message: 'Talk' }),
+  'talk show': msg({ context: 'genre', message: 'Talk Show' }),
+  thriller: msg({ context: 'genre', message: 'Thriller' }),
+  'tv movie': msg({ context: 'genre', message: 'TV Movie' }),
+  war: msg({ context: 'genre', message: 'War' }),
+  'war & politics': msg({ context: 'genre', message: 'War & Politics' }),
+  western: msg({ context: 'genre', message: 'Western' }),
+};
+
+export function genreName(name: string): string {
+  const known = GENRES[name.trim().toLowerCase()];
+  return known ? i18n._(known) : name;
 }
 
 export function itemTitle(item: BaseItemDto): string {
