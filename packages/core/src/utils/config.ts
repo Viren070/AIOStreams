@@ -1385,7 +1385,10 @@ export function validateOption(option: Option, value: any): any {
     }
   }
 
-  if (option.type === 'url') {
+  if (
+    option.type === 'url' ||
+    (option.type === 'select-with-custom' && option.id === 'url')
+  ) {
     if (typeof value !== 'string') {
       throw new Error(
         `Option ${option.id} must be a string, got ${typeof value}`
