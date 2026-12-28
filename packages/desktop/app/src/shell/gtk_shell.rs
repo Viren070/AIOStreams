@@ -291,6 +291,7 @@ fn placement_of(window: &gtk4::Window) -> Placement {
         height: height.max(MIN_SIZE.1 as i32) as u32,
         position: None,
         maximized: window.is_maximized(),
+        fullscreen: window.is_fullscreen(),
         pip: None,
     }
 }
@@ -325,6 +326,7 @@ pub fn run(app: App) {
         .default_width(saved.width as i32)
         .default_height(saved.height as i32)
         .maximized(saved.maximized)
+        .fullscreened(saved.fullscreen)
         .build();
     window.set_size_request(MIN_SIZE.0 as i32, MIN_SIZE.1 as i32);
     // A hidden title bar keeps GTK's frame: corners, shadow and resize borders.
@@ -539,6 +541,7 @@ pub fn run(app: App) {
     };
     window.connect_default_width_notify(save_later.clone());
     window.connect_default_height_notify(save_later.clone());
+    window.connect_fullscreened_notify(save_later.clone());
     window.connect_maximized_notify(save_later);
     window.connect_close_request({
         let data_dir = data_dir.clone();

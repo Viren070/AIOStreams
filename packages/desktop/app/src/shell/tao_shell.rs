@@ -157,7 +157,11 @@ fn fit_page(
 
 /// Read once the window settles, since a maximize reports its new bounds before its new state.
 fn record(window: &Window, placement: &mut Placement) {
-    if window.fullscreen().is_some() || window.is_minimized() {
+    if window.is_minimized() {
+        return;
+    }
+    placement.fullscreen = window.fullscreen().is_some();
+    if placement.fullscreen {
         return;
     }
     placement.maximized = window.is_maximized();
@@ -396,9 +400,12 @@ pub fn run(app: App) {
     let _ = webview.set_bounds(page_bounds(size));
     video.resize(size.width, size.height);
 
+    let mut remaximize = false;
+    if placement.fullscreen {
+        set_fullscreen(&window, Some(true), &mut remaximize);
+    }
     let mut fullscreen = false;
     let mut maximized = window.is_maximized();
-    let mut remaximize = false;
     let mut pip: Option<Pip> = None;
     let mut page = PageFit::default();
     let mut save_at: Option<Instant> = None;
