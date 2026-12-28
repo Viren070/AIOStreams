@@ -99,7 +99,7 @@ function readFilter(bytes: Buffer): Filter | undefined {
 }
 
 const DeltaSchema = z.object({
-  through: z.number().int(),
+  through: z.int(),
   complete: z.boolean(),
   keys: z.array(z.string()),
 });

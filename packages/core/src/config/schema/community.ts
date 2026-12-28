@@ -34,7 +34,7 @@ export const communitySchema = {
     secret: false,
   },
   listingToken: {
-    schema: z.union([z.string().trim().max(200), z.null()]),
+    schema: z.string().trim().max(200).nullable(),
     default: null as string | null,
     label: 'Community listing token',
     description:
@@ -44,7 +44,7 @@ export const communitySchema = {
     secret: false,
   },
   instanceToken: {
-    schema: z.union([z.string().trim().max(200), z.null()]),
+    schema: z.string().trim().max(200).nullable(),
     default: null as string | null,
     label: 'Community instance token',
     description:

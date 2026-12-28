@@ -12,7 +12,12 @@ import { PresetManager } from '../presets/index.js';
 import { FeatureControl } from '../utils/feature.js';
 import { createProxy } from '../proxy/index.js';
 import { getAddonName } from '../utils/general.js';
-import type { Addon, Resource, UserData } from '../db/index.js';
+import {
+  BuiltinServiceIdSchema,
+  type Addon,
+  type Resource,
+  type UserData,
+} from '../db/index.js';
 import type {
   AddonSetup,
   AIOStreamsContext,
@@ -84,10 +89,7 @@ async function applyPresets(ctx: SetupContext): Promise<void> {
         ? {
             ...ctx.userData,
             services: (ctx.userData.services ?? []).filter(
-              (s) =>
-                !(
-                  constants.BUILTIN_SUPPORTED_SERVICES as readonly string[]
-                ).includes(s.id)
+              (s) => !BuiltinServiceIdSchema.validate(s.id)
             ),
             presets: ctx.userData.presets?.map((p) =>
               p.instanceId === preset.instanceId
@@ -97,10 +99,7 @@ async function applyPresets(ctx: SetupContext): Promise<void> {
                       ...p.options,
                       // only keep non-builtin specified services.
                       services: p.options.services?.filter(
-                        (s: string) =>
-                          !(
-                            constants.BUILTIN_SUPPORTED_SERVICES as readonly string[]
-                          ).includes(s)
+                        (s: string) => !BuiltinServiceIdSchema.validate(s)
                       ),
                     },
                   }

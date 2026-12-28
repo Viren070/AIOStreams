@@ -37,11 +37,8 @@ import {
 import { isOwner, migrateProfiles } from './profiles.js';
 import { renameLegacyServiceIds } from './service-ids.js';
 import { parseSyncedUrl } from './sync/index.js';
-import { ZodError } from 'zod';
-import {
-  formatZodError as formatZodErrorImpl,
-  type FormatZodErrorOptions,
-} from './format-zod-error.js';
+import { formatZodError } from './format-zod-error.js';
+export { formatZodError };
 import {
   ExitConditionEvaluator,
   GroupConditionEvaluator,
@@ -53,11 +50,6 @@ import { FIELD_META } from './fieldMeta.js';
 import { config as appConfig } from '../config/index.js';
 
 const logger = createLogger('core');
-
-export const formatZodError = (
-  error: ZodError | unknown,
-  options?: FormatZodErrorOptions
-): string => formatZodErrorImpl(error, options);
 
 function getServiceCredentialDefault(
   serviceId: constants.ServiceId,

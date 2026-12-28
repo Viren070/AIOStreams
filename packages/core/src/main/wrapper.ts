@@ -57,18 +57,21 @@ import { z } from 'zod';
 
 const logger = createLogger('wrappers');
 
+const ErrorBodySchema = z.object({
+  error: z.object({
+    message: z.string().min(1),
+  }),
+});
+
 /** The status, with the addon's own reason where it answers in this server's error shape. */
 async function failureOf(
   res: Awaited<ReturnType<typeof makeRequest>>
 ): Promise<string> {
   const plain = `${res.status} - ${res.statusText}`;
   if (!res.headers.get('content-type')?.includes('json')) return plain;
-  const body = (await res.json().catch(() => null)) as {
-    error?: { message?: unknown };
-  } | null;
-  const message = body?.error?.message;
-  return typeof message === 'string' && message
-    ? `${res.status} - ${message}`
+  const body: unknown = await res.json().catch(() => null);
+  return ErrorBodySchema.validate(body)
+    ? `${res.status} - ${body.error.message}`
     : plain;
 }
 
@@ -175,7 +178,7 @@ export class Wrapper {
    */
   private validateArray<T>(
     data: unknown,
-    schema: z.ZodSchema<T>,
+    schema: z.ZodType<T>,
     resourceName: string
   ): T[] {
     if (!Array.isArray(data)) {
