@@ -217,19 +217,23 @@ export async function fetchNzb(
       type: 'upstream_error',
     });
   }
+  const grabUrl = behindOwnProxy(url);
   try {
-    return await downloadManager.grabNzb(behindOwnProxy(url), { signal });
+    return await downloadManager.grabNzb(grabUrl, { signal });
   } catch (err) {
     const refusal = classifyIndexerRefusal(err);
     if (refusal) {
-      throw new DebridError(`${new URL(url).host}: ${(err as Error).message}`, {
-        ...refusal,
-        headers: {},
-        body: null,
-        type: 'upstream_error',
-        cause: err,
-        indexerScoped: true,
-      });
+      throw new DebridError(
+        `${new URL(grabUrl).host}: ${(err as Error).message}`,
+        {
+          ...refusal,
+          headers: {},
+          body: null,
+          type: 'upstream_error',
+          cause: err,
+          indexerScoped: true,
+        }
+      );
     }
     if (err instanceof NotAnNzbError) {
       throw new DebridError(err.message, {
