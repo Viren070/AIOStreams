@@ -14,8 +14,8 @@ private val RESERVED = setOf(
     "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9",
 )
 
-/** Inside `folder`, a known media, subtitle, image or details file, as the desktop app allows. */
-internal fun place(folder: File, relative: String): File {
+/** Validates a relative path inside a download folder and returns its segments. */
+internal fun validateRelativePath(relative: String): List<String> {
     val parts = relative.split('/')
     for (part in parts) {
         val stem = part.substringBefore('.').uppercase()
@@ -25,6 +25,12 @@ internal fun place(folder: File, relative: String): File {
         require(!bad) { "$part is not a usable name" }
     }
     require(relative.substringAfterLast('.', "").lowercase() in EXTENSIONS) { "$relative is not a media file" }
+    return parts
+}
+
+/** Inside `folder`, a known media, subtitle, image or details file, as the desktop app allows. */
+internal fun place(folder: File, relative: String): File {
+    validateRelativePath(relative)
     return File(folder, relative)
 }
 

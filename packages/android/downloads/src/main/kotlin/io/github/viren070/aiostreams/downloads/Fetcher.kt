@@ -1,7 +1,5 @@
 package io.github.viren070.aiostreams.downloads
 
-import java.io.File
-import java.io.FileOutputStream
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -36,14 +34,13 @@ internal class Fetcher(userAgent: String) {
     fun fetch(
         url: String,
         headers: Map<String, String>,
-        target: File,
+        target: StorageFile,
         stop: AtomicBoolean,
         waits: LongArray = RETRY_SECONDS,
         report: (Long, Long?) -> Unit,
     ) {
         if (target.exists()) return report(target.length(), target.length())
-        target.parentFile?.mkdirs()
-        val part = partOf(target)
+        val part = target.part()
         // Later ranges go to where the first request was sent on to; an address
         // that has since expired is asked for again through `url`.
         var address = url
@@ -108,9 +105,9 @@ internal class Fetcher(userAgent: String) {
     /** `whole` once the answer ended; a dropped connection leaves the rest to the next range. */
     private class Copied(val written: Long, val whole: Boolean)
 
-    private fun copy(response: Response, part: File, have: Long, stop: AtomicBoolean, report: (Long) -> Unit): Copied {
+    private fun copy(response: Response, part: StorageFile, have: Long, stop: AtomicBoolean, report: (Long) -> Unit): Copied {
         var written = 0L
-        FileOutputStream(part, have > 0).use { file ->
+        part.openOutput(append = have > 0).use { file ->
             val buffer = ByteArray(256 * 1024)
             val body = response.body.byteStream()
             try {
@@ -128,7 +125,7 @@ internal class Fetcher(userAgent: String) {
         }
     }
 
-    private fun finish(part: File, target: File) {
+    private fun finish(part: StorageFile, target: StorageFile) {
         if (!part.renameTo(target)) throw Failed("Could not save ${target.name}")
     }
 
