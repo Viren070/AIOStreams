@@ -43,6 +43,17 @@ const formatOf = (url: string) => {
   return FORMATS.find(([pattern]) => pattern.test(path))?.[1];
 };
 
+/** Older cached lineups may still carry blank headers. */
+function proxied(headers?: Record<string, string>) {
+  if (!headers) return;
+  const entries = Object.entries(headers).filter(
+    ([name, value]) => name.trim() && value.trim()
+  );
+  if (!entries.length) return;
+  const request = Object.fromEntries(entries);
+  return { notWebReady: true, proxyHeaders: { request } };
+}
+
 /** Each address once, numbered when there are several. */
 function numbered(streams: Stream[]): Stream[] {
   const unique = streams.filter(
@@ -175,8 +186,6 @@ export class M3uAddon {
     if (index === undefined) return [];
     const channel = lineup.channels[index];
     const { sources } = channel;
-    const proxied = (request?: Record<string, string>) =>
-      request && { notWebReady: true, proxyHeaders: { request } };
     if (ref.start !== undefined) {
       const { start, end } = ref;
       const now = Date.now() / 1000;
