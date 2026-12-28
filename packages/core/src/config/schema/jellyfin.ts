@@ -149,6 +149,16 @@ export const jellyfinSchema = {
     requiresRestart: false,
     secret: false,
   },
+  discovery: {
+    schema: z.boolean(),
+    default: true,
+    label: 'Answer apps looking for servers',
+    description:
+      "Lets the apps, and other Jellyfin apps, find this server on your network, as they find Jellyfin servers: it answers their broadcast on UDP port 7359 with its address, which is BASE_URL when that is set. It answers only devices with a local network address. A broadcast doesn't reach a Docker container on a bridge network, so the container needs host networking for this.",
+    env: 'JELLYFIN_DISCOVERY',
+    requiresRestart: true,
+    secret: false,
+  },
   resolveOnOpen: {
     schema: z.enum(['always', 'never', 'user']),
     default: 'user',
