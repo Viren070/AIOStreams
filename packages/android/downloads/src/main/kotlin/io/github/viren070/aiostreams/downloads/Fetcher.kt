@@ -46,9 +46,16 @@ internal class Fetcher(userAgent: String) {
         var address = url
         var failures = 0
         var total: Long? = null
+        // Keeps the resume offset when a SAF provider cannot report COLUMN_SIZE.
+        var writtenOffset: Long? = null
         while (true) {
             if (stop.get()) throw Stopped()
-            var have = if (part.exists()) part.length() else 0
+            var have = if (part.exists()) {
+                part.knownLength()?.also { writtenOffset = it } ?: writtenOffset ?: 0L
+            } else {
+                writtenOffset = 0L
+                0L
+            }
             if (total != null && have >= total) return finish(part, target, total)
             val error = try {
                 call(address, headers, have).use { response ->
@@ -62,10 +69,14 @@ internal class Fetcher(userAgent: String) {
                             throw Failed("The server answered ${response.code}")
                         !response.isSuccessful -> "The server answered ${response.code}"
                         else -> {
-                            if (response.code == 200) have = 0
+                            if (response.code == 200) {
+                                have = 0L
+                                writtenOffset = 0L
+                            }
                             total = totalOf(response, have) ?: total
                             address = response.request.url.toString()
                             val copied = copy(response, part, have, stop) { report(have + it, total) }
+                            writtenOffset = have + copied.written
                             val complete = total?.let { have + copied.written >= it } ?: copied.whole
                             if (complete) return finish(part, target, total)
                             if (copied.written > 0) failures = 0

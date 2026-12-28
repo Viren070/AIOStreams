@@ -40,7 +40,7 @@ object Downloads {
         val picked = prefs(context).getString(FOLDER, null) ?: return null
         if (!picked.startsWith("content://")) return null
         val uri = Uri.parse(picked)
-        return uri.takeIf { isTreeUsable(context, it) }
+        return uri.takeIf { isTreeUsable(context, it) != false }
     }
 
     /** A readable name for a picked SAF folder URI. */
@@ -70,7 +70,9 @@ object Downloads {
         val picked = prefs(context).getString(FOLDER, null)
         if (picked != null && picked.startsWith("content://")) {
             val uri = Uri.parse(picked)
-            if (isTreeUsable(context, uri)) return picked
+            // Keep the saved SAF folder on transient query failures (null) so a hiccup
+            // does not silently route new downloads into app-private storage.
+            if (isTreeUsable(context, uri) != false) return picked
         }
         return fallbackFolder(context)
     }
@@ -95,22 +97,30 @@ object Downloads {
             }
         }
 
-    private fun isTreeUsable(context: Context, uri: Uri): Boolean {
+    /** Returns `true` if usable, `false` if revoked/missing, or `null` on a transient provider failure. */
+    private fun isTreeUsable(context: Context, uri: Uri): Boolean? {
         val permitted = context.contentResolver.persistedUriPermissions.any {
             it.uri == uri && it.isReadPermission && it.isWritePermission
         }
         if (!permitted) return false
-        return runCatching {
+        return try {
             val docId = DocumentsContract.getTreeDocumentId(uri)
             val docUri = DocumentsContract.buildDocumentUriUsingTree(uri, docId)
-            context.contentResolver.query(
+            val cursor = context.contentResolver.query(
                 docUri,
                 arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID),
                 null,
                 null,
                 null,
-            )?.use { it.moveToFirst() } == true
-        }.getOrDefault(false)
+            ) ?: return null
+            cursor.use { it.moveToFirst() }
+        } catch (_: SecurityException) {
+            false
+        } catch (_: IllegalArgumentException) {
+            false
+        } catch (_: RuntimeException) {
+            null
+        }
     }
 
     private fun prefs(context: Context) = context.getSharedPreferences("downloads", Context.MODE_PRIVATE)

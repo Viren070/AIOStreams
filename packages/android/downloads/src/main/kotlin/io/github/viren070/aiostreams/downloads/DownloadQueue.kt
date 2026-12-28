@@ -7,6 +7,7 @@ import java.util.concurrent.ExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.add
@@ -64,10 +65,10 @@ class DownloadQueue(
 
     @Volatile
     private var localFiles = emptySet<String>()
+    private val folderVersion = AtomicInteger(0)
 
     init {
         post {
-            resolveFolder?.invoke()?.let { folder = it }
             val saved = runCatching { json.decodeFromString<Saved>(stateFile.readText()) }.getOrNull() ?: Saved()
             concurrent = saved.concurrent
             wifiOnly = saved.wifiOnly
@@ -75,26 +76,44 @@ class DownloadQueue(
             for (job in jobs) if (job.state == State.Downloading) job.state = State.Queued
             changed()
         }
+        resolveFolderAsync()
         thread.scheduleWithFixedDelay(::reportProgress, PROGRESS_MS, PROGRESS_MS, TimeUnit.MILLISECONDS)
     }
 
-    fun add(specs: List<DownloadSpec>) = post {
-        val destination = resolveFolder?.invoke() ?: folder
-        folder = destination
-        for (spec in specs) {
-            if (jobs.any { it.spec.id == spec.id }) continue
-            val problem = runCatching { check(spec) }.exceptionOrNull()
-            if (problem != null) {
-                AppLog.w(TAG, "download ${spec.id}: ${problem.message}")
-                send?.invoke(buildJsonObject {
-                    put("type", "error")
-                    put("message", "Can't download ${spec.title}: ${problem.message}")
-                })
-                continue
-            }
-            jobs += Job(spec, destination)
+    private fun resolveFolderAsync(onResolved: ((String) -> Unit)? = null) {
+        val resolver = resolveFolder ?: run {
+            if (onResolved != null) post { onResolved(folder) }
+            return
         }
-        changed()
+        val version = folderVersion.get()
+        workers.execute {
+            val resolved = runCatching { resolver() }.getOrNull()
+            post {
+                if (resolved != null && folderVersion.get() == version) {
+                    folder = resolved
+                }
+                if (onResolved != null) onResolved(folder)
+            }
+        }
+    }
+
+    fun add(specs: List<DownloadSpec>) {
+        resolveFolderAsync { destination ->
+            for (spec in specs) {
+                if (jobs.any { it.spec.id == spec.id }) continue
+                val problem = runCatching { check(spec) }.exceptionOrNull()
+                if (problem != null) {
+                    AppLog.w(TAG, "download ${spec.id}: ${problem.message}")
+                    send?.invoke(buildJsonObject {
+                        put("type", "error")
+                        put("message", "Can't download ${spec.title}: ${problem.message}")
+                    })
+                    continue
+                }
+                jobs += Job(spec, destination)
+            }
+            changed()
+        }
     }
 
     fun pause(id: String) = post {
@@ -135,9 +154,12 @@ class DownloadQueue(
     }
 
     /** Where new downloads go: a filesystem path or a persisted SAF tree URI. */
-    fun setFolder(folder: String) = post {
-        this.folder = folder
-        changed()
+    fun setFolder(folder: String) {
+        folderVersion.incrementAndGet()
+        post {
+            this.folder = folder
+            changed()
+        }
     }
 
     /** The network changed, which may let downloads start or make them wait. */
@@ -237,6 +259,8 @@ class DownloadQueue(
                     fetcher.fetch(file.url, file.headers, folder.resolve(file.path, createParents = true), stop, Fetcher.EXTRA_RETRY_SECONDS) { _, _ -> }
                 } catch (e: Failed) {
                     // Art or a subtitle missing never costs the video.
+                    AppLog.w(TAG, "download ${spec.id}: skipped ${file.path}: ${e.message}")
+                } catch (e: IOException) {
                     AppLog.w(TAG, "download ${spec.id}: skipped ${file.path}: ${e.message}")
                 }
             }
@@ -364,7 +388,12 @@ class DownloadQueue(
             val otherRoot = openRoot(other.folder)
             for (relative in pathsOf(other)) {
                 otherKeys += other.folder to relative
-                val id = runCatching { otherRoot.existing(relative)?.identity() }.getOrNull()
+                val id = runCatching { otherRoot.existing(relative)?.identity() }
+                    .getOrElse {
+                        // Do not delete anything if another job's document identity cannot be checked.
+                        AppLog.w(TAG, "deleteFiles: could not verify ownership of $relative; keeping files")
+                        return
+                    }
                 if (id != null) otherIds += id
             }
         }
@@ -372,7 +401,7 @@ class DownloadQueue(
         for (relative in pathsOf(job)) {
             if ((job.folder to relative) in otherKeys) continue
             val file = runCatching { root.resolve(relative) }.getOrNull() ?: continue
-            val id = runCatching { file.identity() }.getOrNull()
+            val id = runCatching { file.identity() }.getOrElse { continue }
             if (id != null && id in otherIds) continue
             file.delete()
             file.part().delete()
