@@ -538,12 +538,29 @@ The Newznab addon has an **AIOStreams Proxy Auth** option (a `username:password`
 **Use a dedicated Proxy Auth user.** Every link carries the Proxy Auth credentials, sealed so that only an instance with your `SECRET_KEY` can read them, and the same NZB always gets the same link. Give that user nothing but the `proxy` permission, for example `AIOSTREAMS_AUTH_PERMISSIONS=nzb=proxy`, so a link is never worth more than that. Changing that user's password stops every link issued so far; the next search returns new ones. Do not change the `SECRET_KEY` for this: it encrypts stored configurations and cannot be changed after first run. Every instance that may serve a link needs the same `SECRET_KEY`.
 
 <Callout type="warn">
-  **Upgrading from a version whose NZB links contain `/proxy/u.`?** Those links
-  stop working, but anyone who has seen one can still read the Proxy Auth
-  credentials in it, and any API key in the indexer's URL. Once every instance
-  is upgraded, change that Proxy Auth password and the API keys of the indexers
-  you proxied, then update the configurations that use them. Leave the
-  `SECRET_KEY` as it is.
+  **Upgrading from a version whose proxy links contain `/proxy/u.`?** Those
+  links stop working, but anyone who has seen one can still read the
+  credentials in it. Once every instance is upgraded, change:
+
+- the Proxy Auth password, and the API keys in the NZB URLs you proxied: your
+  indexers', and NZBHydra2's or Prowlarr's if you search through them
+- for any link made with **Generate proxy link** in the dashboard and **Encrypt
+  payload** off: the password of the user who made it, and any credentials in
+  its URL or headers
+
+Then update the configurations that use them, and generate again any dashboard
+link still in use. Leave the `SECRET_KEY` as it is.
+
+Services that recognise an NZB by its link, such as TorBox, treat the new links
+as new NZBs:
+
+- Finished downloads stay in your account, and the **Library** addon still finds
+  and plays them.
+- Other searches no longer show them as cached, and playing one from there adds
+  it again.
+- A download still waiting on an old link can't finish. Add it again from a new
+  search.
+
 </Callout>
 
 ### The NZB Grab Cache
