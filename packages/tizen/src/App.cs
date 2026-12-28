@@ -182,6 +182,13 @@ class App : CoreUIApplication
             case "licenses":
                 Send(Licenses());
                 break;
+            case "find-servers":
+                Task.Run(() =>
+                {
+                    var answer = ServerFinder.Answer();
+                    EcoreMainloop.PostAndWakeUp(() => Send(answer));
+                });
+                break;
             case "crash-seen":
                 if (message.Number("at") is double at) Crashes.Seen(at);
                 break;
