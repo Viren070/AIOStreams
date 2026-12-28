@@ -31,6 +31,7 @@ fun pageScript(context: Context, identity: AppIdentity, storage: String?, render
               player: ${identity.player},
               renderer: { active: $renderer, choice: true },
               gamepadButtons: ${identity.gamepadButtons},
+              findsServers: ${identity.findsServers},
               hours24: ${identity.hours24},
               torrents: ${identity.torrents},
               usenet: ${identity.usenet},
