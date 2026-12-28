@@ -2,7 +2,7 @@ import React from 'react';
 import { tvLayout } from '@/lib/device';
 import { currentHost } from '@/lib/hosts';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
-import { goBackInApp, itemPath, navigate, to } from '@/lib/paths';
+import { goBack, goBackInApp, itemPath, navigate, to } from '@/lib/paths';
 import { settings } from '@/lib/settings';
 import { playbackTitlePage, previousTitlePage } from '@/lib/title-history';
 import { chosenPlayer } from './player-choice';
@@ -143,7 +143,9 @@ function beginStop(): boolean {
 
 /** Leaves the player's page and stops, whatever Back does. */
 export function stopPlayback(fallback: string): void {
-  if (beginStop()) goBackInApp(fallback);
+  if (!beginStop()) return;
+  if (currentHost().name === 'android-app') goBackInApp(fallback);
+  else goBack(fallback);
 }
 
 export const titlePageOf = (item: BaseItemDto) =>
@@ -170,13 +172,14 @@ export function backFromTitlePlayback(
   itemId: string,
   item: BaseItemDto | undefined
 ): void {
+  const path =
+    playerBack() === 'title'
+      ? ((item && titlePageOf(item)) ?? playbackTitlePage())
+      : undefined;
+  if (!path) return stopPlayback(to.item(itemId));
   if (!beginStop()) return;
-  let path: string | undefined;
-  if (playerBack() === 'title')
-    path = item ? titlePageOf(item) : playbackTitlePage();
-  if (path && !sameTitlePage(path, previousTitlePage()))
-    navigate(path, { replace: true });
-  else goBackInApp(path ?? to.item(itemId));
+  if (sameTitlePage(path, previousTitlePage())) goBackInApp(path);
+  else navigate(path, { replace: true });
 }
 
 export function closePlayback(): void {
