@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-27 17:51+0000\n"
+"PO-Revision-Date: 2026-12-28 22:51+0000\n"
 "Last-Translator: thorin <thorin@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Spanish <https://hosted.weblate.org/projects/aiostreams/web-app/es/>\n"
 "Language: es\n"
@@ -521,15 +521,14 @@ msgid "Account and server"
 msgstr "Cuenta y servidor"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Action"
-msgstr "Acciones"
+msgstr "Acción"
 
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Action & Adventure"
-msgstr ""
+msgstr "Acción y Aventura"
 
 #: src/app/history/page.tsx
 msgid "Actions"
@@ -645,7 +644,7 @@ msgstr "Avanzado"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Adventure"
-msgstr ""
+msgstr "Aventura"
 
 #: src/lib/streams/index.ts
 msgid "Ahead"
@@ -664,9 +663,8 @@ msgid "Airs {day} · {until}"
 msgstr "Se emite {day} · {until}"
 
 #: src/app/item/_components/header.tsx
-#, fuzzy
 msgid "airs {until}"
-msgstr "Se emite {day} · {until}"
+msgstr "Se emite {until}"
 
 #: src/app/discover/page.tsx src/app/favourites/page.tsx
 #: src/components/media/kind-tabs.tsx src/features/versions/version-list.tsx
@@ -736,15 +734,14 @@ msgid "Android's own player, which uses less battery: the screen shows the video
 msgstr "El reproductor propio de Android, que consume menos batería: la pantalla muestra el video a medida que el dispositivo lo decodifica, respetando la tasa de fotogramas original. Reproduce videos que el dispositivo es capaz de decodificar. Los subtítulos con estilo tienen el mismo aspecto que en mpv."
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Animation"
-msgstr "Configuración"
+msgstr "Animación"
 
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Anime"
-msgstr ""
+msgstr "Anime"
 
 #: src/app/settings/player.tsx src/lib/input/actions.ts
 msgid "Anime upscaling"
@@ -943,10 +940,9 @@ msgid "Bigger subtitles"
 msgstr "Subtítulos más grandes"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Biography"
-msgstr "Filmografía"
+msgstr "Biografía"
 
 #: src/lib/streams/index.ts
 msgid "Bitrate"
@@ -1260,7 +1256,7 @@ msgstr "Combinar los resultados de películas y series"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Comedy"
-msgstr ""
+msgstr "Comedia"
 
 #: src/app/settings/audio.tsx src/lib/playback/controller.ts
 msgid "Commentary"
@@ -1551,10 +1547,9 @@ msgid "Crew"
 msgstr "Equipo"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Crime"
-msgstr "Carmesí"
+msgstr "Crimen"
 
 #: src/app/settings/theme.tsx
 msgid "Crimson"
@@ -1745,10 +1740,9 @@ msgid "Docked keeps it in a column of its own. Floating hovers it over the page,
 msgstr "Acoplado mantiene en su propia columna. Flotante lo sitúa sobre la página, ligeramente separado del borde. Botón en esquina lo reduce a un icono en la página actual situado en la esquina superior, el cual, al pulsarlo, despliega el menú completo."
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Documentary"
-msgstr "Comentario"
+msgstr "Documental"
 
 #: src/app/settings/about.tsx
 msgid "Documentation"
@@ -1851,7 +1845,7 @@ msgstr "Las descargas esperan a que haya una conexión Wi-Fi u otra red sin lím
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Drama"
-msgstr ""
+msgstr "Drama"
 
 #: src/app/settings/player.tsx
 msgid "Draw subtitles on the graphics card"
@@ -2024,12 +2018,12 @@ msgstr "Falló"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Family"
-msgstr ""
+msgstr "Familia"
 
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Fantasy"
-msgstr ""
+msgstr "Fantasía"
 
 #: src/features/remote/remote-sheet.tsx src/lib/input/keys.ts
 msgid "Fast forward"
@@ -2195,7 +2189,7 @@ msgstr "Pantalla completa"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Game Show"
-msgstr ""
+msgstr "Concursos"
 
 #: src/lib/input/actions.ts
 msgid "General"
@@ -2338,10 +2332,9 @@ msgid "Hide QR code"
 msgstr "Ocultar código QR"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "History"
-msgstr "Restablecer historial"
+msgstr "Historia"
 
 #. Holding the next key down, as in Hold + Enter
 #: src/lib/input/keys.ts
@@ -2373,7 +2366,7 @@ msgstr "Inicio, búsqueda y catálogos"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Horror"
-msgstr ""
+msgstr "Horror"
 
 #: src/features/party/in-party.tsx
 msgid "Host"
@@ -2611,7 +2604,7 @@ msgstr "Teclas, controles remotos y mandos de juego"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Kids"
-msgstr ""
+msgstr "Infantil"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Label"
@@ -2972,12 +2965,12 @@ msgstr "Los archivos mpv.conf, input.conf, así como los scripts y shaders conte
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Music"
-msgstr ""
+msgstr "Música"
 
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Musical"
-msgstr ""
+msgstr "Musical"
 
 #: src/features/player/picture-in-picture.tsx src/features/player/volume.tsx
 #: src/lib/input/actions.ts
@@ -2989,10 +2982,9 @@ msgid "Mute key"
 msgstr "Tecla de silencio"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Mystery"
-msgstr "Ayer"
+msgstr "Misterio"
 
 #: src/app/settings/_components/version-settings.tsx
 #: src/components/media/sort-picker.tsx src/features/playlists/playlists.tsx
@@ -3030,7 +3022,7 @@ msgstr "Nueva lista de reproducción"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "News"
-msgstr ""
+msgstr "Noticias"
 
 #: src/features/player/controls.tsx src/features/remote/remote-sheet.tsx
 #: src/lib/i18n.ts
@@ -3423,9 +3415,8 @@ msgid "On wide screens"
 msgstr "En pantallas anchas"
 
 #: src/app/servers/page.tsx
-#, fuzzy
 msgid "On your network"
-msgstr "Sólo una red"
+msgstr "En tu red"
 
 #: src/components/shell/usage-stats.tsx
 msgid "Once a day, the app sends an anonymous count with your type of device, system, app version, language, and country and region. Nothing that identifies you or what you watch is kept."
@@ -4181,7 +4172,7 @@ msgstr "Filtros rápidos de la comunidad"
 
 #: src/app/settings/interface.tsx
 msgid "Rail"
-msgstr "Barra"
+msgstr "Barra lateral"
 
 #: src/app/settings/theme.tsx
 msgid "Rainforest"
@@ -4246,10 +4237,9 @@ msgid "Reads and decodes the file itself and draws it on the graphics card, so i
 msgstr "Lee y decodifica el archivo directamente y lo procesa mediante la tarjeta gráfica, lo que le permite reproducir formatos que este navegador no admite, como HEVC, Dolby Vision, AC-3, E-AC-3, TrueHD y DTS. Si se trata de una versión que no puede reproducir, esta se envía al reproductor propio del navegador."
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Reality"
-msgstr "Calidad"
+msgstr "Realidad"
 
 #: src/lib/format.ts
 msgid "Recap"
@@ -4490,10 +4480,9 @@ msgid "Right"
 msgstr "Derecha"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Romance"
-msgstr "Cancelar"
+msgstr "Romance"
 
 #: src/app/settings/browsing.tsx
 msgid "Rotates through featured titles"
@@ -4625,17 +4614,17 @@ msgstr "Escanea el código con tu móvil o abre esta dirección en un navegador.
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Sci-Fi"
-msgstr ""
+msgstr "Ciencia ficción"
 
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Sci-Fi & Fantasy"
-msgstr ""
+msgstr "Ciencia ficción y fantasía"
 
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Science Fiction"
-msgstr ""
+msgstr "Ciencia ficción"
 
 #: src/app/item/_components/trailer.tsx
 msgid "Scroll up for playback controls"
@@ -5091,7 +5080,7 @@ msgstr "Subtítulos más pequeños"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Soap"
-msgstr ""
+msgstr "Telenovela"
 
 #: src/app/settings/theme.tsx
 msgid "Solid"
@@ -5151,10 +5140,9 @@ msgid "Speed up while held"
 msgstr "Aumentar la velocidad mientras se mantiene presionado"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Sport"
-msgstr "Exportar"
+msgstr "Deportes"
 
 #: src/app/settings/apps.tsx
 msgid "Stable"
@@ -5351,7 +5339,7 @@ msgstr "Apoyar a AIOStreams"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Suspense"
-msgstr ""
+msgstr "Suspense"
 
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "Swipe across to seek"
@@ -5446,7 +5434,7 @@ msgstr ""
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Talk Show"
-msgstr ""
+msgstr "Debates"
 
 #: src/features/player/lock.tsx
 msgid "Tap to unlock"
@@ -5990,10 +5978,9 @@ msgid "Three days"
 msgstr "Tres días"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Thriller"
-msgstr "Relleno"
+msgstr "Suspense"
 
 #: src/app/settings/interface.tsx
 msgid "Time format"
@@ -6138,10 +6125,9 @@ msgid "TV layout"
 msgstr "Disposición de los episodios"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "TV Movie"
-msgstr "Películas"
+msgstr "Telefilme"
 
 #: src/app/settings/cache.tsx
 msgid "Two weeks"
@@ -6445,15 +6431,14 @@ msgid "Waiting for peers to send…"
 msgstr "A la espera de pares para enviarlo…"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "War"
-msgstr "Barra"
+msgstr "Guerra"
 
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "War & Politics"
-msgstr ""
+msgstr "Guerra y política"
 
 #: src/lib/streams/index.ts
 msgid "Wasted"
@@ -6521,10 +6506,9 @@ msgid "Web app"
 msgstr "Aplicación web"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Western"
-msgstr "Ayer"
+msgstr "Wéstern"
 
 #: src/components/send-report.tsx
 msgid "What happened"
