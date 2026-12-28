@@ -331,6 +331,33 @@ describe('rejected tokens', () => {
   });
 });
 
+describe('a library entry saved with an unsigned link as its source', () => {
+  /** Exporting fetches the source again, as a requeue does. */
+  async function exportSavedFrom(nzbHash: string, dest: string) {
+    await core.UsenetLibraryRepository.create({
+      nzbHash,
+      source: 'manual',
+      nzbUrl: `http://localhost:3000/api/v1/proxy/${legacyU(dest)}/release.nzb`,
+    });
+    return core.exportUsenetLibraryNzb(nzbHash);
+  }
+
+  it('is still fetched, from the URL behind the link', async () => {
+    const before = indexerHits.length;
+    const dest = '/getnzb/saved.nzb';
+    const exported = await exportSavedFrom('a'.repeat(40), indexerUrl(dest));
+    expect(exported?.xml.toString()).toBe(NZB_DOC);
+    expect(indexerHits.slice(before)).toEqual([`GET ${dest}`]);
+  });
+
+  it('gets no further than that URL would directly', async () => {
+    await expect(
+      exportSavedFrom('b'.repeat(40), otherUrl('/secret'))
+    ).rejects.toThrow('failed to fetch nzb');
+    expect(otherHits).toEqual([]);
+  });
+});
+
 describe('authorization of a valid sealed token', () => {
   it('requires the sealed password to still be the configured one', async () => {
     const res = await get(

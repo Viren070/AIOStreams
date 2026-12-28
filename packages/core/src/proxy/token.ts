@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { decryptString, openString, sealString } from '../utils/index.js';
+import {
+  decryptString,
+  fromUrlSafeBase64,
+  openString,
+  sealString,
+} from '../utils/index.js';
 
 export const ProxyDataSchema = z.object({
   url: z.url(),
@@ -23,7 +28,8 @@ export type ProxyData = z.infer<typeof ProxyDataSchema>;
  * AES-encrypted with a random IV; `s.<sealed>`, auth and data sealed together
  * by {@link sealString} so the URL stays the same for the same stream.
  * The former unsigned base64 `u` mode is refused: anyone holding such a URL
- * could read the credentials in it and forge a token to any URL.
+ * could read the credentials in it and forge a token to any URL. Only
+ * {@link unwrapNzbSource} still reads it.
  */
 export function decodeProxyToken(
   token: string
@@ -64,14 +70,34 @@ export function sealProxyToken(rawAuth: string, rawData: string): string {
 
 /** The upstream URL behind one of our proxy URLs, or the URL itself. */
 export function unwrapProxyUrl(url: string): string {
+  return unwrapWith(url, (token) => decodeProxyToken(token)?.rawData);
+}
+
+/**
+ * {@link unwrapProxyUrl} for the source of an NZB, which the library can have
+ * saved as a link of the former `u` mode. Anyone can forge one, so use the
+ * result only to fetch or hash that NZB, as if given the URL in it directly.
+ */
+export function unwrapNzbSource(url: string): string {
+  return unwrapWith(url, (token) => {
+    const [mode, , data, ...rest] = token.split('.');
+    return mode === 'u' && data && !rest.length
+      ? fromUrlSafeBase64(data)
+      : decodeProxyToken(token)?.rawData;
+  });
+}
+
+function unwrapWith(
+  url: string,
+  readData: (token: string) => string | undefined
+): string {
   if (!url.includes('/proxy/')) return url;
   try {
     const segments = new URL(url).pathname.split('/');
     const token = segments[segments.indexOf('proxy') + 1];
-    if (!token) return url;
-    const decoded = decodeProxyToken(token);
-    if (!decoded) return url;
-    const data = ProxyDataSchema.safeParse(JSON.parse(decoded.rawData));
+    const rawData = token && readData(token);
+    if (!rawData) return url;
+    const data = ProxyDataSchema.safeParse(JSON.parse(rawData));
     return data.success ? data.data.url : url;
   } catch {
     return url;

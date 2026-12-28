@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 process.env.AIOSTREAMS_AUTH = 'proxyuser:synthetic-pass-6f1c';
 await import('../index.js');
 const { BuiltinProxy } = await import('./builtin.js');
-const { decodeProxyToken, sealProxyToken, unwrapProxyUrl } =
+const { decodeProxyToken, sealProxyToken, unwrapNzbSource, unwrapProxyUrl } =
   await import('./token.js');
 const { openString, sealString } = await import('../utils/crypto.js');
 const { toUrlSafeBase64 } = await import('../utils/general.js');
@@ -168,6 +168,20 @@ describe('decodeProxyToken', () => {
     assert.equal(decodeProxyToken(u), null);
     assert.equal(decodeProxyToken(`x.${u.slice(2)}`), null);
     assert.equal(decodeProxyToken(`${u}.signature`), null);
+  });
+
+  it('leaves a u link readable only as the saved source of an NZB', async () => {
+    const at = (token: string) =>
+      `http://localhost:3000/api/v1/proxy/${token}/release.nzb`;
+    const u = `u.${toUrlSafeBase64(rawAuth)}.${toUrlSafeBase64(rawData)}`;
+    assert.equal(unwrapNzbSource(at(u)), NZB_URL);
+    assert.equal(unwrapProxyUrl(at(u)), at(u));
+    // The library entry it names is still found by a new link's hash.
+    assert.equal(hashNzbUrl(at(u)), hashNzbUrl(await nzbProxyUrl()));
+    assert.equal(unwrapNzbSource(await nzbProxyUrl()), NZB_URL);
+    for (const token of [`x.${u.slice(2)}`, `${u}.signature`, 'u.a.b', 'u..']) {
+      assert.equal(unwrapNzbSource(at(token)), at(token));
+    }
   });
 
   it('still decodes encrypted e tokens', async () => {
