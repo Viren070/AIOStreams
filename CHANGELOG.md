@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.39.4](https://github.com/Viren070/AIOStreams/compare/v2.39.3...v2.39.4) (2026-12-28)
+
+
+### Features
+
+* **server:** answer Jellyfin's discovery broadcast on the local network ([f89554f](https://github.com/Viren070/AIOStreams/commit/f89554fb82edbfa663c9e293ec25349f468ad8bf))
+
+
+### Bug Fixes
+
+* **builtins/library:** list up to 25,000 entries from the AIOStreams service ([bcc3d5c](https://github.com/Viren070/AIOStreams/commit/bcc3d5c01f5b0af7483213fedeabc294859213ea))
+* **core:** drop each stream that fails to parse ([c1c7448](https://github.com/Viren070/AIOStreams/commit/c1c7448bb71a0d5533765db03ca1e2da7f7ea8fd)), refs [#2326](https://github.com/Viren070/AIOStreams/issues/2326)
+* **core:** turn off a service or proxy whose default this instance doesn't provide ([a867228](https://github.com/Viren070/AIOStreams/commit/a8672280c0ac79f3e922b03a2e2a6f5d285219bf)), refs [#2293](https://github.com/Viren070/AIOStreams/issues/2293)
+* **dashboard:** accept .nzb and .torrent files of an opaque type ([#2007](https://github.com/Viren070/AIOStreams/issues/2007)) ([61e23cf](https://github.com/Viren070/AIOStreams/commit/61e23cf15004f6f2d5a26f1e1303c351ac1a8781))
+
 ## [2.39.3](https://github.com/Viren070/AIOStreams/compare/v2.39.2...v2.39.3) (2026-12-25)
 
 
