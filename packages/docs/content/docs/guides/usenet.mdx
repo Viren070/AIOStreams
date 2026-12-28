@@ -537,6 +537,15 @@ The Newznab addon has an **AIOStreams Proxy Auth** option (a `username:password`
 
 **Use a dedicated Proxy Auth user.** Every link carries the Proxy Auth credentials, sealed so that only an instance with your `SECRET_KEY` can read them, and the same NZB always gets the same link. Give that user nothing but the `proxy` permission, for example `AIOSTREAMS_AUTH_PERMISSIONS=nzb=proxy`, so a link is never worth more than that. Changing that user's password stops every link issued so far; the next search returns new ones. Do not change the `SECRET_KEY` for this: it encrypts stored configurations and cannot be changed after first run. Every instance that may serve a link needs the same `SECRET_KEY`.
 
+<Callout type="warn">
+  **Upgrading from a version whose NZB links contain `/proxy/u.`?** Those links
+  stop working, but anyone who has seen one can still read the Proxy Auth
+  credentials in it, and any API key in the indexer's URL. Once every instance
+  is upgraded, change that Proxy Auth password and the API keys of the indexers
+  you proxied, then update the configurations that use them. Leave the
+  `SECRET_KEY` as it is.
+</Callout>
+
 ### The NZB Grab Cache
 
 AIOStreams keeps the `.nzb` files its proxy serves in memory and on disk, so a service fetching the same NZB again doesn't cost another grab from the indexer. The built-in engine keeps the NZBs it grabs itself. The sizes are under **Settings → Proxy → NZB** in the dashboard, or `PROXY_NZB_CACHE_BYTES` and `PROXY_NZB_DISK_CACHE_BYTES`; the defaults (64 MB memory, 1 GB disk) rarely need changing.
