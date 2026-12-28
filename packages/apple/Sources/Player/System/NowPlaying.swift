@@ -70,7 +70,11 @@ import MediaPlayer
 
   private func listen() {
     on(commands.playCommand) { _ in ["action": "play"] }
-    on(commands.pauseCommand) { _ in ["action": "pause"] }
+    #if os(tvOS)
+      on(commands.pauseCommand) { _ in ["action": "toggle"] }
+    #else
+      on(commands.pauseCommand) { _ in ["action": "pause"] }
+    #endif
     on(commands.togglePlayPauseCommand) { _ in ["action": "toggle"] }
     on(commands.stopCommand) { _ in ["action": "stop"] }
     on(commands.previousTrackCommand) { _ in ["action": "previous"] }
