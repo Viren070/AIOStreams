@@ -344,7 +344,7 @@ async function runSequential(
       lastError = err as Error;
       if (!isFailoverRetryableError(err)) break; // terminal for this service — stop
       logger.warn(
-        { attempt: i, err, label: attempts[i]?.label },
+        { attempt: i, ...errorFields(err), label: attempts[i]?.label },
         'failover attempt failed; trying next'
       );
     }
@@ -529,7 +529,7 @@ function runParallel(
           failed.add(i);
           errors.push(err);
           logger.warn(
-            { attempt: i, label: attempts[i]?.label, err },
+            { attempt: i, label: attempts[i]?.label, ...errorFields(err) },
             'failover attempt failed'
           );
           if (settled) return;
@@ -563,6 +563,11 @@ function runParallel(
 
     launchNext();
   });
+}
+
+/** An indexer's refusal is expected, so it is logged without its stack. */
+function errorFields(err: Error): { err: Error } | { reason: string } {
+  return (err as DebridError).indexerScoped ? { reason: err.message } : { err };
 }
 
 /** Prefer a terminal (non-retryable) DebridError so the static error is apt. */

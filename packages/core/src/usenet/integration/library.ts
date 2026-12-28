@@ -162,33 +162,22 @@ const INDEXER_LIMIT_TEXT = /\blimit\b|too many requests/i;
  * 429 is nZEDb's request limit (`showApiError` in nzedb/utility/Misc.php).
  * {@link RateLimitedError} is our own cooldown refusing the request up front.
  */
-function classifyIndexerRefusal(
-  err: unknown
-): Pick<DebridError, 'code' | 'statusCode' | 'statusText'> | undefined {
+function classifyIndexerRefusal(err: unknown): DebridError['code'] | undefined {
+  if (err instanceof RateLimitedError) return 'TOO_MANY_REQUESTS';
   const httpStatus = err instanceof GrabHttpError ? err.status : undefined;
   const doc = err instanceof NotAnNzbError ? err.indexerError : undefined;
   const code = doc?.code?.trim();
+  if (httpStatus === 401 || code === '100') return 'UNAUTHORIZED';
+  if (httpStatus === 403 || code === '101' || code === '102') {
+    return 'FORBIDDEN';
+  }
+  // After the codes above, whose descriptions may mention a limit too.
   if (
-    err instanceof RateLimitedError ||
     httpStatus === 429 ||
     code === '429' ||
     (doc?.description && INDEXER_LIMIT_TEXT.test(doc.description))
   ) {
-    return {
-      code: 'TOO_MANY_REQUESTS',
-      statusCode: 429,
-      statusText: 'Too Many Requests',
-    };
-  }
-  if (httpStatus === 401 || code === '100') {
-    return {
-      code: 'UNAUTHORIZED',
-      statusCode: 401,
-      statusText: 'Unauthorized',
-    };
-  }
-  if (httpStatus === 403 || code === '101' || code === '102') {
-    return { code: 'FORBIDDEN', statusCode: 403, statusText: 'Forbidden' };
+    return 'TOO_MANY_REQUESTS';
   }
   return undefined;
 }
@@ -226,7 +215,10 @@ export async function fetchNzb(
       throw new DebridError(
         `${new URL(grabUrl).host}: ${(err as Error).message}`,
         {
-          ...refusal,
+          // The indexer refused us, not our client.
+          statusCode: 502,
+          statusText: 'Bad Gateway',
+          code: refusal,
           headers: {},
           body: null,
           type: 'upstream_error',
