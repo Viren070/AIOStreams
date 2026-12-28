@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-28 14:57+0000\n"
+"PO-Revision-Date: 2026-12-28 15:04+0000\n"
 "Last-Translator: Enric Pagès i Gassull <enpaga@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Catalan <https://hosted.weblate.org/projects/aiostreams/web-app/ca/>\n"
 "Language: ca\n"
@@ -6150,27 +6150,27 @@ msgstr "Versions i enllaços"
 
 #: src/app/settings/apps.tsx
 msgid "Versions and the recent log, to paste into a bug report."
-msgstr ""
+msgstr "Versions i el registre recent, per enganxar-ho a un informe d'error."
 
 #: src/app/settings/downloads.tsx
 msgid "Versions are found for this many episodes at a time when a season or show is added."
-msgstr ""
+msgstr "Les versions es troben per aquest nombre d'episodis de cop, en afegir una temporada o sèrie."
 
 #: src/app/settings/player.tsx
 msgid "Versions play in the app, with its controls and playback settings. Choose another player to open them in it instead."
-msgstr ""
+msgstr "Les versions es reprodueixen a l'aplicació, amb els seus paràmetres i controls de reproducció. Tria un altre reproductor si prefereixes obrir-les allí."
 
 #: src/app/settings/player.tsx
 msgid "Versions play in this browser. Choose another player to open them in it instead."
-msgstr ""
+msgstr "Les versions es reprodueixen en aquest navegador. Tria un altre reproductor si prefereixes obrir-les allí."
 
 #: src/app/settings/starting.tsx
 msgid "Versions starting at once"
-msgstr ""
+msgstr "Versions començant simultàniament"
 
 #: src/app/settings/page.tsx
 msgid "Versions, next episode and skipping"
-msgstr ""
+msgstr "Versions, episodi següent i omissions"
 
 #: src/app/settings/player.tsx
 msgid "Video"
@@ -6190,11 +6190,11 @@ msgstr "Veure"
 
 #: src/app/settings/_components/licenses.tsx src/app/settings/about.tsx
 msgid "Visit"
-msgstr ""
+msgstr "Visita"
 
 #: src/lib/hosts/shell/mobile.ts
 msgid "Voice search failed"
-msgstr ""
+msgstr "Ha fallat la cerca per veu"
 
 #: src/features/player/volume.tsx
 msgid "Volume"
@@ -6267,11 +6267,11 @@ msgstr "Mireu-ho plegats"
 
 #: src/app/settings/account.tsx
 msgid "Watch as someone else on this configuration. A profile with a PIN needs it again after switching away."
-msgstr ""
+msgstr "Mira com si fossis algú altre, amb aquesta configuració. Un perfil amb un codi PIN el necessitarà per tornar a l'usuari."
 
 #: src/app/settings/playback.tsx
 msgid "Watch parties"
-msgstr ""
+msgstr "Visions en grup"
 
 #: src/app/item/_components/actions.tsx src/components/shell/layout.tsx
 #: src/features/party/party-sheet.tsx src/features/player/options.tsx
@@ -6282,16 +6282,16 @@ msgstr "Mira la sessió conjunta"
 #: src/features/party/in-party.tsx src/features/party/party-sheet.tsx
 #: src/features/player/options.tsx
 msgid "Watch together"
-msgstr ""
+msgstr "Mirar-ho junts"
 
 #: src/app/discover/page.tsx src/app/history/page.tsx
 #: src/app/item/_components/actions.tsx
 msgid "Watched"
-msgstr ""
+msgstr "Vist"
 
 #: src/app/history/page.tsx
 msgid "Watched ×{playCount}"
-msgstr ""
+msgstr "Vist ×{playCount}"
 
 #: src/app/history/page.tsx
 msgid "Watched marks and resume points are removed from this server. Favourites stay. Titles a tracker still lists come back when it next syncs."
@@ -6307,23 +6307,23 @@ msgstr "Mirant ({watching})"
 
 #: src/features/party/not-in-party.tsx
 msgid "Watching {name}"
-msgstr ""
+msgstr "Mirant {name}"
 
 #: src/features/party/not-in-party.tsx
 msgid "Watching {name}, {at} in"
-msgstr ""
+msgstr "Mirant {name}, a {at}"
 
 #: src/app/settings/about.tsx
 msgid "Web app"
-msgstr ""
+msgstr "Aplicació web"
 
 #: src/components/send-report.tsx
 msgid "What happened"
-msgstr ""
+msgstr "Què ha passat"
 
 #: src/app/settings/streaming.tsx
 msgid "What other peers may download from this device each second, while a torrent is open."
-msgstr ""
+msgstr "El que poden descarregar altres parells d'aquest dispositiu per segon, mentre un torrent està obert."
 
 #: src/features/party/in-party.tsx
 msgid "What others send shows over the video for a few seconds. It always stays in the chat."
