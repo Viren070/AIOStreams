@@ -322,9 +322,23 @@ async function resolveUncached(
   );
   // As the Stremio list orders them.
   const statisticsFirst = ctx.userData.statistics?.position === 'top';
-  const streamsAt = statisticsFirst ? statistics.length : 0;
-  const errorsAt = streamsAt + all.length;
-  const statisticsAt = statisticsFirst ? 0 : errorsAt + errors.length;
+  const errorPosition = ctx.userData.statistics?.errorPosition ?? 'default';
+  const errorsFirst = errorPosition === 'top';
+  // Failed scrape summaries follow the errors once those have a position.
+  const isRouted = (s: (typeof statistics)[number]) =>
+    errorPosition !== 'default' && !s.forced && s.kind === 'error';
+  const errorStatistics = statistics.filter(isRouted);
+  const plainStatistics = statistics.filter((s) => !isRouted(s));
+  const errorCount = errors.length + errorStatistics.length;
+  const streamsAt =
+    (errorsFirst ? errorCount : 0) +
+    (statisticsFirst ? plainStatistics.length : 0);
+  const streamsEnd = streamsAt + all.length;
+  const errorsAt = errorsFirst ? 0 : streamsEnd;
+  const errorStatisticsAt = errorsAt + errors.length;
+  const statisticsAt = statisticsFirst
+    ? streamsAt - plainStatistics.length
+    : streamsEnd + (errorsFirst ? 0 : errorCount);
   const placeOf = new Map(all.map((stream, i) => [stream, streamsAt + i]));
 
   const sources: MediaSourceRecord[] = [];
@@ -383,13 +397,17 @@ async function resolveUncached(
       index: errorsAt + i,
     });
   }
-  for (const [i, statistic] of statistics.entries()) {
+  const placedStatistics = [
+    ...errorStatistics.map((s, i) => [s, errorStatisticsAt + i] as const),
+    ...plainStatistics.map((s, i) => [s, statisticsAt + i] as const),
+  ];
+  for (const [statistic, index] of placedStatistics) {
     const text = {
       name: statistic.title,
       description: statistic.description,
     };
     notice(labelFrom(text), constants.STATISTIC_STREAM_TYPE, text, {
-      index: statisticsAt + i,
+      index,
     });
   }
 
