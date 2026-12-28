@@ -56,7 +56,7 @@ export const HEADER_PRESETS = {
   },
   nzbhydra2: {
     Accept: 'application/xml',
-    'User-Agent': 'NZBHydra2 9.5.0',
+    'User-Agent': 'NZBHydra2 9.6.0',
     'Content-Type': 'application/xml',
     Host: host,
     Connection: 'Keep-Alive',
