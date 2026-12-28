@@ -1,6 +1,6 @@
 import { featureFiles } from '../../debrid/utils.js';
 import { torrentKey } from '../../release-blocklist/keys.js';
-import type { MediaInfo } from '../../utils/media-info.js';
+import { parseDolbyVision, type MediaInfo } from '../../utils/media-info.js';
 import {
   MediaInfoRecordSchema,
   type MediaInfoRecord,
@@ -60,6 +60,7 @@ export function fromWireMediaInfo(
       width: count(wire.video.w),
       height: count(wire.video.h),
       bitDepth: count(wire.video.bit_depth),
+      ...parseDolbyVision(wire.video),
       hdr: hdr.length ? hdr : undefined,
     });
   }
@@ -124,7 +125,17 @@ function titleOf(item: StremThruCheckedItem): string | undefined {
 
 /** What would make a report worth writing again. */
 function stampOf(wire: WireMediaInfo): string {
-  return `${wire.v ?? ''}|${wire.src ?? ''}|${wire.audio?.length ?? 0}|${wire.subtitle?.length ?? 0}|${wire.format?.dur ?? ''}`;
+  const dv = parseDolbyVision(wire.video);
+  return [
+    wire.v,
+    wire.src,
+    wire.audio?.length ?? 0,
+    wire.subtitle?.length ?? 0,
+    wire.format?.dur,
+    dv.dvProfile,
+    dv.dvLevel,
+    dv.dvCompatibilityId,
+  ].join('|');
 }
 
 export function queueStremThruMediaInfo(items: StremThruCheckedItem[]): void {
