@@ -72,12 +72,12 @@ async function engineOrFail(): Promise<TorrentEngine> {
   return engine;
 }
 
-function files(entry: TorrentLibraryEntry): DebridFile[] {
-  return torrentFiles(entry.files);
-}
-
 function toDownload(
-  entry: TorrentLibraryEntry,
+  entry: Pick<
+    TorrentLibraryEntry,
+    'hash' | 'name' | 'size' | 'private' | 'addedAt'
+  > &
+    Partial<Pick<TorrentLibraryEntry, 'files'>>,
   status: DebridDownload['status']
 ): DebridDownload {
   return {
@@ -89,7 +89,7 @@ function toDownload(
     addedAt: new Date(entry.addedAt).toISOString(),
     status,
     library: true,
-    files: files(entry),
+    files: entry.files && torrentFiles(entry.files),
   };
 }
 
@@ -180,8 +180,8 @@ export class NativeTorrents {
       : 'unknown';
   }
 
-  async list(): Promise<DebridDownload[]> {
-    const entries = await TorrentLibraryRepository.list();
+  async list(limit: number): Promise<DebridDownload[]> {
+    const entries = await TorrentLibraryRepository.listForLibrary(limit);
     return entries.map((e) => toDownload(e, 'downloaded'));
   }
 
@@ -245,7 +245,7 @@ export class NativeTorrents {
     info: TorrentPlaybackInfo,
     filename: string
   ): Promise<DebridFile> {
-    const list = files(entry);
+    const list = torrentFiles(entry.files);
     const named =
       info.fileIndex !== undefined &&
       list.find((f) => f.index === info.fileIndex);

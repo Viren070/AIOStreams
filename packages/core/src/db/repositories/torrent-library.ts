@@ -140,12 +140,27 @@ export class TorrentLibraryRepository {
     return found;
   }
 
-  static async list(limit = 500): Promise<TorrentLibraryEntry[]> {
-    const rows = await getDb().query<TorrentRow>(
-      sql`SELECT ${COLUMNS} FROM torrent_library
+  static async listForLibrary(
+    limit: number
+  ): Promise<
+    Pick<
+      TorrentLibraryEntry,
+      'hash' | 'name' | 'size' | 'private' | 'addedAt'
+    >[]
+  > {
+    const rows = await getDb().query<
+      Pick<TorrentRow, 'hash' | 'name' | 'size' | 'private' | 'added_at'>
+    >(
+      sql`SELECT hash, name, size, private, added_at FROM torrent_library
            ORDER BY last_used_at DESC LIMIT ${limit}`
     );
-    return rows.map(fromRow);
+    return rows.map((row) => ({
+      hash: row.hash,
+      name: row.name,
+      size: Number(row.size),
+      private: Boolean(Number(row.private)),
+      addedAt: Number(row.added_at),
+    }));
   }
 
   static async kept(): Promise<TorrentLibraryEntry[]> {
