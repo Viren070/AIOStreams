@@ -1,7 +1,7 @@
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import React from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import {
   BiCog,
   BiHistory,
@@ -20,7 +20,8 @@ import {
 import { TextInput } from '@aiostreams/ui/text-input';
 import { cn } from '@aiostreams/ui/core/styling';
 import { useDebounce } from '@aiostreams/ui/hooks/debounce';
-import { currentHost, type Hearing } from '@/lib/hosts';
+import { tvLayout } from '@/lib/device';
+import { currentHost, haptic, type Hearing } from '@/lib/hosts';
 import { useAction } from '@/lib/input';
 import { useSession } from '@/lib/jellyfin/session';
 import { useServerInfo } from '@/lib/jellyfin/server-info';
@@ -109,7 +110,7 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
   };
   const voice = useVoice(choose, setTerm);
   // A remote reaches the microphone in one press, and the keyboard only on Select.
-  const voiceFirst = !!voice && !!currentHost().tv;
+  const voiceFirst = !!voice && tvLayout();
 
   // Keeps the term in the address, so back returns to the same results.
   React.useEffect(() => {
@@ -235,7 +236,7 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
                 className="flex items-center rounded-lg transition-colors hover:bg-white/[0.04]"
               >
                 {/* A TV, with no remove button, holds Select for it. */}
-                <ContextMenu>
+                <ContextMenu onOpenChange={(on) => on && haptic('impact')}>
                   <ContextMenuTrigger asChild>
                     <TermButton
                       icon={<BiHistory />}
@@ -250,7 +251,7 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
                     </ContextMenuItem>
                   </ContextMenuContent>
                 </ContextMenu>
-                {!currentHost().tv && (
+                {!tvLayout() && (
                   <IconButton
                     size="sm"
                     intent="gray-basic"
@@ -539,7 +540,7 @@ function useVoice(
       <IconButton
         data-ui="search-voice"
         data-listening={!!hearing || undefined}
-        autoFocus={!!currentHost().tv}
+        autoFocus={tvLayout()}
         intent={hearing ? 'primary' : 'gray-subtle'}
         className="relative rounded-full"
         icon={<BiMicrophone className="text-xl" />}

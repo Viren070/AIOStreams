@@ -1,8 +1,7 @@
 import React from 'react';
 import { useRouter } from '@tanstack/react-router';
 import { mergeRefs } from '@aiostreams/ui/core/utils';
-import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
-import { currentHost } from '@/lib/hosts';
+import { tvLayout, useTouchScreen } from '@/lib/device';
 import { settings, useSetting, type PosterLine } from '@/lib/settings';
 import { CarouselRow, RowNav } from './carousel';
 import { LoadingCard, useHeld } from './loading';
@@ -77,10 +76,10 @@ export function MediaRow({
   const rushed = useRushed(section, !loading && !empty);
   const [held, setHeld] = useHeld(section, loading, items, start);
   // A finger scrolls a plain scroller on the compositor; Embla is for a mouse to drag.
-  const touch = useMediaQuery('(pointer: coarse)');
+  const touch = useTouchScreen();
   // Focus would be lost with the row it is on.
   if (empty && !held) return null;
-  const native = !!currentHost().tv || touch;
+  const native = tvLayout() || touch;
   const placeholder = (
     <Placeholder shape={shape} still={waiting || rushed || empty} />
   );

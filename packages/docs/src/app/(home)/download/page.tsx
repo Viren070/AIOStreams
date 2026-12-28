@@ -8,7 +8,7 @@ import { ALL_RELEASES, NIGHTLY } from '@/lib/downloads';
 import { canonical, sharedOpenGraph } from '@/lib/site';
 
 const DESCRIPTION =
-  'The AIOStreams app for Windows, macOS, Linux, Android, Android TV, Fire TV and LG and Samsung TVs.';
+  'The AIOStreams app for Windows, macOS, Linux, iPhone, iPad, Android, Apple TV, Android TV, Fire TV and LG and Samsung TVs.';
 
 export const metadata: Metadata = {
   title: 'Download',

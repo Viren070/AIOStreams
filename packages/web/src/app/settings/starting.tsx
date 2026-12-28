@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import { Select } from '@aiostreams/ui/select';
-import { Switch } from '@aiostreams/ui/switch';
+import { Switch } from '@/components/switch';
 import {
   settings,
   useSetting,

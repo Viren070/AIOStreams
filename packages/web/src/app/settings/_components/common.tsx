@@ -2,7 +2,7 @@ import React from 'react';
 import { plural, t } from '@lingui/core/macro';
 import { LuArrowDown, LuArrowUp, LuX } from 'react-icons/lu';
 import { Trans } from '@lingui/react/macro';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { Select } from '@aiostreams/ui/select';
 import { Button, IconButton } from '@aiostreams/ui/button';
 import { BasicField } from '@aiostreams/ui/basic-field';

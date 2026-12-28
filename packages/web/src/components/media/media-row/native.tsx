@@ -1,7 +1,7 @@
 import React from 'react';
 import { CarouselAnatomy } from '@aiostreams/ui/carousel';
 import { cn } from '@aiostreams/ui/core/styling';
-import { currentHost } from '@/lib/hosts';
+import { tvLayout } from '@/lib/device';
 import { scrolled, scrollToStart, startOf } from '@/lib/direction';
 import { keyboardFocus } from '@/lib/input';
 import { easeLayers, GLIDE_LAYERS } from '@/lib/input/glide';
@@ -112,8 +112,7 @@ export function NativeRow({
         const view = content.current && cardsInView(el, content.current);
         return () => {
           if (ending) onEnd?.();
-          const withMargin =
-            !currentHost().tv || el.contains(document.activeElement);
+          const withMargin = !tvLayout() || el.contains(document.activeElement);
           if (view) onView(...view, withMargin);
         };
       });
@@ -124,7 +123,7 @@ export function NativeRow({
       el.removeEventListener('scroll', look);
     };
   }, [restoreKey, onEnd, onView, cardsKey]);
-  useMarkOutOfView(content, cardsKey, ref, undefined, !!currentHost().tv);
+  useMarkOutOfView(content, cardsKey, ref, undefined, tvLayout());
   return (
     <div
       ref={ref}
@@ -135,7 +134,7 @@ export function NativeRow({
         'relative -mb-1.5 -me-4 -ms-1.5 pb-1.5 lg:-me-10',
         // TV rows move only with focus, so they just clip: a scroller is a
         // layer of its own, rebuilt with every frame's layers.
-        !currentHost().tv &&
+        !tvLayout() &&
           'overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
       )}
     >

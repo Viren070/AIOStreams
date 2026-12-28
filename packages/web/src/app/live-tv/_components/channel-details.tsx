@@ -15,7 +15,7 @@ import { useSession } from '@/lib/jellyfin/session';
 import { posterUrl } from '@/lib/artwork/urls';
 import { airTime, dayLabel, duration, episodeCode } from '@/lib/format';
 import { useSetFavorite } from '@/lib/jellyfin/watch-state';
-import { useDockRef } from '@/lib/playback/dock';
+import { useDockedVideoShown, useDockRef } from '@/lib/playback/dock';
 import {
   airedShare,
   airingAt,
@@ -36,7 +36,7 @@ function timeRange(p: BaseItemDto): string {
 
 /**
  * Where the playing channel shows, which the mini player draws its video into.
- * Before anything plays, the channel's art stands in.
+ * Until the video shows, the channel's art stands in.
  */
 export function Preview({
   channel,
@@ -53,6 +53,7 @@ export function Preview({
 }) {
   const { client } = useSession();
   const dock = useDockRef();
+  const shown = useDockedVideoShown() && playing;
   const art =
     (programme && posterUrl(client, programme, { maxWidth: 640 })) ??
     (channel && posterUrl(client, channel, { maxWidth: 320 }));
@@ -62,25 +63,31 @@ export function Preview({
       type="button"
       data-ui="live-preview"
       data-playing={playing || undefined}
+      data-video-shown={shown || undefined}
       aria-label={playing ? t`Full screen` : t`Watch`}
       className={cn(
-        'relative aspect-video w-full overflow-hidden rounded-2xl bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white',
+        'group relative aspect-video w-full overflow-hidden rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white',
         className
       )}
       onClick={onPress}
     >
-      {!playing && art && (
-        <CachedImage
-          src={art}
-          alt=""
-          className={cn(
-            'absolute inset-0 h-full w-full',
-            programme
-              ? 'object-cover opacity-50'
-              : 'object-contain p-10 opacity-60'
-          )}
-        />
-      )}
+      <span
+        data-name="art"
+        className="absolute inset-0 bg-black transition-opacity duration-500 group-data-[video-shown]:opacity-0"
+      >
+        {art && (
+          <CachedImage
+            src={art}
+            alt=""
+            className={cn(
+              'absolute inset-0 h-full w-full',
+              programme
+                ? 'object-cover opacity-50'
+                : 'object-contain p-10 opacity-60'
+            )}
+          />
+        )}
+      </span>
       {!playing && (
         <span className="absolute inset-0 flex items-center justify-center">
           <span className="flex size-14 items-center justify-center rounded-full bg-black/60 text-3xl">
@@ -241,7 +248,11 @@ export function ProgrammeDetails({
     <section
       data-ui="programme-details"
       data-airing={airing || undefined}
-      className={cn('flex min-h-0 min-w-0 flex-col gap-2', className)}
+      // Above the guide on a short screen, a line of title and no overview leave room for the buttons.
+      className={cn(
+        'flex min-h-0 min-w-0 flex-col gap-2 overflow-hidden [&>*]:flex-none',
+        className
+      )}
     >
       <p
         data-name="channel"
@@ -252,7 +263,10 @@ export function ProgrammeDetails({
         )}
         {channel.Name}
       </p>
-      <h2 data-name="programme" className="line-clamp-2 text-2xl font-bold">
+      <h2
+        data-name="programme"
+        className="line-clamp-2 text-2xl font-bold [@media(max-height:52rem)]:line-clamp-1"
+      >
         {programme?.Name ?? channel.Name}
       </h2>
       {programme && (
@@ -271,7 +285,10 @@ export function ProgrammeDetails({
         </div>
       )}
       {programme?.Overview && (
-        <p className="line-clamp-3 max-w-2xl text-sm text-gray-300">
+        <p
+          data-name="overview"
+          className="line-clamp-3 max-w-2xl text-sm text-gray-300 [@media(max-height:52rem)]:hidden"
+        >
           {programme.Overview}
         </p>
       )}

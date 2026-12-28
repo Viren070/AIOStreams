@@ -1,14 +1,18 @@
 import type { JellyfinClient } from '@/lib/jellyfin/client';
 import type { DownloadsHost } from '@/lib/downloads/types';
-import type { PlayerFeature } from '@/lib/playback/controller';
+import type { PlayerFeature, PlayerOption } from '@/lib/playback/controller';
 import type { EngineFactory } from '@/lib/playback/engine';
 import type { BaseItemDto, SourceInfo } from '@/lib/jellyfin/types';
+import type { LicenseList } from '@/lib/licenses';
+import type { UpdateChannelSetting } from '@/lib/settings';
 import type { EngineStreams } from '@/lib/streams';
+import type { Live } from '@/lib/live-value';
+import { onConsole } from './console';
 import { androidHost } from './jellyfin-android';
 import { jellyfinDesktopHost } from './jellyfin-desktop';
 import { nativeShellHost } from './native-shell';
 import { shellHost } from './shell';
-import type { MediaKey } from './shell/bridge';
+import type { MediaKey, ShellAnswer } from './shell/bridge';
 import { tizenHost } from './tizen';
 import { keepScreenOn } from './wake-lock';
 import { webosHost } from './webos';
@@ -38,7 +42,17 @@ export interface WatchNextItem {
   positionMs: number;
   durationMs?: number;
   playedAt?: number;
+  /** Plays it. */
   link: string;
+  pageLink: string;
+  /** Its place in the list's `rows`. */
+  row: number;
+}
+
+export interface WatchNext {
+  /** Their titles. */
+  rows: string[];
+  items: WatchNextItem[];
 }
 
 /** A sound level from 0 to 1, and the words so far. */
@@ -52,21 +66,119 @@ export interface YouTubeStream {
   originalLanguage?: string;
 }
 
-/**
- * The app the page runs in, from the bridge it injects. Anything left out
- * falls back to what a browser does.
- */
+export interface AppIdentity {
+  /** Usage counts go by it, so it can't change. */
+  id: string;
+  /** A getter, as the rest is read before the page has its language. */
+  label: string;
+  clientName: string;
+  version?: string;
+  /** Where the app's release tags start, as `android` in `android-v1.2.0`. */
+  release: string;
+  /** The system, as the server and reports name it: `windows`, `android`, `webos` and so on. */
+  system: string;
+}
+
+export type UpdateState = ShellAnswer<'update-state'>;
+export type DiscordStatus = ShellAnswer<'discord-status'>;
+
+export interface AppUpdates {
+  /** The system's installer applies an update; otherwise the app restarts into it. */
+  installs: boolean;
+  check(channel: UpdateChannelSetting): void;
+  apply(): void;
+  useStatus(): UpdateState | null;
+}
+
+export interface CrashReports {
+  /** How the last run ended, if it crashed or was closed while in use and nobody has seen it yet. */
+  read(): Promise<CrashReport | null>;
+  seen(at: number): void;
+}
+
+export interface CrashReport {
+  at: number;
+  /** What fits on a screen, for a photo. */
+  summary: string;
+  details: string;
+  /** Only the page restarted; the app stayed open. */
+  page?: boolean;
+}
+
+export interface AppDiscord {
+  /** What Discord shows while nothing plays. */
+  show(presence: DiscordPresence | null): void;
+  check(): void;
+  useStatus(): DiscordStatus | null;
+}
+
+export interface DiscordPresence {
+  title: string;
+  subtitle: string | null;
+  imdb: string | null;
+  position: number;
+  duration: number | null;
+  paused: boolean;
+  browsing: boolean;
+}
+
+export interface AppWindow {
+  /** The system draws the buttons, over the page. */
+  systemButtons: boolean;
+  watch(
+    changed: (state: { maximized?: boolean; fullscreen?: boolean }) => void
+  ): () => void;
+  minimise(): void;
+  /** Maximises the window, or gives it its size back. */
+  maximise(): void;
+  close(): void;
+  setFullscreen(on: boolean): void;
+  drag(): void;
+  resize(edge: 'n' | 'nw' | 'ne'): void;
+  /** Only where the system draws them. */
+  showButtons(shown: boolean): void;
+  /** Zooms the page to fit at least this many of its pixels in the window; null leaves it unzoomed. */
+  fit(least: { width: number; height: number } | null): void;
+  /** `scale` is the device pixels to one of the page's, unzoomed. Null until the app answers `fit`. */
+  fitted(): { zoom: number; scale: number } | null;
+}
+
+/** What plays, and the user's choices for Discord and leaving the app. */
+export interface AppNowPlaying {
+  title: string;
+  subtitle: string | null;
+  imdb: string | null;
+  artwork: string | null;
+  previous: boolean;
+  next: boolean;
+  discord: boolean;
+  pip: boolean;
+  background: boolean;
+}
+
+export type VideoFrameEvent = ShellAnswer<'player-frame'>;
+
 /** `fetch` past CORS, for what the page's own fetch can't read. */
 export type FetchPastCors = (
   url: string,
   init: { method?: string; headers: Record<string, string>; body?: string }
 ) => Promise<Response>;
 
+/**
+ * The app the page runs in, from the bridge it injects. Anything left out
+ * falls back to what a browser does.
+ */
 export interface Host {
   /** `data-host` on the page's root, which custom CSS matches, so it can't change. */
   name: string;
-  /** A TV, which gets the TV layout. */
+  /** Which of the AIOStreams apps this is; none in a browser or another app's wrapper. */
+  app?: AppIdentity;
+  /** A TV: nowhere to paste, no browser for links, a slow chip. `lib/device.ts` decides the layout. */
   tv?: boolean;
+  noBrowser?: boolean;
+  noFilePicker?: boolean;
+  /** A games console, whose system turns its controller into keys. */
+  console?: boolean;
   /** The app's own name for this device, and its id where its player reports as it. */
   device?(): { id?: string; name?: string } | null;
   /** The system and the device's model, for a host the user agent doesn't name them in. */
@@ -76,6 +188,8 @@ export interface Host {
   /** The player opens video files on the device by their path. */
   playsFiles?: boolean;
   playerFeatures?: readonly PlayerFeature[];
+  /** The settings the player applies; missing where the page's own settings apply. */
+  playerOptions?: readonly PlayerOption[];
   /** The app's own player takes over from the page and plays on through the `next` item ids. */
   play?(
     item: BaseItemDto,
@@ -86,6 +200,41 @@ export interface Host {
   selectServer?(): void;
   /** The app's own settings, which get a tab. */
   settings?: { label: string; description: string; help: string; open(): void };
+  updates?: AppUpdates;
+  crashReports?: CrashReports;
+  /** Versions, paths and the recent log, for a bug report. */
+  diagnostics?(server: string | null): Promise<string>;
+  /** Our renderer, in an app that has it. */
+  renderer?: {
+    /** It draws this page, rather than the system's web view. */
+    active: boolean;
+    /** Where the app offers the switch; choosing restarts the app. */
+    choose?(own: boolean): void;
+  };
+  discord?: AppDiscord;
+  /** A window without a title bar, so the page moves it and draws its buttons. */
+  window?: AppWindow;
+  openLogs?(): void;
+  /** Presses on the app's small video, which takes them before the page can. */
+  videoFrame?(listener: (event: VideoFrameEvent) => void): () => void;
+  nowPlaying?: {
+    show(item: AppNowPlaying | null): void;
+    listen(press: (key: MediaKey) => void): () => void;
+  };
+  /** The system's 12- or 24-hour clock, where the app can tell. */
+  clock24?: boolean;
+  /** Controllers' buttons as the app reads them, so the page leaves the gamepad API alone. */
+  gamepad?: {
+    listen(press: (input: string, down: boolean) => void): () => void;
+  };
+  /** What the app ships besides the page. */
+  licenses?(): Promise<LicenseList | null>;
+  /** The system opens `aiostreams://` links in the app, so a player can bring the user back. */
+  returnLinks?: boolean;
+  /** Focusing a field can open the system's keyboard. */
+  focusOpensKeyboard?: boolean;
+  /** The system's keyboard pans the page up past its end. */
+  keyboardPans?: boolean;
   /** Full screen for a web view without the fullscreen API. */
   fullscreen?: { active(): boolean; set(on: boolean): void };
   /** The device's media volume and screen brightness, 0 to 1, which swipes on the video set. */
@@ -125,15 +274,36 @@ export interface Host {
   }): Promise<string | null>;
   /** Saves a file the page made, for a web view that drops download links. */
   saveFile?(name: string, type: string, text: string): void;
-  /** Replaces what the system's row of what to watch next shows from this app. */
-  watchNext?(items: WatchNextItem[]): void;
+  /** What to watch next, on a TV's home screen. */
+  watchNext?: {
+    imageWidth: number;
+    hasRows: boolean;
+    show(next: WatchNext): void;
+  };
   /** The app's player keeps its own copy of the font file subtitles draw in; null drops it. */
   subtitleFont?(
     file: { name: string; data: ArrayBuffer } | null
   ): Promise<void>;
+  haptic?(kind: Haptic): void;
+  /** A status bar running down one side of the screen, which the bottom bar stands in. */
+  statusColumn?: Live<StatusColumn | null>;
 }
 
-const browserHost: Host = { name: 'browser', keepAwake: keepScreenOn };
+export type Haptic = 'selection' | 'impact' | 'success' | 'warning' | 'error';
+
+export interface StatusColumn {
+  side: 'left' | 'right';
+  width: number;
+}
+
+const browserHost: Host = {
+  name: 'browser',
+  console: onConsole,
+  keepAwake: keepScreenOn,
+};
+
+/** Neither one of the apps nor another app's wrapper. */
+export const inBrowser = (): boolean => currentHost() === browserHost;
 
 /**
  * Checked on every call, since some apps inject their bridge late or switch
@@ -150,3 +320,5 @@ export function currentHost(): Host {
     browserHost
   );
 }
+
+export const haptic = (kind: Haptic) => currentHost().haptic?.(kind);

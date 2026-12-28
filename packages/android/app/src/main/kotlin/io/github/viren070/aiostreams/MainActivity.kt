@@ -85,7 +85,7 @@ class MainActivity : ComponentActivity() {
     private val youtube = YouTube { message -> runOnUiThread { page.send(message) } }
     private lateinit var controller: ListenableFuture<MediaController>
     private val screen = PlayerWindow(this)
-    private val renderer by lazy { RendererChoice(this, onTv()) { webViewUsable(this) } }
+    private val renderer by lazy { RendererChoice(this, byDefault = onTv()) { webViewUsable(this) } }
     private val levels by lazy { Levels(this) }
     private val watchNext by lazy { WatchNext(this) }
     private val trustedRoots by lazy { MpvEngine.trustedRoots(this).toByteArray() }
@@ -120,7 +120,6 @@ class MainActivity : ComponentActivity() {
     private val started get() = ::page.isInitialized
     /** The page's renderer ended, leaving a web view that can't be used. */
     private var pageGone = false
-    private var choosing = false
     private var splash: View? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -128,7 +127,7 @@ class MainActivity : ComponentActivity() {
         setTheme(R.style.Theme_AIOStreams)
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) splashScreen.setOnExitAnimationListener { it.remove() }
-        if (renderer.chosen && renderer.keepsFailing) stopUsingRenderer()
+        if (renderer.chosen && renderer.keepsFailing { Crashes.crashed(this, it) }) stopUsingRenderer()
         val own = renderer.chosen
         if (!own && !webViewUsable(this)) return setContentView(outdatedWebView(this))
         // The page is dark whatever the system's theme, so the bars keep light icons.
@@ -194,8 +193,7 @@ class MainActivity : ComponentActivity() {
             deviceId(),
             onTv(),
             voice.available,
-            PictureInPicture.supported(this),
-            miniPlayer = true,
+            PlayerProtocol.declaration(onTv(), PictureInPicture.supported(this)),
             gamepadButtons = true,
             hours24 = DateFormat.is24HourFormat(this),
             torrents = true,
@@ -282,7 +280,7 @@ class MainActivity : ComponentActivity() {
                 put("engine", EngineHost.version())
                 put("player", playback.engine.description)
                 put("ac3Encoder", AudioEncoder.has("ac3"))
-                if (renderer.offered) put("renderer", renderer.chosen)
+                put("renderer", renderer.chosen)
             })
             "renderer" -> chooseRenderer(message["own"]?.jsonPrimitive?.booleanOrNull == true)
             "fullscreen" -> setFullscreen(message["value"]?.jsonPrimitive?.booleanOrNull ?: !screen.fullscreen)
@@ -669,14 +667,7 @@ class MainActivity : ComponentActivity() {
         if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) recreate()
     }
 
-    private fun chooseRenderer(own: Boolean) = runOnUiThread {
-        if (!renderer.offered || own == renderer.chosen || choosing) return@runOnUiThread
-        choosing = true
-        page.readStorage {
-            renderer.choose(own, it)
-            replacePage()
-        }
-    }
+    private fun chooseRenderer(own: Boolean) = runOnUiThread { renderer.choose(own, page, ::replacePage) }
 
     private fun onRendererFailed(reason: String) {
         AppLog.e("renderer", reason)

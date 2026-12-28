@@ -22,12 +22,25 @@ sealed class Keyboard
         this.closed = closed;
     }
 
+    static InputPanelLayout Layout(string kind)
+    {
+        switch (kind)
+        {
+            case "url": return InputPanelLayout.Url;
+            case "email": return InputPanelLayout.Email;
+            case "number":
+            case "numeric":
+            case "decimal": return InputPanelLayout.NumberOnly;
+            default: return InputPanelLayout.Normal;
+        }
+    }
+
     public void Show(string text, string kind)
     {
         if (window == null) Make();
         field.IsPassword = kind == "password";
         field.AutoCapital = AutoCapital.None;
-        field.SetInputPanelLayout(kind == "url" ? InputPanelLayout.Url : kind == "email" ? InputPanelLayout.Email : kind == "number" ? InputPanelLayout.NumberOnly : InputPanelLayout.Normal);
+        field.SetInputPanelLayout(Layout(kind));
         field.Text = Markup.Escape(text);
         field.Show();
         window.Show();

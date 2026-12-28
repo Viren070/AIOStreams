@@ -175,10 +175,7 @@ export async function readQuery(id: string): Promise<SavedQuery | null> {
 
 type QueryEntry = Pick<Entry, 'id' | 'category' | 'scope'>;
 
-/**
- * How long a query's answer stays unchanged before it is saved: a row that
- * pages along would otherwise write all its pages again for each new one.
- */
+/** How long an answer stays unchanged before it is saved, so one that changes often is written once. */
 const QUERY_QUIET_MS = 10_000;
 
 const unsaved = new Map<

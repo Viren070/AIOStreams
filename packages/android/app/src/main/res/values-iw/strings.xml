@@ -20,4 +20,5 @@
     <string name="webview_version_unknown">לא ידוע</string>
     <string name="webview_too_old">האפליקציה דורשת WebView בגרסה %2$d ומעלה. במכשיר מותקנת גרסה %1$s.</string>
     <string name="webview_update">יש לעדכן את Android System WebView או את מערכת ההפעלה, ואז לפתוח שוב את האפליקציה.</string>
+    <string name="renderer_gave_up">מנוע התצוגה המובנה של האפליקציה לא פעל במכשיר הזה, ולכן כובה</string>
 </resources>

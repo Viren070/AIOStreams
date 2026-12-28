@@ -1,7 +1,7 @@
 import React from 'react';
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import {
   LuCopy,
   LuLink,
@@ -11,7 +11,7 @@ import {
   LuUserMinus,
 } from 'react-icons/lu';
 import { Button, IconButton } from '@aiostreams/ui/button';
-import { Switch } from '@aiostreams/ui/switch';
+import { Switch } from '@/components/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@aiostreams/ui/tabs';
 import { cn } from '@aiostreams/ui/core/styling';
 import { copyToClipboard } from '@aiostreams/ui/utils/clipboard';

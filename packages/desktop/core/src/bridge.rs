@@ -52,6 +52,12 @@ fn shown() -> bool {
     true
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct PageSize {
+    pub width: f64,
+    pub height: f64,
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(
     tag = "type",
@@ -171,6 +177,10 @@ pub enum Inbound {
     /// behind the page again.
     PlayerFrame {
         frame: Option<VideoFrame>,
+    },
+    /// Zooms the page to fit at least `least` of its pixels in the window; none leaves it unzoomed.
+    PageFit {
+        least: Option<PageSize>,
     },
     Minimize,
     Close,
@@ -446,6 +456,11 @@ pub enum Outbound {
     },
     WindowState {
         maximized: bool,
+    },
+    /// The page's zoom, and the device pixels to one of the page's without it.
+    PageFit {
+        zoom: f64,
+        scale: f64,
     },
     AppInfo {
         app: &'static str,

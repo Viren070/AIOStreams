@@ -36,7 +36,7 @@ import {
   onFullscreenChange,
   toggleDocumentFullscreen,
 } from './fullscreen';
-import { canPlayWithWebGpu } from './player-choice';
+import { askGpuAdapter, canPlayWithWebGpu } from './player-choice';
 import {
   drawSubtitle,
   fetchCues,
@@ -508,7 +508,7 @@ export function webGpuEngine(
     };
 
     const open = async (next: EngineFile, load: number) => {
-      const module = await loadModule();
+      const module = (await askGpuAdapter()) ? await loadModule() : null;
       const el = video.current;
       const container = el?.parentElement;
       if (load !== opening) return;

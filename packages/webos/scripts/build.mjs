@@ -59,10 +59,14 @@ const addFolder = (folder, into) => {
   }
 };
 
+const web = join(root, '../web/dist-standalone');
 const app = `usr/palm/applications/${id}`;
 addFolder(join(root, 'app'), app);
 add(`${app}/appinfo.json`, Buffer.from(appInfo));
-addFolder(join(root, '../web/dist-standalone'), `${app}/web`);
+const bridge = readFileSync(join(web, 'bridge.js'), 'utf8');
+const start = readFileSync(join(root, 'app/start.js'), 'utf8');
+add(`${app}/start.js`, Buffer.from(`(() => {\n${bridge}\n${start}\n})();\n`));
+addFolder(web, `${app}/web`);
 const licences = join(libs, 'licenses.json');
 if (existsSync(licences))
   add(`${app}/web/renderer-licenses.json`, readFileSync(licences));

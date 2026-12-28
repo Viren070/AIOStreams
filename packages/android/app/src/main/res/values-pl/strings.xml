@@ -21,4 +21,5 @@
     <string name="updated_to">Zaktualizowano do %1$s</string>
     <string name="download_folder_title">Wybierz miejsce zapisu pobranych plików</string>
     <string name="download_folder_free">%1$s · %2$s wolnego</string>
+    <string name="renderer_gave_up">Własny silnik renderowania aplikacji nie zadziałał na tym urządzeniu, więc został wyłączony</string>
 </resources>

@@ -58,6 +58,8 @@ import {
   resolveByItem,
   resolveByMediaSource,
   stripInternal,
+  nextTurn,
+  turnSpent,
   subtitleFormatFor,
   trackPreferencesFrom,
   msToTicks,
@@ -380,17 +382,21 @@ export async function itemsFromPreviews(
       withCustomRatings(ctx.userData.customRatingSources, p, false)
     )
   );
-  const items = rated.map((p) =>
-    buildContentItem(ctx.build, p, {
-      parentId: opts.parentId,
-      boxset: isBoxsetEntry(p, opts.catalog),
-      leaf: isLeafEntry(p, evidence),
-      childCount: p.collection ? knownMemberCount(p) : undefined,
-      genreCatalog: opts.catalog
-        ? { type: opts.catalog.type, id: opts.catalog.id }
-        : undefined,
-    })
-  );
+  const items: JellyfinItem[] = [];
+  for (const p of rated) {
+    if (turnSpent()) await nextTurn();
+    items.push(
+      buildContentItem(ctx.build, p, {
+        parentId: opts.parentId,
+        boxset: isBoxsetEntry(p, opts.catalog),
+        leaf: isLeafEntry(p, evidence),
+        childCount: p.collection ? knownMemberCount(p) : undefined,
+        genreCatalog: opts.catalog
+          ? { type: opts.catalog.type, id: opts.catalog.id }
+          : undefined,
+      })
+    );
+  }
   return attachUserData(ctx, items);
 }
 

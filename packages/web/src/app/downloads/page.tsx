@@ -71,7 +71,7 @@ function timeLeft(download: Download, speed: number | undefined): string {
   const { bytes, total } = download;
   if (!speed || !total) return '';
   const left = duration(((total - bytes) / speed) * 1000);
-  return t`${left} left`;
+  return left && t`${left} left`;
 }
 
 function DownloadRow({
@@ -139,6 +139,7 @@ function DownloadRow({
     <div
       data-ui="download"
       data-state={state}
+      data-nav-start
       className="flex items-start gap-3 rounded-xl border border-white/5 bg-white/[0.03] p-2 sm:items-center sm:pe-3"
     >
       <button

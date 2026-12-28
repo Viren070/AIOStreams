@@ -6,7 +6,7 @@ import {
   CarouselPrevious,
   useCarousel,
 } from '@aiostreams/ui/carousel';
-import { currentHost } from '@/lib/hosts';
+import { tvLayout } from '@/lib/device';
 import { keyboardFocus } from '@/lib/input';
 
 function ViewWatcher({
@@ -51,7 +51,7 @@ function EndWatcher({ onEnd }: { onEnd: () => void }) {
 /** The row's arrows, only while there is somewhere to scroll and not on a TV, where focus scrolls it. */
 export function RowNav() {
   const { canScrollPrev, canScrollNext } = useCarousel();
-  if (currentHost().tv || (!canScrollPrev && !canScrollNext)) return null;
+  if (tvLayout() || (!canScrollPrev && !canScrollNext)) return null;
   return (
     <div data-ui="media-row-nav" className="hidden gap-1 md:flex">
       <CarouselPrevious />

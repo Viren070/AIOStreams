@@ -22,7 +22,7 @@ const traceparent = () => `00-${hex(16)}-${hex(8)}-00`;
 export const HEADER_PRESETS = {
   sabnzbd: {
     Host: host,
-    'User-Agent': 'SABnzbd/5.1.3',
+    'User-Agent': 'SABnzbd/5.2.0',
     'Accept-Encoding': 'gzip',
     Connection: 'close',
   },
@@ -42,21 +42,21 @@ export const HEADER_PRESETS = {
   },
   radarr: {
     Host: host,
-    'User-Agent': 'Radarr/7.0.3.10918 (alpine 3.24.4)',
+    'User-Agent': 'Radarr/7.1.2.11103 (alpine 3.24.4)',
     Accept: 'application/rss+xml, text/rss+xml, application/xml, text/xml',
     'Accept-Encoding': 'gzip, br',
     traceparent,
   },
   prowlarr: {
     Host: host,
-    'User-Agent': 'Prowlarr/3.1.0.5799 (alpine 3.24.4)',
+    'User-Agent': 'Prowlarr/3.2.1.5871 (alpine 3.24.4)',
     Accept: 'application/rss+xml, text/rss+xml, application/xml, text/xml',
     'Accept-Encoding': 'gzip, br',
     traceparent,
   },
   nzbhydra2: {
     Accept: 'application/xml',
-    'User-Agent': 'NZBHydra2 9.4.0',
+    'User-Agent': 'NZBHydra2 9.5.0',
     'Content-Type': 'application/xml',
     Host: host,
     Connection: 'Keep-Alive',
@@ -72,12 +72,12 @@ export const HEADER_PRESETS = {
     Host: host,
     Connection: 'keep-alive',
     'sec-ch-ua':
-      '"Google Chrome";v="159", "Not/A)Brand";v="8", "Chromium";v="159"',
+      '"Chromium";v="160", "Google Chrome";v="160", "Not)A;Brand";v="99"',
     'sec-ch-ua-mobile': '?0',
     'sec-ch-ua-platform': '"macOS"',
     'Upgrade-Insecure-Requests': '1',
     'User-Agent':
-      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36',
+      'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.0.0 Safari/537.36',
     Accept:
       'text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
     'Sec-Fetch-Site': 'none',

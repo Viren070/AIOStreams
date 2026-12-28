@@ -50,6 +50,11 @@ msgstr "{packCount, plural, one {# 个合集} other {# 个合集}}"
 msgid "{count, plural, one {# second} other {# seconds}}"
 msgstr "{count, plural, one {# 秒} other {# 秒}}"
 
+#: src/features/player/options.tsx
+#, fuzzy
+msgid "{count, plural, one {# subtitle} other {# subtitles}}"
+msgstr "{count, plural, one {# 个内容} other {# 个内容}}"
+
 #: src/features/playlists/playlists.tsx
 msgid "{count, plural, one {# title} other {# titles}}"
 msgstr "{count, plural, one {# 个内容} other {# 个内容}}"
@@ -93,6 +98,7 @@ msgstr "{episodeCount, plural, one {已观看 # 集} other {已观看 # 集}}"
 
 #: src/app/downloads/page.tsx src/app/history/page.tsx
 #: src/app/item/_components/seasons.tsx
+#: src/features/downloads/choose-episodes.tsx
 msgid "{episodeCount, plural, one {# episode} other {# episodes}}"
 msgstr "{episodeCount, plural, one {# 集} other {# 集}}"
 
@@ -158,7 +164,13 @@ msgstr "{inProgress, plural, one {进行中 # 项} other {进行中 # 项}}"
 msgid "{key} is taken by {taken}"
 msgstr "{key} 已被 {taken} 占用"
 
-#: src/app/downloads/page.tsx src/app/live-tv/_components/channel-details.tsx
+#: src/components/filter-bar.tsx
+#, fuzzy
+msgid "{label}: {shown}"
+msgstr "当前：{shown}"
+
+#: src/app/downloads/page.tsx src/app/home/page.tsx
+#: src/app/live-tv/_components/channel-details.tsx
 #: src/components/media/card-preview.tsx src/components/media/episodes.tsx
 msgid "{left} left"
 msgstr "剩余 {left}"
@@ -227,6 +239,11 @@ msgstr ""
 #: src/app/settings/streaming.tsx
 msgid "{network} (not connected)"
 msgstr ""
+
+#: src/components/media/episodes.tsx
+#, fuzzy
+msgid "{number}. {name}"
+msgstr "你的 {name}"
 
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "{off} off"
@@ -336,7 +353,8 @@ msgstr ""
 
 #. Each {name} is written in the player link as it is here.
 #: src/app/settings/player.tsx
-msgid "{url} is the stream address, {encodedUrl} the same address URL-encoded, {scheme} its scheme, {filename} the file's name, {subtitles} each external subtitle (its parameter repeats per file), {title} the title with the episode, {position} the second to start at ({positionMs} in milliseconds), and {returnUrl} a link back here for a player that reports where it stopped. Values other than {url} are URL-encoded. After intent://, {url} goes without its scheme."
+#, fuzzy
+msgid "{url} is the stream address, {encodedUrl} the same address URL-encoded, {scheme} its scheme, {filename} the file's name, {subtitles} each external subtitle (its parameter repeats per file), {srt} the one your settings start with, as SRT, {title} the title with the episode, {position} the second to start at ({positionMs} in milliseconds), and {returnUrl} a link back here for a player that reports where it stopped. Values other than {url} are URL-encoded. After intent://, {url} goes without its scheme."
 msgstr "{url} 是串流地址，{encodedUrl} 是该地址经过 URL 编码后的形式，{scheme} 是协议，{filename} 是文件名，{subtitles} 是每个外部字幕（每个文件都会重复此参数），{title} 是包含集数的标题，{position} 是开始播放的秒数（{positionMs} 为毫秒），{returnUrl} 是返回此处的链接，供能够报告停止位置的播放器使用。除 {url} 外，所有值都会进行 URL 编码。在 intent:// 后，{url} 不包含协议部分。"
 
 #: src/app/settings/streaming.tsx
@@ -431,9 +449,21 @@ msgstr "代码会在上方选择的中继服务器中查询。"
 msgid "A day"
 msgstr "一天"
 
+#: src/components/shell/new-app-notice.tsx
+msgid "A faster app takes this one's place, on TVs from 2018 on. It installs beside this one, the way you installed this one: the page this code opens has it."
+msgstr ""
+
 #: src/app/settings/cache.tsx
 msgid "A month"
 msgstr "一个月"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "A new app for LG TVs"
+msgstr ""
+
+#: src/components/shell/new-app-notice.tsx
+msgid "A new app for Samsung TVs"
+msgstr ""
 
 #: src/app/settings/_components/css-items.tsx
 msgid "A new major version can change how it looks a lot."
@@ -575,7 +605,7 @@ msgstr "添加到播放列表"
 msgid "Add to this playlist"
 msgstr "添加到此播放列表"
 
-#: src/features/community/browser.tsx
+#: src/features/community/browser.tsx src/features/player/options.tsx
 msgid "Added"
 msgstr ""
 
@@ -685,11 +715,11 @@ msgid "Always shows subtitles, in your language when the version has them."
 msgstr "始终显示字幕；如果该版本提供你所用语言的字幕，则优先显示该语言。"
 
 #: src/app/settings/audio.tsx
-msgid "An audio track you pick while watching a show sets the language for its other episodes. Picking what the settings above would play forgets it."
+#, fuzzy
+msgid "An audio track you pick plays again the next time you watch that title, and in a show's other episodes. Picking what the settings above would play forgets it."
 msgstr "观看剧集时手动选择的音轨语言会应用于该剧的其他集数。若选择与上述设置自动选择的音轨相同，则会清除这项手动选择。"
 
-#: src/app/settings/about.tsx src/app/settings/page.tsx
-#: src/lib/hosts/jellyfin-android.ts
+#: src/lib/hosts/jellyfin-android.ts src/lib/hosts/shell/android.ts
 msgid "Android app"
 msgstr "Android 应用"
 
@@ -729,8 +759,20 @@ msgstr "应用语言"
 msgid "App settings"
 msgstr "应用设置"
 
+#: src/app/settings/apps.tsx
+msgid "App's own renderer"
+msgstr ""
+
+#: src/lib/hosts/shell/tvos.ts
+msgid "Apple TV app"
+msgstr ""
+
 #: src/app/settings/_components/css-items.tsx
 msgid "Applied in this order, under your own CSS. Updates wait until you apply them."
+msgstr ""
+
+#: src/app/settings/theme.tsx
+msgid "Applied on top of the theme. If it ever hides the page, hold Play/Pause on the remote to reload without it."
 msgstr ""
 
 #: src/app/settings/theme.tsx
@@ -1107,7 +1149,7 @@ msgstr "聊天"
 msgid "Check now"
 msgstr "立即检查"
 
-#: src/app/settings/apps.tsx src/lib/hosts/shell/index.ts
+#: src/app/settings/apps.tsx src/lib/hosts/shell/updates.ts
 msgid "Checking…"
 msgstr "正在检查…"
 
@@ -1132,6 +1174,12 @@ msgstr "选择服务器"
 #: src/components/media/item-menu.tsx
 msgid "Choose a version"
 msgstr "选择版本"
+
+#: src/features/downloads/choose-episodes.tsx
+#: src/features/downloads/download-button.tsx
+#, fuzzy
+msgid "Choose episodes"
+msgstr "显示剧集"
 
 #: src/app/settings/cache.tsx src/app/settings/streaming.tsx
 msgid "Clear"
@@ -1263,9 +1311,14 @@ msgid "Continue"
 msgstr "继续"
 
 #: src/app/home/page.tsx src/app/settings/browsing.tsx
-#: src/features/player/next-episode.tsx
+#: src/components/shell/watch-next.tsx src/features/player/next-episode.tsx
 msgid "Continue watching"
 msgstr "继续观看"
+
+#: src/lib/format.ts
+#, fuzzy
+msgid "Continuing"
+msgstr "继续"
 
 #: src/app/settings/player.tsx
 msgid "Controls"
@@ -1303,7 +1356,7 @@ msgstr "角落按钮"
 msgid "Could not add to {name}"
 msgstr "无法添加到 {name}"
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Could not check: {error}"
 msgstr "检查失败：{error}"
 
@@ -1595,7 +1648,7 @@ msgstr "正在发送…"
 msgid "Desert"
 msgstr "沙漠"
 
-#: src/app/settings/about.tsx src/app/settings/page.tsx
+#: src/app/settings/about.tsx src/lib/hosts/shell/desktop.ts
 msgid "Desktop app"
 msgstr "桌面应用"
 
@@ -1715,6 +1768,7 @@ msgstr "向下"
 
 #: src/app/item/_components/actions.tsx src/app/settings/about.tsx
 #: src/components/media/item-menu.tsx
+#: src/features/downloads/choose-episodes.tsx
 #: src/features/downloads/download-button.tsx
 #: src/features/versions/version-list.tsx src/lib/streams/index.ts
 msgid "Download"
@@ -1750,7 +1804,7 @@ msgstr "正在下载"
 msgid "Downloading the start…"
 msgstr "正在加入一起观看…"
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Downloading version {version}…"
 msgstr "正在下载版本 {version}…"
 
@@ -1780,6 +1834,10 @@ msgstr ""
 msgid "Drawer"
 msgstr "抽屉菜单"
 
+#: src/app/settings/apps.tsx
+msgid "Draws the app with its own renderer instead of the system's web view, which makes it faster throughout. The app restarts when you change this."
+msgstr ""
+
 #: src/app/item/_components/actions.tsx
 #, fuzzy
 msgid "Drop"
@@ -1805,6 +1863,15 @@ msgstr "每个筛选条件都会以胶囊标签显示在版本列表上方。筛
 #: src/app/settings/_components/version-settings.tsx
 msgid "Edit"
 msgstr "编辑"
+
+#: src/features/player/options.tsx
+#, fuzzy
+msgid "Embedded"
+msgstr "已观看 {time}"
+
+#: src/lib/format.ts
+msgid "Ended"
+msgstr ""
 
 #: src/features/player/controls.tsx
 msgid "Ends at {endsAt}"
@@ -1917,6 +1984,10 @@ msgstr "使用更省电的 ExoPlayer；对于设备无法解码的视频，则�
 #: src/app/history/page.tsx
 msgid "Export"
 msgstr "导出"
+
+#: src/features/player/options.tsx
+msgid "External"
+msgstr ""
 
 #: src/app/settings/interface.tsx
 msgid "Fade"
@@ -2319,6 +2390,10 @@ msgstr "介绍应用的使用方法和各项设置的作用。"
 msgid "Huge"
 msgstr "特大"
 
+#: src/components/shell/new-app-notice.tsx
+msgid "If this app doesn't update by itself, the page this code opens has the new one."
+msgstr ""
+
 #: src/app/settings/_components/version-settings.tsx
 msgid "Image"
 msgstr "图像"
@@ -2364,7 +2439,7 @@ msgstr ""
 msgid "In this collection"
 msgstr "在此合集内"
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Install"
 msgstr "安装"
 
@@ -2396,6 +2471,11 @@ msgstr "邀请码或邀请链接"
 #: src/features/party/in-party.tsx
 msgid "Invite link copied"
 msgstr "已复制邀请链接"
+
+#: src/lib/hosts/shell/ios.ts
+#, fuzzy
+msgid "iOS app"
+msgstr "其他应用"
 
 #: src/app/settings/_components/licenses.tsx
 msgid "It came with no licence text."
@@ -2516,7 +2596,12 @@ msgstr "语言与输出"
 msgid "Large"
 msgstr "大"
 
+#: src/app/settings/interface.tsx
+msgid "Larger, for reading from across the room and moving around with a remote or controller. Automatic uses it on TVs and games consoles. The app reloads to change it."
+msgstr ""
+
 #: src/app/live-tv/_components/channel-details.tsx
+#: src/components/shell/new-app-notice.tsx
 #: src/components/shell/update-prompt.tsx
 msgid "Later"
 msgstr "稍后"
@@ -2573,6 +2658,10 @@ msgstr "让电视的解码器自行同步画面和声音，在部分电视上可
 msgid "Lets the TV's decoder keep picture and sound in step itself, which plays 4K and HDR more smoothly on some TVs. Turn it off if video stutters or stays black."
 msgstr "让电视的解码器自行同步画面和声音，在部分电视上可更流畅地播放 4K 和 HDR。如果画面卡顿或黑屏，请关闭此选项。"
 
+#: src/lib/hosts/tv-app.ts
+msgid "LG TV app"
+msgstr ""
+
 #: src/app/settings/_components/licenses.tsx
 msgid "Licences"
 msgstr ""
@@ -2620,7 +2709,7 @@ msgstr ""
 msgid "Live TV"
 msgstr ""
 
-#: src/features/party/in-party.tsx
+#: src/components/media/media-row/loading.tsx src/features/party/in-party.tsx
 msgid "Loading"
 msgstr "正在加载"
 
@@ -2934,6 +3023,7 @@ msgid "Next trailer"
 msgstr "下一个预告片"
 
 #: src/app/home/page.tsx src/app/settings/browsing.tsx
+#: src/components/shell/watch-next.tsx
 msgid "Next up"
 msgstr "接下来播放"
 
@@ -3089,7 +3179,7 @@ msgstr "正常速度"
 msgid "Not aired yet"
 msgstr "尚未检查。"
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Not checked yet."
 msgstr "尚未检查。"
 
@@ -3150,10 +3240,10 @@ msgstr "那里没有正在播放的内容。"
 msgid "Nothing marked as a favourite yet."
 msgstr "还没有收藏任何内容。"
 
-#: src/app/discover/page.tsx src/app/live-tv/page.tsx
 #: src/app/settings/_components/licenses.tsx
 #: src/app/settings/_components/version-settings.tsx src/app/settings/audio.tsx
 #: src/app/settings/browsing.tsx src/app/settings/theme.tsx
+#: src/components/option-menu.tsx
 msgid "Nothing matches."
 msgstr "没有符合条件的内容。"
 
@@ -3165,7 +3255,7 @@ msgstr "目前没有正在播放的内容。"
 msgid "Nothing plays on this channel right now."
 msgstr ""
 
-#: src/lib/hosts/shell/android.ts
+#: src/lib/hosts/shell/mobile.ts
 msgid "Nothing was heard"
 msgstr "没有听到内容"
 
@@ -3211,15 +3301,24 @@ msgstr "此预告片无法在应用中播放。"
 msgid "NZB user agent"
 msgstr ""
 
+#: src/app/settings/audio.tsx
+msgid "Object audio"
+msgstr ""
+
 #: src/app/settings/theme.tsx
 msgid "Ocean"
 msgstr "海洋"
 
-#: src/app/settings/audio.tsx src/app/settings/streaming.tsx
-#: src/app/settings/subtitles.tsx src/features/player/options.tsx
-#: src/features/remote/remote-sheet.tsx src/lib/playback/sound.ts
+#: src/app/settings/audio.tsx src/app/settings/interface.tsx
+#: src/app/settings/streaming.tsx src/app/settings/subtitles.tsx
+#: src/features/player/options.tsx src/features/remote/remote-sheet.tsx
+#: src/lib/playback/sound.ts
 msgid "Off"
 msgstr "关闭"
+
+#: src/app/settings/theme.tsx
+msgid "Off for now. Fix or clear it here, then hold Play/Pause on the remote to reload with it."
+msgstr ""
 
 #: src/app/settings/theme.tsx
 msgid "Off for this visit, since the address ends in <0>?safe</0>. Fix or clear it here, then open the app without it."
@@ -3233,13 +3332,18 @@ msgstr ""
 msgid "Off, the video jumps instead."
 msgstr "关闭后，视频会直接跳转。"
 
-#: src/components/shell/usage-stats.tsx
+#: src/components/shell/new-app-notice.tsx src/components/shell/usage-stats.tsx
 msgid "OK"
 msgstr ""
 
 #: src/app/settings/cache.tsx
 msgid "Older ones wait for the server instead. Without a connection, everything saved is shown."
 msgstr "较旧的内容会等待服务器响应。离线时则显示所有已保存的内容。"
+
+#: src/app/settings/interface.tsx
+#, fuzzy
+msgid "On"
+msgstr "打开"
 
 #: src/features/party/in-party.tsx
 msgid "on {relay}"
@@ -3373,6 +3477,11 @@ msgstr "应用设置"
 #: src/app/downloads/page.tsx
 msgid "Open the app's downloads"
 msgstr "打开应用的下载"
+
+#: src/components/shell/link-code.tsx
+#, fuzzy
+msgid "Open this on another device"
+msgstr "在其他设备上播放"
 
 #: src/lib/input/actions.ts
 msgid "Opens the menu of what is selected, as a right click does."
@@ -3543,6 +3652,10 @@ msgstr "粘贴标签的 JSON 以添加到你的标签中，或粘贴配置包地
 msgid "Paste the .conf file your VPN service gives out, or import it. It stays on this device."
 msgstr ""
 
+#: src/app/settings/streaming.tsx
+msgid "Paste the text of the .conf file your VPN service gives out. It stays on this device."
+msgstr ""
+
 #: src/app/settings/_components/version-settings.tsx
 msgid "Pattern"
 msgstr "匹配模式"
@@ -3618,6 +3731,14 @@ msgstr "选择你在 {heardAt} 听到的台词。"
 #: src/features/versions/version-list.tsx
 msgid "Pick the version to download."
 msgstr "选择要下载的版本。"
+
+#: src/features/downloads/choose-episodes.tsx
+msgid "Pick where to start: an episode or a whole season"
+msgstr ""
+
+#: src/features/downloads/choose-episodes.tsx
+msgid "Pick where to stop"
+msgstr ""
 
 #: src/app/settings/player.tsx src/features/player/options.tsx
 #: src/lib/input/actions.ts
@@ -3798,7 +3919,7 @@ msgstr "使用 mpv 播放"
 msgid "Play/Pause"
 msgstr "播放/暂停"
 
-#: src/app/settings/page.tsx src/lib/hosts/shell/exo-stats.ts
+#: src/app/settings/page.tsx src/lib/hosts/shell/player-stats.ts
 #: src/lib/hosts/shell/player.ts src/lib/playback/webgpu.ts
 msgid "Playback"
 msgstr "播放"
@@ -3892,6 +4013,10 @@ msgstr "当屏幕支持时播放杜比视界。如果杜比视界画面偏暗或
 msgid "Plays faster for as long as the key is held, at the speed set in Playback settings."
 msgstr "按住按键期间会以「播放」设置中指定的速度加速播放。"
 
+#: src/app/settings/audio.tsx
+msgid "Plays the heights in TrueHD Atmos and DTS:X, on a receiver with Atmos or headphones with spatial audio. Off, they play as plain surround sound. Needs Channels on Automatic, and Dialogue boost and Night mode off."
+msgstr ""
+
 #: src/app/settings/about.tsx
 msgid "Plays the video."
 msgstr "播放视频。"
@@ -3921,7 +4046,7 @@ msgstr "预设"
 msgid "Press a key"
 msgstr "按下一个按键"
 
-#: src/lib/hosts/shell/android.ts
+#: src/lib/hosts/shell/leave.ts
 msgid "Press Back again to leave"
 msgstr "再次按返回键退出"
 
@@ -3994,6 +4119,20 @@ msgstr "将所有按键恢复为原始设置。"
 #: src/features/party/in-party.tsx
 msgid "QR code"
 msgstr "二维码"
+
+#: src/components/shell/link-code.tsx
+#, fuzzy
+msgid "QR code of the address"
+msgstr "分享邀请"
+
+#: src/features/party/in-party.tsx
+#, fuzzy
+msgid "QR code of the invite"
+msgstr "分享邀请"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "QR code of the page with the new app"
+msgstr ""
 
 #: src/app/settings/player.tsx src/features/player/options.tsx
 msgid "Quality"
@@ -4140,7 +4279,8 @@ msgid "Released"
 msgstr "上映日期"
 
 #: src/app/settings/audio.tsx src/app/settings/subtitles.tsx
-msgid "Remember picks per show"
+#, fuzzy
+msgid "Remember picks"
 msgstr "为每部剧集记住选择"
 
 #: src/app/live-tv/_components/channel-details.tsx
@@ -4273,7 +4413,7 @@ msgstr "重置主题"
 msgid "Restart"
 msgstr "重新启动"
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Restart now"
 msgstr "立即重新启动"
 
@@ -4355,6 +4495,10 @@ msgstr ""
 #: src/lib/format.ts
 msgid "S{s}E{e}"
 msgstr "第 {s} 季第 {e} 集"
+
+#: src/lib/hosts/tv-app.ts
+msgid "Samsung TV app"
+msgstr ""
 
 #: src/app/settings/subtitles.tsx
 msgid "Sans serif"
@@ -4443,6 +4587,11 @@ msgstr "已看到"
 msgid "Saw its subtitle"
 msgstr "已看到对应字幕"
 
+#: src/components/shell/link-code.tsx
+#, fuzzy
+msgid "Scan the code with your phone, or open this address in a browser."
+msgstr "可在手机、电脑或浏览器中更改这些设置。"
+
 #: src/app/item/_components/trailer.tsx
 msgid "Scroll up for playback controls"
 msgstr ""
@@ -4455,11 +4604,10 @@ msgstr ""
 msgid "SDH, with sounds described"
 msgstr "SDH 字幕（包含声音描述）"
 
-#: src/app/discover/page.tsx src/app/search/page.tsx
-#: src/app/settings/_components/licenses.tsx
+#: src/app/search/page.tsx src/app/settings/_components/licenses.tsx
 #: src/app/settings/_components/version-settings.tsx src/app/settings/apps.tsx
-#: src/components/shell/layout.tsx src/features/community/browser.tsx
-#: src/lib/input/actions.ts
+#: src/components/option-menu.tsx src/components/shell/layout.tsx
+#: src/features/community/browser.tsx src/lib/input/actions.ts
 msgid "Search"
 msgstr "搜索"
 
@@ -4492,9 +4640,14 @@ msgstr "搜索"
 msgid "Searching"
 msgstr "正在搜索"
 
-#: src/features/player/pause-screen.tsx
+#: src/features/player/pause-screen.tsx src/lib/format.ts
 #, fuzzy
 msgid "Season {season}"
+msgstr "为整季评分"
+
+#: src/app/item/_components/seasons.tsx
+#, fuzzy
+msgid "Seasons"
 msgstr "为整季评分"
 
 #: src/components/media/item-menu.tsx
@@ -4763,6 +4916,10 @@ msgstr "登录"
 msgid "Sign in failed"
 msgstr "登录失败"
 
+#: src/components/shell/new-app-notice.tsx
+msgid "Sign in there, then you can delete this app."
+msgstr ""
+
 #: src/app/servers/page.tsx src/app/settings/account.tsx
 msgid "Sign out"
 msgstr "退出登录"
@@ -4936,7 +5093,7 @@ msgstr "空格键"
 msgid "Space to use"
 msgstr "可用空间"
 
-#: src/features/player/pause-screen.tsx
+#: src/features/player/pause-screen.tsx src/lib/format.ts
 msgid "Specials"
 msgstr ""
 
@@ -5009,6 +5166,11 @@ msgstr "立体声"
 #: src/lib/input/keys.ts
 msgid "Stop"
 msgstr "停止"
+
+#: src/features/downloads/choose-episodes.tsx
+#, fuzzy
+msgid "Stop choosing"
+msgstr "停止聆听"
 
 #: src/app/search/page.tsx
 msgid "Stop listening"
@@ -5128,7 +5290,8 @@ msgid "Subtitles the version marks as default or forced, in your language when i
 msgstr "显示版本标记为默认或强制的字幕；如果有你所用语言的字幕，则优先显示。"
 
 #: src/app/settings/subtitles.tsx
-msgid "Subtitles you pick or turn off while watching a show stay that way for its other episodes. Picking what the settings above would show forgets it."
+#, fuzzy
+msgid "Subtitles you pick or turn off stay that way the next time you watch that title, and in a show's other episodes. Picking what the settings above would show forgets it."
 msgstr "观看剧集时手动选择或关闭的字幕设置会应用于该剧的其他集数。若选择与上述设置自动选择的字幕相同，则会清除这项手动选择。"
 
 #: src/features/player/keys.ts
@@ -5242,6 +5405,11 @@ msgstr "点击解锁"
 #: src/features/player/subtitle-sync.tsx
 msgid "Tap when you hear a line and when its subtitle shows, in either order."
 msgstr "听到某句台词时点击一次，看到对应字幕时再点击一次，先后顺序不限。"
+
+#. An episode whose title is still to be announced
+#: src/lib/format.ts
+msgid "TBA"
+msgstr ""
 
 #: src/app/settings/_components/version-settings.tsx
 #: src/app/settings/subtitles.tsx
@@ -5439,6 +5607,10 @@ msgstr ""
 msgid "The movie or show whose page is open."
 msgstr "当前打开页面的电影或剧集。"
 
+#: src/components/shell/new-app-notice.tsx
+msgid "The next update replaces this app with a faster one. It keeps nothing this app saved on the TV, so you'll add your server and sign in again. Your profile's settings come back once you do."
+msgstr ""
+
 #: src/app/settings/player.tsx
 msgid "The older way mpv draws, for Macs where the others fail. Some Dolby Vision videos show the wrong colours."
 msgstr "mpv 的旧式渲染方式，适用于其他方式无法正常工作的 Mac。部分杜比视界视频可能会显示错误的颜色。"
@@ -5559,6 +5731,11 @@ msgstr "电视播放器出错（{code}）"
 msgid "The usenet servers refused the sign-in"
 msgstr ""
 
+#. Follows "Playback failed:"
+#: src/lib/playback/use-player.ts
+msgid "the version played a short clip instead of the title"
+msgstr ""
+
 #: src/lib/playback/player-choice.ts
 msgid "the video app Android picks"
 msgstr "Android 选择的视频应用"
@@ -5647,7 +5824,7 @@ msgstr ""
 msgid "This code has expired."
 msgstr "此代码已过期。"
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "This copy does not update itself."
 msgstr "此副本不会自动更新。"
 
@@ -5866,7 +6043,7 @@ msgstr "预告片"
 msgid "Tried in order for the subtitles the setting below shows."
 msgstr "按下方设置的顺序尝试选择字幕。"
 
-#: src/app/settings/apps.tsx
+#: src/app/settings/apps.tsx src/app/settings/page.tsx
 msgid "Troubleshooting"
 msgstr "故障排查"
 
@@ -5918,6 +6095,11 @@ msgstr "关闭其中一项也会清除它。"
 msgid "Turns it on or off for what is playing."
 msgstr ""
 
+#: src/app/settings/interface.tsx
+#, fuzzy
+msgid "TV layout"
+msgstr "剧集布局"
+
 #: src/app/settings/cache.tsx
 msgid "Two weeks"
 msgstr "两周"
@@ -5946,7 +6128,7 @@ msgstr "恢复剧集"
 msgid "Unfinished"
 msgstr "未完成"
 
-#: src/lib/playback/controller.ts
+#: src/features/player/options.tsx src/lib/playback/controller.ts
 #, fuzzy
 msgid "Unknown language"
 msgstr "音频语言"
@@ -5988,7 +6170,7 @@ msgstr "接下来播放：{upNext}"
 msgid "Up to {MAX_FEATURED}, mixed together. Left empty, your first movie and show libraries are featured."
 msgstr "最多显示 {MAX_FEATURED} 项，并混合排列。留空时，会精选你的第一个电影目录和剧集目录。"
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Up to date."
 msgstr "已是最新版本。"
 
@@ -6103,11 +6285,11 @@ msgstr "UUID 或别名"
 msgid "Version"
 msgstr "版本"
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Version {version} installs on the next start."
 msgstr "版本 {version} 将在下次启动时安装。"
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Version {version} is ready to install."
 msgstr "版本 {version} 已准备好安装。"
 
@@ -6170,7 +6352,7 @@ msgstr ""
 msgid "Visit"
 msgstr "访问"
 
-#: src/lib/hosts/shell/android.ts
+#: src/lib/hosts/shell/mobile.ts
 msgid "Voice search failed"
 msgstr "语音搜索失败"
 
@@ -6420,7 +6602,8 @@ msgid "Whether the bar at the bottom, and tabs along the top, name each page."
 msgstr ""
 
 #: src/app/settings/interface.tsx
-msgid "Whether the rail names each page only while you're in it, or all the time."
+#, fuzzy
+msgid "Whether the rail names each page only while you're in it, all the time, or never."
 msgstr "设置侧栏是否仅在当前页面显示页面名称，还是始终显示。"
 
 #: src/app/settings/interface.tsx
@@ -6560,6 +6743,10 @@ msgstr "快捷筛选"
 #: src/app/item/_components/rating.tsx
 msgid "Your rating"
 msgstr "你的评分"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "Your server: <0>{server}</0>"
+msgstr ""
 
 #: src/app/settings/cache.tsx
 msgid "Your watch history and totals."

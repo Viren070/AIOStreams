@@ -35,9 +35,10 @@ import { cn } from '@aiostreams/ui/core/styling';
 import { DonationModal } from '@aiostreams/ui/shared/donation-modal';
 import { useDisclosure } from '@aiostreams/ui/hooks/disclosure';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
-import { currentHost } from '@/lib/hosts';
-import { shellHost } from '@/lib/hosts/shell';
+import { touchScreen, tvLayout } from '@/lib/device';
+import { currentHost, type Host } from '@/lib/hosts';
 import { pickOnFocus } from '@/lib/input';
+import { openLink } from '@/lib/links';
 import { navigate, to } from '@/lib/paths';
 import { pageOpening } from '@/lib/page-open';
 import { canPlayWithWebGpu } from '@/lib/playback/player-choice';
@@ -66,7 +67,7 @@ import { ThemeSection } from './theme';
 import { CacheSection } from './cache';
 import { DownloadsSection } from './downloads';
 import { AccountSection } from './account';
-import { AppSection, DesktopSection, AndroidSection } from './apps';
+import { AppSection, AppSettingsSection } from './apps';
 import { AboutSection } from './about';
 
 type Group = 'watching' | 'look' | 'app';
@@ -87,7 +88,10 @@ const groupLabel = (group: Group) =>
 
 function sections(): Section[] {
   const host = currentHost();
-  const picture = !!shellHost() || (!host.player && canPlayWithWebGpu());
+  const options = host.playerOptions ?? [];
+  const picture =
+    options.includes('hardware-decoding') ||
+    (!host.player && canPlayWithWebGpu());
   return [
     {
       id: 'playback',
@@ -112,7 +116,9 @@ function sections(): Section[] {
     {
       id: 'audio',
       label: t`Audio`,
-      description: shellHost() ? t`Language and output` : t`Language`,
+      description: options.includes('audio-channels')
+        ? t`Language and output`
+        : t`Language`,
       icon: LuVolume2,
       group: 'watching' as const,
       holds: ['server', 'device'],
@@ -155,7 +161,7 @@ function sections(): Section[] {
       Content: ThemeSection,
     },
     // A touch screen has no keys to set, and a remote too few to move around.
-    ...(host.tv || matchMedia('(pointer: coarse)').matches
+    ...(host.tv || touchScreen()
       ? []
       : [
           {
@@ -195,45 +201,7 @@ function sections(): Section[] {
       group: 'app' as const,
       Content: CacheSection,
     },
-    ...(host.name === 'desktop'
-      ? [
-          {
-            id: 'desktop',
-            label: t`Desktop app`,
-            description: t`Updates, Discord and troubleshooting`,
-            icon: LuMonitor,
-            group: 'app' as const,
-            holds: ['device'] as Holds[],
-            Content: DesktopSection,
-          },
-        ]
-      : []),
-    ...(host.name === 'android-app'
-      ? [
-          {
-            id: 'android',
-            label: t`Android app`,
-            description: t`Updates and troubleshooting`,
-            icon: host.tv ? LuTv : LuSmartphone,
-            group: 'app' as const,
-            holds: ['device'] as Holds[],
-            Content: AndroidSection,
-          },
-        ]
-      : []),
-    ...(host.settings
-      ? [
-          {
-            id: 'app',
-            label: host.settings.label,
-            description: host.settings.description,
-            icon: LuAppWindow,
-            group: 'app' as const,
-            holds: ['device'] as Holds[],
-            Content: AppSection,
-          },
-        ]
-      : []),
+    ...appSection(host),
     {
       id: 'about',
       label: t`About`,
@@ -241,6 +209,43 @@ function sections(): Section[] {
       icon: LuInfo,
       group: 'app' as const,
       Content: AboutSection,
+    },
+  ];
+}
+
+function appSection(host: Host): Section[] {
+  const holds: Holds[] = ['device'];
+  if (host.settings)
+    return [
+      {
+        id: 'app',
+        label: host.settings.label,
+        description: host.settings.description,
+        icon: LuAppWindow,
+        group: 'app',
+        holds,
+        Content: AppSettingsSection,
+      },
+    ];
+  const { renderer, updates, discord, openLogs, diagnostics } = host;
+  if (
+    !host.app ||
+    !(renderer?.choose || updates || discord || openLogs || diagnostics)
+  )
+    return [];
+  return [
+    {
+      id: 'app',
+      label: host.app.label,
+      description: host.updates
+        ? host.discord
+          ? t`Updates, Discord and troubleshooting`
+          : t`Updates and troubleshooting`
+        : t`Troubleshooting`,
+      icon: host.tv ? LuTv : touchScreen() ? LuSmartphone : LuMonitor,
+      group: 'app',
+      holds,
+      Content: AppSection,
     },
   ];
 }
@@ -278,7 +283,7 @@ const SectionPanels = React.memo(function SectionPanels({
       tabIndex={-1}
       data-ui="settings-panel"
       data-name={s.id}
-      className="space-y-6 duration-300 animate-in fade-in-0 slide-in-from-bottom-2"
+      className="over-art space-y-6 duration-300 animate-in fade-in-0 slide-in-from-bottom-2"
     >
       {s.id === shown && (
         <>
@@ -318,7 +323,7 @@ const SettingsTab = React.memo(function SettingsTab({
       data-name={s.id}
       data-nav-start={start || undefined}
       data-focus={ownFocus ? 'own' : undefined}
-      className="group"
+      className="over-art group"
       onFocus={() => {
         onFocusTab(s.id);
         picking.onFocus();
@@ -400,7 +405,7 @@ function SearchResults({
             key={s.id}
             data-ui="settings-panel"
             data-name={s.id}
-            className="space-y-6"
+            className="over-art space-y-6"
           >
             <SettingsPageHeader
               title={s.label}
@@ -470,7 +475,7 @@ function NarrowSettings({
           data-ui="settings-panel"
           data-name={picked.id}
           className={cn(
-            'space-y-6',
+            'over-art space-y-6',
             !slidIn &&
               'duration-300 animate-in fade-in-0 slide-in-from-bottom-2'
           )}
@@ -504,7 +509,7 @@ function NarrowSettings({
               <Card
                 data-ui="settings-tab-group"
                 data-name={group}
-                className="divide-y-2 divide-gray-700/40 overflow-clip rounded-xl border-white/10 bg-gray-950/70"
+                className="over-art divide-y-2 divide-gray-700/40 overflow-clip rounded-xl border-white/10 bg-gray-950/70"
               >
                 {items.map((s) => (
                   <button
@@ -512,7 +517,7 @@ function NarrowSettings({
                     type="button"
                     data-ui="settings-tab"
                     data-name={s.id}
-                    className="flex w-full items-center gap-3 p-3 text-start transition-colors active:bg-gray-900 focus-visible:!-outline-offset-2 [@media(hover:hover)]:hover:bg-gray-900"
+                    className="over-art flex w-full items-center gap-3 p-3 text-start transition-colors active:bg-gray-900 focus-visible:!-outline-offset-2 [@media(hover:hover)]:hover:bg-gray-900"
                     onClick={() =>
                       navigate(to.settings(s.id, who), { over: true })
                     }
@@ -589,6 +594,7 @@ function WideSettings({
         value={searching ? '' : shown}
         onValueChange={open}
         activationMode="manual"
+        orientation="vertical"
         marked={
           focused ??
           (picked.over === shown && !searching ? picked.id : undefined)
@@ -605,12 +611,13 @@ function WideSettings({
         indicatorClass="group-focus-visible:outline group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-[--ring] [[data-tv]_&]:group-focus-visible:bg-white/20 [[data-tv]_&]:group-focus-visible:outline-none [html[data-pointer-focus]_&]:!outline-none"
         listClass="block h-fit w-full space-y-3"
       >
-        <div className="flex min-h-0 flex-col gap-3">
+        <div data-nav-pane className="flex min-h-0 flex-col gap-3">
           {whoseField}
           <SearchField value={query} onChange={onQuery} />
           <TabsList
             data-ui="settings-tabs"
             data-nav-enter="[role=tab][data-state=active]"
+            loop={false}
             className="min-h-0 overflow-y-auto"
           >
             {grouped(all).map(([group, items]) => (
@@ -618,7 +625,7 @@ function WideSettings({
                 key={group}
                 data-ui="settings-tab-group"
                 data-name={group}
-                className="border border-white/10 bg-gray-950/70 p-2"
+                className="over-art border border-white/10 bg-gray-950/70 p-2"
               >
                 <p className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-[--muted]">
                   {groupLabel(group)}
@@ -628,7 +635,7 @@ function WideSettings({
                     key={s.id}
                     section={s}
                     start={!searching && s.id === active.id}
-                    ownFocus={!still || !!currentHost().tv}
+                    ownFocus={!still || tvLayout()}
                     onFocusTab={setFocused}
                     onBlurTab={onBlurTab}
                     onPickTab={onPickTab}
@@ -639,7 +646,12 @@ function WideSettings({
             <DonateButton onClick={onDonate} />
           </TabsList>
         </div>
-        <div ref={pane} className="min-w-0 overflow-y-auto">
+        <div
+          ref={pane}
+          data-nav-pane
+          data-nav-enter=""
+          className="min-w-0 overflow-y-auto"
+        >
           {searching ? (
             <SearchResults all={all} words={words} />
           ) : (
@@ -768,7 +780,11 @@ export function SettingsPage({ tab, who }: { tab: string; who: string }) {
       ) : (
         <NarrowSettings {...shared} picked={picked} />
       )}
-      <DonationModal open={donation.isOpen} onOpenChange={donation.toggle} />
+      <DonationModal
+        open={donation.isOpen}
+        onOpenChange={donation.toggle}
+        openLink={openLink}
+      />
     </SettingsLayer>
   );
 }

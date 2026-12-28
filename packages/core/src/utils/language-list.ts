@@ -752,6 +752,7 @@ export const FULL_LANGUAGE_MAPPING: LanguageEntry[] = [
     iso_3166_1: 'KH',
     flag: '🇰🇭',
     english_name: 'Central Khmer',
+    internal_english_name: 'Khmer',
     name: 'ភាសាខ្មែរ',
   },
   {

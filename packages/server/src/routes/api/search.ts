@@ -2,27 +2,27 @@ import { Router, Request, Response, NextFunction } from 'express';
 import {
   AIOStreams,
   AIOStreamResponse,
-  Env,
   UserData,
-  UserRepository,
   APIError,
   constants,
   formatZodError,
-  validateConfig,
   createLogger,
   ApiTransformer,
   SearchApiResponseData,
   SearchApiResultField,
   StremioTransformer,
-  activateVariants,
-  logVariantNotes,
   parseVariantSelector,
   recordClientAgent,
   VARIANT_QUERY_PARAM,
 } from '@aiostreams/core';
 import { streamApiRateLimiter } from '../../middlewares/ratelimit.js';
 import { ApiResponse, createResponse } from '../../utils/responses.js';
-import { syncUserDataUrls } from '../../utils/syncUserData.js';
+import {
+  LoadedConfig,
+  loadConfig,
+  logVariants,
+  type RequestConfig,
+} from '../../utils/loaded-config.js';
 import { parseBasicAuthHeader } from '../../utils/basic-auth.js';
 import { buildVariantRequestContext } from '../../utils/variant-context.js';
 import { z, ZodError } from 'zod';
@@ -76,16 +76,17 @@ router.get(
         );
       }
 
-      let userData: UserData | null = null;
+      let loaded: LoadedConfig | null = null;
 
       if (encodedUserData) {
         try {
-          userData = JSON.parse(
+          const userData: UserData | null = JSON.parse(
             Buffer.from(encodedUserData, 'base64').toString('utf-8')
           );
           if (userData) {
             userData.trusted = false;
             userData.uuid = undefined;
+            loaded = new LoadedConfig(userData);
             logger.debug(`Using encodedUserData for Search API request`);
           }
         } catch (error: any) {
@@ -106,39 +107,17 @@ router.get(
         }
         const { uuid, password } = creds;
         logger.debug(`Using basic auth for Search API request: ${uuid}`);
-        const userExists = await UserRepository.checkUserExists(uuid);
-        if (!userExists) {
-          throw new APIError(constants.ErrorCode.USER_INVALID_DETAILS);
-        }
-
-        userData = await UserRepository.getUser(uuid, password);
-
-        if (!userData) {
-          throw new APIError(constants.ErrorCode.USER_INVALID_DETAILS);
-        }
+        loaded = await loadConfig(uuid, password);
       }
-      if (!userData) {
+      if (!loaded) {
         throw new APIError(constants.ErrorCode.USER_INVALID_DETAILS);
       }
-      userData.ip = req.userIp;
+      let config: RequestConfig;
       try {
         const selected = parseVariantSelector(req.query[VARIANT_QUERY_PARAM]);
         const context = buildVariantRequestContext(req, 'search', { type, id });
-        void recordClientAgent(userData.uuid, context.userAgent, 'search');
-        const activation = await activateVariants(userData, selected, context);
-        userData = activation.userData;
-        if (activation.applied.length) {
-          logger.info(
-            {
-              uuid: userData.uuid,
-              resource: 'search',
-              variants: userData.activeVariants,
-              auto: activation.auto,
-            },
-            'serving request with config variants'
-          );
-          logVariantNotes(userData.uuid, activation);
-        }
+        void recordClientAgent(loaded.saved.uuid, context.userAgent, 'search');
+        config = await loaded.forRequest(selected, context, { ip: req.userIp });
       } catch (error: any) {
         throw new APIError(
           constants.ErrorCode.USER_INVALID_CONFIG,
@@ -146,27 +125,16 @@ router.get(
           error.message
         );
       }
-      userData = await syncUserDataUrls(userData);
-      try {
-        userData = await validateConfig(userData, {
-          skipVariantValidation: true,
-          skipErrorsFromAddonsOrProxies: true,
-          decryptValues: true,
-        });
-      } catch (error: any) {
-        throw new APIError(
-          constants.ErrorCode.USER_INVALID_CONFIG,
-          undefined,
-          error.message
-        );
-      }
+      logVariants('search', config);
+      const { userData, setupKey } = config;
       const transformer = new ApiTransformer(userData);
       const stremioTransformer = format
         ? new StremioTransformer(userData)
         : null;
 
-      const aiostreams = new AIOStreams(userData);
-      await aiostreams.initialise();
+      const aiostreams = await new AIOStreams(userData, {
+        setupKey,
+      }).initialise();
       const response = await aiostreams.getStreams(id, type);
       const ctx = aiostreams.getStreamContext();
 

@@ -1,4 +1,4 @@
-// Only the translation rules: text a person reads goes through Lingui.
+// Text a person reads goes through Lingui, and only lib/hosts reads the apps' bridge.
 import tseslint from 'typescript-eslint';
 import lingui from 'eslint-plugin-lingui';
 import reactHooks from 'eslint-plugin-react-hooks';
@@ -102,6 +102,24 @@ export default tseslint.config(
       'lingui/no-expression-in-message': 'error',
       'lingui/no-single-tag-to-translate': 'error',
       'lingui/no-trans-inside-trans': 'error',
+    },
+  },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/lib/hosts/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/hosts/shell/bridge'],
+              importNames: ['appBridge'],
+              message: 'Ask currentHost() for it instead.',
+            },
+          ],
+        },
+      ],
     },
   }
 );

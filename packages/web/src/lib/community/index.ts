@@ -1,5 +1,4 @@
 import { currentHost } from '@/lib/hosts';
-import { appBridge, appKind } from '@/lib/hosts/shell/bridge';
 import { useServerInfo } from '@/lib/jellyfin/server-info';
 
 export interface CommunityCard {
@@ -27,18 +26,10 @@ export interface CheckResult {
   latest?: { version: string; payload: string; changelog: string };
 }
 
-/** The app's own release in the desktop, Android and TV apps; the server's in a browser. */
+/** The app's own release in the apps; the server's in a browser. */
 export function appTag(serverTag: string | null): string | null {
-  const bridge = appBridge();
-  const kind = appKind();
-  if (bridge && kind) {
-    return `${kind === 'android-tv' ? 'android' : kind}-v${bridge.version}`;
-  }
-  const host = currentHost().name;
-  if ((host === 'webos' || host === 'tizen') && __APP_VERSION__) {
-    return `smart-tv-v${__APP_VERSION__}`;
-  }
-  return serverTag;
+  const app = currentHost().app;
+  return app?.version ? `${app.release}-v${app.version}` : serverTag;
 }
 
 /** The server's community site, if it has one, and this app's release on it. */

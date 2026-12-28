@@ -10,7 +10,6 @@ import { settings, useSetting } from '@/lib/settings';
 import { useLatest } from '@/hooks/use-latest';
 import type { PlayerController } from './controller';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
-import { appBridge } from '@/lib/hosts/shell/bridge';
 
 /** How far the position may stray from where it should be before the browser is told again. */
 const DRIFT_MS = 2000;
@@ -28,7 +27,7 @@ function setHandler(
 
 /** The app puts the display's own mode back once nothing plays. */
 export function endNowPlaying(): void {
-  appBridge()?.send({ type: 'now-playing', item: null });
+  currentHost().nowPlaying?.show(null);
 }
 
 interface Actions {
@@ -106,21 +105,17 @@ export function useNowPlaying(
   );
 
   React.useEffect(() => {
-    const shell = appBridge();
-    if (!shell || !started) return;
-    shell.send({
-      type: 'now-playing',
-      item: {
-        title,
-        subtitle,
-        imdb: imdb ?? null,
-        artwork,
-        previous: hasPrevious,
-        next: hasNext,
-        discord,
-        pip,
-        background,
-      },
+    if (!started) return;
+    currentHost().nowPlaying?.show({
+      title,
+      subtitle,
+      imdb: imdb ?? null,
+      artwork,
+      previous: hasPrevious,
+      next: hasNext,
+      discord,
+      pip,
+      background,
     });
   }, [
     started,
@@ -136,11 +131,8 @@ export function useNowPlaying(
   ]);
 
   React.useEffect(() => {
-    const shell = appBridge();
-    if (!shell) return;
-    const unsubscribe = shell.subscribe((m) => {
-      if (m.type === 'media-key') press(m.key);
-    });
+    const unsubscribe = currentHost().nowPlaying?.listen(press);
+    if (!unsubscribe) return;
     return () => {
       unsubscribe();
       endNowPlaying();

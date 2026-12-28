@@ -2,12 +2,11 @@ import { t } from '@lingui/core/macro';
 import { storage } from '@/lib/storage';
 import { currentHost } from '@/lib/hosts';
 import { reached, unreachable } from './connection';
-import { appBridge, appKind } from '@/lib/hosts/shell/bridge';
 
 // The apps are their own clients, on the device they run on.
-const shell = appBridge();
-const CLIENT_NAME = clientName();
-const CLIENT_VERSION = shell?.version ?? '1.0.0';
+// eslint-disable-next-line lingui/no-unlocalized-strings -- how the server lists sign-ins
+const CLIENT_NAME = currentHost().app?.clientName ?? 'AIOStreams Web';
+const CLIENT_VERSION = currentHost().app?.version ?? '1.0.0';
 const DEVICE_KEY = 'aiostreams-web-device';
 
 type QueryValue = string | number | boolean | string[] | null | undefined;
@@ -18,28 +17,6 @@ export function apiBase(): string {
   const { origin, pathname } = window.location;
   const mount = pathname.replace(/\/web(\/(index\.html)?)?$/i, '');
   return origin + (mount && mount !== pathname ? mount : '/jellyfin');
-}
-
-/* eslint-disable lingui/no-unlocalized-strings -- names the server lists devices by */
-function clientName(): string {
-  if (!shell) {
-    const host = currentHost().name;
-    if (host === 'webos') return 'AIOStreams webOS';
-    if (host === 'tizen') return 'AIOStreams Tizen';
-    return 'AIOStreams Web';
-  }
-  switch (appKind()) {
-    case 'android':
-      return 'AIOStreams Android';
-    case 'android-tv':
-      return 'AIOStreams Android TV';
-    case 'tizen':
-      return 'AIOStreams Tizen';
-    case 'webos':
-      return 'AIOStreams webOS';
-    default:
-      return 'AIOStreams Desktop';
-  }
 }
 
 function deviceId(): string {
@@ -55,6 +32,7 @@ function deviceId(): string {
   return id;
 }
 
+/* eslint-disable lingui/no-unlocalized-strings -- names the server lists devices by */
 const SYSTEM_NAMES: Record<string, string> = {
   windows: 'Windows',
   android: 'Android',
@@ -134,11 +112,7 @@ function hints(device: string, purpose?: Purpose): Record<string, string> {
     // A header carries only Latin-1, which fetch enforces by throwing.
     'X-AIOStreams-Device': device.replace(/[^\x20-\x7e]/gu, encodeURIComponent),
   };
-  const system =
-    shell?.platform ??
-    (host.name === 'webos' || host.name === 'tizen'
-      ? host.name
-      : browserSystem());
+  const system = host.app?.system || browserSystem();
   if (system) headers['X-AIOStreams-Platform'] = system;
   const network = (navigator as { connection?: { type?: string } }).connection
     ?.type;

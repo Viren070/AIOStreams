@@ -1,7 +1,7 @@
 import React from 'react';
 import { plural, t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import {
   BiChevronDown,
   BiChevronUp,
@@ -17,8 +17,7 @@ import { Combobox } from '@aiostreams/ui/combobox';
 import { ColorInput } from '@aiostreams/ui/color-input';
 import { copyToClipboard } from '@aiostreams/ui/utils/clipboard';
 import { useCommunity } from '@/lib/community';
-import { currentHost } from '@/lib/hosts';
-import { useRestoreFocus } from '@/lib/input';
+import { tvLayout } from '@/lib/device';
 import { formatLocale } from '@/lib/i18n';
 import { useFeature } from '@/lib/jellyfin/server-info';
 import { addPackLink, isAddress, usePackItems } from '@/lib/packs';
@@ -40,6 +39,7 @@ import {
   type Badge,
   type BadgeSettings,
 } from '@/lib/badges';
+import { Anchor } from '@/components/anchor';
 import { SettingsRow } from './settings-card';
 import { PackList } from './pack-list';
 import { BadgeChip, BADGE_PACKS } from '@/features/versions/version-badges';
@@ -60,7 +60,7 @@ function moved<T>(list: T[], from: number, by: -1 | 1): T[] {
 
 function EditButton({ onClick }: { onClick: () => void }) {
   // Typing patterns with a remote is not worth it; these follow the account.
-  if (currentHost().tv) return null;
+  if (tvLayout()) return null;
   return (
     <Button
       intent="gray-outline"
@@ -74,7 +74,7 @@ function EditButton({ onClick }: { onClick: () => void }) {
 }
 
 function TvNote() {
-  if (!currentHost().tv) return null;
+  if (!tvLayout()) return null;
   return (
     <span className="block">
       <Trans>Change these on a phone, a computer or in a browser.</Trans>
@@ -186,7 +186,6 @@ function QuickFiltersModal({
   const [importError, setImportError] = React.useState<string>();
   const hasFields = useFeature('versions');
   const { base } = useCommunity();
-  const restoreFocus = useRestoreFocus(open);
   React.useEffect(() => {
     if (!open) return;
     setDraft({
@@ -245,7 +244,6 @@ function QuickFiltersModal({
       data-name="quick-filters"
       open={open}
       onOpenChange={(next) => !next && onClose()}
-      onCloseAutoFocus={restoreFocus}
       title={t`Quick filters`}
       description={
         <>
@@ -445,14 +443,14 @@ function ModalFooter({
 }) {
   return (
     <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:items-center">
-      <a
+      <Anchor
         href={DOCS}
         target="_blank"
         rel="noreferrer"
         className="text-sm text-[--muted] underline-offset-4 hover:text-white hover:underline sm:me-auto"
       >
         <Trans>How these work</Trans>
-      </a>
+      </Anchor>
       <Button intent="gray-outline" className="rounded-full" onClick={onCancel}>
         <Trans>Cancel</Trans>
       </Button>
@@ -512,7 +510,6 @@ function BadgesModal({
   const [pasted, setPasted] = React.useState('');
   const [importError, setImportError] = React.useState<string>();
   const [sample, setSample] = React.useState('');
-  const restoreFocus = useRestoreFocus(open);
   React.useEffect(() => {
     if (!open) return;
     setDraft(saved);
@@ -570,7 +567,6 @@ function BadgesModal({
       data-name="badges"
       open={open}
       onOpenChange={(next) => !next && onClose()}
-      onCloseAutoFocus={restoreFocus}
       title={t`Badges`}
       description={
         <Trans>

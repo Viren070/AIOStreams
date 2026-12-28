@@ -13,6 +13,7 @@ use webkit6::{
     UserScriptInjectionTime,
 };
 
+use super::page_fit::PageFit;
 use crate::links::Inbox;
 use crate::media;
 use crate::placement::{self, MIN_SIZE, Placement, SETTLE};
@@ -53,6 +54,7 @@ struct Shell {
     downloads: Rc<Downloads>,
     press: RefCell<Option<Press>>,
     links: RefCell<Inbox>,
+    page: RefCell<PageFit>,
     main_loop: glib::MainLoop,
 }
 
@@ -128,6 +130,38 @@ impl Shell {
         self.dispatch(UserEvent::Emit(receive_script(&message)));
     }
 
+    fn fit_page(&self, width: i32, height: i32) -> bool {
+        if width == 0 || height == 0 {
+            return false;
+        }
+        let room = (f64::from(width), f64::from(height));
+        let scale = self.window.surface().map_or(1.0, |surface| surface.scale());
+        let mut page = self.page.borrow_mut();
+        let before = page.zoom();
+        if !page.update(Some(room), scale) {
+            return false;
+        }
+        // Zoomed in before it has its new size, the page would lay out smaller than it asks for.
+        if page.zoom() > before {
+            glib::timeout_add_local_once(std::time::Duration::ZERO, || {
+                if let Some(shell) = shell() {
+                    shell.webview.set_zoom_level(shell.page.borrow().zoom());
+                }
+            });
+        } else {
+            self.webview.set_zoom_level(page.zoom());
+        }
+        if page.frame.is_some() {
+            self.video.frame(page.frame, page.zoom());
+        }
+        true
+    }
+
+    fn emit_page_fit(&self) {
+        let message = self.page.borrow().message();
+        self.emit(message);
+    }
+
     fn toplevel(&self) -> Option<gdk::Toplevel> {
         self.window.surface()?.downcast().ok()
     }
@@ -184,7 +218,17 @@ impl Shell {
             UserEvent::WindowState => self.emit(Outbound::WindowState {
                 maximized: self.window.is_maximized(),
             }),
-            UserEvent::VideoFrame(frame) => self.video.frame(frame),
+            UserEvent::VideoFrame(frame) => {
+                let mut page = self.page.borrow_mut();
+                page.frame = frame;
+                self.video.frame(frame, page.zoom());
+            }
+            UserEvent::PageFit(least) => {
+                self.page.borrow_mut().least = least;
+                let window = self.video.widget();
+                self.fit_page(window.width(), window.height());
+                self.emit_page_fit();
+            }
             UserEvent::WindowButtons(_) | UserEvent::Pip(_) => {}
             UserEvent::Link(link) => {
                 self.window.present();
@@ -303,6 +347,13 @@ pub fn run(app: App) {
     });
     video.attach(started.mpv());
     video.on_input(|message| post(UserEvent::Emit(receive_script(&message))));
+    video.on_resize(|width, height| {
+        if let Some(shell) = shell()
+            && shell.fit_page(width, height)
+        {
+            shell.emit_page_fit();
+        }
+    });
     let player = Rc::new(RefCell::new(Some(started)));
     let external = Rc::new(start_external(&paths, |message| {
         post(UserEvent::Emit(receive_script(&message)))
@@ -511,6 +562,7 @@ pub fn run(app: App) {
             downloads,
             press: RefCell::new(None),
             links: RefCell::new(Inbox::default()),
+            page: RefCell::default(),
             main_loop: main_loop.clone(),
         }))
     });

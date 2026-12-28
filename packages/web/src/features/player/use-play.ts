@@ -7,7 +7,11 @@ import { navigate, to } from '@/lib/paths';
 import { externalReturnUrl } from '@/lib/playback/external-return';
 import { chosenPlayer, playerLink } from '@/lib/playback/player-choice';
 import { directUrl } from '@/lib/playback/stream';
-import { subtitleUrl, textSubtitles } from '@/lib/subtitles/tracks';
+import {
+  preferredSubtitle,
+  subtitleUrl,
+  textSubtitles,
+} from '@/lib/subtitles/tracks';
 import { useSession } from '@/lib/jellyfin/session';
 import {
   subtitleLanguages,
@@ -48,12 +52,24 @@ function useOpenLink() {
       .filter((s) => !languages.length || rank(s.Language) >= 0)
       .sort((a, b) => rank(a.Language) - rank(b.Language))
       .slice(0, MAX_EXTERNAL_SUBTITLES)
-      .map((s) => subtitleUrl(client, s, { original: true }))
+      .map((s) => subtitleUrl(client, s, { format: 'original' }))
       .filter((u): u is string => !!u);
+    const preferred = preferredSubtitle(
+      textSubtitles(source).filter((s) => s.DeliveryUrl),
+      prefs
+    );
+    const srt = preferred && subtitleUrl(client, preferred, { format: 'srt' });
     window.location.href = playerLink(
       template,
       directUrl(client, item.Id!, source),
-      { startMs, title: fullTitle(item), returnUrl, filename, subtitles }
+      {
+        startMs,
+        title: fullTitle(item),
+        returnUrl,
+        filename,
+        subtitles,
+        srt: srt ?? undefined,
+      }
     );
     return !!returnUrl;
   };

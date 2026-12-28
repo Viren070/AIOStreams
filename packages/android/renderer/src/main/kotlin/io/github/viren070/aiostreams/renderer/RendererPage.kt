@@ -39,7 +39,7 @@ class RendererPage(
             address = WebApp.ADDRESS,
             userAgent = "Mozilla/5.0 (Linux; Android ${Build.VERSION.RELEASE}; ${Build.MODEL}) AIOStreams/${identity.version}",
             port = PORT,
-            startScript = pageScript(identity, storage),
+            startScript = pageScript(context, identity, storage, renderer = true),
             files = { path -> thumbnail("/$path") },
         )
         view.start(page, this)

@@ -1,6 +1,6 @@
 {
   "name": "@aiostreams/smart-tv",
-  "version": "0.17.1",
+  "version": "0.17.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,6 +9,6 @@
   },
   "devDependencies": {
     "@webos-tools/cli": "^3.2.6",
-    "fflate": "^0.8.3"
+    "fflate": "^0.8.4"
   }
 }

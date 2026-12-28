@@ -20,6 +20,7 @@ import {
   qi,
   qs,
   resolveConfig,
+  type JellyfinRequestContext,
 } from './context.js';
 import { itemFromDescriptor } from './items.js';
 import { pickerListed } from './users.js';
@@ -193,7 +194,12 @@ function sized(url: string, width: number): string {
  * a socket open for as long as the upstream takes. */
 let liveRelays = 0;
 
-async function relay(req: Request, res: Response, url: string) {
+async function relay(
+  req: Request,
+  res: Response,
+  url: string,
+  cacheControl?: string
+) {
   if (liveRelays >= appConfig.jellyfin.imageRelayConcurrency) {
     // Better a redirect the client may not follow than an unbounded queue.
     res.redirect(302, url);
@@ -225,7 +231,8 @@ async function relay(req: Request, res: Response, url: string) {
       const v = upstream.headers.get(h);
       if (v) res.setHeader(h, v);
     }
-    if (!res.getHeader('cache-control'))
+    if (cacheControl) res.setHeader('Cache-Control', cacheControl);
+    else if (!res.getHeader('cache-control'))
       res.setHeader('Cache-Control', 'public, max-age=86400');
     if (!upstream.body || upstream.status === 304 || req.method === 'HEAD') {
       res.end();
@@ -328,38 +335,54 @@ router.get(
   jfOptional(personImage)
 );
 
-/* Anonymous on the picker, where the address is the credential: only for the users it lists. */
+/** Anonymous on the picker, where the address is the credential: only for the users it lists. */
+async function userImage(
+  req: Request,
+  res: Response,
+  ctx: JellyfinRequestContext | undefined,
+  userId: string | undefined
+) {
+  const wanted = userId?.replace(/-/g, '').toLowerCase();
+  const mount = ctx ? undefined : req.jfMount;
+  const uuid = ctx?.uuid ?? mount?.uuid;
+  const userData =
+    ctx?.userData ??
+    (mount && (await resolveConfig(mount.uuid, mount.encryptedPassword)));
+  const users = !userData
+    ? []
+    : mount
+      ? pickerListed(mount, userData)
+      : profilesOf(userData);
+  const avatar = users.find(
+    (p) => uuid && profileUserId(uuid, p.id) === wanted
+  )?.avatar;
+  if (!avatar) {
+    res.status(404).end();
+    return;
+  }
+  if (shouldRelay(req)) {
+    // The same address can name another user's avatar for another caller.
+    await relay(req, res, avatar, 'private, no-cache');
+    return;
+  }
+  res.redirect(302, avatar);
+}
+
 router.get(
   ['/Users/:userId/Images/:type', '/Users/:userId/Images/:type/:index'],
-  jfOptional(async (req, res, ctx) => {
-    const wanted = param(req, 'userId').toLowerCase();
-    const mount = ctx ? undefined : req.jfMount;
-    const uuid = ctx?.uuid ?? mount?.uuid;
-    const userData =
-      ctx?.userData ??
-      (mount && (await resolveConfig(mount.uuid, mount.encryptedPassword)));
-    const users = !userData
-      ? []
-      : mount
-        ? pickerListed(mount, userData)
-        : profilesOf(userData);
-    const avatar = users.find(
-      (p) => uuid && profileUserId(uuid, p.id) === wanted
-    )?.avatar;
-    if (!avatar) {
-      res.status(404).end();
-      return;
-    }
-    if (shouldRelay(req)) {
-      await relay(req, res, avatar);
-      return;
-    }
-    res.redirect(302, avatar);
-  })
+  jfOptional((req, res, ctx) => userImage(req, res, ctx, param(req, 'userId')))
+);
+
+/* Where Jellyfin 10.9 and later serve avatars; without an id, the signed-in user's. */
+router.get(
+  '/UserImage',
+  jfOptional((req, res, ctx) =>
+    userImage(req, res, ctx, qs(req, 'userId') || ctx?.userId)
+  )
 );
 
 router.get(
-  ['/UserImage', '/Branding/Splashscreen', '/Images/General/:name/:type'],
+  ['/Branding/Splashscreen', '/Images/General/:name/:type'],
   (_req, res) => {
     res.redirect(302, FALLBACK_IMAGE);
   }

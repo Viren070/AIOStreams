@@ -11,25 +11,20 @@ import {
   nabCapsJson,
   nabPlaceholderCategory,
   renderNabErrorXml,
-  UserData,
-  UserRepository,
   parseCredential,
   isEncrypted,
   decryptString,
-  validateConfig,
   config as appConfig,
   constants,
   createLogger,
-  activateVariants,
-  logVariantNotes,
   parseVariantSelector,
   recordClientAgent,
   VARIANT_QUERY_PARAM,
 } from '@aiostreams/core';
+import { loadConfig, logVariants } from '../../utils/loaded-config.js';
 import { buildVariantRequestContext } from '../../utils/variant-context.js';
 import { corsMiddleware } from '../../middlewares/cors.js';
 import { streamApiRateLimiter } from '../../middlewares/ratelimit.js';
-import { syncUserDataUrls } from '../../utils/syncUserData.js';
 import { wantsXml } from '../../utils/xml-response.js';
 
 const logger = createLogger('server:nab');
@@ -224,16 +219,8 @@ export function createNabRouter(namespace: NabNamespace): Router {
       password = data;
     }
 
-    let userData: UserData | null = null;
-    try {
-      const userExists = await UserRepository.checkUserExists(creds.username);
-      if (userExists) {
-        userData = await UserRepository.getUser(creds.username, password);
-      }
-    } catch {
-      userData = null;
-    }
-    if (!userData) {
+    const loaded = await loadConfig(creds.username, password).catch(() => null);
+    if (!loaded) {
       nabError(res, 401, 100, 'Incorrect user credentials', xml);
       return;
     }
@@ -255,43 +242,27 @@ export function createNabRouter(namespace: NabNamespace): Router {
     }
 
     try {
-      userData.ip = req.userIp;
-      const selectedVariants = parseVariantSelector(
-        req.query[VARIANT_QUERY_PARAM]
-      );
       const variantContext = {
         ...buildVariantRequestContext(req, 'nab'),
         type: built.type,
         id: built.id,
       };
-      void recordClientAgent(userData.uuid, variantContext.userAgent, 'nab');
-      const activation = await activateVariants(
-        userData,
-        selectedVariants,
-        variantContext
+      void recordClientAgent(
+        loaded.saved.uuid,
+        variantContext.userAgent,
+        'nab'
       );
-      userData = activation.userData;
-      if (activation.applied.length) {
-        logger.info(
-          {
-            uuid: userData.uuid,
-            resource: 'nab',
-            variants: userData.activeVariants,
-            auto: activation.auto,
-          },
-          'serving request with config variants'
-        );
-        logVariantNotes(userData.uuid, activation);
-      }
-      userData = await syncUserDataUrls(userData);
-      userData = await validateConfig(userData, {
-        skipVariantValidation: true,
-        skipErrorsFromAddonsOrProxies: true,
-        decryptValues: true,
-      });
+      const config = await loaded.forRequest(
+        parseVariantSelector(req.query[VARIANT_QUERY_PARAM]),
+        variantContext,
+        { ip: req.userIp }
+      );
+      logVariants('nab', config);
 
-      const aiostreams = new AIOStreams(userData);
-      await aiostreams.initialise();
+      const { userData, setupKey } = config;
+      const aiostreams = await new AIOStreams(userData, {
+        setupKey,
+      }).initialise();
       const response = await aiostreams.getStreams(built.id, built.type);
 
       const feed = paginateNabFeed(

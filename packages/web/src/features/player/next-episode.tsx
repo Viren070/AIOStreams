@@ -1,12 +1,17 @@
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import React from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { useQueryClient } from '@tanstack/react-query';
+import { tvLayout } from '@/lib/device';
 import { useSession } from '@/lib/jellyfin/session';
-import { currentHost } from '@/lib/hosts';
 import { usePlaybackInfoOptions } from '@/lib/jellyfin/playback-info';
-import { usePlaylistName, useUpNext, type UpNext } from '@/lib/playlists';
+import {
+  useFollowing,
+  usePlaylistName,
+  useUpNext,
+  type UpNext,
+} from '@/lib/playlists';
 import type { PartyNeighbours } from '@/lib/party/follow';
 import { landscapeUrl } from '@/lib/artwork/urls';
 import {
@@ -30,6 +35,7 @@ import {
   focusOn,
   inputCount,
   keyboardFocus,
+  moveTo,
   noteInput,
   useAction,
 } from '@/lib/input';
@@ -226,6 +232,7 @@ export function useUpNextPrompt({
   /** `previous`, `next`, or the id of a title picked from a list. */
   const [loading, setLoading] = React.useState<string | null>(null);
   const past = useLatest(pastPrompt);
+  const following = useLatest(useFollowing());
   const playOne = React.useCallback(
     async (key: string, target: BaseItemDto | null, playlist?: string) => {
       if (!target || leaving.current) return false;
@@ -243,34 +250,49 @@ export function useUpNextPrompt({
         leaving.current = true;
         if (finishing) finish();
       };
-      const go = (sourceId: string) =>
+      const go = (title: BaseItemDto, sourceId: string) =>
         moveOn({
-          itemId: target.Id!,
+          itemId: title.Id!,
           sourceId,
-          startMs: resumeMs(target),
+          startMs: resumeMs(title),
           playlist,
         });
-      // A downloaded title plays its own file, as Play does.
-      const local = downloaded(target);
-      if (local) {
-        leave();
-        go(local.source!.Id!);
-        return true;
-      }
       setLoading(key);
-      const code = episodeCode(target.ParentIndexNumber, target.IndexNumber);
-      const name = code || target.Name || '';
-      toast.loading(t`Finding versions of ${name}…`, {
-        id: NOTICE,
-      });
       try {
-        const info = await queryClient.fetchQuery(infoOptions(target.Id!));
-        if (wanted.current !== key) return true;
-        leave();
-        const version = carryOn(playableSources(info), source, fallbackFirst);
-        if (version) go(version.Id!);
-        else listVersionsFromPlayer(versionsPath(target, playlist));
-        return true;
+        let title = target;
+        let after: BaseItemDto[] | undefined;
+        for (;;) {
+          // A downloaded title plays its own file, as Play does.
+          const local = downloaded(title);
+          if (local) {
+            leave();
+            go(title, local.source!.Id!);
+            return true;
+          }
+          const code = episodeCode(title.ParentIndexNumber, title.IndexNumber);
+          const name = code || title.Name || '';
+          toast.loading(t`Finding versions of ${name}…`, { id: NOTICE });
+          const info = await queryClient.fetchQuery(infoOptions(title.Id!));
+          if (wanted.current !== key) return true;
+          const versions = playableSources(info);
+          if (!versions.length && key === 'next' && playlist) {
+            if (!after) {
+              const rest = await following.current(item, playlist);
+              if (wanted.current !== key) return true;
+              after = rest.slice(rest.findIndex((e) => e.Id === title.Id) + 1);
+            }
+            const passed = after.shift();
+            if (passed) {
+              title = passed;
+              continue;
+            }
+          }
+          leave();
+          const version = carryOn(versions, source, fallbackFirst);
+          if (version) go(title, version.Id!);
+          else listVersionsFromPlayer(versionsPath(title, playlist));
+          return true;
+        }
       } catch {
         if (wanted.current !== key) return true;
         toast.error(
@@ -290,11 +312,13 @@ export function useUpNextPrompt({
     [
       queryClient,
       infoOptions,
+      item,
       source,
       fallbackFirst,
       group,
       downloaded,
       past,
+      following,
       finish,
     ]
   );
@@ -458,7 +482,7 @@ export function useUpNextPrompt({
   const card = React.useRef<HTMLDivElement>(null);
   // A remote is on it as it comes up, rather than a press away.
   React.useEffect(() => {
-    if (!shown || !currentHost().tv || keyboardFocus()) return;
+    if (!shown || !tvLayout() || keyboardFocus()) return;
     const play = card.current?.querySelector<HTMLElement>('[data-name=play]');
     if (play) focusOn(play);
   }, [shown]);
@@ -478,6 +502,29 @@ export function useUpNextPrompt({
       const el = keyboardFocus();
       if (!el || !card.current?.contains(el)) return false;
       setDismissed(true);
+    },
+    shown
+  );
+  // The controls fill the screen, so no move would cross between them and the card.
+  useAction(
+    'nav.up',
+    () => {
+      const play = card.current?.querySelector<HTMLElement>('[data-name=play]');
+      if (!play || !keyboardFocus()?.matches('[data-ui=seek-bar]'))
+        return false;
+      moveTo(play, 'up');
+    },
+    shown
+  );
+  useAction(
+    'nav.down',
+    () => {
+      const bar = document.querySelector<HTMLElement>(
+        '[data-ui=player-controls][data-visible] [data-ui=seek-bar]'
+      );
+      const el = keyboardFocus();
+      if (!bar || !el || !card.current?.contains(el)) return false;
+      moveTo(bar, 'down');
     },
     shown
   );

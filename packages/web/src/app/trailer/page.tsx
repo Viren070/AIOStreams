@@ -16,6 +16,7 @@ import {
   usePlaybackPrefs,
   type PlaybackPrefs,
 } from '@/lib/jellyfin/user-config';
+import { openLink } from '@/lib/links';
 import { goBack, navigate, to } from '@/lib/paths';
 import { closePlayback } from '@/lib/playback/session';
 import {
@@ -270,7 +271,7 @@ function TrailerFailure({
           ? {
               label: t`Open its page`,
               icon: <BiLinkExternal />,
-              run: () => window.open(external, '_blank', 'noopener'),
+              run: () => openLink(external),
             }
           : undefined
       }

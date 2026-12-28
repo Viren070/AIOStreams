@@ -1,11 +1,12 @@
 import { parseTorrentTitle, ParsedResult } from '@aiostreams/release-parser';
+import { BoundedMap } from '../utils/bounded-map.js';
 import { DEFAULT_REPOST_SUFFIXES } from '../utils/constants.js';
 
 // Sized to cover the working set of a busy request without retaining much:
 // entries are small objects and the hit rate comes from repetition, not volume.
 const MAX_ENTRIES = 10_000;
 
-const cache = new Map<string, ParsedResult>();
+const cache = new BoundedMap<string, ParsedResult>(MAX_ENTRIES);
 
 let repostSuffixPattern = compileRepostSuffixes(DEFAULT_REPOST_SUFFIXES);
 
@@ -61,18 +62,6 @@ export function parseTorrentTitleCached(title: string): ParsedResult {
   }
 
   const parsed = parseTorrentTitle(name);
-
-  if (cache.size >= MAX_ENTRIES) {
-    const oldest = cache.keys().next().value;
-    if (oldest !== undefined) {
-      cache.delete(oldest);
-    }
-  }
   cache.set(name, parsed);
   return parsed;
-}
-
-/** Entry count, for cache reporting. */
-export function parsedTitleCacheSize(): number {
-  return cache.size;
 }

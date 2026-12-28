@@ -5,8 +5,7 @@ import { Button } from '@aiostreams/ui/button';
 import { Modal } from '@aiostreams/ui/modal';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { cn } from '@aiostreams/ui/core/styling';
-import { currentHost } from '@/lib/hosts';
-import { useRestoreFocus } from '@/lib/input';
+import { tvLayout } from '@/lib/device';
 import { PARTY_REACTIONS, settings, useSetting } from '@/lib/settings';
 import { SettingsRow } from './settings-card';
 
@@ -62,7 +61,6 @@ export function ReactionSetting() {
   const [open, setOpen] = React.useState(false);
   const [slot, setSlot] = React.useState(0);
   const [typed, setTyped] = React.useState('');
-  const restoreFocus = useRestoreFocus(open);
   const put = (emoji: string) => {
     const next = [...set];
     const other = next.indexOf(emoji);
@@ -95,7 +93,6 @@ export function ReactionSetting() {
         data-name="reactions"
         open={open}
         onOpenChange={setOpen}
-        onCloseAutoFocus={restoreFocus}
         title={t`Reactions`}
         description={t`Pick a slot, then what goes in it.`}
         contentClass="max-w-md"
@@ -139,7 +136,7 @@ export function ReactionSetting() {
             </button>
           ))}
         </div>
-        {!currentHost().tv && (
+        {!tvLayout() && (
           <TextInput
             label={t`Or type one`}
             value={typed}

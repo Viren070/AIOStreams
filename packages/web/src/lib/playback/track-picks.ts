@@ -51,16 +51,17 @@ export interface TrackPicks {
 }
 
 /**
- * The tracks a file plays with. An engine that picked from the settings as the
- * file opened keeps its picks unless they misread the user's languages; others
- * start from the user's languages. Both then take the user's track types, and
- * a server subtitle where the mode wants one and the file has none of its own
- * in that language or an earlier one.
+ * The tracks a file plays with. An engine that picked audio from the settings
+ * as the file opened keeps it unless it misread the user's languages; others
+ * start from the user's languages. Subtitles follow the user's languages and
+ * mode on every engine. Both then take the user's track types, and a server
+ * subtitle where the mode wants one and the file has none of its own in that
+ * language or an earlier one.
  */
 export function chooseTracks(
   tracks: EngineTrack[],
   servers: ServerSubtitle[],
-  current: TrackPicks,
+  currentAudio: string | null,
   prefs: PlaybackPrefs,
   source: SourceInfo,
   picked: boolean
@@ -70,7 +71,7 @@ export function chooseTracks(
   const audioPool = decoded.length ? decoded : audio;
   const subtitles = tracks.filter((t) => t.type === 'subtitle');
   const codes = audioCodes(prefs, source);
-  let { audio: audioId, subtitle: subtitleId } = current;
+  let audioId = currentAudio;
   const wantedAudio = firstInLanguages(codes, audioPool, (t) => t.lang);
   // The file's own rank before the server's.
   const wantedSubtitle = preferredSubtitle(
@@ -92,7 +93,6 @@ export function chooseTracks(
     audioId =
       (wantedAudio ?? audioPool.find((t) => t.id === audioId) ?? audioPool[0])
         ?.id ?? null;
-    subtitleId = wantedSubtitle?.id ?? null;
   } else {
     // Engines match a language's regions alike, and mpv ranks an exact tag
     // over the user's order. A pick outside the user's languages is their mpv.conf's.
@@ -105,13 +105,8 @@ export function chooseTracks(
         rank(engineAudio?.lang) > rank(wantedAudio.lang))
     )
       audioId = wantedAudio.id;
-    const engineSubtitle = subtitles.find((t) => t.id === subtitleId);
-    if (
-      wantedSubtitle &&
-      otherRegion(wantedSubtitle.Language, engineSubtitle?.lang)
-    )
-      subtitleId = wantedSubtitle.id;
   }
+  let subtitleId = wantedSubtitle?.id ?? null;
 
   const chosenAudio = audioPool.find((t) => t.id === audioId);
   const better =
@@ -148,13 +143,8 @@ export function chooseTracks(
       trackFacts,
       prefs
     );
-    subtitleId = best?.id ?? (picked ? subtitleId : null);
-  } else if (
-    !picked &&
-    onlyForced &&
-    server &&
-    !forcedOnly(serverFacts(server))
-  ) {
+    subtitleId = best?.id ?? null;
+  } else if (onlyForced && server && !forcedOnly(serverFacts(server))) {
     subtitleId = null;
   }
 

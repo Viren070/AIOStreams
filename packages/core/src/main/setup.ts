@@ -13,11 +13,43 @@ import { FeatureControl } from '../utils/feature.js';
 import { createProxy } from '../proxy/index.js';
 import { getAddonName } from '../utils/general.js';
 import type { Addon, Resource, UserData } from '../db/index.js';
-import type { AIOStreamsContext } from './types.js';
+import type {
+  AddonSetup,
+  AIOStreamsContext,
+  AIOStreamsOptions,
+} from './types.js';
 
 const logger = createLogger('core');
 
-export async function applyPresets(ctx: AIOStreamsContext): Promise<void> {
+type SetupContext = AddonSetup &
+  Pick<AIOStreamsContext, 'userData' | 'options'>;
+
+export function emptySetup(): AddonSetup {
+  return {
+    addons: [],
+    manifests: {},
+    supportedResources: {},
+    finalResources: [],
+    finalCatalogs: [],
+    finalAddonCatalogs: [],
+    addonInitialisationErrors: [],
+  };
+}
+
+export async function resolveSetup(
+  userData: UserData,
+  options?: AIOStreamsOptions
+): Promise<AddonSetup> {
+  const ctx: SetupContext = { ...emptySetup(), userData, options };
+  await applyPresets(ctx);
+  ctx.addons = await withPublicIps(userData, ctx.addons);
+  await fetchManifests(ctx);
+  buildResources(ctx);
+  const { userData: _userData, options: _options, ...setup } = ctx;
+  return setup;
+}
+
+async function applyPresets(ctx: SetupContext): Promise<void> {
   if (!ctx.userData.presets) {
     return;
   }
@@ -181,7 +213,7 @@ export async function applyPresets(ctx: AIOStreamsContext): Promise<void> {
   }
 }
 
-export function validateAddon(ctx: AIOStreamsContext, addon: Addon): void {
+function validateAddon(ctx: SetupContext, addon: Addon): void {
   const manifestUrl = new URL(addon.manifestUrl);
   const baseUrl = appConfig.bootstrap.baseUrl
     ? new URL(appConfig.bootstrap.baseUrl)
@@ -232,7 +264,7 @@ export function validateAddon(ctx: AIOStreamsContext, addon: Addon): void {
   }
 }
 
-export async function fetchManifests(ctx: AIOStreamsContext): Promise<void> {
+async function fetchManifests(ctx: SetupContext): Promise<void> {
   ctx.manifests = Object.fromEntries(
     await Promise.all(
       ctx.addons.map(async (addon) => {
@@ -273,7 +305,7 @@ export async function fetchManifests(ctx: AIOStreamsContext): Promise<void> {
  * - Sets isRequired to true only if ALL sources have isRequired=true for that extra
  */
 function buildMergedCatalogExtras(
-  ctx: AIOStreamsContext,
+  ctx: SetupContext,
   catalogIds: string[]
 ): Array<{
   name: string;
@@ -388,7 +420,28 @@ function buildMergedCatalogExtras(
   return mergedExtras;
 }
 
-export function buildResources(ctx: AIOStreamsContext): void {
+type CatalogModification = NonNullable<
+  UserData['catalogModifications']
+>[number];
+
+function indexModifications(modifications: CatalogModification[]) {
+  const keyOf = (c: { id: string; type: string }) => `${c.type}|${c.id}`;
+  const byCatalog = new Map<
+    string,
+    { modification: CatalogModification; index: number }
+  >();
+  for (const [index, modification] of modifications.entries()) {
+    const key = keyOf(modification);
+    if (!byCatalog.has(key)) byCatalog.set(key, { modification, index });
+  }
+  return (catalog: { id: string; type: string }) =>
+    byCatalog.get(keyOf(catalog));
+}
+
+export function buildResources(ctx: SetupContext): void {
+  const modifications = ctx.userData.catalogModifications ?? [];
+  const modificationOf = indexModifications(modifications);
+
   for (const [instanceId, manifest] of Object.entries(ctx.manifests)) {
     if (!manifest) continue;
 
@@ -405,30 +458,16 @@ export function buildResources(ctx: AIOStreamsContext): void {
     });
 
     if (manifest.catalogs) {
+      const types = manifest.catalogs.map(
+        (c) =>
+          modificationOf({ id: `${instanceId}.${c.id}`, type: c.type })
+            ?.modification.overrideType ?? c.type
+      );
       const existing = addonResources.find((r) => r.name === 'catalog');
       if (existing) {
-        existing.types = [
-          ...new Set([
-            ...manifest.catalogs.map((c) => {
-              const type = c.type;
-              const modification = ctx.userData.catalogModifications?.find(
-                (m) => m.id === `${instanceId}.${c.id}` && m.type === type
-              );
-              return modification?.overrideType ?? type;
-            }),
-          ]),
-        ];
+        existing.types = [...new Set(types)];
       } else {
-        addonResources.push({
-          name: 'catalog',
-          types: manifest.catalogs.map((c) => {
-            const type = c.type;
-            const modification = ctx.userData.catalogModifications?.find(
-              (m) => m.id === `${instanceId}.${c.id}` && m.type === type
-            );
-            return modification?.overrideType ?? type;
-          }),
-        });
+        addonResources.push({ name: 'catalog', types });
       }
     }
 
@@ -574,7 +613,6 @@ export function buildResources(ctx: AIOStreamsContext): void {
     newCatalogsDisabled.size ||
     upstreamOrder.size
   ) {
-    const modifications = ctx.userData.catalogModifications ?? [];
     const upstream = [...ctx.finalCatalogs];
     const addonOf = (id: string) => id.split('.')[0];
     // An addon keeping its order places a new catalog after its others.
@@ -583,34 +621,30 @@ export function buildResources(ctx: AIOStreamsContext): void {
       if (upstreamOrder.has(addonOf(mod.id)))
         lastPosition.set(addonOf(mod.id), i);
     });
-    const position = (c: (typeof upstream)[number]) => {
-      const i = modifications.findIndex(
-        (mod) => mod.id === c.id && mod.type === c.type
-      );
-      if (i !== -1) return i;
-      const last = lastPosition.get(addonOf(c.id));
-      return last === undefined ? Infinity : last + 0.5;
-    };
+    const positions = new Map(
+      upstream.map((c) => {
+        const last = lastPosition.get(addonOf(c.id));
+        const unlisted = last === undefined ? modifications.length : last + 0.5;
+        return [c, modificationOf(c)?.index ?? unlisted];
+      })
+    );
     const sorted = upstream.sort(
-      (a, b) =>
-        position(a) - position(b) ||
-        ctx.finalCatalogs.indexOf(a) - ctx.finalCatalogs.indexOf(b)
+      (a, b) => positions.get(a)! - positions.get(b)!
     );
     const queues = new Map<string, typeof upstream>();
     for (const c of ctx.finalCatalogs) {
       const addon = addonOf(c.id);
-      if (upstreamOrder.has(addon))
-        queues.set(addon, [...(queues.get(addon) ?? []), c]);
+      if (!upstreamOrder.has(addon)) continue;
+      const queue = queues.get(addon);
+      if (queue) queue.push(c);
+      else queues.set(addon, [c]);
     }
     ctx.finalCatalogs = sorted
       .map((c) => queues.get(addonOf(c.id))?.shift() ?? c)
       .filter((catalog) => {
-        if (catalog.id.startsWith('aiostreams.merged.')) {
-          const modification = modifications.find(
-            (mod) => mod.id === catalog.id && mod.type === catalog.type
-          );
+        const modification = modificationOf(catalog)?.modification;
+        if (catalog.id.startsWith('aiostreams.merged.'))
           return modification?.enabled !== false;
-        }
 
         const key = `${catalog.id}-${catalog.type}`;
         if (catalogsInMergedCatalogs.has(key)) {
@@ -621,17 +655,11 @@ export function buildResources(ctx: AIOStreamsContext): void {
           return false;
         }
 
-        const modification = modifications.find(
-          (mod) => mod.id === catalog.id && mod.type === catalog.type
-        );
-        if (!modification)
-          return !newCatalogsDisabled.has(catalog.id.split('.')[0]);
+        if (!modification) return !newCatalogsDisabled.has(addonOf(catalog.id));
         return modification.enabled !== false;
       })
       .map((catalog) => {
-        const modification = modifications.find(
-          (mod) => mod.id === catalog.id && mod.type === catalog.type
-        );
+        const modification = modificationOf(catalog)?.modification;
         if (modification?.name) {
           catalog.name = modification.name;
         }
@@ -692,19 +720,19 @@ export function buildResources(ctx: AIOStreamsContext): void {
   }
 }
 
-async function getProxyIp(ctx: AIOStreamsContext): Promise<string | undefined> {
-  let userIp = ctx.userData.ip;
+async function getProxyIp(userData: UserData): Promise<string | undefined> {
+  let userIp = userData.ip;
   const PRIVATE_IP_REGEX =
     /^(::1|::ffff:(10|127|192|172)\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})|10\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})|127\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})|192\.168\.(\d{1,3})\.(\d{1,3})|172\.(1[6-9]|2[0-9]|3[0-1])\.(\d{1,3})\.(\d{1,3}))$/;
 
   if (userIp && PRIVATE_IP_REGEX.test(userIp)) {
     userIp = undefined;
   }
-  if (!ctx.userData.proxy) {
+  if (!userData.proxy) {
     return userIp;
   }
 
-  const proxy = createProxy(ctx.userData.proxy);
+  const proxy = createProxy(userData.proxy);
   if (proxy.getConfig().enabled) {
     userIp = await retryGetIp(() => proxy.getPublicIp(), 'Proxy public IP');
   }
@@ -736,25 +764,19 @@ async function retryGetIp<T>(
   );
 }
 
-export async function assignPublicIps(ctx: AIOStreamsContext): Promise<void> {
-  let userIp = ctx.userData.ip;
-  let proxyIp = undefined;
-  if (ctx.userData.proxy?.enabled) {
-    proxyIp = await getProxyIp(ctx);
-  }
-  for (const addon of ctx.addons) {
-    const proxy =
-      ctx.userData.proxy?.enabled &&
-      (!ctx.userData.proxy?.proxiedAddons?.length ||
-        ctx.userData.proxy.proxiedAddons.includes(addon.preset.id));
-    logger.trace(
-      { addon: getAddonName(addon), source: proxy ? 'proxy' : 'user' },
-      'assigning ip to addon'
-    );
-    if (proxy) {
-      addon.ip = proxyIp;
-    } else {
-      addon.ip = userIp;
-    }
-  }
+/** Copies, as a shared setup serves requests from different addresses. */
+export async function withPublicIps(
+  userData: UserData,
+  addons: Addon[]
+): Promise<Addon[]> {
+  const { ip, proxy } = userData;
+  if (!proxy?.enabled) return addons.map((addon) => ({ ...addon, ip }));
+  const proxyIp = await getProxyIp(userData);
+  const proxied = proxy.proxiedAddons?.length
+    ? new Set(proxy.proxiedAddons)
+    : null;
+  return addons.map((addon) => ({
+    ...addon,
+    ip: !proxied || proxied.has(addon.preset.id) ? proxyIp : ip,
+  }));
 }

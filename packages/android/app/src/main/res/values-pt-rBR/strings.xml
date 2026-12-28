@@ -20,4 +20,5 @@
     <string name="webview_version_unknown">Desconhecido</string>
     <string name="webview_too_old">O WebView deste dispositivo está desatualizado para este aplicativo: versão %1$s, mas o aplicativo requer a versão %2$d ou superior.</string>
     <string name="webview_update">Atualize o Android System WebView ou o sistema operacional e, em seguida, abra o aplicativo novamente.</string>
+    <string name="renderer_gave_up">O renderizador do app falhou neste dispositivo e foi desativado</string>
 </resources>

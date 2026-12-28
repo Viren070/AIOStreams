@@ -21,6 +21,7 @@ sealed class TvPlayer
     float speed = 1;
     VideoStreamProperties? video;
     Tizen.Multimedia.Rectangle? frame;
+    string fit = "fit";
     IntPtr reporter;
 
     public TvPlayer(Window window, Action<object> send, Action<bool> showVideo)
@@ -39,6 +40,7 @@ sealed class TvPlayer
             case "player-seek": _ = Seek((int)(m.Number("positionMs") ?? 0)); break;
             case "player-stop": Stop(); break;
             case "player-sync": Report(); break;
+            case "player-style": Fit(m.Text("fit")); break;
         }
     }
 
@@ -46,6 +48,14 @@ sealed class TvPlayer
     public void Place(Tizen.Multimedia.Rectangle? next)
     {
         frame = next;
+        if (player != null) Show(player);
+    }
+
+    /// The page sends its style again for every change to the subtitles.
+    void Fit(string next)
+    {
+        if (next == null || next == fit) return;
+        fit = next;
         if (player != null) Show(player);
     }
 
@@ -58,7 +68,10 @@ sealed class TvPlayer
                 on.DisplaySettings.Mode = PlayerDisplayMode.Roi;
                 on.DisplaySettings.SetRoi(box);
             }
-            else on.DisplaySettings.Mode = PlayerDisplayMode.LetterBox;
+            else
+                on.DisplaySettings.Mode = fit == "crop" ? PlayerDisplayMode.CroppedFull
+                    : fit == "stretch" ? PlayerDisplayMode.FullScreen
+                    : PlayerDisplayMode.LetterBox;
         }
         catch (Exception error) { Log.Write("player: frame: " + error.Message); }
     }
@@ -116,8 +129,8 @@ sealed class TvPlayer
             buffering = false;
             try { video = next.StreamInfo.GetVideoProperties(); }
             catch (Exception error) { Log.Write("player: video: " + error.Message); }
-            SendTracks();
-            Log.Write($"player: loaded {video?.Size.Width}x{video?.Size.Height} at {video?.Fps} fps, {Count(next.AudioTrackInfo.GetCount)} audio and {Count(next.SubtitleTrackInfo.GetCount)} subtitle tracks");
+            string tracks = SendTracks();
+            Log.Write($"player: loaded {video?.Size.Width}x{video?.Size.Height} at {video?.Fps} fps, {tracks}");
             Event("loaded");
             Event("restart");
             Report();
@@ -136,8 +149,16 @@ sealed class TvPlayer
             paused = pause;
             var state = State;
             // Until then Load plays it as `paused` says: started during Load's seek, it never ends the seek.
-            if (loaded && state == PlayerState.Playing && pause) player.Pause();
-            else if (loaded && (state == PlayerState.Paused || state == PlayerState.Ready) && !pause) player.Start();
+            try
+            {
+                if (loaded && state == PlayerState.Playing && pause) player.Pause();
+                else if (loaded && (state == PlayerState.Paused || state == PlayerState.Ready) && !pause) player.Start();
+            }
+            catch (InvalidOperationException error)
+            {
+                paused = !pause;
+                Log.Write("player: " + error.Message);
+            }
         }
         if (m.Number("speed") is double rate)
         {
@@ -262,18 +283,23 @@ sealed class TvPlayer
         catch (InvalidOperationException) { return 0; }
     }
 
-    void SendTracks()
+    /// Returns the tracks' languages for the log.
+    string SendTracks()
     {
         var tracks = new List<object>();
+        var summary = new List<string>();
         void Add(string type, int count, Func<int, string> language)
         {
+            var codes = new List<string>();
             for (int i = 0; i < count; i++)
             {
+                string code = language(i);
+                codes.Add(string.IsNullOrEmpty(code) ? "?" : code);
                 tracks.Add(new Dictionary<string, object>
                 {
                     ["id"] = (i + 1).ToString(),
                     ["type"] = type,
-                    ["language"] = language(i),
+                    ["language"] = code,
                     ["default"] = type == "audio" && i == 0,
                     ["forced"] = false,
                     ["hearingImpaired"] = false,
@@ -281,10 +307,12 @@ sealed class TvPlayer
                     ["external"] = false,
                 });
             }
+            summary.Add($"{type} [{string.Join(", ", codes)}]");
         }
         Add("audio", Count(player.AudioTrackInfo.GetCount), player.AudioTrackInfo.GetLanguageCode);
         Add("subtitle", Count(player.SubtitleTrackInfo.GetCount), player.SubtitleTrackInfo.GetLanguageCode);
         send(new Dictionary<string, object> { ["type"] = "player-tracks", ["tracks"] = tracks });
+        return string.Join(", ", summary);
     }
 
     void OnMain(int load, Action action) => EcoreMainloop.PostAndWakeUp(() =>
