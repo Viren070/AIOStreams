@@ -45,6 +45,7 @@ import {
   turnSpent,
 } from '../utils/index.js';
 import { Preset, PresetManager } from '../presets/index.js';
+import type { StreamParser } from '../parser/index.js';
 import {
   track,
   classifyAddonError,
@@ -392,12 +393,7 @@ export class Wrapper {
     const parser = new (this.preset.getParser())(this.addon);
     let invalidateCache: boolean = false;
     try {
-      const parsedStreams: ParsedStream[] = [];
-      for (const stream of streams) {
-        if (turnSpent()) await nextTurn();
-        const parsed = parser.parse(stream);
-        if (!('skip' in parsed)) parsedStreams.push(parsed);
-      }
+      const parsedStreams = await this.parseStreams(parser, streams);
       if (parsedStreams.every((stream) => stream.error)) {
         invalidateCache = true;
       }
@@ -509,19 +505,41 @@ export class Wrapper {
       return meta as ParsedMeta;
     }
     const parser = new (this.preset.getParser())(this.addon);
-    return ParsedMetaSchema.parse({
-      ...meta,
-      videos: meta.videos.map((video) =>
+    const videos = [];
+    for (const video of meta.videos) {
+      videos.push(
         video.streams
           ? {
               ...video,
-              streams: video.streams
-                .map((stream) => parser.parse(stream))
-                .filter((stream) => ('skip' in stream ? !stream.skip : true)),
+              streams: await this.parseStreams(parser, video.streams),
             }
           : video
-      ),
-    });
+      );
+    }
+    return ParsedMetaSchema.parse({ ...meta, videos });
+  }
+
+  private async parseStreams(
+    parser: StreamParser,
+    streams: Stream[]
+  ): Promise<ParsedStream[]> {
+    const parsed: ParsedStream[] = [];
+    for (const stream of streams) {
+      if (turnSpent()) await nextTurn();
+      try {
+        const result = parser.parse(stream);
+        if (!('skip' in result)) parsed.push(result);
+      } catch (error) {
+        logger.error(
+          {
+            addon: this.getAddonName(this.addon),
+            err: error instanceof Error ? error.message : String(error),
+          },
+          'invalid stream in response, filtering it out'
+        );
+      }
+    }
+    return parsed;
   }
 
   async getSubtitles(
