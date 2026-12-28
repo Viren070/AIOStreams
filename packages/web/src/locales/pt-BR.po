@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-25 02:21+0000\n"
+"PO-Revision-Date: 2026-12-27 04:52+0000\n"
 "Last-Translator: Prokyro <prokyro@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/aiostreams/web-app/pt_BR/>\n"
 "Language: pt-BR\n"
@@ -699,7 +699,7 @@ msgstr "Sempre"
 
 #: src/app/settings/subtitles.tsx
 msgid "Always shows subtitles, in your language when the version has them."
-msgstr "Sempre exibe legendas no seu idioma, quando disponíveis na versão."
+msgstr "Sempre exibe legendas e usa o seu idioma quando disponível."
 
 #: src/app/settings/audio.tsx
 #, fuzzy
@@ -751,9 +751,8 @@ msgid "App's own renderer"
 msgstr "Renderizador do app"
 
 #: src/lib/hosts/shell/tvos.ts
-#, fuzzy
 msgid "Apple TV app"
-msgstr "App para TVs LG"
+msgstr "App para Apple TV"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Applied in this order, under your own CSS. Updates wait until you apply them."
@@ -761,7 +760,7 @@ msgstr "Aplicados nesta ordem, antes do seu CSS. As atualizações só são apli
 
 #: src/app/settings/theme.tsx
 msgid "Applied on top of the theme. If it ever hides the page, hold Play/Pause on the remote to reload without it."
-msgstr ""
+msgstr "Os estilos são aplicados sobre o tema. Se a página sumir, segure o botão Reproduzir/Pausar do controle e escolha recarregar sem eles."
 
 #: src/app/settings/theme.tsx
 msgid "Applied on top of the theme. Parts of the app carry a <0>data-ui</0> attribute to style them by, such as <1>[data-ui=\"progress-bar\"]</1>. If it ever hides the page, add <2>?safe</2> to the address to turn it off. See the <3>guide</3> for every selector and examples."
@@ -921,7 +920,7 @@ msgstr "Preto"
 
 #: src/app/settings/player.tsx
 msgid "Blends subtitles on the graphics card instead of the processor, which takes less processor time. Only for videos ExoPlayer plays. Turn it off if subtitles look wrong."
-msgstr "Usa a placa de vídeo para sobrepor as legendas, reduzindo o uso do processador. Funciona apenas com o ExoPlayer. Desative se as legendas apresentarem problemas."
+msgstr "Usa aceleração gráfica para exibir as legendas, reduzindo a carga do processador. Só funciona com o ExoPlayer. Desative se as legendas não aparecerem corretamente."
 
 #: src/app/settings/player.tsx
 msgid "Blends subtitles on the graphics card instead of the processor, which takes less processor time. Turn it off if subtitles look wrong."
@@ -1570,7 +1569,7 @@ msgstr "Decodifica quase qualquer vídeo, usando software quando o dispositivo n
 
 #: src/app/settings/player.tsx
 msgid "Decodes on the graphics card. Turn it off if video shows artefacts or stays black."
-msgstr "Decodifica usando a placa de vídeo. Desative se o vídeo apresentar artefatos ou ficar com a tela preta."
+msgstr "Usa o decodificador de vídeo do dispositivo. Desative se a imagem apresentar falhas ou a tela ficar preta."
 
 #: src/app/settings/about.tsx
 msgid "Decodes what mpv plays."
@@ -1838,7 +1837,7 @@ msgstr "Adicionado"
 
 #: src/lib/format.ts
 msgid "Ended"
-msgstr ""
+msgstr "Encerrada"
 
 #: src/features/player/controls.tsx
 msgid "Ends at {endsAt}"
@@ -1952,7 +1951,7 @@ msgstr "Exportar"
 
 #: src/features/player/options.tsx
 msgid "External"
-msgstr ""
+msgstr "Externas"
 
 #: src/app/settings/interface.tsx
 msgid "Fade"
@@ -2201,7 +2200,7 @@ msgstr "Tem um PIN"
 
 #: src/app/settings/player.tsx
 msgid "Has the graphics card sharpen video as it enlarges it to fill the screen. Some cards also turn SDR video into HDR on a screen in HDR mode, and some need these turned on in their own app first. HDR videos stay as they are, and Anime upscaling takes over for anime where it's on. Uses more power, and turns itself off for a video this device can't keep up with."
-msgstr "A placa de vídeo melhora a nitidez ao ampliar o vídeo para preencher a tela. Algumas placas também convertem SDR em HDR quando a tela está no modo HDR; pode ser necessário ativar esses recursos no software da fabricante. Vídeos HDR não são alterados, e o upscaling de anime tem prioridade quando ativado. Consome mais energia e desativa automaticamente se o dispositivo não acompanhar a reprodução."
+msgstr "A placa de vídeo melhora a nitidez ao ampliar a imagem para o tamanho da tela. Com a tela no modo HDR, algumas placas também convertem SDR em HDR. Pode ser preciso ativar esses recursos primeiro no app do fabricante. Vídeos em HDR não são alterados. O upscaling de animes tem prioridade quando ativado. A super-resolução consome mais energia. Se houver perda excessiva de quadros, o app a desativa só para o vídeo atual."
 
 #: src/lib/streams/index.ts
 msgid "Hash failures"
@@ -2245,7 +2244,7 @@ msgstr "Destaque"
 
 #: src/app/settings/browsing.tsx src/app/settings/interface.tsx
 msgid "Hidden"
-msgstr "Não exibir"
+msgstr "Ocultar"
 
 #: src/app/settings/browsing.tsx
 msgid "Hidden, channels also leave search and favourites."
@@ -2427,9 +2426,8 @@ msgid "Invite link copied"
 msgstr "Link de convite copiado"
 
 #: src/lib/hosts/shell/ios.ts
-#, fuzzy
 msgid "iOS app"
-msgstr "Outro aplicativo"
+msgstr "App para iOS"
 
 #: src/app/settings/_components/licenses.tsx
 msgid "It came with no licence text."
@@ -2551,7 +2549,7 @@ msgstr "Grande"
 
 #: src/app/settings/interface.tsx
 msgid "Larger, for reading from across the room and moving around with a remote or controller. Automatic uses it on TVs and games consoles. The app reloads to change it."
-msgstr ""
+msgstr "Interface maior para ler de longe e navegar com controle remoto ou de videogame. O modo automático ativa esse layout em TVs e consoles. O app recarrega quando você muda essa opção."
 
 #: src/app/live-tv/_components/channel-details.tsx
 #: src/components/shell/new-app-notice.tsx
@@ -2768,7 +2766,7 @@ msgstr "Menus, listas, campos e cards sobre a imagem de fundo usam o efeito de v
 
 #: src/app/settings/browsing.tsx
 msgid "Merge continue watching and next up"
-msgstr "Mesclar Continuar assistindo e A seguir"
+msgstr "Unir “Continuar assistindo” e “Próximos episódios”"
 
 #: src/features/party/chat.tsx
 msgid "Message"
@@ -3020,7 +3018,7 @@ msgstr "Sem limite"
 
 #: src/features/player/subtitle-sync.tsx
 msgid "No line matches."
-msgstr "Nenhuma linha correspondente."
+msgstr "Nenhuma fala encontrada."
 
 #: src/app/live-tv/page.tsx
 msgid "No live TV here"
@@ -3237,7 +3235,7 @@ msgstr "User-Agent do NZB"
 
 #: src/app/settings/audio.tsx
 msgid "Object audio"
-msgstr ""
+msgstr "Áudio baseado em objetos"
 
 #: src/app/settings/theme.tsx
 msgid "Ocean"
@@ -3252,7 +3250,7 @@ msgstr "Desativado"
 
 #: src/app/settings/theme.tsx
 msgid "Off for now. Fix or clear it here, then hold Play/Pause on the remote to reload with it."
-msgstr ""
+msgstr "Desativado por enquanto. Corrija ou apague o código aqui. Para reativá-lo, segure Reproduzir/Pausar no controle e escolha recarregar o app."
 
 #: src/app/settings/theme.tsx
 msgid "Off for this visit, since the address ends in <0>?safe</0>. Fix or clear it here, then open the app without it."
@@ -3275,9 +3273,8 @@ msgid "Older ones wait for the server instead. Without a connection, everything 
 msgstr "As páginas mais antigas são carregadas do servidor. Sem conexão, todas as páginas salvas são exibidas."
 
 #: src/app/settings/interface.tsx
-#, fuzzy
 msgid "On"
-msgstr "Abrir"
+msgstr "Ativado"
 
 #: src/features/party/in-party.tsx
 msgid "on {relay}"
@@ -3285,7 +3282,7 @@ msgstr "em {relay}"
 
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "On either side of the video, by the skip length."
-msgstr "À esquerda para voltar, à direita para avançar, pelo intervalo definido."
+msgstr "À esquerda para voltar ou à direita para avançar, sempre pelo tempo definido."
 
 #: src/app/settings/browsing.tsx
 msgid "On home and in the navigation"
@@ -3411,9 +3408,8 @@ msgid "Open the app's downloads"
 msgstr "Abrir a pasta de downloads do aplicativo"
 
 #: src/components/shell/link-code.tsx
-#, fuzzy
 msgid "Open this on another device"
-msgstr "Assistir em outro dispositivo"
+msgstr "Abra o link em outro dispositivo"
 
 #: src/lib/input/actions.ts
 msgid "Opens the menu of what is selected, as a right click does."
@@ -3437,7 +3433,7 @@ msgstr "Opcional."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Optional. An image address, shown in place of the label."
-msgstr "Opcional. Endereço de uma imagem exibida no lugar do rótulo."
+msgstr "Opcional. Link da imagem que aparece no lugar do texto do selo."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Optional. Match only these parts of a version, named as the formatter names them, such as seMatched for the stream expression it matched."
@@ -3581,9 +3577,8 @@ msgid "Paste the .conf file your VPN service gives out, or import it. It stays o
 msgstr "Cole o conteúdo do arquivo .conf da sua VPN ou importe o arquivo. Ele fica salvo neste dispositivo."
 
 #: src/app/settings/streaming.tsx
-#, fuzzy
 msgid "Paste the text of the .conf file your VPN service gives out. It stays on this device."
-msgstr "Cole o conteúdo do arquivo .conf da sua VPN ou importe o arquivo. Ele fica salvo neste dispositivo."
+msgstr "Cole o conteúdo do arquivo .conf do seu provedor de VPN. A configuração fica salva apenas neste dispositivo."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Pattern"
@@ -3655,7 +3650,7 @@ msgstr "Selecione os campos para limitar a busca a essas partes da versão."
 
 #: src/features/player/subtitle-sync.tsx
 msgid "Pick the line you heard at {heardAt}."
-msgstr "Selecione a linha da legenda correspondente à fala que você ouviu em {heardAt}."
+msgstr "Selecione a fala que você ouviu em {heardAt}."
 
 #: src/features/versions/version-list.tsx
 msgid "Pick the version to download."
@@ -3663,11 +3658,11 @@ msgstr "Escolha a versão para baixar."
 
 #: src/features/downloads/choose-episodes.tsx
 msgid "Pick where to start: an episode or a whole season"
-msgstr ""
+msgstr "Comece por um episódio ou uma temporada inteira"
 
 #: src/features/downloads/choose-episodes.tsx
 msgid "Pick where to stop"
-msgstr ""
+msgstr "Escolha até onde baixar"
 
 #: src/app/settings/player.tsx src/features/player/options.tsx
 #: src/lib/input/actions.ts
@@ -3930,7 +3925,7 @@ msgstr "Acelera a reprodução enquanto a tecla estiver pressionada, na velocida
 
 #: src/app/settings/audio.tsx
 msgid "Plays the heights in TrueHD Atmos and DTS:X, on a receiver with Atmos or headphones with spatial audio. Off, they play as plain surround sound. Needs Channels on Automatic, and Dialogue boost and Night mode off."
-msgstr ""
+msgstr "Reproduz os efeitos de altura do TrueHD Atmos e do DTS:X em receivers com Atmos ou fones com áudio espacial. Se desativado, usa som surround convencional. Em Canais, selecione Automático. Desative o Realce de diálogos e o Modo noturno."
 
 #: src/app/settings/about.tsx
 msgid "Plays the video."
@@ -4033,9 +4028,8 @@ msgid "QR code"
 msgstr "Código QR"
 
 #: src/components/shell/link-code.tsx
-#, fuzzy
 msgid "QR code of the address"
-msgstr "QR code do convite"
+msgstr "Código QR do endereço"
 
 #: src/features/party/in-party.tsx
 msgid "QR code of the invite"
@@ -4356,7 +4350,7 @@ msgstr "Retomar de {resumeAt}"
 
 #: src/features/player/options.tsx
 msgid "Retimed and synced automatically"
-msgstr "Sincronizadas com ajuste de tempo automaticamente"
+msgstr "Sincronizada automaticamente com ajuste de velocidade"
 
 #: src/lib/i18n.ts
 msgid "Retry"
@@ -4494,9 +4488,8 @@ msgid "Saw its subtitle"
 msgstr "Vi a legenda"
 
 #: src/components/shell/link-code.tsx
-#, fuzzy
 msgid "Scan the code with your phone, or open this address in a browser."
-msgstr "Altere estas opções no celular, no computador ou no navegador."
+msgstr "Escaneie o código com o celular ou acesse o endereço abaixo no navegador."
 
 #: src/app/item/_components/trailer.tsx
 msgid "Scroll up for playback controls"
@@ -4632,7 +4625,7 @@ msgstr "Enviado quando este dispositivo baixa o NZB de um release. Alguns indexa
 
 #: src/app/settings/subtitles.tsx
 msgid "Serif"
-msgstr "Serifa"
+msgstr "Com serifa"
 
 #: src/app/settings/about.tsx src/app/settings/account.tsx
 msgid "Server"
@@ -4753,7 +4746,7 @@ msgstr "Mostrando páginas salvas"
 
 #: src/app/settings/interface.tsx
 msgid "Shown"
-msgstr "Exibido"
+msgstr "Exibir"
 
 #: src/app/discover/page.tsx src/app/favourites/page.tsx
 #: src/app/search/page.tsx src/components/media/kind-tabs.tsx
@@ -4779,7 +4772,7 @@ msgstr "Mostra os resultados da busca em uma única grade em vez de uma fileira 
 
 #: src/app/settings/subtitles.tsx
 msgid "Shows subtitles in your language unless the audio already is."
-msgstr "Mostra legendas no seu idioma, a menos que o áudio já esteja."
+msgstr "Exibe legendas no seu idioma se o áudio estiver em outro."
 
 #: src/app/settings/player.tsx
 msgid "Shows the time of day at the top of the player with the controls."
@@ -4883,7 +4876,7 @@ msgstr "Pular abertura"
 
 #: src/app/settings/player.tsx
 msgid "Skip length"
-msgstr "Duração do salto"
+msgstr "Intervalo de avanço e retrocesso"
 
 #: src/features/player/segments.ts
 msgid "Skip preview"
@@ -5159,11 +5152,11 @@ msgstr "Legendas ativadas ou desativadas"
 
 #: src/lib/subtitles/delay.ts
 msgid "Subtitles retimed and synced: {amount}"
-msgstr "Legendas com tempo ajustado e sincronizadas: {amount}"
+msgstr "Legendas ajustadas e sincronizadas: {amount}"
 
 #: src/lib/subtitles/delay.ts
 msgid "Subtitles retimed to the video's speed"
-msgstr "Legendas com tempo ajustado para a velocidade do vídeo"
+msgstr "Legendas ajustadas à velocidade do vídeo"
 
 #: src/features/player/subtitle-sync.tsx
 msgid "Subtitles set to {amount}. Another line refines it."
@@ -5175,7 +5168,7 @@ msgstr "Legendas sincronizadas: {amount}"
 
 #: src/app/settings/subtitles.tsx
 msgid "Subtitles the version marks as default or forced, in your language when it has them."
-msgstr "Legendas que a versão marca como padrão ou forçadas, no seu idioma quando ela as tem."
+msgstr "Exibe as legendas marcadas como padrão ou forçadas, de preferência no seu idioma."
 
 #: src/app/settings/subtitles.tsx
 #, fuzzy
@@ -5241,15 +5234,15 @@ msgstr "Sincronizar de ouvido…"
 
 #: src/features/player/subtitle-sync.tsx
 msgid "Sync to a line"
-msgstr "Sincronizar por uma linha"
+msgstr "Sincronizar com uma fala"
 
 #: src/features/player/options.tsx
 msgid "Sync to a line…"
-msgstr "Sincronizar por uma linha…"
+msgstr "Sincronizar com uma fala…"
 
 #: src/features/player/options.tsx
 msgid "Synced automatically"
-msgstr "Sincronizado automaticamente"
+msgstr "Sincronizada automaticamente"
 
 #: src/features/player/controls.tsx
 msgid "Syncing subtitles…"
@@ -5294,7 +5287,7 @@ msgstr "Toque quando ouvir uma fala e quando a legenda dela aparecer, em qualque
 #. An episode whose title is still to be announced
 #: src/lib/format.ts
 msgid "TBA"
-msgstr ""
+msgstr "Título não divulgado"
 
 #: src/app/settings/_components/version-settings.tsx
 #: src/app/settings/subtitles.tsx
@@ -5303,7 +5296,7 @@ msgstr "Texto"
 
 #: src/lib/packs.ts
 msgid "That address answered {status}."
-msgstr "Aquele endereço respondeu {status}."
+msgstr "Erro {status} ao acessar o endereço."
 
 #: src/app/sign-in/page.tsx
 msgid "That did not match. Try again."
@@ -5315,7 +5308,7 @@ msgstr "O arquivo não é uma fonte válida"
 
 #: src/lib/subtitles/files.ts src/lib/subtitles/font-file.ts
 msgid "That file is too big"
-msgstr "Aquele arquivo é grande demais"
+msgstr "Arquivo muito grande"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "That has no badges this app can read."
@@ -5363,7 +5356,7 @@ msgstr "Aquele Relay usa uma versão diferente de sessões compartilhadas."
 
 #: src/features/remote/remote-target.tsx
 msgid "That title could not be opened"
-msgstr "Aquele título não pôde ser aberto"
+msgstr "Não foi possível abrir esse título"
 
 #: src/app/settings/apps.tsx
 msgid "That you are searching, not what for."
@@ -5544,7 +5537,7 @@ msgstr "Reprodutor, controles e vídeo"
 
 #: src/app/settings/subtitles.tsx
 msgid "The player's subtitle menu lists subtitles in your languages, ones without a language and the one on. The rest wait under More languages."
-msgstr "O menu de legendas do Player lista legendas nos seus idiomas, as sem idioma e a ativada. As demais ficam em Mais idiomas."
+msgstr "O menu de legendas do player mostra os idiomas escolhidos, o da legenda ativa e as faixas sem idioma identificado. Os demais ficam em Mais idiomas."
 
 #: src/features/playlists/playlists.tsx
 msgid "The playlist goes; the titles in it stay."
@@ -5613,7 +5606,7 @@ msgstr "Os servidores Usenet recusaram a autenticação"
 #. Follows "Playback failed:"
 #: src/lib/playback/use-player.ts
 msgid "the version played a short clip instead of the title"
-msgstr ""
+msgstr "essa versão exibiu um vídeo curto em vez do título escolhido"
 
 #: src/lib/playback/player-choice.ts
 msgid "the video app Android picks"
@@ -5657,7 +5650,7 @@ msgstr "Estas legendas não correspondem às do próprio vídeo"
 
 #: src/lib/subtitles/delay.ts
 msgid "These subtitles run at a different speed to the video"
-msgstr "Estas legendas estão em uma velocidade diferente da do vídeo"
+msgstr "As legendas e o vídeo estão em velocidades diferentes"
 
 #: src/features/player/subtitle-sync.tsx
 msgid "These subtitles' lines could not be read."
@@ -5962,9 +5955,8 @@ msgid "Turns it on or off for what is playing."
 msgstr "Ativa ou desativa a melhoria no vídeo atual."
 
 #: src/app/settings/interface.tsx
-#, fuzzy
 msgid "TV layout"
-msgstr "Layout dos episódios"
+msgstr "Layout de TV"
 
 #: src/app/settings/cache.tsx
 msgid "Two weeks"
@@ -5972,7 +5964,7 @@ msgstr "Duas semanas"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Type a release name to see the badges it gets."
-msgstr "Digite o nome de um lançamento para ver os selos que ele recebe."
+msgstr "Digite o nome de um release para ver quais selos aparecem."
 
 #: src/app/settings/subtitles.tsx
 msgid "Typewriter"
@@ -6229,7 +6221,7 @@ msgstr "Tecla de diminuir volume"
 
 #: src/app/settings/player.tsx
 msgid "Volume step"
-msgstr "Passo do volume"
+msgstr "Incremento de volume"
 
 #: src/lib/input/actions.ts
 msgid "Volume up"
@@ -6471,7 +6463,7 @@ msgstr "Ao sincronizar legendas de ouvido."
 
 #: src/app/settings/interface.tsx
 msgid "While you're in it"
-msgstr "Só quando você está nela"
+msgstr "Com a barra lateral em foco"
 
 #: src/lib/i18n.ts
 msgid "White"
