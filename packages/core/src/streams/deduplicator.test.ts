@@ -55,6 +55,124 @@ async function dedup(streams: ParsedStream[]) {
   return deduplicator.deduplicate(streams);
 }
 
+describe('edition-aware duplicate groups', () => {
+  function release(
+    filename: string,
+    hash: string,
+    size: number,
+    edition?: string
+  ) {
+    const stream = makeStream(undefined, [], [], filename);
+    stream.torrent = { infoHash: hash.repeat(40), fileIdx: 0 };
+    stream.size = size;
+    if (edition) stream.parsedFile!.editions = [edition];
+    return stream;
+  }
+
+  function group(
+    streams: ParsedStream[],
+    options: NonNullable<UserData['deduplicator']> = {}
+  ) {
+    return new StreamDeduplicator({
+      deduplicator: {
+        enabled: true,
+        keys: ['filename', 'infoHash', 'smartDetect'],
+        p2p: 'single_result',
+        ...options,
+      },
+      presets: [],
+      services: [],
+    } as unknown as UserData).deduplicate(streams);
+  }
+
+  it('does not connect different cuts through an unmarked release', async () => {
+    // A-B share only a filename, B-C only a hash. All size buckets differ.
+    for (const order of ['012', '021', '102', '120', '201', '210']) {
+      const streams = [
+        release('One.mkv', 'a', 1e9, 'Theatrical'),
+        release('One.mkv', 'b', 2e9),
+        release('Two.mkv', 'b', 4e9, "Director's Cut"),
+      ];
+      const results = await group(
+        [...order].map((i) => streams[Number(i)]),
+        { smartDetectAttributes: ['size', 'edition'] }
+      );
+      assert.deepEqual(
+        new Set(results.map((s) => s.id)),
+        new Set(streams.map((s) => s.id))
+      );
+    }
+  });
+
+  it('keeps distinct editions with identical smart attributes separate', async () => {
+    const results = await group([
+      release('One.mkv', 'a', 1e9, 'Theatrical'),
+      release('Two.mkv', 'b', 1e9, "Director's Cut"),
+      release('Three.mkv', 'c', 1e9, 'Extended Edition'),
+      release('Four.mkv', 'd', 1e9),
+      release('Five.mkv', 'e', 1e9, "Director's Cut"),
+    ]);
+    assert.equal(results.length, 4);
+    assert.deepEqual(
+      new Set(results.map((s) => s.parsedFile?.editions?.[0])),
+      new Set(['Theatrical', "Director's Cut", 'Extended Edition', undefined])
+    );
+  });
+
+  it('collapses exact copies of the same cut, including unmarked copies', async () => {
+    for (const edition of ['Theatrical', undefined]) {
+      const results = await group([
+        release('One.mkv', 'a', 1e9, edition),
+        release('One.mkv', 'a', 1e9, edition),
+      ]);
+      assert.equal(results.length, 1);
+    }
+  });
+
+  it('recognises the same set of editions regardless of order or duplicates', async () => {
+    const a = release('One.mkv', 'a', 1e9);
+    const b = release('Two.mkv', 'b', 1e9);
+    a.parsedFile!.editions = ['Uncut', 'Extended Edition', 'Uncut'];
+    b.parsedFile!.editions = ['Extended Edition', 'Uncut'];
+    assert.equal((await group([a, b])).length, 1);
+  });
+
+  it('preserves existing behaviour when edition matching is off', async () => {
+    const pair = () => [
+      release('One.mkv', 'a', 1e9, 'Theatrical'),
+      release('One.mkv', 'a', 1e9, "Director's Cut"),
+    ];
+    assert.equal(
+      (await group(pair(), { keys: ['filename', 'infoHash'] })).length,
+      1
+    );
+    assert.equal(
+      (await group(pair(), { smartDetectAttributes: ['size'] })).length,
+      1
+    );
+  });
+
+  it('honours an explicit edition attribute with Smart Detect alone', async () => {
+    const results = await group(
+      [
+        release('One.mkv', 'a', 1e9, 'Theatrical'),
+        release('Two.mkv', 'b', 1e9, "Director's Cut"),
+      ],
+      { keys: ['smartDetect'], smartDetectAttributes: ['edition', 'size'] }
+    );
+    assert.equal(results.length, 2);
+  });
+
+  it('retains transitive matching within a single cut', async () => {
+    const results = await group([
+      release('One.mkv', 'a', 1e9, 'Theatrical'),
+      release('One.mkv', 'b', 2e9, 'Theatrical'),
+      release('Two.mkv', 'b', 4e9, 'Theatrical'),
+    ]);
+    assert.equal(results.length, 1);
+  });
+});
+
 describe('deduplicate', () => {
   it('file extension gets stripped correctly', async () => {
     const stream1 = makeStream(undefined, [], [], 'Name.mkv');
