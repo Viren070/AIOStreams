@@ -11,7 +11,7 @@ import { queueReport, wantsReports } from './queue.js';
  * Raise when more of StremThru's reports is kept, so the community site takes
  * them again.
  */
-const KEPT_MINOR = 0;
+const KEPT_MINOR = 1;
 
 /** StremThru's per-file `media_info`, as its magnet checks return it. */
 interface WireMediaInfo {
