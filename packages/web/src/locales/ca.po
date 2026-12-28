@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-28 14:51+0000\n"
+"PO-Revision-Date: 2026-12-28 14:57+0000\n"
 "Last-Translator: Enric Pagès i Gassull <enpaga@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Catalan <https://hosted.weblate.org/projects/aiostreams/web-app/ca/>\n"
 "Language: ca\n"
@@ -4043,7 +4043,7 @@ msgstr "Connexió ràpida"
 
 #: src/app/sign-in/page.tsx
 msgid "Quick Connect is unavailable: {message}"
-msgstr "La connexió ràpida no està disponible: {message}"
+msgstr "La Connexió ràpida no està disponible: {message}"
 
 #: src/app/settings/_components/version-settings.tsx
 #: src/features/versions/version-list.tsx
@@ -5920,7 +5920,7 @@ msgstr "Prova'ls"
 
 #: src/app/settings/player.tsx
 msgid "Tunneled playback"
-msgstr ""
+msgstr "Reproducció en túnel"
 
 #: src/components/shell/usage-stats.tsx
 msgid "Turn off"
@@ -5969,15 +5969,15 @@ msgstr "No emès"
 
 #: src/app/settings/browsing.tsx
 msgid "Under posters"
-msgstr ""
+msgstr "Sota els pòsters"
 
 #: src/app/item/_components/actions.tsx
 msgid "Undrop show"
-msgstr ""
+msgstr "Reprendre la sèrie"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Unfinished"
-msgstr ""
+msgstr "Inacabat"
 
 #: src/features/player/options.tsx src/lib/playback/controller.ts
 msgid "Unknown language"
@@ -6009,15 +6009,15 @@ msgstr "Amunt"
 
 #: src/features/player/next-episode.tsx
 msgid "Up next"
-msgstr ""
+msgstr "A continuació"
 
 #: src/features/player/next-episode.tsx
 msgid "Up next: {upNext}"
-msgstr ""
+msgstr "A continuació: {upNext}"
 
 #: src/app/settings/browsing.tsx
 msgid "Up to {MAX_FEATURED}, mixed together. Left empty, your first movie and show libraries are featured."
-msgstr ""
+msgstr "Fins a {MAX_FEATURED}, barrejats. Deixa-ho buit perquè es mostrin les teves primeres biblioteques de pel·lícules i sèries."
 
 #: src/lib/hosts/shell/updates.ts
 msgid "Up to date."
@@ -6073,7 +6073,7 @@ msgstr "Utilitza una altra tipografia"
 
 #: src/app/sign-in/page.tsx
 msgid "Use Quick Connect, or the configuration’s password."
-msgstr ""
+msgstr "Utilitza la Connexió ràpida, o la contrasenya de configuració."
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Use the changed {name}?"
@@ -6089,11 +6089,11 @@ msgstr "Utilitza el CSS d'aquest servidor"
 
 #: src/app/sign-in/page.tsx
 msgid "Use your configuration’s UUID or alias and its password."
-msgstr ""
+msgstr "Utilitza els UUID, o l'àlies i la contrasenya de la teva configuració."
 
 #: src/app/sign-in/page.tsx
 msgid "Use your PIN, or the configuration’s password."
-msgstr ""
+msgstr "Utilitza el teu codi PIN, o la contrasenya dels paràmetres."
 
 #: src/app/sign-in/page.tsx
 msgid "Use your PIN."
@@ -6105,7 +6105,7 @@ msgstr "Utilitza el teu nom d'usuari i contrasenya."
 
 #: src/app/sign-in/page.tsx
 msgid "Use your user name and PIN, or the configuration’s UUID and its password."
-msgstr ""
+msgstr "Utilitza el teu nom d'usuari i codi PIN, o l'UUID i contrasenya de la teva configuració."
 
 #: src/app/settings/playback.tsx
 msgid "Used when an episode has no credits marked."
@@ -6137,7 +6137,7 @@ msgstr "La versió {version} està preparada per ser instal·lada."
 
 #: src/app/settings/downloads.tsx
 msgid "Version searches at once"
-msgstr ""
+msgstr "Cerques simultànies de versions"
 
 #: src/app/settings/playback.tsx src/features/player/options.tsx
 #: src/features/versions/version-picker.tsx
