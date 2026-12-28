@@ -51,6 +51,17 @@ describe('fromWireMediaInfo', () => {
     );
   });
 
+  it('numbers tracks in order when an index is out of range', () => {
+    const record = fromWireMediaInfo({
+      video: { codec: 'h264', index: 0 },
+      audio: [{ codec: 'aac', index: 2 ** 53 }],
+    });
+    assert.deepEqual(
+      record?.tracks.map((t) => t.index),
+      [0, 1]
+    );
+  });
+
   it('numbers tracks in order when indexes repeat', () => {
     const record = fromWireMediaInfo({
       video: { codec: 'h264', index: 0 },

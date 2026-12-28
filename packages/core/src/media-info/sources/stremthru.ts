@@ -48,7 +48,7 @@ const count = (v: unknown) =>
   typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined;
 const flag = (v: unknown) => (v === true ? true : undefined);
 const index = (v: unknown) =>
-  typeof v === 'number' && Number.isInteger(v) && v >= 0 ? v : -1;
+  typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : -1;
 
 export function fromWireMediaInfo(
   wire: WireMediaInfo
