@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-28 15:04+0000\n"
+"PO-Revision-Date: 2026-12-28 15:51+0000\n"
 "Last-Translator: Enric Pagès i Gassull <enpaga@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Catalan <https://hosted.weblate.org/projects/aiostreams/web-app/ca/>\n"
 "Language: ca\n"
@@ -646,7 +646,7 @@ msgstr "S'emet {day} · {until}"
 #: src/app/discover/page.tsx src/app/favourites/page.tsx
 #: src/components/media/kind-tabs.tsx src/features/versions/version-list.tsx
 msgid "All"
-msgstr "Tot"
+msgstr "Tots"
 
 #: src/app/home/page.tsx src/features/live-tv/live-tv.ts
 msgid "All channels"
@@ -3569,9 +3569,8 @@ msgid "Paste the .conf file your VPN service gives out, or import it. It stays o
 msgstr "Enganxa el fitxer .conf que et dona el teu servei VPN, o importa'l. Es quedarà només en aquest dispositiu."
 
 #: src/app/settings/streaming.tsx
-#, fuzzy
 msgid "Paste the text of the .conf file your VPN service gives out. It stays on this device."
-msgstr "Enganxa el fitxer .conf que et dona el teu servei VPN, o importa'l. Es quedarà només en aquest dispositiu."
+msgstr "Enganxa el text del fitxer .conf que et dona el teu servei VPN. Es quedarà només en aquest dispositiu."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Pattern"
@@ -4021,9 +4020,8 @@ msgid "QR code"
 msgstr "Codi QR"
 
 #: src/components/shell/link-code.tsx
-#, fuzzy
 msgid "QR code of the address"
-msgstr "Codi QR de l'invitació"
+msgstr "Codi QR de l'adreça"
 
 #: src/features/party/in-party.tsx
 msgid "QR code of the invite"
@@ -4489,13 +4487,12 @@ msgid "Scroll up for playback controls"
 msgstr "Vés cap amunt per veure els controls de reproducció"
 
 #: src/lib/playback/controller.ts
-#, fuzzy
 msgid "SDH"
-msgstr "SDH"
+msgstr "SPS"
 
 #: src/app/settings/subtitles.tsx
 msgid "SDH, with sounds described"
-msgstr "SDH, amb descripció dels sons"
+msgstr "SPS (subtítols per a persones sordes), amb descripció dels sons"
 
 #: src/app/search/page.tsx src/app/settings/_components/licenses.tsx
 #: src/app/settings/_components/version-settings.tsx src/app/settings/apps.tsx
@@ -6327,11 +6324,11 @@ msgstr "El que poden descarregar altres parells d'aquest dispositiu per segon, m
 
 #: src/features/party/in-party.tsx
 msgid "What others send shows over the video for a few seconds. It always stays in the chat."
-msgstr ""
+msgstr "El que envien d'altres es mostra sobre el vídeo per uns segons. Queda sempre al xat."
 
 #: src/app/settings/apps.tsx
 msgid "What the app did each day, kept for a week."
-msgstr ""
+msgstr "El que ha fet l'aplicació cada dia, mantingut durant una setmana."
 
 #: src/app/settings/theme.tsx
 msgid "What the navigation, and glass panels over the artwork, sit on: the app's own colour, or glass that shows the page through it. Liquid glass also bends what's behind the navigation's edges, which costs more on a slow device."
@@ -6339,7 +6336,7 @@ msgstr "On es recolza la navegació, i els plafons de vidre sobre el material b�
 
 #: src/features/party/chat.tsx
 msgid "What the others say shows here."
-msgstr ""
+msgstr "Aquí es mostra el que diuen els altres."
 
 #: src/app/settings/playback.tsx
 msgid "What the people you watch with say shows for a few seconds. It always stays in the party's chat."
@@ -6367,15 +6364,15 @@ msgstr "El que els teus altaveus o receptors admeten. El so envoltant amb més c
 
 #: src/app/settings/apps.tsx
 msgid "What's playing"
-msgstr ""
+msgstr "Què s'està reproduint"
 
 #: src/lib/input/keys.ts
 msgid "Wheel down"
-msgstr ""
+msgstr "Roda cap avall"
 
 #: src/lib/input/keys.ts
 msgid "Wheel up"
-msgstr ""
+msgstr "Roda cap amunt"
 
 #: src/app/history/page.tsx
 msgid "When"
@@ -6383,19 +6380,19 @@ msgstr "Quan"
 
 #: src/app/settings/audio.tsx
 msgid "When a version has more than one kind of audio track, the first of these it has plays."
-msgstr ""
+msgstr "Quan una versió té més d'un tipus de pista d'àudio, es reproduirà la primera d'aquestes."
 
 #: src/app/settings/subtitles.tsx
 msgid "When a version has more than one subtitle in your language, the first of these it has shows. Commentary comes last."
-msgstr ""
+msgstr "Quan una versió té més d'un subtítol en el teu idioma, es mostrarà el primer d'aquests. Els comentaris queden en darrer lloc."
 
 #: src/app/settings/starting.tsx
 msgid "When a version is slow to start, the next one starts beside it, and the first to be ready plays. A version from an addon's link counts as ready once the addon has found the file, which can add it to your debrid service."
-msgstr ""
+msgstr "Quan una versió tarda a començar, la següent comença en paral·lel, i es reprodueix la primera en estar llesta. Una versió de l'enllaç d'un complement estarà llesta tan bon punt el complement troba el títol, de tal manera que pot afegir-lo al teu servei Debrid."
 
 #: src/app/settings/subtitles.tsx
 msgid "When the audio is not in my language"
-msgstr ""
+msgstr "Quan l'àudio no és en el meu idioma"
 
 #: src/app/settings/playback.tsx
 msgid "When the credits start"
@@ -6403,7 +6400,7 @@ msgstr "Quan comencin els crèdits"
 
 #: src/app/settings/playback.tsx
 msgid "When the credits start, if they run to the end; otherwise a set time before the end."
-msgstr ""
+msgstr "Quan comencen els crèdits, si es mostren al final; en cas contrari un temps establert abans que acabi."
 
 #: src/app/settings/audio.tsx
 msgid "When the TV or receiver decodes it"
@@ -6411,43 +6408,43 @@ msgstr "Quan el televisor o receptor ho descodifiqui"
 
 #: src/app/settings/playback.tsx
 msgid "Where a file names its intro, credits, recap or preview chapters, skipping uses them instead of the server's times, since they fit that exact file. The rest still come from the server."
-msgstr ""
+msgstr "On un fitxer designa la seva introducció, crèdits, capítols de resums o prèvies, i en saltar-los s'utilitzaran en lloc dels temps del servidor, ja que estaran més ajustats al fitxer exacte. La resta, provindran del servidor."
 
 #: src/app/settings/about.tsx
 msgid "Where the app is made, and where to report a problem."
-msgstr ""
+msgstr "On s'ha desenvolupat l'aplicació, i on avisar d'un problema."
 
 #: src/app/settings/interface.tsx
 msgid "Where the navigation goes when the screen is wide enough for a sidebar, such as a tablet held sideways."
-msgstr ""
+msgstr "On va la navegació quan la pantalla és prou ampla per a una barra lateral, com ara una tauleta utilitzada de manera apaïsada."
 
 #: src/app/settings/interface.tsx
 msgid "Where the navigation goes when the window is wide enough for a sidebar."
-msgstr ""
+msgstr "On va la navegació quan la finestra és prou ampla per a una barra lateral."
 
 #: src/app/settings/page.tsx
 msgid "Where they go and how many run at once"
-msgstr ""
+msgstr "On van i quants n'hi pot haver simultàniament"
 
 #: src/app/settings/interface.tsx
 msgid "Whether the bar at the bottom, and tabs along the top, name each page."
-msgstr ""
+msgstr "Si la barra a la part inferior, i les pestanyes per la part superior, tenen els noms de cada pàgina."
 
 #: src/app/settings/interface.tsx
 msgid "Whether the rail names each page only while you're in it, all the time, or never."
-msgstr ""
+msgstr "Si la franja té el nom de cada pàgina només mentre hi ets, tota l'estona, o mai."
 
 #: src/app/settings/interface.tsx
 msgid "Whether the rail names each page under its icon."
-msgstr ""
+msgstr "Si la franja té el nom de cada pàgina sota la seva icona."
 
 #: src/app/settings/interface.tsx
 msgid "Whether the tabs name each page beside its icon."
-msgstr ""
+msgstr "Si les pestanyes tenen el nom de cada pàgina al costat de la seva icona."
 
 #: src/app/settings/_components/shortcut-settings.tsx
 msgid "While a channel plays. On a TV, up and down change channel too, and the number keys pick one by its number."
-msgstr ""
+msgstr "Mentre es reprodueixi un canal. En un televisor, els botons amunt i avall també canvien de canal, i amb les tecles numèriques es pot escollir directament."
 
 #: src/app/settings/_components/shortcut-settings.tsx
 msgid "While syncing subtitles by ear."
@@ -6463,43 +6460,43 @@ msgstr "Blanc"
 
 #: src/app/settings/page.tsx
 msgid "Who you are signed in as"
-msgstr ""
+msgstr "Amb quin usuari has iniciat sessió"
 
 #: src/app/settings/cache.tsx
 msgid "Who you are signed in as and the server’s details, which opening without a connection needs."
-msgstr ""
+msgstr "Amb quin usuari has iniciat sessió i els detalls del servidor, que són necessaris per obrir-lo sense connexió."
 
 #: src/app/settings/account.tsx
 msgid "Who's watching"
-msgstr ""
+msgstr "Qui ho està mirant"
 
 #: src/app/sign-in/page.tsx
 msgid "Who's watching?"
-msgstr ""
+msgstr "Qui ho mira?"
 
 #: src/app/settings/subtitles.tsx
 msgid "Width"
-msgstr ""
+msgstr "Amplada"
 
 #: src/lib/input/keys.ts
 msgid "Win"
-msgstr ""
+msgstr "Windows"
 
 #: src/app/settings/streaming.tsx
 msgid "WireGuard file"
-msgstr ""
+msgstr "Fitxer WireGuard"
 
 #: src/features/party/not-in-party.tsx
 msgid "With {names}"
-msgstr ""
+msgstr "Amb {names}"
 
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "With a finger or the mouse button, at the held speed."
-msgstr ""
+msgstr "Amb un dit o botó del ratolí, a la velocitat mantinguda."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Words or /pattern/"
-msgstr ""
+msgstr "Paraules o /patró/"
 
 #: src/components/media/people.tsx
 msgid "Writer"
@@ -6535,11 +6532,11 @@ msgstr "Has sortit de la sessió conjunta."
 
 #: src/app/live-tv/page.tsx
 msgid "You'll be reminded at {time}"
-msgstr ""
+msgstr "Se't recordarà a {time}"
 
 #: src/app/settings/player.tsx
 msgid "Your {name}"
-msgstr ""
+msgstr "El teu {name}"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Your badges"
@@ -6547,11 +6544,11 @@ msgstr "Els teus distintius"
 
 #: src/lib/playback/player-choice.ts
 msgid "Your own {name}"
-msgstr ""
+msgstr "El teu propi {name}"
 
 #: src/lib/playback/player-choice.ts
 msgid "your player"
-msgstr ""
+msgstr "el teu reproductor"
 
 #: src/lib/party/follow.ts
 msgid "Your player can't follow a watch party. Pick the app's player in settings to watch along."
@@ -6559,7 +6556,7 @@ msgstr "El teu reproductor no pot seguir una sessió conjunta. Escull el reprodu
 
 #: src/features/versions/external-prompt.tsx
 msgid "Your player does not report back, so mark it as watched once you finish."
-msgstr ""
+msgstr "El teu reproductor no retorna informació, o sigui que l'hauràs de marcar com a vist quan acabis."
 
 #: src/features/party/not-in-party.tsx
 msgid "Your player plays in another app, which can't follow a party. Choose the app's own player in settings to watch along."
