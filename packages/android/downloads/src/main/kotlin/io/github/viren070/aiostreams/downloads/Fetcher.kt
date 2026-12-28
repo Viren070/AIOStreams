@@ -126,8 +126,8 @@ internal class Fetcher(userAgent: String) {
     }
 
     private fun finish(part: StorageFile, target: StorageFile, expectedTotal: Long?) {
-        val actual = part.length()
-        if (expectedTotal != null && actual < expectedTotal) {
+        val actual = part.knownLength()
+        if (expectedTotal != null && actual != null && actual < expectedTotal) {
             throw Failed("Downloaded file ${target.name} is incomplete ($actual/$expectedTotal bytes)")
         }
         if (!part.renameTo(target)) throw Failed("Could not save ${target.name}")

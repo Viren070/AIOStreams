@@ -17,6 +17,10 @@ interface StorageFile {
     val name: String
     fun exists(): Boolean
     fun length(): Long
+    /** File length when reported by the storage backend, or null if unknown. */
+    fun knownLength(): Long? = length()
+    /** Stable identity for comparing whether two handles refer to the same file. */
+    fun identity(): String? = path
     fun openOutput(append: Boolean): OutputStream
     fun writeText(text: String)
     fun renameTo(target: StorageFile): Boolean
@@ -62,6 +66,7 @@ private class FileStorageFile(
 
     override fun exists(): Boolean = file.exists()
     override fun length(): Long = if (file.exists()) file.length() else 0L
+    override fun identity(): String = runCatching { file.canonicalPath }.getOrDefault(file.absolutePath)
 
     override fun openOutput(append: Boolean): OutputStream {
         file.parentFile?.mkdirs()
@@ -218,7 +223,7 @@ class SafStorageRoot(
         )?.use { it.moveToFirst() } == true
     }.getOrDefault(false)
 
-    internal fun querySize(uri: Uri): Long = runCatching {
+    internal fun querySizeOrNull(uri: Uri): Long? = runCatching {
         resolver.query(
             uri,
             arrayOf(DocumentsContract.Document.COLUMN_SIZE),
@@ -226,9 +231,21 @@ class SafStorageRoot(
             null,
             null,
         )?.use { cursor ->
-            if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else 0L
-        } ?: 0L
-    }.getOrDefault(0L)
+            if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else null
+        }
+    }.getOrNull()
+
+    internal fun queryDisplayName(uri: Uri): String? = runCatching {
+        resolver.query(
+            uri,
+            arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME),
+            null,
+            null,
+            null,
+        )?.use { cursor ->
+            if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getString(0) else null
+        }
+    }.getOrNull()
 
     internal class Child(val uri: Uri, val size: Long, val isDirectory: Boolean)
 }
@@ -280,11 +297,20 @@ private class SafStorageFile(
         }.getOrDefault(false)
     } == true
 
-    override fun length(): Long {
-        val uri = refresh() ?: return 0L
-        val size = root.querySize(uri)
-        initialSize = size
+    override fun length(): Long = knownLength() ?: 0L
+
+    override fun knownLength(): Long? {
+        val uri = refresh() ?: return null
+        val size = root.querySizeOrNull(uri)
+        if (size != null) initialSize = size
         return size
+    }
+
+    override fun identity(): String? {
+        val uri = refresh() ?: return null
+        val docId = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull() ?: return uri.toString()
+        val authority = uri.authority ?: return uri.toString()
+        return "$authority/$docId"
     }
 
     override fun openOutput(append: Boolean): OutputStream {
@@ -322,6 +348,15 @@ private class SafStorageFile(
         if (other.refresh() != null && other.exists()) return false
         return runCatching {
             val renamed = DocumentsContract.renameDocument(resolver, uri, other.name) ?: return false
+            val actualName = root.queryDisplayName(renamed)
+            if (actualName != null && actualName != other.name) {
+                // Provider auto-suffixed due to a concurrent conflict; restore the .part name.
+                val restored = runCatching {
+                    DocumentsContract.renameDocument(resolver, renamed, name)
+                }.getOrNull()
+                initialUri = restored ?: renamed
+                return false
+            }
             other.initialUri = renamed
             initialUri = null
             true

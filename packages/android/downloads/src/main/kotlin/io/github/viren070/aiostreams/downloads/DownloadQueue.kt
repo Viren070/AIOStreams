@@ -67,6 +67,7 @@ class DownloadQueue(
 
     init {
         post {
+            resolveFolder?.invoke()?.let { folder = it }
             val saved = runCatching { json.decodeFromString<Saved>(stateFile.readText()) }.getOrNull() ?: Saved()
             concurrent = saved.concurrent
             wifiOnly = saved.wifiOnly
@@ -357,11 +358,22 @@ class DownloadQueue(
 
     /** Leaves files another download still uses, such as a show's poster. */
     private fun deleteFiles(job: Job) {
-        val others = jobs.flatMap { other -> pathsOf(other).map { other.folder to it } }.toSet()
+        val otherIds = mutableSetOf<String>()
+        val otherKeys = mutableSetOf<Pair<String, String>>()
+        for (other in jobs) {
+            val otherRoot = openRoot(other.folder)
+            for (relative in pathsOf(other)) {
+                otherKeys += other.folder to relative
+                val id = runCatching { otherRoot.existing(relative)?.identity() }.getOrNull()
+                if (id != null) otherIds += id
+            }
+        }
         val root = openRoot(job.folder)
         for (relative in pathsOf(job)) {
-            if ((job.folder to relative) in others) continue
+            if ((job.folder to relative) in otherKeys) continue
             val file = runCatching { root.resolve(relative) }.getOrNull() ?: continue
+            val id = runCatching { file.identity() }.getOrNull()
+            if (id != null && id in otherIds) continue
             file.delete()
             file.part().delete()
             // Empty folders up to the downloads folder go too.

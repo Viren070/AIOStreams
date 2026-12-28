@@ -59,6 +59,12 @@ object Downloads {
         return displayName?.takeIf { it.isNotBlank() } ?: docId.substringAfter(':')
     }
 
+    private fun fallbackFolder(context: Context): String {
+        val folders = folders(context)
+        val picked = prefs(context).getString(FOLDER, null)
+        return (folders.find { it.path == picked } ?: folders.firstOrNull() ?: File(context.filesDir, "downloads")).path
+    }
+
     /** Where new downloads go: a persisted SAF tree URI or an app-private storage path. */
     fun folder(context: Context): String {
         val picked = prefs(context).getString(FOLDER, null)
@@ -66,8 +72,7 @@ object Downloads {
             val uri = Uri.parse(picked)
             if (isTreeUsable(context, uri)) return picked
         }
-        val folders = folders(context)
-        return (folders.find { it.path == picked } ?: folders.firstOrNull() ?: File(context.filesDir, "downloads")).path
+        return fallbackFolder(context)
     }
 
     fun setFolder(context: Context, folder: File) {
@@ -120,8 +125,8 @@ object Downloads {
         unmetered = !connectivity.isActiveNetworkMetered
         val queue = DownloadQueue(
             stateFile = File(context.filesDir, "downloads.json"),
-            // App-private folders need no permission; a picked SAF tree uses persistable URI access.
-            folder = folder(context),
+            // App-private fallback avoids blocking onCreate; resolveFolder validates any SAF tree off-thread.
+            folder = fallbackFolder(context),
             userAgent = "AIOStreams Android/${BuildConfig.VERSION_NAME}",
             unmetered = { unmetered },
             engine = object : EngineFiles {
