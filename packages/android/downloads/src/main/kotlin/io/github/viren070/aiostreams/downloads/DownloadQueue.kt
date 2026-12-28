@@ -39,6 +39,7 @@ class DownloadQueue(
     private val unmetered: () -> Boolean,
     private val engine: EngineFiles? = null,
     private val openRoot: (String) -> StorageRoot = { FileStorageRoot(File(it)) },
+    private val resolveFolder: (() -> String)? = null,
 ) {
     /** Messages for the page, in the bridge's `download-state` and `download-progress` shapes. */
     @Volatile
@@ -77,6 +78,8 @@ class DownloadQueue(
     }
 
     fun add(specs: List<DownloadSpec>) = post {
+        val destination = resolveFolder?.invoke() ?: folder
+        folder = destination
         for (spec in specs) {
             if (jobs.any { it.spec.id == spec.id }) continue
             val problem = runCatching { check(spec) }.exceptionOrNull()
@@ -88,7 +91,7 @@ class DownloadQueue(
                 })
                 continue
             }
-            jobs += Job(spec, folder)
+            jobs += Job(spec, destination)
         }
         changed()
     }

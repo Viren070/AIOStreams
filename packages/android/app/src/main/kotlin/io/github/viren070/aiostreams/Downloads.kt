@@ -133,6 +133,7 @@ object Downloads {
                 override fun release(key: String) = EngineHost.release(key)
             },
             openRoot = { id -> openRoot(context, id) },
+            resolveFolder = { folder(context) },
         )
         queue.onWorkload = { work ->
             // A service where Android refuses the job, as from the background.

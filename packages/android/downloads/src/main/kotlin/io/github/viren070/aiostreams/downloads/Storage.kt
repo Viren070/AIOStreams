@@ -102,6 +102,7 @@ class SafStorageRoot(
 
     private val rootDocumentId: String = DocumentsContract.getTreeDocumentId(treeUri)
     private val rootDocumentUri: Uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, rootDocumentId)
+    private val dirLock = Any()
     private val dirCache = ConcurrentHashMap<String, Uri>()
 
     override fun resolve(relative: String, createParents: Boolean): StorageFile {
@@ -145,39 +146,29 @@ class SafStorageRoot(
 
     internal fun findOrCreateDir(parts: List<String>, create: Boolean): Uri? {
         if (parts.isEmpty()) return rootDocumentUri
-        var currentUri = rootDocumentUri
-        val path = StringBuilder()
-        for (segment in parts) {
-            if (path.isNotEmpty()) path.append('/')
-            path.append(segment)
-            val key = path.toString()
-            val cached = dirCache[key]
-            if (cached != null && isDocumentPresent(cached)) {
-                currentUri = cached
-                continue
+        synchronized(dirLock) {
+            var currentUri = rootDocumentUri
+            val path = StringBuilder()
+            for (segment in parts) {
+                if (path.isNotEmpty()) path.append('/')
+                path.append(segment)
+                val key = path.toString()
+                val cached = dirCache[key]
+                if (cached != null && isDocumentPresent(cached)) {
+                    currentUri = cached
+                    continue
+                }
+                dirCache.remove(key)
+                val found = findChild(currentUri, segment)
+                currentUri = when {
+                    found != null && found.isDirectory -> found.uri
+                    found != null -> throw IOException("$key already exists and is not a folder")
+                    create -> createDirectory(currentUri, segment)
+                    else -> return null
+                }
+                dirCache[key] = currentUri
             }
-            dirCache.remove(key)
-            val found = findChild(currentUri, segment)
-            currentUri = when {
-                found != null && found.isDirectory -> found.uri
-                found != null -> throw IOException("$key already exists and is not a folder")
-                create -> createDirectory(currentUri, segment)
-                else -> return null
-            }
-            dirCache[key] = currentUri
-        }
-        return currentUri
-    }
-
-    internal fun deleteEmptyDirs(parentParts: List<String>) {
-        if (parentParts.isEmpty()) return
-        for (depth in parentParts.size downTo 1) {
-            val sub = parentParts.subList(0, depth)
-            val key = sub.joinToString("/")
-            val dirUri = dirCache[key] ?: findOrCreateDir(sub, create = false) ?: continue
-            if (hasChildren(dirUri)) break
-            runCatching { DocumentsContract.deleteDocument(resolver, dirUri) }
-            dirCache.remove(key)
+            return currentUri
         }
     }
 
@@ -226,18 +217,6 @@ class SafStorageRoot(
             null,
         )?.use { it.moveToFirst() } == true
     }.getOrDefault(false)
-
-    private fun hasChildren(dirUri: Uri): Boolean {
-        val docId = DocumentsContract.getDocumentId(dirUri)
-        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, docId)
-        return resolver.query(
-            childrenUri,
-            arrayOf(DocumentsContract.Document.COLUMN_DOCUMENT_ID),
-            null,
-            null,
-            null,
-        )?.use { it.moveToFirst() } == true
-    }
 
     internal fun querySize(uri: Uri): Long = runCatching {
         resolver.query(
@@ -311,7 +290,13 @@ private class SafStorageFile(
     override fun openOutput(append: Boolean): OutputStream {
         val parent = ensureParentUri()
         val existingUri = refresh()
-        val uri = if (existingUri != null && exists()) {
+        val stillExists = existingUri != null && exists()
+        if (append && !stillExists) {
+            initialUri = null
+            initialSize = 0L
+            throw IOException("Partial file $name is no longer present")
+        }
+        val uri = if (stillExists) {
             existingUri
         } else {
             val mime = if (name.endsWith(".part", ignoreCase = true)) {
@@ -321,7 +306,7 @@ private class SafStorageFile(
             }
             root.createDocument(parent, name, mime).also { initialUri = it }
         }
-        val mode = if (append && existingUri != null) "wa" else "wt"
+        val mode = if (append) "wa" else "wt"
         return resolver.openOutputStream(uri, mode)
             ?: throw IOException("Could not open $name for writing")
     }
@@ -333,8 +318,8 @@ private class SafStorageFile(
     override fun renameTo(target: StorageFile): Boolean {
         val other = target as? SafStorageFile ?: return false
         val uri = refresh() ?: return false
-        // If a document with the destination name already exists, remove it first.
-        other.refresh()?.let { runCatching { DocumentsContract.deleteDocument(resolver, it) } }
+        // Do not delete an existing destination: SAF providers cannot roll back if rename fails.
+        if (other.refresh() != null && other.exists()) return false
         return runCatching {
             val renamed = DocumentsContract.renameDocument(resolver, uri, other.name) ?: return false
             other.initialUri = renamed
@@ -354,7 +339,8 @@ private class SafStorageFile(
     }
 
     override fun deleteEmptyParents() {
-        root.deleteEmptyDirs(parentParts)
+        // DocumentsContract.deleteDocument() is recursive on many providers (including AOSP
+        // FileSystemProvider), so checking emptiness first cannot safely exclude concurrent writers.
     }
 
     override fun part(): StorageFile {

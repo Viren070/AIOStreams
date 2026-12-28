@@ -49,11 +49,11 @@ internal class Fetcher(userAgent: String) {
         while (true) {
             if (stop.get()) throw Stopped()
             var have = if (part.exists()) part.length() else 0
-            if (total != null && have >= total) return finish(part, target)
+            if (total != null && have >= total) return finish(part, target, total)
             val error = try {
                 call(address, headers, have).use { response ->
                     when {
-                        response.code == 416 && have > 0 -> return finish(part, target)
+                        response.code == 416 && have > 0 -> return finish(part, target, total)
                         response.code in EXPIRED && address != url -> {
                             address = url
                             null
@@ -67,7 +67,7 @@ internal class Fetcher(userAgent: String) {
                             address = response.request.url.toString()
                             val copied = copy(response, part, have, stop) { report(have + it, total) }
                             val complete = total?.let { have + copied.written >= it } ?: copied.whole
-                            if (complete) return finish(part, target)
+                            if (complete) return finish(part, target, total)
                             if (copied.written > 0) failures = 0
                             if (copied.written > 0) null else "the answer ended early"
                         }
@@ -125,7 +125,11 @@ internal class Fetcher(userAgent: String) {
         }
     }
 
-    private fun finish(part: StorageFile, target: StorageFile) {
+    private fun finish(part: StorageFile, target: StorageFile, expectedTotal: Long?) {
+        val actual = part.length()
+        if (expectedTotal != null && actual < expectedTotal) {
+            throw Failed("Downloaded file ${target.name} is incomplete ($actual/$expectedTotal bytes)")
+        }
         if (!part.renameTo(target)) throw Failed("Could not save ${target.name}")
     }
 

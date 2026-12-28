@@ -486,41 +486,46 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun chooseDownloadFolder() {
-        val folders = Downloads.folders(this)
-        val custom = Downloads.customFolder(this)
-        val current = Downloads.folder(this)
-        val storage = getSystemService(StorageManager::class.java)
-        val labels = mutableListOf<String>()
-        val actions = mutableListOf<() -> Unit>()
-        var checked = -1
-        for (folder in folders) {
-            if (folder.path == current) checked = labels.size
-            labels += getString(
-                R.string.download_folder_free,
-                storage.getStorageVolume(folder)?.getDescription(this) ?: folder.path,
-                Formatter.formatShortFileSize(this, folder.usableSpace),
-            )
-            actions += { Downloads.setFolder(this, folder) }
-        }
-        if (custom != null) {
-            if (custom.toString() == current) checked = labels.size
-            labels += Downloads.customFolderLabel(this, custom)
-            actions += { Downloads.setFolder(this, custom) }
-        }
-        AlertDialog.Builder(this)
-            .setTitle(R.string.download_folder_title)
-            .setSingleChoiceItems(labels.toTypedArray(), checked) { dialog, which ->
-                actions[which]()
-                dialog.dismiss()
+        Thread {
+            val folders = Downloads.folders(this)
+            val custom = Downloads.customFolder(this)
+            val current = Downloads.folder(this)
+            val storage = getSystemService(StorageManager::class.java)
+            val labels = mutableListOf<String>()
+            val actions = mutableListOf<() -> Unit>()
+            var checked = -1
+            for (folder in folders) {
+                if (folder.path == current) checked = labels.size
+                labels += getString(
+                    R.string.download_folder_free,
+                    storage.getStorageVolume(folder)?.getDescription(this) ?: folder.path,
+                    Formatter.formatShortFileSize(this, folder.usableSpace),
+                )
+                actions += { Downloads.setFolder(this, folder) }
             }
-            .setNeutralButton(R.string.download_folder_pick) { _, _ ->
-                runCatching { pickDownloadFolder.launch(custom) }.onFailure {
-                    AppLog.w("downloads", "opening folder picker", it)
-                    Toast.makeText(this, R.string.download_folder_unavailable, Toast.LENGTH_LONG).show()
-                }
+            if (custom != null) {
+                if (custom.toString() == current) checked = labels.size
+                labels += Downloads.customFolderLabel(this, custom)
+                actions += { Downloads.setFolder(this, custom) }
             }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                AlertDialog.Builder(this)
+                    .setTitle(R.string.download_folder_title)
+                    .setSingleChoiceItems(labels.toTypedArray(), checked) { dialog, which ->
+                        actions[which]()
+                        dialog.dismiss()
+                    }
+                    .setNeutralButton(R.string.download_folder_pick) { _, _ ->
+                        runCatching { pickDownloadFolder.launch(custom) }.onFailure {
+                            AppLog.w("downloads", "opening folder picker", it)
+                            Toast.makeText(this, R.string.download_folder_unavailable, Toast.LENGTH_LONG).show()
+                        }
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            }
+        }.start()
     }
 
     private fun onPlayerChanged() {
