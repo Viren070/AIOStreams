@@ -553,6 +553,7 @@ export function webGpuEngine(
         result.width && result.height
           ? { width: result.width, height: result.height }
           : null;
+      if (size) set({ videoWidth: size.width, videoHeight: size.height });
       moved.forEach((onMoved) => onMoved());
       if (result.durationMs) set({ durationMs: result.durationMs });
       audioTracks = result.audio;

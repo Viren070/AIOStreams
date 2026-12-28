@@ -702,6 +702,10 @@ class ExoEngine(private val context: Context) : Engine {
                         loaded = true
                         listener?.onEvent("loaded")
                         player.duration.takeIf { it != C.TIME_UNSET }?.let { state(PlayerState(durationMs = it.toDouble())) }
+                        val size = player.videoSize
+                        if (size.width > 0 && size.height > 0) {
+                            listener?.onVideo(width = (size.width * size.pixelWidthHeightRatio).toInt(), height = size.height)
+                        }
                     }
                     if (restarting) {
                         restarting = false

@@ -55,7 +55,7 @@ export interface PlayerState {
   stream?: { playSessionId: string | null; liveStreamId?: string };
   /** In the engine's own picture-in-picture window, not on the page. */
   pictureInPicture?: boolean;
-  /** The playing video's display size, reported by the internal app players. */
+  /** The playing video's display size, reported by the internal player. */
   videoWidth?: number;
   videoHeight?: number;
 }

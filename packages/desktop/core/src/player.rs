@@ -968,6 +968,9 @@ fn pump(
                             report(name, &value);
                         }
                     }
+                    if let Some(value) = mpv.get_property("video-params", Kind::Json) {
+                        report("video-params", &value);
+                    }
                     emit(playback::event("file-loaded", false).unwrap())
                 }
                 Event::Seek => {}

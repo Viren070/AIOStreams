@@ -167,11 +167,9 @@ export function PlayerControls({
   const [channels, setChannels] = React.useState(false);
   const channel = useLiveChannel(item, live);
   const behind = useBehindLive(player);
-  const host = currentHost().name;
-  const liveResolution =
-    !player.external && (host === 'android-app' || host === 'desktop')
-      ? liveResolutionLabel(state.videoWidth, state.videoHeight)
-      : undefined;
+  const liveResolution = !player.external
+    ? liveResolutionLabel(state.videoWidth, state.videoHeight)
+    : undefined;
   const [scrub] = React.useState(() =>
     createLive<{
       fromMs: number;
