@@ -2,9 +2,9 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use aiostreams_desktop_core::bridge::{self, Inbound, Outbound, origin};
-use aiostreams_desktop_core::discord;
 use aiostreams_desktop_core::external::External;
 use aiostreams_desktop_core::player::Player;
+use aiostreams_desktop_core::{discord, discovery};
 use gtk4::prelude::*;
 use gtk4::{gdk, gio, glib};
 use webkit6::prelude::*;
@@ -258,6 +258,9 @@ impl Shell {
                     }
                 });
             }
+            UserEvent::FindServers => discovery::find_servers_later(|message| {
+                post(UserEvent::Emit(receive_script(&message)))
+            }),
             UserEvent::ChooseDownloadFolder => {
                 let dialog = gtk4::FileDialog::builder()
                     .title("Choose where downloads go")

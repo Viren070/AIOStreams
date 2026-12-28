@@ -6,7 +6,7 @@ use std::rc::Rc;
 use std::time::Instant;
 
 use aiostreams_desktop_core::bridge::{self, Outbound, origin};
-use aiostreams_desktop_core::discord;
+use aiostreams_desktop_core::{discord, discovery};
 use tao::dpi::{LogicalSize, PhysicalPosition, PhysicalSize};
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopWindowTarget};
@@ -607,6 +607,12 @@ pub fn run(app: App) {
                     external.set_program(kind, path);
                 }
                 emit(external.players());
+            }
+            Event::UserEvent(UserEvent::FindServers) => {
+                let proxy = proxy.clone();
+                discovery::find_servers_later(move |message| {
+                    let _ = proxy.send_event(UserEvent::Emit(receive_script(&message)));
+                });
             }
             Event::UserEvent(UserEvent::ChooseDownloadFolder) => {
                 if let Some(folder) = platform::choose_folder(&window, "Choose where downloads go")

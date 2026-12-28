@@ -89,6 +89,7 @@ dependencies = [
  "aiostreams-thumbs",
  "aiostreams-upscale",
  "host",
+ "if-addrs",
  "libloading",
  "log",
  "serde",

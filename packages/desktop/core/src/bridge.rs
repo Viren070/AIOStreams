@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::discord::Presence;
+use crate::discovery::FoundServer;
 use crate::licenses::LicenseList;
 use crate::now_playing::{self, MediaKey};
 use crate::playback::{Change, Chapter, Load, PlayerState, Settings, Style, SubtitleLine, Track};
@@ -214,6 +215,8 @@ pub enum Inbound {
     },
     /// The licences of what the app ships besides the page.
     Licenses,
+    /// Answered with `servers-found`.
+    FindServers,
     /// Checks for an update and downloads it; `None` keeps the installed channel.
     UpdateCheck {
         channel: Option<UpdateChannel>,
@@ -489,6 +492,9 @@ pub enum Outbound {
     },
     SubtitleFont,
     Licenses(LicenseList),
+    ServersFound {
+        servers: Vec<FoundServer>,
+    },
     /// `checking`, `downloading`, `ready`, `current`, `error`, or `off` for a
     /// copy Velopack did not install.
     UpdateState {
