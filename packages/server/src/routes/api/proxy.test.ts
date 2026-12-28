@@ -169,6 +169,10 @@ beforeAll(async () => {
     AIOSTREAMS_AUTH_PERMISSIONS: `${USER}=proxy,${SAB_USER}=sabnzbd`,
     DATABASE_URI: `sqlite://${path.join(tmp, 'test.sqlite')}`,
     DISK_CACHE_DIR: path.join(tmp, 'cache'),
+    // The grab-cache assertion needs a cache, whatever the environment or a
+    // local .env sets.
+    PROXY_NZB_CACHE_BYTES: String(1024 * 1024),
+    PROXY_NZB_DISK_CACHE_BYTES: '0',
     // Private addresses refused, except what the operator configured: the
     // "indexer" stands in for a configured/public one, "other" for a service
     // that must stay unreachable.
