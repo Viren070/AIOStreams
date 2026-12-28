@@ -26,11 +26,11 @@ import {
   getSystemMetrics,
   getMetricsHistory,
 } from '../../../utils/system-metrics.js';
+import { fuseStatus, startFuseMount, stopFuseMount } from '../../../fuse.js';
 import usenetDashboard from './usenet.js';
 import arrDashboard from './arr.js';
 import blocklistDashboard from './blocklist.js';
 import streamsDashboard from './streams.js';
-import sharesDashboard from './shares.js';
 import mediaInfoDashboard from './media-info.js';
 import reportsDashboard from './reports.js';
 import torrentsDashboard from './torrents.js';
@@ -49,7 +49,25 @@ router.use('/usenet', usenetDashboard);
 router.use('/arr', arrDashboard);
 
 // Shares: the FUSE mount's runtime state and mount/unmount.
-router.use('/shares', sharesDashboard);
+router.get('/shares/fuse/status', (_req, res) => {
+  res.status(200).json(createResponse({ success: true, data: fuseStatus() }));
+});
+router.post('/shares/fuse/mount', async (_req, res, next) => {
+  try {
+    const status = await startFuseMount();
+    res.status(200).json(createResponse({ success: true, data: status }));
+  } catch (err) {
+    next(err);
+  }
+});
+router.post('/shares/fuse/unmount', async (_req, res, next) => {
+  try {
+    const status = await stopFuseMount();
+    res.status(200).json(createResponse({ success: true, data: status }));
+  } catch (err) {
+    next(err);
+  }
+});
 
 // Release blocklist: sources, entries, overrides, import/export.
 router.use('/blocklist', blocklistDashboard);

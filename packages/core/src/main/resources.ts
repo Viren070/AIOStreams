@@ -40,7 +40,6 @@ import type {
   AIOStreamsResponse,
 } from './types.js';
 import { buildStatistics } from './statistics.js';
-import { precacheCache } from './caches.js';
 import {
   applyPosterModifications,
   withQualifiedCollection,
@@ -55,6 +54,12 @@ import {
 import type { AddonDispositionMap } from '../streams/fetcher.js';
 
 const logger = createLogger('core');
+
+const precacheCache = Cache.getInstance<string, boolean>(
+  'precache',
+  undefined,
+  appConfig.bootstrap.redisUri ? 'redis' : 'memory'
+);
 
 const PING_TIMEOUT_MS = 10_000;
 

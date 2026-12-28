@@ -17,13 +17,12 @@ import {
   linkedAccountsApi,
   authApi,
   dashboardApi,
-  usenetApi,
   engineApi,
   jellyfinApi,
   reportsApi,
 } from './routes/api/index.js';
+import { serveEngineStream } from './routes/api/engine.js';
 import {
-  configure,
   manifest,
   stream,
   catalog,
@@ -32,10 +31,8 @@ import {
   addonCatalog,
   alias,
 } from './routes/stremio/index.js';
-import {
-  manifest as chillLinkManifest,
-  streams as chillLinkStreams,
-} from './routes/chilllink/index.js';
+import chillLinkManifest from './routes/chilllink/manifest.js';
+import chillLinkStreams from './routes/chilllink/streams.js';
 import seanimeExtensionsRouter from './routes/seanime/extensions.js';
 import sabnzbdRouter from './routes/api/sabnzbd.js';
 import qbittorrentRouter from './routes/api/qbittorrent.js';
@@ -157,7 +154,13 @@ apiRouter.use('/linked-accounts', linkedAccountsRateLimiter, linkedAccountsApi);
 apiRouter.use('/reports', appReportsRateLimiter, reportsApi);
 apiRouter.use('/auth', authApi);
 apiRouter.use('/dashboard', dashboardApi);
-apiRouter.use('/usenet', usenetApi);
+// Links handed out before streams moved to /api/v1/engine/stream.
+apiRouter.options('/usenet/stream/:token{/:filename}', corsMiddleware);
+apiRouter.get(
+  '/usenet/stream/:token{/:filename}',
+  corsMiddleware,
+  serveEngineStream
+);
 apiRouter.use('/engine', engineApi);
 apiRouter.use('/jellyfin', jellyfinApi);
 apiRouter.use('/sabnzbd', sabnzbdRouter);
@@ -176,12 +179,22 @@ apiRouter.use((req, res) => {
 app.use(`/api/v${constants.API_VERSION}`, apiRouter);
 
 // Stremio Routes
+const serveConfigure: express.RequestHandler = (_req, res) => {
+  res.setHeader('Cache-Control', 'no-cache');
+  res.sendFile(path.join(frontendRoot, 'index.html'));
+};
+
 const stremioRouter = express.Router({ mergeParams: true });
 stremioRouter.use(corsMiddleware);
 // Public routes - no auth needed
 stremioRouter.use('/manifest.json', stremioManifestRateLimiter, manifest);
 stremioRouter.use('/stream', stremioStreamRateLimiter, stream);
-stremioRouter.use('/configure', requireSessionIfAuthRequired, configure);
+stremioRouter.get(
+  '/configure',
+  requireSessionIfAuthRequired,
+  staticRateLimiter,
+  serveConfigure
+);
 
 stremioRouter.use('/u', alias);
 
@@ -196,7 +209,12 @@ stremioAuthRouter.use('/subtitles', stremioSubtitleRateLimiter);
 stremioAuthRouter.use(userDataMiddleware);
 stremioAuthRouter.use('/manifest.json', manifest);
 stremioAuthRouter.use('/stream', stream);
-stremioAuthRouter.use('/configure', requireSessionIfAuthRequired, configure);
+stremioAuthRouter.get(
+  '/configure',
+  requireSessionIfAuthRequired,
+  staticRateLimiter,
+  serveConfigure
+);
 stremioAuthRouter.use('/meta', meta);
 stremioAuthRouter.use('/catalog', catalog);
 stremioAuthRouter.use('/subtitles', subtitle);

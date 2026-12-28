@@ -14,8 +14,10 @@ import {
   pickUploadedFile,
   isFileTooLargeError,
 } from '../../middlewares/upload.js';
-import { wantsXml, sendXmlOrJson } from '../../utils/xml-response.js';
 import { flatParams } from '../../utils/flat-params.js';
+
+const wantsXml = (params: Record<string, string>) =>
+  (params.output ?? params.o ?? 'json').toLowerCase() === 'xml';
 
 const logger = createLogger('server:sabnzbd');
 const router: Router = Router();
@@ -32,7 +34,11 @@ function send(
   payload: unknown,
   xml: boolean
 ): void {
-  sendXmlOrJson(res, status, payload, xml, renderSabnzbdXml);
+  if (xml) {
+    res.status(status).type('application/xml').send(renderSabnzbdXml(payload));
+  } else {
+    res.status(status).json(payload);
+  }
 }
 
 // The protocol endpoint lives at `<base>/api`; the bare base is not part of the

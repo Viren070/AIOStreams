@@ -22,7 +22,18 @@ import {
   QbittorrentClient,
 } from './client.js';
 import { allowedRoots, filePaths } from './paths.js';
-import type { QbittorrentStreamToken } from './tokens.js';
+
+/** Encrypted into a stream URL, so a client can neither read nor change it. */
+export interface QbittorrentStreamToken {
+  credential: string;
+  hash: string;
+  /** Its place in qBittorrent's file list. */
+  fileIndex: number;
+  filename: string;
+  private?: boolean;
+  /** Tracker URLs. */
+  sources?: string[];
+}
 
 const logger = createLogger('debrid:qbittorrent');
 const METADATA_WAIT = 20_000;

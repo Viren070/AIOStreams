@@ -15,7 +15,6 @@ export { default as syncApi } from './sync.js';
 export { default as linkedAccountsApi } from './linked-accounts.js';
 export { default as authApi } from './auth/index.js';
 export { default as dashboardApi } from './dashboard/index.js';
-export { default as usenetApi } from './usenet.js';
 export { default as engineApi } from './engine.js';
 export { default as jellyfinApi } from './jellyfin.js';
 export { default as reportsApi } from './reports.js';

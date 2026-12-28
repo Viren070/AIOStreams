@@ -15,8 +15,14 @@ import {
 } from '@aiostreams/core';
 import { mapDebridErrorToStaticFile } from '../../utils/static-errors.js';
 import { serveRangeStream } from '../../utils/range-stream.js';
-import { headerPairs } from '../../utils/handoff.js';
 import { corsMiddleware } from '../../middlewares/cors.js';
+
+/** A request's headers as read, in pairs, for a request handed to the engine. */
+function headerPairs(raw: string[]): [string, string][] {
+  const pairs: [string, string][] = [];
+  for (let i = 0; i + 1 < raw.length; i += 2) pairs.push([raw[i], raw[i + 1]]);
+  return pairs;
+}
 
 const logger = createLogger('server:engine');
 const router: Router = Router();

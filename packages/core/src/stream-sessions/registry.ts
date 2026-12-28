@@ -5,6 +5,7 @@ import {
   type StreamBandwidthDelta,
   type StreamSessionUpsert,
 } from '../db/repositories/stream-sessions.js';
+import { anonymizeIp } from '../analytics/index.js';
 import { appConfig } from '../utils/index.js';
 import { createLogger } from '../logging/logger.js';
 import { findStreamBan, refreshStreamBans } from './bans.js';
@@ -15,7 +16,6 @@ import {
   userBandwidthLimit,
 } from './bandwidth.js';
 import { checkAdmission } from './limits.js';
-import { recordedClientIp } from './client-ip.js';
 import { instanceId } from './instance-id.js';
 import type {
   LiveStreamSession,
@@ -27,6 +27,23 @@ import type {
 } from './types.js';
 
 const logger = createLogger('streams');
+
+/**
+ * Apply the IP recording policy to an address leaving the process. Sessions are
+ * keyed on the real address whatever this returns, so coarsening one never
+ * merges two viewers into a single watch.
+ */
+function recordedClientIp(ip: string | undefined): string | undefined {
+  if (!ip) return undefined;
+  switch (appConfig.streams.clientIpRecording) {
+    case 'none':
+      return undefined;
+    case 'prefix':
+      return anonymizeIp(ip) ?? undefined;
+    default:
+      return ip;
+  }
+}
 
 /**
  * Window in which a new read rejoins the previous session without an admission
