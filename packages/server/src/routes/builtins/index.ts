@@ -13,6 +13,7 @@ import {
   TorrentGalaxyAddon,
   TorznabAddon,
   TsukihimeAddon,
+  createLogger,
   fromUrlSafeBase64,
   type Manifest,
   type NabNamespaceId,
@@ -29,10 +30,12 @@ interface StreamAddon {
 type StreamAddonCtor = new (config: any, clientIp?: string) => StreamAddon;
 
 function streamAddonRouter(
+  name: string,
   Addon: StreamAddonCtor,
   options?: { nabTest?: NabNamespaceId }
 ): Router {
   const router: Router = Router();
+  const logger = createLogger(`builtins:${name}`);
   if (options?.nabTest) {
     attachNabTestRoute(router, options.nabTest);
   }
@@ -55,6 +58,7 @@ function streamAddonRouter(
           await createAddon(req.params.encodedConfig, req.userIp).getManifest()
         );
       } catch (error) {
+        logger.error({ err: error }, 'Failed to get manifest');
         next(error);
       }
     }
@@ -75,6 +79,7 @@ function streamAddonRouter(
         );
         res.json({ streams });
       } catch (error) {
+        logger.error({ err: error, type, id }, 'Failed to get streams');
         next(error);
       }
     }
@@ -88,15 +93,28 @@ export { default as easynews } from './easynews.js';
 export { default as library } from './library.js';
 export { default as xtream } from './xtream.js';
 
-export const torboxSearch = streamAddonRouter(TorBoxSearchAddon);
-export const torznab = streamAddonRouter(TorznabAddon, { nabTest: 'torznab' });
-export const newznab = streamAddonRouter(NewznabAddon, { nabTest: 'newznab' });
-export const prowlarr = streamAddonRouter(ProwlarrAddon);
-export const knaben = streamAddonRouter(KnabenAddon);
-export const eztv = streamAddonRouter(EztvAddon);
-export const therarbg = streamAddonRouter(TheRARBGAddon);
-export const thePirateBay = streamAddonRouter(ThePirateBayAddon);
-export const tsukihime = streamAddonRouter(TsukihimeAddon);
-export const torrentGalaxy = streamAddonRouter(TorrentGalaxyAddon);
-export const seadex = streamAddonRouter(SeaDexAddon);
+export const torboxSearch = streamAddonRouter(
+  'torbox-search',
+  TorBoxSearchAddon
+);
+export const torznab = streamAddonRouter('torznab', TorznabAddon, {
+  nabTest: 'torznab',
+});
+export const newznab = streamAddonRouter('newznab', NewznabAddon, {
+  nabTest: 'newznab',
+});
+export const prowlarr = streamAddonRouter('prowlarr', ProwlarrAddon);
+export const knaben = streamAddonRouter('knaben', KnabenAddon);
+export const eztv = streamAddonRouter('eztv', EztvAddon);
+export const therarbg = streamAddonRouter('therarbg', TheRARBGAddon);
+export const thePirateBay = streamAddonRouter(
+  'the-pirate-bay',
+  ThePirateBayAddon
+);
+export const tsukihime = streamAddonRouter('tsukihime', TsukihimeAddon);
+export const torrentGalaxy = streamAddonRouter(
+  'torrent-galaxy',
+  TorrentGalaxyAddon
+);
+export const seadex = streamAddonRouter('seadex', SeaDexAddon);
 export const m3u = liveTvRouter((config) => new M3uAddon(config), M3uError);
