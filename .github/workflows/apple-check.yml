@@ -1,0 +1,34 @@
+name: Apple Check
+
+# Builds the iOS and Apple TV apps when a pull request changes them, and leaves them on
+# the run as artifacts. Apple Nightly builds them on main.
+on:
+  pull_request:
+    paths:
+      - 'packages/apple/**'
+      - '!packages/apple/**/*.md'
+      - '!packages/apple/web-app.lock'
+      - '.github/workflows/apple-*.yml'
+      - 'scripts/fetch-renderer.mjs'
+  workflow_dispatch:
+
+concurrency:
+  group: apple-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  version:
+    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: version
+        run: echo "version=$(cat packages/apple/version.txt)" >>"$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    uses: ./.github/workflows/apple-build.yml
+    with:
+      version: ${{ needs.version.outputs.version }}

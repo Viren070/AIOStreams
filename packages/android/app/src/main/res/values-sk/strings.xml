@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's own words outside the web app, in British English. Weblate adds the values-* copies. --><resources>
+    <string name="channel_downloads">Sťahovanie</string>
+    <plurals name="downloading_items">
+        <item quantity="one">Sťahuje sa %d položka</item>
+        <item quantity="few">Sťahujú sa %d položky</item>
+        <item quantity="many">Sťahujem %d súborov</item>
+        <item quantity="other">Sťahuje sa %d položiek</item>
+    </plurals>
+    <string name="channel_updates">Aktualizácie</string>
+    <string name="updated_to">Aktualizované na %1$s</string>
+    <string name="tap_to_open">Ťuknutím otvoríte</string>
+    <string name="update_no_build">Pre procesor tohto zariadenia nie je dostupná žiadna verzia</string>
+    <string name="update_damaged">Stiahnutý súbor je poškodený</string>
+    <string name="update_install_failed">Inštalácia zlyhala: %1$s</string>
+    <string name="download_folder_title">Vyberte, kam sa ukladajú stiahnuté súbory</string>
+    <string name="download_folder_free">%1$s · %2$s voľného miesta</string>
+    <string name="file_saved">Uložené do priečinka Stiahnuté: %1$s</string>
+    <string name="file_not_saved">Nepodarilo sa uložiť %1$s</string>
+    <string name="renderer_gave_up">Vlastný renderer aplikácie na tomto zariadení nefungoval, preto sa vypol</string>
+    <string name="webview_version_unknown">neznáma</string>
+    <string name="webview_too_old">WebView v tomto zariadení je pre aplikáciu príliš starý: máte verziu %1$s, no aplikácia potrebuje verziu %2$d alebo novšiu.</string>
+    <string name="webview_update">Aktualizujte Android System WebView alebo celý systém a potom aplikáciu znova otvorte.</string>
+    <string name="update_feed_answered">Zdroj aktualizácií odpovedal kódom %1$d</string>
+</resources>

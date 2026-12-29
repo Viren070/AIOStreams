@@ -241,7 +241,8 @@ export function toDebridFiles(files: UsenetLibraryFile[]): DebridFile[] {
 
 /** Map a persisted library entry onto the shared {@link DebridDownload} shape. */
 export function libraryEntryToDownload(
-  entry: UsenetLibraryEntry
+  entry: Pick<UsenetLibraryEntry, 'nzbHash' | 'name' | 'size' | 'status'> &
+    Partial<Pick<UsenetLibraryEntry, 'files'>>
 ): DebridDownload {
   return {
     id: entry.nzbHash,
@@ -250,7 +251,7 @@ export function libraryEntryToDownload(
     size: entry.size,
     status: entry.status === 'failed' ? 'failed' : 'downloaded',
     library: true,
-    files: toDebridFiles(entry.files),
+    files: entry.files && toDebridFiles(entry.files),
   };
 }
 
@@ -364,8 +365,7 @@ async function importNzb(
     fresh?: boolean;
     /** Persist only plausible playback targets (resolve) vs the full tree. */
     eligibleOnly?: boolean;
-    /** Drop the row on job abort, it was created for this resolve only. */
-    deleteOnAbort?: boolean;
+    dropWithoutVerdict?: boolean;
     /**
      * Mark unexpected (non-verdict) errors on the row instead of leaving it
      * `inspecting` for a later retry: manual rows are user-visible and polled
@@ -406,7 +406,7 @@ async function importNzb(
   };
   // No verdict was reached: a resolve's row goes, a manual row still needs a final state.
   const leaveForRetry = async (reason: string, code: string) => {
-    if (spec.deleteOnAbort) {
+    if (spec.dropWithoutVerdict) {
       await UsenetLibraryRepository.delete(nzbHash).catch(() => {});
     } else if (spec.internalErrorsFailRow) {
       await UsenetLibraryRepository.markFailed(
@@ -591,15 +591,8 @@ async function importNzb(
     scheduleArrHoldExpiryNudge(nzbHash, origin);
     return { files, status: degraded ? 'degraded' : 'available' };
   } catch (err) {
-    if (jobSignal.aborted) {
-      // Aborted because every waiter is gone (parallel failover won, players
-      // disconnected): the NZB was never proven unstreamable, so don't leave
-      // a dead "inspecting" row behind for a resolve-created entry. The grab
-      // was neither proven good nor bad, so no outcome is recorded either.
-      if (spec.deleteOnAbort) {
-        UsenetLibraryRepository.delete(nzbHash).catch(() => {});
-      }
-    } else {
+    // An abort proves the grab neither good nor bad.
+    if (!jobSignal.aborted) {
       if (spec.internalErrorsFailRow && !(err instanceof DebridError)) {
         // Verdicts above already persisted their failure; anything else would
         // leave the row wedged in `inspecting`.
@@ -796,7 +789,8 @@ export async function resolveFileList(
     inspectScheduler.schedule({
       contentHash,
       priority: 'interactive',
-      signal,
+      // No signal: a grabbed NZB's import must outlive a lost failover race,
+      // or every later resolve grabs it again.
       run: (jobSignal) =>
         importNzb(
           {
@@ -809,7 +803,7 @@ export async function resolveFileList(
             origin: 'playback',
             nzbUrl: playbackInfo.nzb,
             eligibleOnly: true,
-            deleteOnAbort: !existedBefore,
+            dropWithoutVerdict: !existedBefore,
             timings: { importStart, grabbedAt, parsedAt },
             indexer: playbackInfo.indexer,
             grabMs: grabbedAt - importStart,

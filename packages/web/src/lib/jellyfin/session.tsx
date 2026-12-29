@@ -127,7 +127,7 @@ export function endSession(base: string, token: string | null): void {
   clearCredentials(base);
   storage.remove(lastUserKey(base));
   storage.remove(leftKey(base));
-  currentHost().watchNext?.([]);
+  currentHost().watchNext?.show({ rows: [], items: [] });
 }
 
 /** The configuration page's hand-off, which asks first when the account has a PIN. */

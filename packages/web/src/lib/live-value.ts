@@ -31,8 +31,14 @@ const none = () => () => {};
 
 export function useLive<T>(live: Live<T>): T;
 export function useLive<T>(live: Live<T> | undefined): T | undefined;
-export function useLive<T>(live: Live<T> | undefined): T | undefined {
-  return React.useSyncExternalStore(live ? live.subscribe : none, () =>
-    live?.get()
-  );
+/** Draws again only when what `select` picks changes. */
+export function useLive<T, S>(live: Live<T>, select: (value: T) => S): S;
+export function useLive<T, S>(
+  live: Live<T> | undefined,
+  select?: (value: T) => S
+): T | S | undefined {
+  return React.useSyncExternalStore(live ? live.subscribe : none, () => {
+    if (!live) return undefined;
+    return select ? select(live.get()) : live.get();
+  });
 }

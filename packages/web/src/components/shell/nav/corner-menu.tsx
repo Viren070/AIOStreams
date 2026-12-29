@@ -4,7 +4,7 @@ import type { SidebarItem } from '@aiostreams/ui/shared/sidebar';
 import { cn } from '@aiostreams/ui/core/styling';
 import { usingKeys } from '@/lib/input';
 import { GlassSurface } from '@/components/shell/glass-surface';
-import { ENTER_CURRENT, NavEntry, select } from './common';
+import { ENTER_CURRENT, NavEntry } from './common';
 import { YouIcon } from './account';
 
 /** The shut corner menu's size: an entry, the padding round it and the border. */
@@ -55,7 +55,7 @@ export function CornerMenu({
       aria-label={you.name}
       item={{ id: 'account', name: t`You` }}
       icon={<YouIcon />}
-      onClick={select(you)}
+      onClick={you.onClick}
       labelClassName={label}
       inert={!open}
       className="w-full ps-3 pe-5"
@@ -73,7 +73,7 @@ export function CornerMenu({
         onClick={(e) => {
           if (!open) return setOpen(true);
           setOpen(false);
-          select(item)(e);
+          item.onClick?.(e);
         }}
         // Shut, the icon sits in the middle of the round button.
         className={cn('w-full ps-3 pe-5', !open && 'bg-transparent')}

@@ -1,8 +1,10 @@
 import React from 'react';
-import { playLink } from '@/lib/app-links';
+import { t } from '@lingui/core/macro';
+import { itemLink, playLink } from '@/lib/app-links';
 import { itemTitle, ticksToMs } from '@/lib/format';
-import { currentHost, type WatchNextItem } from '@/lib/hosts';
+import { currentHost, type WatchNext, type WatchNextItem } from '@/lib/hosts';
 import { landscapeUrl } from '@/lib/artwork/urls';
+import { readCredentials } from '@/lib/jellyfin/credentials';
 import {
   mergeRows,
   useNextUp,
@@ -10,23 +12,35 @@ import {
   useResume,
 } from '@/lib/jellyfin/queries';
 import { useSession } from '@/lib/jellyfin/session';
+import type { BaseItemDto } from '@/lib/jellyfin/types';
+import { settings, useSetting } from '@/lib/settings';
 
-const MAX_ITEMS = 10;
+const MAX_IN_ROW = 10;
 const REPORTED_MS = 2000;
 
-/** Hands the home page's resume points and next episodes to the system's row. */
+/** Hands the home page's resume points and next episodes to the TV's home screen. */
 export function WatchNextSync() {
-  const { client } = useSession();
+  const { client, user } = useSession();
   const resume = useResume();
   const nextUp = useNextUp();
-  const items = React.useMemo(() => {
-    if (!resume.data || !nextUp.data) return null;
-    return mergeRows(resume.data.Items, nextUp.data.Items)
-      .slice(0, MAX_ITEMS)
+  const [mergeNextUp] = useSetting(settings.interface.mergeNextUp);
+  const { watchNext } = currentHost();
+  const next = React.useMemo((): WatchNext | null => {
+    if (!resume.data || !nextUp.data || !watchNext) return null;
+    const apart = watchNext.hasRows && !mergeNextUp;
+    const rows = apart
+      ? [t`Continue watching`, t`Next up`]
+      : [t`Continue watching`];
+    const second = new Set(apart ? nextUp.data.Items : []);
+    const rowOf = (item: BaseItemDto) => (second.has(item) ? 1 : 0);
+    const room = rows.map(() => MAX_IN_ROW);
+    const items = mergeRows(resume.data.Items, nextUp.data.Items)
+      .filter((item) => room[rowOf(item)]-- > 0)
       .map((item): WatchNextItem => {
         const episode = item.Type === 'Episode';
         const positionMs = ticksToMs(item.UserData?.PlaybackPositionTicks);
         const playedAt = upNextAt(item);
+        const maxWidth = watchNext.imageWidth;
         return {
           id: item.Id!,
           kind: episode ? 'episode' : 'movie',
@@ -35,17 +49,22 @@ export function WatchNextSync() {
           season: (episode && item.ParentIndexNumber) || undefined,
           episode: (episode && item.IndexNumber) || undefined,
           description: item.Overview || undefined,
-          image: landscapeUrl(client, item, { maxWidth: 400 }) ?? undefined,
+          image: landscapeUrl(client, item, { maxWidth }) ?? undefined,
           positionMs,
           durationMs: ticksToMs(item.RunTimeTicks) || undefined,
           playedAt: playedAt || undefined,
           link: playLink(client.base, item.Id!, positionMs),
+          pageLink: itemLink(client.base, item.Id!),
+          row: rowOf(item),
         };
       });
-  }, [client, resume.data, nextUp.data]);
+    return { rows, items };
+  }, [client, resume.data, nextUp.data, mergeNextUp, watchNext]);
   React.useEffect(() => {
-    if (items) currentHost().watchNext?.(items);
-  }, [items]);
+    // Signed out, the page can fetch the list once more as it fades out.
+    if (readCredentials(client.base)?.userId !== user.Id) return;
+    if (next) watchNext?.show(next);
+  }, [client, user, next, watchNext]);
   const { refetch: refetchResume } = resume;
   const { refetch: refetchNextUp } = nextUp;
   React.useEffect(() => {

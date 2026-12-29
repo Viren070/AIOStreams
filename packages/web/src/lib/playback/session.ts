@@ -1,6 +1,6 @@
 import React from 'react';
+import { tvLayout } from '@/lib/device';
 import { currentHost } from '@/lib/hosts';
-import { appBridge } from '@/lib/hosts/shell/bridge';
 import { goBack, goBackInApp, navigate, to } from '@/lib/paths';
 import { settings } from '@/lib/settings';
 import { chosenPlayer } from './player-choice';
@@ -66,10 +66,12 @@ const onPlayerPage = () => /^#\/play\/(?!trailer\/)/.test(window.location.hash);
 /** Apps that can draw their video small over the page, and the page's own video. */
 function framed(): boolean {
   const host = currentHost();
-  return host.player ? !!appBridge()?.miniPlayer : !host.play;
+  return host.player
+    ? !!host.playerFeatures?.includes('miniPlayer')
+    : !host.play;
 }
 
-export const canMinimise = (): boolean => !currentHost().tv && framed();
+export const canMinimise = (): boolean => !tvLayout() && framed();
 
 /** A page's preview, which TVs show too, needs the app's own player. */
 export const canPreview = (): boolean =>

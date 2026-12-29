@@ -8,4 +8,4 @@ The latest AIOStreams Android app, for Android 7.0 and later on phones, tablets 
 
 Not sure which? Phones from the last several years take the first; if Android says the app isn't compatible, take the second. Android asks once to allow installing apps from your browser or file manager.
 
-`update.json` is what installed copies update from.
+`update.json` and the `.xz` files are what installed copies update from.

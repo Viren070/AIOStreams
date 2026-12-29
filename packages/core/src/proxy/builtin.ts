@@ -81,10 +81,7 @@ export class BuiltinProxy extends BaseProxy {
 
     const publicIp = (await response.text()).trim();
 
-    const { error, success } = z
-      .union([z.ipv4(), z.ipv6()])
-      .safeParse(publicIp);
-    if (error || !success) {
+    if (!z.union([z.ipv4(), z.ipv6()]).validate(publicIp)) {
       logger.error({ ip: publicIp }, 'aws returned invalid ip');
       throw new Error(`Proxy did not respond with a valid public IP`);
     }

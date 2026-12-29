@@ -1,4 +1,5 @@
 import React from 'react';
+import { haptic } from '@/lib/hosts';
 import { usingKeys } from '@/lib/input';
 
 const HOLD_MS = 500;
@@ -26,6 +27,7 @@ export function useHold(
       cancel();
       timer.current = setTimeout(() => {
         held.current = true;
+        haptic('impact');
         latest.current?.();
       }, HOLD_MS);
     },

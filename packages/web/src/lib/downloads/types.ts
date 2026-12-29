@@ -99,6 +99,8 @@ export interface DownloadsHost {
   folder?: { choose(): void; open?(id?: string): void };
   /** Takes downloads over entirely, with a screen of its own to show them. */
   handsOff?: { open(): void };
+  /** Downloads can wait for Wi-Fi or another unmetered network. */
+  wifiOnly?: boolean;
   /** Sends a file's `headers`. */
   headers?: boolean;
   /** Fetches a file's `torrent` with the app's engine. */

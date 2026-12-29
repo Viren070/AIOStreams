@@ -10,9 +10,6 @@ import {
 import type { RuntimeConfigSection } from '../types.js';
 import { DEFAULT_REPOST_SUFFIXES } from '../../utils/constants.js';
 
-const optionalPositiveInt = z.union([z.number().int().positive(), z.null()]);
-const ttlField = cacheTtlMap;
-
 /**
  * Stored stream URL mapping shape.
  */
@@ -179,7 +176,7 @@ export const resourcesSchema = {
       secret: false,
     },
     timeout: {
-      schema: optionalPositiveInt,
+      schema: z.int().positive().nullable(),
       default: null,
       label: 'Background request timeout (ms)',
       description:
@@ -230,7 +227,7 @@ export const resourcesSchema = {
     },
     manifest: {
       ttl: {
-        schema: ttlField,
+        schema: cacheTtlMap,
         default: { '*': 21600 } as Record<string, number>,
         label: 'Manifest cache TTL (s)',
         description:
@@ -243,7 +240,7 @@ export const resourcesSchema = {
         },
       },
       maxSize: {
-        schema: optionalPositiveInt,
+        schema: z.int().positive().nullable(),
         default: null,
         label: 'Manifest cache max size',
         description: 'Maximum number of cached manifests.',
@@ -267,7 +264,7 @@ export const resourcesSchema = {
     },
     subtitle: {
       ttl: {
-        schema: ttlField,
+        schema: cacheTtlMap,
         default: { '*': 300 } as Record<string, number>,
         label: 'Subtitle cache TTL (s)',
         description:
@@ -280,7 +277,7 @@ export const resourcesSchema = {
         },
       },
       maxSize: {
-        schema: optionalPositiveInt,
+        schema: z.int().positive().nullable(),
         default: null,
         label: 'Subtitle cache max size',
         description: 'Maximum number of cached subtitle responses.',
@@ -291,7 +288,7 @@ export const resourcesSchema = {
     },
     stream: {
       ttl: {
-        schema: ttlField,
+        schema: cacheTtlMap,
         default: { '*': -1 } as Record<string, number>,
         label: 'Stream cache TTL (s)',
         description:
@@ -304,7 +301,7 @@ export const resourcesSchema = {
         },
       },
       maxSize: {
-        schema: optionalPositiveInt,
+        schema: z.int().positive().nullable(),
         default: null,
         label: 'Stream cache max size',
         description: 'Maximum number of cached stream responses.',
@@ -339,7 +336,7 @@ export const resourcesSchema = {
     },
     catalog: {
       ttl: {
-        schema: ttlField,
+        schema: cacheTtlMap,
         default: { '*': 300 } as Record<string, number>,
         label: 'Catalog cache TTL (s)',
         description:
@@ -352,7 +349,7 @@ export const resourcesSchema = {
         },
       },
       maxSize: {
-        schema: optionalPositiveInt,
+        schema: z.int().positive().nullable(),
         default: 1000,
         label: 'Catalog cache max size',
         description: 'Maximum number of cached catalog responses.',
@@ -363,7 +360,7 @@ export const resourcesSchema = {
     },
     meta: {
       ttl: {
-        schema: ttlField,
+        schema: cacheTtlMap,
         default: { '*': 300 } as Record<string, number>,
         label: 'Meta cache TTL (s)',
         description:
@@ -376,7 +373,7 @@ export const resourcesSchema = {
         },
       },
       maxSize: {
-        schema: optionalPositiveInt,
+        schema: z.int().positive().nullable(),
         default: null,
         label: 'Meta cache max size',
         description: 'Maximum number of cached meta responses.',
@@ -387,7 +384,7 @@ export const resourcesSchema = {
     },
     addonCatalog: {
       ttl: {
-        schema: ttlField,
+        schema: cacheTtlMap,
         default: { '*': 300 } as Record<string, number>,
         label: 'Addon catalog cache TTL (s)',
         description:
@@ -400,7 +397,7 @@ export const resourcesSchema = {
         },
       },
       maxSize: {
-        schema: optionalPositiveInt,
+        schema: z.int().positive().nullable(),
         default: null,
         label: 'Addon catalog cache max size',
         description: 'Maximum number of cached addon-catalog responses.',

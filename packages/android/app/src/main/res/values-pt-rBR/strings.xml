@@ -17,7 +17,8 @@
     <string name="download_folder_free">%1$s · %2$s livres</string>
     <string name="file_saved">%1$s salvo em Downloads</string>
     <string name="file_not_saved">Não foi possível salvar %1$s</string>
-    <string name="webview_version_unknown">Desconhecido</string>
+    <string name="webview_version_unknown">desconhecida</string>
     <string name="webview_too_old">O WebView deste dispositivo está desatualizado para este aplicativo: versão %1$s, mas o aplicativo requer a versão %2$d ou superior.</string>
-    <string name="webview_update">Atualize o Android System WebView ou o sistema operacional e, em seguida, abra o aplicativo novamente.</string>
+    <string name="webview_update">Atualize o WebView do sistema Android ou o próprio sistema. Depois, reabra o app.</string>
+    <string name="renderer_gave_up">O renderizador do app falhou neste dispositivo e foi desativado</string>
 </resources>

@@ -1,0 +1,6 @@
+﻿bin/
+obj/
+out/
+lib/
+res/web/
+renderer-libs/

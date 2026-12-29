@@ -427,7 +427,9 @@ export class GDriveAddon {
         `(Modified: ${new Date(file.modifiedTime).toLocaleDateString()})`
       );
     }
-    descriptionParts.push(`📦 ${formatBytes(Number(file.size), 1000)}`);
+    if (file.size !== undefined) {
+      descriptionParts.push(`📦 ${formatBytes(file.size, 1000)}`);
+    }
     if (file.videoMediaMetadata?.durationMs) {
       descriptionParts.push(
         `⏱️ ${formatDuration(file.videoMediaMetadata.durationMs)}`
@@ -472,7 +474,7 @@ export class GDriveAddon {
       url: `https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`,
       behaviorHints: {
         filename: file.name,
-        videoSize: file.size ? Number(file.size) : undefined,
+        videoSize: file.size,
         duration: durationMs ? durationMs / 1000 : undefined,
         notWebReady: true,
         proxyHeaders: {

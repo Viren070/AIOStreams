@@ -48,6 +48,8 @@ import { engineStreamPath } from '../engine/urls.js';
 
 const logger = createLogger('usenet/service');
 
+const LIBRARY_LIMIT = 25_000;
+
 /**
  * The built-in engines as a service: usenet from the NNTP engine, and torrents
  * from the torrent engine when the instance runs it.
@@ -335,6 +337,7 @@ export class NativeService
       existing?.files.length ? toDebridFiles(existing.files) : undefined,
       signal
     );
+    signal?.throwIfAborted();
 
     // The import (or rekey) may have just revealed a degraded entry.
     const entryStatus = status ?? existing?.status;
@@ -414,7 +417,9 @@ export class NativeService
   }
 
   /** Entry projection with the strict lens applied. */
-  private entryToDownload(entry: UsenetLibraryEntry): DebridDownload {
+  private entryToDownload(
+    entry: Parameters<typeof libraryEntryToDownload>[0]
+  ): DebridDownload {
     const download = libraryEntryToDownload(entry);
     if (shouldSkipDegraded(entry.status, appConfig.usenet.damagePolicy)) {
       download.status = 'failed';
@@ -432,10 +437,7 @@ export class NativeService
       const entry = (await UsenetLibraryRepository.getResolved(id))?.entry;
       return entry ? [this.entryToDownload(entry)] : [];
     }
-    const { entries } = await UsenetLibraryRepository.list({
-      group: 'all',
-      limit: 500,
-    });
+    const entries = await UsenetLibraryRepository.listForLibrary(LIBRARY_LIMIT);
     return entries.map((entry) => this.entryToDownload(entry));
   }
 
@@ -489,7 +491,7 @@ export class NativeService
 
   async listMagnets(): Promise<DebridDownload[]> {
     this.assertAuthorised();
-    return this.torrents.list();
+    return this.torrents.list(LIBRARY_LIMIT);
   }
 
   async addMagnet(magnet: string): Promise<DebridDownload> {

@@ -8,7 +8,7 @@ import { Steps, Step } from 'fumadocs-ui/components/steps';
 
 Your configuration's [media server](/apps/media-server) speaks the same API as Jellyfin, so Jellyfin apps can sign in to it like any other Jellyfin server. You don't need Jellyfin itself: the server runs on your AIOStreams instance.
 
-Swiftfin, Findroid, Streamyfin, Jellyfin for Android TV, Jellyfin for Kodi and Infuse all work. Where the [AIOStreams app](/apps) runs, in a browser, on Windows, Mac and Linux, on Android phones, tablets and TVs, and on LG and Samsung TVs, it is the better fit: it is built for this server. On Apple devices, a Jellyfin app is the way to watch outside a browser.
+Swiftfin, Findroid, Streamyfin, Jellyfin for Android TV, Jellyfin for Kodi and Infuse all work. Where the [AIOStreams app](/apps) runs, in a browser, on Windows, Mac and Linux, on iPhone, iPad and Apple TV, on Android phones, tablets and TVs, and on LG and Samsung TVs, it is the better fit: it is built for this server. A Jellyfin app from the App Store is simpler to install on Apple devices, as the [AIOStreams app has to be sideloaded there](/apps/apple).
 
 <Callout type="info">
   Streams are **played directly**, never transcoded. Your app has to be able to
@@ -106,7 +106,7 @@ Jellyfin apps each use a different part of the server, so a few things vary:
 
 ## Apps that load the AIOStreams app
 
-Some Jellyfin apps don't have screens of their own. They load whatever web page the server provides and add a real video player to it. Pointed at AIOStreams, they load the AIOStreams app, and it hands playback to their player, so files a browser can't decode play there too. On Windows, Mac, Linux and Android, the AIOStreams [desktop](/apps/desktop) and [Android](/apps/android) apps do this job and need none of the workarounds below.
+Some Jellyfin apps don't have screens of their own. They load whatever web page the server provides and add a real video player to it. Pointed at AIOStreams, they load the AIOStreams app, and it hands playback to their player, so files a browser can't decode play there too. The AIOStreams [desktop](/apps/desktop), [Android](/apps/android) and [iPhone, iPad and Apple TV](/apps/apple) apps do this job and need none of the workarounds below.
 
 It has been tested with **Jellyfin Desktop** and **Jellyfin for Android**. Other apps that work the same way may run it, but haven't been tried.
 

@@ -19,4 +19,5 @@
     <string name="webview_version_unknown">okänd</string>
     <string name="webview_too_old">Enhetens WebView-version är för gammal för appen: version %1$s. Appen kräver version %2$d eller senare.</string>
     <string name="webview_update">Uppdatera Android System WebView eller systemet och öppna sedan appen igen.</string>
+    <string name="renderer_gave_up">Appens egen renderingsmotor fungerade inte på den här enheten, så den har stängts av</string>
 </resources>

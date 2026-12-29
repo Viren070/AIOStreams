@@ -1,7 +1,7 @@
 import { plural, t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import React from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import {
   BiBarChartAlt2,
   BiCopy,
@@ -23,6 +23,7 @@ import { TextInput } from '@aiostreams/ui/text-input';
 import { Tooltip } from '@aiostreams/ui/tooltip';
 import { copyToClipboard } from '@aiostreams/ui/utils/clipboard';
 import { useQueryClient } from '@tanstack/react-query';
+import { tvLayout } from '@/lib/device';
 import { useSession } from '@/lib/jellyfin/session';
 import { useFeature } from '@/lib/jellyfin/server-info';
 import {
@@ -45,16 +46,18 @@ import {
 } from '@/lib/playback/sources';
 import { usePlay } from '@/features/player/use-play';
 import { currentHost } from '@/lib/hosts';
-import { focusOn, keyboardFocus, tab, tabList } from '@/lib/input';
+import { focusOn, keyboardFocus, tab } from '@/lib/input';
 import { clock } from '@/lib/format';
 import { cn } from '@aiostreams/ui/core/styling';
 import { backdropUrl, landscapeUrl } from '@/lib/artwork/urls';
+import { openLink } from '@/lib/links';
 import { itemPath, navigate } from '@/lib/paths';
 import { settings, useSetting } from '@/lib/settings';
 import type { BaseItemDto, SourceInfo } from '@/lib/jellyfin/types';
 import { compileQuery, versionText } from '@/lib/versions';
 import { matchBadges } from '@/lib/badges';
 import { CachedImage } from '@/components/cached-image';
+import { PillRow } from '@/components/pill-row';
 import { BadgeChip, useBadges } from './version-badges';
 import { useQuickFilters } from './quick-filters';
 
@@ -257,7 +260,7 @@ export function Versions({
     '(max-height: 500px) and (pointer: coarse)'
   );
   const filtering =
-    sources.length >= FILTER_FROM && !currentHost().tv && !phoneLandscape;
+    sources.length >= FILTER_FROM && !tvLayout() && !phoneLandscape;
   const loadError = info.error?.message ?? '';
   const searchAgain = canRefresh && (
     <Tooltip
@@ -290,18 +293,17 @@ export function Versions({
     </p>
   );
   const quickRow = !!quick.length && !!sources.length && (
-    <div
+    <PillRow
       data-ui="versions-quick"
       data-nav-group
-      {...tabList}
       aria-label={t`Quick filters`}
-      className="-m-1 flex gap-1.5 overflow-x-auto p-1 [scrollbar-width:none]"
+      selected={chosen ? quick.indexOf(chosen) + 1 : 0}
     >
       <Button
         data-ui="versions-quick-filter"
         size="sm"
         intent={chosen ? 'gray-subtle' : 'white'}
-        className="flex-none rounded-full"
+        className="rounded-full"
         {...tab(!chosen, () => setQuickName(null), 0)}
         onClick={() => setQuickName(null)}
       >
@@ -313,7 +315,7 @@ export function Versions({
           data-ui="versions-quick-filter"
           size="sm"
           intent={chosen === q ? 'white' : 'gray-subtle'}
-          className="flex-none rounded-full"
+          className="rounded-full"
           {...tab(chosen === q, () => setQuickName(q.name), 0)}
           data-count={q.count}
           data-empty={!q.count || undefined}
@@ -324,7 +326,7 @@ export function Versions({
           <span className="ms-1.5 opacity-60">{q.count}</span>
         </Button>
       ))}
-    </div>
+    </PillRow>
   );
   const resumeAt = clock(request.startMs);
   // A version switched to while playing carries on where it was.
@@ -699,45 +701,54 @@ function Notice({ notice }: { notice: SourceInfo }) {
       data-ui="version-notice"
       data-type={type}
       className={cn(
-        'flex items-start gap-3 rounded-xl border p-3',
+        'flex items-start rounded-xl border',
         error
           ? 'border-red-500/20 bg-red-950/20'
           : 'border-dashed border-white/10'
       )}
     >
-      <span
-        className={cn(
-          'mt-0.5 flex-none text-lg',
-          error ? 'text-red-300' : 'text-[--muted]'
-        )}
+      <div
+        tabIndex={0}
+        data-ui="version-notice-text"
+        data-focus="own"
+        className="flex min-w-0 flex-1 items-start gap-3 rounded-xl p-3 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[--ring]"
       >
-        {NOTICE_ICONS[type] ?? <BiInfoCircle />}
-      </span>
-      <div className="min-w-0 flex-1 select-text space-y-1 whitespace-pre-line text-sm [overflow-wrap:anywhere]">
-        {name.trim() && (
-          <p className={cn('font-medium', error && 'text-red-300')}>
-            {name.trim()}
-          </p>
-        )}
-        {description.trim() && (
-          <p className="text-[--muted]">{description.trim()}</p>
-        )}
+        <span
+          className={cn(
+            'mt-0.5 flex-none text-lg',
+            error ? 'text-red-300' : 'text-[--muted]'
+          )}
+        >
+          {NOTICE_ICONS[type] ?? <BiInfoCircle />}
+        </span>
+        <div className="min-w-0 flex-1 select-text space-y-1 whitespace-pre-line text-sm [overflow-wrap:anywhere]">
+          {name.trim() && (
+            <p className={cn('font-medium', error && 'text-red-300')}>
+              {name.trim()}
+            </p>
+          )}
+          {description.trim() && (
+            <p className="text-[--muted]">{description.trim()}</p>
+          )}
+        </div>
       </div>
       {externalUrl && (
-        <Tooltip
-          trigger={
-            <IconButton
-              size="sm"
-              intent="gray-basic"
-              className="flex-none rounded-full"
-              icon={<BiLinkExternal />}
-              aria-label={t`Open link`}
-              onClick={() => window.open(externalUrl, '_blank', 'noopener')}
-            />
-          }
-        >
-          <Trans>Open link</Trans>
-        </Tooltip>
+        <div className="flex-none p-2">
+          <Tooltip
+            trigger={
+              <IconButton
+                size="sm"
+                intent="gray-basic"
+                className="rounded-full"
+                icon={<BiLinkExternal />}
+                aria-label={t`Open link`}
+                onClick={() => openLink(externalUrl)}
+              />
+            }
+          >
+            <Trans>Open link</Trans>
+          </Tooltip>
+        </div>
       )}
     </div>
   );

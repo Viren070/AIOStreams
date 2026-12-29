@@ -93,7 +93,8 @@ export function SettingsCard({
       for (const item of items) item.hidden = false;
     };
   });
-  if (!holdsIn(layer, holds)) return null;
+  if (!holdsIn(layer, holds) || !React.Children.toArray(children).length)
+    return null;
   const where = holds && !plain && holdsText(layer, holds, locked);
   if (where)
     description = description ? (
@@ -108,7 +109,7 @@ export function SettingsCard({
       ref={root}
       data-ui="settings-card"
       data-name={name}
-      className="space-y-3"
+      className="over-art space-y-3"
     >
       {(title || description) && (
         <div>
@@ -129,13 +130,13 @@ export function SettingsCard({
       )}
       <Card
         data-ui="settings-card-body"
-        className="divide-y-2 divide-gray-700/40 overflow-clip rounded-xl border-white/10 bg-gray-950/70"
+        className="over-art divide-y-2 divide-gray-700/40 overflow-clip rounded-xl border-white/10 bg-gray-950/70"
       >
         {React.Children.map(children, (child) =>
           child ? (
             <div
               data-ui="settings-card-item"
-              className="p-3 transition-colors hover:bg-gray-900 empty:hidden"
+              className="over-art p-3 transition-colors hover:bg-gray-900 empty:hidden"
             >
               {child}
             </div>

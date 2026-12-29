@@ -13,8 +13,10 @@ const TILES: Array<{ platform: Platform; name: string; note?: string }> = [
   { platform: 'windows', name: 'Windows' },
   { platform: 'mac', name: 'macOS' },
   { platform: 'linux', name: 'Linux' },
+  { platform: 'apple', name: 'iPhone and iPad' },
   { platform: 'android', name: 'Android' },
   { platform: 'android-tv', name: 'Android TV', note: 'Fire TV and Google TV' },
+  { platform: 'apple-tv', name: 'Apple TV' },
   { platform: 'lg', name: 'LG TVs' },
   { platform: 'samsung', name: 'Samsung TVs' },
   { platform: 'browser', name: 'Any browser', note: 'Nothing to install' },
@@ -168,7 +170,7 @@ export function StartWatching({ versions }: { versions: AppVersions }) {
             href="/apps/jellyfin"
             className="col-span-2 flex items-center justify-center gap-2 rounded-2xl border border-dashed border-fd-border p-3 text-sm text-fd-muted-foreground transition-colors hover:border-brand-500/50 hover:text-fd-foreground"
           >
-            iPhone, iPad, Apple TV or Kodi? Use a Jellyfin app
+            Kodi, or another device? Use a Jellyfin app
             <FaArrowRight className="size-3" />
           </Link>
         </div>

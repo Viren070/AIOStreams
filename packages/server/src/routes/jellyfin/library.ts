@@ -1385,7 +1385,9 @@ router.get(
       if (idx >= 0) eps = eps.slice(Math.max(0, idx - 1), idx + 2);
     }
     const startIndex = Math.max(0, qi(req, 'StartIndex', 0));
-    const limit = Math.min(Math.max(1, qi(req, 'Limit', 1000)), 2000);
+    const limit = qs(req, 'Limit')
+      ? Math.max(1, qi(req, 'Limit', eps.length))
+      : eps.length;
     send(
       req,
       res,

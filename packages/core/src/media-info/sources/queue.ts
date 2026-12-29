@@ -1,4 +1,4 @@
-import { appConfig, createLogger } from '../../utils/index.js';
+import { appConfig, BoundedMap, createLogger } from '../../utils/index.js';
 import {
   MediaInfoRepository,
   type MediaInfoRow,
@@ -13,7 +13,6 @@ const MAX_PENDING = 5_000;
 // SQLite writes block the event loop, so a batch is kept short.
 const BATCH = 50;
 const FLUSH_DELAY_MS = 2_000;
-const WRITTEN_LIMIT = 50_000;
 
 /** A file a source reported; its record is built only when it is written. */
 export interface Report {
@@ -36,7 +35,7 @@ interface Queued extends Report {
 
 // Sources repeat the same files all day: a file is written again only when
 // what its source reports for it changes.
-const written = new Map<string, string>();
+const written = new BoundedMap<string, string>(50_000);
 const pending = new Map<string, Queued>();
 const dropped = new Map<string, number>();
 let timer: NodeJS.Timeout | undefined;
@@ -103,13 +102,6 @@ function schedule(): void {
   timer.unref?.();
 }
 
-function remember(key: string, stamp: string): void {
-  if (written.size >= WRITTEN_LIMIT) {
-    written.delete(written.keys().next().value!);
-  }
-  written.set(key, stamp);
-}
-
 async function flush(): Promise<void> {
   while (pending.size > 0) {
     const batch: [string, Queued][] = [];
@@ -122,7 +114,7 @@ async function flush(): Promise<void> {
     for (const [key, report] of batch) {
       const info = report.record();
       if (!info) {
-        remember(key, report.stamp);
+        written.set(key, report.stamp);
         continue;
       }
       if (SHARED.has(report.origin)) {
@@ -154,7 +146,7 @@ async function flush(): Promise<void> {
     }
     try {
       await MediaInfoRepository.upsert(rows);
-      for (const [key, report] of batch) remember(key, report.stamp);
+      for (const [key, report] of batch) written.set(key, report.stamp);
     } catch (err) {
       // Not remembered, so the source's next report offers them again.
       for (const [, report] of batch) {

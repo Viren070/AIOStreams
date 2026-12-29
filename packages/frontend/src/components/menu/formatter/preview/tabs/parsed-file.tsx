@@ -141,6 +141,20 @@ const COMMON_ROWS: readonly Row[] = [
     help: 'Only media info fills this in, e.g. 5, 7 or 8',
   },
   {
+    key: 'dvCompatibilityId',
+    label: 'Dolby Vision compatibility ID',
+    field: 'stream.dvCompatibilityId',
+    kind: 'number',
+    help: 'Only media info fills this in, e.g. 1 for HDR10 or 4 for HLG',
+  },
+  {
+    key: 'dvLevel',
+    label: 'Dolby Vision level',
+    field: 'stream.dvLevel',
+    kind: 'number',
+    help: 'Only media info fills this in, e.g. 6',
+  },
+  {
     key: 'audioTags',
     label: 'Audio tags',
     field: 'stream.audioTags',

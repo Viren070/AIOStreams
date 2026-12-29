@@ -4,16 +4,15 @@ import { Trans } from '@lingui/react/macro';
 import { Button } from '@aiostreams/ui/button';
 import { Modal } from '@aiostreams/ui/modal';
 import { Select } from '@aiostreams/ui/select';
-import { Switch } from '@aiostreams/ui/switch';
+import { Switch } from '@/components/switch';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { Textarea } from '@aiostreams/ui/textarea';
 import { formatBytes, formatSpeed } from '@aiostreams/ui/core/format';
+import { touchScreen } from '@/lib/device';
 import { currentHost } from '@/lib/hosts';
-import { appBridge } from '@/lib/hosts/shell/bridge';
 import {
   settings,
   useSetting,
-  onPhone,
   NZB_USER_AGENT,
   ENGINE_CACHES,
   P2P_UPLOADS,
@@ -132,6 +131,47 @@ function UserAgentInput() {
   );
 }
 
+/* eslint-disable lingui/no-unlocalized-strings -- wg-quick's own names */
+const WIREGUARD_KEYS = [
+  'PrivateKey',
+  'Address',
+  'DNS',
+  'ListenPort',
+  'Table',
+  'PreUp',
+  'PostUp',
+  'PreDown',
+  'PostDown',
+  'SaveConfig',
+  'FwMark',
+  'PublicKey',
+  'PresharedKey',
+  'AllowedIPs',
+  'Endpoint',
+  'PersistentKeepalive',
+].join('|');
+/* eslint-enable lingui/no-unlocalized-strings */
+const WIREGUARD_LINE = new RegExp(
+  `\\s*(\\[(?:Interface|Peer)\\]|(?:${WIREGUARD_KEYS})\\s*=)`,
+  'gi'
+);
+
+/** Puts back the lines a one-line keyboard drops. */
+function wireguardLines(text: string): string {
+  if (text.includes('\n')) return text;
+  return (
+    text
+      .replace(WIREGUARD_LINE, '\n$1')
+      // MTU can turn up inside a key; keys hold no spaces.
+      .replace(/\s*(MTU\s+=)/gi, '\n$1')
+      .replace(
+        /(\]|\s)\s*(MTU=)/gi,
+        (_, before: string, key: string) => `${before.trim()}\n${key}`
+      )
+      .trim()
+  );
+}
+
 function WireguardModal({
   open,
   onClose,
@@ -146,6 +186,7 @@ function WireguardModal({
   React.useEffect(() => {
     if (open) setText('');
   }, [open]);
+  const imports = !currentHost().noFilePicker;
   const complete = /\[Interface\]/i.test(text) && /\[Peer\]/i.test(text);
   return (
     <Modal
@@ -154,13 +195,17 @@ function WireguardModal({
       open={open}
       onOpenChange={(next) => !next && onClose()}
       title={t`WireGuard file`}
-      description={t`Paste the .conf file your VPN service gives out, or import it. It stays on this device.`}
+      description={
+        imports
+          ? t`Paste the .conf file your VPN service gives out, or import it. It stays on this device.`
+          : t`Paste the text of the .conf file your VPN service gives out. It stays on this device.`
+      }
     >
       <div className="space-y-4">
         <Textarea
           label={t`File`}
           value={text}
-          onValueChange={setText}
+          onValueChange={(next) => setText(wireguardLines(next))}
           rows={8}
           spellCheck={false}
           className="font-mono text-sm"
@@ -172,18 +217,21 @@ function WireguardModal({
           hidden
           onChange={(e) => {
             const chosen = e.target.files?.[0];
-            if (chosen) void chosen.text().then(setText);
+            if (chosen)
+              void chosen.text().then((read) => setText(wireguardLines(read)));
             e.target.value = '';
           }}
         />
         <div className="flex flex-wrap gap-3">
-          <Button
-            intent="gray-outline"
-            className="flex-1 rounded-full"
-            onClick={() => file.current?.click()}
-          >
-            <Trans>Import a file</Trans>
-          </Button>
+          {imports && (
+            <Button
+              intent="gray-outline"
+              className="flex-1 rounded-full"
+              onClick={() => file.current?.click()}
+            >
+              <Trans>Import a file</Trans>
+            </Button>
+          )}
           <Button
             intent="white"
             className="flex-1 rounded-full"
@@ -241,19 +289,18 @@ function WireguardRow() {
   );
 }
 
-function NetworkSelect({ streams }: { streams: EngineStreams }) {
+function NetworkSelect({ find }: { find: () => Promise<Network[]> }) {
   const [network, setNetwork] = useSetting(settings.engine.network);
   const [networks, setNetworks] = React.useState<Network[] | null>(null);
   React.useEffect(() => {
     let live = true;
-    streams
-      .networks()
+    find()
       .catch((): Network[] => [])
       .then((found) => live && setNetworks(found));
     return () => {
       live = false;
     };
-  }, [streams]);
+  }, [find]);
   const options = (networks ?? []).map((n) => ({
     value: n.name,
     label: `${n.name} (${n.addresses.join(', ')})`,
@@ -282,8 +329,7 @@ export function StreamingCard() {
   const [incoming, setIncoming] = useSetting(settings.p2p.incoming);
   const [vpn, setVpn] = useSetting(settings.engine.vpn);
   if (!streams || (!streams.torrent && !streams.usenet)) return null;
-  const tv = !!appBridge()?.tv;
-  const desktop = host.name === 'desktop';
+  const tv = !!host.tv;
   const torrents = streams.torrent && p2p;
   const usenets = streams.usenet && usenet;
   const vpnLabels = {
@@ -336,7 +382,7 @@ export function StreamingCard() {
       )}
       {(torrents || usenets) && (
         <SettingsAdvanced>
-          {torrents && !onPhone() && (
+          {torrents && !touchScreen() && (
             <Switch
               side="right"
               label={t`Accept incoming connections`}
@@ -349,14 +395,16 @@ export function StreamingCard() {
           <Select
             label={t`VPN`}
             help={t`Sends this device's torrent and usenet traffic through a VPN. While the VPN isn't up, that traffic stops rather than leaving another way. Versions that play from a link go straight to the player and don't use it.`}
-            options={VPN_KINDS.filter((k) => k !== 'network' || desktop).map(
-              (k) => ({ value: k, label: vpnLabels[k] })
-            )}
+            options={VPN_KINDS.filter(
+              (k) => k !== 'network' || streams.networks
+            ).map((k) => ({ value: k, label: vpnLabels[k] }))}
             value={vpn}
             onValueChange={(v) => setVpn(v as VpnKind)}
           />
           {vpn === 'wireguard' && <WireguardRow />}
-          {vpn === 'network' && desktop && <NetworkSelect streams={streams} />}
+          {vpn === 'network' && streams.networks && (
+            <NetworkSelect find={streams.networks} />
+          )}
         </SettingsAdvanced>
       )}
     </SettingsCard>

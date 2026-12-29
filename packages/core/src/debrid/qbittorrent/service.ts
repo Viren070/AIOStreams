@@ -37,6 +37,7 @@ const logger = createLogger('debrid:qbittorrent');
 const SNAPSHOT_FOR = 10_000;
 const RESOLVE_WITHIN = 20_000;
 const POLL = 1_000;
+const FILE_PRIORITY_SETTLE = 1_000;
 const BROKEN = new Set(['error', 'missingFiles']);
 const AWAITING_METADATA = new Set(['metaDL', 'forcedMetaDL']);
 const STOPPED = new Set(['pausedDL', 'stoppedDL']);
@@ -279,20 +280,37 @@ export class QbittorrentService implements TorrentDebridService {
     if (!isOurs(torrent)) {
       if (file.priority === 0) {
         await this.client.setFilePriority(hash, [file.index], 1);
+        this.refreshPiecePriority(torrent);
       }
       return;
     }
-    await this.client.setFilePriority(hash, [file.index], 7);
+    let changed = false;
+    // Under the 7 qBittorrent gives each file's first and last pieces.
+    if (file.priority !== 6) {
+      await this.client.setFilePriority(hash, [file.index], 6);
+      changed = true;
+    }
     if (this.credential.skipOtherFiles) {
       const others = files
         .filter(
           (f) => f.index !== file.index && f.progress < 1 && f.priority === 1
         )
         .map((f) => f.index);
-      if (others.length) await this.client.setFilePriority(hash, others, 0);
+      if (others.length) {
+        await this.client.setFilePriority(hash, others, 0);
+        changed = true;
+      }
     }
+    if (changed) this.refreshPiecePriority(torrent);
     if (torrent.state === 'queuedDL') await this.client.forceStart(hash);
     else if (STOPPED.has(torrent.state)) await this.client.start(hash);
+  }
+
+  private refreshPiecePriority(torrent: TorrentInfo): void {
+    if (!torrent.f_l_piece_prio) return;
+    setTimeout(() => {
+      this.client.refreshFirstLastPiecePriority(torrent.hash).catch(() => {});
+    }, FILE_PRIORITY_SETTLE).unref();
   }
 
   async listMagnets(): Promise<DebridDownload[]> {

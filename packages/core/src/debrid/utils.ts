@@ -11,6 +11,8 @@ import {
   toUrlSafeBase64,
   fromUrlSafeBase64,
   ParsedMediaInfo,
+  nextTurn,
+  turnSpent,
 } from '../utils/index.js';
 import { promises as fs } from 'fs';
 import path from 'path';
@@ -33,7 +35,10 @@ import { partial_ratio } from 'fuzzball';
 import { ParsedResult } from '@aiostreams/release-parser';
 import { parseTorrentTitleCached } from '../parser/title.js';
 import { unwrapNzbSource } from '../proxy/token.js';
-import { ServiceCapabilityToggles } from '../db/schemas.js';
+import {
+  BuiltinServiceIdSchema,
+  ServiceCapabilityToggles,
+} from '../db/schemas.js';
 
 const logger = createLogger('debrid');
 
@@ -214,7 +219,7 @@ export function buildResolveKey(
 
 export const BuiltinDebridServices = z.array(
   z.object({
-    id: z.enum(constants.BUILTIN_SUPPORTED_SERVICES),
+    id: BuiltinServiceIdSchema,
     credential: z.string(),
     capabilities: ServiceCapabilityToggles.optional(),
   })
@@ -426,10 +431,8 @@ export async function parseFileNames(
   const parsed = new Map<string, ParsedResult>();
   for (const name of names) {
     if (parsed.has(name)) continue;
+    if (turnSpent()) await nextTurn();
     parsed.set(name, parseTorrentTitleCached(name));
-    if (parsed.size % 200 === 0) {
-      await new Promise((resolve) => setImmediate(resolve));
-    }
   }
   return parsed;
 }

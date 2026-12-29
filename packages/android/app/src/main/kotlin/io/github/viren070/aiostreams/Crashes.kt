@@ -99,6 +99,14 @@ object Crashes {
         return page ?: java?.let { report(context, it) }
     }
 
+    /** Whether the run going at [at] ended in a way [last] reports; any end counts where Android keeps no record. */
+    fun crashed(context: Context, at: Long): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return true
+        // Newest first, so the oldest end since then is that run's.
+        val exit = exits(context).lastOrNull { it.processName == context.packageName && it.timestamp > at }
+        return exit == null || unexpected(exit)
+    }
+
     @RequiresApi(Build.VERSION_CODES.R)
     private fun exits(context: Context): List<ApplicationExitInfo> =
         context.getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(context.packageName, 0, 32)

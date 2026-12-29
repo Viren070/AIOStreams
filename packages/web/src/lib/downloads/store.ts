@@ -11,8 +11,18 @@ const NAME = 'aiostreams-web-downloads';
 const STORE = 'jobs';
 
 let downloads: Download[] = [];
+
+export interface Speed {
+  now: number;
+  average: number;
+}
+
 /** Bytes a second of each running download. */
-let speeds: Record<string, number> = {};
+let speeds: Record<string, Speed> = {};
+const AVERAGE_MS = 20_000;
+const SETTLE_MS = 5_000;
+const GAP_MS = 5_000;
+const samples = new Map<string, { at: number; bytes: number }[]>();
 let folder: string | null = null;
 const listeners = new Set<() => void>();
 
@@ -73,7 +83,7 @@ export function useDownloadList(): Download[] {
   return React.useSyncExternalStore(subscribe, allDownloads);
 }
 
-export function useDownloadSpeeds(): Record<string, number> {
+export function useDownloadSpeeds(): Record<string, Speed> {
   return React.useSyncExternalStore(subscribe, () => speeds);
 }
 
@@ -109,6 +119,7 @@ export function updateDownloads(
 
 export function deleteDownloads(ids: string[]): void {
   const gone = new Set(ids);
+  ids.forEach((id) => samples.delete(id));
   downloads = downloads.filter((d) => !gone.has(d.id));
   announce();
   void persist((store) => ids.forEach((id) => store.delete(id)));
@@ -120,7 +131,19 @@ export function setProgress(
   total: number | undefined,
   speed: number
 ): void {
-  speeds = { ...speeds, [id]: speed };
+  const at = Date.now();
+  const kept = samples.get(id) ?? [];
+  const last = kept.at(-1);
+  const recent =
+    last && at - last.at <= GAP_MS && bytes >= last.bytes
+      ? kept.filter((s) => at - s.at <= AVERAGE_MS)
+      : [];
+  recent.push({ at, bytes });
+  samples.set(id, recent);
+  const span = at - recent[0].at;
+  const average =
+    span >= SETTLE_MS ? ((bytes - recent[0].bytes) / span) * 1000 : speed;
+  speeds = { ...speeds, [id]: { now: speed, average } };
   updateDownloads(
     [{ id, patch: { bytes, ...(total ? { total } : {}) } }],
     false

@@ -10,6 +10,7 @@ export type Platform =
   | 'linux'
   | 'android'
   | 'android-tv'
+  | 'apple-tv'
   | 'lg'
   | 'samsung'
   | 'browser'
@@ -31,7 +32,7 @@ export interface DownloadOption {
   name: string;
   category: Category;
   /** Which app's release it comes from. */
-  app?: 'desktop' | 'android' | 'smart-tv';
+  app?: 'desktop' | 'android' | 'apple' | 'webos' | 'tizen';
   requirement: string;
   files: DownloadFile[];
   notes: string[];
@@ -49,7 +50,9 @@ export const CATEGORIES: Array<{ id: Category; name: string }> = [
 
 const desktop = (name: string) => asset('desktop', name);
 const android = (name: string) => asset('android', name);
-const smartTv = (name: string) => asset('smart-tv', name);
+const apple = (name: string) => asset('apple', name);
+const webos = (name: string) => asset('webos', name);
+const tizen = (name: string) => asset('tizen', name);
 
 export const DOWNLOADS: DownloadOption[] = [
   {
@@ -190,12 +193,27 @@ export const DOWNLOADS: DownloadOption[] = [
     platform: 'apple',
     name: 'iPhone and iPad',
     category: 'mobile',
-    requirement: 'In Safari, or a Jellyfin app such as Infuse or Swiftfin',
-    files: [],
+    app: 'apple',
+    beta: true,
+    requirement: 'iOS or iPadOS 17.4 or later, installed by sideloading',
+    files: [{ label: 'Download .ipa', href: apple('aiostreams-ios.ipa') }],
     notes: [
-      'Every configuration is also a media server, so Jellyfin apps sign in to it.',
+      'Not in the App Store: AltStore, SideStore or Sideloadly signs it with your Apple ID and refreshes it every 7 days.',
     ],
-    guide: { label: 'Jellyfin apps', href: '/apps/jellyfin' },
+    guide: { label: 'Install steps', href: '/apps/apple#on-an-iphone-or-ipad' },
+  },
+  {
+    platform: 'apple-tv',
+    name: 'Apple TV',
+    category: 'tv',
+    app: 'apple',
+    beta: true,
+    requirement: 'tvOS 17.4 or later, installed by sideloading',
+    files: [{ label: 'Download .ipa', href: apple('aiostreams-tvos.ipa') }],
+    notes: [
+      'Not in the App Store: atvloadly, or Sideloadly on a Mac, signs it with your Apple ID and refreshes it every 7 days.',
+    ],
+    guide: { label: 'Install steps', href: '/apps/apple#on-an-apple-tv' },
   },
   {
     platform: 'android-tv',
@@ -228,10 +246,11 @@ export const DOWNLOADS: DownloadOption[] = [
     platform: 'lg',
     name: 'LG TVs',
     category: 'tv',
-    app: 'smart-tv',
+    app: 'webos',
     beta: true,
-    requirement: 'webOS, with Developer Mode or the Homebrew Channel',
-    files: [{ label: 'Download .ipk', href: smartTv('aiostreams-webos.ipk') }],
+    requirement:
+      'webOS 3 or later, with Developer Mode or the Homebrew Channel',
+    files: [{ label: 'Download .ipk', href: webos('aiostreams-webos.ipk') }],
     notes: [
       'Installed with webOS Dev Manager, or from the Homebrew Channel, which keeps it updated.',
     ],
@@ -242,10 +261,10 @@ export const DOWNLOADS: DownloadOption[] = [
     platform: 'samsung',
     name: 'Samsung TVs',
     category: 'tv',
-    app: 'smart-tv',
+    app: 'tizen',
     beta: true,
-    requirement: 'Tizen, signed for your TV as it installs',
-    files: [{ label: 'Download .wgt', href: smartTv('aiostreams-tizen.wgt') }],
+    requirement: 'Tizen 4 or later, signed for your TV as it installs',
+    files: [{ label: 'Download .tpk', href: tizen('aiostreams-tizen.tpk') }],
     notes: ['Installed with Apps2Samsung or Tizen Studio.'],
     caveat: 'May not run smoothly on some older or low-end TVs.',
     guide: { label: 'Install steps', href: '/apps/smart-tv#samsung-tvs' },
@@ -266,6 +285,12 @@ export const DOWNLOADS: DownloadOption[] = [
 export const NIGHTLY = [
   { name: 'Desktop app', href: releaseUrl('desktop-nightly') },
   { name: 'Android app', href: releaseUrl('android-nightly') },
+  {
+    name: 'iPhone, iPad and Apple TV apps',
+    href: releaseUrl('apple-nightly'),
+  },
+  { name: 'LG TV app', href: releaseUrl('webos-nightly') },
+  { name: 'Samsung TV app', href: releaseUrl('tizen-nightly') },
 ];
 
 export const ALL_RELEASES = RELEASES;

@@ -84,7 +84,13 @@ const entryState = (item: BaseItemDto) => ({
   'data-in-progress': (progressOf(item) ?? 0) > 0 || undefined,
 });
 
-function EpisodeRow({ item }: { item: BaseItemDto }) {
+function EpisodeRow({
+  item,
+  onPick,
+}: {
+  item: BaseItemDto;
+  onPick?: () => void;
+}) {
   const { client } = useSession();
   const played = !!item.UserData?.Played;
   const subtitle = itemSubtitle(item);
@@ -95,6 +101,7 @@ function EpisodeRow({ item }: { item: BaseItemDto }) {
       data-ui="calendar-entry"
       {...entryState(item)}
       data-focus="own"
+      onClick={onPick}
       className={cn(
         'flex items-center gap-3 rounded-xl p-1 transition-colors hover:bg-white/5 focus-visible:bg-white/10',
         played && 'text-[--muted]'
@@ -122,17 +129,32 @@ function EpisodeRow({ item }: { item: BaseItemDto }) {
 
 const SHOWN_PER_DAY = 2;
 
+function airingDays(
+  days: Date[],
+  month: number,
+  byDay: Map<string, BaseItemDto[]>
+) {
+  const today = dayKey(new Date());
+  const shown = days.filter(
+    (d) => d.getMonth() === month && byDay.has(dayKey(d))
+  );
+  const upcoming = shown.findIndex((d) => dayKey(d) >= today);
+  return { today, shown, at: upcoming === -1 ? shown.length : upcoming };
+}
+
 function DayCell({
   day,
   items,
   outside,
   today,
+  start,
   onOpen,
 }: {
   day: Date;
   items: BaseItemDto[];
   outside: boolean;
   today: boolean;
+  start: boolean;
   onOpen(): void;
 }) {
   const { client } = useSession();
@@ -144,6 +166,7 @@ function DayCell({
     <div
       data-ui="calendar-day"
       data-today={today || undefined}
+      data-nav-start={start || undefined}
       role={items.length ? 'button' : undefined}
       tabIndex={items.length ? 0 : undefined}
       onClick={items.length ? onOpen : undefined}
@@ -248,7 +271,8 @@ function MonthGrid({
   byDay: Map<string, BaseItemDto[]>;
   onOpen(day: Date): void;
 }) {
-  const today = dayKey(new Date());
+  const { today, shown, at } = airingDays(days, month, byDay);
+  const startDay = shown[at] ?? shown[0];
   return (
     <div
       data-ui="calendar-grid"
@@ -272,6 +296,7 @@ function MonthGrid({
             items={byDay.get(dayKey(d)) ?? []}
             outside={d.getMonth() !== month}
             today={dayKey(d) === today}
+            start={d === startDay}
             onOpen={() => onOpen(d)}
           />
         ))}
@@ -294,12 +319,8 @@ function Agenda({
   byDay: Map<string, BaseItemDto[]>;
   current: boolean;
 }) {
-  const today = dayKey(new Date());
-  const shown = days.filter(
-    (d) => d.getMonth() === month && byDay.has(dayKey(d))
-  );
-  const upcoming = shown.findIndex((d) => dayKey(d) >= today);
-  const at = upcoming === -1 ? shown.length : upcoming;
+  const { today, shown, at } = airingDays(days, month, byDay);
+  const startDay = shown[at] ?? shown[0];
   const airsToday = at < shown.length && dayKey(shown[at]) === today;
   const start = React.useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -340,6 +361,7 @@ function Agenda({
           <section
             ref={i === at && airsToday ? start : undefined}
             data-today={dayKey(d) === today || undefined}
+            data-nav-start={d === startDay || undefined}
             className={cn('space-y-2', START)}
           >
             <h2
@@ -490,7 +512,11 @@ export function CalendarPage({ month }: { month?: string }) {
       >
         <div className="space-y-1">
           {(openDay ? (byDay.get(dayKey(openDay)) ?? []) : []).map((item) => (
-            <EpisodeRow key={item.Id} item={item} />
+            <EpisodeRow
+              key={item.Id}
+              item={item}
+              onPick={() => setOpenDay(null)}
+            />
           ))}
         </div>
       </Modal>

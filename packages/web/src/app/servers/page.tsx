@@ -26,14 +26,16 @@ import {
   useConfirmationDialog,
 } from '@aiostreams/ui/shared/confirmation-dialog';
 import { UserAvatar } from '@/components/user-avatar';
+import { currentHost, haptic } from '@/lib/hosts';
+import { tvLayout } from '@/lib/device';
 import { JellyfinClient } from '@/lib/jellyfin/client';
-import { currentHost } from '@/lib/hosts';
 import { readCredentials } from '@/lib/jellyfin/credentials';
 import { endSession } from '@/lib/jellyfin/session';
 import {
   checkServer,
   findServer,
   forgetServer,
+  sameServer,
   savedServers,
   serverAddress,
   setOnPicker,
@@ -67,17 +69,20 @@ function AddServer({
   const [error, setError] = React.useState<string | null>(null);
   const [scope, shake] = useShake<HTMLFormElement>();
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const connect = async (to: string) => {
     setBusy(true);
     setError(null);
     try {
-      onAdded(await findServer(address));
+      onAdded(await findServer(to));
     } catch (err) {
       setError((err as Error).message);
       shake();
       setBusy(false);
     }
+  };
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void connect(address);
   };
 
   return (
@@ -98,6 +103,12 @@ function AddServer({
           </Trans>
         </p>
       </div>
+      <FoundServers
+        onPick={(found) => {
+          setAddress(found);
+          void connect(found);
+        }}
+      />
       <TextInput
         label={t`Server address`}
         placeholder="https://aiostreams.example.com"
@@ -119,6 +130,45 @@ function AddServer({
       </Button>
       <LinkRow links={[!!onBack && { label: t`Back`, onClick: onBack }]} />
     </form>
+  );
+}
+
+function FoundServers({ onPick }: { onPick(address: string): void }) {
+  const find = currentHost().findServers;
+  const found = useQuery({
+    queryKey: ['found-servers'],
+    queryFn: () => find!(),
+    enabled: !!find,
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+  });
+  const saved = savedServers();
+  const servers = (found.data ?? []).filter(
+    (server) => !saved.some((own) => sameServer(own.base, server.address))
+  );
+  if (!servers.length) return null;
+  return (
+    <div data-ui="found-servers" className="space-y-2">
+      <p className="text-sm text-[--muted]">
+        <Trans>On your network</Trans>
+      </p>
+      <ul className="space-y-2">
+        {servers.map((server) => (
+          <li key={server.id || server.address}>
+            <button
+              type="button"
+              onClick={() => onPick(server.address)}
+              className="block w-full rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-start transition-colors hover:border-white/25 focus-visible:border-white/25"
+            >
+              <span className="block truncate font-semibold">
+                {server.name}
+              </span>
+              <Address base={server.address} />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -280,9 +330,12 @@ function ServerCard({
       data-ui="server"
       className="relative w-full sm:w-72"
     >
-      {currentHost().tv ? (
+      {tvLayout() ? (
         // A remote can't reach a button inside the card; a held Select opens this.
-        <ContextMenu modal={false}>
+        <ContextMenu
+          modal={false}
+          onOpenChange={(on) => on && haptic('impact')}
+        >
           <ContextMenuTrigger asChild>{card}</ContextMenuTrigger>
           <ContextMenuContent>
             <ContextMenuLabel className="max-w-72 break-all text-xs font-normal">
@@ -355,6 +408,7 @@ function ServerList({
       </h1>
       <motion.ul
         data-ui="servers"
+        data-nav-start
         className="flex flex-wrap justify-center gap-4"
         initial="hidden"
         animate="shown"
