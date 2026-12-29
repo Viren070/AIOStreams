@@ -1,0 +1,291 @@
+// Compiled only by run-native-lifecycle-tests.mjs with the production TvPlayer.cs.
+// The fake native player can reject Pause and resume when a seek completes.
+// No Tizen SDK or hardware is required; this is not a physical TV test.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using ElmSharp;
+using Tizen.Multimedia;
+
+namespace ElmSharp
+{
+    class Window {}
+    static class EcoreMainloop
+    {
+        static int next;
+        static readonly Dictionary<IntPtr, (double seconds, Func<bool> run)> timers = new();
+        public static IntPtr AddTimer(double seconds, Func<bool> run)
+        {
+            var id = new IntPtr(++next);
+            timers[id] = (seconds, run);
+            return id;
+        }
+        public static void RemoveTimer(IntPtr id) => timers.Remove(id);
+        public static void PostAndWakeUp(Action run) => run();
+        public static int Count(double seconds) => timers.Values.Count(t => t.seconds == seconds);
+        public static void Tick(double seconds)
+        {
+            foreach (var id in timers.Keys.ToArray())
+                if (timers.TryGetValue(id, out var t) && t.seconds == seconds && !t.run())
+                    timers.Remove(id);
+        }
+        public static void Reset() => timers.Clear();
+    }
+}
+
+namespace Tizen.Applications
+{
+    class Application
+    {
+        public static Application Current { get; } = new();
+        public class AppDirectory { public string Resource = "."; }
+        public AppDirectory DirectoryInfo { get; } = new();
+    }
+}
+
+namespace Tizen.Multimedia
+{
+    enum PlayerState { Idle, Preparing, Ready, Playing, Paused }
+    enum PlayerDisplayMode { Roi, CroppedFull, FullScreen, LetterBox }
+    struct Rectangle {}
+    struct VideoSize { public int Width, Height; }
+    struct VideoStreamProperties { public VideoSize Size; public float Fps; }
+    class Display { public Display(Window window) {} }
+    class DisplayOptions
+    {
+        public PlayerDisplayMode Mode { get; set; }
+        public void SetRoi(Rectangle box) {}
+    }
+    class MediaUriSource { public MediaUriSource(string uri) {} }
+    class Stream
+    {
+        public VideoStreamProperties GetVideoProperties() => default;
+        public int GetDuration() => 100000;
+    }
+    class Tracks
+    {
+        public int Selected { get; set; }
+        public int GetCount() => 0;
+        public string GetLanguageCode(int i) => "";
+    }
+    class BufferEvent : EventArgs { public int Percent; }
+    class ErrorEvent : EventArgs { public string Error = ""; }
+    class InterruptEvent : EventArgs { public string Reason = ""; }
+    class SubtitleEvent : EventArgs { public string Text = ""; public int Duration; }
+
+    class Player : IDisposable
+    {
+        public static Player Last;
+        public static bool DeferNextPrepare;
+        public PlayerState State { get; set; } = PlayerState.Idle;
+        public Display Display { get; set; }
+        public DisplayOptions DisplaySettings { get; } = new();
+        public Stream StreamInfo { get; } = new();
+        public Tracks AudioTrackInfo { get; } = new();
+        public Tracks SubtitleTrackInfo { get; } = new();
+        public string UserAgent { get; set; }
+        public string Cookie { get; set; }
+        public int PauseFailures, PauseCalls, Starts, PositionReads;
+        public bool DeferSeek;
+        TaskCompletionSource prepare, seek;
+        public event EventHandler<BufferEvent> BufferingProgressChanged;
+        public event EventHandler PlaybackCompleted;
+        public event EventHandler<ErrorEvent> ErrorOccurred;
+        public event EventHandler<InterruptEvent> PlaybackInterrupted;
+        public event EventHandler<SubtitleEvent> SubtitleUpdated;
+        public Player() { Last = this; }
+        public void SetSource(MediaUriSource source) {}
+        public void SetSubtitle(string path) {}
+        public void SetPlaybackRate(float speed) {}
+        public Task PrepareAsync()
+        {
+            if (!DeferNextPrepare) { State = PlayerState.Ready; return Task.CompletedTask; }
+            DeferNextPrepare = false;
+            State = PlayerState.Preparing;
+            prepare = new TaskCompletionSource();
+            return prepare.Task;
+        }
+        public void FinishPrepare() { State = PlayerState.Ready; prepare.SetResult(); }
+        public Task SetPlayPositionAsync(int position, bool accurate)
+        {
+            if (!DeferSeek) return Task.CompletedTask;
+            seek = new TaskCompletionSource();
+            return seek.Task;
+        }
+        public void FinishSeek(bool restoresPlayback)
+        {
+            if (restoresPlayback) State = PlayerState.Playing;
+            seek.SetResult();
+        }
+        public void Start() { Starts++; State = PlayerState.Playing; }
+        public void Pause()
+        {
+            PauseCalls++;
+            if (PauseFailures > 0) { PauseFailures--; throw new InvalidOperationException("temporary rejection"); }
+            State = PlayerState.Paused;
+        }
+        public int GetPlayPosition() { PositionReads++; return 0; }
+        public void Stop() => State = PlayerState.Idle;
+        public void Unprepare() => State = PlayerState.Idle;
+        public void Dispose() => State = PlayerState.Idle;
+    }
+}
+
+static class Loopback { public static string Playable(string url) => url; }
+static class Log { public static void Write(string line) {} }
+static class MessageExtensions
+{
+    public static string Text(this Dictionary<string, object> m, string key) =>
+        m.TryGetValue(key, out var v) ? v as string : null;
+    public static double? Number(this Dictionary<string, object> m, string key) =>
+        m.TryGetValue(key, out var v) && v is double d ? d : null;
+    public static bool? Flag(this Dictionary<string, object> m, string key) =>
+        m.TryGetValue(key, out var v) && v is bool b ? b : null;
+}
+
+static class NativeLifecycleTests
+{
+    static void Check(bool condition, string message)
+    {
+        if (!condition) throw new Exception(message);
+    }
+
+    static Dictionary<string, object> Message(string type, params (string key, object value)[] fields)
+    {
+        var message = fields.ToDictionary(f => f.key, f => f.value);
+        message["type"] = type;
+        return message;
+    }
+
+    static (TvPlayer tv, Player native, List<Dictionary<string, object>> events) Load(bool defer = false)
+    {
+        EcoreMainloop.Reset();
+        Player.DeferNextPrepare = defer;
+        var events = new List<Dictionary<string, object>>();
+        var tv = new TvPlayer(new Window(), value => events.Add((Dictionary<string, object>)value), _ => {});
+        tv.Take(Message("player-load", ("url", "https://example.invalid/video")));
+        return (tv, Player.Last, events);
+    }
+
+    static bool HasEvent(List<Dictionary<string, object>> events, string name) =>
+        events.Any(m => m.Text("type") == "player-event" && m.Text("name") == name);
+
+    static void RefusedPauseRetriesWithoutPolling()
+    {
+        var (tv, p, events) = Load();
+        p.PauseFailures = 2;
+        tv.SetForeground(false);
+        Check(p.State == PlayerState.Playing, "fake must reject first pause");
+        Check(EcoreMainloop.Count(0.5) == 0 && EcoreMainloop.Count(1) == 1, "one retry, no reporter");
+        int reads = p.PositionReads;
+        EcoreMainloop.Tick(1);
+        Check(EcoreMainloop.Count(1) == 1 && p.State == PlayerState.Playing, "retry remains pending");
+        EcoreMainloop.Tick(1);
+        Check(p.State == PlayerState.Paused && EcoreMainloop.Count(1) == 0, "confirmed pause cancels retry");
+        Check(p.PositionReads == reads, "decoder position must not be polled in background");
+        tv.SetForeground(true);
+        Check(p.State == PlayerState.Paused && p.Starts == 1, "foreground must not restart");
+        tv.Take(Message("player-set", ("paused", false)));
+        Check(p.Starts == 2, "explicit Play resumes");
+        tv.Take(Message("player-stop"));
+    }
+
+    static void ForegroundReconcilesAndCloseCancels()
+    {
+        var (tv, p, _) = Load();
+        p.PauseFailures = 1;
+        tv.SetForeground(false);
+        tv.SetForeground(true);
+        Check(p.State == PlayerState.Paused && p.PauseCalls == 2, "foreground must retry before reports");
+        Check(EcoreMainloop.Count(1) == 0 && EcoreMainloop.Count(0.5) == 1, "foreground has reporter only");
+        tv.Take(Message("player-set", ("paused", false)));
+        p.PauseFailures = 20;
+        tv.SetForeground(false);
+        Check(EcoreMainloop.Count(1) == 1, "a refused background pause schedules retry");
+        tv.Take(Message("player-stop"));
+        Check(EcoreMainloop.Count(1) == 0 && EcoreMainloop.Count(0.5) == 0, "close cancels both timers");
+    }
+
+    static void SeekRestoringPlaybackIsRepaused()
+    {
+        var (tv, p, _) = Load();
+        p.DeferSeek = true;
+        tv.Take(Message("player-seek", ("positionMs", 2000d)));
+        tv.SetForeground(false);
+        Check(p.State == PlayerState.Paused, "initial HOME pause");
+        p.FinishSeek(true);
+        Check(p.State == PlayerState.Paused && p.PauseCalls == 2, "late seek must not resume under HOME");
+        tv.SetForeground(true);
+        Check(p.Starts == 1 && p.State == PlayerState.Paused, "foreground remains paused");
+        tv.Take(Message("player-stop"));
+    }
+
+    static void SeekAfterReturnRespectsExplicitPlay()
+    {
+        var (tv, p, _) = Load();
+        p.DeferSeek = true;
+        tv.Take(Message("player-seek", ("positionMs", 2000d)));
+        tv.SetForeground(false);
+        tv.SetForeground(true);
+        p.FinishSeek(true);
+        Check(p.State == PlayerState.Paused, "HOME pause intent survives foreground return until Play");
+        tv.Take(Message("player-stop"));
+
+        (tv, p, _) = Load();
+        p.DeferSeek = true;
+        tv.Take(Message("player-seek", ("positionMs", 2000d)));
+        tv.SetForeground(false);
+        tv.SetForeground(true);
+        tv.Take(Message("player-set", ("paused", false)));
+        int pauses = p.PauseCalls;
+        p.FinishSeek(true);
+        Check(p.State == PlayerState.Playing && p.PauseCalls == pauses, "explicit Play supersedes lifecycle pause");
+        tv.Take(Message("player-stop"));
+    }
+
+    static void BackgroundPreparationDoesNotAutostart()
+    {
+        var (tv, p, events) = Load(true);
+        tv.SetForeground(false);
+        tv.Take(Message("player-set", ("paused", false)));
+        p.FinishPrepare();
+        Check(p.Starts == 0 && !HasEvent(events, "ready-paused"), "load remains paused under HOME");
+        tv.SetForeground(true);
+        Check(p.Starts == 0 && HasEvent(events, "ready-paused"), "return makes Play available without starting");
+        tv.Take(Message("player-set", ("paused", false)));
+        Check(p.Starts == 1 && HasEvent(events, "restart"), "explicit Play starts the prepared item");
+        tv.Take(Message("player-stop"));
+    }
+
+    static void StaleSeekCannotAffectReplacement()
+    {
+        var (tv, old, _) = Load();
+        old.DeferSeek = true;
+        tv.Take(Message("player-seek", ("positionMs", 2000d)));
+        tv.SetForeground(false);
+        old.PauseFailures = 20;
+        tv.Take(Message("player-set", ("paused", false)));
+        tv.Take(Message("player-stop"));
+        tv.SetForeground(true);
+        tv.Take(Message("player-set", ("paused", false)));
+        tv.Take(Message("player-load", ("url", "https://example.invalid/next")));
+        var replacement = Player.Last;
+        old.FinishSeek(true);
+        Check(replacement.State == PlayerState.Playing && replacement.PauseCalls == 0, "old seek cannot pause new load");
+        tv.Take(Message("player-stop"));
+    }
+
+    public static void Main()
+    {
+        foreach (Action run in new Action[] {
+            RefusedPauseRetriesWithoutPolling, ForegroundReconcilesAndCloseCancels,
+            SeekRestoringPlaybackIsRepaused, SeekAfterReturnRespectsExplicitPlay,
+            BackgroundPreparationDoesNotAutostart, StaleSeekCannotAffectReplacement
+        })
+        {
+            run();
+            Console.WriteLine("PASS " + run.Method.Name);
+        }
+    }
+}

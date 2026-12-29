@@ -81,6 +81,26 @@ test('prepared-paused Tizen player enables Play without issuing a start', () => 
   }
 });
 
+test('ready-paused preserves pending seek and buffering until native state clears them', () => {
+  const { engine, commands, events, receive } = shellPlayer();
+  try {
+    receive({ type: 'player-state', seeking: true, buffering: false });
+    receive({ type: 'player-event', name: 'ready-paused' });
+    assert.deepEqual(events.at(-1), {
+      type: 'state', state: { started: true, waiting: true, paused: true },
+    });
+    receive({ type: 'player-state', seeking: false, buffering: true });
+    receive({ type: 'player-event', name: 'ready-paused' });
+    assert.equal(events.at(-1).state.waiting, true);
+    receive({ type: 'player-state', seeking: false, buffering: false });
+    assert.equal(events.at(-1).state.waiting, false);
+    assert.deepEqual(commands, []);
+  } finally {
+    engine.close();
+    delete globalThis.__tizenLifecycleBridge;
+  }
+});
+
 test('ordinary first-frame events retain their existing contract', () => {
   const { engine, commands, events, receive } = shellPlayer();
   try {
@@ -100,11 +120,11 @@ test('ordinary first-frame events retain their existing contract', () => {
 // Source-level checks of the native half when the Tizen SDK is unavailable.
 // They complement, not replace, a device test of asynchronous preparation.
 test('native load and foreground return announce the prepared pause without starting', () => {
-  assert.match(native, /if \(firstStartPending\) NotifyPreparedPause\(\);\s*else Event\("restart"\);/);
+  assert.match(native, /if \(firstStartPending\)\s*\{\s*Report\(\);\s*NotifyPreparedPause\(\);\s*\}\s*else\s*\{\s*Event\("restart"\);/);
   const foreground = native.slice(native.indexOf('public void SetForeground'), native.indexOf('void PauseForBackground'));
-  assert.match(foreground, /if \(loaded\)[\s\S]*?NotifyPreparedPause\(\)/);
+  assert.match(foreground, /StopPauseRetry\(\);\s*if \(lifecyclePauseRequested \|\| backgroundPausePending\) PauseForBackground\(\);[\s\S]*?if \(loaded\)[\s\S]*?NotifyPreparedPause\(\)/);
   assert.doesNotMatch(foreground, /\.Start\(/);
-  assert.match(native, /if \(loaded && firstStartPending && paused && !inBackground\)\s*Event\("ready-paused"\);/);
+  assert.match(native, /if \(loaded && firstStartPending && paused && !inBackground && !backgroundPausePending\)\s*Event\("ready-paused"\);/);
   assert.match(native, /if \(!paused && !inBackground\)\s*\{\s*next\.Start\(\)/);
 });
 

@@ -9,6 +9,7 @@ using Tizen.Multimedia;
 sealed class TvPlayer
 {
     const double REPORT_SECONDS = 0.5;
+    const double PAUSE_RETRY_SECONDS = 1.0;
 
     readonly Window window;
     readonly Action<object> send;
@@ -17,13 +18,15 @@ sealed class TvPlayer
     int loads;
     bool paused, buffering, seeking, loaded;
     bool inBackground, backgroundPausePending, firstStartPending;
+    // Unlike the observed paused state, this intent survives an asynchronous seek.
+    bool lifecyclePauseRequested;
     bool pageSubtitles;
     int? nextSeek;
     float speed = 1;
     VideoStreamProperties? video;
     Tizen.Multimedia.Rectangle? frame;
     string fit = "fit";
-    IntPtr reporter;
+    IntPtr reporter, pauseRetry;
 
     public TvPlayer(Window window, Action<object> send, Action<bool> showVideo)
     {
@@ -56,7 +59,8 @@ sealed class TvPlayer
         {
             // A refused pause is not a successful pause. Reconcile it before
             // resuming regular reports, without starting playback ourselves.
-            if (backgroundPausePending) PauseForBackground();
+            StopPauseRetry();
+            if (lifecyclePauseRequested || backgroundPausePending) PauseForBackground();
             if (loaded && reporter == IntPtr.Zero)
                 reporter = EcoreMainloop.AddTimer(REPORT_SECONDS, () => { Report(); return true; });
             if (loaded)
@@ -76,6 +80,39 @@ sealed class TvPlayer
 
     void PauseForBackground()
     {
+        lifecyclePauseRequested = true;
+        TryPauseForBackground();
+        if (!inBackground || !backgroundPausePending || player == null)
+        {
+            StopPauseRetry();
+            return;
+        }
+        if (pauseRetry != IntPtr.Zero) return;
+
+        int load = loads;
+        // Only query native state to retry a refused pause; never poll position
+        // or tracks while backgrounded. Ecore owns and removes a finished timer.
+        pauseRetry = EcoreMainloop.AddTimer(PAUSE_RETRY_SECONDS, () =>
+        {
+            if (load != loads) return false;
+            if (inBackground && backgroundPausePending && player != null)
+            {
+                TryPauseForBackground();
+                if (backgroundPausePending) return true;
+            }
+            pauseRetry = IntPtr.Zero;
+            return false;
+        });
+    }
+
+    void StopPauseRetry()
+    {
+        if (pauseRetry != IntPtr.Zero) EcoreMainloop.RemoveTimer(pauseRetry);
+        pauseRetry = IntPtr.Zero;
+    }
+
+    void TryPauseForBackground()
+    {
         // Preparation is gated by Load; it cannot start while backgrounded.
         if (!loaded)
         {
@@ -91,7 +128,9 @@ sealed class TvPlayer
         }
         catch (Exception e) { Log.Write("Lifecycle: native pause failed " + e.GetType().Name); }
 
-        var state = State;
+        PlayerState? state = null;
+        try { state = State; }
+        catch (Exception e) { Log.Write("Lifecycle: native state unavailable " + e.GetType().Name); }
         backgroundPausePending = state != PlayerState.Paused && state != PlayerState.Ready;
         if (backgroundPausePending)
         {
@@ -146,7 +185,7 @@ sealed class TvPlayer
         Log.Write("player: loading from " + (Uri.TryCreate(url, UriKind.Absolute, out Uri from) ? from.Host : "?"));
         var next = new Player();
         player = next;
-        firstStartPending = inBackground;
+        firstStartPending = lifecyclePauseRequested = inBackground;
         try
         {
             next.Display = new Display(window);
@@ -194,14 +233,22 @@ sealed class TvPlayer
             }
             loaded = true;
             buffering = false;
+            if (lifecyclePauseRequested) PauseForBackground();
             try { video = next.StreamInfo.GetVideoProperties(); }
             catch (Exception error) { Log.Write("player: video: " + error.Message); }
             string tracks = SendTracks();
             Log.Write($"player: loaded {video?.Size.Width}x{video?.Size.Height} at {video?.Fps} fps, {tracks}");
             Event("loaded");
-            if (firstStartPending) NotifyPreparedPause();
-            else Event("restart");
-            Report();
+            if (firstStartPending)
+            {
+                Report();
+                NotifyPreparedPause();
+            }
+            else
+            {
+                Event("restart");
+                Report();
+            }
             if (!inBackground)
                 reporter = EcoreMainloop.AddTimer(REPORT_SECONDS, () => { Report(); return true; });
         }
@@ -215,12 +262,15 @@ sealed class TvPlayer
     {
         if (m.Flag("paused") is bool pause)
         {
-            if (inBackground)
+            if (inBackground || (pause && lifecyclePauseRequested))
             {
                 PauseForBackground();
             }
             else
             {
+                // A foreground Play explicitly supersedes the lifecycle pause,
+                // including a seek whose completion is still pending.
+                if (!pause) lifecyclePauseRequested = false;
                 backgroundPausePending = false;
                 paused = pause;
                 var state = State;
@@ -276,11 +326,16 @@ sealed class TvPlayer
             nextSeek = null;
             try { await player.SetPlayPositionAsync(target, false); }
             catch (Exception error) { Log.Write("player: seek failed: " + error.Message); }
+            if (load != loads) return;
+            // A native seek may finish after HOME, even after the initial pause
+            // was confirmed. Reassert the intent unless foreground Play cleared it.
+            if (inBackground || lifecyclePauseRequested) PauseForBackground();
         }
         if (load != loads) return;
         seeking = false;
         if (!firstStartPending) Event("restart");
         Report();
+        NotifyPreparedPause();
     }
 
     void Stop()
@@ -294,7 +349,8 @@ sealed class TvPlayer
     {
         loads++;
         (seeking, nextSeek, video, loaded) = (false, null, null, false);
-        firstStartPending = backgroundPausePending = false;
+        firstStartPending = backgroundPausePending = lifecyclePauseRequested = false;
+        StopPauseRetry();
         if (reporter != IntPtr.Zero) EcoreMainloop.RemoveTimer(reporter);
         reporter = IntPtr.Zero;
         if (player == null) return;
@@ -320,7 +376,7 @@ sealed class TvPlayer
     // has been presented. Only an explicit foreground unpause starts it.
     void NotifyPreparedPause()
     {
-        if (loaded && firstStartPending && paused && !inBackground)
+        if (loaded && firstStartPending && paused && !inBackground && !backgroundPausePending)
             Event("ready-paused");
     }
 
@@ -339,6 +395,7 @@ sealed class TvPlayer
             ["idle"] = player == null,
         };
         var reportedState = State;
+        bool confirmedPending = false;
         if (!backgroundPausePending)
             state["paused"] = paused;
         else if (reportedState == PlayerState.Playing)
@@ -346,6 +403,7 @@ sealed class TvPlayer
         else if (reportedState == PlayerState.Ready || reportedState == PlayerState.Paused)
         {
             backgroundPausePending = false;
+            confirmedPending = true;
             state["paused"] = paused = true;
         }
         if (reportedState is PlayerState now && now != PlayerState.Idle && now != PlayerState.Preparing)
@@ -367,6 +425,7 @@ sealed class TvPlayer
             catch (InvalidOperationException) { }
         }
         send(state);
+        if (confirmedPending) NotifyPreparedPause();
     }
 
     /// Null without a player or while it can't tell.
