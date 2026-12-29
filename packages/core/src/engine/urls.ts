@@ -1,7 +1,7 @@
 import { decryptString } from '../utils/index.js';
 import type { TorrentStreamToken } from '../torrent/integration/tokens.js';
 import type { UsenetStreamToken } from '../usenet/integration/tokens.js';
-import type { QbittorrentStreamToken } from '../debrid/qbittorrent/tokens.js';
+import type { QbittorrentStreamToken } from '../debrid/qbittorrent/stream.js';
 
 export type EngineStream =
   | { kind: 'usenet'; token: UsenetStreamToken }

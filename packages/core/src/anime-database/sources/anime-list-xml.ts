@@ -7,7 +7,7 @@
  */
 import path from 'path';
 import { createReadStream } from 'fs';
-import { parseXmlElementCompat } from '../../utils/xml.js';
+import { XMLParser } from 'fast-xml-parser';
 import { config as appConfig } from '../../config/index.js';
 import {
   AnimeType,
@@ -17,6 +17,31 @@ import {
 import { ANIME_DATABASE_PATH } from '../storage/paths.js';
 import { detachString } from '../storage/streaming.js';
 import type { AnimeSource } from './base.js';
+
+/**
+ * Configured to reproduce xml2js `explicitArray: true` for `<anime>` elements:
+ * attributes under `$`, child elements wrapped in arrays (not root), mixed text
+ * under `_`, and all values left as strings.
+ */
+const compatParser = new XMLParser({
+  ignoreAttributes: false,
+  attributeNamePrefix: '',
+  attributesGroupName: '$',
+  textNodeName: '_',
+  parseTagValue: false,
+  parseAttributeValue: false,
+  ignoreDeclaration: true,
+  isArray: (_name, jpath, _isLeaf, isAttribute) => {
+    if (isAttribute) return false;
+    return typeof jpath === 'string'
+      ? jpath.includes('.')
+      : jpath.getDepth() > 1;
+  },
+});
+
+function parseXmlElementCompat(xml: string): any {
+  return compatParser.parse(xml);
+}
 
 interface RawAttrs {
   anidbid?: string;

@@ -4,6 +4,7 @@ import {
   appConfig,
   constants,
   createLogger,
+  encryptString,
   ServiceId,
 } from '../../utils/index.js';
 import {
@@ -29,7 +30,15 @@ import {
   QBITTORRENT_TAG,
   type QbittorrentCredential,
 } from './client.js';
-import { encodeQbittorrentStreamToken } from './tokens.js';
+import type { QbittorrentStreamToken } from './stream.js';
+
+function encodeQbittorrentStreamToken(token: QbittorrentStreamToken): string {
+  const enc = encryptString(JSON.stringify({ kind: 'qbittorrent', ...token }));
+  if (!enc.success) {
+    throw new Error('failed to encrypt qBittorrent stream token');
+  }
+  return enc.data;
+}
 
 const logger = createLogger('debrid:qbittorrent');
 

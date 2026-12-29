@@ -43,5 +43,5 @@ export {
   publicExportEnvLocks,
   savePublicExportSettings,
   type PublicExportLeaf,
-} from './settings.js';
+} from './publish/config.js';
 export * from './publish/index.js';

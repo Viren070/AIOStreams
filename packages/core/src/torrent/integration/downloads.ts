@@ -4,20 +4,46 @@ import {
   type TorrentLibraryEntry,
 } from '../../db/index.js';
 import { extractTrackersFromMagnet } from '../../builtins/utils/debrid.js';
+import { featureFiles } from '../../debrid/utils.js';
 import { engineNotRunning } from '../../engine/index.js';
+import {
+  probeLibraryFiles,
+  probesOn,
+  queueTorrentProbe,
+} from '../../media-info/play.js';
 import { onTorrentEngineStart, torrentEngine } from '../engine/host.js';
 import type { TorrentEngine } from '../engine/client.js';
 import {
   isReady,
   removeLibraryTorrent,
   saveTorrent,
+  torrentFiles,
   type ReadyTorrent,
 } from './library.js';
 import {
   condemnTorrentDownload,
   onTorrentDownloadReady,
 } from './arr-bridge.js';
-import { queueTorrentProbes } from './library-probes.js';
+
+async function queueTorrentProbes(entry: TorrentLibraryEntry): Promise<void> {
+  if (!probesOn('library')) return;
+  await probeLibraryFiles(
+    featureFiles(torrentFiles(entry.files)),
+    (file) =>
+      queueTorrentProbe(
+        {
+          hash: entry.hash,
+          fileIndex: file.index,
+          filename: file.name,
+          sources: entry.sources.length ? entry.sources : undefined,
+        },
+        'library'
+      ),
+    async () =>
+      (await TorrentLibraryRepository.get(entry.hash).catch(() => undefined))
+        ?.status === 'ready'
+  );
+}
 
 const logger = createLogger('torrent/downloads');
 

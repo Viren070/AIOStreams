@@ -15,7 +15,7 @@ import {
   requestOrigin,
   resolveConfig,
 } from './context.js';
-import { relayMode } from '../../party/mode.js';
+import { relayMode } from '../../party/relay.js';
 import { prefsScope } from './preferences.js';
 
 const router: Router = Router({ mergeParams: true });

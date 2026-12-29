@@ -5,6 +5,7 @@ import { useReducedMotion } from 'motion/react';
 import type { IconType } from 'react-icons';
 import {
   LuAppWindow,
+  LuArrowLeft,
   LuCaptions,
   LuChevronRight,
   LuCirclePlay,
@@ -39,11 +40,12 @@ import { touchScreen, tvLayout } from '@/lib/device';
 import { currentHost, type Host } from '@/lib/hosts';
 import { pickOnFocus } from '@/lib/input';
 import { openLink } from '@/lib/links';
-import { navigate, to } from '@/lib/paths';
+import { navigate, goBackInApp, to } from '@/lib/paths';
+import { slideBack } from '@/lib/hosts/shell/back-slide';
 import { pageOpening } from '@/lib/page-open';
 import { canPlayWithWebGpu } from '@/lib/playback/player-choice';
 import { useLatest } from '@/hooks/use-latest';
-import { BackButton } from '@/components/back-button';
+import { GlassSurface } from '@/components/shell/glass-surface';
 import { FIT_WINDOW, PAGE_TOP, PageBody } from '@/components/shell/page';
 import { useSession } from '@/lib/jellyfin/session';
 import type { AiostreamsUser, WebActivity } from '@/lib/jellyfin/types';
@@ -484,7 +486,23 @@ function NarrowSettings({
             title={picked.label}
             description={picked.description}
             icon={picked.icon}
-            leading={<BackButton fallback={to.settings(undefined, who)} />}
+            leading={
+              <GlassSurface
+                data-ui="back-button"
+                className="flex-none rounded-full"
+              >
+                <button
+                  type="button"
+                  aria-label={t`Back`}
+                  className="flex size-10 items-center justify-center rounded-full text-xl text-white/80 transition-colors hover:bg-white/10 hover:text-white"
+                  onClick={() => {
+                    if (!slideBack()) goBackInApp(to.settings(undefined, who));
+                  }}
+                >
+                  <LuArrowLeft className="rtl:-scale-x-100" />
+                </button>
+              </GlassSurface>
+            }
           />
           <SectionContent section={picked} />
         </div>

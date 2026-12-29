@@ -164,10 +164,6 @@ export async function initialiseConfig(): Promise<void> {
   });
 }
 
-export async function refreshConfigIfChanged(): Promise<boolean> {
-  return settingsStore.refreshIfChanged();
-}
-
 /**
  * Subscribe to live config changes. Fires after every set/delete/reload that
  * actually changes the effective value of at least one field. Use this to

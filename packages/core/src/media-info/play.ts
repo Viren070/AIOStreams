@@ -11,7 +11,7 @@ import { UsenetLibraryRepository } from '../db/repositories/usenet-library.js';
 import { TorrentLibraryRepository } from '../db/repositories/torrent-library.js';
 import { torrentFiles } from '../torrent/integration/library.js';
 import type { TorrentStreamToken } from '../torrent/integration/tokens.js';
-import type { QbittorrentStreamToken } from '../debrid/qbittorrent/tokens.js';
+import type { QbittorrentStreamToken } from '../debrid/qbittorrent/stream.js';
 import { decodeEngineStreamUrl, type EngineStream } from '../engine/urls.js';
 import type {
   ProbeKind,

@@ -9,6 +9,13 @@ import { BaseDataset } from '../base/dataset.js';
 
 const logger = createLogger('seadex');
 
+export interface SeaDexResult {
+  bestHashes: Set<string>;
+  allHashes: Set<string>;
+  bestGroups: Set<string>;
+  allGroups: Set<string>;
+}
+
 export interface SeaDexTorrent {
   /** Empty string when SeaDex redacts the hash. */
   infoHash: string;
@@ -241,5 +248,66 @@ export class SeaDexDataset extends BaseDataset {
 
   public getTorrents(anilistId: number): SeaDexTorrent[] {
     return this.data.torrentsByAnilistId[anilistId.toString()] || [];
+  }
+}
+
+/**
+ * Get SeaDex info hashes and release groups for an anime by AniList ID.
+ */
+export async function getSeaDexInfoHashes(
+  anilistId: number
+): Promise<SeaDexResult> {
+  try {
+    const seadexDataset = SeaDexDataset.getInstance();
+    await seadexDataset.initialise();
+
+    const torrents = seadexDataset.getTorrents(anilistId);
+
+    const bestHashes = new Set<string>();
+    const allHashes = new Set<string>();
+    const bestGroups = new Set<string>();
+    const allGroups = new Set<string>();
+
+    for (const torrent of torrents) {
+      const infoHash = torrent.infoHash;
+
+      if (infoHash && !infoHash.includes('<redacted>')) {
+        allHashes.add(infoHash);
+
+        if (torrent.isBest) {
+          bestHashes.add(infoHash);
+        }
+      }
+
+      const releaseGroup = torrent.releaseGroup?.toLowerCase();
+      if (releaseGroup) {
+        allGroups.add(releaseGroup);
+        if (torrent.isBest) {
+          bestGroups.add(releaseGroup);
+        }
+      }
+    }
+
+    logger.info(
+      `Found ${bestHashes.size} best hashes, ${allHashes.size} total hashes, ${bestGroups.size} best groups, ${allGroups.size} total groups for AniList ID ${anilistId}`
+    );
+
+    return {
+      bestHashes,
+      allHashes,
+      bestGroups,
+      allGroups,
+    };
+  } catch (error) {
+    logger.error(
+      `Failed to fetch SeaDex data for AniList ID ${anilistId}:`,
+      error instanceof Error ? error.message : String(error)
+    );
+    return {
+      bestHashes: new Set(),
+      allHashes: new Set(),
+      bestGroups: new Set(),
+      allGroups: new Set(),
+    };
   }
 }

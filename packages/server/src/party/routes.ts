@@ -7,8 +7,7 @@ import {
 import { jellyfinApiRateLimiter } from '../middlewares/ratelimit.js';
 import { jellyfinCors } from '../routes/jellyfin/index.js';
 import { userForToken } from '../routes/jellyfin/context.js';
-import { listedParties } from './relay.js';
-import { relayMode } from './mode.js';
+import { listedParties, relayMode } from './relay.js';
 
 const router: Router = Router();
 

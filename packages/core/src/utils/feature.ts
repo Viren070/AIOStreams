@@ -16,7 +16,6 @@ function parseReasonMap(input: Record<string, string>): Map<string, string> {
 /**
  * Manages instance-level feature controls:
  *   - Disabled hosts, addons, services, and stream types
- *   - Regex filter access level
  *
  * All values are derived from the live runtime config snapshot, so changes via
  * the settings UI are picked up after a `settingsStore.refreshIfChanged()`.
@@ -50,9 +49,5 @@ export class FeatureControl {
 
   public static get disabledStreamTypes(): Set<StreamType> {
     return new Set(config.userLimits.disabled.streamTypes as StreamType[]);
-  }
-
-  public static get regexFilterAccess(): 'none' | 'trusted' | 'all' {
-    return config.userLimits.regex.access;
   }
 }

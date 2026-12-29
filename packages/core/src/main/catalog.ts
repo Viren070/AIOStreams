@@ -1,4 +1,5 @@
 import {
+  Cache,
   createLogger,
   getTimeTakenSincePoint,
   ExtrasParser,
@@ -19,13 +20,17 @@ import type {
 } from '../db/schemas.js';
 import type { Addon, Manifest } from '../db/index.js';
 import type { AIOStreamsContext, AIOStreamsResponse } from './types.js';
-import {
-  shuffleCache,
-  mergedCatalogCache,
-  type MergedCatalogSkipState,
-} from './caches.js';
 
 const logger = createLogger('core');
+
+const shuffleCache = Cache.getInstance<string, MetaPreview[]>('shuffle');
+
+type MergedCatalogSkipState = {
+  sourceSkips: Record<string, number>; // What skip to send to each upstream source
+};
+const mergedCatalogCache = Cache.getInstance<string, MergedCatalogSkipState>(
+  'merged_catalog'
+);
 
 const DISCOVER_LINK =
   /^stremio:\/\/\/discover\/([^/]+)\/([^/]+)\/([^?]+)(\?.*)?$/;

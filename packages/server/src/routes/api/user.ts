@@ -9,7 +9,9 @@ import {
   encryptString,
   getConfigAccessKey,
   hmac,
+  isConfigUuid,
   Permission,
+  resolveConfigAlias,
   sessionHasPermission,
   UserRepository,
   evaluateVariantConditions,
@@ -36,13 +38,9 @@ import {
   readConfigSessionToken,
   setConfigSessionCookie,
 } from '../../middlewares/auth.js';
-import { resolveUuidAliasForUserApi } from '../../middlewares/alias.js';
 import { forgetConfig } from '../../utils/loaded-config.js';
 import { createResponse } from '../../utils/responses.js';
-import {
-  parseBasicAuthHeader,
-  resolveConfigCredentials,
-} from '../../utils/basic-auth.js';
+import { resolveConfigCredentials } from '../../utils/basic-auth.js';
 import {
   listTrackers,
   syncTrackerClaims,
@@ -66,12 +64,11 @@ const VariantEvaluateRequestSchema = z.object({
 
 router.use(userApiRateLimiter);
 router.use(attachSession);
-router.use(resolveUuidAliasForUserApi);
 
 // checking existence of a user
 router.head('/', async (req, res, next) => {
-  const uuid = req.uuid || req.query.uuid;
-  if (typeof uuid !== 'string') {
+  const rawUuid = req.query.uuid;
+  if (typeof rawUuid !== 'string') {
     next(
       new APIError(
         constants.ErrorCode.MISSING_REQUIRED_FIELDS,
@@ -81,6 +78,11 @@ router.head('/', async (req, res, next) => {
     );
     return;
   }
+
+  const alias = !isConfigUuid(rawUuid)
+    ? await resolveConfigAlias(rawUuid).catch(() => undefined)
+    : undefined;
+  const uuid = alias?.uuid ?? rawUuid;
 
   try {
     const userExists = await UserRepository.checkUserExists(uuid);
@@ -126,7 +128,7 @@ router.get('/', async (req, res, next) => {
     );
     return;
   }
-  const uuid = req.uuid || creds.uuid;
+  const uuid = creds.uuid;
   const password = creds.password;
   const raw = req.query.raw;
   let userData = null;
@@ -262,7 +264,7 @@ router.put('/', async (req, res, next) => {
     );
     return;
   }
-  const uuid = req.uuid || creds.uuid;
+  const uuid = creds.uuid;
   const password = creds.password;
   const { config } = req.body;
   if (!config) {
@@ -305,7 +307,10 @@ router.put('/', async (req, res, next) => {
 router.delete('/', async (req, res, next) => {
   let creds;
   try {
-    creds = parseBasicAuthHeader(req, { allowEncrypted: false });
+    creds = await resolveConfigCredentials(req, undefined, {
+      allowEncrypted: false,
+      allowSession: false,
+    });
   } catch (error) {
     next(error);
     return;
@@ -320,7 +325,7 @@ router.delete('/', async (req, res, next) => {
     );
     return;
   }
-  const uuid = req.uuid || creds.uuid;
+  const uuid = creds.uuid;
   const password = creds.password;
   try {
     await UserRepository.deleteUser(uuid, password);
@@ -356,7 +361,10 @@ router.post('/session', loginRateLimiter, async (req, res, next) => {
 
   let creds;
   try {
-    creds = parseBasicAuthHeader(req, { allowEncrypted: false });
+    creds = await resolveConfigCredentials(req, undefined, {
+      allowEncrypted: false,
+      allowSession: false,
+    });
   } catch (error) {
     next(error);
     return;
@@ -372,7 +380,7 @@ router.post('/session', loginRateLimiter, async (req, res, next) => {
     return;
   }
 
-  const uuid = req.uuid || creds.uuid;
+  const uuid = creds.uuid;
   const remember = req.body?.remember === true;
 
   try {
@@ -448,7 +456,7 @@ router.delete('/sessions', async (req, res, next) => {
     return;
   }
 
-  const uuid = req.uuid || creds.uuid;
+  const uuid = creds.uuid;
   try {
     await UserRepository.verifyUser(uuid, creds.password);
     const count = await ConfigSessionRepository.deleteAllForUuid(uuid);
@@ -474,7 +482,10 @@ router.delete('/sessions', async (req, res, next) => {
 router.post('/password', async (req, res, next) => {
   let creds;
   try {
-    creds = parseBasicAuthHeader(req, { allowEncrypted: false });
+    creds = await resolveConfigCredentials(req, undefined, {
+      allowEncrypted: false,
+      allowSession: false,
+    });
   } catch (error) {
     next(error);
     return;
@@ -489,7 +500,7 @@ router.post('/password', async (req, res, next) => {
     );
     return;
   }
-  const uuid = req.uuid || creds.uuid;
+  const uuid = creds.uuid;
   const currentPassword = creds.password;
   const { newPassword } = req.body;
 
@@ -565,7 +576,10 @@ router.post('/password', async (req, res, next) => {
 router.post('/verify', async (req, res, next) => {
   let creds;
   try {
-    creds = parseBasicAuthHeader(req, { allowEncrypted: false });
+    creds = await resolveConfigCredentials(req, undefined, {
+      allowEncrypted: false,
+      allowSession: false,
+    });
   } catch (error) {
     next(error);
     return;
@@ -580,7 +594,7 @@ router.post('/verify', async (req, res, next) => {
     );
     return;
   }
-  const uuid = req.uuid || creds.uuid;
+  const uuid = creds.uuid;
   const password = creds.password;
 
   try {
@@ -625,7 +639,7 @@ router.get('/analytics', async (req, res, next) => {
     );
     return;
   }
-  const uuid = req.uuid || creds.uuid;
+  const uuid = creds.uuid;
   const password = creds.password;
 
   if (
@@ -693,7 +707,7 @@ router.get('/client-agents', async (req, res, next) => {
     );
     return;
   }
-  const uuid = req.uuid || creds.uuid;
+  const uuid = creds.uuid;
 
   try {
     await UserRepository.verifyUser(uuid, creds.password);
@@ -728,7 +742,7 @@ router.get('/watch-state', async (req, res, next) => {
     );
     return;
   }
-  const uuid = req.uuid || creds.uuid;
+  const uuid = creds.uuid;
 
   try {
     await UserRepository.verifyUser(uuid, creds.password);
@@ -784,7 +798,7 @@ router.post('/variants/evaluate', async (req, res, next) => {
     );
     return;
   }
-  const uuid = req.uuid || creds.uuid;
+  const uuid = creds.uuid;
 
   try {
     const body = VariantEvaluateRequestSchema.parse(req.body ?? {});
@@ -865,7 +879,7 @@ router.post('/health-checks/test', async (req, res, next) => {
     );
     return;
   }
-  const uuid = req.uuid || creds.uuid;
+  const uuid = creds.uuid;
 
   try {
     const check = HealthCheckSchema.parse(req.body ?? {});

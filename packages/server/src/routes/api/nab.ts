@@ -25,7 +25,6 @@ import { loadConfig, logVariants } from '../../utils/loaded-config.js';
 import { buildVariantRequestContext } from '../../utils/variant-context.js';
 import { corsMiddleware } from '../../middlewares/cors.js';
 import { streamApiRateLimiter } from '../../middlewares/ratelimit.js';
-import { wantsXml } from '../../utils/xml-response.js';
 
 const logger = createLogger('server:nab');
 
@@ -161,7 +160,7 @@ export function createNabRouter(namespace: NabNamespace): Router {
 
   router.get('/api', async (req: Request, res: Response) => {
     const params = flatParams(req);
-    const xml = wantsXml(params, 'xml');
+    const xml = (params.output ?? params.o ?? 'xml').toLowerCase() === 'xml';
 
     if (!appConfig.api.enableNabApi) {
       nabError(

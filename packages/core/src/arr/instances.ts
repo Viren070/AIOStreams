@@ -15,10 +15,6 @@ export function arrClientsFor(category?: string): ArrClient[] {
   return arrClients().filter((c) => c.handlesCategory(category));
 }
 
-export function arrClientById(id: string): ArrClient | undefined {
-  return arrClients().find((c) => c.id === id);
-}
-
 export function arrConfigured(): boolean {
   return arrClients().length > 0;
 }
