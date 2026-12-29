@@ -35,6 +35,7 @@ import {
   rewritePlaylist,
   MAX_PLAYLIST_BYTES,
   CROSS_ORIGIN_SENSITIVE_HEADERS,
+  getSimpleTextHash,
 } from '@aiostreams/core';
 import { z } from 'zod';
 import { request, Dispatcher } from 'undici';
@@ -197,6 +198,8 @@ function withoutCredentials<T>(headers: Record<string, T>): Record<string, T> {
  */
 const childUrlCache = new Map<string, string>();
 const CHILD_URL_CACHE_SIZE = 10_000;
+/** Longer ones aren't cached, which bounds the cache's memory. */
+const MAX_CACHED_CHILD_URL_LENGTH = 4096;
 
 /**
  * Maps a playlist URI to an encrypted proxy URL that joins the playlist's
@@ -222,7 +225,7 @@ function playlistChildUrls(
     }
     const url = target.toString();
     const headers = own ? requestHeaders : foreignHeaders;
-    const key = JSON.stringify([auth, parent, headers, url]);
+    const key = getSimpleTextHash(JSON.stringify([auth, parent, headers, url]));
     let child = childUrlCache.get(key);
     // Re-inserted on every use, so the oldest entry is the least recently used.
     if (child !== undefined) {
@@ -233,6 +236,7 @@ function playlistChildUrls(
         { url, type: 'stream', requestHeaders: headers, parent },
         true
       )}/${encodeURIComponent(urlFilename(url))}`;
+      if (child.length > MAX_CACHED_CHILD_URL_LENGTH) return prefix + child;
       if (childUrlCache.size >= CHILD_URL_CACHE_SIZE) {
         childUrlCache.delete(childUrlCache.keys().next().value!);
       }
