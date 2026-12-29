@@ -211,6 +211,7 @@ export class StremioTransformer {
     const position = this.userData.statistics?.position || 'bottom';
     const errorPosition = this.userData.statistics?.errorPosition ?? 'default';
 
+    // Forced stats always surface regardless of user config, but respect position
     const forcedStats = statistics.filter((s) => s.forced);
     const userStats = this.userData.statistics?.enabled
       ? statistics.filter((s) => !s.forced)
@@ -218,7 +219,7 @@ export class StremioTransformer {
     const isRouted = (s: StatEntry) =>
       errorPosition !== 'default' && s.kind === 'error';
 
-    // add errors (if this.userData.hideErrors is false or the resource is not in this.userData.hideErrorsForResources)
+    // errors unless hidden, then the failed scrape summaries that follow them
     const errorStreams = [
       ...(this.showError('stream', errors)
         ? errors.map((error) =>
@@ -234,7 +235,6 @@ export class StremioTransformer {
       transformedStreams.push(...errorStreams);
     }
 
-    // Forced stats always surface regardless of user config, but respect position
     const plainStats = userStats.filter((s) => !isRouted(s));
     if (position === 'bottom') {
       transformedStreams.push(
