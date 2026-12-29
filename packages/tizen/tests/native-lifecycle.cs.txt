@@ -87,7 +87,7 @@ namespace Tizen.Multimedia
         public string UserAgent { get; set; }
         public string Cookie { get; set; }
         public int PauseFailures, PauseCalls, Starts, PositionReads;
-        public bool DeferSeek;
+        public bool DeferSeek, RejectStartDuringSeek;
         TaskCompletionSource prepare, seek;
         public event EventHandler<BufferEvent> BufferingProgressChanged;
         public event EventHandler PlaybackCompleted;
@@ -116,9 +116,16 @@ namespace Tizen.Multimedia
         public void FinishSeek(bool restoresPlayback)
         {
             if (restoresPlayback) State = PlayerState.Playing;
-            seek.SetResult();
+            var completed = seek;
+            seek = null;
+            completed.SetResult();
         }
-        public void Start() { Starts++; State = PlayerState.Playing; }
+        public void Start()
+        {
+            if (RejectStartDuringSeek && seek != null) throw new InvalidOperationException("seek in progress");
+            Starts++;
+            State = PlayerState.Playing;
+        }
         public void Pause()
         {
             PauseCalls++;
@@ -308,6 +315,49 @@ static class NativeLifecycleTests
         tv.Take(Message("player-stop"));
     }
 
+    static void PreparedPlayWaitsForFinalSeek()
+    {
+        var (tv, p, events) = Load(true);
+        tv.SetForeground(false);
+        p.FinishPrepare();
+        tv.SetForeground(true);
+        p.DeferSeek = p.RejectStartDuringSeek = true;
+        tv.Take(Message("player-seek", ("positionMs", 2000d)));
+        tv.Take(Message("player-set", ("paused", false)));
+        tv.Take(Message("player-seek", ("positionMs", 3000d)));
+        Check(p.Starts == 0 && !HasEvent(events, "restart"), "Play must wait behind pending seek");
+        p.FinishSeek(false);
+        Check(p.Starts == 0, "Play waits behind the queued seek as well");
+        p.FinishSeek(false);
+        Check(p.Starts == 1 && p.State == PlayerState.Playing, "Play starts after the final seek");
+        Check(events.Count(m => m.Text("name") == "restart") == 1, "one restart after deferred Play");
+        Check(events.Last().Flag("seeking") == false, "waiting clears after seek");
+        tv.Take(Message("player-stop"));
+    }
+
+    static void DeferredPlayCancelledByPauseOrHome()
+    {
+        foreach (bool home in new[] { false, true })
+        {
+            var (tv, p, events) = Load(true);
+            tv.SetForeground(false);
+            p.FinishPrepare();
+            tv.SetForeground(true);
+            p.DeferSeek = p.RejectStartDuringSeek = true;
+            tv.Take(Message("player-seek", ("positionMs", 2000d)));
+            tv.Take(Message("player-set", ("paused", false)));
+            if (home) tv.SetForeground(false);
+            else tv.Take(Message("player-set", ("paused", true)));
+            p.FinishSeek(true); // Deliberately model a seek restoring playback.
+            if (home) tv.SetForeground(true);
+            Check(p.Starts == 0 && p.State == PlayerState.Paused, "cancelled deferred Play cannot start playback");
+            Check(!HasEvent(events, "restart"), "cancelled Play cannot report a first frame");
+            tv.Take(Message("player-set", ("paused", false)));
+            Check(p.Starts == 1 && p.State == PlayerState.Playing, "new foreground Play still works");
+            tv.Take(Message("player-stop"));
+        }
+    }
+
     static void StaleSeekCannotAffectReplacement()
     {
         var (tv, old, _) = Load();
@@ -333,7 +383,8 @@ static class NativeLifecycleTests
             RefusalPersistsAcrossForegroundUntilConfirmed, ExplicitPlayCancelsUnconfirmedPauseImmediately,
             LateSeekRefusalAfterForegroundSchedulesRetry,
             SeekRestoringPlaybackIsRepaused, SeekAfterReturnRespectsExplicitPlay,
-            BackgroundPreparationDoesNotAutostart, StaleSeekCannotAffectReplacement
+            BackgroundPreparationDoesNotAutostart, PreparedPlayWaitsForFinalSeek,
+            DeferredPlayCancelledByPauseOrHome, StaleSeekCannotAffectReplacement
         })
         {
             run();

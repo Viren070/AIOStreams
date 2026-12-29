@@ -19,7 +19,7 @@ sealed class TvPlayer
     bool paused, buffering, seeking, loaded;
     bool inBackground, backgroundPausePending, firstStartPending;
     // Unlike the observed paused state, this intent survives an asynchronous seek.
-    bool lifecyclePauseRequested;
+    bool lifecyclePauseRequested, playAfterSeek;
     bool pageSubtitles;
     int? nextSeek;
     float speed = 1;
@@ -70,6 +70,8 @@ sealed class TvPlayer
             }
             return;
         }
+        // A foreground Play queued behind a seek must not start under HOME.
+        playAfterSeek = false;
         // Avoid decoder position/track polling while the display is suspended.
         if (reporter != IntPtr.Zero) EcoreMainloop.RemoveTimer(reporter);
         reporter = IntPtr.Zero;
@@ -259,44 +261,58 @@ sealed class TvPlayer
         }
     }
 
-    void Set(Dictionary<string, object> m)
+    void SetPaused(bool pause)
     {
-        if (m.Flag("paused") is bool pause)
+        if (playAfterSeek && (pause || inBackground))
         {
-            if (inBackground || (pause && lifecyclePauseRequested))
+            playAfterSeek = false;
+            lifecyclePauseRequested = true;
+        }
+        if (inBackground || (pause && lifecyclePauseRequested))
+        {
+            PauseForBackground();
+            return;
+        }
+        // Explicit foreground Play supersedes the lifecycle pause. But a
+        // prepared item must not Start while its asynchronous seek is pending.
+        if (!pause) lifecyclePauseRequested = false;
+        backgroundPausePending = false;
+        StopPauseRetry();
+        if (!pause && loaded && firstStartPending && seeking)
+        {
+            playAfterSeek = true;
+            return;
+        }
+        paused = pause;
+        var state = State;
+        // Until then Load plays it as `paused` says: started during Load's seek, it never ends the seek.
+        try
+        {
+            if (loaded && state == PlayerState.Playing && pause) player.Pause();
+            else if (loaded && !pause)
             {
-                PauseForBackground();
-            }
-            else
-            {
-                // A foreground Play explicitly supersedes the lifecycle pause,
-                // including a seek whose completion is still pending.
-                if (!pause) lifecyclePauseRequested = false;
-                backgroundPausePending = false;
-                StopPauseRetry();
-                paused = pause;
-                var state = State;
-                // Until then Load plays it as `paused` says: started during Load's seek, it never ends the seek.
-                try
+                if (state == PlayerState.Paused || state == PlayerState.Ready)
                 {
-                    if (loaded && state == PlayerState.Playing && pause) player.Pause();
-                    else if (loaded && (state == PlayerState.Paused || state == PlayerState.Ready) && !pause)
-                    {
-                        player.Start();
-                        if (firstStartPending)
-                        {
-                            firstStartPending = false;
-                            Event("restart");
-                        }
-                    }
+                    player.Start();
+                    state = PlayerState.Playing;
                 }
-                catch (InvalidOperationException error)
+                if (state == PlayerState.Playing && firstStartPending)
                 {
-                    paused = !pause;
-                    Log.Write("player: " + error.Message);
+                    firstStartPending = false;
+                    Event("restart");
                 }
             }
         }
+        catch (InvalidOperationException error)
+        {
+            paused = !pause;
+            Log.Write("player: " + error.Message);
+        }
+    }
+
+    void Set(Dictionary<string, object> m)
+    {
+        if (m.Flag("paused") is bool pause) SetPaused(pause);
         if (m.Number("speed") is double rate)
         {
             speed = (float)rate;
@@ -335,7 +351,12 @@ sealed class TvPlayer
         }
         if (load != loads) return;
         seeking = false;
-        if (!firstStartPending) Event("restart");
+        if (playAfterSeek)
+        {
+            playAfterSeek = false;
+            if (!inBackground) SetPaused(false);
+        }
+        else if (!firstStartPending) Event("restart");
         Report();
         NotifyPreparedPause();
     }
@@ -351,7 +372,7 @@ sealed class TvPlayer
     {
         loads++;
         (seeking, nextSeek, video, loaded) = (false, null, null, false);
-        firstStartPending = backgroundPausePending = lifecyclePauseRequested = false;
+        firstStartPending = backgroundPausePending = lifecyclePauseRequested = playAfterSeek = false;
         StopPauseRetry();
         if (reporter != IntPtr.Zero) EcoreMainloop.RemoveTimer(reporter);
         reporter = IntPtr.Zero;
