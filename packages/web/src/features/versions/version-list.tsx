@@ -55,7 +55,7 @@ import { itemPath, navigate } from '@/lib/paths';
 import { settings, useSetting } from '@/lib/settings';
 import type { BaseItemDto, SourceInfo } from '@/lib/jellyfin/types';
 import { compileQuery, versionText } from '@/lib/versions';
-import { matchBadges } from '@/lib/badges';
+import { matchList } from '@/lib/badges';
 import { CachedImage } from '@/components/cached-image';
 import { PillRow } from '@/components/pill-row';
 import { BadgeChip, useBadges } from './version-badges';
@@ -130,10 +130,13 @@ export function Versions({
     () => new Map(sources.map((s) => [s, versionText(s)])),
     [sources]
   );
-  const shownBadges = React.useMemo(
-    () => new Map(sources.map((s) => [s, matchBadges(texts.get(s)!, badges)])),
-    [sources, texts, badges]
-  );
+  const shownBadges = React.useMemo(() => {
+    const lists = matchList(
+      sources.map((s) => texts.get(s)!),
+      badges
+    );
+    return new Map(sources.map((s, i) => [s, lists[i]]));
+  }, [sources, texts, badges]);
   const quick = React.useMemo(
     () =>
       quickFilters.map((q) => {

@@ -8,19 +8,26 @@ import {
 } from './versions';
 import { readPackLinks } from './packs';
 
-export interface Badge {
+export interface BadgeLook {
   label: string;
-  /** A regular expression, matched without regard to case. */
-  match: string;
   /** Shown in place of the label. */
   image?: string;
   color?: string;
   background?: string;
   border?: string;
+}
+
+export interface Badge extends BadgeLook {
+  /** A regular expression, matched without regard to case. */
+  match: string;
   /** Badges sharing a group are alternatives: only the first match shows. */
   group?: string;
   /** Only these parts of the version are matched; otherwise all of it. */
   fields?: VersionField[];
+  /** How good the badge is, among those of its group: higher is better. */
+  rank?: number;
+  /** Shown instead while no other version has a higher rank in its group. */
+  best?: BadgeLook;
 }
 
 export interface BadgeSettings {
@@ -56,30 +63,45 @@ const link = (value: unknown) => {
 };
 
 /** Drops the fields left unset, so saved badges stay small. */
-function compact(badge: Badge): Badge {
+function compact<T extends BadgeLook>(badge: T): T {
   return Object.fromEntries(
     Object.entries(badge).filter(([, value]) => value !== undefined)
-  ) as unknown as Badge;
+  ) as unknown as T;
+}
+
+function ownLook(value: unknown): BadgeLook | undefined {
+  if (!isObject(value)) return undefined;
+  const label = text(value.label);
+  return label
+    ? compact({
+        label,
+        image: link(value.image),
+        color: color(value.color),
+        background: color(value.background),
+        border: color(value.border),
+      })
+    : undefined;
 }
 
 function ownBadge(value: unknown): Badge | null {
   if (!isObject(value)) return null;
-  const label = text(value.label);
+  const look = ownLook(value);
   const match = text(value.match);
-  if (!label || !match) return null;
+  if (!look || !match) return null;
   const named = Array.isArray(value.fields) ? value.fields : [];
   const fields = named.filter(isField);
   // A badge naming only fields this app lacks would otherwise match everything.
   if (named.length && !fields.length) return null;
+  const group = text(value.group);
+  const rank =
+    group && Number.isFinite(value.rank) ? (value.rank as number) : undefined;
   return compact({
-    label,
+    ...look,
     match,
-    image: link(value.image),
-    color: color(value.color),
-    background: color(value.background),
-    border: color(value.border),
-    group: text(value.group),
+    group,
     fields: fields.length ? fields : undefined,
+    rank,
+    best: rank === undefined ? undefined : ownLook(value.best),
   });
 }
 
@@ -151,6 +173,12 @@ export function readBadgeSettings(raw: string | undefined): BadgeSettings {
   }
 }
 
+/** Two looks with the same label or image are the same badge to a reader. */
+const keysOf = ({ label, image }: BadgeLook) => [
+  label.toLowerCase(),
+  ...(image ? [image] : []),
+];
+
 /** A pattern this browser cannot compile is left out. */
 export function compileBadges(badges: Badge[]): CompiledBadge[] {
   return badges.flatMap((badge) => {
@@ -160,14 +188,35 @@ export function compileBadges(badges: Badge[]): CompiledBadge[] {
           {
             badge,
             test: textMatcher(regex, badge.fields),
-            keys: [
-              badge.label.toLowerCase(),
-              ...(badge.image ? [badge.image] : []),
-            ],
+            keys: keysOf(badge),
           },
         ]
       : [];
   });
+}
+
+interface Matched {
+  shown: Badge[];
+  /** The groups that matched, with the version's rank in each. */
+  ranks: Map<string, number | undefined>;
+}
+
+function matchVersion(text: VersionText, compiled: CompiledBadge[]): Matched {
+  const seen = new Set<string>();
+  const ranks: Matched['ranks'] = new Map();
+  const shown: Badge[] = [];
+  for (const { badge, test, keys } of compiled) {
+    const { group, rank } = badge;
+    if (group && ranks.has(group)) continue;
+    const repeated = keys.some((key) => seen.has(key));
+    // A ranked badge that another stands in for still ranks the version.
+    if ((repeated && rank === undefined) || !test(text)) continue;
+    if (group) ranks.set(group, rank);
+    if (repeated) continue;
+    for (const key of keys) seen.add(key);
+    shown.push(badge);
+  }
+  return { shown, ranks };
 }
 
 /** In list order, skipping a repeated label or image, and the first of each group. */
@@ -175,16 +224,35 @@ export function matchBadges(
   text: VersionText,
   compiled: CompiledBadge[]
 ): Badge[] {
-  const seen = new Set<string>();
-  const groups = new Set<string>();
-  const shown: Badge[] = [];
-  for (const { badge, test, keys } of compiled) {
-    if (keys.some((key) => seen.has(key))) continue;
-    if (badge.group && groups.has(badge.group)) continue;
-    if (!test(text)) continue;
-    for (const key of keys) seen.add(key);
-    if (badge.group) groups.add(badge.group);
-    shown.push(badge);
+  return matchVersion(text, compiled).shown;
+}
+
+/**
+ * What each version of a list shows: its badges, where those with the highest
+ * rank of their group take their `best` look, unless another shows it already.
+ */
+export function matchList(
+  texts: VersionText[],
+  compiled: CompiledBadge[]
+): BadgeLook[][] {
+  const matched = texts.map((text) => matchVersion(text, compiled));
+  const top = new Map<string | undefined, number>();
+  for (const { ranks } of matched) {
+    for (const [group, rank] of ranks) {
+      if (rank === undefined) continue;
+      top.set(group, Math.max(rank, top.get(group) ?? rank));
+    }
   }
-  return shown;
+  return matched.map(({ shown }) => {
+    const seen = new Set<string>();
+    return shown.flatMap((badge) => {
+      const best = badge.rank === top.get(badge.group) ? badge.best : undefined;
+      const look = [best, badge].find(
+        (one) => one && !keysOf(one).some((key) => seen.has(key))
+      );
+      if (!look) return [];
+      for (const key of keysOf(look)) seen.add(key);
+      return [look];
+    });
+  });
 }

@@ -764,6 +764,7 @@ function BadgeForm({
           <Trans>Preview</Trans>
         </span>
         {badge.label ? <BadgeChip badge={badge} /> : null}
+        {badge.group && badge.best ? <BadgeChip badge={badge.best} /> : null}
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <TextInput

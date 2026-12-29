@@ -118,6 +118,8 @@ A badge file is a JSON object with a `badges` list:
 | `border` | No | The outline's colour. A label without one gets a light outline; an image gets none. |
 | `group` | No | Badges with the same group are alternatives: only the first that matches shows. |
 | `fields` | No | A list of [fields](#what-a-versions-text-is) to match against, instead of the whole text. |
+| `rank` | No | A number for how good the badge is among those of its `group`. Higher is better. |
+| `best` | No | How the badge looks on [the best versions of the list](#the-best-of-the-list): an object with its own `label`, `image`, `color`, `background` and `border`. |
 
 Colours are hex (`#fff`, `#ffffff`, `#ffffff80`), `transparent`, or `rgb()`/`rgba()`. A field the app cannot read is left out, and a badge without a `label` and `match` is skipped.
 
@@ -134,6 +136,39 @@ Groups make ranked badges simple: list the best match first. In the example abov
 ```
 
 A badge whose `fields` names none this app knows is skipped.
+
+### The best of the list
+
+A pattern reads one version at a time, so it cannot tell whether a 1080p remux is the best a title has. Give the badges of a group a `rank` and a `best` look, and the versions with the highest rank in the list show that look:
+
+```json
+{
+  "badges": [
+    {
+      "label": "4K",
+      "match": "\\b2160p\\b",
+      "group": "resolution",
+      "rank": 2,
+      "best": { "label": "4K, the best here", "color": "#000000", "background": "#ffd35c" }
+    },
+    {
+      "label": "1080p",
+      "match": "\\b1080p\\b",
+      "group": "resolution",
+      "rank": 1,
+      "best": { "label": "1080p, the best here", "color": "#000000", "background": "#ffd35c" }
+    }
+  ]
+}
+```
+
+Versions that share the highest rank all show it. The whole list counts, whatever is searched or filtered. A `rank` works only with a `group`, and `best` only with a `rank` and a `label` of its own. Badges without a `rank` neither win nor stand in the way. Packs that use the same group name share it, ranks included.
+
+When a badge of your own stands in for a ranked one, the version keeps its rank but shows your badge as it is. To give yours a `best` look, give it a `group` and a `rank` too.
+
+Give each `best` look a label of its own. One that a version shows already is not repeated, and the badge keeps its normal look there.
+
+`rank` and `best` are set in the JSON. The editor keeps them and previews both looks, and **Try them** shows the normal one, as a single name has no list to win.
 
 ### Patterns
 
