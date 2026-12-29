@@ -239,9 +239,9 @@ export const canUpscale = () =>
 
 /** `launched` are the players the desktop app found it can start. */
 export function playerOptions(
+  current: string,
   launched: readonly string[]
 ): { value: string; label: string }[] {
-  const current = settings.player.choice.read();
   const os = platform();
   return [
     {

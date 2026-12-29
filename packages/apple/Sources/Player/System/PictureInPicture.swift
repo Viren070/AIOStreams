@@ -4,6 +4,7 @@ import AVKit
   private let player: VideoPlayer
   private let bridge: Bridge
   private var controller: AVPictureInPictureController?
+  private weak var source: AnyObject?
 
   var startsOnLeaving = false {
     didSet { follow() }
@@ -14,10 +15,13 @@ import AVKit
     self.bridge = bridge
   }
 
-  /// Once there's a picture, as a player can draw each load in another layer.
+  /// Once there's a picture, and again only for another source: AVKit keeps a controller's state on its layer.
   func prepare() {
-    guard !player.isInPictureInPicture else { return }
+    let source = player.pictureSource
+    guard !player.isInPictureInPicture, controller == nil || source !== self.source else { return }
+    controller?.delegate = nil
     controller = player.makePictureInPicture()
+    self.source = source
     controller?.delegate = self
     follow()
   }
@@ -28,8 +32,10 @@ import AVKit
   }
 
   func stop() {
+    controller?.delegate = nil
     controller?.stopPictureInPicture()
     controller = nil
+    if player.isInPictureInPicture { tell(false) }
   }
 
   private func follow() {

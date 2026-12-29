@@ -11,7 +11,9 @@ let package = Package(
     .package(
       url: "https://github.com/superuser404notfound/AetherEngine",
       revision: "65da5e7e75d9763e4fe81e9cef30c89bb7ed8d2a",
-      traits: ["TrueHDObjectAudio", "DTSXObjectAudio", "DolbyVisionFelCurves", "DolbyVisionStillReshaping"]
+      traits: [
+        "TrueHDObjectAudio", "DTSXObjectAudio", "BitstreamMediaClock", "DolbyVisionFelCurves", "DolbyVisionStillReshaping",
+      ]
     )
   ],
   targets: [

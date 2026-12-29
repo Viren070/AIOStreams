@@ -102,3 +102,33 @@ export function createAeroResumeTarget() {
 }
 
 export const aeroResumeTarget = createAeroResumeTarget();
+
+
+/** Session revocation cancels both request lanes, but reads never cancel opens. */
+export function createAeroRequestGate() {
+  let enabled = false;
+  let epoch = 0;
+  const serial = { read: 0, open: 0 };
+  return {
+    start() {
+      epoch++;
+      enabled = true;
+    },
+    stop() {
+      const stopped = ++epoch;
+      enabled = false;
+      // A failed switch can restore only the original, still-mounted session.
+      return () => {
+        if (epoch !== stopped) return;
+        epoch++;
+        enabled = true;
+      };
+    },
+    begin(kind: keyof typeof serial) {
+      const session = epoch;
+      const request = ++serial[kind];
+      const current = () => session === epoch && request === serial[kind];
+      return { current, valid: () => enabled && current() };
+    },
+  };
+}

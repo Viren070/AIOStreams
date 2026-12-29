@@ -140,8 +140,12 @@ If custom CSS leaves the app unusable, hold **Play/Pause** to open it again with
 The app gives Apple's own player every file it can take, so HDR, Dolby Vision and Dolby Atmos in Dolby Digital Plus play as they do in other apps. It repackages MKV files for that player as they stream, and decodes the rest itself, including TrueHD and DTS.
 
 - **Subtitles.** ASS subtitles, such as most anime releases, are drawn with libass, with their styling, signs and fonts. PGS, the picture subtitles on Blu-rays, and text subtitles show too.
-- **Sound.** Under **Settings → Audio**: **Channels** for what your speakers take, **Dialogue boost**, **Night mode**, and a **Delay** for wireless headphones. An Apple TV can't send TrueHD or DTS to a receiver as they are, so the app sends them as uncompressed surround sound. **Object audio** adds the heights of TrueHD Atmos and DTS:X, on iOS, iPadOS and tvOS 26 or later.
+- **Sound.** Under **Settings → Audio**: **Channels** for what your speakers take, **Dialogue boost**, **Night mode**, and a **Delay** for wireless headphones. TrueHD and DTS go to a receiver as uncompressed surround sound. **Object audio** adds the heights of TrueHD Atmos and DTS:X, on iOS, iPadOS and tvOS 26 or later.
 - **A receiver on an optical or ARC link** often gets that as stereo. **Turn other surround sound into Dolby Digital**, on Apple TV, sends it as surround instead.
+- **Pass surround audio through**, on Apple TV, sends Dolby and DTS sound to a receiver or soundbar as it is, in the **Formats** you pick. It is experimental and starts turned off.
+  - On the TV, under **Settings → Video and Audio**, turn off **Navigation Clicks**, which break up the sound, and under **Audio Format**, **Continuous Audio Connection**. With that one on, the app decodes everything itself.
+  - Keep the volume low the first time. A format that plays as static or silence doesn't get through your setup: take it out of **Formats**. TrueHD does this on some receivers that decode it from other devices.
+  - **Dialogue boost**, **Night mode** and fewer **Channels** than 7.1 have the app decode the sound.
 - **Frame rate.** On an Apple TV, turn on **Match Frame Rate** and **Match Dynamic Range** under **Settings → Video and Audio → Match Content** on the TV itself, and the picture follows each video.
 - **Anime upscaling**, under **Settings → Player → Video**, sharpens anime as it plays, on iOS, iPadOS and tvOS 26 or later. See [anime upscaling](/apps#anime-upscaling).
 - **Leaving the app.** On an iPhone or iPad, **Picture-in-picture** and **Play in the background** under **Settings → Player** keep the video or its sound going when you leave.

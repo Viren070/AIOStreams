@@ -143,6 +143,12 @@ export interface AppWindow {
   fitted(): { zoom: number; scale: number } | null;
 }
 
+export interface FoundServer {
+  id: string;
+  name: string;
+  address: string;
+}
+
 /** What plays, and the user's choices for Discord and leaving the app. */
 export interface AppNowPlaying {
   title: string;
@@ -229,6 +235,7 @@ export interface Host {
   };
   /** What the app ships besides the page. */
   licenses?(): Promise<LicenseList | null>;
+  findServers?(): Promise<FoundServer[]>;
   /** The system opens `aiostreams://` links in the app, so a player can bring the user back. */
   returnLinks?: boolean;
   /** Focusing a field can open the system's keyboard. */

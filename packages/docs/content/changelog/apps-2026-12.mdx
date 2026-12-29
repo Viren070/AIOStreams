@@ -1,0 +1,232 @@
+---
+title: iPhone and Apple TV apps, and smoother TV apps
+description: The AIOStreams app comes to iPhone, iPad and Apple TV, the Samsung and LG apps are rebuilt to be smoother and run on older TVs, the Android app is much smoother on TVs with AIOStreams' own renderer, and the TV layout works on any screen.
+date: 2026-12-25
+---
+
+import { Callout } from 'fumadocs-ui/components/callout';
+
+{/* Screenshots go in packages/docs/public/changelog/apps-2026-12/ and are linked as ![Alt](/changelog/apps-2026-12/name.webp). Only add the link once the file exists: a missing image fails the docs build. */}
+
+Most of this month's work went into the [AIOStreams apps](/apps). They now run on **iPhone, iPad
+and Apple TV**, and on TVs they no longer run in the system's web engine, which held back how
+smoothly they moved. The **Samsung and LG** apps are rebuilt on AIOStreams' own renderer, which
+also brings them to TVs years older, and the **Android app** on a TV now draws itself with it too.
+Both are much smoother for it.
+
+The [renderer](https://github.com/AIOStreams/renderer) is our own program for showing the app
+without a web view. It runs the same app, custom CSS included, but it is made for this one job, so
+it keeps up on TVs and streaming sticks where a web view stutters. The Apple, Samsung and LG apps
+always use it. The desktop app and browsers keep their web view.
+
+This post covers the apps' releases since [v2.39](/changelog/v2.39): the Android app 0.23.0, the
+desktop app 0.32.2, the Samsung and LG apps 0.18.0, and the first Apple apps, 0.2.0, along with the
+server's 2.39.3. [Get the app](/apps#get-the-app) has every download.
+
+What's in it:
+
+- **[iPhone, iPad and Apple TV](#iphone-ipad-and-apple-tv)**: the app on Apple's devices, playing
+  through Apple's own player, with downloads and the Top Shelf.
+- **[Samsung and LG TVs](#samsung-and-lg-tvs)**: the apps rebuilt on the renderer, faster, and on
+  Samsung TVs from 2018 and LG TVs from 2016.
+- **[The Android app](#the-android-app)**: much smoother on TVs with the renderer, and smaller
+  downloads.
+- **[The TV layout anywhere](#the-tv-layout-anywhere)**: a setting on every device, used on games
+  consoles by itself, and more for gamepads.
+- **[Subtitles](#subtitles)** grouped by language, in a font of your own, and dimmed over HDR
+  video.
+- **[Two more languages](#two-more-languages)**: Croatian and Catalan.
+- **[On the server](#on-the-server)**: steadier under load, the IlCorsaroViola addon, and Dolby
+  Vision details for formatters.
+
+Samsung and LG owners should read [Upgrading](#upgrading): the new apps don't keep what the old one
+saved on the TV.
+
+## iPhone, iPad and Apple TV
+
+![The AIOStreams app on an Apple TV and an iPhone, both on Dune: Part Two's page, with its artwork behind it, Resume from 0:13 and the cast below](/changelog/apps-2026-12/apple.webp)
+
+The AIOStreams app has its own apps for **iPhone and iPad**, and for **Apple TV** with the layout
+made for the remote. They need iOS, iPadOS or tvOS 17.4 or later. They aren't in the App Store, so
+you install them with a sideloading app: AltStore, SideStore or Sideloadly on an iPhone or iPad,
+and atvloadly for an Apple TV. A free Apple ID is enough, as these refresh the app before its
+signature runs out. [iPhone, iPad and Apple TV apps](/apps/apple) walks through each.
+
+- **Apple's own player.** The app hands it every file it can take, so HDR, Dolby Vision and Dolby
+  Atmos in Dolby Digital Plus play as they do in other apps. It repackages MKV files for that player
+  as they stream, and decodes the rest itself, TrueHD and DTS included. The seek bar shows
+  thumbnails.
+- **Sound.** TrueHD and DTS reach a receiver as uncompressed surround sound, and **Object audio**
+  adds their Atmos and DTS:X heights on version 26 or later. On Apple TV, **Pass surround audio
+  through**, under **Settings → Audio**, sends Dolby and DTS sound to a receiver or soundbar as it
+  is. It is experimental and starts off.
+- **Subtitles.** ASS subtitles, such as most anime releases, are drawn with libass, with their
+  styling, signs and fonts. PGS and text subtitles show too.
+- **Torrents and usenet** play through the app's own engine, as in the desktop and Android apps.
+- **On an iPhone or iPad**: picture-in-picture, playing in the background, downloads that also show
+  in the Files app, voice search and the back swipe.
+- **On an Apple TV**: with the app in the top row of the Home Screen, the Top Shelf shows what
+  you're watching and what's next. Holding **Play/Pause** opens a menu to start the app without
+  custom CSS, or to reset it.
+- **Other players.** **Play versions in**, under **Settings → Player**, opens versions in Infuse,
+  VLC, Outplayer, SenPlayer, VidHub or another player you have.
+
+## Samsung and LG TVs
+
+The Samsung and LG apps are rebuilt. They're the same app as before, but the old ones ran it in the
+TV's own web engine, which held back how fast they could move and limited them to TVs from 2023
+on. The new ones draw it with the renderer instead, so they move smoothly, on older TVs too, and
+they still play through the TV's own player.
+
+- **Which TVs.** Samsung TVs from 2018 on (Tizen 4 and later) and LG TVs from 2016 on (webOS 3 and
+  later), where the old apps were made for 2023 on (Tizen 7 and webOS 23).
+- **Playing.** The TV decides which formats play. Most recent TVs play HEVC and HDR, but many
+  Samsung TVs leave out DTS and TrueHD tracks. Trailers play in the TV's player too.
+- **Subtitles.** The app lists the tracks inside MKV and MP4 files with their names and languages,
+  and draws ASS subtitles with libass, and PGS, itself.
+- **Installing.** Neither store carries them. On an LG TV, install the app from the
+  [Homebrew Channel](https://github.com/webosbrew/webos-homebrew-channel), which keeps it up to
+  date, or with Developer Mode and [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop).
+  On a Samsung TV, Apps2Samsung signs the app for your TV and installs it from a computer.
+  [Smart TV apps](/apps/smart-tv) has the steps.
+
+## The Android app
+
+- **Much smoother on TVs.** On Android TV, Google TV and Fire TV, the app ran in Android's web
+  view, which held back how smoothly it moved. It now draws itself with the renderer instead, and
+  moves much more smoothly, on Fire TV Sticks too. The first start moves your sign-ins and settings
+  over. To go back to the web view, turn off **App's own renderer**
+  under **Settings → Android app**. On phones and tablets the switch is there to try it, and starts
+  off.
+- **Smaller downloads.** The APK now keeps its libraries compressed, so the renderer adds little to
+  the download, and the app updates itself from a smaller copy still.
+- **Vimu** joins the players under **Settings → Player → Play versions in**, by
+  [@kaziqta](https://github.com/kaziqta).
+
+## The TV layout anywhere
+
+The layout made for the remote, larger and easy to read from across the room, is now a setting:
+**TV layout**, under **Settings → Interface**, is **Automatic**, **On** or **Off**. Automatic uses it
+on TVs and on games consoles, so a console's browser gets it by itself. The desktop app zooms it to
+fit the window, as a TV fits it to the screen.
+
+- **Gamepads.** **View** opens Search, **Menu** plays or pauses, and the triggers step through
+  chapters, by [@razinhs](https://github.com/razinhs).
+- **Hidden page names.** **Page names**, under **Settings → Interface**, can now hide the names on
+  the TV layout's side rail, by [@peden88](https://github.com/peden88).
+- **Back** from further down a page goes to the page's top before the navigation.
+
+## Subtitles
+
+- **Grouped by language.** The player's subtitle menu lists each language's subtitles under
+  **Added**, **Embedded** and **External**, with those that name the playing release first. Building
+  on work by [@dBerkeTurkmen](https://github.com/dBerkeTurkmen).
+- **A font of your own.** **Font file**, under **Settings → Subtitles**, adds a `.ttf` or `.otf`
+  font to the fonts there. The desktop and Android apps hand it to mpv too.
+- **Brightness over HDR video**, under **Settings → Subtitles**, dims subtitles over HDR video,
+  which many TVs show far brighter than the picture. TVs start at 80%. The desktop app leaves it
+  out, as its player already matches subtitles to the picture's white.
+- **Khmer** joins the audio and subtitle languages, by
+  [@BraedenKilburn](https://github.com/BraedenKilburn).
+
+## Smaller things
+
+- **Choose episodes to download.** A show's download button has **Choose episodes**: press where it
+  starts and where it stops, an episode or a whole season each. Building on a pull request by
+  [@PatrickMatthiesen](https://github.com/PatrickMatthiesen). See
+  [Downloads and offline](/apps/offline).
+- **A finished first page.** The splash stays until the first page's pictures are ready, so the app
+  opens on a finished page rather than one still filling in.
+- **Player controls hide** as soon as the mouse leaves the player, by [@5xp](https://github.com/5xp).
+
+## Two more languages
+
+The apps now come in **Croatian** and **Catalan** too, which makes 20 languages besides British
+English, under **Settings → Interface → Language**. Vietnamese has been started, and Russian, Dutch,
+Finnish and Slovenian still need help. Translations are made on
+[Hosted Weblate](https://hosted.weblate.org/engage/aiostreams/), and the
+[translating guide](/guides/translating) explains the rest.
+
+## On the server
+
+- **Steadier under load.** A configuration's addons are now set up once and shared by its requests,
+  from Stremio and the apps alike, and long work takes turns with other requests, so one big search
+  no longer holds up everyone else's. A Jellyfin home screen for a configuration with hundreds of
+  catalogs takes about a tenth of the processing it did.
+- **IlCorsaroViola**, new in the marketplace, finds torrents in English, Italian and other European
+  languages, with or without a debrid service. By [@IbbyLabs](https://github.com/IbbyLabs).
+- **Dolby Vision details.** `{stream.dvCompatibilityId}` says what a Dolby Vision release plays as
+  without Dolby Vision (HDR10, SDR or HLG), and `{stream.dvLevel}` gives its level, both from media
+  info. RemuxDB results carry the compatibility id too, by
+  [@webstreamr](https://github.com/webstreamr).
+
+## Upgrading
+
+**Samsung and LG TVs.** The rebuilt apps replace the old ones. On an LG TV, the new app installs
+over the old one, and the Homebrew Channel offers it as an update. It keeps
+nothing the old app saved on the TV, so add your server and sign in again; your profile's settings
+come back once you do. On a Samsung TV, it installs beside the old one: sign in there, then delete
+the old app. See [Moving from the older app](/apps/smart-tv#moving-from-the-older-app).
+
+**Android TVs.** After the update, the app starts on the renderer, and moves your sign-ins and
+settings to it the first time. If something looks wrong, turn off **App's own renderer** under
+**Settings → Android app**, and send a **Report a problem** from the same page.
+
+**Games consoles** get the TV layout by themselves now. To keep the layout you had, set **TV
+layout** to **Off** under **Settings → Interface**.
+
+## Credits
+
+Thanks to everyone whose code is in these releases: [@5xp](https://github.com/5xp),
+[@akhanalcs](https://github.com/akhanalcs), [@arman258](https://github.com/arman258),
+[@BraedenKilburn](https://github.com/BraedenKilburn), [@burdulixda](https://github.com/burdulixda),
+[@Cederman](https://github.com/Cederman), [@Danko80](https://github.com/Danko80),
+[@dBerkeTurkmen](https://github.com/dBerkeTurkmen), [@flipcyde101](https://github.com/flipcyde101),
+[@IbbyLabs](https://github.com/IbbyLabs), [@justinthevoid](https://github.com/justinthevoid),
+[@kaziqta](https://github.com/kaziqta), [@kondors1995](https://github.com/kondors1995),
+[@MatthusKakttus](https://github.com/MatthusKakttus), [@mickey2266](https://github.com/mickey2266),
+[@MidnightKittenCat](https://github.com/MidnightKittenCat), [@neoisg8](https://github.com/neoisg8),
+[@nicpaesk](https://github.com/nicpaesk), [@PatrickMatthiesen](https://github.com/PatrickMatthiesen),
+[@peden88](https://github.com/peden88), [@razinhs](https://github.com/razinhs),
+[@skynet01](https://github.com/skynet01), [@webstreamr](https://github.com/webstreamr),
+[@wizaarddlabs](https://github.com/wizaarddlabs) and
+[@yowmamasita](https://github.com/yowmamasita).
+
+And to the translators, who put the apps into Croatian
+([matija](https://hosted.weblate.org/user/matija/)) and Catalan
+([enpaga](https://hosted.weblate.org/user/enpaga/)), kept Greek
+([nosvasedis](https://hosted.weblate.org/user/nosvasedis/)), Hebrew
+([danko80](https://hosted.weblate.org/user/danko80/)), Italian (Nicola Bortoletto), Malay
+([aoisama](https://hosted.weblate.org/user/aoisama/)), Polish
+([krzysiek](https://hosted.weblate.org/user/krzysiek/)), Portuguese
+([ssantos](https://hosted.weblate.org/user/ssantos/)), Portuguese (Brazil)
+([prokyro](https://hosted.weblate.org/user/prokyro/)), Spanish
+([thorin](https://hosted.weblate.org/user/thorin/)) and Swedish
+([yeagersthlm2](https://hosted.weblate.org/user/yeagersthlm2/),
+[bittin1ddc447d824349b2](https://hosted.weblate.org/user/bittin1ddc447d824349b2/)) up to date, and
+started on Vietnamese ([abacus215](https://hosted.weblate.org/user/abacus215/)).
+
+The Apple apps follow the community's own, which came first and showed what they needed:
+[AIOStreamsTVOS](https://github.com/mickey2266/AIOStreamsTVOS) by Mickey and
+[aiostreams-applebuilds](https://github.com/wizaarddlabs/aiostreams-applebuilds) by wizaarddlabs.
+
+The apps build on others' work:
+
+- **[AetherEngine](https://github.com/superuser404notfound/AetherEngine)** by superuser404notfound
+  plays the video in the Apple apps.
+- **[Blitz](https://github.com/DioxusLabs/blitz)**, made of Servo's Stylo, Taffy and Parley, lays
+  out the renderer's pages, **[V8](https://v8.dev)** and Apple's JavaScriptCore run their scripts,
+  and **[ANGLE](https://chromium.googlesource.com/angle/angle)** draws them on Apple's devices.
+- **[libass](https://github.com/libass/libass)** draws styled subtitles in the TV and Apple apps.
+- **[nuvio-native-legacy](https://github.com/iqui27/nuvio-native-legacy)** by iqui27 showed how a
+  native app plays video on LG and Samsung TVs.
+
+<Callout type="info">
+  Each release's full list of changes is on GitHub:
+  [Android](https://github.com/Viren070/AIOStreams/releases/tag/android-v0.23.0),
+  [desktop](https://github.com/Viren070/AIOStreams/releases/tag/desktop-v0.32.2),
+  [Samsung](https://github.com/Viren070/AIOStreams/releases/tag/tizen-v0.18.0),
+  [LG](https://github.com/Viren070/AIOStreams/releases/tag/webos-v0.18.0),
+  [Apple](https://github.com/Viren070/AIOStreams/releases/tag/apple-v0.2.0) and the
+  [server](https://github.com/Viren070/AIOStreams/releases/tag/v2.39.3).
+</Callout>

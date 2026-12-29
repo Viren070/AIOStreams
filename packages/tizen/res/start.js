@@ -8,6 +8,7 @@
       tv: true,
       player: { features: ['audio', 'anyFormat', 'miniPlayer'], options: [] },
       renderer: { active: true, choice: false },
+      findsServers: true,
       ...__APP__,
     },
     send: (message) => port.postMessage(JSON.stringify(message)),

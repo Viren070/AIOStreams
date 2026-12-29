@@ -17,7 +17,7 @@ import Combine
     var options = ["hardware-decoding", "dolby-vision", "audio-channels", "dialogue-boost", "night-mode", "audio-delay"]
     if #available(iOS 26, tvOS 26, *) { options.append("object-audio") }
     #if os(tvOS)
-      options.append("dolby-digital")
+      options += ["dolby-digital", "passthrough"]
     #else
       options.append("background-play")
     #endif
@@ -43,6 +43,7 @@ import Combine
   private var isReopening = false
   private var hasFailed = false
   private var added: [(id: Int, file: SubtitleFile)] = []
+  private var pickedSubtitle: Int?
 
   private(set) var state = PlayerState()
   private(set) var tracks: [PlayerTrack] = []
@@ -54,13 +55,19 @@ import Combine
   var isInPictureInPicture = false {
     didSet {
       engine.pictureInPictureActive = isInPictureInPicture
+      setBackgroundPlayback()
       // The page, which draws the subtitles, isn't in the window.
       engine.setNativeSubtitleRendering(isInPictureInPicture)
     }
   }
 
   var playsInBackground = false {
-    didSet { engine.backgroundPlaybackEnabled = playsInBackground }
+    didSet { setBackgroundPlayback() }
+  }
+
+  /// `pictureInPictureActive` alone doesn't keep the engine going in the background.
+  private func setBackgroundPlayback() {
+    engine.backgroundPlaybackEnabled = playsInBackground || isInPictureInPicture
   }
 
   init() throws {
@@ -80,6 +87,7 @@ import Combine
 
   func load(_ request: LoadRequest) {
     added = []
+    pickedSubtitle = nil
     open(request) { [weak self] in
       self?.report()
       self?.delegate?.playerLoaded()
@@ -95,12 +103,12 @@ import Combine
   private func reopen(_ request: LoadRequest) {
     var request = request
     request.startMs = state.positionMs
-    let (subtitle, files) = (state.subtitle, added.map(\.file))
+    let files = added.map(\.file)
     isReopening = true
     open(request, audio: state.audio.flatMap { Int32($0) }) { [weak self] in
       guard let self else { return }
       added = files.map { (self.register($0), $0) }
-      if let subtitle = subtitle.flatMap(Int.init) { engine.selectSubtitleTrack(index: subtitle) }
+      keepSubtitle()
       isReopening = false
       report()
     }
@@ -160,8 +168,8 @@ import Combine
     if change.volume != nil || change.isMuted != nil { engine.volume = state.isMuted ? 0 : Float(state.volume) }
     if let audio = change.audio.flatMap(Int.init), audio != engine.activeAudioTrackIndex { engine.selectAudioTrack(index: audio) }
     switch change.subtitle {
-    case .track(let id): Int(id).map(engine.selectSubtitleTrack)
-    case PlayerChange.Pick.none?: engine.clearSubtitle()
+    case .track(let id): pick(subtitle: Int(id))
+    case PlayerChange.Pick.none?: pick(subtitle: nil)
     case nil: break
     }
     changed()
@@ -188,7 +196,17 @@ import Combine
     let known = added.first { $0.file.address == file.address }?.id
     let id = known ?? register(file)
     if known == nil { added.append((id, file)) }
-    engine.selectSubtitleTrack(index: id)
+    pick(subtitle: id)
+  }
+
+  private func pick(subtitle id: Int?) {
+    pickedSubtitle = id
+    if let id { engine.selectSubtitleTrack(index: id) } else { engine.clearSubtitle() }
+  }
+
+  /// The engine loses a pick made while it opens the file again, as it does to change the audio track.
+  private func keepSubtitle() {
+    if isLoaded, engine.activeSubtitleTrackIndex != pickedSubtitle { pick(subtitle: pickedSubtitle) }
   }
 
   private func register(_ file: SubtitleFile) -> Int {
@@ -208,6 +226,8 @@ import Combine
     return engine.nativePlayerLayer.flatMap(AVPictureInPictureController.init(playerLayer:))
   }
 
+  var pictureSource: AnyObject? { engine.softwarePiPSource ?? engine.nativePlayerLayer }
+
   private func loadOptions(for request: LoadRequest) -> LoadOptions {
     var options = settings.opening
     options.httpHeaders = request.headers
@@ -223,8 +243,11 @@ import Combine
     if !connection.isMetered { options.forwardBufferSegments = Self.segmentsAhead }
     #if os(tvOS)
       options.matchContentEnabled = surface.window?.avDisplayManager.isDisplayCriteriaMatchingEnabled ?? false
-      // A TV goes blank as it changes modes.
-      if request.isPreview { options.displayCriteriaOwner = .host }
+      // A TV goes blank as it changes modes, and a receiver silent.
+      if request.isPreview {
+        options.displayCriteriaOwner = .host
+        options.audioBitstreamPassthroughCodecs = []
+      }
     #endif
     return options
   }
@@ -238,10 +261,16 @@ import Combine
         if case .landed = event.outcome { self?.delegate?.playerShowedPicture() }
       }
       .store(in: &watching)
+    engine.$softwarePiPSource.removeDuplicates { $0 === $1 }.dropFirst()
+      .sink { [weak self] _ in self?.delegate?.playerWillChangePictureSource() }
+      .store(in: &watching)
     engine.$hasFirstFrameReadyForDisplay.removeDuplicates().filter { $0 }
       .sink { [weak self] _ in
         if self?.isLoaded == true { self?.delegate?.playerShowedPicture() }
       }
+      .store(in: &watching)
+    engine.$state.map { $0 == .loading }.removeDuplicates().filter { !$0 }
+      .sink { [weak self] _ in DispatchQueue.main.async { self?.keepSubtitle() } }
       .store(in: &watching)
     engine.$state.removeDuplicates()
       .sink { [weak self] state in
@@ -298,6 +327,7 @@ import Combine
     // The engine's buffer runs on the file's own clock.
     state.bufferedMs = engine.isLive ? nil : ((engine.bufferedPosition - engine.sourceOffset) * 1000).rounded()
     state.durationMs = engine.isLive || engine.duration <= 0 ? nil : (engine.duration * 1000).rounded()
+    state.isPassthrough = !settings.passthrough.isEmpty && engine.videoRoute == .software && engine.audioDelivery == .streamCopy
     state.audio = engine.activeAudioTrackIndex.map(String.init)
     state.subtitle = engine.activeSubtitleTrackIndex.map(String.init)
     if engine.sourceVideoWidth > 0 {
@@ -344,6 +374,10 @@ extension PlayerTrack {
   }
 }
 
+private let bitstreams: [String: [BitstreamCodec]] = [
+  "ac3": [.ac3], "eac3": [.eac3], "dts": [.dts], "dts-hd": [.dts, .dtsHD], "truehd": [.trueHD],
+]
+
 extension PlayerSettings {
   /// What the engine takes only as it opens a file.
   fileprivate var opening: LoadOptions {
@@ -351,6 +385,9 @@ extension PlayerSettings {
     options.preferredDecodePath = decodesInHardware ? .automatic : .software
     options.dolbyVisionHandling = showsDolbyVision ? .automatic : .baseLayerOnly
     options.audioBridgeMode = encodesSurround ? .surroundCompat : .lossless
+    options.audioBitstreamPassthroughCodecs = Set(passthrough.flatMap { bitstreams[$0] ?? [] })
+    // Without it, TrueHD is still decoded.
+    options.audioBitstreamMediaClock = true
     options.objectAudioRendering = rendersObjectAudio && channelsAtMost == nil ? .render(.l714) : .off
     options.upscalesLowResolutionVideo = upscales
     options.upscaleScaler = .lineArt

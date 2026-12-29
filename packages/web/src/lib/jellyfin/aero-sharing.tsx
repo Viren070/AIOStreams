@@ -5,37 +5,47 @@ import { useSession } from './session';
 import type { JellyfinClient } from './client';
 import type { BaseItemDtoQueryResult, PickableUser } from './types';
 
-import { aeroResumeTarget, aeroSeriesIds, findAeroLaunchItem, MAX_AERO_ITEMS, projectAeroItems, rememberAeroSnapshot, type AeroSnapshot } from './aero-items';
+import { aeroResumeTarget, aeroSeriesIds, createAeroRequestGate, findAeroLaunchItem, MAX_AERO_ITEMS, projectAeroItems, rememberAeroSnapshot, type AeroSnapshot } from './aero-items';
 
 const NONCE = /^[0-9a-f]{32}$/;
 
+async function withDeadline<T>(read: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 2000);
+  try {
+    return await read(controller.signal);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 /** Share only on a verified request for the active, non-PIN profile. */
-export function useAeroSharing(client?: JellyfinClient, userId?: string): { stop(): void } {
+export function useAeroSharing(client?: JellyfinClient, userId?: string): { stop(): () => void } {
   const bridge = window.aiostreamsApp;
   const available = !!client && !!userId && bridge?.platform === 'tizen' && bridge.aeroSharing === true;
-  const grant = React.useRef(false);
-  const generation = React.useRef(0);
+  const gate = React.useRef(createAeroRequestGate());
   const latest = React.useRef<AeroSnapshot[]>([]);
   const stop = React.useCallback(() => {
-    grant.current = false;
-    generation.current++;
     latest.current = [];
+    return gate.current.stop();
   }, []);
   React.useLayoutEffect(() => {
     stop();
     if (!available || !bridge || !client || !userId) return;
     let active = true;
-    grant.current = true;
+    gate.current.start();
     const canShare = async () => {
-      const users = await client.get<PickableUser[]>('/AIOStreams/Users');
+      const users = await withDeadline((signal) =>
+        client.get<PickableUser[]>('/AIOStreams/Users', undefined, signal)
+      );
       return users.find((entry) => entry.user.Id === userId)?.needs === null;
     };
     const unsubscribe = bridge.subscribe((message) => {
       if (message.type !== 'aero-read' && message.type !== 'aero-open') return;
       const { nonce } = message;
       if (!NONCE.test(nonce)) return;
-      const version = ++generation.current;
-      const valid = () => active && grant.current && version === generation.current;
+      const request = gate.current.begin(message.type === 'aero-open' ? 'open' : 'read');
+      const valid = () => active && request.valid();
       if (message.type === 'aero-open') {
         const log = (message: string) => bridge.send({ type: 'log', level: 'info', message: 'AeroCW: ' + message });
         log('webpage received launch');
@@ -43,14 +53,16 @@ export function useAeroSharing(client?: JellyfinClient, userId?: string): { stop
         if (!valid() || !item) { log('no matching active snapshot or item'); return; }
         void canShare().then((allowed) => {
           if (!allowed || !valid()) { log('profile or request no longer active'); return; }
-          if (aeroResumeTarget.resume(client, userId, item)) {
+          const current = findAeroLaunchItem(latest.current, nonce, message.id, Date.now());
+          if (!current) { log('lease expired before resume'); return; }
+          if (aeroResumeTarget.resume(client, userId, current)) {
             log('native resume requested');
           } else log('active playback target unavailable');
         }).catch(() => log('native resume failed'));
         return;
       }
       const send = (records: ReturnType<typeof projectAeroItems>) => {
-        if (active && generation.current === version) {
+        if (active && request.current()) {
           if (!records.length) latest.current = [];
           bridge.send({ type: 'aero-result', nonce, records });
         }
@@ -59,9 +71,11 @@ export function useAeroSharing(client?: JellyfinClient, userId?: string): { stop
       void (async () => {
         try {
           if (!(await canShare()) || !valid()) { send([]); return; }
-          const result = await client.get<BaseItemDtoQueryResult>('/UserItems/Resume', {
-            userId, Limit: MAX_AERO_ITEMS * 4, MediaTypes: 'Video',
-          });
+          const result = await withDeadline((signal) =>
+            client.get<BaseItemDtoQueryResult>('/UserItems/Resume', {
+              userId, Limit: MAX_AERO_ITEMS * 4, MediaTypes: 'Video',
+            }, signal)
+          );
           if (!valid()) return;
           const items = result.Items ?? [];
           const series = new Map<string, string>();
@@ -82,7 +96,10 @@ export function useAeroSharing(client?: JellyfinClient, userId?: string): { stop
             } catch { /* The resume list remains usable without the artwork. */ }
             finally { clearTimeout(timeout); }
           }
+          // A PIN may have been set while resume/artwork data was loading.
+          // Recheck immediately before the feed leaves this session.
           if (!valid()) return;
+          if (!(await canShare()) || !valid()) { send([]); return; }
           const records = projectAeroItems(items, series);
           const selected = items.filter((item) => records.some((r) => r.id === item.Id));
           latest.current = rememberAeroSnapshot(latest.current, nonce, selected, Date.now());
@@ -92,9 +109,7 @@ export function useAeroSharing(client?: JellyfinClient, userId?: string): { stop
     });
     return () => {
       active = false;
-      grant.current = false;
-      generation.current++;
-      latest.current = [];
+      stop();
       unsubscribe();
     };
   }, [available, bridge, client, userId, stop]);

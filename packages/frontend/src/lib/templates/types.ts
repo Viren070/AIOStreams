@@ -1,11 +1,6 @@
-import { z, ZodError } from 'zod';
+import { z } from 'zod';
 import { Template, Option } from '@aiostreams/core';
 import * as constants from '../../../../core/src/utils/constants';
-
-export const formatZodError = (error: ZodError) => {
-  console.log(JSON.stringify(error, null, 2));
-  return z.prettifyError(error);
-};
 
 /** A limited set of allowed input types for templates. We limit because we are manually rendering the options
  * and not using the TemplateOption component. Perhaps this could be refactored so we are not duplicating logic.

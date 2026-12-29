@@ -1,4 +1,5 @@
-﻿import { config as appConfig } from '../config/index.js';
+﻿import { z } from 'zod';
+import { config as appConfig } from '../config/index.js';
 import {
   Addon,
   Manifest,
@@ -18,12 +19,8 @@ import {
   StreamContext,
 } from '../streams/index.js';
 import type { AIOStreamsContext, AIOStreamsOptions } from './types.js';
-import {
-  applyPresets,
-  assignPublicIps,
-  fetchManifests,
-  buildResources,
-} from './setup.js';
+import { emptySetup, resolveSetup, withPublicIps } from './setup.js';
+import { sharedSetup } from './shared-setup.js';
 import {
   resolvePlaybackSinks,
   type ResolvedPlaybackSink,
@@ -39,6 +36,10 @@ import {
 
 const logger = createLogger('core');
 
+const AutoPlayStateSchema = z
+  .object({ count: z.number(), lastAt: z.number() })
+  .catch({ count: 0, lastAt: 0 });
+
 export class AIOStreams {
   private ctx: AIOStreamsContext;
 
@@ -46,6 +47,7 @@ export class AIOStreams {
     const filterer = new Filterer(userData);
     const precomputer = new Precomputer(userData);
     this.ctx = {
+      ...emptySetup(),
       userData,
       options,
       manifestUrl: withVariantSelector(
@@ -54,13 +56,7 @@ export class AIOStreams {
         userData.activeVariants,
         userData.variantSelectorLocation
       ),
-      manifests: {},
-      supportedResources: {},
-      finalResources: [],
-      finalCatalogs: [],
-      finalAddonCatalogs: [],
       isInitialised: false,
-      addons: [],
       proxifier: new Proxifier(userData),
       limiter: new StreamLimiter(userData),
       filterer,
@@ -69,17 +65,18 @@ export class AIOStreams {
       deduplicator: new Deduplicator(userData),
       sorter: new Sorter(userData),
       streamContext: null,
-      addonInitialisationErrors: [],
     };
   }
 
   public async initialise(): Promise<AIOStreams> {
     if (this.ctx.isInitialised) return this;
-    await applyPresets(this.ctx);
-    await assignPublicIps(this.ctx);
-    await fetchManifests(this.ctx);
-    buildResources(this.ctx);
-    this.ctx.isInitialised = true;
+    const { userData, options } = this.ctx;
+    const resolve = () => resolveSetup(userData, options);
+    const setup = options?.setupKey
+      ? await sharedSetup(options.setupKey, resolve)
+      : await resolve();
+    const addons = await withPublicIps(userData, setup.addons);
+    Object.assign(this.ctx, setup, { addons, isInitialised: true });
     return this;
   }
 
@@ -205,11 +202,10 @@ export class AIOStreams {
     const cfg = this.ctx.userData.areYouStillThere;
     const threshold = cfg.episodesBeforeCheck ?? 3;
     const cooldownMs = (cfg.cooldownMinutes ?? 60) * 60 * 1000;
-    const cache = Cache.getInstance<string, { count: number; lastAt: number }>(
-      'ays',
-      10000,
-      appConfig.bootstrap.redisUri ? undefined : 'sql'
-    );
+    const cache = Cache.getInstance<
+      string,
+      z.infer<typeof AutoPlayStateSchema>
+    >('ays', 10000, appConfig.bootstrap.redisUri ? undefined : 'sql');
     const parsed = IdParser.parse(id, type);
     const baseSeriesKey = parsed
       ? `${parsed.type}:${parsed.value}`
@@ -217,7 +213,7 @@ export class AIOStreams {
     const key = `${userScopeKey(this.ctx.userData)}:${baseSeriesKey}`;
     logger.trace({ key }, 'formed ays cache key');
     const now = Date.now();
-    const prev = (await cache.get(key)) || { count: 0, lastAt: 0 };
+    const prev = AutoPlayStateSchema.parse(await cache.get(key));
     const withinWindow = now - prev.lastAt <= cooldownMs;
     const nextCount = withinWindow ? prev.count + 1 : 1;
     if (nextCount >= threshold) {

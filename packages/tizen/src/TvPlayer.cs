@@ -16,12 +16,13 @@ sealed class TvPlayer
     Player player;
     int loads;
     bool paused, buffering, seeking, loaded;
-    bool inBackground;
+    bool inBackground, backgroundPausePending, firstStartPending;
     bool pageSubtitles;
     int? nextSeek;
     float speed = 1;
     VideoStreamProperties? video;
     Tizen.Multimedia.Rectangle? frame;
+    string fit = "fit";
     IntPtr reporter;
 
     public TvPlayer(Window window, Action<object> send, Action<bool> showVideo)
@@ -40,6 +41,7 @@ sealed class TvPlayer
             case "player-seek": _ = Seek((int)(m.Number("positionMs") ?? 0)); break;
             case "player-stop": Stop(); break;
             case "player-sync": Report(); break;
+            case "player-style": Fit(m.Text("fit")); break;
         }
     }
 
@@ -52,33 +54,63 @@ sealed class TvPlayer
         Log.Write("Lifecycle: player foreground=" + visible);
         if (visible)
         {
+            // A refused pause is not a successful pause. Reconcile it before
+            // resuming regular reports, without starting playback ourselves.
+            if (backgroundPausePending) PauseForBackground();
             if (loaded && reporter == IntPtr.Zero)
                 reporter = EcoreMainloop.AddTimer(REPORT_SECONDS, () => { Report(); return true; });
+            if (loaded) Report();
             return;
         }
         // Avoid decoder position/track polling while the display is suspended.
         if (reporter != IntPtr.Zero) EcoreMainloop.RemoveTimer(reporter);
         reporter = IntPtr.Zero;
         if (player == null) return;
-        paused = true;
+        PauseForBackground();
+    }
+
+    void PauseForBackground()
+    {
+        // Preparation is gated by Load; it cannot start while backgrounded.
+        if (!loaded)
+        {
+            paused = true;
+            if (player != null) firstStartPending = true;
+            backgroundPausePending = false;
+            return;
+        }
         try
         {
-            if (loaded && State == PlayerState.Playing)
-            {
-                Log.Write("Lifecycle: pausing native player");
+            if (State == PlayerState.Playing)
                 player.Pause();
-                Log.Write("Lifecycle: native player paused");
-            }
         }
         catch (Exception e) { Log.Write("Lifecycle: native pause failed " + e.GetType().Name); }
-        try { send(new Dictionary<string, object> { ["type"] = "player-state", ["paused"] = true }); }
-        catch (Exception e) { Log.Write("Lifecycle: native report failed " + e.GetType().Name); }
+
+        var state = State;
+        backgroundPausePending = state != PlayerState.Paused && state != PlayerState.Ready;
+        if (backgroundPausePending)
+        {
+            Log.Write("Lifecycle: native pause not confirmed");
+            if (state == PlayerState.Playing) paused = false;
+            return;
+        }
+        paused = true;
+        // Report only a confirmed pause, not the requested state.
+        send(new Dictionary<string, object> { ["type"] = "player-state", ["paused"] = true });
     }
 
     /// In the window's pixels.
     public void Place(Tizen.Multimedia.Rectangle? next)
     {
         frame = next;
+        if (player != null) Show(player);
+    }
+
+    /// The page sends its style again for every change to the subtitles.
+    void Fit(string next)
+    {
+        if (next == null || next == fit) return;
+        fit = next;
         if (player != null) Show(player);
     }
 
@@ -91,7 +123,10 @@ sealed class TvPlayer
                 on.DisplaySettings.Mode = PlayerDisplayMode.Roi;
                 on.DisplaySettings.SetRoi(box);
             }
-            else on.DisplaySettings.Mode = PlayerDisplayMode.LetterBox;
+            else
+                on.DisplaySettings.Mode = fit == "crop" ? PlayerDisplayMode.CroppedFull
+                    : fit == "stretch" ? PlayerDisplayMode.FullScreen
+                    : PlayerDisplayMode.LetterBox;
         }
         catch (Exception error) { Log.Write("player: frame: " + error.Message); }
     }
@@ -106,6 +141,7 @@ sealed class TvPlayer
         Log.Write("player: loading from " + (Uri.TryCreate(url, UriKind.Absolute, out Uri from) ? from.Host : "?"));
         var next = new Player();
         player = next;
+        firstStartPending = inBackground;
         try
         {
             next.Display = new Display(window);
@@ -145,7 +181,12 @@ sealed class TvPlayer
             if (load != loads) return;
             if (speed != 1) next.SetPlaybackRate(speed);
             if (inBackground) paused = true;
-            if (!paused && !inBackground) next.Start();
+            if (inBackground) firstStartPending = true;
+            if (!paused && !inBackground)
+            {
+                next.Start();
+                firstStartPending = false;
+            }
             loaded = true;
             buffering = false;
             try { video = next.StreamInfo.GetVideoProperties(); }
@@ -153,7 +194,7 @@ sealed class TvPlayer
             string tracks = SendTracks();
             Log.Write($"player: loaded {video?.Size.Width}x{video?.Size.Height} at {video?.Fps} fps, {tracks}");
             Event("loaded");
-            Event("restart");
+            if (!firstStartPending) Event("restart");
             Report();
             if (!inBackground)
                 reporter = EcoreMainloop.AddTimer(REPORT_SECONDS, () => { Report(); return true; });
@@ -168,19 +209,34 @@ sealed class TvPlayer
     {
         if (m.Flag("paused") is bool pause)
         {
-            pause = pause || inBackground;
-            paused = pause;
-            var state = State;
-            // Until then Load plays it as `paused` says: started during Load's seek, it never ends the seek.
-            try
+            if (inBackground)
             {
-                if (loaded && state == PlayerState.Playing && pause) player.Pause();
-                else if (loaded && (state == PlayerState.Paused || state == PlayerState.Ready) && !pause) player.Start();
+                PauseForBackground();
             }
-            catch (InvalidOperationException error)
+            else
             {
-                paused = inBackground || !pause;
-                Log.Write("player: " + error.Message);
+                backgroundPausePending = false;
+                paused = pause;
+                var state = State;
+                // Until then Load plays it as `paused` says: started during Load's seek, it never ends the seek.
+                try
+                {
+                    if (loaded && state == PlayerState.Playing && pause) player.Pause();
+                    else if (loaded && (state == PlayerState.Paused || state == PlayerState.Ready) && !pause)
+                    {
+                        player.Start();
+                        if (firstStartPending)
+                        {
+                            firstStartPending = false;
+                            Event("restart");
+                        }
+                    }
+                }
+                catch (InvalidOperationException error)
+                {
+                    paused = !pause;
+                    Log.Write("player: " + error.Message);
+                }
             }
         }
         if (m.Number("speed") is double rate)
@@ -217,7 +273,7 @@ sealed class TvPlayer
         }
         if (load != loads) return;
         seeking = false;
-        Event("restart");
+        if (!firstStartPending) Event("restart");
         Report();
     }
 
@@ -232,6 +288,7 @@ sealed class TvPlayer
     {
         loads++;
         (seeking, nextSeek, video, loaded) = (false, null, null, false);
+        firstStartPending = backgroundPausePending = false;
         if (reporter != IntPtr.Zero) EcoreMainloop.RemoveTimer(reporter);
         reporter = IntPtr.Zero;
         if (player == null) return;
@@ -262,13 +319,22 @@ sealed class TvPlayer
         var state = new Dictionary<string, object>
         {
             ["type"] = "player-state",
-            ["paused"] = paused,
             ["buffering"] = buffering,
             ["seeking"] = seeking,
             ["speed"] = (double)speed,
             ["idle"] = player == null,
         };
-        if (State is PlayerState now && now != PlayerState.Idle && now != PlayerState.Preparing)
+        var reportedState = State;
+        if (!backgroundPausePending)
+            state["paused"] = paused;
+        else if (reportedState == PlayerState.Playing)
+            state["paused"] = false;
+        else if (reportedState == PlayerState.Ready || reportedState == PlayerState.Paused)
+        {
+            backgroundPausePending = false;
+            state["paused"] = paused = true;
+        }
+        if (reportedState is PlayerState now && now != PlayerState.Idle && now != PlayerState.Preparing)
         {
             // The player can change state between the check and these.
             try

@@ -10,6 +10,7 @@ import {
   stopMetricsHistory,
 } from './utils/system-metrics.js';
 import { attachPartyRelay, closePartyRelay } from './party/relay.js';
+import { startDiscovery, stopDiscovery } from './discovery.js';
 import { startNfsShare, stopNfsShare } from './nfs.js';
 import { startFuseMount, stopFuseMount } from './fuse.js';
 
@@ -555,6 +556,7 @@ async function start() {
     });
     attachJellyfinWebSocket(server);
     attachPartyRelay(server);
+    startDiscovery();
   } catch (error) {
     if (error instanceof ConfigStartupError) throw error;
     logger.error('Failed to start server:', error);
@@ -563,6 +565,7 @@ async function start() {
 }
 
 async function shutdown() {
+  stopDiscovery();
   TaskManager.stopAll();
   stopMetricsHistory();
   await stopFuseMount().catch(() => undefined);

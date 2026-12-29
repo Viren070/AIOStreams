@@ -30,6 +30,7 @@ import {
   useDownloadList,
   useDownloadSpeeds,
   type Download,
+  type Speed,
 } from '@/lib/downloads';
 import { PageBody } from '@/components/shell/page';
 import { CachedImage } from '@/components/cached-image';
@@ -42,7 +43,7 @@ function sizeOf(downloads: Download[]): number {
   return downloads.reduce((sum, d) => sum + (d.total ?? d.bytes), 0);
 }
 
-function status(download: Download, speed: number | undefined): string {
+function status(download: Download, speed: Speed | undefined): string {
   const { bytes, total } = download;
   const got = formatBytes(bytes);
   const size = total ? formatBytes(total) : '';
@@ -63,14 +64,14 @@ function status(download: Download, speed: number | undefined): string {
     case 'sent':
       return t`In the app's downloads`;
     case 'downloading':
-      return speed ? `${of} · ${formatSpeed(speed)}` : of;
+      return speed?.now ? `${of} · ${formatSpeed(speed.now)}` : of;
   }
 }
 
-function timeLeft(download: Download, speed: number | undefined): string {
+function timeLeft(download: Download, speed: Speed | undefined): string {
   const { bytes, total } = download;
-  if (!speed || !total) return '';
-  const left = duration(((total - bytes) / speed) * 1000);
+  if (!speed?.average || !total) return '';
+  const left = duration(((total - bytes) / speed.average) * 1000);
   return left && t`${left} left`;
 }
 
@@ -80,7 +81,7 @@ function DownloadRow({
   episodeOnly,
 }: {
   download: Download;
-  speed?: number;
+  speed?: Speed;
   /** In a show's group, which already names the show. */
   episodeOnly?: boolean;
 }) {

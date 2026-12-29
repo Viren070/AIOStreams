@@ -1,12 +1,9 @@
 import { z } from 'zod';
-import { byteSize, forcedPort, positiveInt, urlString } from './helpers.js';
+import { byteSize, positiveInt, urlString } from './helpers.js';
 import type { RuntimeConfigSection } from '../types.js';
 
 const MB = 1000 * 1000;
 const GB = 1000 * MB;
-
-const nullableString = z.string().nullable();
-const nullableUrl = z.union([urlString, z.null()]);
 
 /**
  * List of serviceIds that should be proxied. Accepts an array or a
@@ -86,7 +83,7 @@ export const proxySchema = {
       secret: false,
     },
     id: {
-      schema: nullableString,
+      schema: z.string().nullable(),
       default: null,
       label: 'Default proxy ID',
       description: 'Default proxy service identifier.',
@@ -95,7 +92,7 @@ export const proxySchema = {
       secret: false,
     },
     url: {
-      schema: nullableUrl,
+      schema: urlString.nullable(),
       default: null,
       label: 'Default proxy URL',
       description: 'Default proxy URL.',
@@ -104,7 +101,7 @@ export const proxySchema = {
       secret: false,
     },
     publicUrl: {
-      schema: nullableUrl,
+      schema: urlString.nullable(),
       default: null,
       label: 'Default proxy public URL',
       description:
@@ -114,7 +111,7 @@ export const proxySchema = {
       secret: false,
     },
     credentials: {
-      schema: nullableString,
+      schema: z.string().nullable(),
       default: null,
       label: 'Default proxy credentials',
       description: 'Credentials for the default proxy.',
@@ -123,7 +120,7 @@ export const proxySchema = {
       secret: true,
     },
     publicIp: {
-      schema: nullableString,
+      schema: z.string().nullable(),
       default: null,
       label: 'Default proxy public IP',
       description: 'Public IP of the default proxy.',
@@ -153,7 +150,7 @@ export const proxySchema = {
       secret: false,
     },
     id: {
-      schema: nullableString,
+      schema: z.string().nullable(),
       default: null,
       label: 'Force proxy ID',
       description: 'Override user choice of proxy service identifier.',
@@ -162,7 +159,7 @@ export const proxySchema = {
       secret: false,
     },
     url: {
-      schema: nullableUrl,
+      schema: urlString.nullable(),
       default: null,
       label: 'Force proxy URL',
       description: 'Override user choice of proxy URL.',
@@ -171,7 +168,7 @@ export const proxySchema = {
       secret: false,
     },
     publicUrl: {
-      schema: nullableUrl,
+      schema: urlString.nullable(),
       default: null,
       label: 'Force proxy public URL',
       description: 'Override user choice of proxy public URL.',
@@ -180,7 +177,7 @@ export const proxySchema = {
       secret: false,
     },
     credentials: {
-      schema: nullableString,
+      schema: z.string().nullable(),
       default: null,
       label: 'Force proxy credentials',
       description: 'Override user choice of proxy credentials.',
@@ -189,7 +186,7 @@ export const proxySchema = {
       secret: true,
     },
     publicIp: {
-      schema: nullableString,
+      schema: z.string().nullable(),
       default: null,
       label: 'Force proxy public IP',
       description: 'Override user choice of proxy public IP.',

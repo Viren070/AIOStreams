@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   createAeroResumeTarget,
+  createAeroRequestGate,
   findAeroLaunchItem,
   projectAeroItems,
   rememberAeroSnapshot,
@@ -56,4 +57,35 @@ test('resume requires the matching mounted client and user', () => {
   stop();
   assert.equal(target.resume(client, 'A', movie('b')), false);
   assert.deepEqual(calls, ['a']);
+});
+
+
+test('reads cannot invalidate an independent in-flight resume request', () => {
+  const gate = createAeroRequestGate();
+  gate.start();
+  const open = gate.begin('open');
+  const read = gate.begin('read');
+  const next = gate.begin('read');
+  assert.equal(open.valid(), true);
+  assert.equal(read.valid(), false);
+  assert.equal(next.valid(), true);
+  assert.equal(gate.begin('open').valid(), true);
+  assert.equal(open.valid(), false);
+});
+
+test('failed profile switches can restore only the original session', () => {
+  const gate = createAeroRequestGate();
+  gate.start();
+  const read = gate.begin('read');
+  const restore = gate.stop();
+  assert.equal(read.valid(), false);
+  assert.equal(gate.begin('open').valid(), false);
+  restore();
+  assert.equal(gate.begin('read').valid(), true);
+  assert.equal(read.valid(), false);
+  const staleRestore = gate.stop();
+  gate.start();
+  gate.stop();
+  staleRestore();
+  assert.equal(gate.begin('read').valid(), false);
 });

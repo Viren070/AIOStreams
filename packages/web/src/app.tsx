@@ -390,7 +390,13 @@ function Session({
         <SessionProvider
           client={phase.client}
           user={phase.user}
-          switchUser={() => { aero.stop(); void switchUser(); }}
+          switchUser={() => {
+            const restore = aero.stop();
+            return switchUser().catch((error) => {
+              restore();
+              throw error;
+            });
+          }}
           signOut={() => { aero.stop(); void signOut(); }}
           changeServer={changeServer ? () => { aero.stop(); changeServer(); } : undefined}
         >

@@ -50,6 +50,7 @@ pub enum UserEvent {
     LinksReady,
     ChoosePlayer(external::Kind),
     ChooseDownloadFolder,
+    FindServers,
 }
 
 /// The window edges the page resizes from; the system handles the others.
@@ -844,6 +845,7 @@ pub fn handle(
             emit(Outbound::Diagnostics { text });
         }
         Inbound::Licenses => emit(Outbound::Licenses(licenses::read(&licence_dirs()))),
+        Inbound::FindServers => send(UserEvent::FindServers),
         Inbound::UpdateCheck { channel } => match updater {
             Some(updater) => updater.send(Command::Check(channel)),
             None => emit(Outbound::UpdateState {

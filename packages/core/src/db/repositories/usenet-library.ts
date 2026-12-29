@@ -51,12 +51,7 @@ export interface UsenetRebuild {
 }
 
 export type UsenetLibraryStatus =
-  | 'queued'
-  | 'inspecting'
-  | 'available'
-  | 'degraded'
-  | 'failed'
-  | 'streaming';
+  'queued' | 'inspecting' | 'available' | 'degraded' | 'failed' | 'streaming';
 
 export type UsenetLibrarySource = 'auto' | 'manual';
 
@@ -221,17 +216,20 @@ const VALID_STATUSES = new Set<UsenetLibraryStatus>([
   'streaming',
 ]);
 
-function mapRow(row: UsenetLibraryRow): UsenetLibraryEntry {
-  const status = VALID_STATUSES.has(row.status as UsenetLibraryStatus)
-    ? (row.status as UsenetLibraryStatus)
+function statusOf(status: string): UsenetLibraryStatus {
+  return VALID_STATUSES.has(status as UsenetLibraryStatus)
+    ? (status as UsenetLibraryStatus)
     : 'available';
+}
+
+function mapRow(row: UsenetLibraryRow): UsenetLibraryEntry {
   return {
     nzbHash: row.nzb_hash,
     name: row.name ?? undefined,
     size: row.size == null ? undefined : Number(row.size),
     fileIndex: row.file_index ?? undefined,
     files: parseFiles(row.files),
-    status,
+    status: statusOf(row.status),
     failReason: row.fail_reason ?? undefined,
     errorCode: row.error_code ?? undefined,
     failCount: Number(row.fail_count ?? 0),
@@ -979,6 +977,25 @@ export class UsenetLibraryRepository {
       entries: rows.map(mapRow),
       total: Number(countRow?.count ?? 0),
     };
+  }
+
+  static async listForLibrary(
+    limit: number
+  ): Promise<
+    Pick<UsenetLibraryEntry, 'nzbHash' | 'name' | 'size' | 'status'>[]
+  > {
+    const rows = await getDb().query<
+      Pick<UsenetLibraryRow, 'nzb_hash' | 'name' | 'size' | 'status'>
+    >(
+      sql`SELECT nzb_hash, name, size, status FROM usenet_library
+          ORDER BY last_used_at DESC LIMIT ${limit}`
+    );
+    return rows.map((row) => ({
+      nzbHash: row.nzb_hash,
+      name: row.name ?? undefined,
+      size: row.size == null ? undefined : Number(row.size),
+      status: statusOf(row.status),
+    }));
   }
 
   /**

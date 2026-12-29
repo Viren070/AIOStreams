@@ -446,7 +446,7 @@ export function parseAgeString(ageString: string): number | undefined {
     case 'h':
       return value;
     case 'm':
-      return value / 60;
+      return Math.ceil(value / 60);
     case 'y':
       return value * 24 * 365;
     default:

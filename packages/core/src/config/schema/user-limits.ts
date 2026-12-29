@@ -23,10 +23,6 @@ import type { RuntimeConfigSection } from '../types.js';
  * - `trusted`: list of trusted user UUIDs.
  */
 const accessLevel = z.enum(['none', 'trusted', 'all']);
-const selAccessLevel = z.enum(['all', 'trusted']);
-
-const stringList = z.array(z.string());
-const nullableString = z.string().nullable();
 
 /**
  * A `Record<string, string>` of `target → reason`.
@@ -49,7 +45,6 @@ const reasonMap = z.union([
     return out;
   }),
 ]);
-const emptyReasonMap = {} as Record<string, string>;
 
 export const userLimitsSchema = {
   maxAddons: {
@@ -162,7 +157,7 @@ export const userLimitsSchema = {
       secret: false,
     },
     patterns: {
-      schema: stringList,
+      schema: z.array(z.string()),
       default: [],
       label: 'Whitelisted regex patterns',
       description: 'Regex patterns whitelisted for non-trusted users.',
@@ -171,7 +166,7 @@ export const userLimitsSchema = {
       secret: false,
     },
     patternsUrls: {
-      schema: stringList,
+      schema: z.array(z.string()),
       default: [],
       label: 'Whitelisted regex pattern sync URLs',
       description:
@@ -181,7 +176,7 @@ export const userLimitsSchema = {
       secret: false,
     },
     patternsDescription: {
-      schema: nullableString,
+      schema: z.string().nullable(),
       default: null,
       label: 'Whitelisted regex patterns description',
       description:
@@ -193,7 +188,7 @@ export const userLimitsSchema = {
   },
   sel: {
     access: {
-      schema: selAccessLevel,
+      schema: z.enum(['all', 'trusted']),
       default: 'trusted',
       label: 'SEL sync access',
       description:
@@ -203,7 +198,7 @@ export const userLimitsSchema = {
       secret: false,
     },
     urls: {
-      schema: stringList,
+      schema: z.array(z.string()),
       default: [],
       label: 'Whitelisted SEL sync URLs',
       description:
@@ -343,7 +338,7 @@ export const userLimitsSchema = {
   disabled: {
     addons: {
       schema: reasonMap,
-      default: emptyReasonMap,
+      default: {} as Record<string, string>,
       label: 'Disabled addons',
       description:
         'Map of disabled addon IDs to a reason. Env-supplied form: comma-separated "addon:reason" entries.',
@@ -354,7 +349,7 @@ export const userLimitsSchema = {
     },
     removedAddons: {
       schema: reasonMap,
-      default: emptyReasonMap,
+      default: {} as Record<string, string>,
       label: 'Removed addons',
       description:
         'Map of removed addon IDs (hidden from marketplace; errors on save) to a reason. Env-supplied form: comma-separated "addon:reason" entries.',
@@ -365,7 +360,7 @@ export const userLimitsSchema = {
     },
     services: {
       schema: reasonMap,
-      default: emptyReasonMap,
+      default: {} as Record<string, string>,
       label: 'Disabled services',
       description:
         'Map of disabled service IDs to a reason, which the configure page shows beside the service. Env-supplied form: comma-separated "service:reason" entries.',
@@ -376,7 +371,7 @@ export const userLimitsSchema = {
     },
     hosts: {
       schema: reasonMap,
-      default: emptyReasonMap,
+      default: {} as Record<string, string>,
       label: 'Disabled hosts',
       description:
         'Map of disabled hostnames to a reason. Env-supplied form: comma-separated "host:reason" entries.',
@@ -410,7 +405,7 @@ export const userLimitsSchema = {
   },
   trusted: {
     uuids: {
-      schema: nullableString,
+      schema: z.string().nullable(),
       default: null,
       label: 'Trusted UUIDs',
       description:
