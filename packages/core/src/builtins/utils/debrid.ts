@@ -132,7 +132,7 @@ export async function processTorrents(
 ): Promise<{
   results: TorrentWithSelectedFile[];
   errors: { serviceId: BuiltinServiceId; error: Error }[];
-  rejected: RejectedTorrent[];
+  rejected: Map<string, RejectedTorrent>;
   serviceTimings: Record<
     string,
     {
@@ -146,11 +146,16 @@ export async function processTorrents(
   >;
 }> {
   if (torrents.length === 0) {
-    return { results: [], errors: [], rejected: [], serviceTimings: {} };
+    return {
+      results: [],
+      errors: [],
+      rejected: new Map(),
+      serviceTimings: {},
+    };
   }
   const results: TorrentWithSelectedFile[] = [];
   const errors: { serviceId: BuiltinServiceId; error: Error }[] = [];
-  const rejectedByHash = new Map<string, RejectedTorrent>();
+  const rejected = new Map<string, RejectedTorrent>();
 
   // Pre-compute title parsing once, shared across all parallel service calls.
   const parsedTitlesMap = await parseFileNames(
@@ -208,7 +213,7 @@ export async function processTorrents(
   for (const {
     results: serviceResults,
     error,
-    rejected,
+    rejected: serviceRejected,
     serviceId,
     magnetCheckMs,
     processingMs,
@@ -223,7 +228,7 @@ export async function processTorrents(
     if (error instanceof Error) {
       errors.push({ serviceId, error });
     }
-    for (const r of rejected) rejectedByHash.set(r.hash, r);
+    for (const r of serviceRejected) rejected.set(r.hash, r);
     serviceTimings[serviceId] = {
       magnetCheckMs,
       processingMs,
@@ -235,16 +240,9 @@ export async function processTorrents(
     };
   }
 
-  // File checks are per service, so skip hashes another service returned
-  const resultHashes = new Set(results.map((r) => r.hash));
-  return {
-    results,
-    errors,
-    rejected: [...rejectedByHash.values()].filter(
-      (r) => !resultHashes.has(r.hash)
-    ),
-    serviceTimings,
-  };
+  // File checks are per service, so drop hashes another service returned
+  for (const { hash } of results) if (hash) rejected.delete(hash);
+  return { results, errors, rejected, serviceTimings };
 }
 
 async function processTorrentsForDebridService(
@@ -339,7 +337,6 @@ async function processTorrentsForDebridService(
     ? new Set(metadata.titles.map(normaliseTitle))
     : null;
 
-  // Split torrents into valid and rejected
   const validTorrents: {
     torrent: Torrent;
     magnetCheckResult: DebridDownload | undefined;

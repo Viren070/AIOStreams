@@ -198,13 +198,9 @@ export async function resolveServiceWrappedStreams(
 
   const serviceTimings = processedTorrents.serviceTimings;
   // One entry per wrapped stream; reconfigured streams keep their original
-  const rejectedByHash = new Map(
-    processedTorrents.rejected.map((r) => [r.hash, r])
+  const rejected = wrappedP2PStreams.flatMap(
+    (s) => processedTorrents.rejected.get(s.torrent?.infoHash ?? '') ?? []
   );
-  const rejected = wrappedP2PStreams.flatMap((s) => {
-    const r = rejectedByHash.get(s.torrent?.infoHash ?? '');
-    return r ? [r] : [];
-  });
 
   if (processedTorrents.results.length === 0) {
     return {
