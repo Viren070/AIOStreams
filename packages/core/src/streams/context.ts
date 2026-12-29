@@ -9,12 +9,14 @@ import {
   ParsedId,
   RegexAccess,
   createLogger,
-  getSeaDexInfoHashes,
   enrichParsedIdWithAnimeEntry,
   getTmdbEpisode,
   type PermittedPatterns,
 } from '../utils/index.js';
-import { SeaDexResult } from '../utils/seadex.js';
+import {
+  getSeaDexInfoHashes,
+  type SeaDexResult,
+} from '../builtins/seadex/dataset.js';
 import {
   calculateAbsoluteEpisode,
   isNonAnimeAbsoluteEligible,

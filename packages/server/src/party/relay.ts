@@ -24,6 +24,7 @@ import {
   type PartyLock,
   type PartyMemberInfo,
   type PartyPreview,
+  type PartyRelayMode,
   type PartyServerMessage,
   type PlaylistItem,
   type SavedGroup,
@@ -35,7 +36,12 @@ import { profileName } from '../routes/jellyfin/users.js';
 import { AddressBook, Bucket, withinQueue } from './limits.js';
 import { parseMessage } from './messages.js';
 import { ticketExpiry, ticketFor } from './ticket.js';
-import { relayMode } from './mode.js';
+
+/** Who may use this relay; `users` needs sign-in on the config page, else anyone could make a user. */
+export function relayMode(): PartyRelayMode {
+  const mode = appConfig.party.relay;
+  return mode === 'users' && !appConfig.api.authRequired ? 'off' : mode;
+}
 
 /*
  * Parties live in the shared store, so any replica serves any member: a change

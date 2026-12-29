@@ -35,7 +35,6 @@ export * from './general.js';
 export * from './manifest-fingerprint.js';
 export * from './disk-backed-cache.js';
 export * from './download-manager.js';
-export * from './seadex.js';
 export * from './time.js';
 export * from './turns.js';
 export * from './fieldMeta.js';

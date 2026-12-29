@@ -1,6 +1,7 @@
 import { t } from '@lingui/core/macro';
 import type { Host, NowPlaying } from '.';
-import { onConsole } from './console';
+
+export const onConsole = /Xbox/.test(navigator.userAgent);
 
 /** The bridge apps hosting jellyfin-web inject, any member of which may be missing. */
 export interface NativeShell {
