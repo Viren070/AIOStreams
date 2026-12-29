@@ -122,7 +122,7 @@ test('ordinary first-frame events retain their existing contract', () => {
 test('native load and foreground return announce the prepared pause without starting', () => {
   assert.match(native, /if \(firstStartPending\)\s*\{\s*Report\(\);\s*NotifyPreparedPause\(\);\s*\}\s*else\s*\{\s*Event\("restart"\);/);
   const foreground = native.slice(native.indexOf('public void SetForeground'), native.indexOf('void PauseForBackground'));
-  assert.match(foreground, /StopPauseRetry\(\);\s*if \(lifecyclePauseRequested \|\| backgroundPausePending\) PauseForBackground\(\);[\s\S]*?if \(loaded\)[\s\S]*?NotifyPreparedPause\(\)/);
+  assert.match(foreground, /if \(lifecyclePauseRequested \|\| backgroundPausePending\) PauseForBackground\(\);[\s\S]*?if \(loaded\)[\s\S]*?NotifyPreparedPause\(\)/);
   assert.doesNotMatch(foreground, /\.Start\(/);
   assert.match(native, /if \(loaded && firstStartPending && paused && !inBackground && !backgroundPausePending\)\s*Event\("ready-paused"\);/);
   assert.match(native, /if \(!paused && !inBackground\)\s*\{\s*next\.Start\(\)/);

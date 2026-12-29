@@ -207,6 +207,56 @@ static class NativeLifecycleTests
         Check(EcoreMainloop.Count(1) == 0 && EcoreMainloop.Count(0.5) == 0, "close cancels both timers");
     }
 
+    static void RefusalPersistsAcrossForegroundUntilConfirmed()
+    {
+        var (tv, p, events) = Load();
+        p.PauseFailures = 4;
+        tv.SetForeground(false);
+        EcoreMainloop.Tick(1);
+        tv.SetForeground(true);
+        Check(p.State == PlayerState.Playing, "pause is still refused on foreground return");
+        Check(EcoreMainloop.Count(1) == 1 && EcoreMainloop.Count(0.5) == 1, "foreground must retain exactly one retry");
+        EcoreMainloop.Tick(1);
+        Check(p.State == PlayerState.Playing && EcoreMainloop.Count(1) == 1, "continued refusal must retain retry");
+        EcoreMainloop.Tick(1);
+        Check(p.State == PlayerState.Paused && EcoreMainloop.Count(1) == 0, "confirmed foreground pause cancels retry");
+        Check(events.Last().Flag("paused") == true, "confirmed pause must reach renderer");
+        Check(p.Starts == 1, "foreground pause reconciliation must not start playback");
+        tv.Take(Message("player-stop"));
+    }
+
+    static void ExplicitPlayCancelsUnconfirmedPauseImmediately()
+    {
+        var (tv, p, _) = Load();
+        p.PauseFailures = 10;
+        tv.SetForeground(false);
+        tv.Take(Message("player-set", ("paused", false)));
+        Check(EcoreMainloop.Count(1) == 1, "background Play must not cancel retry");
+        tv.SetForeground(true);
+        Check(EcoreMainloop.Count(1) == 1, "foreground still has unconfirmed pause");
+        tv.Take(Message("player-set", ("paused", false)));
+        int pauses = p.PauseCalls;
+        Check(EcoreMainloop.Count(1) == 0, "explicit foreground Play cancels retry immediately");
+        EcoreMainloop.Tick(1);
+        Check(p.State == PlayerState.Playing && p.PauseCalls == pauses, "no pause retry after Play");
+        tv.Take(Message("player-stop"));
+    }
+
+    static void LateSeekRefusalAfterForegroundSchedulesRetry()
+    {
+        var (tv, p, _) = Load();
+        p.DeferSeek = true;
+        tv.Take(Message("player-seek", ("positionMs", 2000d)));
+        tv.SetForeground(false);
+        tv.SetForeground(true);
+        p.PauseFailures = 1;
+        p.FinishSeek(true);
+        Check(p.State == PlayerState.Playing && EcoreMainloop.Count(1) == 1, "late seek refusal must schedule retry in foreground");
+        EcoreMainloop.Tick(1);
+        Check(p.State == PlayerState.Paused && EcoreMainloop.Count(1) == 0, "late seek retry confirms pause");
+        tv.Take(Message("player-stop"));
+    }
+
     static void SeekRestoringPlaybackIsRepaused()
     {
         var (tv, p, _) = Load();
@@ -280,6 +330,8 @@ static class NativeLifecycleTests
     {
         foreach (Action run in new Action[] {
             RefusedPauseRetriesWithoutPolling, ForegroundReconcilesAndCloseCancels,
+            RefusalPersistsAcrossForegroundUntilConfirmed, ExplicitPlayCancelsUnconfirmedPauseImmediately,
+            LateSeekRefusalAfterForegroundSchedulesRetry,
             SeekRestoringPlaybackIsRepaused, SeekAfterReturnRespectsExplicitPlay,
             BackgroundPreparationDoesNotAutostart, StaleSeekCannotAffectReplacement
         })

@@ -59,7 +59,6 @@ sealed class TvPlayer
         {
             // A refused pause is not a successful pause. Reconcile it before
             // resuming regular reports, without starting playback ourselves.
-            StopPauseRetry();
             if (lifecyclePauseRequested || backgroundPausePending) PauseForBackground();
             if (loaded && reporter == IntPtr.Zero)
                 reporter = EcoreMainloop.AddTimer(REPORT_SECONDS, () => { Report(); return true; });
@@ -82,7 +81,7 @@ sealed class TvPlayer
     {
         lifecyclePauseRequested = true;
         TryPauseForBackground();
-        if (!inBackground || !backgroundPausePending || player == null)
+        if (!backgroundPausePending || player == null)
         {
             StopPauseRetry();
             return;
@@ -90,15 +89,17 @@ sealed class TvPlayer
         if (pauseRetry != IntPtr.Zero) return;
 
         int load = loads;
-        // Only query native state to retry a refused pause; never poll position
-        // or tracks while backgrounded. Ecore owns and removes a finished timer.
+        // Retry an unconfirmed lifecycle pause even after returning to the app.
+        // Only query native state; never poll position or tracks here. Ecore
+        // owns and removes a finished timer.
         pauseRetry = EcoreMainloop.AddTimer(PAUSE_RETRY_SECONDS, () =>
         {
             if (load != loads) return false;
-            if (inBackground && backgroundPausePending && player != null)
+            if (backgroundPausePending && player != null)
             {
                 TryPauseForBackground();
                 if (backgroundPausePending) return true;
+                NotifyPreparedPause();
             }
             pauseRetry = IntPtr.Zero;
             return false;
@@ -272,6 +273,7 @@ sealed class TvPlayer
                 // including a seek whose completion is still pending.
                 if (!pause) lifecyclePauseRequested = false;
                 backgroundPausePending = false;
+                StopPauseRetry();
                 paused = pause;
                 var state = State;
                 // Until then Load plays it as `paused` says: started during Load's seek, it never ends the seek.
@@ -403,6 +405,7 @@ sealed class TvPlayer
         else if (reportedState == PlayerState.Ready || reportedState == PlayerState.Paused)
         {
             backgroundPausePending = false;
+            StopPauseRetry();
             confirmedPending = true;
             state["paused"] = paused = true;
         }
