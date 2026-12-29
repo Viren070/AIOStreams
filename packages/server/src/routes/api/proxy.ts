@@ -5,6 +5,7 @@ import {
   createLogger,
   decodeProxyToken,
   ProxyDataSchema,
+  type ProxyData,
   resolveHeaderOverride,
   appConfig,
   getTimeTakenSincePoint,
@@ -205,7 +206,7 @@ const CHILD_URL_CACHE_SIZE = 10_000;
  * URL is relative, so it works on whatever host or path prefix the client used.
  */
 function playlistChildUrls(
-  auth: ProxyAuth,
+  auth: z.infer<typeof ProxyAuthSchema>,
   requestHeaders: ProxyData['requestHeaders'],
   source: URL,
   parent: string,
