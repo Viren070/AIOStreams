@@ -31,26 +31,15 @@ interface MirrorState {
  * recently failed last.
  */
 export class MirrorPool {
-  private static readonly pools = new Map<string, MirrorPool>();
-
   private readonly logger: Logger;
   private readonly state: Cache<string, MirrorState>;
 
-  private constructor(
+  constructor(
     private readonly id: string,
     private readonly getUrls: () => string[]
   ) {
     this.logger = createLogger(id);
     this.state = Cache.getInstance<string, MirrorState>(`${id}:mirror-pool`);
-  }
-
-  static for(id: string, getUrls: () => string[]): MirrorPool {
-    let pool = MirrorPool.pools.get(id);
-    if (!pool) {
-      pool = new MirrorPool(id, getUrls);
-      MirrorPool.pools.set(id, pool);
-    }
-    return pool;
   }
 
   /**
@@ -85,15 +74,12 @@ export class MirrorPool {
 
     const states = await this.state.getMany(urls);
     const now = Date.now();
-    const mirrors = urls.map((url, i) => ({ url, state: states[i] }));
-    const isBackingOff = (m: (typeof mirrors)[number]) =>
-      (m.state?.retryAt ?? 0) > now;
-    const order = [
-      ...mirrors.filter((m) => !isBackingOff(m)),
-      ...mirrors
-        .filter(isBackingOff)
-        .sort((a, b) => a.state!.retryAt - b.state!.retryAt),
-    ];
+    // 0 unless backing off; the sort is stable, so ties keep the configured order
+    const backoffEnd = (state?: MirrorState) =>
+      state && state.retryAt > now ? state.retryAt : 0;
+    const order = urls
+      .map((url, i) => ({ url, state: states[i] }))
+      .sort((a, b) => backoffEnd(a.state) - backoffEnd(b.state));
 
     const deadline = now + timeout;
     let lastError: unknown;

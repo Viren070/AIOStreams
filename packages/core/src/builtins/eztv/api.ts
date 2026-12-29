@@ -58,7 +58,7 @@ const EztvGetTorrentsOptions = z.object({
 
 type EztvGetTorrentsOptions = z.infer<typeof EztvGetTorrentsOptions>;
 
-const mirrorPool = MirrorPool.for('eztv', () => appConfig.builtins.eztv.url);
+const mirrorPool = new MirrorPool('eztv', () => appConfig.builtins.eztv.url);
 
 class EztvAPI {
   private headers: Record<string, string>;
@@ -87,37 +87,20 @@ class EztvAPI {
       searchCacheKey: cacheKey,
       bgCacheKey: `eztv:${cacheKey}`,
       cacheTTL: appConfig.builtins.eztv.searchCacheTtl,
-      fetchFn: () =>
-        this.request<EztvGetTorrentsResponse>('/api/get-torrents', {
+      fetchFn: () => {
+        const params = new URLSearchParams({
+          imdb_id: parsed.imdbId,
+          limit: String(parsed.limit ?? 100),
+          page: String(parsed.page ?? 1),
+        });
+        return mirrorPool.getJson(`/api/get-torrents?${params}`, {
           schema: EztvGetTorrentsResponseSchema,
+          headers: this.headers,
           timeout: appConfig.builtins.eztv.searchTimeout,
-          queryParams: new URLSearchParams({
-            imdb_id: parsed.imdbId,
-            limit: String(parsed.limit ?? 100),
-            page: String(parsed.page ?? 1),
-          }),
-        }),
+        });
+      },
       isEmptyResult: (result) => result.torrents.length === 0,
       logger,
-    });
-  }
-
-  private async request<T>(
-    endpoint: string,
-    options: {
-      schema: z.ZodType<T>;
-      timeout?: number;
-      queryParams?: URLSearchParams;
-    }
-  ): Promise<T> {
-    const search = options.queryParams ? `?${options.queryParams}` : '';
-    const path = `${endpoint.startsWith('/') ? '' : '/'}${endpoint}${search}`;
-    const timeout = options.timeout ?? appConfig.userLimits.timeouts.maxTimeout;
-
-    return mirrorPool.getJson(path, {
-      schema: options.schema,
-      headers: this.headers,
-      timeout,
     });
   }
 }

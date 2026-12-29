@@ -994,7 +994,7 @@ export const builtinsSchema = {
   torrentGalaxy: {
     url: {
       schema: urlListRequired,
-      // Jackett: https://github.com/Jackett/Jackett/blob/master/src/Jackett.Common/Definitions/torrentgalaxyclone.yml
+      // Mirrors from https://github.com/Jackett/Jackett/blob/master/src/Jackett.Common/Definitions/torrentgalaxyclone.yml
       default: [
         'https://torrentgalaxy.online',
         'https://torrentgalaxy.info',
@@ -1049,7 +1049,7 @@ export const builtinsSchema = {
   eztv: {
     url: {
       schema: urlListRequired,
-      // Jackett: https://github.com/Jackett/Jackett/blob/master/src/Jackett.Common/Definitions/eztv.yml
+      // Mirrors from https://github.com/Jackett/Jackett/blob/master/src/Jackett.Common/Definitions/eztv.yml
       default: [
         'https://eztvx.to',
         'https://eztv.wf',
@@ -1105,7 +1105,7 @@ export const builtinsSchema = {
   therarbg: {
     url: {
       schema: urlListRequired,
-      // Jackett: https://github.com/Jackett/Jackett/blob/master/src/Jackett.Common/Definitions/therarbg.yml
+      // Mirrors from https://github.com/Jackett/Jackett/blob/master/src/Jackett.Common/Definitions/therarbg.yml
       default: ['https://therarbg.to', 'https://therarbg.com'] as string[],
       label: 'TheRARBG URL(s)',
       env: 'BUILTIN_THERARBG_URL',

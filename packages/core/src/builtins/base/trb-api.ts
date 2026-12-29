@@ -74,7 +74,7 @@ export class TrbAPI {
     this.searchCache = Cache.getInstance<string, TrbSearchResponse>(
       `${site.id}:search`
     );
-    this.mirrorPool = MirrorPool.for(site.id, () => site.getConfig().url);
+    this.mirrorPool = new MirrorPool(site.id, () => site.getConfig().url);
   }
 
   async search(options: {
