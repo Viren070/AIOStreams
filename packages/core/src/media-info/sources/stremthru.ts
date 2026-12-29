@@ -102,7 +102,8 @@ export function fromWireMediaInfo(
     });
   }
   if (!tracks.some((t) => t.type !== 'video')) return undefined;
-  // media_info v2 has container indexes; number older reports in order.
+  // Older reports have no container indexes: number those in order, and any
+  // with unusable ones.
   const indexes = tracks.map((t) => t.index);
   if (indexes.includes(-1) || new Set(indexes).size !== indexes.length) {
     tracks.forEach((t, i) => (t.index = i));
