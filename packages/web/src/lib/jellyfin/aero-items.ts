@@ -3,6 +3,31 @@ import type { BaseItemDto } from './types.js';
 const ID = /^[a-zA-Z0-9._:-]{1,128}$/;
 const IMDB = /^tt[0-9]{7,12}$/;
 export const MAX_AERO_ITEMS = 3;
+// The companion launcher waits 10 seconds for a MessagePort response. Leave
+// time for delivery and retain the final profile/PIN recheck even on slow reads.
+export const AERO_READ_BUDGET_MS = 8000;
+export const AERO_REQUEST_TIMEOUT_MS = 2000;
+
+/** Reject on time even if a transport does not honour its AbortSignal. */
+export async function withAeroDeadline<T>(
+  read: (signal: AbortSignal) => Promise<T>,
+  timeoutMs = AERO_REQUEST_TIMEOUT_MS
+): Promise<T> {
+  if (timeoutMs <= 0) throw new Error('Aero request deadline exceeded');
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new Error('Aero request deadline exceeded'));
+    }, timeoutMs);
+  });
+  try {
+    return await Promise.race([read(controller.signal), deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 const number = (value: number | null | undefined) =>
   typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0;
 

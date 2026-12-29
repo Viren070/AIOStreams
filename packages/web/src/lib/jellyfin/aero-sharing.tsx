@@ -6,6 +6,8 @@ import type { JellyfinClient } from './client.js';
 import type { BaseItemDtoQueryResult, PickableUser } from './types.js';
 
 import {
+  AERO_READ_BUDGET_MS,
+  AERO_REQUEST_TIMEOUT_MS,
   aeroResumeTarget,
   aeroSeriesIds,
   createAeroRequestGate,
@@ -13,20 +15,11 @@ import {
   MAX_AERO_ITEMS,
   projectAeroItems,
   rememberAeroSnapshot,
+  withAeroDeadline,
   type AeroSnapshot,
 } from './aero-items.js';
 
 const NONCE = /^[0-9a-f]{32}$/;
-
-async function withDeadline<T>(read: (signal: AbortSignal) => Promise<T>): Promise<T> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 2000);
-  try {
-    return await read(controller.signal);
-  } finally {
-    clearTimeout(timeout);
-  }
-}
 
 /** Share only on a verified request for the active, non-PIN profile. */
 export function useAeroSharing(client?: JellyfinClient, userId?: string): { stop(): () => void } {
@@ -43,9 +36,10 @@ export function useAeroSharing(client?: JellyfinClient, userId?: string): { stop
     if (!available || !bridge || !client || !userId) return;
     let active = true;
     gate.current.start();
-    const canShare = async () => {
-      const users = await withDeadline((signal) =>
-        client.get<PickableUser[]>('/AIOStreams/Users', undefined, signal)
+    const canShare = async (timeoutMs = AERO_REQUEST_TIMEOUT_MS) => {
+      const users = await withAeroDeadline(
+        (signal) => client.get<PickableUser[]>('/AIOStreams/Users', undefined, signal),
+        timeoutMs
       );
       return users.find((entry) => entry.user.Id === userId)?.needs === null;
     };
@@ -78,12 +72,16 @@ export function useAeroSharing(client?: JellyfinClient, userId?: string): { stop
       };
       if (!valid()) { send([]); return; }
       void (async () => {
+        const deadline = performance.now() + AERO_READ_BUDGET_MS;
+        const remaining = () => deadline - performance.now();
+        const requestBudget = () => Math.min(AERO_REQUEST_TIMEOUT_MS, remaining());
         try {
-          if (!(await canShare()) || !valid()) { send([]); return; }
-          const result = await withDeadline((signal) =>
-            client.get<BaseItemDtoQueryResult>('/UserItems/Resume', {
+          if (!(await canShare(requestBudget())) || !valid()) { send([]); return; }
+          const result = await withAeroDeadline(
+            (signal) => client.get<BaseItemDtoQueryResult>('/UserItems/Resume', {
               userId, Limit: MAX_AERO_ITEMS * 4, MediaTypes: 'Video',
-            }, signal)
+            }, signal),
+            requestBudget()
           );
           if (!valid()) return;
           const items = result.Items ?? [];
@@ -91,26 +89,28 @@ export function useAeroSharing(client?: JellyfinClient, userId?: string): { stop
           // One bounded request, with a short deadline. Failed artwork must not
           // hide a valid resume feed or keep the TV waiting.
           const ids = aeroSeriesIds(items);
-          if (ids.length) {
-            const controller = new AbortController();
-            const timeout = setTimeout(() => controller.abort(), 2500);
+          const artworkBudget = Math.min(AERO_REQUEST_TIMEOUT_MS, remaining() - AERO_REQUEST_TIMEOUT_MS);
+          if (ids.length && artworkBudget > 0) {
             try {
-              const shows = await client.get<BaseItemDtoQueryResult>(
-                '/Items', { userId, Ids: ids.join(',') }, controller.signal
+              const shows = await withAeroDeadline(
+                (signal) => client.get<BaseItemDtoQueryResult>(
+                  '/Items', { userId, Ids: ids.join(',') }, signal
+                ),
+                artworkBudget
               );
               for (const show of shows.Items ?? []) {
                 if (show.Id && ids.includes(show.Id) && show.Type === 'Series' && show.ProviderIds?.Imdb)
                   series.set(show.Id, show.ProviderIds.Imdb);
               }
             } catch { /* The resume list remains usable without the artwork. */ }
-            finally { clearTimeout(timeout); }
           }
           // A PIN may have been set while resume/artwork data was loading.
           // Recheck immediately before the feed leaves this session.
           if (!valid()) return;
-          if (!(await canShare()) || !valid()) { send([]); return; }
+          if (!(await canShare(requestBudget())) || !valid() || remaining() <= 0) { send([]); return; }
           const records = projectAeroItems(items, series);
           const selected = items.filter((item) => records.some((r) => r.id === item.Id));
+          if (!valid() || remaining() <= 0) { send([]); return; }
           latest.current = rememberAeroSnapshot(latest.current, nonce, selected, Date.now());
           send(records);
         } catch { send([]); }

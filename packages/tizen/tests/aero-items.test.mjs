@@ -6,6 +6,9 @@ import {
   findAeroLaunchItem,
   projectAeroItems,
   rememberAeroSnapshot,
+  withAeroDeadline,
+  AERO_READ_BUDGET_MS,
+  AERO_REQUEST_TIMEOUT_MS,
 } from '../../web/src/lib/jellyfin/aero-items.ts';
 
 function movie(id, extra = {}) {
@@ -88,4 +91,27 @@ test('failed profile switches can restore only the original session', () => {
   gate.stop();
   staleRestore();
   assert.equal(gate.begin('read').valid(), false);
+});
+
+
+test('producer deadline leaves delivery margin within the 10s launcher window', () => {
+  assert.equal(AERO_READ_BUDGET_MS, 8000);
+  assert.equal(AERO_REQUEST_TIMEOUT_MS, 2000);
+  assert.ok(AERO_READ_BUDGET_MS < 10000);
+});
+
+test('feed requests reject even if the transport ignores cancellation', async () => {
+  let signal;
+  await assert.rejects(withAeroDeadline((value) => {
+    signal = value;
+    return new Promise(() => {});
+  }, 10), /deadline exceeded/);
+  assert.equal(signal.aborted, true);
+  let called = false;
+  await assert.rejects(withAeroDeadline(() => {
+    called = true;
+    return Promise.resolve('too late');
+  }, 0), /deadline exceeded/);
+  assert.equal(called, false);
+  assert.equal(await withAeroDeadline(async () => 'ok', 100), 'ok');
 });
