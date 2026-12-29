@@ -221,7 +221,7 @@ export class StreamRegistry {
   }
 
   private admit(input: StreamOpenInput, now: number) {
-    const verdict = this.checkLimits(input, now);
+    let verdict = this.checkLimits(input, now);
     // A child request ending others would let two players take turns forever.
     if (
       input.child ||
@@ -230,7 +230,8 @@ export class StreamRegistry {
     ) {
       return verdict;
     }
-    // A viewer that switched channels gives up the segmented streams it left.
+    // A viewer that switched channels gives up a segmented stream it left. Only
+    // as many as needed, since another device may share the address.
     for (const s of [...this.byKey.values()]) {
       if (
         s.segmented &&
@@ -240,9 +241,11 @@ export class StreamRegistry {
         s.targetKey !== input.targetKey
       ) {
         this.finalise(s, 'idle', now);
+        verdict = this.checkLimits(input, now);
+        if (verdict.ok) break;
       }
     }
-    return this.checkLimits(input, now);
+    return verdict;
   }
 
   private checkLimits(input: StreamOpenInput, now: number) {
