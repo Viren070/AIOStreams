@@ -73,6 +73,7 @@ impl Pip {
         }
         record(window, placement);
         placement.maximized = self.maximized;
+        placement.fullscreen = self.fullscreen;
 
         let aspect = crate::video_aspect()
             .filter(|a| (0.25..=4.0).contains(a))

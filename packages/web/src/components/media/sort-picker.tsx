@@ -1,8 +1,7 @@
 import { t } from '@lingui/core/macro';
 import { LuArrowDownWideNarrow, LuArrowUpNarrowWide } from 'react-icons/lu';
-import { IconButton } from '@aiostreams/ui/button';
-import { Select } from '@aiostreams/ui/select';
 import { useSearchParam } from '@/hooks/use-search-param';
+import { FilterChip } from '@/components/filter-bar';
 
 /* eslint-disable lingui/no-unlocalized-strings -- Jellyfin's sort names */
 export const SORTS = {
@@ -67,27 +66,31 @@ export function SortPicker({
   onChange(next: Sort): void;
 }) {
   return (
-    <div data-ui="sort-picker" className="flex items-center gap-1">
-      <div className="w-40">
-        <Select
-          aria-label={t`Sort by`}
-          className="rounded-full"
-          options={keys.map((key) => ({ value: key, label: label(key) }))}
-          value={value.key}
-          onValueChange={(next) => next && onChange(sortFor(next as SortKey))}
-        />
-      </div>
-      <IconButton
+    <div
+      data-ui="sort-picker"
+      className="over-art flex flex-none items-center rounded-full bg-white/[0.08]"
+    >
+      <FilterChip
+        name="sort"
+        label={t`Sort by`}
+        bare
+        sections={[
+          { options: keys.map((key) => ({ value: key, label: label(key) })) },
+        ]}
+        value={value.key}
+        onChange={(next) => onChange(sortFor(next))}
+        className="bg-transparent pe-3 hover:bg-white/10"
+      />
+      <span aria-hidden className="h-5 w-px flex-none bg-white/10" />
+      <button
+        type="button"
         data-name="sort-order"
-        size="sm"
-        intent="gray-subtle"
-        className="rounded-full"
-        icon={
-          value.descending ? <LuArrowDownWideNarrow /> : <LuArrowUpNarrowWide />
-        }
         aria-label={value.descending ? t`Descending` : t`Ascending`}
         onClick={() => onChange({ ...value, descending: !value.descending })}
-      />
+        className="flex h-9 w-11 flex-none items-center justify-center rounded-full transition-colors hover:bg-white/10"
+      >
+        {value.descending ? <LuArrowDownWideNarrow /> : <LuArrowUpNarrowWide />}
+      </button>
     </div>
   );
 }

@@ -3,11 +3,9 @@ import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { Button } from '@aiostreams/ui/button';
 import { Modal } from '@aiostreams/ui/modal';
-import { Switch } from '@aiostreams/ui/switch';
+import { Switch } from '@/components/switch';
 import { Textarea } from '@aiostreams/ui/textarea';
-import { requestDiagnostics } from '@/lib/hosts/shell';
-import { appBridge } from '@/lib/hosts/shell/bridge';
-import { useRestoreFocus } from '@/lib/input';
+import { currentHost, type Host } from '@/lib/hosts';
 import { lastPlayedLine } from '@/lib/last-played';
 import { useServerInfo } from '@/lib/jellyfin/server-info';
 import { settingsSnapshot } from '@/lib/settings';
@@ -48,9 +46,10 @@ export function withContext(details: string): string {
 
 /** This device and the app's recent log, as Troubleshooting's report sends it. */
 export async function diagnosticsReport(
+  diagnostics: NonNullable<Host['diagnostics']>,
   server: string | null
 ): Promise<ReportContent> {
-  const text = await requestDiagnostics(server);
+  const text = await diagnostics(server);
   // The versions and the device, ahead of the log.
   const head = text.split('\n\n', 1)[0] ?? '';
   return { kind: 'report', summary: head, details: text };
@@ -79,7 +78,6 @@ export function SendReportDialog({
   const [sending, setSending] = React.useState(false);
   const [error, setError] = React.useState<string>();
   const [sent, setSent] = React.useState<Sent | null>(null);
-  const restoreFocus = useRestoreFocus(open);
   React.useEffect(() => {
     if (!open) return;
     setNote('');
@@ -92,14 +90,14 @@ export function SendReportDialog({
     setError(undefined);
     try {
       const report = await content();
-      const bridge = appBridge();
+      const host = currentHost();
       const result = await client.post<Sent>('/AIOStreams/Reports', {
         ...report,
         details: cut(withContext(report.details)),
         note: note.trim(),
-        platform: bridge?.platform ?? 'web',
-        appVersion: bridge?.version ?? __APP_COMMIT__,
-        device: bridge?.device ?? navigator.userAgent,
+        platform: host.app?.system || 'web',
+        appVersion: host.app?.version ?? __APP_COMMIT__,
+        device: (host.app && host.device?.()?.name) || navigator.userAgent,
         forward,
       });
       setSent(result);
@@ -116,7 +114,6 @@ export function SendReportDialog({
       data-name="send-report"
       open={open}
       onOpenChange={(next) => !next && onClose()}
-      onCloseAutoFocus={restoreFocus}
       title={t`Send a report`}
       description={
         sent

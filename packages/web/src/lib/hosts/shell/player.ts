@@ -34,8 +34,14 @@ import {
 } from '@/lib/playback/engine';
 import { audioCodes } from '@/lib/playback/track-picks';
 import { currentHost, type Host } from '..';
-import { appBridge, ask, type AppTrack, type ShellMessage } from './bridge';
-import { exoStats } from './exo-stats';
+import {
+  appBridge,
+  appPlayer,
+  ask,
+  type AppTrack,
+  type ShellMessage,
+} from './bridge';
+import { sentStats } from './player-stats';
 import { passthroughFormats } from './sound';
 
 const statsPages = (): Track[] => [
@@ -103,19 +109,12 @@ function unzoomed(frame: VideoFrame): VideoFrame {
   };
 }
 
-export const shellFeatures = (): PlayerFeature[] => [
-  'audio',
-  'chapters',
-  'stats',
-  'headers',
-  'upscaling',
-  'anyFormat',
-  ...(appBridge()?.pip ? ['pictureInPicture' as const] : []),
-];
-
 export const appEngine: EngineFactory = (emit, { launched }) => {
   const external = !!launched;
   const shell = appBridge()!;
+  const { features } = appPlayer();
+  const has = (feature: PlayerFeature) =>
+    !external && features.includes(feature);
   const target = external ? { external: true } : {};
   const send = (type: string, fields: Record<string, unknown> = {}) =>
     shell.send({ type, ...fields, ...target });
@@ -142,6 +141,7 @@ export const appEngine: EngineFactory = (emit, { launched }) => {
       headers: live ? liveHeaders(played.headers) : played.headers,
       startMs: played.startMs,
       live,
+      preview: !!file?.preview,
       append,
       audioLanguages: audioCodes(prefs, played.source),
       subtitleLanguages: subtitleLanguages(prefs),
@@ -166,7 +166,7 @@ export const appEngine: EngineFactory = (emit, { launched }) => {
       server: subtitles.find((s) => subtitleAddress(s) === t.url)?.id,
     }));
 
-  const exoPlayerStats = exoStats();
+  const sent = sentStats();
   const showOverlay = (page: string | null) => {
     statsPage = page;
     send('player-stats-overlay', { page });
@@ -259,9 +259,8 @@ export const appEngine: EngineFactory = (emit, { launched }) => {
             const other = playsWithExoPlayer() ? 'mpv' : 'exoplayer';
             const offer =
               !retried &&
-              !external &&
+              has('otherEngine') &&
               !LINK_FAILURES.has(m.error ?? '') &&
-              appBridge()?.platform === 'android' &&
               // Automatic has tried both engines before a failure reaches the page.
               settings.player.engine.read() !== 'auto';
             return emit({
@@ -350,23 +349,19 @@ export const appEngine: EngineFactory = (emit, { launched }) => {
     },
     setSubtitleDelay: (subtitleDelayMs) =>
       send('player-set', { subtitleDelayMs }),
-    skipAhead:
-      external || appBridge()?.platform !== 'android'
-        ? undefined
-        : (skips) => send('player-skips', { segments: skips }),
-    // The Android app draws the screen faster while they show.
-    showControls:
-      external || appBridge()?.platform !== 'android'
-        ? undefined
-        : (shown) => shell.send({ type: 'player-controls', shown }),
-    setFrame:
-      external || !shell.miniPlayer
-        ? undefined
-        : (frame) =>
-            shell.send({
-              type: 'player-frame',
-              frame: frame && unzoomed(frame),
-            }),
+    skipAhead: has('skips')
+      ? (skips) => send('player-skips', { segments: skips })
+      : undefined,
+    showControls: has('controlsShown')
+      ? (shown) => shell.send({ type: 'player-controls', shown })
+      : undefined,
+    setFrame: has('miniPlayer')
+      ? (frame) =>
+          shell.send({
+            type: 'player-frame',
+            frame: frame && unzoomed(frame),
+          })
+      : undefined,
     // The user's own player keeps its own look.
     setStyle({ subtitleStyle, fit, height }) {
       if (external || !subtitleStyle) return;
@@ -379,8 +374,9 @@ export const appEngine: EngineFactory = (emit, { launched }) => {
     toggleFullscreen: external
       ? () => send('player-set', { fullscreen: !fullscreen })
       : () => shell.send({ type: 'fullscreen' }),
-    togglePictureInPicture:
-      external || !shell.pip ? undefined : () => shell.send({ type: 'pip' }),
+    togglePictureInPicture: has('pictureInPicture')
+      ? () => shell.send({ type: 'pip' })
+      : undefined,
     ownText(id) {
       const track = tracks.find((t) => t.id === id && t.external);
       return (track?.title && added.get(track.title)) || null;
@@ -447,8 +443,8 @@ export const appEngine: EngineFactory = (emit, { launched }) => {
       },
     },
     get stats() {
-      return playsWithExoPlayer()
-        ? exoPlayerStats
+      return playsWithExoPlayer() || has('sendsStats')
+        ? sent
         : { pages: statsPages(), draw: showOverlay };
     },
     picksTracks: true,
@@ -488,9 +484,8 @@ export function setEngine(name: string): void {
   engine = name;
 }
 
-/** Whether the Android app plays with ExoPlayer, which has none of mpv's own options or stats. */
-export const playsWithExoPlayer = () =>
-  appBridge()?.platform === 'android' && engine === 'exoplayer';
+/** Whether the app plays with ExoPlayer, which has none of mpv's own options or stats. */
+export const playsWithExoPlayer = () => engine === 'exoplayer';
 
 function statusMeaning(status: number): string | undefined {
   if (status === 401 || status === 403) return t`refused`;
@@ -557,7 +552,6 @@ function subtitleLook(style: SubtitleStyle, height: number) {
 
 /** This device's player settings, which each app applies its own way. */
 export function playerSettings() {
-  const android = appBridge()?.platform === 'android';
   const { video, audio } = settings;
   return {
     hardwareDecoding: video.hardwareDecoding.read(),
@@ -568,17 +562,13 @@ export function playerSettings() {
     dialogueBoost: audio.dialogueBoost.read(),
     nightMode: audio.nightMode.read(),
     ac3Encode: audio.ac3Encode.read(),
+    objectAudio: audio.objectAudio.read(),
     cacheMb: Number(settings.player.cacheSize.read()) || 0,
     upscaling: upscalingOn(),
-    ...(android
-      ? {
-          frameRate: video.frameRate.read(),
-          tunneling: video.tunneling.read(),
-          gpuSubtitles: video.gpuSubtitles.read(),
-        }
-      : {
-          audioDevice: audio.device.read(),
-          superResolution: video.superResolution.read(),
-        }),
+    frameRate: video.frameRate.read(),
+    tunneling: video.tunneling.read(),
+    gpuSubtitles: video.gpuSubtitles.read(),
+    audioDevice: audio.device.read(),
+    superResolution: video.superResolution.read(),
   };
 }

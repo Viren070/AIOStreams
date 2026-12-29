@@ -1,5 +1,8 @@
-import { BaseDebridAddon, BaseDebridConfigSchema } from '../base/debrid.js';
-import { z } from 'zod';
+import {
+  BaseDebridAddon,
+  BaseDebridConfig,
+  BaseDebridConfigSchema,
+} from '../base/debrid.js';
 import { createLogger, ParsedId } from '../../utils/index.js';
 import ThePirateBayAPI, { getThePirateBayUrl } from './api.js';
 import { NZB, Torrent } from '../../debrid/utils.js';
@@ -8,21 +11,15 @@ import { createQueryLimit, getTitleLanguagesForUrl } from '../utils/general.js';
 
 const logger = createLogger('the-pirate-bay');
 
-export const ThePirateBayAddonConfigSchema = BaseDebridConfigSchema;
-
-export type ThePirateBayAddonConfig = z.infer<
-  typeof ThePirateBayAddonConfigSchema
->;
-
-export class ThePirateBayAddon extends BaseDebridAddon<ThePirateBayAddonConfig> {
+export class ThePirateBayAddon extends BaseDebridAddon<BaseDebridConfig> {
   readonly id = 'the-pirate-bay';
   readonly name = 'The Pirate Bay';
   readonly version = '1.0.0';
   readonly logger = logger;
   readonly api: ThePirateBayAPI;
 
-  constructor(userData: ThePirateBayAddonConfig, clientIp?: string) {
-    super(userData, ThePirateBayAddonConfigSchema, clientIp);
+  constructor(userData: BaseDebridConfig, clientIp?: string) {
+    super(userData, BaseDebridConfigSchema, clientIp);
     this.api = new ThePirateBayAPI();
   }
 

@@ -153,7 +153,7 @@ export function endSession(
   clearCredentials(base, reason);
   storage.remove(lastUserKey(base));
   storage.remove(leftKey(base));
-  currentHost().watchNext?.([]);
+  currentHost().watchNext?.show({ rows: [], items: [] });
 }
 
 /** The configuration page's hand-off, which asks first when the account has a PIN. */

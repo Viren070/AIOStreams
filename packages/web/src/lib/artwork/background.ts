@@ -5,6 +5,7 @@ import { useSession } from '@/lib/jellyfin/session';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { usePageShown } from '@/lib/page-shown';
 import { settings, useSetting, type ArtPage } from '@/lib/settings';
+import { inPieces } from './pieces';
 import { imageAccept } from './reads';
 import { washArtwork } from './shrink';
 import { backdropUrls, posterUrl } from './urls';
@@ -27,7 +28,7 @@ export interface WashFrame {
 }
 
 const PANELS =
-  '.UI-Popover__root, .UI-DropdownMenu__root, .UI-DropdownMenu__subContent, .UI-ContextMenu__root, .UI-Select__content, .UI-Tooltip__root, .UI-Modal__content, .UI-Drawer__content, .UI-Input__root, [data-ui=settings-card], [data-ui=settings-tab-group], [data-ui=pill-tabs], [data-ui=guide]';
+  '.UI-Popover__root, .UI-DropdownMenu__root, .UI-DropdownMenu__subContent, .UI-ContextMenu__root, .UI-Select__content, .UI-Tooltip__root, .UI-Modal__content, .UI-Drawer__content, .UI-Input__root, .over-art:is([data-ui=settings-card], [data-ui=settings-tab-group], [data-ui=pill-tabs], [data-ui=guide])';
 
 let panelStyle: HTMLStyleElement | null = null;
 
@@ -77,7 +78,9 @@ async function washHere(src: string): Promise<WashFrame | null> {
       GRID_H
     );
     bitmap.close();
-    wash = makeWash(ctx.getImageData(0, 0, GRID_W, GRID_H).data);
+    wash = await inPieces(
+      makeWash(ctx.getImageData(0, 0, GRID_W, GRID_H).data)
+    );
     madeHere.set(src, wash);
   }
   const image = document.createElement('canvas');
@@ -85,7 +88,7 @@ async function washHere(src: string): Promise<WashFrame | null> {
   image.height = WASH_H;
   const ctx = image.getContext('2d')!;
   const pixels = ctx.createImageData(WASH_W, WASH_H);
-  drawWash(wash, pixels.data);
+  await inPieces(drawWash(wash, pixels.data));
   ctx.putImageData(pixels, 0, 0);
   return { src, image, tint: wash.tint, panel: wash.panel };
 }

@@ -1,14 +1,14 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-05 09:30+0000\n"
+"PO-Revision-Date: 2026-12-25 11:42+0000\n"
 "Last-Translator: Dan <danko80@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Hebrew <https://hosted.weblate.org/projects/aiostreams/web-app/he/>\n"
 "Language: he\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"X-Generator: Weblate 2026.12.2.dev0\n"
+"X-Generator: Weblate 2027.1.0.dev0\n"
 "Plural-Forms: nplurals=4; plural=(n == 1) ? 0 : ((n == 2) ? 1 : ((n > 10 && n % 10 == 0) ? 2 : 3));\n"
 
 #: src/features/party/in-party.tsx
@@ -17,9 +17,8 @@ msgstr "(את/ה)"
 
 #. placeholder {0}: badges.length
 #: src/app/settings/_components/version-settings.tsx
-#, fuzzy
 msgid "{0, plural, one {# badge of your own} other {# badges of your own}}"
-msgstr "{badgeCount, plural, one {# תג משלך} two {# תגים משלך} other {# תגים משלך}}"
+msgstr "{0, plural, one {תג אחד משלך} two {שני תגים משלך} other {# תגים משלך}}"
 
 #: src/app/sign-in/page.tsx
 msgid "{address} did not answer. Check that it is running, then try again."
@@ -35,20 +34,23 @@ msgstr "{cleared, plural, one {הוסר כותר אחד מההיסטוריה} tw
 
 #: src/lib/streams/index.ts
 msgid "{connected} connected, {sending} sending, {known} known"
-msgstr "{connected} מחוברים, {sending} שולחים, {known} מוכרים"
+msgstr "{connected} מחוברים, {sending} שולחים נתונים, {known} ידועים"
 
 #: src/app/settings/playback.tsx
 msgid "{count, plural, one {# minute} other {# minutes}}"
 msgstr "{count, plural, one {דקה אחת} two {שתי דקות} other {# דקות}}"
 
 #: src/app/settings/_components/version-settings.tsx
-#, fuzzy
 msgid "{count, plural, one {# pack} other {# packs}}"
-msgstr "{packCount, plural, one {מארז אחד} two {# מארזים} other {# מארזים}}"
+msgstr "{count, plural, one {מארז אחד} two {שני מארזים} other {# מארזים}}"
 
 #: src/app/settings/_components/common.tsx
 msgid "{count, plural, one {# second} other {# seconds}}"
 msgstr "{count, plural, one {שנייה אחת} two {שתי שניות} other {# שניות}}"
+
+#: src/features/player/options.tsx
+msgid "{count, plural, one {# subtitle} other {# subtitles}}"
+msgstr "{count, plural, one {כתובית אחת} two {שתי כתוביות} other {# כתוביות}}"
 
 #: src/features/playlists/playlists.tsx
 msgid "{count, plural, one {# title} other {# titles}}"
@@ -72,7 +74,7 @@ msgstr "{count, plural, one {נוספה הורדה} two {נוספו # הורדו
 
 #: src/app/item/_components/trailers.tsx
 msgid "{count, plural, one {Trailer} other {Trailers}}"
-msgstr "{count, plural, one {קדימון} two {קדימונים} other {קדימונים}}"
+msgstr "{count, plural, one {טריילר} two {טריילרים} other {טריילרים}}"
 
 #: src/lib/streams/index.ts
 msgid "{down} ({downloaded} in all)"
@@ -92,6 +94,7 @@ msgstr "{episodeCount, plural, one {נצפה פרק אחד} two {נצפו # פר
 
 #: src/app/downloads/page.tsx src/app/history/page.tsx
 #: src/app/item/_components/seasons.tsx
+#: src/features/downloads/choose-episodes.tsx
 msgid "{episodeCount, plural, one {# episode} other {# episodes}}"
 msgstr "{episodeCount, plural, one {פרק אחד} two {# פרקים} other {# פרקים}}"
 
@@ -157,7 +160,12 @@ msgstr "{inProgress, plural, one {פריט אחד בצפייה} two {# פריט�
 msgid "{key} is taken by {taken}"
 msgstr "המקש {key} כבר משמש עבור {taken}"
 
-#: src/app/downloads/page.tsx src/app/live-tv/_components/channel-details.tsx
+#: src/components/filter-bar.tsx
+msgid "{label}: {shown}"
+msgstr "{label}: {shown}"
+
+#: src/app/downloads/page.tsx src/app/home/page.tsx
+#: src/app/live-tv/_components/channel-details.tsx
 #: src/components/media/card-preview.tsx src/components/media/episodes.tsx
 msgid "{left} left"
 msgstr "נותרו {left}"
@@ -184,48 +192,49 @@ msgid "{movies} and {episodes} watched"
 msgstr "נצפו {movies} ו-{episodes}"
 
 #: src/app/settings/_components/version-settings.tsx
-#, fuzzy
 msgid "{n, plural, one {# badge} other {# badges}}"
-msgstr "{count, plural, one {תג אחד} two {# תגים} other {# תגים}}"
+msgstr "{n, plural, one {תג אחד} two {שני תגים} other {# תגים}}"
 
 #: src/app/settings/_components/version-settings.tsx
-#, fuzzy
 msgid "{n, plural, one {# quick filter} other {# quick filters}}"
-msgstr "{count, plural, one {נוסף מסנן מהיר אחד} two {נוספו # מסננים מהירים} other {נוספו # מסננים מהירים}}"
+msgstr "{n, plural, one {מסנן מהיר אחד} two {שני מסננים מהירים} other {# מסננים מהירים}}"
 
 #: src/app/settings/playback.tsx
 msgid "{n, plural, one {After # episode} other {After # episodes}}"
 msgstr "{n, plural, one {לאחר פרק אחד} two {לאחר # פרקים} other {לאחר # פרקים}}"
 
 #: src/features/community/browser.tsx
-#, fuzzy
 msgid "{name} added"
-msgstr "תאריך הוספה"
+msgstr "נוסף: {name}"
 
 #: src/features/versions/unaired-question.tsx
 msgid "{name} airs {day} ({until}). Download it anyway?"
-msgstr "{name} ישודר ב{day} ({until}). להוריד בכל זאת?"
+msgstr "מועד השידור של {name}: {day} ({until}). להוריד בכל זאת?"
 
 #: src/features/versions/unaired-question.tsx
 msgid "{name} airs {day} ({until}). Play it anyway?"
-msgstr "{name} ישודר ב{day} ({until}). להפעיל בכל זאת?"
+msgstr "מועד השידור של {name}: {day} ({until}). להפעיל בכל זאת?"
 
 #: src/features/party/party-host.tsx
 msgid "{name} joined the party"
-msgstr "{name} הצטרף/ה למסיבת הצפייה"
+msgstr "הצטרפות למסיבת הצפייה: {name}"
 
 #: src/features/party/party-host.tsx
 msgid "{name} left the party"
-msgstr "{name} עזב/ה את מסיבת הצפייה"
+msgstr "יציאה ממסיבת הצפייה: {name}"
 
 #: src/app/settings/_components/css-items.tsx
 #: src/components/shell/theme-styles.tsx
 msgid "{name} was taken down from the community site, so it's off"
-msgstr ""
+msgstr "הפריט {name} הוסר מאתר הקהילה ולכן אינו פעיל"
 
 #: src/app/settings/streaming.tsx
 msgid "{network} (not connected)"
 msgstr "{network} (אין חיבור)"
+
+#: src/components/media/episodes.tsx
+msgid "{number}. {name}"
+msgstr "פרק {number}: {name}"
 
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "{off} off"
@@ -237,7 +246,7 @@ msgstr "{others, plural, one {יש לבחור גרסה להורדה. אם אות
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{own}, plus {packs}"
-msgstr ""
+msgstr "{own}, ובנוסף {packs}"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{packs} and {own}"
@@ -273,11 +282,11 @@ msgstr "{seconds} שנ׳ ({bytes})"
 
 #: src/features/party/in-party.tsx
 msgid "{seconds}s ahead"
-msgstr "{seconds} שנ׳ קדימה"
+msgstr "{seconds} שנ׳ לפני הזמן"
 
 #: src/features/party/in-party.tsx
 msgid "{seconds}s behind"
-msgstr "{seconds} שנ׳ מאחור"
+msgstr "{seconds} שנ׳ אחרי הזמן"
 
 #: src/app/history/page.tsx
 msgid "{selected, plural, one {# selected} other {# selected}}"
@@ -293,11 +302,11 @@ msgstr "{shown}×"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "{source} · the file changed"
-msgstr ""
+msgstr "{source} · הקובץ השתנה"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "{source} · version {next} is out"
-msgstr ""
+msgstr "{source} · גרסה {next} זמינה"
 
 #: src/features/player/controls.tsx src/features/player/picture-in-picture.tsx
 msgid "{stepSeconds, plural, one {Back # second} other {Back # seconds}}"
@@ -333,32 +342,36 @@ msgstr "{up} (הועלו {uploaded} בסך הכול)"
 
 #. Each {name} is written in the player link as it is here.
 #: src/app/settings/player.tsx
-msgid "{url} is the stream address, {encodedUrl} the same address URL-encoded, {scheme} its scheme, {filename} the file's name, {subtitles} each external subtitle (its parameter repeats per file), {title} the title with the episode, {position} the second to start at ({positionMs} in milliseconds), and {returnUrl} a link back here for a player that reports where it stopped. Values other than {url} are URL-encoded. After intent://, {url} goes without its scheme."
-msgstr "{url} היא כתובת ההזרמה, {encodedUrl} היא אותה הכתובת בקידוד URL, ‏{scheme} היא הסכמה שלה, {filename} הוא שם הקובץ, {subtitles} הן כל כתוביות חיצוניות (הפרמטר חוזר עבור כל קובץ), {title} הוא הכותר עם הפרק, {position} היא שניית ההתחלה ({positionMs} באלפיות שנייה), ו-{returnUrl} הוא קישור חזרה לכאן עבור נגן שמדווח היכן נעצר. כל הערכים מלבד {url} מקודדים בקידוד URL. אחרי intent://, יש לציין את {url} ללא הסכמה שלה."
+msgid "{url} is the stream address, {encodedUrl} the same address URL-encoded, {scheme} its scheme, {filename} the file's name, {subtitles} each external subtitle (its parameter repeats per file), {srt} the one your settings start with, as SRT, {title} the title with the episode, {position} the second to start at ({positionMs} in milliseconds), and {returnUrl} a link back here for a player that reports where it stopped. Values other than {url} are URL-encoded. After intent://, {url} goes without its scheme."
+msgstr "{url} היא כתובת ההזרמה, {encodedUrl} היא אותה כתובת בקידוד URL, ‏{scheme} היא הסכמה שלה, {filename} הוא שם הקובץ, {subtitles} הן הכתוביות החיצוניות (הפרמטר חוזר עבור כל קובץ), {srt} הן הכתוביות שנבחרות לפי ההגדרות שלך, בפורמט SRT, ‏{title} הוא שם הכותר כולל הפרק, {position} היא שניית ההתחלה ({positionMs} באלפיות שנייה), ו-{returnUrl} הוא קישור חזרה לכאן עבור נגן שמדווח היכן נעצר. כל הערכים מלבד {url} מקודדים בקידוד URL. אחרי intent://, יש לציין את {url} ללא הסכמה שלה."
 
 #: src/app/settings/streaming.tsx
 msgid "{used} of what was played, kept so it plays again without downloading. Clearing waits until nothing is playing."
-msgstr "{used} מהנתונים שכבר נוגנו נשמרים לניגון חוזר ללא הורדה. ניקוי המטמון יתבצע כשלא מתנגן דבר."
+msgstr "{used} מהנתונים שכבר הופעלו נשמרים לצפייה חוזרת ללא הורדה. ניקוי המטמון יתבצע כשאין תוכן שמתנגן."
 
 #: src/app/settings/cache.tsx
 msgid "{used} used. Past this, what was used longest ago goes first."
 msgstr "{used} בשימוש. מעבר לכך, יימחקו תחילה הפריטים שלא היו בשימוש במשך הזמן הרב ביותר."
 
+#: src/app/settings/subtitles.tsx
+msgid "{value}%"
+msgstr "{value}%"
+
 #: src/features/party/party-layer.tsx
 msgid "{who} jumped to {to}"
-msgstr "{who} דילג/ה אל {to}"
+msgstr "{who}: מעבר אל {to}"
 
 #: src/features/party/party-layer.tsx
 msgid "{who} paused"
-msgstr "{who} השהה/תה"
+msgstr "{who}: השהיית הצפייה"
 
 #: src/features/party/party-layer.tsx
 msgid "{who} resumed"
-msgstr "{who} המשיך/ה"
+msgstr "{who}: המשך הצפייה"
 
 #: src/features/party/party-layer.tsx
 msgid "{who} started {title}"
-msgstr "{who} התחיל/ה את {title}"
+msgstr "{who}: הפעלת {title}"
 
 #: src/lib/playback/sound.ts
 msgid "+{amount} ms"
@@ -424,13 +437,25 @@ msgstr "הקוד נבדק בשרת התיווך שנבחר למעלה."
 msgid "A day"
 msgstr "יום"
 
+#: src/components/shell/new-app-notice.tsx
+msgid "A faster app takes this one's place, on TVs from 2018 on. It installs beside this one, the way you installed this one: the page this code opens has it."
+msgstr "אפליקציה מהירה יותר מחליפה את האפליקציה הזו בטלוויזיות משנת 2018 ואילך. מתקינים אותה לצד האפליקציה הקיימת, באותה דרך שבה התקנת את האפליקציה הזו. סריקת הקוד תפתח את דף ההורדה."
+
 #: src/app/settings/cache.tsx
 msgid "A month"
 msgstr "חודש"
 
+#: src/components/shell/new-app-notice.tsx
+msgid "A new app for LG TVs"
+msgstr "אפליקציה חדשה לטלוויזיות LG"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "A new app for Samsung TVs"
+msgstr "אפליקציה חדשה לטלוויזיות Samsung"
+
 #: src/app/settings/_components/css-items.tsx
 msgid "A new major version can change how it looks a lot."
-msgstr ""
+msgstr "גרסה ראשית חדשה עשויה לשנות משמעותית את המראה."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "A regular expression. Case never matters."
@@ -454,7 +479,7 @@ msgstr "חלון קטן עם הנגן, הכתוביות, הפקדים וסרגל
 
 #: src/app/settings/audio.tsx
 msgid "A track the version marks as its default plays even when another is in one of your languages. Turn this off for your languages to always win."
-msgstr "רצועת ברירת המחדל של הגרסה תתנגן גם אם יש רצועה אחרת בשפה מועדפת. כיבוי ההגדרה נותן עדיפות לשפות שבחרת."
+msgstr "רצועת ברירת המחדל של הגרסה תופעל גם אם יש רצועה אחרת בשפה מועדפת. כדי לתת עדיפות לשפות שבחרת, צריך לכבות את ההגדרה."
 
 #: src/app/settings/audio.tsx
 msgid "A version plays the first of these it has, otherwise its own default. Original language is the one the title was made in."
@@ -462,7 +487,7 @@ msgstr "הנגן בוחר את השפה הראשונה ברשימה שזמינה
 
 #: src/app/settings/starting.tsx
 msgid "A version that stops partway or stalls is opened again once. When that fails too, or a version doesn't load at all, the next one in the list plays from the same point."
-msgstr "אם הניגון נתקע או נעצר באמצע, האפליקציה מנסה לפתוח שוב את אותה גרסה פעם אחת. אם הניסיון נכשל או שהגרסה כלל לא נטענת, הגרסה הבאה ברשימה תמשיך מאותה נקודה."
+msgstr "אם הצפייה נתקעת או נעצרת באמצע, האפליקציה מנסה להפעיל שוב את אותה גרסה פעם אחת. אם הניסיון נכשל או שהגרסה כלל לא נטענת, האפליקציה תעבור לגרסה הבאה ברשימה ותמשיך מאותה נקודה."
 
 #: src/app/settings/cache.tsx
 msgid "A week"
@@ -519,6 +544,10 @@ msgstr "הוספת קובץ…"
 msgid "Add a filter"
 msgstr "הוספת מסנן"
 
+#: src/app/settings/subtitles.tsx
+msgid "Add a font"
+msgstr "הוספת גופן"
+
 #: src/app/settings/_components/shortcut-settings.tsx
 msgid "Add a key for {label}"
 msgstr "הוספת מקש עבור {label}"
@@ -551,7 +580,7 @@ msgstr "הוספה למועדפים"
 
 #: src/features/playlists/playlists.tsx
 msgid "Add from Continue watching"
-msgstr "הוספה מהמשך צפייה"
+msgstr "הוספה מ״המשך צפייה״"
 
 #: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
 #: src/features/playlists/playlists.tsx
@@ -562,9 +591,9 @@ msgstr "הוספה לרשימת צפייה"
 msgid "Add to this playlist"
 msgstr "הוספה לרשימת הצפייה הזאת"
 
-#: src/features/community/browser.tsx
+#: src/features/community/browser.tsx src/features/player/options.tsx
 msgid "Added"
-msgstr ""
+msgstr "נוסף"
 
 #: src/features/player/controls.tsx
 msgid "Added {name}"
@@ -572,7 +601,7 @@ msgstr "{name} נוסף"
 
 #: src/app/player/page.tsx src/features/playlists/playlists.tsx
 msgid "Added to {name}"
-msgstr "נוסף אל {name}"
+msgstr "נוסף לרשימה {name}"
 
 #: src/app/settings/account.tsx
 msgid "Addons, catalogs and profiles are set up on the configuration page."
@@ -583,9 +612,12 @@ msgid "Address"
 msgstr "כתובת"
 
 #: src/app/settings/_components/css-items.tsx
-#, fuzzy
 msgid "Address of a CSS file"
-msgstr "הוספת מסנן"
+msgstr "כתובת קובץ CSS"
+
+#: src/app/settings/subtitles.tsx
+msgid "Adds a .ttf or .otf font of your own to the fonts above."
+msgstr "הוספת קובץ גופן משלך מסוג ‎.ttf או ‎.otf לרשימה שלמעלה."
 
 #: src/app/settings/playback.tsx
 msgid "Ads"
@@ -609,7 +641,7 @@ msgstr "מועד שידור"
 
 #: src/lib/format.ts
 msgid "Airs {day} · {until}"
-msgstr "ישודר ב{day} · {until}"
+msgstr "שידור: {day} · {until}"
 
 #: src/app/discover/page.tsx src/app/favourites/page.tsx
 #: src/components/media/kind-tabs.tsx src/features/versions/version-list.tsx
@@ -650,7 +682,7 @@ msgstr "שליחה גם למפתח"
 
 #: src/app/settings/account.tsx
 msgid "Also when you come back to it after half an hour. Whoever was watching carries on without their PIN."
-msgstr "גם בחזרה לאפליקציה לאחר חצי שעה. מי שכבר צפה יוכל להמשיך ללא קוד ה-PIN שלו."
+msgstr "גם בחזרה לאפליקציה אחרי חצי שעה. אפשר להמשיך לצפות בפרופיל שכבר היה בשימוש בלי להזין שוב את קוד ה-PIN."
 
 #: src/lib/input/keys.ts
 msgid "Alt"
@@ -666,11 +698,10 @@ msgid "Always shows subtitles, in your language when the version has them."
 msgstr "הצגת כתוביות תמיד, בשפה שלך אם הן זמינות בגרסה."
 
 #: src/app/settings/audio.tsx
-msgid "An audio track you pick while watching a show sets the language for its other episodes. Picking what the settings above would play forgets it."
-msgstr "בחירת שפת שמע במהלך צפייה בסדרה תחול גם על שאר הפרקים. כדי לאפס את הבחירה לסדרה, יש לבחור בשפה שנקבעה כברירת מחדל בהגדרות שלמעלה."
+msgid "An audio track you pick plays again the next time you watch that title, and in a show's other episodes. Picking what the settings above would play forgets it."
+msgstr "רצועת השמע שנבחרה תושמע שוב בצפייה הבאה באותו כותר, וגם בפרקים האחרים של הסדרה. בחירה ברצועה שנקבעה לפי ההגדרות שלמעלה מבטלת את ההעדפה שנשמרה."
 
-#: src/app/settings/about.tsx src/app/settings/page.tsx
-#: src/lib/hosts/jellyfin-android.ts
+#: src/lib/hosts/jellyfin-android.ts src/lib/hosts/shell/android.ts
 msgid "Android app"
 msgstr "אפליקציית Android"
 
@@ -710,9 +741,21 @@ msgstr "שפת האפליקציה"
 msgid "App settings"
 msgstr "הגדרות האפליקציה"
 
+#: src/app/settings/apps.tsx
+msgid "App's own renderer"
+msgstr "מנוע התצוגה המובנה של האפליקציה"
+
+#: src/lib/hosts/shell/tvos.ts
+msgid "Apple TV app"
+msgstr "אפליקציה ל-Apple TV"
+
 #: src/app/settings/_components/css-items.tsx
 msgid "Applied in this order, under your own CSS. Updates wait until you apply them."
-msgstr ""
+msgstr "הפריטים מוחלים לפי הסדר הזה, מתחת ל-CSS שלך. עדכונים חלים רק לאחר אישור ידני."
+
+#: src/app/settings/theme.tsx
+msgid "Applied on top of the theme. If it ever hides the page, hold Play/Pause on the remote to reload without it."
+msgstr "ה-CSS המותאם חל על גבי ערכת הנושא. אם הוא מסתיר את הדף, יש ללחוץ לחיצה ממושכת על כפתור ההפעלה/השהיה בשלט כדי לטעון מחדש את האפליקציה בלעדיו."
 
 #: src/app/settings/theme.tsx
 msgid "Applied on top of the theme. Parts of the app carry a <0>data-ui</0> attribute to style them by, such as <1>[data-ui=\"progress-bar\"]</1>. If it ever hides the page, add <2>?safe</2> to the address to turn it off. See the <3>guide</3> for every selector and examples."
@@ -748,7 +791,7 @@ msgstr "מקטעי Usenet"
 
 #: src/lib/streams/index.ts
 msgid "Articles the file can't play without are missing"
-msgstr "חסרים מקטעים שנדרשים לניגון הקובץ"
+msgstr "חסרים מקטעים הדרושים להפעלת הקובץ"
 
 #: src/app/settings/cache.tsx
 msgid "Artwork"
@@ -764,11 +807,11 @@ msgstr "סדר עולה"
 
 #: src/app/settings/playback.tsx
 msgid "Ask if you are still watching"
-msgstr "בדיקה אם עדיין צופים"
+msgstr "בקשת אישור להמשך צפייה"
 
 #: src/app/settings/account.tsx
 msgid "Ask when the app opens"
-msgstr "שאלה בפתיחת האפליקציה"
+msgstr "בקשת אישור בפתיחת האפליקציה"
 
 #: src/app/settings/subtitles.tsx
 msgid "At 0% there is no background."
@@ -844,7 +887,7 @@ msgstr "תגי גרסאות"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Badges from the community"
-msgstr ""
+msgstr "תגים מהקהילה"
 
 #: src/app/settings/interface.tsx
 msgid "Bar"
@@ -856,7 +899,7 @@ msgstr "לפני הסיום"
 
 #: src/app/settings/audio.tsx
 msgid "Below zero plays the sound earlier, as for wireless headphones that lag behind the picture."
-msgstr "ערך שלילי מקדים את השמע, למשל באוזניות אלחוטיות שהצליל בהן מתעכב ביחס לתמונה."
+msgstr "ערך שלילי מקדים את השמע. האפשרות מתאימה למשל לאוזניות אלחוטיות שבהן השמע מגיע אחרי התמונה."
 
 #: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Bigger subtitles"
@@ -926,10 +969,14 @@ msgstr "סרגל תחתון"
 msgid "Brightness {percent}%"
 msgstr "בהירות {percent}%"
 
+#: src/app/settings/subtitles.tsx
+msgid "Brightness over HDR video"
+msgstr "בהירות כתוביות בווידאו HDR"
+
 #: src/app/settings/_components/css-items.tsx
 #: src/app/settings/_components/pack-list.tsx
 msgid "Browse the community"
-msgstr ""
+msgstr "עיון בתוכן הקהילה"
 
 #: src/lib/input/keys.ts
 msgid "Browser Home"
@@ -945,7 +992,7 @@ msgstr "עיון בתוכן"
 
 #: src/lib/streams/index.ts
 msgid "Buffering"
-msgstr "טעינת נתונים לניגון"
+msgstr "טעינת נתונים"
 
 #: src/lib/playback/player-choice.ts
 msgid "Built-in mpv"
@@ -1017,7 +1064,7 @@ msgstr "שינוי"
 
 #: src/app/downloads/page.tsx
 msgid "Change folder"
-msgstr "שינוי תיקייה"
+msgstr "החלפת תיקייה"
 
 #: src/app/settings/_components/reaction-setting.tsx
 msgid "Change reactions"
@@ -1078,7 +1125,7 @@ msgstr "צ׳אט"
 msgid "Check now"
 msgstr "בדיקה עכשיו"
 
-#: src/app/settings/apps.tsx src/lib/hosts/shell/index.ts
+#: src/app/settings/apps.tsx src/lib/hosts/shell/updates.ts
 msgid "Checking…"
 msgstr "מתבצעת בדיקה…"
 
@@ -1102,6 +1149,11 @@ msgstr "בחירת שרת"
 msgid "Choose a version"
 msgstr "בחירת גרסה"
 
+#: src/features/downloads/choose-episodes.tsx
+#: src/features/downloads/download-button.tsx
+msgid "Choose episodes"
+msgstr "בחירת פרקים"
+
 #: src/app/settings/cache.tsx src/app/settings/streaming.tsx
 msgid "Clear"
 msgstr "ניקוי"
@@ -1116,7 +1168,7 @@ msgstr "מחיקת הכול"
 
 #: src/app/item/_components/rating.tsx
 msgid "Clear rating"
-msgstr "ניקוי דירוג"
+msgstr "הסרת דירוג"
 
 #: src/app/history/page.tsx
 msgid "Clear selection"
@@ -1166,9 +1218,8 @@ msgid "Commentary"
 msgstr "פרשנות"
 
 #: src/app/settings/_components/css-items.tsx
-#, fuzzy
 msgid "Community, version {version}"
-msgstr "הורדת גרסה {version}…"
+msgstr "מהקהילה, גרסה {version}"
 
 #: src/app/settings/player.tsx
 msgid "Compatibility"
@@ -1227,9 +1278,13 @@ msgid "Continue"
 msgstr "המשך"
 
 #: src/app/home/page.tsx src/app/settings/browsing.tsx
-#: src/features/player/next-episode.tsx
+#: src/components/shell/watch-next.tsx src/features/player/next-episode.tsx
 msgid "Continue watching"
 msgstr "המשך צפייה"
+
+#: src/lib/format.ts
+msgid "Continuing"
+msgstr "מתמשכת"
 
 #: src/app/settings/player.tsx
 msgid "Controls"
@@ -1265,9 +1320,9 @@ msgstr "כפתור בפינה"
 
 #: src/app/player/page.tsx src/features/playlists/playlists.tsx
 msgid "Could not add to {name}"
-msgstr "לא ניתן להוסיף אל {name}"
+msgstr "לא ניתן להוסיף לרשימה {name}"
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Could not check: {error}"
 msgstr "הבדיקה נכשלה: {error}"
 
@@ -1386,11 +1441,11 @@ msgstr "לא ניתן להתחיל מסיבת צפייה"
 
 #: src/features/community/browser.tsx
 msgid "Couldn't add it. Try again in a moment."
-msgstr ""
+msgstr "לא ניתן להוסיף את הפריט. כדאי לנסות שוב בעוד רגע."
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Couldn't fetch the update. Try again in a moment."
-msgstr ""
+msgstr "לא ניתן להוריד את העדכון. כדאי לנסות שוב בעוד רגע."
 
 #: src/lib/party/follow.ts
 msgid "Couldn't open {title}."
@@ -1402,7 +1457,7 @@ msgstr "לא ניתן להתחבר אל {relay}."
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Couldn't read CSS from that address. Its host has to allow other sites to read the file."
-msgstr ""
+msgstr "לא ניתן לקרוא את קובץ ה-CSS מהכתובת הזאת. השרת שמארח אותו צריך לאפשר לאתרים אחרים לקרוא אותו."
 
 #: src/app/settings/playback.tsx
 msgid "Countdown"
@@ -1455,11 +1510,11 @@ msgstr "חיתוך"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "CSS from the community"
-msgstr ""
+msgstr "קובצי CSS מהקהילה"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "CSS from the community or an address"
-msgstr ""
+msgstr "קובצי CSS מהקהילה או מכתובת אינטרנט"
 
 #: src/lib/input/keys.ts
 msgid "Ctrl"
@@ -1475,7 +1530,7 @@ msgstr "CSS מותאם אישית"
 
 #: src/app/settings/theme.tsx
 msgid "Custom CSS applied"
-msgstr "ה-CSS המותאם הוחל"
+msgstr "עיצוב ה-CSS המותאם הוחל"
 
 #: src/app/settings/theme.tsx
 msgid "Custom CSS undone"
@@ -1555,7 +1610,7 @@ msgstr "סדר יורד"
 msgid "Desert"
 msgstr "מדבר"
 
-#: src/app/settings/about.tsx src/app/settings/page.tsx
+#: src/app/settings/about.tsx src/lib/hosts/shell/desktop.ts
 msgid "Desktop app"
 msgstr "אפליקציית מחשב"
 
@@ -1586,7 +1641,7 @@ msgstr "דיבור"
 
 #: src/app/settings/audio.tsx
 msgid "Dialogue boost"
-msgstr "הגברת דיבור"
+msgstr "הגברת הדיבור"
 
 #: src/app/person/page.tsx
 msgid "Died {date}"
@@ -1675,6 +1730,7 @@ msgstr "למטה"
 
 #: src/app/item/_components/actions.tsx src/app/settings/about.tsx
 #: src/components/media/item-menu.tsx
+#: src/features/downloads/choose-episodes.tsx
 #: src/features/downloads/download-button.tsx
 #: src/features/versions/version-list.tsx src/lib/streams/index.ts
 msgid "Download"
@@ -1698,7 +1754,7 @@ msgstr "הורדת הסדרה"
 
 #: src/app/downloads/page.tsx src/features/downloads/download-button.tsx
 msgid "Downloaded"
-msgstr "הורד למכשיר"
+msgstr "הורדות שהושלמו"
 
 #: src/app/downloads/page.tsx src/features/downloads/download-button.tsx
 msgid "Downloading"
@@ -1706,9 +1762,9 @@ msgstr "בהורדה"
 
 #: src/lib/streams/index.ts
 msgid "Downloading the start…"
-msgstr "מורידים את תחילת הקובץ…"
+msgstr "מתבצעת הורדה של תחילת הקובץ…"
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Downloading version {version}…"
 msgstr "הורדת גרסה {version}…"
 
@@ -1738,6 +1794,10 @@ msgstr "עיבוד כתוביות בכרטיס הגרפי"
 msgid "Drawer"
 msgstr "מגירה"
 
+#: src/app/settings/apps.tsx
+msgid "Draws the app with its own renderer instead of the system's web view, which makes it faster throughout. The app restarts when you change this."
+msgstr "מנוע התצוגה המובנה של האפליקציה מחליף את רכיב התצוגה של המערכת ומאיץ את הממשק כולו. שינוי ההגדרה יפעיל מחדש את האפליקציה."
+
 #: src/app/item/_components/actions.tsx
 msgid "Drop"
 msgstr "הסרה"
@@ -1763,13 +1823,21 @@ msgstr "כל מסנן מוצג כתגית מעל רשימת הגרסאות. הח
 msgid "Edit"
 msgstr "עריכה"
 
+#: src/features/player/options.tsx
+msgid "Embedded"
+msgstr "מובנות"
+
+#: src/lib/format.ts
+msgid "Ended"
+msgstr "הסתיימה"
+
 #: src/features/player/controls.tsx
 msgid "Ends at {endsAt}"
 msgstr "מסתיים ב-{endsAt}"
 
 #: src/app/settings/player.tsx
 msgid "Engine"
-msgstr "מנוע ניגון"
+msgstr "מנוע הפעלה"
 
 #: src/lib/input/keys.ts
 msgid "Enter"
@@ -1873,6 +1941,10 @@ msgstr "ExoPlayer, שצורך פחות סוללה, ו-mpv לווידאו שאי�
 msgid "Export"
 msgstr "ייצוא"
 
+#: src/features/player/options.tsx
+msgid "External"
+msgstr "חיצוניות"
+
 #: src/app/settings/interface.tsx
 msgid "Fade"
 msgstr "עמעום"
@@ -1913,7 +1985,7 @@ msgstr "קובץ"
 
 #: src/lib/format.ts
 msgid "Filler"
-msgstr "פרק מילוי"
+msgstr "פרק פילר"
 
 #: src/app/person/page.tsx
 msgid "Filmography"
@@ -1938,11 +2010,11 @@ msgstr "חיפוש גרסה להורדה"
 #: src/app/downloads/page.tsx src/app/player/page.tsx
 #: src/features/versions/version-picker.tsx
 msgid "Finding a version…"
-msgstr "מחפשים גרסה…"
+msgstr "חיפוש גרסה…"
 
 #: src/lib/streams/index.ts
 msgid "Finding peers…"
-msgstr "מחפשים עמיתים…"
+msgstr "חיפוש עמיתים…"
 
 #: src/features/versions/version-list.tsx
 msgid "Finding versions"
@@ -1950,7 +2022,7 @@ msgstr "חיפוש גרסאות"
 
 #: src/features/player/next-episode.tsx
 msgid "Finding versions of {name}…"
-msgstr "מתבצע חיפוש גרסאות של {name}…"
+msgstr "חיפוש גרסאות של {name}…"
 
 #: src/app/item/_components/details.tsx
 msgid "First aired"
@@ -1974,19 +2046,23 @@ msgstr "תיקייה"
 
 #: src/app/settings/browsing.tsx
 msgid "Following pins it above the rows and shows the card the pointer, keyboard or remote is on, starting with a featured title, behind the whole page or in its top corner. Touch screens and narrow windows keep it rotating."
-msgstr "מעקב מצמיד את אזור התצוגה מעל השורות ומציג את הכרטיס שמצביעים עליו בעכבר או שמתמקדים בו במקלדת או בשלט. בתחילה מוצג כותר מומלץ. התצוגה ממוקמת מאחורי הדף כולו או בפינה העליונה שלו. במסכי מגע ובחלונות צרים היא ממשיכה להתחלף."
+msgstr "האפשרות מצמידה את אזור התצוגה מעל השורות ומציגה את הכרטיס שמצביעים עליו בעכבר או שמתמקדים בו במקלדת או בשלט, החל מכותר מומלץ. התצוגה מופיעה ברקע הדף כולו או בפינה העליונה שלו. במסכי מגע ובחלונות צרים היא ממשיכה להתחלף."
 
 #: src/app/settings/browsing.tsx
 msgid "Follows the selected card"
-msgstr "מעקב אחר הכרטיס שנבחר"
+msgstr "מתעדכן לפי הכרטיס שבמיקוד"
 
 #: src/app/settings/browsing.tsx
 msgid "Follows the selected card, in the corner"
-msgstr "מעקב אחר הכרטיס שנבחר, בפינה"
+msgstr "מתעדכן בפינה לפי הכרטיס שבמיקוד"
 
 #: src/app/settings/subtitles.tsx
 msgid "Font"
 msgstr "גופן"
+
+#: src/app/settings/subtitles.tsx
+msgid "Font file"
+msgstr "קובץ גופן"
 
 #: src/app/settings/audio.tsx
 msgid "For a receiver on an optical or ARC link, which gets other surround formats as stereo otherwise."
@@ -1998,11 +2074,11 @@ msgstr "לשעונים ולשעות ביום, כגון שעון הנגן ולו�
 
 #: src/lib/playback/controller.ts
 msgid "Forced"
-msgstr "מאולצות"
+msgstr "לקטעים בשפה זרה"
 
 #: src/app/settings/subtitles.tsx
 msgid "Forced, for foreign parts only"
-msgstr "מאולצות, רק לקטעים בשפה זרה"
+msgstr "לקטעים בשפה זרה בלבד"
 
 #: src/app/settings/audio.tsx
 msgid "Formats"
@@ -2048,7 +2124,7 @@ msgstr "מחוות"
 
 #: src/lib/streams/index.ts
 msgid "Getting the torrent's details…"
-msgstr "טוענים את פרטי הטורנט…"
+msgstr "טעינת פרטי הטורנט…"
 
 #: src/components/send-report.tsx
 msgid "Give this code to whoever looks into it."
@@ -2199,7 +2275,7 @@ msgstr "דף הבית וספריות"
 
 #: src/app/settings/page.tsx
 msgid "Home, posters, trailers and episodes"
-msgstr "דף הבית, כרזות, קדימונים ופרקים"
+msgstr "דף הבית, פוסטרים, טריילרים ופרקים"
 
 #: src/app/settings/theme.tsx
 msgid "Home, search and catalogs"
@@ -2219,7 +2295,7 @@ msgstr "משך הדילוג קדימה או אחורה בשימוש בכפתור
 
 #: src/app/settings/player.tsx
 msgid "How fast playback runs while you press and hold the video, or hold Space or Select."
-msgstr "מהירות הניגון בעת לחיצה ממושכת על הווידאו, על מקש הרווח או על כפתור הבחירה בשלט (Select)."
+msgstr "מהירות ההפעלה בעת לחיצה ממושכת על הווידאו, על מקש הרווח או על כפתור הבחירה בשלט (Select)."
 
 #: src/app/settings/browsing.tsx
 msgid "How large cards are in a grid."
@@ -2227,7 +2303,7 @@ msgstr "גודל הכרטיסים כשהם מוצגים בשורות ובעמו�
 
 #: src/app/settings/starting.tsx
 msgid "How long a later version that is ready waits for an earlier one still starting."
-msgstr "כמה זמן גרסה מאוחרת יותר שכבר מוכנה לניגון תמתין לגרסה קודמת שעדיין נטענת."
+msgstr "כמה זמן גרסה מוכנה תמתין לגרסה שמופיעה לפניה ברשימה ועדיין נטענת."
 
 #: src/app/settings/browsing.tsx
 msgid "How long the hero stays on a featured title while it rotates."
@@ -2260,6 +2336,10 @@ msgstr "אופן השימוש באפליקציה והסבר על כל הגדרה
 #: src/lib/subtitles/style.ts
 msgid "Huge"
 msgstr "ענק"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "If this app doesn't update by itself, the page this code opens has the new one."
+msgstr "אם האפליקציה הזו לא מתעדכנת אוטומטית, אפשר להוריד את הגרסה החדשה מהדף שנפתח בסריקת הקוד."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Image"
@@ -2305,7 +2385,7 @@ msgstr "בניווט בלבד"
 msgid "In this collection"
 msgstr "באוסף הזה"
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Install"
 msgstr "התקנה"
 
@@ -2331,11 +2411,15 @@ msgstr "הזמנה"
 
 #: src/features/party/not-in-party.tsx
 msgid "Invite code or link"
-msgstr "קוד או קישור הזמנה"
+msgstr "קוד או קישור להזמנה"
 
 #: src/features/party/in-party.tsx
 msgid "Invite link copied"
 msgstr "קישור ההזמנה הועתק"
+
+#: src/lib/hosts/shell/ios.ts
+msgid "iOS app"
+msgstr "אפליקציה ל-iOS"
 
 #: src/app/settings/_components/licenses.tsx
 msgid "It came with no licence text."
@@ -2343,7 +2427,7 @@ msgstr "לא צורף נוסח רישיון."
 
 #: src/components/send-report.tsx
 msgid "It carries this device's details and the app's recent log. Passwords and tokens are left out."
-msgstr "כולל את פרטי המכשיר ואת היומן האחרון של האפליקציה. סיסמאות ואסימונים אינם נכללים."
+msgstr "הדוח כולל את פרטי המכשיר ואת היומן האחרון של האפליקציה, אך לא כולל סיסמאות או אסימוני גישה."
 
 #: src/components/send-report.tsx
 msgid "It didn't reach the developer, only this server: {forwardError}"
@@ -2420,7 +2504,7 @@ msgstr "נשמר במכשיר הזה."
 
 #: src/app/settings/_components/shortcut-settings.tsx
 msgid "Kept on this device. Select + and press a key to add it; a remote, a gamepad or the scroll wheel works too."
-msgstr "נשמר במכשיר הזה. יש לבחור + וללחוץ על מקש כדי להוסיף אותו; אפשר להשתמש גם בשלט, בבקר משחק או בגלגלת העכבר."
+msgstr "נשמר במכשיר הזה. להוספת קיצור, יש לבחור + וללחוץ על המקש הרצוי. אפשר גם להשתמש בשלט, בבקר משחק או בגלגלת העכבר."
 
 #: src/components/shell/input-setup.tsx src/lib/input/actions.ts
 msgid "Keyboard shortcuts"
@@ -2455,7 +2539,12 @@ msgstr "שפה ופלט"
 msgid "Large"
 msgstr "גדול"
 
+#: src/app/settings/interface.tsx
+msgid "Larger, for reading from across the room and moving around with a remote or controller. Automatic uses it on TVs and games consoles. The app reloads to change it."
+msgstr "תצוגה מוגדלת לקריאה ממרחק ולניווט באמצעות שלט רחוק או בקר משחק. במצב אוטומטי, היא מופעלת בטלוויזיות ובקונסולות משחקים. שינוי ההגדרה טוען מחדש את האפליקציה."
+
 #: src/app/live-tv/_components/channel-details.tsx
+#: src/components/shell/new-app-notice.tsx
 #: src/components/shell/update-prompt.tsx
 msgid "Later"
 msgstr "מאוחר יותר"
@@ -2490,11 +2579,11 @@ msgstr "שמאל"
 
 #: src/app/settings/browsing.tsx
 msgid "Left empty, posters stand alone. A poster without artwork still shows its title."
-msgstr "אם משאירים ריק, הכרזות מוצגות לבדן. כרזה ללא תמונה עדיין תציג את שם הכותר."
+msgstr "אם משאירים ריק, הפוסטרים מוצגים לבדם. פוסטר ללא תמונה עדיין יציג את שם הכותר."
 
 #: src/features/player/options.tsx
 msgid "Less dialogue boost"
-msgstr "הנמכת הדיבור"
+msgstr "פחות הגברה לדיבור"
 
 #: src/features/party/in-party.tsx
 msgid "Let new people join"
@@ -2512,6 +2601,10 @@ msgstr "מאפשר למפענח הטלוויזיה לסנכרן בעצמו את 
 msgid "Lets the TV's decoder keep picture and sound in step itself, which plays 4K and HDR more smoothly on some TVs. Turn it off if video stutters or stays black."
 msgstr "מאפשר למפענח הטלוויזיה לסנכרן בעצמו את התמונה והשמע, לניגון חלק יותר של 4K ו-HDR בחלק מהטלוויזיות. יש לכבות אם הווידאו מקרטע או נשאר שחור."
 
+#: src/lib/hosts/tv-app.ts
+msgid "LG TV app"
+msgstr "אפליקציה לטלוויזיות LG"
+
 #: src/app/settings/_components/licenses.tsx
 msgid "Licences"
 msgstr "רישיונות"
@@ -2521,9 +2614,8 @@ msgid "Link a pack someone shares, in this app's format or the one Fusion and Nu
 msgstr "קישור למארז שמישהו משתף, בפורמט של האפליקציה הזאת או בפורמט של Fusion ו-Nuvio. המארז מתעדכן בשינויים של היוצר שלו."
 
 #: src/app/settings/_components/version-settings.tsx
-#, fuzzy
 msgid "Link quick filters someone shares. They stay up to date with their author's changes."
-msgstr "קישור למארז שמישהו משתף, בפורמט של האפליקציה הזאת או בפורמט של Fusion ו-Nuvio. המארז מתעדכן בשינויים של היוצר שלו."
+msgstr "אפשר לקשר מסננים מהירים ששיתפו אחרים. המסננים יתעדכנו כשהיוצרים שלהם יבצעו שינויים."
 
 #: src/app/settings/theme.tsx
 msgid "Liquid glass"
@@ -2535,11 +2627,11 @@ msgstr "רשימה"
 
 #: src/app/settings/subtitles.tsx
 msgid "List only my languages"
-msgstr "הצגת השפות שלי בלבד"
+msgstr "הצגת השפות שבחרתי בלבד"
 
 #: src/app/search/page.tsx
 msgid "Listening…"
-msgstr "מקשיבים…"
+msgstr "האזנה…"
 
 #: src/app/settings/streaming.tsx
 msgid "Lists versions that play straight from a torrent's peers."
@@ -2559,13 +2651,13 @@ msgstr "שידור חי"
 msgid "Live TV"
 msgstr "טלוויזיה בשידור חי"
 
-#: src/features/party/in-party.tsx
+#: src/components/media/media-row/loading.tsx src/features/party/in-party.tsx
 msgid "Loading"
 msgstr "טעינה"
 
 #: src/app/settings/_components/pack-list.tsx src/app/settings/streaming.tsx
 msgid "Loading…"
-msgstr "בטעינה…"
+msgstr "טעינה…"
 
 #: src/features/player/controls.tsx
 msgid "Lock screen"
@@ -2593,7 +2685,7 @@ msgstr "החיבור אל {relay} אבד. מתבצעת התחברות מחדש�
 
 #: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Lower subtitles"
-msgstr "הנמכת כתוביות"
+msgstr "הזזת הכתוביות למטה"
 
 #: src/app/settings/player.tsx
 msgid "macOS draws the video, using less power, and shows Dolby Vision itself. Shaders and mpv's picture options do not apply."
@@ -2610,6 +2702,10 @@ msgstr "ראשי"
 #: src/app.tsx
 msgid "Manage servers"
 msgstr "ניהול שרתים"
+
+#: src/app/settings/subtitles.tsx
+msgid "Many TVs show subtitles over HDR video far brighter than the picture, so TVs dim them by default."
+msgstr "בטלוויזיות רבות הכתוביות בווידאו HDR בהירות הרבה יותר מהתמונה. לכן האפליקציה מעמעמת אותן כברירת מחדל בטלוויזיה."
 
 #: src/features/versions/external-prompt.tsx
 msgid "Mark as watched"
@@ -2642,11 +2738,11 @@ msgstr "סומן כלא נצפה"
 
 #: src/app/settings/player.tsx
 msgid "Match the video's frame rate"
-msgstr "התאמה לקצב הפריימים של הווידאו"
+msgstr "התאמת קצב פריימים לווידאו"
 
 #: src/components/shell/window-controls.tsx
 msgid "Maximise"
-msgstr "הגדלה"
+msgstr "הגדלה למלוא החלון"
 
 #: src/app/settings/browsing.tsx
 msgid "Medium"
@@ -2708,7 +2804,7 @@ msgstr "אפשר יהיה לשלוח עוד כשמסיבת הצפייה תחזו
 
 #: src/features/player/options.tsx
 msgid "More dialogue boost"
-msgstr "הגברת הדיבור"
+msgstr "יותר הגברה לדיבור"
 
 #: src/components/media/hero.tsx
 msgid "More info"
@@ -2768,7 +2864,7 @@ msgstr "mpv מציג את הווידאו באמצעות קובץ mpv.conf והמ
 
 #: src/app/settings/player.tsx
 msgid "mpv inside this window, with this app's controls and playback settings. Your own mpv.conf, scripts and shaders work here too: put them in its mpv folder, under mpv below."
-msgstr "mpv בתוך החלון הזה, עם הפקדים והגדרות הניגון של האפליקציה. גם קובץ mpv.conf, הסקריפטים והמצללים שלך נתמכים: יש לשים אותם בתיקיית mpv שלו, תחת mpv למטה."
+msgstr "mpv בתוך החלון הזה, עם הפקדים והגדרות ההפעלה של האפליקציה. גם קובץ mpv.conf, הסקריפטים והמצללים שלך נתמכים: יש לשים אותם בתיקיית mpv שלו, תחת mpv למטה."
 
 #: src/app/settings/player.tsx
 msgid "mpv.conf, input.conf, scripts and shaders in this folder apply to the built-in mpv."
@@ -2857,9 +2953,10 @@ msgstr "הרצועה הבאה"
 
 #: src/app/trailer/page.tsx src/features/player/controls.tsx
 msgid "Next trailer"
-msgstr "הקדימון הבא"
+msgstr "הטריילר הבא"
 
 #: src/app/home/page.tsx src/app/settings/browsing.tsx
+#: src/components/shell/watch-next.tsx
 msgid "Next up"
 msgstr "הבאים בתור"
 
@@ -2965,7 +3062,7 @@ msgstr "לא נמצאו כתוביות בקובץ הזה"
 
 #: src/lib/streams/index.ts
 msgid "No usenet server could be reached"
-msgstr "לא היה אפשר להתחבר לאף שרת Usenet"
+msgstr "לא ניתן להתחבר לאף שרת Usenet"
 
 #: src/lib/party/follow.ts
 msgid "No version of {title} plays here."
@@ -3008,7 +3105,7 @@ msgstr "מהירות רגילה"
 msgid "Not aired yet"
 msgstr "טרם שודר"
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Not checked yet."
 msgstr "טרם נבדק."
 
@@ -3035,7 +3132,7 @@ msgstr "ללא"
 
 #: src/app/calendar/page.tsx
 msgid "Nothing airs this month from your shows or watchlist."
-msgstr "אין שידורים החודש מהסדרות או מרשימת המעקב שלך."
+msgstr "אין שידורים החודש לסדרות שלך או לתכנים ברשימת המעקב."
 
 #: src/app/downloads/page.tsx
 msgid "Nothing downloaded yet. Download a movie or episode from its page, or a whole season from the show's."
@@ -3051,11 +3148,11 @@ msgstr "לא נמצאו תוצאות."
 
 #: src/features/community/browser.tsx
 msgid "Nothing here runs on this version of the app yet."
-msgstr ""
+msgstr "אין כאן עדיין פריטים שנתמכים בגרסה הזו של האפליקציה."
 
 #: src/features/playlists/playlists.tsx
 msgid "Nothing here yet. Add titles from their menu, or from the suggestions below."
-msgstr "עדיין אין כאן כלום. אפשר להוסיף כותרים מהתפריט שלהם או מההצעות למטה."
+msgstr "עדיין אין כאן תוכן. אפשר להוסיף כותרים מהתפריט שלהם או מההצעות למטה."
 
 #: src/app/discover/page.tsx src/app/item/_components/collection.tsx
 msgid "Nothing here."
@@ -3069,10 +3166,10 @@ msgstr "שום דבר אינו מתנגן שם."
 msgid "Nothing marked as a favourite yet."
 msgstr "עדיין אין פריטים שסומנו כמועדפים."
 
-#: src/app/discover/page.tsx src/app/live-tv/page.tsx
 #: src/app/settings/_components/licenses.tsx
 #: src/app/settings/_components/version-settings.tsx src/app/settings/audio.tsx
 #: src/app/settings/browsing.tsx src/app/settings/theme.tsx
+#: src/components/option-menu.tsx
 msgid "Nothing matches."
 msgstr "אין תוצאות תואמות."
 
@@ -3084,7 +3181,7 @@ msgstr "עדיין לא מתנגן דבר."
 msgid "Nothing plays on this channel right now."
 msgstr "אין שידור בערוץ הזה כרגע."
 
-#: src/lib/hosts/shell/android.ts
+#: src/lib/hosts/shell/mobile.ts
 msgid "Nothing was heard"
 msgstr "לא נקלט צליל"
 
@@ -3106,11 +3203,11 @@ msgstr "מתנגן כעת"
 
 #: src/features/player/subtitle-sync.tsx
 msgid "Now tap Heard when that line is spoken."
-msgstr "כעת יש להקיש על „שמעתי” כשהשורה נשמעת."
+msgstr "כשהשורה נשמעת, יש להקיש על ״שמעתי״."
 
 #: src/features/player/subtitle-sync.tsx
 msgid "Now tap Saw when that line shows."
-msgstr "כעת יש להקיש על „ראיתי” כשהשורה מופיעה."
+msgstr "כשהכתובית מופיעה, יש להקיש על ״ראיתי״."
 
 #: src/features/player/subtitle-sync.tsx
 msgid "Now: {shown}"
@@ -3128,15 +3225,24 @@ msgstr "האפליקציה עדיין לא תומכת בניגון קישורי 
 msgid "NZB user agent"
 msgstr "מזהה לקוח להורדת NZB"
 
+#: src/app/settings/audio.tsx
+msgid "Object audio"
+msgstr "שמע מבוסס אובייקטים"
+
 #: src/app/settings/theme.tsx
 msgid "Ocean"
 msgstr "אוקיינוס"
 
-#: src/app/settings/audio.tsx src/app/settings/streaming.tsx
-#: src/app/settings/subtitles.tsx src/features/player/options.tsx
-#: src/features/remote/remote-sheet.tsx src/lib/playback/sound.ts
+#: src/app/settings/audio.tsx src/app/settings/interface.tsx
+#: src/app/settings/streaming.tsx src/app/settings/subtitles.tsx
+#: src/features/player/options.tsx src/features/remote/remote-sheet.tsx
+#: src/lib/playback/sound.ts
 msgid "Off"
 msgstr "כבוי"
+
+#: src/app/settings/theme.tsx
+msgid "Off for now. Fix or clear it here, then hold Play/Pause on the remote to reload with it."
+msgstr "ה-CSS כבוי כרגע. אפשר לתקן או לנקות אותו כאן, ואז ללחוץ לחיצה ממושכת על כפתור ההפעלה/השהיה בשלט כדי לטעון מחדש את האפליקציה איתו."
 
 #: src/app/settings/theme.tsx
 msgid "Off for this visit, since the address ends in <0>?safe</0>. Fix or clear it here, then open the app without it."
@@ -3144,19 +3250,23 @@ msgstr "ה-CSS מושבת כרגע כי הכתובת מסתיימת ב-<0>?safe<
 
 #: src/app/settings/browsing.tsx
 msgid "Off, a trailer still plays with sound once you open it whole."
-msgstr "גם כשהאפשרות כבויה, קדימון יופעל עם שמע בפתיחתו המלאה."
+msgstr "גם כשהאפשרות כבויה, טריילר יופעל עם שמע כשפותחים אותו לצפייה מלאה."
 
 #: src/features/party/in-party.tsx
 msgid "Off, the video jumps instead."
 msgstr "כשהאפשרות כבויה, הווידאו מדלג במקום זאת."
 
-#: src/components/shell/usage-stats.tsx
+#: src/components/shell/new-app-notice.tsx src/components/shell/usage-stats.tsx
 msgid "OK"
 msgstr "אישור"
 
 #: src/app/settings/cache.tsx
 msgid "Older ones wait for the server instead. Without a connection, everything saved is shown."
-msgstr "פריטים ישנים יותר ימתינו לשרת. ללא חיבור יוצג כל מה שנשמר."
+msgstr "פריטים ישנים יותר ייטענו מהשרת. ללא חיבור יוצג כל מה שנשמר."
+
+#: src/app/settings/interface.tsx
+msgid "On"
+msgstr "מופעל"
 
 #: src/features/party/in-party.tsx
 msgid "on {relay}"
@@ -3210,17 +3320,21 @@ msgstr "גרסה אחת בכל פעם"
 msgid "One network only"
 msgstr "רשת אחת בלבד"
 
+#: src/lib/subtitles/font-file.ts
+msgid "Only .ttf and .otf fonts can be added"
+msgstr "אפשר להוסיף רק גופנים מסוג ‎.ttf ו-‎.otf"
+
 #: src/lib/subtitles/files.ts
 msgid "Only {names} files can be added"
 msgstr "אפשר להוסיף רק קובצי {names}"
 
 #: src/app/settings/subtitles.tsx
 msgid "Only forced"
-msgstr "מאולצות בלבד"
+msgstr "כתוביות לקטעים בשפה זרה בלבד"
 
 #: src/features/party/in-party.tsx
 msgid "Only I control playback"
-msgstr "רק אני שולט/ת בניגון"
+msgstr "רק אני שולט/ת בהפעלה"
 
 #: src/app/settings/downloads.tsx
 msgid "Only on Wi-Fi"
@@ -3236,7 +3350,7 @@ msgstr "כתוביות לקטעים בשפה זרה בלבד."
 
 #: src/lib/party/party.ts
 msgid "Only the host controls playback."
-msgstr "רק המארח/ת שולט/ת בניגון."
+msgstr "השליטה בהפעלה בידי מארח/ת הצפייה."
 
 #: src/app/settings/audio.tsx
 msgid "Only the ones your TV or receiver decodes; this app decodes the rest. DTS-HD needs DTS too."
@@ -3284,6 +3398,10 @@ msgstr "פתיחת ההגדרות"
 #: src/app/downloads/page.tsx
 msgid "Open the app's downloads"
 msgstr "פתיחת ההורדות באפליקציה"
+
+#: src/components/shell/link-code.tsx
+msgid "Open this on another device"
+msgstr "פתיחה במכשיר אחר"
 
 #: src/lib/input/actions.ts
 msgid "Opens the menu of what is selected, as a right click does."
@@ -3443,13 +3561,16 @@ msgid "Paste badges as JSON to add them to yours, or paste a pack's address to l
 msgstr "אפשר להדביק תגים כ-JSON כדי להוסיף אותם לשלך, או להדביק כתובת של מארז כדי לקשר אותו."
 
 #: src/app/settings/_components/version-settings.tsx
-#, fuzzy
 msgid "Paste quick filters as JSON to add them to yours, or paste a pack's address to link it."
-msgstr "אפשר להדביק תגים כ-JSON כדי להוסיף אותם לשלך, או להדביק כתובת של מארז כדי לקשר אותו."
+msgstr "אפשר להדביק מסננים מהירים בפורמט JSON כדי להוסיף אותם לרשימה שלך, או להדביק כתובת של מארז כדי לקשר אותו."
 
 #: src/app/settings/streaming.tsx
 msgid "Paste the .conf file your VPN service gives out, or import it. It stays on this device."
-msgstr "אפשר להדביק או לייבא את קובץ ה-.conf שקיבלת משירות ה-VPN. הקובץ נשמר במכשיר הזה."
+msgstr "יש להדביק או לייבא את קובץ ה-.conf שקיבלת משירות ה-VPN. הקובץ נשמר במכשיר הזה."
+
+#: src/app/settings/streaming.tsx
+msgid "Paste the text of the .conf file your VPN service gives out. It stays on this device."
+msgstr "יש להדביק את תוכן קובץ ה-.conf שקיבלת משירות ה-VPN. המידע נשמר במכשיר הזה."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Pattern"
@@ -3477,11 +3598,11 @@ msgstr "מושהה · {of}"
 
 #: src/features/party/not-in-party.tsx
 msgid "Paused on {name}"
-msgstr "מושהה ב-{name}"
+msgstr "הושהה ב-{name}"
 
 #: src/features/party/not-in-party.tsx
 msgid "Paused on {name}, {at} in"
-msgstr "מושהה ב-{name}, במיקום {at}"
+msgstr "הושהה ב-{name} בנקודת הזמן {at}"
 
 #: src/app/settings/playback.tsx
 msgid "Pauses and asks before the next episode once this many have played in a row without a key, click or button press."
@@ -3526,6 +3647,14 @@ msgstr "יש לבחור את השורה שנשמעה ב-{heardAt}."
 #: src/features/versions/version-list.tsx
 msgid "Pick the version to download."
 msgstr "יש לבחור את הגרסה להורדה."
+
+#: src/features/downloads/choose-episodes.tsx
+msgid "Pick where to start: an episode or a whole season"
+msgstr "יש לבחור נקודת התחלה: פרק או עונה שלמה"
+
+#: src/features/downloads/choose-episodes.tsx
+msgid "Pick where to stop"
+msgstr "יש לבחור נקודת סיום"
 
 #: src/app/settings/player.tsx src/features/player/options.tsx
 #: src/lib/input/actions.ts
@@ -3593,7 +3722,7 @@ msgstr "הפעלה אוטומטית"
 
 #: src/app/search/page.tsx
 msgid "Play file"
-msgstr "ניגון קובץ"
+msgstr "הפעלת קובץ"
 
 #: src/app/item/_components/header.tsx
 msgid "Play from the start"
@@ -3605,7 +3734,7 @@ msgstr "הפעלה בעוד {seconds} שנ׳"
 
 #: src/app/settings/player.tsx
 msgid "Play in the background"
-msgstr "ניגון ברקע"
+msgstr "הפעלה ברקע"
 
 #: src/app/settings/playback.tsx
 msgid "Play it automatically"
@@ -3613,7 +3742,7 @@ msgstr "הפעלה אוטומטית"
 
 #: src/app/search/page.tsx
 msgid "Play link"
-msgstr "ניגון מקישור"
+msgstr "הפעלה מקישור"
 
 #: src/app/settings/playback.tsx
 msgid "Play lists the versions to choose from, but resuming goes back to the version you were watching. Hold Play to do the other: start the first version, or list them when resuming."
@@ -3621,16 +3750,16 @@ msgstr "כפתור ההפעלה מציג גרסאות לבחירה, אך המש�
 
 #: src/features/player/next-episode.tsx
 msgid "Play now"
-msgstr "ניגון עכשיו"
+msgstr "הפעלה עכשיו"
 
 #: src/app/item/_components/actions.tsx
 msgid "Play on"
-msgstr "ניגון במכשיר אחר"
+msgstr "הפעלה במכשיר אחר"
 
 #: src/app/item/_components/actions.tsx src/components/media/item-menu.tsx
 #: src/features/remote/remote-sheet.tsx
 msgid "Play on another device"
-msgstr "ניגון במכשיר אחר"
+msgstr "הפעלה במכשיר אחר"
 
 #: src/lib/input/actions.ts
 msgid "Play or pause"
@@ -3666,7 +3795,7 @@ msgstr "עיכוב השמע"
 
 #: src/app/settings/audio.tsx
 msgid "Play the version's default track first"
-msgstr "ניגון רצועת ברירת המחדל של הגרסה תחילה"
+msgstr "עדיפות לרצועת ברירת המחדל של הגרסה"
 
 #: src/app/settings/streaming.tsx
 msgid "Play torrent versions"
@@ -3682,36 +3811,36 @@ msgstr "ניגון גרסאות מ-Usenet"
 
 #: src/app/settings/player.tsx
 msgid "Play versions in"
-msgstr "ניגון גרסאות באמצעות"
+msgstr "נגן לגרסאות"
 
 #: src/lib/hosts/shell/player.ts
 msgid "Play with ExoPlayer"
-msgstr "ניגון באמצעות ExoPlayer"
+msgstr "הפעלה באמצעות ExoPlayer"
 
 #: src/lib/hosts/shell/player.ts
 msgid "Play with mpv"
-msgstr "ניגון באמצעות mpv"
+msgstr "הפעלה באמצעות mpv"
 
 #: src/lib/input/keys.ts
 msgid "Play/Pause"
 msgstr "הפעלה/השהיה"
 
-#: src/app/settings/page.tsx src/lib/hosts/shell/exo-stats.ts
+#: src/app/settings/page.tsx src/lib/hosts/shell/player-stats.ts
 #: src/lib/hosts/shell/player.ts src/lib/playback/webgpu.ts
 msgid "Playback"
 msgstr "הפעלה"
 
 #: src/app/item/_components/trailer.tsx
 msgid "Playback controls"
-msgstr "פקדי ניגון"
+msgstr "פקדי הנגן"
 
 #: src/features/player/mini-player.tsx
 msgid "Playback failed"
-msgstr "הניגון נכשל"
+msgstr "ההפעלה נכשלה"
 
 #: src/app/link/page.tsx src/app/player/page.tsx
 msgid "Playback failed: {failure}"
-msgstr "הניגון נכשל: {failure}"
+msgstr "ההפעלה נכשלה: {failure}"
 
 #: src/app/history/page.tsx
 msgid "Played here"
@@ -3724,11 +3853,11 @@ msgstr "נגן וידאו"
 
 #: src/app/settings/player.tsx
 msgid "Player link"
-msgstr "קישור נגן"
+msgstr "קישור לנגן"
 
 #: src/app/settings/player.tsx
 msgid "Player window"
-msgstr "חלון נגן"
+msgstr "חלון הנגן"
 
 #: src/app/history/_components/sessions.tsx
 #: src/app/item/_components/trailer.tsx src/features/party/in-party.tsx
@@ -3759,7 +3888,7 @@ msgstr "מתנגן ב-{name}"
 
 #: src/app/settings/playback.tsx
 msgid "Playing on and the next and previous buttons pass over episodes marked as filler. You can still play one yourself."
-msgstr "בהמשך הניגון ובמעבר לפרק הקודם או הבא, הנגן מדלג על פרקים שסומנו כפרקי מילוי. אפשר להפעיל אותם ידנית."
+msgstr "בהמשך ההפעלה ובמעבר לפרק הבא או הקודם, הנגן מדלג על פרקי פילר (פרקים שסומנו ככאלה שאינם מקדמים את העלילה הראשית). אפשר להפעיל אותם ידנית."
 
 #: src/app/item/_components/actions.tsx src/features/player/options.tsx
 #: src/features/playlists/playlists.tsx
@@ -3784,7 +3913,11 @@ msgstr "ניגון Dolby Vision במסך שתומך בו. יש לכבות כדי
 
 #: src/lib/input/actions.ts
 msgid "Plays faster for as long as the key is held, at the speed set in Playback settings."
-msgstr "ניגון מהיר יותר כל עוד המקש לחוץ, במהירות שנקבעה בהגדרות הניגון."
+msgstr "הווידאו מתנגן מהר יותר כל עוד המקש לחוץ, לפי המהירות שנבחרה תחת ״הפעלה״."
+
+#: src/app/settings/audio.tsx
+msgid "Plays the heights in TrueHD Atmos and DTS:X, on a receiver with Atmos or headphones with spatial audio. Off, they play as plain surround sound. Needs Channels on Automatic, and Dialogue boost and Night mode off."
+msgstr "מפעיל את ערוצי הגובה בפורמטים TrueHD Atmos ו-DTS:X במקלט התומך ב-Atmos או באוזניות עם שמע מרחבי. כשהאפשרות כבויה, השמע מופעל כצליל היקפי רגיל. יש להגדיר את הערוצים למצב אוטומטי, ולכבות את הגברת הדיבור ואת מצב הלילה."
 
 #: src/app/settings/about.tsx
 msgid "Plays the video."
@@ -3796,15 +3929,15 @@ msgstr "מיקום"
 
 #: src/app/settings/browsing.tsx
 msgid "Poster size"
-msgstr "גודל כרזות"
+msgstr "גודל הפוסטרים"
 
 #: src/app/settings/browsing.tsx
 msgid "Posters and grids"
-msgstr "כרזות ותצוגת כרטיסים"
+msgstr "פוסטרים ותצוגת כרטיסים"
 
 #: src/app/settings/cache.tsx
 msgid "Posters, backdrops, logos and photos."
-msgstr "כרזות, תמונות רקע, לוגואים ותמונות."
+msgstr "פוסטרים, תמונות רקע, לוגואים ותמונות."
 
 #: src/app/settings/theme.tsx
 msgid "Presets"
@@ -3814,13 +3947,13 @@ msgstr "הגדרות מוכנות"
 msgid "Press a key"
 msgstr "יש ללחוץ על מקש"
 
-#: src/lib/hosts/shell/android.ts
+#: src/lib/hosts/shell/leave.ts
 msgid "Press Back again to leave"
 msgstr "יש ללחוץ שוב על חזרה כדי לצאת"
 
 #: src/app/item/_components/trailer.tsx
 msgid "Press Up for playback controls"
-msgstr "יש ללחוץ למעלה להצגת פקדי הניגון"
+msgstr "יש ללחוץ למעלה כדי להציג את פקדי הנגן"
 
 #: src/app/settings/_components/version-settings.tsx
 #: src/app/settings/subtitles.tsx
@@ -3864,7 +3997,7 @@ msgstr "הרצועה הקודמת"
 
 #: src/app/trailer/page.tsx src/features/player/controls.tsx
 msgid "Previous trailer"
-msgstr "הקדימון הקודם"
+msgstr "הטריילר הקודם"
 
 #: src/lib/streams/index.ts
 msgid "Problem"
@@ -3886,6 +4019,18 @@ msgstr "החזרת כל המקשים לברירות המחדל שלהם."
 msgid "QR code"
 msgstr "קוד QR"
 
+#: src/components/shell/link-code.tsx
+msgid "QR code of the address"
+msgstr "קוד QR של הכתובת"
+
+#: src/features/party/in-party.tsx
+msgid "QR code of the invite"
+msgstr "קוד QR להזמנה"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "QR code of the page with the new app"
+msgstr "קוד QR לדף האפליקציה החדשה"
+
 #: src/app/settings/player.tsx src/features/player/options.tsx
 msgid "Quality"
 msgstr "איכות"
@@ -3905,7 +4050,7 @@ msgstr "מסננים מהירים"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Quick filters from the community"
-msgstr ""
+msgstr "מסננים מהירים מהקהילה"
 
 #: src/app/settings/interface.tsx
 msgid "Rail"
@@ -3917,7 +4062,7 @@ msgstr "יער גשם"
 
 #: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Raise subtitles"
-msgstr "הגבהת כתוביות"
+msgstr "הזזת הכתוביות למעלה"
 
 #: src/app/settings/audio.tsx
 msgid "Raises the centre channel, where surround sound puts dialogue. Not for sound passed through."
@@ -3967,7 +4112,7 @@ msgstr "טעינה מראש"
 
 #: src/lib/streams/index.ts
 msgid "Reading the release…"
-msgstr "קוראים את פרטי ההפצה…"
+msgstr "קריאת פרטי ההפצה…"
 
 #: src/app/settings/player.tsx
 msgid "Reads and decodes the file itself and draws it on the graphics card, so it also plays formats this browser can't, such as HEVC, Dolby Vision, AC-3, E-AC-3, TrueHD and DTS. A version it can't play goes to this browser's own player."
@@ -3991,12 +4136,12 @@ msgstr "חיפושים אחרונים"
 
 #: src/features/party/party-layer.tsx
 msgid "Reconnecting to the party…"
-msgstr "מתבצעת התחברות מחדש למסיבת הצפייה…"
+msgstr "מתחברים מחדש למסיבת הצפייה…"
 
 #: src/components/shell/unreachable.tsx src/features/player/controls.tsx
 #: src/features/player/picture-in-picture.tsx
 msgid "Reconnecting…"
-msgstr "מתבצעת התחברות מחדש…"
+msgstr "התחברות מחדש…"
 
 #: src/lib/i18n.ts
 msgid "Red"
@@ -4027,8 +4172,8 @@ msgid "Released"
 msgstr "יצא לאור"
 
 #: src/app/settings/audio.tsx src/app/settings/subtitles.tsx
-msgid "Remember picks per show"
-msgstr "שמירת העדפות לכל סדרה"
+msgid "Remember picks"
+msgstr "שמירת בחירות"
 
 #: src/app/live-tv/_components/channel-details.tsx
 msgid "Remind me"
@@ -4160,7 +4305,7 @@ msgstr "איפוס ערכת נושא"
 msgid "Restart"
 msgstr "הפעלה מחדש"
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Restart now"
 msgstr "הפעלה מחדש כעת"
 
@@ -4192,7 +4337,7 @@ msgstr "חידוש כל ההורדות"
 #: src/app/item/_components/header.tsx src/features/versions/version-list.tsx
 #: src/lib/playback/use-player.ts
 msgid "Resume from {resumeAt}"
-msgstr "המשך מ-{resumeAt}"
+msgstr "המשך צפייה מ-{resumeAt}"
 
 #: src/features/player/options.tsx
 msgid "Retimed and synced automatically"
@@ -4200,7 +4345,7 @@ msgstr "התזמון הותאם והכתוביות סונכרנו אוטומטי
 
 #: src/lib/i18n.ts
 msgid "Retry"
-msgstr "ניסיון חוזר"
+msgstr "ניסיון נוסף"
 
 #: src/features/remote/remote-sheet.tsx src/lib/input/keys.ts
 msgid "Rewind"
@@ -4242,6 +4387,10 @@ msgstr "משך"
 #: src/lib/format.ts
 msgid "S{s}E{e}"
 msgstr "ע{s}פ{e}"
+
+#: src/lib/hosts/tv-app.ts
+msgid "Samsung TV app"
+msgstr "אפליקציה לטלוויזיות Samsung"
 
 #: src/app/settings/subtitles.tsx
 msgid "Sans serif"
@@ -4329,9 +4478,13 @@ msgstr "ראיתי"
 msgid "Saw its subtitle"
 msgstr "ראיתי את הכתובית"
 
+#: src/components/shell/link-code.tsx
+msgid "Scan the code with your phone, or open this address in a browser."
+msgstr "יש לסרוק את הקוד באמצעות הטלפון או לפתוח את הכתובת הזאת בדפדפן."
+
 #: src/app/item/_components/trailer.tsx
 msgid "Scroll up for playback controls"
-msgstr "יש לגלול למעלה להצגת פקדי הניגון"
+msgstr "יש לגלול למעלה כדי להציג את פקדי הנגן"
 
 #: src/lib/playback/controller.ts
 msgid "SDH"
@@ -4341,11 +4494,10 @@ msgstr "SDH"
 msgid "SDH, with sounds described"
 msgstr "כתוביות לכבדי שמיעה, עם תיאור צלילים (SDH)"
 
-#: src/app/discover/page.tsx src/app/search/page.tsx
-#: src/app/settings/_components/licenses.tsx
+#: src/app/search/page.tsx src/app/settings/_components/licenses.tsx
 #: src/app/settings/_components/version-settings.tsx src/app/settings/apps.tsx
-#: src/components/shell/layout.tsx src/features/community/browser.tsx
-#: src/lib/input/actions.ts
+#: src/components/option-menu.tsx src/components/shell/layout.tsx
+#: src/features/community/browser.tsx src/lib/input/actions.ts
 msgid "Search"
 msgstr "חיפוש"
 
@@ -4359,7 +4511,7 @@ msgstr "חיפוש קולי"
 
 #: src/features/community/browser.tsx
 msgid "Search names, summaries and authors"
-msgstr ""
+msgstr "חיפוש לפי שם, תקציר או יוצר"
 
 #: src/app/settings/page.tsx
 msgid "Search settings"
@@ -4377,9 +4529,13 @@ msgstr "חיפושים"
 msgid "Searching"
 msgstr "מתבצע חיפוש"
 
-#: src/features/player/pause-screen.tsx
+#: src/features/player/pause-screen.tsx src/lib/format.ts
 msgid "Season {season}"
 msgstr "עונה {season}"
+
+#: src/app/item/_components/seasons.tsx
+msgid "Seasons"
+msgstr "עונות"
 
 #: src/components/media/item-menu.tsx
 msgid "See the download"
@@ -4387,7 +4543,7 @@ msgstr "הצגת ההורדה"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "See what changed on the community site"
-msgstr ""
+msgstr "לראות מה השתנה באתר הקהילה"
 
 #: src/lib/streams/index.ts
 msgid "Seeds"
@@ -4395,11 +4551,11 @@ msgstr "משתפים עם עותק מלא"
 
 #: src/features/player/seek-bar.tsx
 msgid "Seek"
-msgstr "דילוג לנקודה בניגון"
+msgstr "מעבר לנקודת זמן בווידאו"
 
 #: src/app/settings/player.tsx
 msgid "Seek bar previews"
-msgstr "תמונות מקדימות בסרגל ההתקדמות"
+msgstr "תצוגה מקדימה בסרגל ההתקדמות"
 
 #: src/app/history/page.tsx src/lib/i18n.ts src/lib/input/actions.ts
 msgid "Select"
@@ -4503,7 +4659,7 @@ msgstr "שיתוף ההזמנה"
 
 #: src/features/community/browser.tsx
 msgid "Share yours on the community site"
-msgstr ""
+msgstr "שיתוף באתר הקהילה"
 
 #: src/app/settings/player.tsx
 msgid "Sharpens the lines and cleans up the compression in anime as it plays, most of all in older and lower-resolution shows. It applies to titles marked as anime. With a keyboard, U in the player switches it for what's playing. Uses more power, and turns itself off for a video this device can't keep up with. HDR videos, and videos about as large as the screen, stay as they are."
@@ -4598,7 +4754,7 @@ msgstr "הצגת וידאו HDR ב-HDR במסך שתומך בכך, במקום ל
 
 #: src/app/settings/browsing.tsx
 msgid "Shows next episodes in the continue watching row, after what you are partway through."
-msgstr "הצגת הפרקים הבאים בשורת המשך צפייה, לאחר התכנים שטרם סיימת לצפות בהם."
+msgstr "הפרקים הבאים מופיעים בשורת ״המשך צפייה״ אחרי התכנים שהתחלת לצפות בהם."
 
 #: src/app/settings/browsing.tsx
 msgid "Shows search results in one grid instead of a row each for movies and shows."
@@ -4639,6 +4795,10 @@ msgstr "כניסה"
 #: src/app/sign-in/page.tsx
 msgid "Sign in failed"
 msgstr "הכניסה נכשלה"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "Sign in there, then you can delete this app."
+msgstr "אחרי ההתחברות לאפליקציה החדשה אפשר להסיר את האפליקציה הזו."
 
 #: src/app/servers/page.tsx src/app/settings/account.tsx
 msgid "Sign out"
@@ -4694,7 +4854,7 @@ msgstr "דילוג על כתוביות סיום"
 
 #: src/app/settings/playback.tsx
 msgid "Skip filler episodes"
-msgstr "דילוג על פרקי מילוי"
+msgstr "דילוג על פרקי פילר"
 
 #: src/lib/input/actions.ts
 msgid "Skip forward"
@@ -4710,7 +4870,7 @@ msgstr "משך הדילוג"
 
 #: src/features/player/segments.ts
 msgid "Skip preview"
-msgstr "דילוג על ההצצה"
+msgstr "דילוג על התצוגה המקדימה"
 
 #: src/features/player/segments.ts
 msgid "Skip recap"
@@ -4718,7 +4878,7 @@ msgstr "דילוג על תקציר הפרקים הקודמים"
 
 #: src/app/settings/playback.tsx
 msgid "Skip recap episodes"
-msgstr "דילוג על פרקי תקציר"
+msgstr "דילוג על פרקי סיכום"
 
 #: src/lib/input/actions.ts
 msgid "Skip the intro or credits"
@@ -4726,27 +4886,27 @@ msgstr "דילוג על הפתיח או כתוביות הסיום"
 
 #: src/features/player/segments.ts
 msgid "Skipped ad"
-msgstr "הפרסומת דולגה"
+msgstr "בוצע דילוג על הפרסומת"
 
 #: src/features/player/segments.ts
 msgid "Skipped credits"
-msgstr "כתוביות הסיום דולגו"
+msgstr "בוצע דילוג על כתוביות הסיום"
 
 #: src/features/player/segments.ts
 msgid "Skipped intro"
-msgstr "הפתיח דולג"
+msgstr "בוצע דילוג על הפתיח"
 
 #: src/features/player/segments.ts
 msgid "Skipped preview"
-msgstr "ההצצה דולגה"
+msgstr "בוצע דילוג על התצוגה המקדימה"
 
 #: src/features/player/segments.ts
 msgid "Skipped recap"
-msgstr "התקציר דולג"
+msgstr "בוצע דילוג על התקציר"
 
 #: src/features/player/segments.ts
 msgid "Skipped segment"
-msgstr "הקטע דולג"
+msgstr "בוצע דילוג על הקטע"
 
 #: src/app/settings/playback.tsx
 msgid "Skipping"
@@ -4813,7 +4973,7 @@ msgstr "רווח"
 msgid "Space to use"
 msgstr "נפח אחסון"
 
-#: src/features/player/pause-screen.tsx
+#: src/features/player/pause-screen.tsx src/lib/format.ts
 msgid "Specials"
 msgstr "פרקים מיוחדים"
 
@@ -4847,19 +5007,19 @@ msgstr "טעינת הגרסה הבאה לאחר"
 
 #: src/lib/streams/index.ts
 msgid "Starting"
-msgstr "מתחיל…"
+msgstr "בהכנה"
 
 #: src/app/settings/starting.tsx
 msgid "Starting playback"
-msgstr "תחילת ניגון"
+msgstr "תחילת ההפעלה"
 
 #: src/features/remote/remote-sheet.tsx
 msgid "Starting…"
-msgstr "מתחיל…"
+msgstr "בהכנה…"
 
 #: src/app/settings/subtitles.tsx
 msgid "Starts without subtitles."
-msgstr "מתחיל ללא כתוביות."
+msgstr "הווידאו מתחיל בלי כתוביות."
 
 #: src/lib/streams/index.ts
 msgid "State"
@@ -4867,7 +5027,7 @@ msgstr "מצב"
 
 #: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Statistics"
-msgstr "נתוני ניגון"
+msgstr "נתוני הפעלה"
 
 #: src/app/history/page.tsx src/app/settings/apps.tsx
 msgid "Status"
@@ -4882,13 +5042,17 @@ msgstr "סטריאו"
 msgid "Stop"
 msgstr "עצירה"
 
+#: src/features/downloads/choose-episodes.tsx
+msgid "Stop choosing"
+msgstr "ביטול הבחירה"
+
 #: src/app/search/page.tsx
 msgid "Stop listening"
 msgstr "הפסקת האזנה"
 
 #: src/app/settings/player.tsx
 msgid "Stops playing"
-msgstr "עצירת הניגון"
+msgstr "עצירת ההפעלה"
 
 #: src/app/settings/about.tsx src/lib/playback/use-player.ts
 msgid "Stream engine"
@@ -4900,7 +5064,7 @@ msgstr "קישור ההזרמה הועתק"
 
 #: src/lib/streams/index.ts
 msgid "Streaming"
-msgstr "מזרים"
+msgstr "הזרמה פעילה"
 
 #: src/app/settings/streaming.tsx
 msgid "Streaming on this device"
@@ -4973,7 +5137,7 @@ msgstr "כתוביות כבויות"
 
 #: src/lib/input/actions.ts
 msgid "Subtitles on or off"
-msgstr "הפעלת כתוביות או כיבוין"
+msgstr "הצגה או הסתרה של כתוביות"
 
 #: src/lib/subtitles/delay.ts
 msgid "Subtitles retimed and synced: {amount}"
@@ -4993,11 +5157,11 @@ msgstr "הכתוביות סונכרנו: {amount}"
 
 #: src/app/settings/subtitles.tsx
 msgid "Subtitles the version marks as default or forced, in your language when it has them."
-msgstr "כתוביות שהגרסה מסמנת כברירת מחדל או כמאולצות, בשפה שלך אם היא זמינה."
+msgstr "הצגת כתוביות שהגרסה סימנה כברירת מחדל או ככתוביות לקטעים בשפה זרה בלבד. אם הן זמינות בשפה שבחרת, הן יוצגו בשפה הזו."
 
 #: src/app/settings/subtitles.tsx
-msgid "Subtitles you pick or turn off while watching a show stay that way for its other episodes. Picking what the settings above would show forgets it."
-msgstr "בחירת כתוביות או כיבוין נשמרים גם לשאר פרקי הסדרה. בחירה בכתוביות שמוגדרות למעלה כברירת מחדל תאפס את ההעדפה לסדרה."
+msgid "Subtitles you pick or turn off stay that way the next time you watch that title, and in a show's other episodes. Picking what the settings above would show forgets it."
+msgstr "בחירת הכתוביות או כיבוין תישמר לצפייה הבאה באותו כותר, וגם לפרקים האחרים של הסדרה. בחירה באפשרות שנקבעה לפי ההגדרות שלמעלה מבטלת את ההעדפה שנשמרה."
 
 #: src/features/player/keys.ts
 msgid "Subtitles: {label}"
@@ -5066,7 +5230,7 @@ msgstr "סנכרון לשורה…"
 
 #: src/features/player/options.tsx
 msgid "Synced automatically"
-msgstr "סונכרן אוטומטית"
+msgstr "הכתוביות סונכרנו אוטומטית"
 
 #: src/features/player/controls.tsx
 msgid "Syncing subtitles…"
@@ -5098,7 +5262,7 @@ msgstr "טבלה"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Taken down from the community site"
-msgstr ""
+msgstr "הוסר מאתר הקהילה"
 
 #: src/features/player/lock.tsx
 msgid "Tap to unlock"
@@ -5107,6 +5271,11 @@ msgstr "הקשה לביטול הנעילה"
 #: src/features/player/subtitle-sync.tsx
 msgid "Tap when you hear a line and when its subtitle shows, in either order."
 msgstr "יש להקיש פעם אחת כששומעים שורה ופעם נוספת כשהכתובית שלה מופיעה. סדר ההקשות לא משנה."
+
+#. An episode whose title is still to be announced
+#: src/lib/format.ts
+msgid "TBA"
+msgstr "טרם פורסם"
 
 #: src/app/settings/_components/version-settings.tsx
 #: src/app/settings/subtitles.tsx
@@ -5121,7 +5290,11 @@ msgstr "הכתובת החזירה {status}."
 msgid "That did not match. Try again."
 msgstr "לא נמצאה התאמה. יש לנסות שוב."
 
-#: src/lib/subtitles/files.ts
+#: src/lib/subtitles/font-file.ts
+msgid "That file is not a font"
+msgstr "הקובץ שנבחר אינו קובץ גופן"
+
+#: src/lib/subtitles/files.ts src/lib/subtitles/font-file.ts
 msgid "That file is too big"
 msgstr "הקובץ גדול מדי"
 
@@ -5231,11 +5404,11 @@ msgstr "תמונות הכותר הנבחר, מטושטשות ומוחשכות, �
 
 #: src/features/community/browser.tsx
 msgid "The community site didn't answer. Try again in a moment."
-msgstr ""
+msgstr "אתר הקהילה לא הגיב. כדאי לנסות שוב בעוד רגע."
 
 #: src/lib/packs.ts
 msgid "The community site took this down."
-msgstr ""
+msgstr "הפריט הוסר מאתר הקהילה."
 
 #: src/app/settings/_components/settings-card.tsx
 msgid "The default for every device. A device that changes it keeps its own."
@@ -5251,7 +5424,7 @@ msgstr "המכשיר מחובר לחשבון"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "The file at this address changed since you added it."
-msgstr ""
+msgstr "הקובץ בכתובת הזאת השתנה מאז שהוספת אותו."
 
 #: src/lib/party/party.ts
 msgid "The host removed you from the party."
@@ -5288,7 +5461,7 @@ msgstr "השידור החי נעצר"
 
 #: src/app/settings/player.tsx
 msgid "The mini player keeps the video going over the pages while you look around. Tap it to open the player again, or close it with its cross."
-msgstr "הנגן הממוזער ממשיך לנגן את הווידאו מעל הדפים בזמן הגלישה. יש להקיש עליו לפתיחה מחדש של הנגן, או לסגור אותו באמצעות ה-X."
+msgstr "הנגן הממוזער ממשיך להציג את הווידאו מעל הדפים בזמן העיון. להגדלה חוזרת יש להקיש עליו, ולסגירה יש להקיש על X."
 
 #: src/app/settings/player.tsx
 msgid "The most a version may stream at. Above it, the server converts it down, which helps on a slow connection. Original plays every version as it is. The player's own quality menu changes this too."
@@ -5297,6 +5470,10 @@ msgstr "קצב ההזרמה המרבי לגרסה. מעבר לו, השרת ממ�
 #: src/app/settings/apps.tsx
 msgid "The movie or show whose page is open."
 msgstr "הסרט או הסדרה שהדף שלהם פתוח."
+
+#: src/components/shell/new-app-notice.tsx
+msgid "The next update replaces this app with a faster one. It keeps nothing this app saved on the TV, so you'll add your server and sign in again. Your profile's settings come back once you do."
+msgstr "העדכון הבא יחליף את האפליקציה הזו באפליקציה מהירה יותר. המידע שנשמר באפליקציה על הטלוויזיה לא יישמר, ולכן יהיה צורך להוסיף שוב את השרת ולהתחבר מחדש. לאחר ההתחברות, הגדרות הפרופיל ישוחזרו."
 
 #: src/app/settings/player.tsx
 msgid "The older way mpv draws, for Macs where the others fail. Some Dolby Vision videos show the wrong colours."
@@ -5364,7 +5541,7 @@ msgstr "השאר ממתינים לתורם."
 
 #: src/app/settings/playback.tsx
 msgid "The same for episodes marked as a recap."
-msgstr "כך גם עבור פרקים המסומנים כתקציר."
+msgstr "כך גם עבור פרקים שמסכמים את הפרקים הקודמים."
 
 #. Follows "Playback failed:"
 #: src/lib/playback/transcoding.ts
@@ -5374,7 +5551,7 @@ msgstr "השרת לא הצליח להמיר את הגרסה הזאת"
 #. Follows "Playback failed:"
 #: src/lib/playback/use-player.ts
 msgid "the stream ended early"
-msgstr "ההזרמה הסתיימה מוקדם"
+msgstr "ההזרמה נקטעה לפני הסיום"
 
 #. Follows "Playback failed:"
 #: src/lib/playback/failover.ts
@@ -5408,11 +5585,16 @@ msgstr "הטלוויזיה לא הצליחה לטעון את ההזרמה"
 
 #: src/lib/hosts/tizen/player.ts
 msgid "the TV's player failed ({code})"
-msgstr "נגן הטלוויזיה נכשל ({code})"
+msgstr "שגיאה בנגן הטלוויזיה ({code})"
 
 #: src/lib/streams/index.ts
 msgid "The usenet servers refused the sign-in"
 msgstr "שרתי Usenet דחו את ההתחברות"
+
+#. Follows "Playback failed:"
+#: src/lib/playback/use-player.ts
+msgid "the version played a short clip instead of the title"
+msgstr "בגרסה זו הופעל סרטון קצר במקום הכותר"
 
 #: src/lib/playback/player-choice.ts
 msgid "the video app Android picks"
@@ -5435,22 +5617,20 @@ msgid "There are no badges this app can read at that address."
 msgstr "אין בכתובת הזאת תגים שהאפליקציה יכולה לקרוא."
 
 #: src/features/versions/quick-filters.ts
-#, fuzzy
 msgid "There are no quick filters this app can read at that address."
-msgstr "אין בכתובת הזאת תגים שהאפליקציה יכולה לקרוא."
+msgstr "אין בכתובת הזאת מסננים מהירים שהאפליקציה יכולה לקרוא."
 
 #: src/router.tsx
 msgid "There is nothing here"
-msgstr "אין כאן כלום"
+msgstr "אין כאן תוכן"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "These come before the packs' badges. Badges that share a group are alternatives: only the first that matches shows."
 msgstr "אלה קודמים לתגים מהמארזים. תגים שמשתייכים לאותה קבוצה הם חלופות: יוצג רק הראשון שתואם."
 
 #: src/app/settings/_components/version-settings.tsx
-#, fuzzy
 msgid "These come before the packs' filters."
-msgstr "זמן קבוע לפני הסיום."
+msgstr "המסננים האלה מופיעים לפני המסננים מהמארזים."
 
 #: src/lib/subtitles/delay.ts
 msgid "These subtitles don't match the video's own"
@@ -5485,7 +5665,7 @@ msgstr "הדפדפן הזה"
 msgid "this browser cannot play this version. Nothing is converted on the server, so try another version, an external player or the desktop app."
 msgstr "הדפדפן הזה אינו יכול לנגן את הגרסה הזאת. לא מתבצעת המרה בשרת, ולכן כדאי לנסות גרסה אחרת, נגן חיצוני או את אפליקציית המחשב."
 
-#: src/lib/playback/shaders.ts
+#: src/lib/file-store.ts
 msgid "This browser keeps no files for this site."
 msgstr "הדפדפן הזה אינו שומר קבצים לאתר הזה."
 
@@ -5495,13 +5675,13 @@ msgstr "הנגן המובנה בדפדפן, שמנגן את הפורמטים ש�
 
 #: src/app/settings/player.tsx
 msgid "This browser's own window of the video alone, without that bar, but with no subtitles and only the browser's play and pause."
-msgstr "חלון הדפדפן המובנה של הווידאו בלבד, ללא הסרגל הזה, אך ללא כתוביות ועם פקדי ההפעלה וההשהיה של הדפדפן בלבד."
+msgstr "חלון של הדפדפן שמציג רק את הווידאו, בלי הסרגל ובלי כתוביות, ועם פקדי הפעלה והשהיה בלבד."
 
 #: src/app/sign-in/page.tsx
 msgid "This code has expired."
 msgstr "תוקף הקוד פג."
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "This copy does not update itself."
 msgstr "העותק הזה אינו מתעדכן אוטומטית."
 
@@ -5587,19 +5767,19 @@ msgstr "עדיין אין בסדרה הזאת פרקים לבחירה."
 
 #: src/app/trailer/page.tsx
 msgid "This trailer can't play in the app."
-msgstr "לא ניתן לנגן את הקדימון הזה באפליקציה."
+msgstr "לא ניתן לנגן את הטריילר הזה באפליקציה."
 
 #: src/app/trailer/page.tsx
 msgid "This trailer didn't load."
-msgstr "הקדימון הזה לא נטען."
+msgstr "הטריילר הזה לא נטען."
 
 #: src/app/trailer/page.tsx
 msgid "This trailer didn't play: {failure}"
-msgstr "הקדימון הזה לא נוגן: {failure}"
+msgstr "הטריילר הזה לא נוגן: {failure}"
 
 #: src/app/trailer/page.tsx
 msgid "This trailer is gone."
-msgstr "הקדימון הזה אינו זמין עוד."
+msgstr "הטריילר הזה אינו זמין עוד."
 
 #: src/app/player/page.tsx
 msgid "This version didn't start."
@@ -5627,7 +5807,7 @@ msgstr "שלושה ימים"
 
 #: src/app/settings/interface.tsx
 msgid "Time format"
-msgstr "תבנית שעה"
+msgstr "פורמט השעה"
 
 #: src/app/settings/browsing.tsx
 msgid "Time on each title"
@@ -5701,17 +5881,17 @@ msgstr "התעבורה יוצאת רק דרך ממשק הרשת הזה, למשל
 #: src/app/item/_components/actions.tsx src/features/trailers/preview.tsx
 #: src/lib/playback/trailers.ts
 msgid "Trailer"
-msgstr "קדימון"
+msgstr "טריילר"
 
 #: src/app/item/_components/trailers.tsx src/app/settings/browsing.tsx
 msgid "Trailers"
-msgstr "קדימונים"
+msgstr "טריילרים"
 
 #: src/app/settings/subtitles.tsx
 msgid "Tried in order for the subtitles the setting below shows."
 msgstr "בחירת הכתוביות לפי סדר השפות כאן והעדפות התצוגה בהגדרה שלמטה."
 
-#: src/app/settings/apps.tsx
+#: src/app/settings/apps.tsx src/app/settings/page.tsx
 msgid "Troubleshooting"
 msgstr "פתרון בעיות"
 
@@ -5720,7 +5900,7 @@ msgstr "פתרון בעיות"
 #: src/features/versions/version-list.tsx src/lib/playback/failover.ts
 #: src/lib/playback/transcoding.ts src/lib/playback/use-player.ts
 msgid "Try again"
-msgstr "לנסות שוב"
+msgstr "ניסיון נוסף"
 
 #: src/lib/party/party.ts
 msgid "Try starting the party again."
@@ -5728,7 +5908,7 @@ msgstr "יש לנסות להתחיל שוב את מסיבת הצפייה."
 
 #: src/app/settings/starting.tsx
 msgid "Try the next version when one doesn't start"
-msgstr "מעבר לגרסה הבאה אם הניגון לא מתחיל"
+msgstr "מעבר לגרסה הבאה אם ההפעלה לא מתחילה"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Try them"
@@ -5736,7 +5916,7 @@ msgstr "התנסות"
 
 #: src/app/settings/player.tsx
 msgid "Tunneled playback"
-msgstr "ניגון במנהרה (Tunneled playback)"
+msgstr "סנכרון תמונה ושמע בחומרה (Tunneled playback)"
 
 #: src/components/shell/usage-stats.tsx
 msgid "Turn off"
@@ -5762,6 +5942,10 @@ msgstr "כיבוי אפשרות ימחק גם את הנתונים שהיא שמ�
 msgid "Turns it on or off for what is playing."
 msgstr "הפעלה או כיבוי עבור התוכן המתנגן."
 
+#: src/app/settings/interface.tsx
+msgid "TV layout"
+msgstr "תצוגה מותאמת לטלוויזיה"
+
 #: src/app/settings/cache.tsx
 msgid "Two weeks"
 msgstr "שבועיים"
@@ -5780,7 +5964,7 @@ msgstr "טרם שודר"
 
 #: src/app/settings/browsing.tsx
 msgid "Under posters"
-msgstr "מתחת לכרזות"
+msgstr "מתחת לפוסטרים"
 
 #: src/app/item/_components/actions.tsx
 msgid "Undrop show"
@@ -5790,7 +5974,7 @@ msgstr "ביטול הסרת הסדרה"
 msgid "Unfinished"
 msgstr "טרם הסתיים"
 
-#: src/lib/playback/controller.ts
+#: src/features/player/options.tsx src/lib/playback/controller.ts
 msgid "Unknown language"
 msgstr "שפה לא ידועה"
 
@@ -5830,7 +6014,7 @@ msgstr "הבא בתור: {upNext}"
 msgid "Up to {MAX_FEATURED}, mixed together. Left empty, your first movie and show libraries are featured."
 msgstr "אפשר לבחור עד {MAX_FEATURED} מקורות לתצוגת התוכן המומלץ, והתוכן מכל המקורות יוצג יחד. אם לא בוחרים, יוצגו פריטים מספריית הסרטים הראשונה ומספריית הסדרות הראשונה."
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Up to date."
 msgstr "מעודכן."
 
@@ -5839,13 +6023,12 @@ msgid "Upcoming"
 msgstr "בקרוב"
 
 #: src/app/settings/_components/css-items.tsx
-#, fuzzy
 msgid "Update"
-msgstr "עדכונים"
+msgstr "עדכון"
 
 #: src/app/settings/_components/css-items.tsx
 msgid "Update {name} to version {version}?"
-msgstr ""
+msgstr "לעדכן את {name} לגרסה {version}?"
 
 #: src/components/shell/update-prompt.tsx
 msgid "Update ready"
@@ -5876,18 +6059,20 @@ msgid "Usage statistics"
 msgstr "נתוני שימוש"
 
 #: src/app/settings/_components/css-items.tsx
-#, fuzzy
 msgid "Use {name}"
-msgstr "שם משתמש"
+msgstr "להשתמש ב-{name}"
+
+#: src/app/settings/subtitles.tsx
+msgid "Use another font"
+msgstr "בחירת גופן אחר"
 
 #: src/app/sign-in/page.tsx
 msgid "Use Quick Connect, or the configuration’s password."
 msgstr "יש להשתמש בחיבור מהיר או בסיסמת התצורה."
 
 #: src/app/settings/_components/css-items.tsx
-#, fuzzy
 msgid "Use the changed {name}?"
-msgstr "בצפייה ב-{name}"
+msgstr "להשתמש בגרסה המעודכנת של {name}?"
 
 #: src/app/sign-in/page.tsx
 msgid "Use the configuration’s password."
@@ -5937,11 +6122,11 @@ msgstr "UUID או כינוי"
 msgid "Version"
 msgstr "גרסה"
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Version {version} installs on the next start."
 msgstr "גרסה {version} תותקן בהפעלה הבאה."
 
-#: src/lib/hosts/shell/index.ts
+#: src/lib/hosts/shell/updates.ts
 msgid "Version {version} is ready to install."
 msgstr "גרסה {version} מוכנה להתקנה."
 
@@ -5968,7 +6153,7 @@ msgstr "בחיפוש לאחר הוספת עונה או סדרה, זה מספר �
 
 #: src/app/settings/player.tsx
 msgid "Versions play in the app, with its controls and playback settings. Choose another player to open them in it instead."
-msgstr "גרסאות מתנגנות באפליקציה, עם הפקדים והגדרות הניגון שלה. אפשר לבחור נגן אחר כדי לפתוח אותן בו."
+msgstr "הגרסאות מתנגנות באפליקציה, עם הפקדים והגדרות ההפעלה שלה. אפשר לבחור נגן אחר כדי לפתוח אותן בו."
 
 #: src/app/settings/player.tsx
 msgid "Versions play in this browser. Choose another player to open them in it instead."
@@ -6002,7 +6187,7 @@ msgstr "תצוגה"
 msgid "Visit"
 msgstr "ביקור"
 
-#: src/lib/hosts/shell/android.ts
+#: src/lib/hosts/shell/mobile.ts
 msgid "Voice search failed"
 msgstr "החיפוש הקולי נכשל"
 
@@ -6024,7 +6209,7 @@ msgstr "מקש הנמכת עוצמת שמע"
 
 #: src/app/settings/player.tsx
 msgid "Volume step"
-msgstr "מידת השינוי בעוצמת השמע"
+msgstr "שינוי בעוצמת השמע בכל לחיצה"
 
 #: src/lib/input/actions.ts
 msgid "Volume up"
@@ -6060,7 +6245,7 @@ msgstr "בהמתנה לאישור…"
 
 #: src/lib/streams/index.ts
 msgid "Waiting for peers to send…"
-msgstr "ממתינים לקבלת נתונים מהעמיתים…"
+msgstr "בהמתנה לנתונים מעמיתים…"
 
 #: src/lib/streams/index.ts
 msgid "Wasted"
@@ -6173,7 +6358,7 @@ msgstr "מה שמוצג בפרופיל Discord שלך."
 
 #: src/app/settings/audio.tsx
 msgid "What your speakers or receiver take. Surround sound with more is mixed down, with its dialogue kept in."
-msgstr "מספר הערוצים שהרמקולים או המקלט שלך תומכים בו. אם ברצועת השמע יש יותר ערוצים, האפליקציה תערבב אותם כך שהדיבור עדיין יישמע."
+msgstr "מספר ערוצי השמע שנתמכים ברמקולים או במקלט שלך. אם לרצועה יש יותר ערוצים, האפליקציה תשלב אותם בלי לאבד את הדיבור."
 
 #: src/app/settings/apps.tsx
 msgid "What's playing"
@@ -6197,7 +6382,7 @@ msgstr "כשיש בגרסה יותר מסוג אחד של רצועת שמע, מ�
 
 #: src/app/settings/subtitles.tsx
 msgid "When a version has more than one subtitle in your language, the first of these it has shows. Commentary comes last."
-msgstr "כשיש בגרסה יותר מכתובית אחת בשפה שלך, מוצגת הראשונה ברשימה שזמינה בה. פרשנות מקבלת עדיפות אחרונה."
+msgstr "אם יש כמה רצועות כתוביות בשפה שלך, מוצגת הראשונה שזמינה לפי סדר הסוגים ברשימה. כתוביות פרשנות מקבלות עדיפות אחרונה."
 
 #: src/app/settings/starting.tsx
 msgid "When a version is slow to start, the next one starts beside it, and the first to be ready plays. A version from an addon's link counts as ready once the addon has found the file, which can add it to your debrid service."
@@ -6221,7 +6406,7 @@ msgstr "כשהטלוויזיה או המקלט מפענחים אותו"
 
 #: src/app/settings/playback.tsx
 msgid "Where a file names its intro, credits, recap or preview chapters, skipping uses them instead of the server's times, since they fit that exact file. The rest still come from the server."
-msgstr "אם בקובץ סומנו מקטעים של פתיח, כתוביות סיום, תקציר או הצצה, הנגן מדלג לפי הזמנים שבקובץ, שמתאימים לגרסה הזאת. זמני שאר הדילוגים מגיעים מהשרת."
+msgstr "אם בקובץ סומנו מקטעים של פתיח, כתוביות סיום, תקציר או תצוגה מקדימה, הנגן מדלג לפי הזמנים שבקובץ, שמתאימים לגרסה הזאת. זמני שאר הדילוגים מגיעים מהשרת."
 
 #: src/app/settings/about.tsx
 msgid "Where the app is made, and where to report a problem."
@@ -6244,8 +6429,8 @@ msgid "Whether the bar at the bottom, and tabs along the top, name each page."
 msgstr "האם הסרגל התחתון והלשוניות העליונות מציגים את שמות הדפים."
 
 #: src/app/settings/interface.tsx
-msgid "Whether the rail names each page only while you're in it, or all the time."
-msgstr "האם להציג את שם הדף בסרגל הצד רק כשהדף פתוח, או תמיד."
+msgid "Whether the rail names each page only while you're in it, all the time, or never."
+msgstr "קובע אם שם הדף בסרגל הצד יוצג רק כשהדף פעיל, תמיד או כלל לא."
 
 #: src/app/settings/interface.tsx
 msgid "Whether the rail names each page under its icon."
@@ -6376,13 +6561,16 @@ msgid "Your player plays in another app, which can't follow a party. Choose the 
 msgstr "הנגן שלך פועל באפליקציה אחרת, שאינה יכולה להסתנכרן עם מסיבת צפייה. לצפייה משותפת יש לבחור בהגדרות את הנגן של האפליקציה."
 
 #: src/app/settings/_components/version-settings.tsx
-#, fuzzy
 msgid "Your quick filters"
-msgstr "מסננים מהירים"
+msgstr "המסננים המהירים שלך"
 
 #: src/app/item/_components/rating.tsx
 msgid "Your rating"
 msgstr "הדירוג שלך"
+
+#: src/components/shell/new-app-notice.tsx
+msgid "Your server: <0>{server}</0>"
+msgstr "השרת שלך: <0>{server}</0>"
 
 #: src/app/settings/cache.tsx
 msgid "Your watch history and totals."

@@ -2,9 +2,9 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use aiostreams_desktop_core::bridge::{self, Inbound, Outbound, origin};
-use aiostreams_desktop_core::discord;
 use aiostreams_desktop_core::external::External;
 use aiostreams_desktop_core::player::Player;
+use aiostreams_desktop_core::{discord, discovery};
 use gtk4::prelude::*;
 use gtk4::{gdk, gio, glib};
 use webkit6::prelude::*;
@@ -13,6 +13,7 @@ use webkit6::{
     UserScriptInjectionTime,
 };
 
+use super::page_fit::PageFit;
 use crate::links::Inbox;
 use crate::media;
 use crate::placement::{self, MIN_SIZE, Placement, SETTLE};
@@ -53,6 +54,7 @@ struct Shell {
     downloads: Rc<Downloads>,
     press: RefCell<Option<Press>>,
     links: RefCell<Inbox>,
+    page: RefCell<PageFit>,
     main_loop: glib::MainLoop,
 }
 
@@ -128,6 +130,38 @@ impl Shell {
         self.dispatch(UserEvent::Emit(receive_script(&message)));
     }
 
+    fn fit_page(&self, width: i32, height: i32) -> bool {
+        if width == 0 || height == 0 {
+            return false;
+        }
+        let room = (f64::from(width), f64::from(height));
+        let scale = self.window.surface().map_or(1.0, |surface| surface.scale());
+        let mut page = self.page.borrow_mut();
+        let before = page.zoom();
+        if !page.update(Some(room), scale) {
+            return false;
+        }
+        // Zoomed in before it has its new size, the page would lay out smaller than it asks for.
+        if page.zoom() > before {
+            glib::timeout_add_local_once(std::time::Duration::ZERO, || {
+                if let Some(shell) = shell() {
+                    shell.webview.set_zoom_level(shell.page.borrow().zoom());
+                }
+            });
+        } else {
+            self.webview.set_zoom_level(page.zoom());
+        }
+        if page.frame.is_some() {
+            self.video.frame(page.frame, page.zoom());
+        }
+        true
+    }
+
+    fn emit_page_fit(&self) {
+        let message = self.page.borrow().message();
+        self.emit(message);
+    }
+
     fn toplevel(&self) -> Option<gdk::Toplevel> {
         self.window.surface()?.downcast().ok()
     }
@@ -184,7 +218,17 @@ impl Shell {
             UserEvent::WindowState => self.emit(Outbound::WindowState {
                 maximized: self.window.is_maximized(),
             }),
-            UserEvent::VideoFrame(frame) => self.video.frame(frame),
+            UserEvent::VideoFrame(frame) => {
+                let mut page = self.page.borrow_mut();
+                page.frame = frame;
+                self.video.frame(frame, page.zoom());
+            }
+            UserEvent::PageFit(least) => {
+                self.page.borrow_mut().least = least;
+                let window = self.video.widget();
+                self.fit_page(window.width(), window.height());
+                self.emit_page_fit();
+            }
             UserEvent::WindowButtons(_) | UserEvent::Pip(_) => {}
             UserEvent::Link(link) => {
                 self.window.present();
@@ -214,6 +258,9 @@ impl Shell {
                     }
                 });
             }
+            UserEvent::FindServers => discovery::find_servers_later(|message| {
+                post(UserEvent::Emit(receive_script(&message)))
+            }),
             UserEvent::ChooseDownloadFolder => {
                 let dialog = gtk4::FileDialog::builder()
                     .title("Choose where downloads go")
@@ -247,6 +294,7 @@ fn placement_of(window: &gtk4::Window) -> Placement {
         height: height.max(MIN_SIZE.1 as i32) as u32,
         position: None,
         maximized: window.is_maximized(),
+        fullscreen: window.is_fullscreen(),
         pip: None,
     }
 }
@@ -281,6 +329,7 @@ pub fn run(app: App) {
         .default_width(saved.width as i32)
         .default_height(saved.height as i32)
         .maximized(saved.maximized)
+        .fullscreened(saved.fullscreen)
         .build();
     window.set_size_request(MIN_SIZE.0 as i32, MIN_SIZE.1 as i32);
     // A hidden title bar keeps GTK's frame: corners, shadow and resize borders.
@@ -303,6 +352,13 @@ pub fn run(app: App) {
     });
     video.attach(started.mpv());
     video.on_input(|message| post(UserEvent::Emit(receive_script(&message))));
+    video.on_resize(|width, height| {
+        if let Some(shell) = shell()
+            && shell.fit_page(width, height)
+        {
+            shell.emit_page_fit();
+        }
+    });
     let player = Rc::new(RefCell::new(Some(started)));
     let external = Rc::new(start_external(&paths, |message| {
         post(UserEvent::Emit(receive_script(&message)))
@@ -488,6 +544,7 @@ pub fn run(app: App) {
     };
     window.connect_default_width_notify(save_later.clone());
     window.connect_default_height_notify(save_later.clone());
+    window.connect_fullscreened_notify(save_later.clone());
     window.connect_maximized_notify(save_later);
     window.connect_close_request({
         let data_dir = data_dir.clone();
@@ -511,6 +568,7 @@ pub fn run(app: App) {
             downloads,
             press: RefCell::new(None),
             links: RefCell::new(Inbox::default()),
+            page: RefCell::default(),
             main_loop: main_loop.clone(),
         }))
     });

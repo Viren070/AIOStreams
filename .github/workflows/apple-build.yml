@@ -1,0 +1,153 @@
+name: Apple Build
+
+# Builds the iOS and Apple TV apps, unsigned: whoever installs one signs it. A
+# channel's newest build lives on one release that every build replaces, and the
+# sources sideloading apps read are on the channel's feed branch.
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: Version for this build, numbers alone
+        required: true
+        type: string
+      channel:
+        description: stable or nightly, or empty to publish nothing
+        required: false
+        type: string
+        default: ''
+      release:
+        description: Versioned release to attach the apps to, if any
+        required: false
+        type: string
+        default: ''
+
+env:
+  VERSION: ${{ inputs.version }}
+  CHANNEL: ${{ inputs.channel }}
+  RELEASE: ${{ inputs.release }}
+  FEED: ${{ inputs.channel == 'nightly' && 'apple-nightly' || 'apple' }}
+  SUFFIX: ${{ inputs.channel == 'nightly' && '-nightly' || '' }}
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter "@aiostreams/web..."
+      - run: pnpm -F @aiostreams/web build:standalone
+        env:
+          LEAVE_OUT: webgpu-player,wasm
+          APTABASE_APP_KEY: ${{ vars.APTABASE_APP_KEY }}
+          APTABASE_HOST: ${{ vars.APTABASE_HOST }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web
+          path: packages/web/dist-standalone
+          retention-days: 1
+
+  build:
+    name: build (${{ matrix.system }})
+    needs: web
+    runs-on: xcode-27
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        system: [ios, tvos]
+    env:
+      SYSTEM: ${{ matrix.system }}
+    defaults:
+      run:
+        working-directory: packages/apple
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: web
+          path: packages/web/dist-standalone
+      - run: node scripts/prepare.mjs --skip-web --skip-natives
+      - id: natives
+        uses: actions/cache@v6
+        with:
+          path: |
+            packages/apple/build/Natives.xcframework
+            packages/apple/build/crates.json
+          key: apple-natives-${{ matrix.system }}-${{ hashFiles('packages/apple/natives/**', 'packages/apple/scripts/build-natives.sh') }}
+      - if: steps.natives.outputs.cache-hit != 'true'
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-about@0.9.3
+      - name: Build the native library
+        if: steps.natives.outputs.cache-hit != 'true'
+        run: bash scripts/build-natives.sh "aarch64-apple-$SYSTEM"
+      - run: brew install xcodegen
+      - name: Fetch the Swift packages
+        run: bash scripts/fetch-packages.sh
+      - id: xcode
+        run: echo "version=$(xcodebuild -version | xargs)" >>"$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: packages/apple/build/derived/CompilationCache.noindex
+          key: apple-compiled-${{ matrix.system }}-${{ steps.xcode.outputs.version }}-${{ hashFiles('packages/apple/Package.resolved') }}
+      - name: Build the app
+        run: |
+          # Minutes since 2024, so every build, either channel, counts past the one before.
+          bash scripts/package.sh "$SYSTEM" "$VERSION" $(( ($(date -u +%s) - 1704067200) / 60 ))
+      - name: Write the feed
+        if: inputs.channel != ''
+        run: |
+          node scripts/feed.mjs "$SYSTEM" "$CHANNEL" \
+            "https://github.com/${{ github.repository }}/releases/download/${RELEASE:-$FEED}/aiostreams-$SYSTEM$SUFFIX.ipa"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: aiostreams-${{ matrix.system }}-${{ inputs.version }}
+          path: packages/apple/out
+          compression-level: 0
+
+  publish:
+    if: inputs.channel != ''
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TITLE: ${{ inputs.channel == 'nightly' && 'iPhone, iPad and Apple TV apps, nightly' || 'iPhone, iPad and Apple TV apps' }}
+      PRERELEASE: ${{ inputs.channel == 'nightly' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: aiostreams-*
+          path: out
+          merge-multiple: true
+      - name: Publish to the feed
+        run: |
+          repo="https://github.com/${{ github.repository }}"
+          raw="https://raw.githubusercontent.com/${{ github.repository }}"
+          if [ -n "$SUFFIX" ]; then
+            for system in ios tvos; do mv "out/aiostreams-$system.ipa" "out/aiostreams-$system$SUFFIX.ipa"; done
+          fi
+          sed -e "s|@BASE@|$repo/releases/download/$FEED|g" -e "s|@SUFFIX@|$SUFFIX|g" \
+            -e "s|@SOURCES@|$raw/$FEED-feed|g" packages/apple/feed-release.md >notes.md
+          if gh release view "$FEED" >/dev/null 2>&1; then
+            gh release edit "$FEED" --prerelease="$PRERELEASE" --title "$TITLE" --notes-file notes.md
+          else
+            gh release create "$FEED" --prerelease="$PRERELEASE" --latest=false --title "$TITLE" --notes-file notes.md
+          fi
+          gh release upload "$FEED" out/*.ipa --clobber
+      - name: Attach to the release
+        if: inputs.release != ''
+        run: gh release upload "$RELEASE" out/*.ipa --clobber
+      # Last, so no source offers a build that isn't there yet.
+      - name: Publish the sources
+        run: |
+          mkdir branch && mv out/ios.json out/tvos.json branch/
+          git -C branch init -q
+          git -C branch add .
+          git -C branch -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "Sources for $VERSION"
+          git -C branch push -qf "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}" "HEAD:refs/heads/$FEED-feed"

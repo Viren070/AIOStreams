@@ -1,5 +1,5 @@
 import {
-  MEDIA_INFO_SOURCES,
+  MediaInfoSourceSchema,
   type MediaInfoSource,
   type ParsedStream,
 } from '../db/schemas.js';
@@ -20,7 +20,12 @@ import {
 } from '../debrid/utils.js';
 import { nzbContentKey } from '../release-blocklist/keys.js';
 import type { StreamContext } from '../streams/context.js';
-import { createLogger, hasTrackLists } from '../utils/index.js';
+import {
+  createLogger,
+  hasTrackLists,
+  nextTurn,
+  turnSpent,
+} from '../utils/index.js';
 import { applyMediaInfo } from './apply.js';
 import { mediaInfoIdentity, type MediaInfoIdentity } from './identity.js';
 import type { MediaInfoRecord, MediaTrack } from './record.js';
@@ -30,9 +35,6 @@ import { noteLookup, sourceOf } from './activity.js';
 export { mediaInfoIdentity, type MediaInfoIdentity } from './identity.js';
 
 const logger = createLogger('media-info');
-
-const isMediaInfoSource = (s: string): s is MediaInfoSource =>
-  (MEDIA_INFO_SOURCES as readonly string[]).includes(s);
 
 const baseName = (path: string | undefined) => path?.split('/').pop() ?? '';
 
@@ -238,6 +240,7 @@ async function findRecords(
 
   const picks: (Pick | undefined)[] = [];
   for (const [index, identity] of identities.entries()) {
+    if (turnSpent()) await nextTurn();
     const all = keys[index].flatMap((k) => rowsByKey.get(k) ?? []);
     // Any source that knows how many files the release has counts.
     const releaseFiles = Math.max(0, ...all.map((r) => r.releaseFiles));
@@ -278,7 +281,7 @@ export interface StoredInfo {
 
 const sourceOfOrigin = (origin: string): MediaInfoSource | undefined => {
   const source = sourceOf(origin);
-  return isMediaInfoSource(source) ? source : undefined;
+  return MediaInfoSourceSchema.validate(source) ? source : undefined;
 };
 
 /** Each listed post's probed files, by NZB content hash then file. */

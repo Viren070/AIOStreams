@@ -2,6 +2,7 @@ package io.github.viren070.aiostreams.bridge
 
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
@@ -22,7 +23,7 @@ import java.io.ByteArrayInputStream
  * or a dev server's page in its place.
  */
 class WebApp(private val devUrl: String?) {
-    val startUrl: String = devUrl ?: "$ORIGIN/index.html"
+    val startUrl: String = devUrl ?: ADDRESS
 
     val origins: Set<String> = setOfNotNull(ORIGIN, devUrl?.let(::originOf))
 
@@ -85,16 +86,7 @@ class WebApp(private val devUrl: String?) {
 
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 if (originOf(request.url.toString()) in origins) return false
-                if (request.url.scheme == "intent") {
-                    openIntent(request.url.toString())
-                    return true
-                }
-                try {
-                    view.context.startActivity(
-                        Intent(Intent.ACTION_VIEW, request.url).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    )
-                } catch (_: ActivityNotFoundException) {
-                }
+                openLink(view.context, request.url, openIntent)
                 return true
             }
 
@@ -106,11 +98,22 @@ class WebApp(private val devUrl: String?) {
         }
     }
 
-    private companion object {
-        const val HOST = "appassets.androidplatform.net"
-        const val ORIGIN = "https://$HOST"
+    companion object {
+        private const val HOST = "appassets.androidplatform.net"
+        private const val ORIGIN = "https://$HOST"
 
-        fun originOf(url: String): String? {
+        const val ADDRESS = "$ORIGIN/index.html"
+
+        /** Opens a link that leaves the page, `openIntent` taking a player's. */
+        fun openLink(context: Context, link: Uri, openIntent: (link: String) -> Unit) {
+            if (link.scheme == "intent") return openIntent(link.toString())
+            try {
+                context.startActivity(Intent(Intent.ACTION_VIEW, link).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (_: ActivityNotFoundException) {
+            }
+        }
+
+        private fun originOf(url: String): String? {
             val uri = Uri.parse(url)
             val scheme = uri.scheme ?: return null
             val host = uri.host ?: return null

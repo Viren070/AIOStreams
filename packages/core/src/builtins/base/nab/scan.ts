@@ -16,6 +16,7 @@
  */
 
 import { decodeEntities } from '../../../utils/entities.js';
+import { nextTurn, turnSpent } from '../../../utils/turns.js';
 
 /** Raised for a body that is not a Newznab/Torznab document. */
 export class NabScanError extends Error {
@@ -46,7 +47,6 @@ const RESPONSE_TAGS = [
   '<response',
 ] as const;
 
-const DEFAULT_SLICE_MS = 8;
 /** Items parsed between clock reads; the check itself is not free. */
 const ITEMS_PER_CLOCK_CHECK = 32;
 const CAPS_AVAILABLE = 'yes';
@@ -134,8 +134,6 @@ export interface NabCapsDocument {
 export interface NabScanOptions {
   /** Stop after this many items. */
   maxItems?: number;
-  /** Yield to the event loop once a slice has run this long. */
-  sliceMs?: number;
 }
 
 /** An element's name and the offsets around its tag. */
@@ -190,8 +188,7 @@ export class NabScanner {
 
   /**
    * Scan a search response, or the `<error>` document an indexer returns in
-   * its place. Yields to the event loop between slices, so a feed of any size
-   * never holds the loop for more than `sliceMs` at a time.
+   * its place.
    */
   async scanSearch(
     profile: NabScanProfile,
@@ -205,7 +202,6 @@ export class NabScanner {
     }
 
     const maxItems = options.maxItems ?? Number.POSITIVE_INFINITY;
-    const sliceMs = options.sliceMs ?? DEFAULT_SLICE_MS;
 
     let pos = this.findItemOpen(root.contentStart);
     let { offset, total } = this.readResponseHeader(
@@ -217,7 +213,6 @@ export class NabScanner {
     let skipped = 0;
     let truncated = false;
     let tail = root.contentStart;
-    let sliceStart = performance.now();
     let sinceCheck = 0;
 
     while (pos !== -1) {
@@ -241,10 +236,7 @@ export class NabScanner {
       }
       if (++sinceCheck === ITEMS_PER_CLOCK_CHECK) {
         sinceCheck = 0;
-        if (performance.now() - sliceStart >= sliceMs) {
-          await this.yield();
-          sliceStart = performance.now();
-        }
+        if (turnSpent()) await nextTurn();
       }
     }
 
@@ -358,10 +350,6 @@ export class NabScanner {
       pos = end;
     }
     return categories;
-  }
-
-  private yield(): Promise<void> {
-    return new Promise((resolve) => setImmediate(resolve));
   }
 
   /**

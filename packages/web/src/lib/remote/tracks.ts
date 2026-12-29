@@ -12,7 +12,8 @@ function ownOf(streams: MediaStream[], tracks: Track[], kind: TrackKind) {
       (s) =>
         (audio ? s.Type === 'Audio' : s.Type === 'Subtitle') && !s.IsExternal
     ),
-    tracks: kind === 'audio' ? tracks : tracks.filter((t) => t.file),
+    tracks:
+      kind === 'audio' ? tracks : tracks.filter((t) => t.origin === 'file'),
   };
 }
 

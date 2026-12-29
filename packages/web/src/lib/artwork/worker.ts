@@ -1,5 +1,6 @@
 import type { ShrinkJob, ShrinkReply, WashJob } from './messages';
 import { readImage, writeImage } from '@/lib/cache/store';
+import { atOnce } from './pieces';
 import {
   drawWash,
   GRID_H,
@@ -311,7 +312,7 @@ async function makeWashOf({
       GRID_W,
       GRID_H
     );
-    return makeWash(ctx.getImageData(0, 0, GRID_W, GRID_H).data);
+    return atOnce(makeWash(ctx.getImageData(0, 0, GRID_W, GRID_H).data));
   } finally {
     image.close();
   }
@@ -335,7 +336,7 @@ async function wash(job: WashJob): Promise<ShrinkReply> {
   // eslint-disable-next-line lingui/no-unlocalized-strings -- only logged
   if (!ctx) return { id: job.id, error: 'no 2d context', unsupported: true };
   washPixels ??= ctx.createImageData(WASH_W, WASH_H);
-  drawWash(made, washPixels.data);
+  atOnce(drawWash(made, washPixels.data));
   ctx.putImageData(washPixels, 0, 0);
   return {
     id: job.id,

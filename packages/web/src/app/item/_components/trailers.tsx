@@ -5,7 +5,7 @@ import { BiMoviePlay } from 'react-icons/bi';
 import { LuPlay } from 'react-icons/lu';
 import { Button, IconButton } from '@aiostreams/ui/button';
 import { Drawer } from '@aiostreams/ui/drawer';
-import { focusOn, keyboardFocus, useRestoreFocus } from '@/lib/input';
+import { focusOn, keyboardFocus } from '@/lib/input';
 import { useSession } from '@/lib/jellyfin/session';
 import { backdropUrl } from '@/lib/artwork/urls';
 import { navigate, to } from '@/lib/paths';
@@ -96,7 +96,6 @@ function TrailersSheet({
 }) {
   const { client } = useSession();
   const list = React.useRef<HTMLDivElement>(null);
-  const restoreFocus = useRestoreFocus(open);
   const prefetch = usePrefetchTrailer();
   const backdrop = backdropUrl(client, item, { maxWidth: 320 });
 
@@ -118,7 +117,6 @@ function TrailersSheet({
       data-name="trailers"
       open={open}
       onOpenChange={(next) => !next && onClose()}
-      onCloseAutoFocus={restoreFocus}
       title={t`Trailers`}
       headerClass="sr-only"
       side="right"

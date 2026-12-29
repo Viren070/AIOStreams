@@ -1,4 +1,5 @@
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
+import { BoundedMap } from '../../utils/bounded-map.js';
 
 const SUBTITLE_LANGUAGES = [
   'eng',
@@ -190,13 +191,19 @@ export function packInfo(json: string): Buffer {
   ]);
 }
 
+const unpacked = new BoundedMap<string, string>(5000);
+
 export function unpackInfo(value: string | Buffer | Uint8Array): string {
   if (typeof value === 'string') return value;
   const bytes = Buffer.isBuffer(value) ? value : Buffer.from(value);
-  if (bytes[0] === PACKED) {
-    return inflateRawSync(bytes.subarray(1), {
+  if (bytes[0] !== PACKED) return bytes.toString('utf8');
+  const key = bytes.toString('latin1');
+  let json = unpacked.get(key);
+  if (json === undefined) {
+    json = inflateRawSync(bytes.subarray(1), {
       dictionary: RECORD_DICTIONARY,
     }).toString('utf8');
+    unpacked.set(key, json);
   }
-  return bytes.toString('utf8');
+  return json;
 }

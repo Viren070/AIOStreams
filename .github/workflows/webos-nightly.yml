@@ -1,0 +1,44 @@
+name: webOS Nightly
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/webos/**'
+      - '!packages/webos/web-app.lock'
+      - '!packages/webos/README.md'
+      - '!packages/webos/CHANGELOG.md'
+      - 'packages/web/**'
+      - 'packages/ui/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# A newer push replaces a nightly still building. A release commit builds nothing, so it
+# runs in a group of its own instead of cancelling one.
+concurrency:
+  group: "${{ startsWith(github.event.head_commit.message, 'chore(webos): release ') && format('webos-nightly-skip-{0}', github.run_id) || 'webos-nightly' }}"
+  cancel-in-progress: true
+
+jobs:
+  version:
+    if: "${{ !startsWith(github.event.head_commit.message, 'chore(webos): release ') }}"
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: version
+        run: |
+          current=$(jq -r '."packages/webos"' .release-please-manifest.json)
+          IFS=. read -r major minor patch <<< "$current"
+          echo "version=$major.$minor.$((patch + 1))-nightly.$(date -u +%Y%m%d%H%M)" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    uses: ./.github/workflows/tv-build.yml
+    with:
+      app: webos
+      version: ${{ needs.version.outputs.version }}
+      channel: nightly

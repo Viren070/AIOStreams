@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  ServiceUrlSchema,
   UsenetStreamService,
   UsenetStreamServiceConfig,
 } from './usenet-stream-base.js';
@@ -44,13 +45,8 @@ interface AltmountNativeStreamsResponse {
 }
 
 export const AltmountConfig = z.object({
-  altmountUrl: z
-    .string()
-    .transform((s) => s.trim().replace(/^\/+/, '').replace(/\/+$/, '')),
-  publicAltmountUrl: z
-    .string()
-    .optional()
-    .transform((s) => s?.trim().replace(/^\/+/, '').replace(/\/+$/, '')),
+  altmountUrl: ServiceUrlSchema,
+  publicAltmountUrl: ServiceUrlSchema.optional(),
   altmountApiKey: z.string(),
   // webdavUser and webdavPassword are optional when using the native streams API.
   // They are only needed as a fallback for AltMount versions that predate the

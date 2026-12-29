@@ -1,4 +1,9 @@
-import { Addon, ParsedStream, UserData } from '../db/schemas.js';
+import {
+  Addon,
+  BuiltinServiceIdSchema,
+  ParsedStream,
+  UserData,
+} from '../db/schemas.js';
 import {
   constants,
   createLogger,
@@ -261,11 +266,10 @@ function buildDebridServices(userData: UserData): BuiltinDebridServices {
   const enabledServices =
     userData.services?.filter((s) => s.enabled !== false) ?? [];
   const serviceWrapFilter = userData.serviceWrap?.services;
-  const builtinServiceIds = new Set(constants.BUILTIN_SUPPORTED_SERVICES);
   const debridServices: BuiltinDebridServices = [];
 
   for (const service of enabledServices) {
-    if (!builtinServiceIds.has(service.id as BuiltinServiceId)) continue;
+    if (!BuiltinServiceIdSchema.validate(service.id)) continue;
     if (
       serviceWrapFilter &&
       serviceWrapFilter.length > 0 &&

@@ -5,8 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
+import io.github.viren070.aiostreams.bridge.displayName
 import io.github.viren070.aiostreams.playback.VideoOutcome
 import io.github.viren070.aiostreams.playback.VideoRequest
 import java.util.UUID
@@ -86,14 +86,6 @@ class OpenVideoActivity : ComponentActivity() {
         @Suppress("DEPRECATION")
         private fun uris(extras: Bundle, key: String): List<Uri> =
             extras.getParcelableArray(key)?.filterIsInstance<Uri>().orEmpty()
-
-        private fun displayName(context: Context, uri: Uri): String? {
-            if (uri.scheme != ContentResolver.SCHEME_CONTENT) return null
-            return runCatching {
-                context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-                    ?.use { if (it.moveToFirst()) it.getString(0) else null }
-            }.getOrNull()
-        }
 
         /** MX Player's callers read ints, VLC's longs. */
         private fun answer(outcome: VideoOutcome) = Intent().apply {

@@ -1,4 +1,10 @@
-import { appConfig, createLogger, makeRequest } from '../utils/index.js';
+import {
+  appConfig,
+  createLogger,
+  makeRequest,
+  nextTurn,
+  turnSpent,
+} from '../utils/index.js';
 import { communityUrl } from '../community/client.js';
 import {
   LOCAL_ORIGIN,
@@ -23,7 +29,6 @@ const FLUSH_MS = 5 * 60_000;
 const TIMEOUT_MS = 30_000;
 const REFUSED_PAUSE_MS = 60 * 60_000;
 const STORED_PAGE = 1_000;
-const PACKS_PER_TURN = 50;
 
 /** A file for the community site, under every key of its release. */
 export interface SharedFile {
@@ -134,12 +139,8 @@ async function post(
 async function send(releases: Iterable<Release>): Promise<'sent' | 'refused'> {
   let batch: { keys: string[]; pack: string }[] = [];
   let bytes = 0;
-  let packed = 0;
   for (const release of releases) {
-    // Packing runs on the event loop, which other requests share.
-    if (++packed % PACKS_PER_TURN === 0) {
-      await new Promise((resolve) => setImmediate(resolve));
-    }
+    if (turnSpent()) await nextTurn();
     const pack = encodePack({
       title: release.title,
       releaseFiles: release.releaseFiles,

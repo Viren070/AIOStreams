@@ -82,54 +82,15 @@ const TVDBMovieRecordSchema = TVDBBaseRecordSchema.extend({
   runtime: z.number(),
 });
 
-const TVDBMovieSchema = z.object({
-  id: z.number(),
-  name: z.string(),
-  slug: z.string(),
-  image: z.string().url(),
-  nameTranslations: z.array(z.string()),
-  overviewTranslations: z.array(z.string()),
-  aliases: z.array(TVDBAliasSchema),
-  score: z.number(),
-  runtime: z.number(),
-  status: TVDBStatusSchema,
-  lastUpdated: z.string(),
-  year: z.string(),
-});
+const TVDBMovieSchema = TVDBMovieRecordSchema.extend({ image: z.url() });
 
-const TVDBSeriesSchema = z.object({
-  id: z.number(),
-  name: z.string(),
-  slug: z.string(),
-  image: z.string().url(),
-  nameTranslations: z.array(z.string()),
-  overviewTranslations: z.array(z.string()),
-  aliases: z.array(TVDBAliasSchema),
-  firstAired: z.string().optional(),
-  lastAired: z.string().optional(),
-  nextAired: z.string().optional(),
-  score: z.number(),
-  status: TVDBStatusSchema,
-  originalCountry: z.string().optional(),
-  originalLanguage: z.string().optional(),
-  defaultSeasonType: z.number().optional(),
-  isOrderRandomized: z.boolean().optional(),
-  lastUpdated: z.string(),
-  averageRuntime: z.number().nullable().optional(),
-  episodes: z.unknown().nullable().optional(),
-  overview: z.string().optional(),
-  year: z.string(),
-});
-
-const TVDBEpisodeSchema = z.looseObject({});
-
-const TVDBSeasonSchema = z.looseObject({});
+const TVDBSeriesSchema = TVDBSeriesRecordSchema.extend({ image: z.url() });
 
 const TVDBRemoteIdDataSchema = z.union([
   z.object({ movie: TVDBMovieSchema }),
   z.object({ series: TVDBSeriesSchema }),
-  z.object({ episode: TVDBEpisodeSchema }),
-  z.object({ season: TVDBSeasonSchema }),
+  z.object({ episode: z.looseObject({}) }),
+  z.object({ season: z.looseObject({}) }),
 ]);
 
 export const RemoteIdSearchResponseSchema = z.discriminatedUnion('status', [
@@ -652,7 +613,7 @@ class TVDBApi {
   private async request<T>(
     endpoint: string,
     options: {
-      schema: z.ZodSchema<T>;
+      schema: z.ZodType<T>;
       body?: unknown;
       method?: string;
       timeout?: number;

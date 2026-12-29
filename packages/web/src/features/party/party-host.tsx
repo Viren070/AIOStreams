@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { useHeldInvites } from '@/lib/party/actions';
 import { usePartyFollow } from '@/lib/party/follow';
 import { usePartyEvent } from '@/lib/party/party';

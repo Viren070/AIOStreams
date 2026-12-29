@@ -81,6 +81,7 @@ export function PictureInPicture({
     root,
     ready: started,
     visible: () => visible,
+    woken: () => awake && !paused && !hovered,
     wake,
     glancing: () => false,
     hide,
@@ -191,14 +192,12 @@ export function PictureInPicture({
               <PlayerTime
                 durationMs={durationMs}
                 playhead={player.playhead}
-                atMs={null}
               />
               <SeekBar
                 playhead={player.playhead}
                 durationMs={durationMs}
                 segments={skipping?.segments ?? NO_SEGMENTS}
                 chapters={player.chapters ?? []}
-                previewMs={null}
                 previewPicture={false}
                 handle={false}
                 thumbnails={player.thumbnails}

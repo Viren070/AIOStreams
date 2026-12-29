@@ -5,7 +5,7 @@ import { DropdownMenu, DropdownMenuItem } from '@aiostreams/ui/dropdown-menu';
 import { IconButton } from '@aiostreams/ui/button';
 import { Tooltip } from '@aiostreams/ui/tooltip';
 import { cn } from '@aiostreams/ui/core/styling';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import {
   type Download,
   downloadsHost,
@@ -14,8 +14,10 @@ import {
   useMayDownload,
 } from '@/lib/downloads';
 import { navigate, to } from '@/lib/paths';
+import { seasonLabel } from '@/lib/format';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { useVersionPicker } from '@/features/versions/version-picker';
+import { useEpisodeChoice } from './choose-episodes';
 
 /** Fills with the download; spins while there is nothing to measure yet. */
 export function ProgressRing({ percent }: { percent: number | null }) {
@@ -127,7 +129,7 @@ export function DownloadButton({
   );
 }
 
-/** A show's downloads: the season on screen or all of it, everything or what is unwatched. */
+/** A show's downloads: the season on screen or all of it, everything, what is unwatched, or a range picked on the page. */
 export function ShowDownloadMenu({
   series,
   season,
@@ -140,7 +142,8 @@ export function ShowDownloadMenu({
   const picker = useVersionPicker();
   const episodes = useEpisodesToDownload();
   const mayDownload = useMayDownload();
-  const seasonName = season?.Name;
+  const choice = useEpisodeChoice();
+  const seasonName = season && seasonLabel(season);
   if (!mayDownload) return null;
   const run = (opts: { seasonId?: string; unwatched?: boolean }) =>
     void episodes(series.Id!, opts).then(
@@ -155,6 +158,7 @@ export function ShowDownloadMenu({
       data-ui="download-menu"
       trigger={
         <IconButton
+          ref={choice?.opener}
           data-ui="item-action"
           data-name="download"
           intent="gray-subtle"
@@ -167,7 +171,7 @@ export function ShowDownloadMenu({
       {season && (
         <>
           <DropdownMenuItem onClick={() => run({ seasonId: season.Id! })}>
-            {season.Name ?? t`This season`}
+            {seasonName || t`This season`}
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() => run({ seasonId: season.Id!, unwatched: true })}
@@ -184,6 +188,11 @@ export function ShowDownloadMenu({
       <DropdownMenuItem onClick={() => run({ unwatched: true })}>
         <Trans>Everything unwatched</Trans>
       </DropdownMenuItem>
+      {choice && (
+        <DropdownMenuItem onClick={choice.start}>
+          <Trans>Choose episodes</Trans>
+        </DropdownMenuItem>
+      )}
     </DropdownMenu>
   );
   return (

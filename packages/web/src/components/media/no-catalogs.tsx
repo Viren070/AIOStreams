@@ -7,6 +7,7 @@ import { useSession } from '@/lib/jellyfin/session';
 import { useCanSwitch } from '@/lib/profiles';
 import { useViews } from '@/lib/jellyfin/queries';
 import { useFeature, useServerInfo } from '@/lib/jellyfin/server-info';
+import { openLink } from '@/lib/links';
 import { configureUrl } from '@/lib/paths';
 
 export function NoCatalogs() {
@@ -29,7 +30,7 @@ export function NoCatalogs() {
           <Button
             intent="white"
             className={button}
-            onClick={() => window.open(configure, '_blank')}
+            onClick={() => openLink(configure)}
           >
             <Trans>Configure</Trans>
           </Button>

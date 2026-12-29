@@ -1,8 +1,9 @@
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
 import { Select } from '@aiostreams/ui/select';
-import { Switch } from '@aiostreams/ui/switch';
+import { Switch } from '@/components/switch';
 import { Slider } from '@aiostreams/ui/slider';
+import { tvLayout } from '@/lib/device';
 import {
   shownFont,
   subtitleCss,
@@ -170,8 +171,8 @@ export function SubtitlesSection() {
           )}
           <Switch
             side="right"
-            label={t`Remember picks per show`}
-            help={t`Subtitles you pick or turn off while watching a show stay that way for its other episodes. Picking what the settings above would show forgets it.`}
+            label={t`Remember picks`}
+            help={t`Subtitles you pick or turn off stay that way the next time you watch that title, and in a show's other episodes. Picking what the settings above would show forgets it.`}
             value={prefs.RememberSubtitleSelections !== false}
             onValueChange={(v) => update({ RememberSubtitleSelections: v })}
           />
@@ -203,21 +204,23 @@ export function SubtitlesSection() {
           value={shownFont(style)}
           onValueChange={(v) => setFont(v as SubtitleFont)}
         />
-        <DeviceOnly>
-          <FilesRow
-            label={t`Font file`}
-            help={deviceOnly(
-              t`Adds a .ttf or .otf font of your own to the fonts above.`
-            )}
-            accept={FONT_FILE_TYPES.join(',')}
-            addLabel={fontFile ? t`Use another font` : t`Add a font`}
-            names={fontFile ? [fontFile] : []}
-            add={(file) => addFontFile(file, currentHost().subtitleFont)}
-            remove={() => removeFontFile(currentHost().subtitleFont)}
-          />
-        </DeviceOnly>
+        {!currentHost().noFilePicker && (
+          <DeviceOnly>
+            <FilesRow
+              label={t`Font file`}
+              help={deviceOnly(
+                t`Adds a .ttf or .otf font of your own to the fonts above.`
+              )}
+              accept={FONT_FILE_TYPES.join(',')}
+              addLabel={fontFile ? t`Use another font` : t`Add a font`}
+              names={fontFile ? [fontFile] : []}
+              add={(file) => addFontFile(file, currentHost().subtitleFont)}
+              remove={() => removeFontFile(currentHost().subtitleFont)}
+            />
+          </DeviceOnly>
+        )}
         <ColorInput
-          picker={!currentHost().tv}
+          picker={!tvLayout()}
           label={t`Colour`}
           value={textColor}
           onValueChange={setTextColor}
@@ -228,8 +231,8 @@ export function SubtitlesSection() {
           value={bold}
           onValueChange={setBold}
         />
-        {/* The desktop app's mpv draws subtitles at the picture's own white. */}
-        {currentHost().name !== 'desktop' && (
+        {(currentHost().playerOptions?.includes('hdr-subtitle-brightness') ??
+          true) && (
           <DeviceOnly>
             <Select
               label={t`Brightness over HDR video`}
@@ -279,7 +282,7 @@ export function SubtitlesSection() {
           onValueChange={setShadow}
         />
         <ColorInput
-          picker={!currentHost().tv}
+          picker={!tvLayout()}
           label={t`Colour`}
           value={outlineColor}
           onValueChange={setOutlineColor}
@@ -292,7 +295,7 @@ export function SubtitlesSection() {
         plain
       >
         <ColorInput
-          picker={!currentHost().tv}
+          picker={!tvLayout()}
           label={t`Colour`}
           value={backgroundColor}
           onValueChange={setBackgroundColor}

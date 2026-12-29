@@ -1,0 +1,9 @@
+{
+  "name": "@aiostreams/webos",
+  "version": "0.18.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs"
+  }
+}

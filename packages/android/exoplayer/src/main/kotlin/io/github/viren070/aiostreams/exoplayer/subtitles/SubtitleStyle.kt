@@ -5,6 +5,7 @@ import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.text.SpannableStringBuilder
 import android.view.View
 import androidx.annotation.OptIn
 import androidx.media3.common.text.Cue
@@ -78,16 +79,29 @@ internal data class SubtitleStyle(
         view.setBottomPaddingFraction(BOTTOM_PADDING + lift)
     }
 
-    /**
-     * A cue as the subtitle view draws it: WebVTT's automatic line arrives as the last line, which the view's
-     * bottom padding never moves, and pictures shrink with the size and in the lower half rise by [lift], no
-     * higher than the top.
-     */
-    fun placed(cue: Cue): Cue = when {
-        cue.verticalType == Cue.TYPE_UNSET && cue.lineType == Cue.LINE_TYPE_NUMBER && cue.line == -1f ->
-            cue.buildUpon().setLine(Cue.DIMEN_UNSET, Cue.TYPE_UNSET).build()
-        cue.bitmap != null && cue.lineType == Cue.LINE_TYPE_FRACTION -> placedPicture(cue)
-        else -> cue
+    /** WebVTT's automatic lines arrive numbered up from the last, which the view's bottom padding never moves. */
+    fun placed(cues: List<Cue>): List<Cue> {
+        val numbered = cues.filter {
+            it.text != null && it.verticalType == Cue.TYPE_UNSET && it.lineType == Cue.LINE_TYPE_NUMBER
+        }
+        val automatic = generateSequence(-1f) { it - 1 }
+            .map { line -> numbered.filter { it.line == line } }
+            .takeWhile { it.isNotEmpty() }
+            .flatten()
+            .toList()
+        val others = cues - automatic.toSet()
+        return others.map { if (it.bitmap != null && it.lineType == Cue.LINE_TYPE_FRACTION) placedPicture(it) else it } +
+            listOfNotNull(stacked(automatic))
+    }
+
+    private fun stacked(cues: List<Cue>): Cue? {
+        val first = cues.firstOrNull() ?: return null
+        // Some files write every cue twice.
+        val texts = cues.mapNotNull { it.text }.distinctBy { it.toString() }.asReversed()
+        return first.buildUpon()
+            .setText(texts.joinTo(SpannableStringBuilder(), "\n"))
+            .setLine(Cue.DIMEN_UNSET, Cue.TYPE_UNSET)
+            .build()
     }
 
     private fun placedPicture(cue: Cue): Cue {

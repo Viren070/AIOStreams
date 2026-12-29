@@ -19,8 +19,8 @@ use windows_sys::Win32::Foundation::{
 };
 use windows_sys::Win32::Globalization::{GetLocaleInfoEx, LOCALE_SSHORTTIME};
 use windows_sys::Win32::Graphics::Gdi::{
-    BLACK_BRUSH, CreateRoundRectRgn, GetMonitorInfoW, GetStockObject, MONITOR_DEFAULTTONEAREST,
-    MONITORINFO, MonitorFromWindow, SetWindowRgn,
+    BLACK_BRUSH, CreateRoundRectRgn, GetMonitorInfoW, GetStockObject, HMONITOR,
+    MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromRect, MonitorFromWindow, SetWindowRgn,
 };
 use windows_sys::Win32::System::DataExchange::COPYDATASTRUCT;
 use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, LoadLibraryW};
@@ -42,12 +42,12 @@ use windows_sys::Win32::UI::Shell::{
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, FindWindowExW, FindWindowW, GetClientRect, GetCursorPos,
-    GetParent, GetWindowRect, HWND_BOTTOM, HWND_MESSAGE, HWND_TOP, IsIconic, KillTimer,
-    MB_ICONERROR, MB_OK, MessageBoxW, RegisterClassW, SMTO_ABORTIFHUNG, SW_RESTORE, SW_SHOWNORMAL,
-    SWP_NOACTIVATE, SWP_NOSIZE, SendMessageTimeoutW, SetForegroundWindow, SetTimer, SetWindowPos,
-    ShowWindow, WM_CAPTURECHANGED, WM_COPYDATA, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE,
-    WM_SIZING, WM_TIMER, WMSZ_BOTTOM, WMSZ_TOP, WMSZ_TOPLEFT, WMSZ_TOPRIGHT, WNDCLASSW, WS_CHILD,
-    WS_VISIBLE,
+    GetParent, GetWindowRect, HWND_BOTTOM, HWND_MESSAGE, HWND_TOP, IsIconic, IsZoomed, KillTimer,
+    MB_ICONERROR, MB_OK, MessageBoxW, NCCALCSIZE_PARAMS, RegisterClassW, RemovePropW,
+    SMTO_ABORTIFHUNG, SW_RESTORE, SW_SHOWNORMAL, SWP_NOACTIVATE, SWP_NOSIZE, SendMessageTimeoutW,
+    SetForegroundWindow, SetPropW, SetTimer, SetWindowPos, ShowWindow, WM_CAPTURECHANGED,
+    WM_COPYDATA, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_NCCALCSIZE, WM_SIZING, WM_TIMER,
+    WMSZ_BOTTOM, WMSZ_TOP, WMSZ_TOPLEFT, WMSZ_TOPRIGHT, WNDCLASSW, WS_CHILD, WS_VISIBLE,
 };
 
 mod super_resolution;
@@ -257,8 +257,6 @@ type OnInput = Box<dyn Fn(Outbound)>;
 
 thread_local! {
     static SMALL: RefCell<Option<Small>> = const { RefCell::new(None) };
-    /// The window's pixels to the page's.
-    static SCALE: Cell<f64> = const { Cell::new(1.0) };
     static ON_INPUT: RefCell<Option<OnInput>> = const { RefCell::new(None) };
 }
 
@@ -273,14 +271,13 @@ fn emit(message: Outbound) {
 }
 
 fn px(v: f64) -> i32 {
-    (v * SCALE.get()).round() as i32
+    v.round() as i32
 }
 
 fn cursor() -> (f64, f64) {
     let mut point = POINT { x: 0, y: 0 };
     unsafe { GetCursorPos(&mut point) };
-    let scale = SCALE.get();
-    (f64::from(point.x) / scale, f64::from(point.y) / scale)
+    (f64::from(point.x), f64::from(point.y))
 }
 
 /// The system can't smooth a child window's edge, so the curve is stepped.
@@ -340,23 +337,20 @@ unsafe extern "system" fn video_proc(
                 bottom: 0,
             };
             unsafe { GetClientRect(GetParent(hwnd), &mut client) };
-            let scale = SCALE.get();
-            let room = (
-                f64::from(client.right) / scale,
-                f64::from(client.bottom) / scale,
-            );
+            let room = (f64::from(client.right), f64::from(client.bottom));
             let moved = SMALL.with_borrow_mut(|small| {
                 let small = small.as_mut()?;
                 let grabbed = small.drag(at, room)?;
-                Some((grabbed, small.at, small.size, small.radii))
+                let moving = small.event_at("moving");
+                Some((grabbed, small.at, small.size, small.radii, moving))
             });
-            if let Some((grabbed, at, size, radii)) = moved {
+            if let Some((grabbed, at, size, radii, moving)) = moved {
                 if grabbed {
                     round(hwnd, size, radii);
-                    emit(event("grabbed", None));
+                    emit(event("grabbed"));
                 }
                 move_to(hwnd, at);
-                emit(event("moving", Some(at)));
+                emit(moving);
                 return 0;
             }
         }
@@ -467,7 +461,8 @@ impl VideoSurface {
         }
     }
 
-    /// Over the page in `frame`, in the page's pixels; none puts it back beneath, filling the window.
+    /// Over the page in `frame`, whose pixels are `scale` of the window's; none puts it back
+    /// beneath, filling the window.
     pub fn frame(&self, frame: Option<VideoFrame>, scale: f64) {
         unsafe { KillTimer(self.hwnd, MOVE_TIMER) };
         let Some(frame) = frame else {
@@ -475,8 +470,7 @@ impl VideoSurface {
             unsafe { SetWindowRgn(self.hwnd, std::ptr::null_mut(), 1) };
             return self.fill();
         };
-        SCALE.set(scale);
-        let small = Small::new(&frame, SMALL.take().as_ref());
+        let small = Small::new(&frame, scale, SMALL.take().as_ref());
         round(self.hwnd, small.size, small.radii);
         let (at, size) = (small.at, small.size);
         // Hidden, it goes beneath the page, which covers it.
@@ -500,6 +494,18 @@ impl VideoSurface {
     }
 }
 
+pub fn size_page(webview: &wry::WebView, size: PhysicalSize<u32>, zoom: f64) {
+    use windows::Win32::Foundation::RECT;
+    use wry::WebViewExtWindows;
+    let bounds = RECT {
+        left: 0,
+        top: 0,
+        right: size.width as i32,
+        bottom: size.height as i32,
+    };
+    let _ = unsafe { webview.controller().SetBoundsAndZoomFactor(bounds, zoom) };
+}
+
 /// Page pixels to the window's, which the user's text size scales along with the screen's.
 pub fn page_scale(webview: &wry::WebView) -> Option<f64> {
     use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller3;
@@ -514,18 +520,19 @@ pub fn page_scale(webview: &wry::WebView) -> Option<f64> {
     (scale > 0.0).then_some(scale)
 }
 
-/// The screen the window is on, less the taskbar, in physical pixels.
-pub fn work_area(window: &Window) -> Option<(PhysicalPosition<i32>, PhysicalSize<u32>)> {
+fn monitor_area(monitor: HMONITOR) -> Option<RECT> {
     // SAFETY: MONITORINFO is plain data, which the call fills.
-    let area = unsafe {
-        let monitor = MonitorFromWindow(window.hwnd() as HWND, MONITOR_DEFAULTTONEAREST);
+    unsafe {
         let mut info: MONITORINFO = std::mem::zeroed();
         info.cbSize = size_of::<MONITORINFO>() as u32;
-        if GetMonitorInfoW(monitor, &mut info) == 0 {
-            return None;
-        }
-        info.rcWork
-    };
+        (GetMonitorInfoW(monitor, &mut info) != 0).then_some(info.rcWork)
+    }
+}
+
+/// The screen the window is on, less the taskbar, in physical pixels.
+pub fn work_area(window: &Window) -> Option<(PhysicalPosition<i32>, PhysicalSize<u32>)> {
+    let monitor = unsafe { MonitorFromWindow(window.hwnd() as HWND, MONITOR_DEFAULTTONEAREST) };
+    let area = monitor_area(monitor)?;
     Some((
         PhysicalPosition::new(area.left, area.top),
         PhysicalSize::new(
@@ -604,6 +611,50 @@ fn fit_aspect(hwnd: HWND, rect: &mut RECT, edge: u32, aspect: f64) {
         }
         _ => rect.bottom = rect.top + frame.1 + (width / aspect).round() as i32,
     }
+}
+
+const MAXIMIZED_SUBCLASS: usize = 2;
+
+/// Keeps an auto-hidden taskbar reachable over a window that covers the screen.
+const NOT_FULLSCREEN: &str = "NonRudeHWND";
+
+/// tao ends a maximized window a line short of an auto-hidden taskbar.
+pub fn fill_when_maximized(window: &Window) {
+    unsafe {
+        SetWindowSubclass(
+            window.hwnd() as HWND,
+            Some(maximized_proc),
+            MAXIMIZED_SUBCLASS,
+            0,
+        );
+    }
+}
+
+unsafe extern "system" fn maximized_proc(
+    hwnd: HWND,
+    msg: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+    _id: usize,
+    _data: usize,
+) -> LRESULT {
+    let result = unsafe { DefSubclassProc(hwnd, msg, wparam, lparam) };
+    if msg != WM_NCCALCSIZE || wparam == 0 {
+        return result;
+    }
+    let name = wide(NOT_FULLSCREEN);
+    if unsafe { IsZoomed(hwnd) } == 0 {
+        unsafe { RemovePropW(hwnd, name.as_ptr()) };
+        return result;
+    }
+    unsafe { SetPropW(hwnd, name.as_ptr(), 1 as HANDLE) };
+    // SAFETY: a nonzero wparam makes the lparam NCCALCSIZE_PARAMS.
+    let content = unsafe { &mut (*(lparam as *mut NCCALCSIZE_PARAMS)).rgrc[0] };
+    let monitor = unsafe { MonitorFromRect(content, MONITOR_DEFAULTTONEAREST) };
+    if let Some(area) = monitor_area(monitor) {
+        *content = area;
+    }
+    result
 }
 
 /// The exe's own icon, embedded by build.rs.

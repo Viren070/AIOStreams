@@ -61,6 +61,24 @@ export function retryNow(): void {
 window.addEventListener('offline', unreachable);
 window.addEventListener('online', retryNow);
 
+/** Settles once the server answers again, or fails as `signal` aborts first. */
+export function untilReachable(signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const settle = (done: () => void) => {
+      stop();
+      signal.removeEventListener('abort', aborted);
+      done();
+    };
+    const aborted = () => settle(() => reject(signal.reason));
+    const stop = reachable.subscribe(() => {
+      if (reachable.get()) settle(resolve);
+    });
+    signal.addEventListener('abort', aborted);
+    if (signal.aborted) aborted();
+    else if (reachable.get()) settle(resolve);
+  });
+}
+
 /** For TanStack's `onlineManager`, so changes made offline wait for the server. */
 export function followReachable(setOnline: (online: boolean) => void) {
   setOnline(reachable.get());

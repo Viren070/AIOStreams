@@ -24,17 +24,19 @@ fn ease(t: f64) -> f64 {
     curve(0.8, 1.0, (low + high) / 2.0)
 }
 
-pub fn event(name: &'static str, at: Option<(f64, f64)>) -> Outbound {
+pub fn event(name: &'static str) -> Outbound {
     Outbound::PlayerFrame {
         event: name,
-        x: at.map(|(x, _)| x),
-        y: at.map(|(_, y)| y),
+        x: None,
+        y: None,
     }
 }
 
-/// The video small over the page, as its mini player last placed it, in the page's pixels.
+/// The video small over the page, as its mini player last placed it, in the window's pixels.
 /// A drag is taken here, as the page would trail it, and the page hears where it let go.
 pub struct Small {
+    /// The window's pixels to one of the page's.
+    scale: f64,
     pub at: (f64, f64),
     pub size: (f64, f64),
     /// The top corners' and the bottom corners'.
@@ -59,15 +61,16 @@ struct Glide {
 
 impl Small {
     /// Glides from where `last` shows when the frame asks to.
-    pub fn new(frame: &VideoFrame, last: Option<&Small>) -> Self {
-        let to = (frame.x, frame.y);
+    pub fn new(frame: &VideoFrame, scale: f64, last: Option<&Small>) -> Self {
+        let to = (frame.x * scale, frame.y * scale);
         let from = last
             .filter(|last| !last.hidden && frame.animate && !frame.hidden)
             .map(|last| last.at);
         Self {
+            scale,
             at: from.unwrap_or(to),
-            size: (frame.width, frame.height),
-            radii: (frame.radius, frame.bottom_radius),
+            size: (frame.width * scale, frame.height * scale),
+            radii: (frame.radius * scale, frame.bottom_radius * scale),
             hidden: frame.hidden,
             draggable: frame.draggable,
             press: None,
@@ -119,7 +122,7 @@ impl Small {
     pub fn drag(&mut self, cursor: (f64, f64), room: (f64, f64)) -> Option<bool> {
         let press = self.press.as_mut()?;
         let (dx, dy) = (cursor.0 - press.cursor.0, cursor.1 - press.cursor.1);
-        let grabbed = !press.dragging && self.draggable && dx.hypot(dy) > SLOP;
+        let grabbed = !press.dragging && self.draggable && dx.hypot(dy) > SLOP * self.scale;
         if grabbed {
             press.dragging = true;
             // The page's card fades while it drags, leaving the video's bottom corners bare.
@@ -135,13 +138,21 @@ impl Small {
         Some(grabbed)
     }
 
+    pub fn event_at(&self, name: &'static str) -> Outbound {
+        Outbound::PlayerFrame {
+            event: name,
+            x: Some(self.at.0 / self.scale),
+            y: Some(self.at.1 / self.scale),
+        }
+    }
+
     /// What the page hears as the press ends: where a drag let go, or a click where `clicked`.
     pub fn release(&mut self, clicked: bool) -> Option<Outbound> {
         let press = self.press.take()?;
         if press.dragging {
-            Some(event("moved", Some(self.at)))
+            Some(self.event_at("moved"))
         } else {
-            clicked.then(|| event("tap", None))
+            clicked.then(|| event("tap"))
         }
     }
 }

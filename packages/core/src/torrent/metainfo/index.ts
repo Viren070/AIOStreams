@@ -84,8 +84,8 @@ export function lookUpTorrent(ref: TorrentRef): Promise<TorrentMeta> {
 /**
  * Gives results without a hash what earlier fetches learned, and fetches the
  * rest as `lookup` says, `search` waiting until `within` has passed. Results
- * whose link failed lately are dropped; private ones are fetched only when
- * played, and only those `worth` allows are fetched at all.
+ * whose link failed lately are dropped, and only those `worth` allows are
+ * fetched at all.
  */
 export async function findHashes(
   torrents: Torrent[],
@@ -108,7 +108,7 @@ export async function findHashes(
       const meta = known.get(key);
       if (meta) return withMeta(torrent, meta);
       if (await failedLately(key).catch(() => false)) return undefined;
-      if (opts.lookup === 'play' || torrent.private || !opts.worth(torrent)) {
+      if (opts.lookup === 'play' || !opts.worth(torrent)) {
         return torrent;
       }
       const looking = lookUpTorrent(torrent);

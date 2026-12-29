@@ -1,7 +1,7 @@
 import React from 'react';
 import { t } from '@lingui/core/macro';
 import { Trans } from '@lingui/react/macro';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import { ColorInput } from '@aiostreams/ui/color-input';
 import { Textarea } from '@aiostreams/ui/textarea';
 import {
@@ -10,10 +10,11 @@ import {
   THEME_PRESETS,
 } from '@aiostreams/ui/utils/palette';
 import { Button } from '@aiostreams/ui/button';
-import { Switch } from '@aiostreams/ui/switch';
+import { Switch } from '@/components/switch';
 import { Select } from '@aiostreams/ui/select';
 import { Combobox } from '@aiostreams/ui/combobox';
 import { cn } from '@aiostreams/ui/core/styling';
+import { tvLayout } from '@/lib/device';
 import {
   settings,
   useSetting,
@@ -22,9 +23,9 @@ import {
   type ArtPage,
   type GlassSurface,
 } from '@/lib/settings';
+import { currentHost } from '@/lib/hosts';
 import { canRefract } from '@/components/shell/glass-surface';
 import { useServerInfo } from '@/lib/jellyfin/server-info';
-import { currentHost } from '@/lib/hosts';
 import { focusOn, keyboardFocus } from '@/lib/input';
 import { SettingsCard } from './_components/settings-card';
 import { CssItems } from './_components/css-items';
@@ -48,6 +49,37 @@ const presetName = (name: string) =>
     Rainforest: t`Rainforest`,
     Ocean: t`Ocean`,
   })[name] ?? name;
+
+function cssHelp(): React.ReactNode {
+  if (currentHost().app?.system === 'tvos')
+    return CUSTOM_CSS_OFF
+      ? t`Off for now. Fix or clear it here, then hold Play/Pause on the remote to reload with it.`
+      : t`Applied on top of the theme. If it ever hides the page, hold Play/Pause on the remote to reload without it.`;
+  if (CUSTOM_CSS_OFF)
+    return (
+      <Trans>
+        Off for this visit, since the address ends in <code>?safe</code>. Fix or
+        clear it here, then open the app without it.
+      </Trans>
+    );
+  return (
+    <Trans>
+      Applied on top of the theme. Parts of the app carry a <code>data-ui</code>{' '}
+      attribute to style them by, such as{' '}
+      <code>[data-ui=&quot;progress-bar&quot;]</code>. If it ever hides the
+      page, add <code>?safe</code> to the address to turn it off. See the{' '}
+      <Anchor
+        href={CSS_DOCS_URL}
+        target="_blank"
+        rel="noreferrer"
+        className="text-[--brand] hover:underline"
+      >
+        guide
+      </Anchor>{' '}
+      for every selector and examples.
+    </Trans>
+  );
+}
 
 export function ThemeSection() {
   const [colors, setColors] = useSetting(settings.theme.colors);
@@ -148,7 +180,7 @@ export function ThemeSection() {
           </div>
         </div>
         <ColorInput
-          picker={!currentHost().tv}
+          picker={!tvLayout()}
           swatches={THEME_PRESETS.map((p) => ({
             value: p.accent,
             name: presetName(p.name),
@@ -159,7 +191,7 @@ export function ThemeSection() {
           onValueChange={(value) => pick({ accent: value, background })}
         />
         <ColorInput
-          picker={!currentHost().tv}
+          picker={!tvLayout()}
           swatches={THEME_PRESETS.map((p) => ({
             value: p.background,
             name: presetName(p.name),
@@ -222,31 +254,7 @@ export function ThemeSection() {
         <Textarea
           data-ui="custom-css-editor"
           label={t`Custom CSS`}
-          help={
-            CUSTOM_CSS_OFF ? (
-              <Trans>
-                Off for this visit, since the address ends in <code>?safe</code>
-                . Fix or clear it here, then open the app without it.
-              </Trans>
-            ) : (
-              <Trans>
-                Applied on top of the theme. Parts of the app carry a{' '}
-                <code>data-ui</code> attribute to style them by, such as{' '}
-                <code>[data-ui=&quot;progress-bar&quot;]</code>. If it ever
-                hides the page, add <code>?safe</code> to the address to turn it
-                off. See the{' '}
-                <Anchor
-                  href={CSS_DOCS_URL}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-[--brand] hover:underline"
-                >
-                  guide
-                </Anchor>{' '}
-                for every selector and examples.
-              </Trans>
-            )
-          }
+          help={cssHelp()}
           value={draft}
           onValueChange={setDraft}
           maxLength={MAX_CUSTOM_CSS}
