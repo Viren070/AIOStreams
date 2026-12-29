@@ -58,15 +58,67 @@ struct State {
     on_discord: bool,
 }
 
-static STATE: Mutex<State> = Mutex::new(State {
-    item: None,
-    paused: false,
-    idle: true,
-    position_ms: 0.0,
-    duration_ms: None,
-    seeked: false,
-    on_discord: false,
-});
+impl State {
+    const fn new() -> Self {
+        Self {
+            item: None,
+            paused: false,
+            idle: true,
+            position_ms: 0.0,
+            duration_ms: None,
+            seeked: false,
+            on_discord: false,
+        }
+    }
+
+    fn observe(&mut self, message: &Outbound) -> bool {
+        match message {
+            Outbound::PlayerState { state: player, .. } => {
+                let mut changed = false;
+                if let Some(paused) = player.paused {
+                    self.paused = paused;
+                    changed = true;
+                }
+                if let Some(idle) = player.idle {
+                    self.idle = idle;
+                    changed = true;
+                }
+                if player.duration_ms.is_some() && player.duration_ms != self.duration_ms {
+                    self.duration_ms = player.duration_ms;
+                    changed = true;
+                }
+                if let Some(position) = player.position_ms {
+                    self.position_ms = position;
+                    if std::mem::take(&mut self.seeked) {
+                        changed = true;
+                    }
+                }
+                changed
+            }
+            Outbound::PlayerEvent {
+                name: "restart", ..
+            } => {
+                self.seeked = true;
+                true
+            }
+            _ => false,
+        }
+    }
+
+    fn snapshot(&self) -> Option<Snapshot> {
+        self.item.clone().map(|item| Snapshot {
+            item,
+            playing: !self.paused && !self.idle,
+            position: Duration::from_secs_f64(self.position_ms.max(0.0) / 1000.0),
+            duration: self
+                .duration_ms
+                .filter(|d| *d > 0.0)
+                .map(|d| Duration::from_secs_f64(d / 1000.0)),
+        })
+    }
+}
+
+static STATE: Mutex<State> = Mutex::new(State::new());
 static CONTROLS: OnceLock<Controls> = OnceLock::new();
 
 /// Gives the system's media controls every change; `None` hides them.
@@ -94,51 +146,13 @@ pub fn browsing(presence: Option<Presence>) {
 /// Reads mpv's side from what the player sends the page.
 pub fn observe(message: &Outbound) {
     let Ok(mut state) = STATE.lock() else { return };
-    match message {
-        Outbound::PlayerState {
-            state: player,
-            external: false,
-        } => {
-            if let Some(paused) = player.paused {
-                state.paused = paused;
-                publish(&mut state);
-            }
-            if let Some(idle) = player.idle {
-                state.idle = idle;
-                publish(&mut state);
-            }
-            if player.duration_ms.is_some() && player.duration_ms != state.duration_ms {
-                state.duration_ms = player.duration_ms;
-                publish(&mut state);
-            }
-            if let Some(position) = player.position_ms {
-                state.position_ms = position;
-                if std::mem::take(&mut state.seeked) {
-                    publish(&mut state);
-                }
-            }
-        }
-        Outbound::PlayerEvent {
-            name: "restart",
-            external: false,
-        } => {
-            state.seeked = true;
-            publish(&mut state);
-        }
-        _ => {}
+    if state.observe(message) {
+        publish(&mut state);
     }
 }
 
 fn publish(state: &mut State) {
-    let snapshot = state.item.clone().map(|item| Snapshot {
-        item,
-        playing: !state.paused && !state.idle,
-        position: Duration::from_secs_f64(state.position_ms.max(0.0) / 1000.0),
-        duration: state
-            .duration_ms
-            .filter(|d| *d > 0.0)
-            .map(|d| Duration::from_secs_f64(d / 1000.0)),
-    });
+    let snapshot = state.snapshot();
     if let Some(controls) = CONTROLS.get() {
         controls(snapshot.as_ref());
     }
@@ -157,5 +171,92 @@ fn publish(state: &mut State) {
     if presence.is_some() || state.on_discord {
         state.on_discord = presence.is_some();
         discord::set(presence);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::playback::PlayerState;
+
+    fn test_item() -> Item {
+        Item {
+            title: "The Traitors (US)".into(),
+            subtitle: None,
+            imdb: Some("tt21192142".into()),
+            artwork: None,
+            previous: false,
+            next: false,
+            discord: true,
+        }
+    }
+
+    #[test]
+    fn observes_external_player_state_and_seek() {
+        let mut state = State::new();
+        state.item = Some(test_item());
+
+        assert!(state.observe(&Outbound::PlayerState {
+            state: PlayerState {
+                idle: Some(false),
+                duration_ms: Some(3_600_000.0),
+                ..Default::default()
+            },
+            external: true,
+        }));
+        assert!(state.observe(&Outbound::PlayerEvent {
+            name: "restart",
+            external: true,
+        }));
+        assert!(state.observe(&Outbound::PlayerState {
+            state: PlayerState {
+                position_ms: Some(42_000.0),
+                ..Default::default()
+            },
+            external: true,
+        }));
+        assert!(!state.observe(&Outbound::PlayerState {
+            state: PlayerState {
+                position_ms: Some(42_250.0),
+                ..Default::default()
+            },
+            external: true,
+        }));
+
+        let snapshot = state.snapshot().expect("snapshot");
+        assert!(snapshot.playing);
+        assert_eq!(snapshot.position, Duration::from_millis(42_250));
+        assert_eq!(snapshot.duration, Some(Duration::from_millis(3_600_000)));
+
+        assert!(state.observe(&Outbound::PlayerState {
+            state: PlayerState {
+                paused: Some(true),
+                ..Default::default()
+            },
+            external: true,
+        }));
+        let snapshot = state.snapshot().expect("snapshot");
+        assert!(!snapshot.playing);
+    }
+
+    #[test]
+    fn observes_internal_player_state() {
+        let mut state = State::new();
+        state.item = Some(test_item());
+
+        assert!(state.observe(&Outbound::PlayerState {
+            state: PlayerState {
+                idle: Some(false),
+                paused: Some(false),
+                duration_ms: Some(1_800_000.0),
+                position_ms: Some(15_000.0),
+                ..Default::default()
+            },
+            external: false,
+        }));
+        let snapshot = state.snapshot().expect("snapshot");
+        assert!(snapshot.playing);
+        assert_eq!(snapshot.position, Duration::from_millis(15_000));
+        assert_eq!(snapshot.duration, Some(Duration::from_millis(1_800_000)));
     }
 }
