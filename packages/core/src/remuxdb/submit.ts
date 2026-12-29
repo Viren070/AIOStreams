@@ -52,6 +52,7 @@ function toTrackPayload(track: MediaTrack) {
         hdr10_plus_present: !!track.hdr10Plus,
         dv_profile: track.dvProfile,
         dv_level: track.dvLevel,
+        dv_bl_signal_compat_id: track.dvCompatibilityId,
       };
     case 'audio':
       return {

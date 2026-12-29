@@ -1,6 +1,7 @@
 import React from 'react';
 import { cn } from '@aiostreams/ui/core/styling';
 import { clock } from '@/lib/format';
+import { useLive, type Live } from '@/lib/live-value';
 import type { ThumbnailFeed } from '@/lib/playback/thumbnails';
 
 /**
@@ -13,15 +14,16 @@ const SLIDE_MS = 150;
 /** A remote's scrub: pictures a step apart, the one Select plays from in the middle. */
 export function ScrubStrip({
   feed,
-  atMs,
+  at,
   stepMs,
   durationMs,
 }: {
   feed: ThumbnailFeed;
-  atMs: number;
+  at: Live<number | null>;
   stepMs: number;
   durationMs: number;
 }) {
+  const atMs = useLive(at) ?? 0;
   const half = (TILES - 1) / 2;
   const positions = Array.from(
     { length: TILES },

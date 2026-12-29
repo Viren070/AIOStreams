@@ -67,6 +67,7 @@ typedef struct {
     int width;
     int height;
     int cache_mb;
+    int brightness;  // percent of each colour drawn
     Picture *last;  // what it rendered last, which an unchanged moment shares
 
     // The showing thread's.
@@ -159,6 +160,7 @@ JNIEXPORT jlong JNICALL METHOD(create)(JNIEnv *env, jclass clazz, jstring font) 
     const char *path = (*env)->GetStringUTFChars(env, font, NULL);
     surface->bundled = strdup(path);
     surface->font = strdup(path);
+    surface->brightness = 100;
     (*env)->ReleaseStringUTFChars(env, font, path);
     start_renderer(surface);
     return (jlong) surface;
@@ -371,12 +373,34 @@ static void use_font(Surface *surface, const char *path) {
     libass.set_fonts(surface->renderer, surface->font, "sans-serif", ASS_FONTPROVIDER_AUTODETECT, NULL, 1);
 }
 
+static void set_brightness(Surface *surface, int brightness) {
+    if (brightness == surface->brightness) return;
+    surface->brightness = brightness;
+    // An unchanged moment would share the last picture's colours.
+    pthread_mutex_lock(&surface->lock);
+    release(surface, surface->last);
+    surface->last = NULL;
+    pthread_mutex_unlock(&surface->lock);
+}
+
+static void dim(Picture *picture, int percent) {
+    for (int i = 0; i < picture->count; i++) {
+        uint32_t color = picture->placed[i].color;
+        uint32_t r = (color >> 24) * percent / 100;
+        uint32_t g = ((color >> 16) & 0xff) * percent / 100;
+        uint32_t b = ((color >> 8) & 0xff) * percent / 100;
+        picture->placed[i].color = r << 24 | g << 16 | b << 8 | (color & 0xff);
+    }
+}
+
 // `override` is AssStyle's NONE, SCALE or FORCE.
 JNIEXPORT void JNICALL METHOD(setStyle)(
         JNIEnv *env, jclass clazz, jlong handle, jint override, jint color, jint outlineColor,
-        jint backColor, jdouble outlineSize, jint borderStyle, jboolean bold, jdouble shadowSize, jstring fontFile) {
+        jint backColor, jdouble outlineSize, jint borderStyle, jboolean bold, jdouble shadowSize, jstring fontFile,
+        jint brightness) {
     Surface *surface = (Surface *) handle;
     ASS_Renderer *renderer = surface->renderer;
+    set_brightness(surface, brightness);
     if (fontFile) {
         const char *path = (*env)->GetStringUTFChars(env, fontFile, NULL);
         use_font(surface, path);
@@ -387,7 +411,7 @@ JNIEXPORT void JNICALL METHOD(setStyle)(
     int flags = override ? ASS_OVERRIDE_BIT_SELECTIVE_FONT_SCALE : 0;
     if (override == 2) {
         flags |= ASS_OVERRIDE_BIT_FONT_NAME | ASS_OVERRIDE_BIT_FONT_SIZE_FIELDS | ASS_OVERRIDE_BIT_COLORS |
-                 ASS_OVERRIDE_BIT_BORDER | ASS_OVERRIDE_BIT_BLUR;
+                 ASS_OVERRIDE_BIT_ATTRIBUTES | ASS_OVERRIDE_BIT_BORDER | ASS_OVERRIDE_BIT_BLUR;
     }
     libass.set_selective_style_override_enabled(renderer, flags);
     // mpv's defaults, in its 720-line units, scaled to the 288 lines the style is set at.
@@ -422,6 +446,7 @@ JNIEXPORT void JNICALL METHOD(queue)(JNIEnv *env, jclass clazz, jlong handle, jl
     if (changed || !surface->last) {
         picture = masks_picture(surface->masks, images);
         if (!picture) return;
+        if (surface->brightness < 100) dim(picture, surface->brightness);
     }
     pthread_mutex_lock(&surface->lock);
     if (picture) {

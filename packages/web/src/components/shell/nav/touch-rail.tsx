@@ -2,7 +2,7 @@ import { t } from '@lingui/core/macro';
 import type { SidebarItem } from '@aiostreams/ui/shared/sidebar';
 import { cn } from '@aiostreams/ui/core/styling';
 import { GlassSurface } from '@/components/shell/glass-surface';
-import { Logo, NavTab, select } from './common';
+import { Logo, NavTab } from './common';
 import { YouIcon } from './account';
 
 /** The sidebar on a touch screen: each item big enough for a finger. */
@@ -32,7 +32,7 @@ export function TouchRail({
         item={item}
         icon={Icon && <Icon className="text-2xl" />}
         named={named}
-        onClick={select(item)}
+        onClick={item.onClick}
         className={tab}
       />
     );
@@ -44,7 +44,7 @@ export function TouchRail({
       item={{ id: 'account', name: t`You` }}
       icon={<YouIcon />}
       named={named}
-      onClick={select(you)}
+      onClick={you.onClick}
       className={tab}
     />
   );

@@ -1,0 +1,14 @@
+{
+  "id": "io.github.viren070.aiostreams",
+  "vendor": "AIOStreams",
+  "type": "native",
+  "main": "renderer",
+  "title": "AIOStreams",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "requiredPermissions": ["all"],
+  "nativeLifeCycleInterfaceVersion": 2,
+  "disableBackHistoryAPI": true,
+  "supportTouchMode": "full",
+  "useAllMouseButtons": true
+}

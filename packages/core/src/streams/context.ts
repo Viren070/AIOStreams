@@ -1,10 +1,11 @@
-import { ParsedStream, UserData } from '../db/schemas.js';
+import { MediaTypeSchema, ParsedStream, UserData } from '../db/schemas.js';
 import { MetadataService } from '../metadata/service.js';
 import { Metadata } from '../metadata/utils.js';
 import { ReleaseDate, TMDBMetadata } from '../metadata/tmdb.js';
 import {
   AnimeDatabase,
   AnimeEntry,
+  constants,
   IdParser,
   ParsedId,
   RegexAccess,
@@ -199,9 +200,14 @@ export class StreamContext {
           tvdbApiKey: this.userData.tvdbApiKey,
         });
 
+        const metadataType = MediaTypeSchema.validate(this.type)
+          ? this.type
+          : MediaTypeSchema.validate(this.parsedId!.mediaType)
+            ? this.parsedId!.mediaType
+            : constants.SERIES_TYPE;
         const metadata = await service.getMetadata(
           this.parsedId!,
-          this.type as any
+          metadataType
         );
 
         // Calculate absolute episode for anime and eligible non-anime titles

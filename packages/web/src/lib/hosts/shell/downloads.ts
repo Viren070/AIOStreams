@@ -1,7 +1,8 @@
+import type { PageMessage } from '@/bridge';
 import type { DownloadsHost } from '@/lib/downloads/types';
 import { appBridge } from './bridge';
 
-function send(message: { type: string; [key: string]: unknown }) {
+function send(message: PageMessage) {
   appBridge()?.send(message);
 }
 

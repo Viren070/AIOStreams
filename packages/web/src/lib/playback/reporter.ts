@@ -28,6 +28,7 @@ const pendingStops = () => storage.get<PendingStop[]>(PENDING_KEY) ?? [];
 export class PlaybackReporter {
   private timer: ReturnType<typeof setInterval> | null = null;
   private stopped = false;
+  private finished = false;
 
   constructor(
     private readonly client: JellyfinClient,
@@ -54,11 +55,12 @@ export class PlaybackReporter {
     const { ms, paused, durationMs = 0, audio, subtitle } = this.position();
     const measured =
       !this.info.live && Number.isFinite(durationMs) && durationMs > 0;
+    const positionMs = this.finished && measured ? durationMs : ms;
     return {
       ItemId: this.info.itemId,
       MediaSourceId: this.info.mediaSourceId,
       PlaySessionId: this.info.playSessionId ?? undefined,
-      PositionTicks: Math.round(ms) * TICKS_PER_MS,
+      PositionTicks: Math.round(positionMs) * TICKS_PER_MS,
       RunTimeTicks: measured
         ? Math.round(durationMs) * TICKS_PER_MS
         : undefined,
@@ -92,6 +94,11 @@ export class PlaybackReporter {
     void this.client
       .post('/Sessions/Playing/Progress', this.body({ EventName: event }))
       .catch(() => {});
+  }
+
+  /** Reports the end as the position from now on. */
+  finish(): void {
+    this.finished = true;
   }
 
   stop(): Promise<void> {

@@ -263,7 +263,7 @@ _Advanced._
 - Your instance decides who can use regex (`REGEX_FILTER_ACCESS`: none, trusted or all; trusted by default, with `TRUSTED_UUIDS`), and can allow specific patterns or pattern lists for everyone. Patterns you aren't allowed are skipped.
 - **Preferred** ranks by the first pattern that matches, for the **Regex Patterns** sort key.
 - **Ranked** adds up each matching pattern's score, for the **Regex Score** sort key. It only looks at the file name and folder name, and skips results with no file name.
-- **Synced URLs** pull pattern lists from a URL and keep them up to date; overrides change single patterns in them.
+- **Synced URLs** pull pattern lists from a URL and keep them up to date; overrides change single patterns in them. **Browse community lists** adds lists shared on the [community site](https://community.aiostreams.org/browse?kind=regexes).
 
 **Stream Expression.** Rules written in the [stream expression language](/reference/stream-expressions), which can look at the whole list at once.
 
@@ -272,6 +272,7 @@ _Advanced._
 - **Preferred** ranks by the first expression that matches; **Ranked** adds up scores. See [Scored Sorting](/guides/scored-sorting).
 - `pin()` moves results to the top or bottom.
 - Instances cap expressions (200, 50,000 characters in total and 3,000 each by default) and decide who can sync them from a URL.
+- **Synced URLs** and **Browse community lists** work as they do for regex, with [expression lists](https://community.aiostreams.org/browse?kind=expressions) from the community site.
 
 #### Matching
 
@@ -351,7 +352,7 @@ _Advanced._
 
 ### Formatter
 
-How each result's name and description look in Stremio and other apps. Pick a ready-made format, or write your own with the [formatter syntax](/reference/custom-formatter); the preview shows the result. Formatting is the last step, so it knows whether a result was proxied. Addons with Format Passthrough keep their own text.
+How each result's name and description look in Stremio and other apps. Pick a ready-made format, one shared on the [community site](https://community.aiostreams.org/browse?kind=formatter) from the **Community** tab, or write your own with the [formatter syntax](/reference/custom-formatter); the preview shows the result. Formatting is the last step, so it knows whether a result was proxied. Addons with Format Passthrough keep their own text.
 
 ### Playback
 

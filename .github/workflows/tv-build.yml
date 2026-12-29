@@ -1,0 +1,127 @@
+name: TV Build
+
+on:
+  workflow_call:
+    inputs:
+      app:
+        description: tizen or webos
+        required: true
+        type: string
+      version:
+        description: SemVer for this build
+        required: true
+        type: string
+      channel:
+        description: stable or nightly
+        required: true
+        type: string
+      release:
+        description: Versioned release to attach the package to, if any
+        required: false
+        type: string
+        default: ''
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      APP: ${{ inputs.app }}
+      VERSION: ${{ inputs.version }}
+      RELEASE: ${{ inputs.release }}
+      EXT: ${{ inputs.app == 'tizen' && 'tpk' || 'ipk' }}
+      FEED: ${{ inputs.channel == 'nightly' && format('{0}-nightly', inputs.app) || inputs.app }}
+      TITLE: ${{ format('{0}{1}', inputs.app == 'tizen' && 'Samsung TV app' || 'LG TV app', inputs.channel == 'nightly' && ', nightly' || '') }}
+      SUFFIX: ${{ inputs.channel == 'nightly' && '-nightly' || '' }}
+      PRERELEASE: ${{ inputs.channel == 'nightly' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter "@aiostreams/web..."
+      - if: inputs.app == 'tizen'
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+      - if: inputs.app == 'tizen'
+        id: renderer
+        run: echo "tag=$(sed -n 's|^url=.*/releases/download/\([^/]*\)/.*|\1|p' packages/tizen/renderer.pin)" >>"$GITHUB_OUTPUT"
+      - if: inputs.app == 'tizen'
+        uses: actions/checkout@v7
+        with:
+          repository: AIOStreams/renderer
+          ref: ${{ steps.renderer.outputs.tag }}
+          path: renderer
+          sparse-checkout: tizen
+      - name: Build
+        working-directory: packages/${{ inputs.app }}
+        env:
+          APTABASE_APP_KEY: ${{ vars.APTABASE_APP_KEY }}
+          APTABASE_HOST: ${{ vars.APTABASE_HOST }}
+          RendererDir: ${{ github.workspace }}/renderer
+        run: |
+          # The TVs take numbers alone, so a nightly's patch counts the hours since 2024.
+          case "$VERSION" in
+            *-*)
+              IFS=. read -r major minor _ <<<"$VERSION"
+              package="$major.$minor.$(( ($(date -u +%s) - 1704067200) / 3600 ))" ;;
+            *) package=$VERSION ;;
+          esac
+          echo "PACKAGE_VERSION=$package" >>"$GITHUB_ENV"
+          npm pkg set version="$package"
+          node scripts/build.mjs
+          mv out/*."$EXT" "out/aiostreams-$APP$SUFFIX.$EXT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: aiostreams-${{ inputs.app }}-${{ inputs.version }}
+          path: packages/${{ inputs.app }}/out/aiostreams-*
+          compression-level: 0
+      - name: Publish to the feed
+        run: |
+          repo="https://github.com/${{ github.repository }}"
+          raw="https://raw.githubusercontent.com/${{ github.repository }}"
+          sed -e "s|@BASE@|$repo/releases/download/$FEED|g" -e "s|@SUFFIX@|$SUFFIX|g" \
+            -e "s|@REPOSITORY@|$raw/$FEED-feed/apps.json|g" "packages/$APP/feed-release.md" >notes.md
+          if gh release view "$FEED" >/dev/null 2>&1; then
+            gh release edit "$FEED" --prerelease="$PRERELEASE" --title "$TITLE" --notes-file notes.md
+          else
+            gh release create "$FEED" --prerelease="$PRERELEASE" --latest=false --title "$TITLE" --notes-file notes.md
+          fi
+          gh release upload "$FEED" "packages/$APP/out/aiostreams-$APP$SUFFIX.$EXT" --clobber
+      - name: Attach to the release
+        if: inputs.release != ''
+        run: gh release upload "$RELEASE" "packages/$APP/out/aiostreams-$APP.$EXT" --clobber
+      # The channel fetches the repository across origins, which release downloads refuse.
+      - name: Publish the Homebrew Channel repository
+        if: inputs.app == 'webos'
+        run: |
+          repo="https://github.com/${{ github.repository }}"
+          raw="https://raw.githubusercontent.com/${{ github.repository }}"
+          ipk="packages/webos/out/aiostreams-webos$SUFFIX.ipk"
+          jq -n \
+            --slurpfile app packages/webos/app/appinfo.json \
+            --arg version "$PACKAGE_VERSION" \
+            --arg ipk "$repo/releases/download/${RELEASE:-$FEED}/$(basename "$ipk")" \
+            --arg sha256 "$(sha256sum "$ipk" | cut -d' ' -f1)" \
+            --arg icon "$raw/main/packages/webos/app/largeIcon.png" \
+            --arg source "$repo" \
+            '$app[0] as $a | {packages: [{
+              id: $a.id, title: $a.title, iconUri: $icon,
+              shortDescription: "The AIOStreams app for LG TVs.",
+              manifest: {
+                id: $a.id, version: $version, type: $a.type, title: $a.title, iconUri: $icon,
+                sourceUrl: $source, rootRequired: false, ipkUrl: $ipk, ipkHash: {sha256: $sha256}
+              }
+            }]}' >apps.json
+          mkdir branch && mv apps.json branch/
+          git -C branch init -q
+          git -C branch add apps.json
+          git -C branch -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "webOS repository for $VERSION"
+          # The packaged web app's repository too, as this app updates it in place.
+          refs=("HEAD:refs/heads/$FEED-feed")
+          [ "$FEED" = webos ] && refs+=("HEAD:refs/heads/smart-tv-feed")
+          git -C branch push -qf "https://x-access-token:$GH_TOKEN@github.com/${{ github.repository }}" "${refs[@]}"

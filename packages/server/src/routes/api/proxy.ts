@@ -99,8 +99,12 @@ function totalFromContentRange(header: string | string[] | undefined): number {
 
 function copyHeaders(headers: Record<string, string | string[] | undefined>) {
   const exclude = new Set([
-    // Host header
+    // Host headers
     'host',
+    'x-forwarded-host',
+    'x-forwarded-port',
+    'x-forwarded-proto',
+    'forwarded',
     // IP headers
     'x-client-ip',
     'x-forwarded-for',
@@ -114,7 +118,9 @@ function copyHeaders(headers: Record<string, string | string[] | undefined>) {
     'forwarded-for',
     'x-appengine-user-ip',
     'cf-pseudo-ipv4',
-    'x-forwarded-proto',
+    // Credentials
+    'cookie',
+    'referer',
 
     ...HOP_BY_HOP,
   ]);
@@ -130,9 +136,6 @@ const ProxyAuthSchema = z.object({
   password: z.string(),
 });
 
-type ProxyAuth = z.infer<typeof ProxyAuthSchema>;
-type ProxyData = z.infer<typeof ProxyDataSchema>;
-
 /**
  * Decode the `{mode}.{auth}.{data}` path segment, then authenticate and
  * authorise the caller. Throws {@link APIError} (mapped to the right status by
@@ -141,7 +144,11 @@ type ProxyData = z.infer<typeof ProxyDataSchema>;
 function decodeAndAuthorizeRequest(
   encryptedAuthAndData: string,
   requestId: string
-): { auth: ProxyAuth; data: ProxyData; encrypted: boolean } {
+): {
+  auth: z.infer<typeof ProxyAuthSchema>;
+  data: z.infer<typeof ProxyDataSchema>;
+  encrypted: boolean;
+} {
   const decoded = decodeProxyToken(encryptedAuthAndData);
   if (!decoded) {
     logger.error(`[${requestId}] Decryption failed`);
@@ -216,7 +223,7 @@ function buildOutboundHeaders(
 async function serveCachedNzb(
   method: string,
   res: Response,
-  data: ProxyData,
+  data: z.infer<typeof ProxyDataSchema>,
   requestId: string,
   username: string
 ): Promise<void> {

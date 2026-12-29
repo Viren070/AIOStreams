@@ -24,7 +24,11 @@ export interface FormatterBrowserProps {
   onSaveCurrent: (name: string) => void;
   onRename: (oldName: string, newName: string) => void;
   onDelete: (name: string) => void;
-  onInstall: (name: string, definition: FormatterDefinition) => void;
+  onInstall: (
+    name: string,
+    definition: FormatterDefinition,
+    from: { id: string; version: string | null }
+  ) => void;
 }
 
 const BUILTIN_IDS = constants.FORMATTERS.filter(

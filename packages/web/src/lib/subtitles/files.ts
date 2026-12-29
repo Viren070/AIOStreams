@@ -80,7 +80,7 @@ export async function readSubtitleFile(
   return { text, cues };
 }
 
-export function base64(file: File): Promise<string> {
+export function base64(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');

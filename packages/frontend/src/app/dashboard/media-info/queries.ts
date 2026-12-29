@@ -45,7 +45,17 @@ export function useMediaInfoSummary() {
     queryKey: [...ROOT, 'summary'],
     queryFn: () => api<MediaInfoSummary>('/dashboard/media-info'),
     staleTime: 15_000,
-    refetchInterval: 60_000,
+    refetchInterval: (query) =>
+      query.state.data?.sharing.stored?.running ? 15_000 : 60_000,
+  });
+}
+
+export function useShareStored() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      api<{ started: boolean }>('POST /dashboard/media-info/share-stored'),
+    onSuccess: () => qc.invalidateQueries({ queryKey: [...ROOT, 'summary'] }),
   });
 }
 

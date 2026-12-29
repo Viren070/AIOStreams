@@ -7,7 +7,6 @@ import {
   BiCloudUpload,
   BiCog,
   BiData,
-  BiGlobe,
   BiGridAlt,
   BiGroup,
   BiHistory,
@@ -18,9 +17,7 @@ import {
   BiRss,
   BiScan,
   BiServer,
-  BiShareAlt,
   BiTask,
-  BiTime,
 } from 'react-icons/bi';
 
 /** A page's sub-page, at `<page href>/<id>`. */
@@ -84,17 +81,6 @@ export const DASHBOARD_PAGES = {
     title: 'Configurations',
     description: 'Every configuration on this instance.',
     icon: BiGroup,
-  },
-  community: {
-    href: '/dashboard/community',
-    title: 'Community',
-    description: 'Formatters and templates shared by users of this instance.',
-    icon: BiShareAlt,
-    sections: [
-      { id: 'pending', label: 'Review queue', icon: BiTime },
-      { id: 'published', label: 'Published', icon: BiGlobe },
-      { id: 'blocks', label: 'Blocks', icon: BiBlock },
-    ],
   },
   engine: {
     href: '/dashboard/engine',
@@ -163,7 +149,7 @@ export const DASHBOARD_GROUPS: {
 }[] = [
   { pages: ['overview'] },
   { label: 'Activity', pages: ['streams', 'analytics', 'logs', 'reports'] },
-  { label: 'Users', pages: ['users', 'community'] },
+  { label: 'Users', pages: ['users'] },
   { label: 'Media', pages: ['engine', 'media-info', 'blocklist'] },
   { label: 'Server', pages: ['system', 'tasks', 'cache', 'settings'] },
 ];

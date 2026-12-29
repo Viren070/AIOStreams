@@ -52,7 +52,7 @@ const HistorySlotSchema = z.object({
   category: z.string().optional(),
   storage: z.string().nullable().optional(),
   fail_message: z.string().optional(),
-  bytes: z.number().int().optional(),
+  bytes: z.int().optional(),
 });
 
 const HistoryResponseSchema = z.object({
@@ -391,6 +391,10 @@ export class SABnzbdApi {
     );
   }
 }
+
+export const ServiceUrlSchema = z
+  .string()
+  .overwrite((s) => s.trim().replace(/^\/+/, '').replace(/\/+$/, ''));
 
 /**
  * Configuration for streaming usenet services that use SABnzbd-compatible APIs

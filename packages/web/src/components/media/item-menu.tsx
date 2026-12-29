@@ -6,6 +6,7 @@ import {
   BiCast,
   BiCheck,
   BiCheckDouble,
+  BiDislike,
   BiDownload,
   BiHeart,
   BiInfoCircle,
@@ -29,14 +30,17 @@ import {
 import {
   offersFavourite,
   useClearResume,
+  useSetDropped,
   useSetFavorite,
   useSetPlayed,
   useSetPlayedUpTo,
 } from '@/lib/jellyfin/watch-state';
 import { useRemoteDevices } from '@/lib/jellyfin/history';
+import { useFeature } from '@/lib/jellyfin/server-info';
 import { openRemote } from '@/features/remote/remote-sheet';
 import { openRandom } from './random-pick';
-import { toast } from 'sonner';
+import { haptic } from '@/lib/hosts';
+import { toast } from '@/lib/toast';
 import { itemTitle, ticksToMs } from '@/lib/format';
 import { itemPath, navigate, to } from '@/lib/paths';
 import {
@@ -135,6 +139,7 @@ interface MenuTarget {
   onPage?: boolean;
   /** Opens the item's details, from a card that has them. */
   onDetails?: () => void;
+  offerDrop?: boolean;
 }
 
 interface Point {
@@ -189,7 +194,10 @@ export function ItemMenuHost({ children }: { children: React.ReactNode }) {
       {children}
       {/* Not modal: a modal menu turns the whole page's pointer events off and
           on, restyling every element as it opens and closes. */}
-      <ContextMenu modal={false} onOpenChange={(on) => on || own()}>
+      <ContextMenu
+        modal={false}
+        onOpenChange={(on) => (on ? haptic('impact') : own())}
+      >
         <ContextMenuTrigger ref={trigger} className="hidden" />
         {target && <ItemMenuContent {...target} />}
       </ContextMenu>
@@ -224,8 +232,8 @@ export function ItemMenu({
       preview?.onFocus(e);
       art?.onFocus(e);
     },
-    onBlur: () => {
-      preview?.onBlur();
+    onBlur: (e: React.FocusEvent<HTMLElement>) => {
+      preview?.onBlur(e);
       art?.onBlur();
     },
   };
@@ -265,11 +273,13 @@ export function ItemMenu({
   );
 }
 
-function ItemMenuContent({ item, onPage, onDetails }: MenuTarget) {
+function ItemMenuContent({ item, onPage, onDetails, offerDrop }: MenuTarget) {
   const setPlayed = useSetPlayed();
   const setPlayedUpTo = useSetPlayedUpTo();
   const clearResume = useClearResume();
   const setFavorite = useSetFavorite();
+  const setDropped = useSetDropped();
+  const canDrop = useFeature('dropped');
   const playable = canPlay(item);
   // A channel keeps no watch state, and has no page or download of its own.
   const channel = item.Type === 'TvChannel';
@@ -359,6 +369,16 @@ function ItemMenuContent({ item, onPage, onDetails }: MenuTarget) {
               onSelect={() => clearResume.mutate(item.Id!)}
             >
               <BiReset /> <Trans>Remove from continue watching</Trans>
+            </ContextMenuItem>
+          )}
+          {offerDrop && canDrop && item.SeriesId && (
+            <ContextMenuItem
+              data-name="drop"
+              onSelect={() =>
+                setDropped.mutate({ itemId: item.SeriesId!, dropped: true })
+              }
+            >
+              <BiDislike /> <Trans>Drop show</Trans>
             </ContextMenuItem>
           )}
         </>

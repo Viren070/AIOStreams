@@ -32,6 +32,7 @@ const LIST_ROUTES = [
   '/System/ActivityLog/Entries',
   '/Items/Suggestions',
   '/Users/:userId/Suggestions',
+  '/Videos/:itemId/AdditionalParts',
 ];
 
 const ARRAY_ROUTES = [
@@ -51,9 +52,6 @@ const ARRAY_ROUTES = [
   '/Users/:userId/Items/:itemId/SpecialFeatures',
   '/Items/:itemId/LocalTrailers',
   '/Users/:userId/Items/:itemId/LocalTrailers',
-  '/Items/:itemId/ThemeSongs',
-  '/Items/:itemId/ThemeVideos',
-  '/Videos/:itemId/AdditionalParts',
   '/Items/:itemId/Chapters',
 ];
 
@@ -67,6 +65,13 @@ for (const p of ARRAY_ROUTES) {
     res.json([]);
   });
 }
+
+router.get(
+  ['/Items/:itemId/ThemeSongs', '/Items/:itemId/ThemeVideos'],
+  (req, res) => {
+    res.json({ ...EMPTY_LIST, OwnerId: req.params.itemId });
+  }
+);
 
 router.get('/Items/:itemId/ThemeMedia', (req, res) => {
   const empty = { ...EMPTY_LIST, OwnerId: req.params.itemId };

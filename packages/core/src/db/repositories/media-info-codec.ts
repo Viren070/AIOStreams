@@ -1,4 +1,5 @@
 import { deflateRawSync, inflateRawSync } from 'node:zlib';
+import { BoundedMap } from '../../utils/bounded-map.js';
 
 const SUBTITLE_LANGUAGES = [
   'eng',
@@ -32,9 +33,9 @@ const SUBTITLE_LANGUAGES = [
   'chi',
 ];
 
-// Stored rows are read with this dictionary, so changing it needs a new
-// format byte.
-const DICTIONARY = Buffer.from(
+// Stored rows and community packs are read with this dictionary, so changing
+// it needs a new format byte.
+export const RECORD_DICTIONARY = Buffer.from(
   [
     {
       container: 'mov,mp4,m4a,3gp,3g2,mj2',
@@ -186,38 +187,23 @@ const PACKED = 1;
 export function packInfo(json: string): Buffer {
   return Buffer.concat([
     Buffer.of(PACKED),
-    deflateRawSync(json, { dictionary: DICTIONARY }),
+    deflateRawSync(json, { dictionary: RECORD_DICTIONARY }),
   ]);
 }
 
-/** `maxBytes` caps the inflated size, for records from another instance. */
-export function unpackInfo(
-  value: string | Buffer | Uint8Array,
-  maxBytes?: number
-): string {
+const unpacked = new BoundedMap<string, string>(5000);
+
+export function unpackInfo(value: string | Buffer | Uint8Array): string {
   if (typeof value === 'string') return value;
   const bytes = Buffer.isBuffer(value) ? value : Buffer.from(value);
-  if (bytes[0] === PACKED) {
-    return inflateRawSync(bytes.subarray(1), {
-      dictionary: DICTIONARY,
-      ...(maxBytes ? { maxOutputLength: maxBytes } : {}),
+  if (bytes[0] !== PACKED) return bytes.toString('utf8');
+  const key = bytes.toString('latin1');
+  let json = unpacked.get(key);
+  if (json === undefined) {
+    json = inflateRawSync(bytes.subarray(1), {
+      dictionary: RECORD_DICTIONARY,
     }).toString('utf8');
+    unpacked.set(key, json);
   }
-  return bytes.toString('utf8');
-}
-
-/** A stored record as packed bytes, packing one written before packing. */
-export function asPacked(value: string | Buffer | Uint8Array): Buffer {
-  if (typeof value !== 'string' && value[0] === PACKED) {
-    return Buffer.isBuffer(value) ? value : Buffer.from(value);
-  }
-  return packInfo(unpackInfo(value));
-}
-
-/** {@link asPacked} for a stored record already in base64, line breaks and all. */
-export function asPackedBase64(stored: string): string {
-  const base64 = stored.replaceAll('\n', '');
-  return Buffer.from(base64.slice(0, 4), 'base64')[0] === PACKED
-    ? base64
-    : asPacked(Buffer.from(base64, 'base64')).toString('base64');
+  return json;
 }

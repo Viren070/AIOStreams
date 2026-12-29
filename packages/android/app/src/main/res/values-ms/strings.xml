@@ -18,4 +18,5 @@
     <string name="webview_version_unknown">Tidak diketahui</string>
     <string name="webview_too_old">WebView peranti ini terlalu lama untuk aplikasi: versi %1$s, dan aplikasi memerlukan \\%2$d atau ke atas.</string>
     <string name="webview_update">Kemas kini Sistem WebView Android, atau sistem, kemudian buka semula aplikasi.</string>
+    <string name="renderer_gave_up">Pemapar terbina dalam aplikasi tidak berfungsi pada peranti ini, jadi ia telah dimatikan</string>
 </resources>

@@ -90,18 +90,20 @@ export async function GET(
           color: 'rgba(240,240,240,0.6)',
         }}
       >
-        <p
-          style={{
-            margin: 0,
-            padding: '8px 24px',
-            borderRadius: '999px',
-            fontWeight: 700,
-            color: 'white',
-            backgroundColor: ogBrand.primary,
-          }}
-        >
-          {version ?? slug}
-        </p>
+        {version ? (
+          <p
+            style={{
+              margin: 0,
+              padding: '8px 24px',
+              borderRadius: '999px',
+              fontWeight: 700,
+              color: 'white',
+              backgroundColor: ogBrand.primary,
+            }}
+          >
+            {version}
+          </p>
+        ) : null}
         <p style={{ margin: 0 }}>{formatChangelogDate(date)}</p>
       </div>
     </div>,

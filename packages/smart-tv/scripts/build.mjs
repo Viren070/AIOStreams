@@ -30,6 +30,13 @@ function run(command, args, options = {}) {
   if (status !== 0) process.exit(status ?? 1);
 }
 
+// The TVs' players still take their subtitles from the page's libass.
+if (process.argv.includes('--web'))
+  run('pnpm', ['-F', '@aiostreams/web', 'build:standalone'], {
+    env: { ...process.env, LEAVE_OUT: 'webgpu-player' },
+    shell: process.platform === 'win32',
+  });
+
 function stageApp(manifest, withVersion, scripts = []) {
   const stage = join(out, platform);
   rmSync(stage, { recursive: true, force: true });

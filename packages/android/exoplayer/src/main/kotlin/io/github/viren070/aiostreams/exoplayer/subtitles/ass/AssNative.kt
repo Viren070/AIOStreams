@@ -56,7 +56,7 @@ internal object AssNative {
     @JvmStatic
     external fun setStyle(
         handle: Long, override: Int, color: Int, outlineColor: Int, backColor: Int,
-        outlineSize: Double, borderStyle: Int, bold: Boolean, shadowSize: Double, fontFile: String?,
+        outlineSize: Double, borderStyle: Int, bold: Boolean, shadowSize: Double, fontFile: String?, brightness: Int,
     )
 
     @JvmStatic

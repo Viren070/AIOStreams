@@ -1,4 +1,4 @@
-import { appBridge, bridgeStore } from './bridge';
+import { appBridge, appPlayer, bridgeStore } from './bridge';
 
 const pip = bridgeStore('pip');
 
@@ -9,9 +9,8 @@ const pip = bridgeStore('pip');
  */
 export const useAppPip = (): boolean => !!pip.use()?.value;
 
-/** The desktop app's window takes its size back; Android leaves on its own. */
+/** The app's own small window takes its size back; the system's leaves on its own. */
 export function leaveAppPip(): void {
-  const shell = appBridge();
-  if (shell && shell.platform !== 'android' && pip.get()?.value)
-    shell.send({ type: 'pip', value: false });
+  if (pip.get()?.value && appPlayer().features.includes('pipControls'))
+    appBridge()?.send({ type: 'pip', value: false });
 }

@@ -3,6 +3,8 @@ import { makeRequest } from '../http/index.js';
 import { createLogger } from '../../logging/logger.js';
 import { Cache } from '../cache.js';
 import { config as appConfig } from '../../config/index.js';
+import { withBuild } from '../../community/client.js';
+import { communityMirror } from '../../community/mirrors.js';
 import type { FetchResult, SyncFetcherConfig } from './types.js';
 
 const logger = createLogger('sync');
@@ -87,7 +89,7 @@ export class SyncFetcher<T extends Record<string, any>> {
   private async fetchOnce(url: string): Promise<T[]> {
     logger.debug({ type: this.config.cacheKey, url }, 'fetching from URL');
 
-    const response = await makeRequest(url, {
+    const response = await makeRequest(withBuild(communityMirror(url) ?? url), {
       method: 'GET',
       headers: { 'Content-Type': 'application/json' },
       timeout: 5000,
@@ -108,13 +110,8 @@ export class SyncFetcher<T extends Record<string, any>> {
     }
 
     // Try parsing as { values: string[] }
-    const valuesResult = z
-      .object({ values: z.array(z.string()) })
-      .safeParse(data);
-    if (valuesResult.success) {
-      return valuesResult.data.values.map(
-        (v) => this.config.convertValue(v) as T
-      );
+    if (z.object({ values: z.array(z.string()) }).validate(data)) {
+      return data.values.map((v) => this.config.convertValue(v) as T);
     }
 
     throw new Error(this.formatMismatch(data));
@@ -126,7 +123,7 @@ export class SyncFetcher<T extends Record<string, any>> {
       const first = data[0];
       if (typeof first === 'object' && first !== null) {
         const keys = Object.keys(first);
-        const mismatched = !this.config.itemSchema.safeParse(first).success;
+        const mismatched = !this.config.itemSchema.validate(first);
         // Detect ranked-format data in a non-ranked slot
         if (
           keys.includes('expression') &&

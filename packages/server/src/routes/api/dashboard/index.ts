@@ -30,7 +30,6 @@ import usenetDashboard from './usenet.js';
 import arrDashboard from './arr.js';
 import blocklistDashboard from './blocklist.js';
 import streamsDashboard from './streams.js';
-import communityDashboard from './community.js';
 import sharesDashboard from './shares.js';
 import mediaInfoDashboard from './media-info.js';
 import reportsDashboard from './reports.js';
@@ -57,9 +56,6 @@ router.use('/blocklist', blocklistDashboard);
 
 // Unified stream accounting: live sessions, history, bandwidth, bans.
 router.use('/streams', streamsDashboard);
-
-// Community-shared formatters and templates: review queue, blocks.
-router.use('/community', communityDashboard);
 
 // Probed files, the attempt log and the live probe queue.
 router.use('/media-info', mediaInfoDashboard);

@@ -38,6 +38,7 @@ export interface ParsedMediaInfo {
   videoIndex?: number;
   dvProfile?: number;
   dvCompatibilityId?: number;
+  dvLevel?: number;
   /** Duration in seconds */
   duration?: number;
   bitrate?: number;
@@ -90,6 +91,7 @@ type MediaInfoVideo = {
   bit_depth?: unknown;
   dv_profile?: unknown;
   dv_compatibility_id?: unknown;
+  dv_level?: unknown;
 };
 
 type MediaInfoFormat = {
@@ -151,14 +153,17 @@ function asNonNegativeInt(value: unknown): number | undefined {
 
 function dolbyVision(
   profile: unknown,
-  compatibilityId: unknown
-): Pick<ParsedMediaInfo, 'dvProfile' | 'dvCompatibilityId'> {
+  compatibilityId: unknown,
+  level: unknown
+): Pick<ParsedMediaInfo, 'dvProfile' | 'dvCompatibilityId' | 'dvLevel'> {
   const dvProfile = asNonNegativeInt(profile);
   if (!dvProfile) return {};
   const dvCompatibilityId = asNonNegativeInt(compatibilityId);
+  const dvLevel = asNonNegativeInt(level);
   return {
     dvProfile,
     ...(dvCompatibilityId !== undefined ? { dvCompatibilityId } : {}),
+    ...(dvLevel ? { dvLevel } : {}),
   };
 }
 
@@ -432,7 +437,8 @@ export function normaliseParsedMediaInfo(
   const videoIndex = asNonNegativeInt(parsedMediaInfo.videoIndex);
   const dv = dolbyVision(
     parsedMediaInfo.dvProfile,
-    parsedMediaInfo.dvCompatibilityId
+    parsedMediaInfo.dvCompatibilityId,
+    parsedMediaInfo.dvLevel
   );
 
   const hasAnyData =
@@ -566,7 +572,11 @@ export function parseMediaInfo(
       ? subtitleTrackList
       : undefined,
     videoIndex: asNonNegativeInt(info.video?.index),
-    ...dolbyVision(info.video?.dv_profile, info.video?.dv_compatibility_id),
+    ...dolbyVision(
+      info.video?.dv_profile,
+      info.video?.dv_compatibility_id,
+      info.video?.dv_level
+    ),
     encode,
     resolution,
     duration,
@@ -602,6 +612,7 @@ export function mergeParsedMediaInfo(
       : base?.videoIndex,
     dvProfile: dv?.dvProfile,
     dvCompatibilityId: dv?.dvCompatibilityId,
+    dvLevel: dv?.dvLevel,
     encode: preferred?.encode ?? base?.encode,
     resolution: preferred?.resolution ?? base?.resolution,
     duration: preferred?.duration ?? base?.duration,

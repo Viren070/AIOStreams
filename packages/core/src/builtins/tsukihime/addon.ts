@@ -1,9 +1,9 @@
 import {
   BaseDebridAddon,
+  BaseDebridConfig,
   BaseDebridConfigSchema,
   SearchMetadata,
 } from '../base/debrid.js';
-import { z } from 'zod';
 import {
   createLogger,
   getTimeTakenSincePoint,
@@ -24,11 +24,7 @@ import { createQueryLimit, getTitleLanguagesForUrl } from '../utils/general.js';
 
 const logger = createLogger('tsukihime');
 
-export const TsukihimeAddonConfigSchema = BaseDebridConfigSchema;
-
-export type TsukihimeAddonConfig = z.infer<typeof TsukihimeAddonConfigSchema>;
-
-export class TsukihimeAddon extends BaseDebridAddon<TsukihimeAddonConfig> {
+export class TsukihimeAddon extends BaseDebridAddon<BaseDebridConfig> {
   readonly id = 'tsukihime';
   readonly name = 'TsukiHime';
   readonly version = '1.0.0';
@@ -37,8 +33,8 @@ export class TsukihimeAddon extends BaseDebridAddon<TsukihimeAddonConfig> {
 
   private results?: Promise<TsukihimeTorrent[]>;
 
-  constructor(userData: TsukihimeAddonConfig, clientIp?: string) {
-    super(userData, TsukihimeAddonConfigSchema, clientIp);
+  constructor(userData: BaseDebridConfig, clientIp?: string) {
+    super(userData, BaseDebridConfigSchema, clientIp);
     this.api = new TsukihimeAPI();
   }
 

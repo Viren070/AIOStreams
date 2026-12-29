@@ -1,3 +1,4 @@
+import 'zod/compile';
 import app from './app.js';
 import {
   attachJellyfinWebSocket,
@@ -9,6 +10,7 @@ import {
   stopMetricsHistory,
 } from './utils/system-metrics.js';
 import { attachPartyRelay, closePartyRelay } from './party/relay.js';
+import { startDiscovery, stopDiscovery } from './discovery.js';
 import { startNfsShare, stopNfsShare } from './nfs.js';
 import { startFuseMount, stopFuseMount } from './fuse.js';
 
@@ -34,8 +36,6 @@ import {
   arrConfigured,
   ProwlarrAddon,
   TemplateManager,
-  CommunityService,
-  CommunityFederation,
   SeaDexDataset,
   SceneMappingDataset,
   IdMappingDataset,
@@ -48,6 +48,7 @@ import {
   ConfigSessionRepository,
   AppReportRepository,
   TaskManager,
+  refreshCommunityTrust,
   instanceId,
   flushWatchState,
   flushPendingIds,
@@ -107,6 +108,23 @@ function registerPruneTask() {
       );
       return { ok: true, message: `pruned ${n} users` };
     },
+  });
+}
+
+function registerCommunityTrustTask() {
+  TaskManager.register({
+    id: 'community-trust',
+    label: 'Load the community trust list',
+    description:
+      "Loads the regex patterns and lists the community site's staff vouched for into this instance's allowlist.",
+    category: 'community',
+    kind: 'scheduled',
+    intervalMs: 15 * 60 * 1000,
+    enabled: true,
+    destructive: false,
+    multiReplica: 'all',
+    retryIntervalMs: 2 * 60 * 1000,
+    run: async () => ({ ok: true, message: await refreshCommunityTrust() }),
   });
 }
 
@@ -461,8 +479,6 @@ async function initialiseProwlarr() {
 async function initialiseTemplates() {
   try {
     await TemplateManager.loadTemplates();
-    await CommunityService.registerTrustedOnBoot();
-    CommunityFederation.initialise();
   } catch (error) {
     logger.error('Failed to initialise templates:', error);
   }
@@ -493,6 +509,8 @@ async function start() {
     SelAccess.initialise();
     await initialiseProwlarr();
     registerPruneTask();
+    registerCommunityTrustTask();
+    void TaskManager.runNow('community-trust');
     registerConfigSessionTask();
     registerAppReportTask();
     registerCacheTasks();
@@ -538,6 +556,7 @@ async function start() {
     });
     attachJellyfinWebSocket(server);
     attachPartyRelay(server);
+    startDiscovery();
   } catch (error) {
     if (error instanceof ConfigStartupError) throw error;
     logger.error('Failed to start server:', error);
@@ -546,6 +565,7 @@ async function start() {
 }
 
 async function shutdown() {
+  stopDiscovery();
   TaskManager.stopAll();
   stopMetricsHistory();
   await stopFuseMount().catch(() => undefined);

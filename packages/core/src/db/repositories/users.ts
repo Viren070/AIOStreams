@@ -1,6 +1,6 @@
 ﻿import { UserData, isProfileLockHash } from '../schemas.js';
 import { getDb } from '../db.js';
-import { sql } from '../sql.js';
+import { join, sql } from '../sql.js';
 import { config as appConfig } from '../../config/index.js';
 import {
   Cache,
@@ -46,6 +46,13 @@ function dbError(err: unknown, fallback = constants.ErrorCode.DATABASE_ERROR) {
 function toDateString(v: unknown): string {
   if (v instanceof Date) return v.toISOString();
   return String(v);
+}
+
+const versionOf = (row: UserRow) => toDateString(row.updated_at ?? '');
+
+interface LoadedUser {
+  config: UserData;
+  version: string;
 }
 
 interface ConfigKeyEntry {
@@ -185,7 +192,7 @@ export class UserRepository {
     password: string
   ): Promise<UserData | null> {
     try {
-      const config = await this.loadRawUser(uuid, password);
+      const { config } = await this.loadRawUser(uuid, password);
       logger.info(`Retrieved raw configuration for user ${uuid}`);
       return config;
     } catch (error) {
@@ -196,12 +203,16 @@ export class UserRepository {
     }
   }
 
-  static async getUser(
+  static async getUser(uuid: string, password: string): Promise<UserData> {
+    return (await this.getUserWithVersion(uuid, password)).config;
+  }
+
+  static async getUserWithVersion(
     uuid: string,
     password: string
-  ): Promise<UserData | null> {
+  ): Promise<LoadedUser> {
     try {
-      let config = await this.loadRawUser(uuid, password);
+      let { config, version } = await this.loadRawUser(uuid, password);
 
       if (config.parentConfig?.uuid) {
         try {
@@ -209,10 +220,11 @@ export class UserRepository {
             config.parentConfig.uuid,
             config.parentConfig.password
           );
-          config = mergeConfigs(parent, config);
+          version = `${version}|${parent.version}`;
+          config = mergeConfigs(parent.config, config);
           // mergeConfigs starts from the child, so trust has to be carried
           // over by hand, the way both save paths already do it.
-          config.trusted = parent.trusted || config.trusted;
+          config.trusted = parent.config.trusted || config.trusted;
           logger.info(
             `Merged parent config ${config.parentConfig!.uuid} for user ${uuid}`
           );
@@ -225,7 +237,7 @@ export class UserRepository {
       }
 
       logger.info(`Retrieved configuration for user ${uuid}`);
-      return config;
+      return { config, version };
     } catch (error) {
       if (error instanceof APIError) throw error;
       const msg = error instanceof Error ? error.message : String(error);
@@ -234,13 +246,25 @@ export class UserRepository {
     }
   }
 
+  static async getVersion({
+    uuid,
+    parentConfig,
+  }: Pick<UserData, 'uuid' | 'parentConfig'>): Promise<string> {
+    const uuids = [uuid, parentConfig?.uuid].filter((id) => !!id) as string[];
+    const rows = await getDb().query<UserRow>(
+      sql`SELECT uuid, updated_at FROM users WHERE uuid IN (${join(uuids.map((id) => sql`${id}`))})`
+    );
+    const versions = new Map(rows.map((row) => [row.uuid, versionOf(row)]));
+    return uuids.map((id) => versions.get(id) ?? 'missing').join('|');
+  }
+
   private static async loadRawUser(
     uuid: string,
     password: string
-  ): Promise<UserData> {
+  ): Promise<LoadedUser> {
     const db = getDb();
     const row = await db.maybeOne<UserRow>(
-      sql`SELECT config, config_salt, password_hash FROM users WHERE uuid = ${uuid}`
+      sql`SELECT config, config_salt, password_hash, updated_at FROM users WHERE uuid = ${uuid}`
     );
 
     if (!row || !row.config) {
@@ -264,7 +288,10 @@ export class UserRepository {
     decryptedConfig.autoVariants = undefined;
     decryptedConfig.healthResults = undefined;
     decryptedConfig.variantSelectorLocation = undefined;
-    return applyMigrations(decryptedConfig);
+    return {
+      config: applyMigrations(decryptedConfig),
+      version: versionOf(row),
+    };
   }
 
   /**

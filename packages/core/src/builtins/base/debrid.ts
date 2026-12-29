@@ -264,7 +264,7 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
 
     if (torrentResults.some((t) => !t.hash)) {
       const worth = new Set(
-        filterTorrentsBeforeFetch(
+        await filterTorrentsBeforeFetch(
           torrentResults.filter((t) => !t.hash),
           searchMetadata
         )

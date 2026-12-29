@@ -65,6 +65,7 @@ const TAB_MANIFEST: Record<
 const GROUP_ORDER = ['Core', 'Network', 'Content', 'Limits', 'Other'];
 
 const ACRONYMS: Record<string, string> = {
+  aiostreams: 'AIOStreams',
   api: 'API',
   url: 'URL',
   uri: 'URI',

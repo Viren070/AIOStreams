@@ -1,7 +1,8 @@
-import { t } from '@lingui/core/macro';
+import { i18n, type MessageDescriptor } from '@lingui/core';
+import { msg, t } from '@lingui/core/macro';
 import { formatLocale } from './i18n';
 import { settings } from './settings';
-import { appBridge } from './hosts/shell/bridge';
+import { currentHost } from './hosts';
 import type { BaseItemDto } from './jellyfin/types';
 
 export const TICKS_PER_MS = 10_000;
@@ -92,9 +93,88 @@ export function itemSubtitle(item: BaseItemDto): string {
   }
   if (item.Type === 'Episode') {
     const code = episodeCode(item.ParentIndexNumber, item.IndexNumber);
-    return [code, item.Name].filter(Boolean).join(' · ');
+    return [code, episodeName(item)].filter(Boolean).join(' · ');
   }
   return item.ProductionYear ? String(item.ProductionYear) : '';
+}
+
+type Numbered = Pick<BaseItemDto, 'Name' | 'IndexNumber'>;
+
+/** Null for the placeholder an episode without a title of its own is given. */
+export function episodeName({ Name, IndexNumber }: Numbered): string | null {
+  const name = Name?.trim() ?? '';
+  if (/^tba$/i.test(name))
+    return t({
+      comment: 'An episode whose title is still to be announced',
+      message: 'TBA',
+    });
+  if (!name || Number(/^episode\s+(\d+)$/i.exec(name)?.[1]) === IndexNumber)
+    return null;
+  return name;
+}
+
+/** In the user's language where the name only says which season it is. */
+export function seasonLabel({ Name, IndexNumber: season }: Numbered): string {
+  const name = Name?.trim() ?? '';
+  if (season === 0 && (!name || /^specials$/i.test(name))) return t`Specials`;
+  if (
+    season != null &&
+    (!name || Number(/^season\s+(\d+)$/i.exec(name)?.[1]) === season)
+  )
+    return t`Season ${season}`;
+  return name;
+}
+
+export function seriesStatus(status: string): string {
+  if (status === 'Continuing') return t`Continuing`;
+  if (status === 'Ended') return t`Ended`;
+  return status;
+}
+
+const GENRES: Record<string, MessageDescriptor> = {
+  action: msg({ context: 'genre', message: 'Action' }),
+  'action & adventure': msg({
+    context: 'genre',
+    message: 'Action & Adventure',
+  }),
+  adventure: msg({ context: 'genre', message: 'Adventure' }),
+  animation: msg({ context: 'genre', message: 'Animation' }),
+  anime: msg({ context: 'genre', message: 'Anime' }),
+  biography: msg({ context: 'genre', message: 'Biography' }),
+  comedy: msg({ context: 'genre', message: 'Comedy' }),
+  crime: msg({ context: 'genre', message: 'Crime' }),
+  documentary: msg({ context: 'genre', message: 'Documentary' }),
+  drama: msg({ context: 'genre', message: 'Drama' }),
+  family: msg({ context: 'genre', message: 'Family' }),
+  fantasy: msg({ context: 'genre', message: 'Fantasy' }),
+  'game show': msg({ context: 'genre', message: 'Game Show' }),
+  history: msg({ context: 'genre', message: 'History' }),
+  horror: msg({ context: 'genre', message: 'Horror' }),
+  kids: msg({ context: 'genre', message: 'Kids' }),
+  music: msg({ context: 'genre', message: 'Music' }),
+  musical: msg({ context: 'genre', message: 'Musical' }),
+  mystery: msg({ context: 'genre', message: 'Mystery' }),
+  news: msg({ context: 'genre', message: 'News' }),
+  reality: msg({ context: 'genre', message: 'Reality' }),
+  romance: msg({ context: 'genre', message: 'Romance' }),
+  'sci-fi': msg({ context: 'genre', message: 'Sci-Fi' }),
+  'sci-fi & fantasy': msg({ context: 'genre', message: 'Sci-Fi & Fantasy' }),
+  'science fiction': msg({ context: 'genre', message: 'Science Fiction' }),
+  soap: msg({ context: 'genre', message: 'Soap' }),
+  sport: msg({ context: 'genre', message: 'Sport' }),
+  suspense: msg({ context: 'genre', message: 'Suspense' }),
+  talk: msg({ context: 'genre', message: 'Talk' }),
+  'talk show': msg({ context: 'genre', message: 'Talk Show' }),
+  thriller: msg({ context: 'genre', message: 'Thriller' }),
+  'tv movie': msg({ context: 'genre', message: 'TV Movie' }),
+  war: msg({ context: 'genre', message: 'War' }),
+  'war & politics': msg({ context: 'genre', message: 'War & Politics' }),
+  western: msg({ context: 'genre', message: 'Western' }),
+};
+
+export function genreName(name: string): string {
+  const known = GENRES[name.trim().toLowerCase()];
+  return known ? i18n._(known) : name;
 }
 
 export function itemTitle(item: BaseItemDto): string {
@@ -229,7 +309,7 @@ export function airTime(iso: string): string | null {
  */
 export function hourCycle(): Pick<Intl.DateTimeFormatOptions, 'hourCycle'> {
   const picked = settings.interface.timeFormat.read();
-  const hours24 = picked === 'auto' ? appBridge()?.hours24 : picked === '24';
+  const hours24 = picked === 'auto' ? currentHost().clock24 : picked === '24';
   return hours24 === undefined ? {} : { hourCycle: hours24 ? 'h23' : 'h12' };
 }
 

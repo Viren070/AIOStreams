@@ -2,6 +2,7 @@ import React from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { PartyRelayMode } from '@aiostreams/core';
 import { allowHints, type JellyfinClient } from './client';
+import { createLive, useLive } from '@/lib/live-value';
 import { noteStreamsItself } from '@/lib/playback/stream';
 import type { Branding } from './types';
 
@@ -33,8 +34,11 @@ export interface ServerInfo extends Branding {
   stock: boolean;
   /** The server's build, like `v2.35.0` or `nightly a1b2c3d4`. */
   version: string | null;
+  /** Its release tag, absent for a dev build. */
+  tag: string | null;
   /** CSS for everyone on the server, under each person's own. */
   css: string | null;
+  community: string | null;
   /** Who its party relay admits besides its users, and the relay it suggests for the rest. */
   parties: { relay: PartyRelayMode; defaultRelay: string | null } | null;
   /** Whether the server keeps reports from the apps, and can pass them on to the developer. */
@@ -50,7 +54,9 @@ export const NO_SERVER_INFO: ServerInfo = {
   features: {},
   stock: false,
   version: null,
+  tag: null,
   css: null,
+  community: null,
   parties: null,
   reports: null,
 };
@@ -64,6 +70,7 @@ interface PublicSystemInfo {
     personal?: boolean;
     features?: ServerInfo['features'];
     css?: string | null;
+    community?: string | null;
     parties?: ServerInfo['parties'];
     reports?: ServerInfo['reports'];
     version?: { tag?: string; channel?: string; commit?: string };
@@ -86,6 +93,18 @@ export const ServerInfoProvider = ServerInfoContext.Provider;
 
 export function useServerInfo(): ServerInfo {
   return React.useContext(ServerInfoContext);
+}
+
+/** The session's info, for what draws outside its provider. */
+const shared = createLive<ServerInfo>(NO_SERVER_INFO);
+
+export const useSharedServerInfo = () => useLive(shared);
+
+export function useShareServerInfo(info: ServerInfo): void {
+  React.useEffect(() => {
+    shared.set(info);
+    return () => shared.set(NO_SERVER_INFO);
+  }, [info]);
 }
 
 export function useFeature(feature: Feature): boolean {
@@ -111,7 +130,12 @@ export function useServerInfoQuery(client: JellyfinClient) {
         features: data.aiostreams?.features ?? {},
         stock: !data.aiostreams,
         version: buildVersion(data.aiostreams?.version),
+        tag:
+          data.aiostreams?.version?.channel === 'dev'
+            ? null
+            : data.aiostreams?.version?.tag || null,
         css: data.aiostreams?.css || null,
+        community: data.aiostreams?.community || null,
         parties: data.aiostreams?.parties ?? null,
         reports: data.aiostreams?.reports ?? null,
       };

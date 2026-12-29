@@ -33,7 +33,7 @@ internal class Ac3Sink(sink: AudioSink, levels: SoundLevels) : ForwardingAudioSi
     private var frame = EMPTY
     private var framed = 0
     private var framedFromUs = 0L
-    private val packet = ByteBuffer.allocateDirect(MAX_PACKET)
+    private val packet = ByteBuffer.allocateDirect(MAX_PACKET).order(ByteOrder.LITTLE_ENDIAN)
 
     /** An encoded frame the sink hasn't taken yet. */
     private var pending = false

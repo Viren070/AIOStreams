@@ -1,4 +1,4 @@
-import { readAll, ReadError, type ByteReader } from '@/lib/byte-reader';
+import { memoryReader, readAll, ReadError } from '@/lib/byte-reader';
 import { fontNames } from '@/lib/subtitles/font-names';
 import {
   attachedFiles,
@@ -8,10 +8,6 @@ import {
 } from '@/lib/subtitles/matroska/file';
 
 const TRIES = 5;
-
-const inMemory = (bytes: Uint8Array): ByteReader => ({
-  read: async (start, length) => bytes.subarray(start, start + length),
-});
 
 /** One read walks the attachments front to back, keeping the fonts asked for so far and noting the rest by name, so a family asked for later costs one read. */
 export class AttachedFonts {
@@ -61,7 +57,7 @@ export class AttachedFonts {
           if (!isFont(file)) continue;
           const { name, mime, size, bytes } = file;
           const font = { name, mime, at: file.at, size };
-          const names = await fontNames(inMemory(bytes), {
+          const names = await fontNames(memoryReader(bytes), {
             at: 0,
             size: bytes.length,
           });

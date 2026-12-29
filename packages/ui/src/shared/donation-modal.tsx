@@ -7,9 +7,11 @@ import { uiText } from '../core/text';
 export function DonationModal({
   open,
   onOpenChange,
+  openLink = (url) => window.open(url, '_blank'),
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  openLink?: (url: string) => void;
 }) {
   const githubSponsorsUrl = 'https://github.com/sponsors/Viren070';
   const kofiUrl = 'https://ko-fi.com/Viren070';
@@ -24,7 +26,7 @@ export function DonationModal({
         <div className="flex flex-col gap-3 w-full mt-2">
           <Button
             intent="alert-subtle"
-            onClick={() => window.open(githubSponsorsUrl, '_blank')}
+            onClick={() => openLink(githubSponsorsUrl)}
             leftIcon={<SiGithubsponsors />}
             className="w-full"
           >
@@ -32,7 +34,7 @@ export function DonationModal({
           </Button>
           <Button
             intent="alert-subtle"
-            onClick={() => window.open(kofiUrl, '_blank')}
+            onClick={() => openLink(kofiUrl)}
             leftIcon={<SiKofi />}
             className="w-full"
           >

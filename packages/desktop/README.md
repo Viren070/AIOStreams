@@ -65,7 +65,7 @@ The code is a Cargo workspace, outside the pnpm build:
 The page comes first on every platform:
 
 ```sh
-pnpm -F @aiostreams/web build:standalone   # into web/dist-standalone
+LEAVE_OUT=webgpu-player,wasm pnpm -F @aiostreams/web build:standalone   # into web/dist-standalone
 ```
 
 A debug build finds the page in the repo, and libmpv in `vendor` once fetched. A release build looks

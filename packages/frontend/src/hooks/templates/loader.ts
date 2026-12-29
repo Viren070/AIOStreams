@@ -1,11 +1,16 @@
 import { useState, useMemo } from 'react';
 import { toast } from 'sonner';
+import { Template, StatusResponse } from '@aiostreams/core';
+import { fetchTemplates } from '@/lib/api';
 import {
-  Template,
-  StatusResponse,
-  type CommunityItemPublic,
-} from '@aiostreams/core';
-import { fetchCommunityItems, fetchTemplates } from '@/lib/api';
+  browseCommunity,
+  communityOf,
+  isCommunityUrl,
+  itemPage,
+  syncUrl,
+  withTag,
+  type CommunityListing,
+} from '@/lib/community';
 import { TemplateValidation, TEMPLATE_CACHE } from '@/lib/templates/types';
 import {
   getLocalStorageTemplates,
@@ -32,9 +37,9 @@ export interface UseTemplateLoader {
   loadTemplates(): Promise<void>;
   appliedTemplateUpdates: AppliedTemplateUpdate[];
   /** Community metadata (likes, origin) keyed by template id. */
-  communityItems: Record<string, CommunityItemPublic>;
+  communityItems: Record<string, CommunityListing>;
   setCommunityItems: React.Dispatch<
-    React.SetStateAction<Record<string, CommunityItemPublic>>
+    React.SetStateAction<Record<string, CommunityListing>>
   >;
 }
 
@@ -43,7 +48,7 @@ export function useTemplateLoader(
 ): UseTemplateLoader {
   const [templates, setTemplates] = useState<Template[]>([]);
   const [communityItems, setCommunityItems] = useState<
-    Record<string, CommunityItemPublic>
+    Record<string, CommunityListing>
   >({});
   const [loadingTemplates, setLoadingTemplates] = useState(false);
   const [templateValidations, setTemplateValidations] = useState<
@@ -84,11 +89,14 @@ export function useTemplateLoader(
     return updates;
   }, [templates, userData?.appliedTemplates]);
 
+  const community = communityOf(status);
+
   const checkAndUpdateTemplates = async (
     templateList: Template[]
   ): Promise<Template[]> => {
     const updatedTemplates: Template[] = [];
     const templatesToUpdate: Array<{ old: Template; new: Template }> = [];
+    const takenDown: string[] = [];
 
     for (const template of templateList) {
       if (!template.metadata.sourceUrl) {
@@ -102,7 +110,16 @@ export function useTemplateLoader(
         if (cached) {
           fetched = cached;
         } else {
-          const response = await fetch(template.metadata.sourceUrl);
+          const response = await fetch(
+            withTag(template.metadata.sourceUrl, community)
+          );
+          if (
+            response.status === 410 &&
+            isCommunityUrl(template.metadata.sourceUrl, community)
+          ) {
+            takenDown.push(template.metadata.name);
+            continue;
+          }
           if (!response.ok) {
             console.warn(
               `Failed to fetch update for template "${template.metadata.name}": ${response.status}`
@@ -179,6 +196,11 @@ export function useTemplateLoader(
         `Updated ${templatesToUpdate.length} template${templatesToUpdate.length !== 1 ? 's' : ''}: ${names}`
       );
     }
+    if (takenDown.length > 0) {
+      toast.warning(
+        `Removed from your templates because the community site took them down: ${takenDown.join(', ')}`
+      );
+    }
 
     return updatedTemplates;
   };
@@ -224,13 +246,44 @@ export function useTemplateLoader(
 
       // Community templates are fetched fresh: they change as people share.
       let communityTemplates: Template[] = [];
-      if (status?.settings.community?.templates !== 'off') {
+      if (community) {
         try {
-          const items = await fetchCommunityItems('template');
-          setCommunityItems(
-            Object.fromEntries(items.map((item) => [item.id, item]))
+          const { items } = await browseCommunity(community, {
+            kind: 'template',
+            sort: 'popular',
+          });
+          const listed = await Promise.all(
+            items.map(async (card) => {
+              const url = syncUrl(community, card.id);
+              const response = await fetch(withTag(url, community));
+              if (!response.ok) return [];
+              const data = await response.json();
+              // A bundle lists several; each keeps its own id for updates.
+              return (Array.isArray(data) ? data : [data]).map(
+                (template: Template) => ({
+                  card,
+                  template: {
+                    ...template,
+                    metadata: {
+                      ...template.metadata,
+                      source: 'community' as const,
+                      sourceUrl: url,
+                    },
+                  },
+                })
+              );
+            })
           );
-          communityTemplates = items.map((item) => item.payload as Template);
+          const flat = listed.flat();
+          setCommunityItems(
+            Object.fromEntries(
+              flat.map(({ card, template }) => [
+                template.metadata.id,
+                { ...card, page: itemPage(community, card) },
+              ])
+            )
+          );
+          communityTemplates = flat.map(({ template }) => template);
         } catch (error) {
           console.warn('Failed to load community templates:', error);
         }

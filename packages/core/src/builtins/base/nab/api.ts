@@ -85,7 +85,13 @@ const TORZNAB_PROFILE: NabScanProfile = {
 
 const NEWZNAB_PROFILE: NabScanProfile = {
   attrElement: 'newznab:attr',
-  fields: new Set<NabTextField>(['title', 'comments', 'pubDate', 'size']),
+  fields: new Set<NabTextField>([
+    'title',
+    'guid',
+    'comments',
+    'pubDate',
+    'size',
+  ]),
   indexers: new Set(['prowlarrindexer'] as const),
   enclosureLength: true,
   attrs: new Map<string, NabAttrType>([

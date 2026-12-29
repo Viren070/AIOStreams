@@ -6,9 +6,9 @@ import { Button } from '@aiostreams/ui/button';
 import { LoadingSpinner } from '@aiostreams/ui/loading-spinner';
 import { Modal } from '@aiostreams/ui/modal';
 import { TextInput } from '@aiostreams/ui/text-input';
-import { useRestoreFocus } from '@/lib/input';
 import { ScrollRoot, useInView } from '@/hooks/use-in-view';
 import { loadLicenses, type Library } from '@/lib/licenses';
+import { openLink } from '@/lib/links';
 import { SettingsRow } from './settings-card';
 
 /** Rows rendered at a time, as a TV draws a few hundred slowly. */
@@ -25,7 +25,6 @@ const details = (l: Library) =>
 
 export function LicensesSetting() {
   const [open, setOpen] = React.useState(false);
-  const restoreFocus = useRestoreFocus(open);
   return (
     <>
       <SettingsRow
@@ -45,7 +44,6 @@ export function LicensesSetting() {
         data-name="licenses"
         open={open}
         onOpenChange={setOpen}
-        onCloseAutoFocus={restoreFocus}
         title={t`Licences`}
         contentClass="max-w-2xl"
       >
@@ -205,7 +203,7 @@ function LicenseText({
             intent="gray-outline"
             size="sm"
             className="flex-none rounded-full"
-            onClick={() => window.open(library.url, '_blank', 'noopener')}
+            onClick={() => openLink(library.url!)}
           >
             <Trans>Visit</Trans>
           </Button>

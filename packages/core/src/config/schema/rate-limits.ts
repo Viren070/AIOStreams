@@ -2,8 +2,6 @@ import { z } from 'zod';
 import { positiveInt } from './helpers.js';
 import type { RuntimeConfigField, RuntimeConfigSection } from '../types.js';
 
-const store = z.enum(['memory', 'redis']);
-
 interface RateLimitOptions {
   windowDefault: number;
   maxDefault: number;
@@ -47,7 +45,7 @@ function rateLimit({
  */
 export const rateLimitsSchema = {
   store: {
-    schema: store,
+    schema: z.enum(['memory', 'redis']),
     default: 'memory',
     label: 'Rate-limit store',
     description: 'Backend used to track rate-limit counters.',
@@ -148,23 +146,11 @@ export const rateLimitsSchema = {
     envPrefix: 'LINKED_ACCOUNTS_API',
     label: 'linked accounts API',
   }),
-  communityApi: rateLimit({
-    windowDefault: 60,
-    maxDefault: 60,
-    envPrefix: 'COMMUNITY_API',
-    label: 'community API',
-  }),
   syncApi: rateLimit({
     windowDefault: 60,
     maxDefault: 20,
     envPrefix: 'SYNC_API',
     label: 'sync resolve API',
-  }),
-  mediaInfoApi: rateLimit({
-    windowDefault: 60,
-    maxDefault: 120,
-    envPrefix: 'MEDIA_INFO_API',
-    label: 'media info lookup API',
   }),
   login: rateLimit({
     windowDefault: 300,

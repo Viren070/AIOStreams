@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { PiPauseDuotone, PiPlayDuotone } from 'react-icons/pi';
 import { LuFastForward, LuRotateCcw, LuRotateCw } from 'react-icons/lu';
 import { clock } from '@/lib/format';
+import { createLive, useLive, type Live } from '@/lib/live-value';
 
 export function Notice({ text }: { text: string }) {
   return (
@@ -60,25 +61,35 @@ export function useToggleFlash(): [React.ReactNode, (paused: boolean) => void] {
   return [node, show];
 }
 
+type SeekFlashed = { key: number; ms: number } | null;
+
 export function useSeekFlash(): [React.ReactNode, (deltaMs: number) => void] {
-  const [flash, setFlash] = React.useState<{ key: number; ms: number } | null>(
-    null
-  );
+  const [flash] = React.useState(() => createLive<SeekFlashed>(null));
   const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
   React.useEffect(() => () => clearTimeout(timer.current), []);
-  const show = React.useCallback((deltaMs: number) => {
-    clearTimeout(timer.current);
-    // Another skip that way adds to the one showing, which stays put.
-    setFlash((f) =>
-      f && f.ms < 0 === deltaMs < 0
-        ? { key: f.key, ms: f.ms + deltaMs }
-        : { key: Date.now(), ms: deltaMs }
-    );
-    timer.current = setTimeout(() => setFlash(null), 700);
-  }, []);
-  const back = !!flash && flash.ms < 0;
+  const show = React.useCallback(
+    (deltaMs: number) => {
+      clearTimeout(timer.current);
+      const f = flash.get();
+      // Another skip that way adds to the one showing, which stays put.
+      flash.set(
+        f && f.ms < 0 === deltaMs < 0
+          ? { key: f.key, ms: f.ms + deltaMs }
+          : { key: Date.now(), ms: deltaMs }
+      );
+      timer.current = setTimeout(() => flash.set(null), 700);
+    },
+    [flash]
+  );
+  return [<SeekFlash flash={flash} />, show];
+}
+
+function SeekFlash({ flash: shown }: { flash: Live<SeekFlashed> }) {
+  const flash = useLive(shown);
+  if (!flash) return null;
+  const back = flash.ms < 0;
   const Icon = back ? LuRotateCcw : LuRotateCw;
-  const node = flash && (
+  return (
     <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
       <div
         className={
@@ -103,18 +114,18 @@ export function useSeekFlash(): [React.ReactNode, (deltaMs: number) => void] {
       </div>
     </div>
   );
-  return [node, show];
 }
 
 export function ScrubReadout({
-  fromMs,
-  toMs,
+  scrub,
   durationMs,
 }: {
-  fromMs: number;
-  toMs: number;
+  scrub: Live<{ fromMs: number; toMs: number } | null>;
   durationMs: number;
 }) {
+  const shown = useLive(scrub);
+  if (!shown) return null;
+  const { fromMs, toMs } = shown;
   const delta = toMs - fromMs;
   return (
     <div

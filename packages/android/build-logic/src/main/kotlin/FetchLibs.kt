@@ -13,7 +13,7 @@ import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 
-/** Downloads the libs AAR `libs.pin` names, checks its SHA-256, and unpacks what the module builds with. */
+/** Downloads the AAR a pin names, checks its SHA-256, and unpacks what the module builds with. */
 abstract class FetchLibs : DefaultTask() {
     @get:InputFile
     @get:PathSensitive(PathSensitivity.NONE)

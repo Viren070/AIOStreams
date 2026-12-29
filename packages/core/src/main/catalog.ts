@@ -17,7 +17,7 @@ import type {
   Meta,
   Preset,
 } from '../db/schemas.js';
-import type { Manifest } from '../db/index.js';
+import type { Addon, Manifest } from '../db/index.js';
 import type { AIOStreamsContext, AIOStreamsResponse } from './types.js';
 import {
   shuffleCache,
@@ -27,32 +27,73 @@ import {
 
 const logger = createLogger('core');
 
-export function convertDiscoverDeepLinks(
-  ctx: Pick<AIOStreamsContext, 'addons' | 'manifestUrl'>,
+const DISCOVER_LINK =
+  /^stremio:\/\/\/discover\/([^/]+)\/([^/]+)\/([^?]+)(\?.*)?$/;
+
+function convertDiscoverDeepLinks(
+  ctx: Pick<AIOStreamsContext, 'addons' | 'manifests' | 'manifestUrl'>,
   items: Meta['links']
 ): Meta['links'] {
   if (!items) {
     return items;
   }
   return items.map((link) => {
+    const match = DISCOVER_LINK.exec(link.url);
+    if (!match) return link;
+    const [, transportUrl, type, catalogId, query = ''] = match;
     try {
-      if (link.url.startsWith('stremio:///discover/')) {
-        const linkUrl = new URL(decodeURIComponent(link.url.split('/')[4]));
-        const addon = ctx.addons.find(
-          (a) => new URL(a.manifestUrl).hostname === linkUrl.hostname
-        );
-        if (addon) {
-          const [_, linkType, catalogIdAndQuery] = link.url
-            .replace('stremio:///discover/', '')
-            .split('/');
-          const newCatalogId = `${addon.instanceId}.${catalogIdAndQuery}`;
-          const newTransportUrl = encodeURIComponent(ctx.manifestUrl);
-          link.url = `stremio:///discover/${newTransportUrl}/${linkType}/${newCatalogId}`;
-        }
+      const addon = findCatalogOwner(
+        ctx,
+        new URL(decodeURIComponent(transportUrl)),
+        decodeURIComponent(type),
+        decodeURIComponent(catalogId)
+      );
+      if (addon) {
+        return {
+          ...link,
+          url: `stremio:///discover/${encodeURIComponent(ctx.manifestUrl)}/${type}/${addon.instanceId}.${catalogId}${query}`,
+        };
       }
     } catch {}
     return link;
   });
+}
+
+/**
+ * Of the addons serving the catalog, the one best matching the linked
+ * manifest.
+ */
+function findCatalogOwner(
+  ctx: Pick<AIOStreamsContext, 'addons' | 'manifests'>,
+  target: URL,
+  type: string,
+  catalogId: string
+): Addon | undefined {
+  const owners = ctx.addons.filter(
+    (a) =>
+      a.instanceId &&
+      ctx.manifests[a.instanceId]?.catalogs.some(
+        (c) => c.id === catalogId && c.type === type
+      )
+  );
+  let best: Addon | undefined;
+  let bestScore = 0;
+  for (const addon of owners) {
+    let url: URL;
+    try {
+      url = new URL(addon.manifestUrl);
+    } catch {
+      continue;
+    }
+    const score =
+      (url.pathname === target.pathname ? 2 : 0) +
+      (url.hostname === target.hostname ? 1 : 0);
+    if (score > bestScore) {
+      best = addon;
+      bestScore = score;
+    }
+  }
+  return best ?? (owners.length === 1 ? owners[0] : undefined);
 }
 
 /** Names collection sources `<instanceId>.<catalogId>`, dropping addons this configuration lacks. */
@@ -206,20 +247,22 @@ export function getCatalogExtras(
 }
 
 /**
- * Applies poster modifications to catalog items.
+ * Applies poster modifications to copies of the items, as requests for other
+ * users can hold the same ones.
  */
-export async function applyPosterModifications(
+export async function applyPosterModifications<T extends MetaPreview>(
   ctx: AIOStreamsContext,
-  items: MetaPreview[],
+  items: T[],
   type: string,
   applyPosterService: boolean = true
-): Promise<MetaPreview[]> {
+): Promise<T[]> {
   const posterApi = applyPosterService
     ? createPosterService(ctx.userData)
     : null;
 
   return Promise.all(
-    items.map(async (item) => {
+    items.map(async (original) => {
+      const item = { ...original };
       if (posterApi && item.poster) {
         let posterUrl = item.poster;
         if (posterApi.isPosterFromThisService(posterUrl)) {

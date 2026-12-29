@@ -387,7 +387,7 @@ internal class AssSurface(context: Context, private val frames: VideoFrames, fon
         styled = style
         AssNative.setStyle(
             handle, style.override, style.color, style.outlineColor, style.backColor,
-            style.outlineSize, style.borderStyle, style.bold, style.shadowSize, style.fontFile,
+            style.outlineSize, style.borderStyle, style.bold, style.shadowSize, style.fontFile, style.brightness,
         )
     }
 

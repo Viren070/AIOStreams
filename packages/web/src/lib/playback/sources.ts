@@ -45,6 +45,10 @@ export function findVersion(
   );
 }
 
+/** Far shorter than its title, what played was something else in its place, as a notice clip. */
+export const shortOfTitle = (lengthMs: number, runtimeMs: number) =>
+  lengthMs > 0 && runtimeMs > 0 && lengthMs < runtimeMs / 4;
+
 /** Notices from addons carry text only. */
 export function isNotice(source: SourceInfo): boolean {
   return source.Type === 'Placeholder';
