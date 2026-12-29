@@ -286,6 +286,9 @@ describe('rejected tokens', () => {
   async function cases(): Promise<Record<string, string>> {
     const sealed = await mint(dest());
     const body = sealed.slice(2);
+    const enc = (value: string) => core.encryptString(value).data;
+    const auth = enc(JSON.stringify({ username: USER, password: PASS }));
+    const data = enc(JSON.stringify({ url: dest() }));
     const flip = `s.${body.slice(0, 20)}${body[20] === 'A' ? 'B' : 'A'}${body.slice(21)}`;
     return {
       'one character changed': flip,
@@ -296,6 +299,9 @@ describe('rejected tokens', () => {
       'u forged to another service': legacyU(otherUrl('/secret')),
       'u with a made-up signature': legacyU(otherUrl('/secret'), 'u', '.AAAA'),
       'unknown mode treated as base64': legacyU(otherUrl('/secret'), 'x'),
+      'e with its parts swapped': `e.${data}.${auth}`,
+      'e holding no JSON': `e.${enc('x')}.${enc('x')}`,
+      'sealed without auth or data': core.sealProxyToken('{}', '{}'),
       'empty sealed body': 's.',
       garbage: 'not-a-token',
     };

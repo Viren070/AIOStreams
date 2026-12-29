@@ -136,6 +136,14 @@ const ProxyAuthSchema = z.object({
   password: z.string(),
 });
 
+function parseTokenPart<T>(schema: z.ZodType<T>, raw: string): T | undefined {
+  try {
+    return schema.safeParse(JSON.parse(raw)).data;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Decode the `{mode}.{auth}.{data}` path segment, then authenticate and
  * authorise the caller. Throws {@link APIError} (mapped to the right status by
@@ -150,7 +158,9 @@ function decodeAndAuthorizeRequest(
   encrypted: boolean;
 } {
   const decoded = decodeProxyToken(encryptedAuthAndData);
-  if (!decoded) {
+  const data = decoded && parseTokenPart(ProxyDataSchema, decoded.rawData);
+  const auth = decoded && parseTokenPart(ProxyAuthSchema, decoded.rawAuth);
+  if (!data || !auth) {
     // The caller's token, not a server fault: 401, and no error-level log line
     // for every probe of this public route.
     logger.warn(`[${requestId}] Invalid proxy token`);
@@ -160,9 +170,6 @@ function decodeAndAuthorizeRequest(
       'Could not decrypt data or auth'
     );
   }
-
-  const data = ProxyDataSchema.parse(JSON.parse(decoded.rawData));
-  const auth = ProxyAuthSchema.parse(JSON.parse(decoded.rawAuth));
 
   if (!validateCredentials(auth.username, auth.password)) {
     logger.warn(`[${requestId}] Authentication failed`, {
