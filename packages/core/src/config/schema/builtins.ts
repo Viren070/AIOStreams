@@ -1002,7 +1002,8 @@ export const builtinsSchema = {
       label: 'Torrent Galaxy URL(s)',
       env: 'BUILTIN_TORRENT_GALAXY_URL',
       description:
-        'Base URL(s) for the Torrent Galaxy built-in addon, tried in order when one fails.',
+        'Base URL(s) for the Torrent Galaxy built-in addon, tried in order when one fails. ' +
+        'Title languages set per hostname are looked up by the first URL.',
       requiresRestart: false,
       secret: false,
       ui: { kind: 'list' },
@@ -1109,7 +1110,8 @@ export const builtinsSchema = {
       label: 'TheRARBG URL(s)',
       env: 'BUILTIN_THERARBG_URL',
       description:
-        'Base URL(s) for the TheRARBG built-in addon, tried in order when one fails.',
+        'Base URL(s) for the TheRARBG built-in addon, tried in order when one fails. ' +
+        'Title languages set per hostname are looked up by the first URL.',
       requiresRestart: false,
       secret: false,
       ui: { kind: 'list' },
