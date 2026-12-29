@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-30 00:24+0000\n"
+"PO-Revision-Date: 2027-01-01 02:53+0000\n"
 "Last-Translator: MatiasMoore <matiasmoore@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Russian <https://hosted.weblate.org/projects/aiostreams/web-app/ru/>\n"
 "Language: ru\n"
@@ -49,9 +49,8 @@ msgid "{count, plural, one {# second} other {# seconds}}"
 msgstr "{count, plural, one {# секунда} few {# секунды} many {# секунд} other {# секунд}}"
 
 #: src/features/player/options.tsx
-#, fuzzy
 msgid "{count, plural, one {# subtitle} other {# subtitles}}"
-msgstr "{count, plural, one {# элемент} few {# элемента} many {# элементов} other {# элементов}}"
+msgstr "{count, plural, one {# дорожка субтитров} few {# дорожки субтитров} many {# дорожек субтитров} other {# дорожек субтитров}}"
 
 #: src/features/playlists/playlists.tsx
 msgid "{count, plural, one {# title} other {# titles}}"
