@@ -142,8 +142,10 @@ sealed class TvPlayer
             return;
         }
         paused = true;
-        // Report only a confirmed pause, not the requested state.
-        send(new Dictionary<string, object> { ["type"] = "player-state", ["paused"] = true });
+        // A queued Play is intentionally still waiting for the seek. Do not
+        // replace its cancellable UI intent with a confirmed decoder pause.
+        if (!playAfterSeek)
+            send(new Dictionary<string, object> { ["type"] = "player-state", ["paused"] = true });
     }
 
     /// In the window's pixels.
@@ -273,16 +275,19 @@ sealed class TvPlayer
             PauseForBackground();
             return;
         }
-        // Explicit foreground Play supersedes the lifecycle pause. But a
-        // prepared item must not Start while its asynchronous seek is pending.
-        if (!pause) lifecyclePauseRequested = false;
-        backgroundPausePending = false;
-        StopPauseRetry();
+        // A prepared item must not Start while its asynchronous seek is pending.
+        // Keep the decoder paused until the last seek, but expose the requested
+        // Play separately in Report so a remote Pause can cancel it.
         if (!pause && loaded && firstStartPending && seeking)
         {
             playAfterSeek = true;
+            PauseForBackground();
             return;
         }
+        // An immediate foreground Play supersedes the lifecycle pause.
+        if (!pause) lifecyclePauseRequested = false;
+        backgroundPausePending = false;
+        StopPauseRetry();
         paused = pause;
         var state = State;
         // Until then Load plays it as `paused` says: started during Load's seek, it never ends the seek.
@@ -307,6 +312,9 @@ sealed class TvPlayer
         {
             paused = !pause;
             Log.Write("player: " + error.Message);
+            // A rejected deferred first start must not silently release the
+            // pause guard on a later seek. The user can retry Play normally.
+            if (!pause && firstStartPending) PauseForBackground();
         }
     }
 
@@ -345,9 +353,11 @@ sealed class TvPlayer
             try { await player.SetPlayPositionAsync(target, false); }
             catch (Exception error) { Log.Write("player: seek failed: " + error.Message); }
             if (load != loads) return;
-            // A native seek may finish after HOME, even after the initial pause
-            // was confirmed. Reassert the intent unless foreground Play cleared it.
-            if (inBackground || lifecyclePauseRequested) PauseForBackground();
+            // A native seek may restore playback. Respect the lifecycle pause
+            // through intermediate seeks; a queued foreground Play takes effect
+            // only after the final seek, with no needless pause/start on that step.
+            if (inBackground || (lifecyclePauseRequested && (!playAfterSeek || nextSeek.HasValue)))
+                PauseForBackground();
         }
         if (load != loads) return;
         seeking = false;
@@ -399,7 +409,7 @@ sealed class TvPlayer
     // has been presented. Only an explicit foreground unpause starts it.
     void NotifyPreparedPause()
     {
-        if (loaded && firstStartPending && paused && !inBackground && !backgroundPausePending)
+        if (loaded && firstStartPending && paused && !playAfterSeek && !inBackground && !backgroundPausePending)
             Event("ready-paused");
     }
 
@@ -419,7 +429,11 @@ sealed class TvPlayer
         };
         var reportedState = State;
         bool confirmedPending = false;
-        if (!backgroundPausePending)
+        // In the renderer, paused is the playback intent while waiting is true.
+        // A queued Play must expose Pause even though the decoder remains paused.
+        if (playAfterSeek)
+            state["paused"] = false;
+        else if (!backgroundPausePending)
             state["paused"] = paused;
         else if (reportedState == PlayerState.Playing)
             state["paused"] = false;
