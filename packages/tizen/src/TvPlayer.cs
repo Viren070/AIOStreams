@@ -59,7 +59,12 @@ sealed class TvPlayer
             if (backgroundPausePending) PauseForBackground();
             if (loaded && reporter == IntPtr.Zero)
                 reporter = EcoreMainloop.AddTimer(REPORT_SECONDS, () => { Report(); return true; });
-            if (loaded) Report();
+            if (loaded)
+            {
+                Report();
+                // The renderer may have been suspended when preparation finished.
+                NotifyPreparedPause();
+            }
             return;
         }
         // Avoid decoder position/track polling while the display is suspended.
@@ -194,7 +199,8 @@ sealed class TvPlayer
             string tracks = SendTracks();
             Log.Write($"player: loaded {video?.Size.Width}x{video?.Size.Height} at {video?.Fps} fps, {tracks}");
             Event("loaded");
-            if (!firstStartPending) Event("restart");
+            if (firstStartPending) NotifyPreparedPause();
+            else Event("restart");
             Report();
             if (!inBackground)
                 reporter = EcoreMainloop.AddTimer(REPORT_SECONDS, () => { Report(); return true; });
@@ -308,6 +314,14 @@ sealed class TvPlayer
     {
         if (error != null) Log.Write("player: " + error);
         send(new Dictionary<string, object> { ["type"] = "player-ended", ["reason"] = reason, ["error"] = error });
+    }
+
+    // A prepared, paused load must expose Play without pretending a frame
+    // has been presented. Only an explicit foreground unpause starts it.
+    void NotifyPreparedPause()
+    {
+        if (loaded && firstStartPending && paused && !inBackground)
+            Event("ready-paused");
     }
 
     /// `restart` is the first frame after opening or seeking.

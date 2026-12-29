@@ -26,8 +26,13 @@ static class Crashes
 
     public static void InFront(bool inFront)
     {
-        if (inFront) File.WriteAllText(InUse, "");
-        else File.Delete(InUse);
+        try
+        {
+            if (inFront) File.WriteAllText(InUse, "");
+            else File.Delete(InUse);
+        }
+        catch (IOException e) { Log.Write("crash marker: " + e.GetType().Name); }
+        catch (UnauthorizedAccessException e) { Log.Write("crash marker: " + e.GetType().Name); }
     }
 
     public static Dictionary<string, object> Answer()

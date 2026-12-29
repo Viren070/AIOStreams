@@ -117,12 +117,16 @@ class App : CoreUIApplication
 
     protected override void OnPause()
     {
-        Log.Write("Lifecycle: OnPause");
-        wasPaused = true;
-        Crashes.InFront(false);
-        aero?.SetForeground(false);
-        try { player?.SetForeground(false); }
-        catch (Exception e) { Log.Write("Lifecycle: background failed " + e.GetType().Name); }
+        try
+        {
+            Log.Write("Lifecycle: OnPause");
+            wasPaused = true;
+            aero?.SetForeground(false);
+            try { player?.SetForeground(false); }
+            catch (Exception e) { Log.Write("Lifecycle: background failed " + e.GetType().Name); }
+            // Diagnostic bookkeeping must never gate the player pause.
+            Crashes.InFront(false);
+        }
         finally { base.OnPause(); }
     }
 

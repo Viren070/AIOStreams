@@ -251,6 +251,10 @@ export const appEngine: EngineFactory = (emit, { launched }) => {
               emit({ type: 'advanced', next: queued });
             } else if (m.name === 'restart')
               report({ started: true, waiting: false });
+            // A Tizen load suspended before its first frame is still playable.
+            // Expose the controls while preserving explicit pause.
+            else if (m.name === 'ready-paused')
+              report({ started: true, waiting: false, paused: true });
             else if (m.name === 'loaded') emit({ type: 'loaded' });
             return;
           case 'player-ended': {

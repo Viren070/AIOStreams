@@ -67,6 +67,7 @@ static class Log
     {
         try { File.AppendAllText(Path.Combine(Folder, "host.log"), DateTime.Now.ToString("HH:mm:ss.fff ") + line + "\n"); }
         catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
     }
 
     public static string Tail(string name, int lines)
