@@ -223,16 +223,16 @@ export class StreamRegistry {
   private admit(input: StreamOpenInput, now: number) {
     let verdict = this.checkLimits(input, now);
     // A child request ending others would let two players take turns forever.
-    if (
-      input.child ||
-      (verdict.reason !== 'connection_user' &&
-        verdict.reason !== 'connection_global')
-    ) {
-      return verdict;
-    }
+    if (input.child) return verdict;
     // A viewer that switched channels gives up a segmented stream it left. Only
     // as many as needed, since another device may share the address.
     for (const s of [...this.byKey.values()]) {
+      if (
+        verdict.reason !== 'connection_user' &&
+        verdict.reason !== 'connection_global'
+      ) {
+        break;
+      }
       if (
         s.segmented &&
         s.reads.size === 0 &&
@@ -242,7 +242,6 @@ export class StreamRegistry {
       ) {
         this.finalise(s, 'idle', now);
         verdict = this.checkLimits(input, now);
-        if (verdict.ok) break;
       }
     }
     return verdict;
