@@ -8,10 +8,10 @@ import {
   ProwlarrAddon,
   SeaDexAddon,
   ThePirateBayAddon,
-  TheRARBGAddon,
   TorBoxSearchAddon,
-  TorrentGalaxyAddon,
   TorznabAddon,
+  TrbBaseAddon,
+  TRB_SITES,
   TsukihimeAddon,
   createLogger,
   fromUrlSafeBase64,
@@ -27,11 +27,11 @@ interface StreamAddon {
   getStreams(type: string, id: string): Promise<Stream[]>;
 }
 
-type StreamAddonCtor = new (config: any, clientIp?: string) => StreamAddon;
+type StreamAddonFactory = (config: any, clientIp?: string) => StreamAddon;
 
 function streamAddonRouter(
   name: string,
-  Addon: StreamAddonCtor,
+  createInstance: StreamAddonFactory,
   options?: { nabTest?: NabNamespaceId }
 ): Router {
   const router: Router = Router();
@@ -41,7 +41,7 @@ function streamAddonRouter(
   }
 
   const createAddon = (encodedConfig: string | undefined, userIp?: string) =>
-    new Addon(
+    createInstance(
       encodedConfig ? JSON.parse(fromUrlSafeBase64(encodedConfig)) : undefined,
       userIp
     );
@@ -95,26 +95,45 @@ export { default as xtream } from './xtream.js';
 
 export const torboxSearch = streamAddonRouter(
   'torbox-search',
-  TorBoxSearchAddon
+  (c, ip) => new TorBoxSearchAddon(c, ip)
 );
-export const torznab = streamAddonRouter('torznab', TorznabAddon, {
-  nabTest: 'torznab',
-});
-export const newznab = streamAddonRouter('newznab', NewznabAddon, {
-  nabTest: 'newznab',
-});
-export const prowlarr = streamAddonRouter('prowlarr', ProwlarrAddon);
-export const knaben = streamAddonRouter('knaben', KnabenAddon);
-export const eztv = streamAddonRouter('eztv', EztvAddon);
-export const therarbg = streamAddonRouter('therarbg', TheRARBGAddon);
+export const torznab = streamAddonRouter(
+  'torznab',
+  (c, ip) => new TorznabAddon(c, ip),
+  { nabTest: 'torznab' }
+);
+export const newznab = streamAddonRouter(
+  'newznab',
+  (c, ip) => new NewznabAddon(c, ip),
+  { nabTest: 'newznab' }
+);
+export const prowlarr = streamAddonRouter(
+  'prowlarr',
+  (c, ip) => new ProwlarrAddon(c, ip)
+);
+export const knaben = streamAddonRouter(
+  'knaben',
+  (c, ip) => new KnabenAddon(c, ip)
+);
+export const eztv = streamAddonRouter('eztv', (c, ip) => new EztvAddon(c, ip));
+export const therarbg = streamAddonRouter(
+  'therarbg',
+  (c, ip) => new TrbBaseAddon(c, ip, TRB_SITES.therarbg)
+);
 export const thePirateBay = streamAddonRouter(
   'the-pirate-bay',
-  ThePirateBayAddon
+  (c, ip) => new ThePirateBayAddon(c, ip)
 );
-export const tsukihime = streamAddonRouter('tsukihime', TsukihimeAddon);
+export const tsukihime = streamAddonRouter(
+  'tsukihime',
+  (c, ip) => new TsukihimeAddon(c, ip)
+);
 export const torrentGalaxy = streamAddonRouter(
   'torrent-galaxy',
-  TorrentGalaxyAddon
+  (c, ip) => new TrbBaseAddon(c, ip, TRB_SITES['torrent-galaxy'])
 );
-export const seadex = streamAddonRouter('seadex', SeaDexAddon);
+export const seadex = streamAddonRouter(
+  'seadex',
+  (c, ip) => new SeaDexAddon(c, ip)
+);
 export const m3u = liveTvRouter((config) => new M3uAddon(config), M3uError);

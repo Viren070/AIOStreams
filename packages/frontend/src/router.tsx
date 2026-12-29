@@ -1,38 +1,41 @@
-import { createRoute, createRouter, redirect } from '@tanstack/react-router';
+import {
+  Outlet,
+  createRoute,
+  createRouter,
+  redirect,
+} from '@tanstack/react-router';
 import { rootRoute } from './routes/root';
 import { IndexPage } from './routes/index-page';
 import { LoginPage, safeNext } from './routes/login-page';
 import { DashboardLayout } from './routes/dashboard-layout';
-import {
-  DashboardHome,
-  AnalyticsPage,
-  LogsPage,
-  SystemPage,
-  SettingsPage,
-  UsersPage,
-  TasksPage,
-  CachePage,
-  BlocklistLayout,
-  BlocklistSourcesPage,
-  BlocklistEntriesPage,
-  BlocklistPublishingPage,
-  StreamsLayout,
-  StreamsActivePage,
-  StreamsHistoryPage,
-  StreamsBandwidthPage,
-  StreamsBansPage,
-  EngineLayout,
-  EngineStatusPage,
-  EngineLibraryPage,
-  ActivityPage,
-  UsenetProvidersPage,
-  MediaInfoPage,
-  ReportsPage,
-  DashboardPageList,
-} from './routes/dashboard-pages';
+import { DashboardPage } from '@/app/dashboard/dashboard-page';
+import { DashboardHome } from '@/app/dashboard/overview/overview-page';
+import { AnalyticsPage } from '@/app/dashboard/analytics/analytics-page';
+import { LogsPage } from '@/app/dashboard/logs/logs-page';
+import { SystemPage } from '@/app/dashboard/system/system-page';
+import { SettingsPage } from '@/app/dashboard/settings/settings-page';
+import { UsersPage } from '@/app/dashboard/users/users-page';
+import { TasksPage } from '@/app/dashboard/tasks/tasks-page';
+import { CachePage } from '@/app/dashboard/cache/cache-page';
+import { BlocklistLayout } from '@/app/dashboard/blocklist/blocklist-layout';
+import { BlocklistSourcesPage } from '@/app/dashboard/blocklist/sources-page';
+import { BlocklistEntriesPage } from '@/app/dashboard/blocklist/entries-page';
+import { BlocklistPublishingPage } from '@/app/dashboard/blocklist/publishing-page';
+import { StreamsLayout } from '@/app/dashboard/streams/streams-layout';
+import { StreamsActivePage } from '@/app/dashboard/streams/active-page';
+import { StreamsHistoryPage } from '@/app/dashboard/streams/history-page';
+import { StreamsBandwidthPage } from '@/app/dashboard/streams/bandwidth-page';
+import { StreamsBansPage } from '@/app/dashboard/streams/bans-page';
+import { EngineStatusPage } from '@/app/dashboard/engine/status/status-page';
+import { EngineLibraryPage } from '@/app/dashboard/engine/library/library-page';
+import { ActivityPage } from '@/app/dashboard/engine/activity/activity-page';
+import { UsenetProvidersPage } from '@/app/dashboard/engine/usenet/providers-page';
+import { MediaInfoPage } from '@/app/dashboard/media-info/media-info-page';
+import { ReportsPage } from '@/app/dashboard/reports/reports-page';
+import { DashboardPageList } from '@/app/dashboard/shell';
 import { slideDashboardPages } from './app/dashboard/phone-slide';
 import { SplashscreenPage } from './routes/splashscreen-page';
-import { ConfigureRoute } from './routes/configure-route';
+import ConfigurePage from '@/app/configure/page';
 import { OAuthCallback } from './routes/oauth-callback';
 import { PartyInvitePage } from './routes/party-invite-page';
 import { sessionQuery, statusQuery } from './lib/queries';
@@ -115,21 +118,21 @@ const stremioConfigureRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/stremio/configure',
   beforeLoad: configureBeforeLoad,
-  component: ConfigureRoute,
+  component: ConfigurePage,
 });
 
 const stremioConfigureAuthRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/stremio/$uuid/$encryptedPassword/configure',
   beforeLoad: configureBeforeLoad,
-  component: ConfigureRoute,
+  component: ConfigurePage,
 });
 
 const stremioConfigureVariantRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/stremio/$uuid/$encryptedPassword/v/$variantSelector/configure',
   beforeLoad: configureBeforeLoad,
-  component: ConfigureRoute,
+  component: ConfigurePage,
 });
 
 const dashboardRoute = createRoute({
@@ -291,6 +294,14 @@ const dashboardBlocklistPublishingRoute = createRoute({
   path: 'publishing',
   component: BlocklistPublishingPage,
 });
+
+function EngineLayout() {
+  return (
+    <DashboardPage>
+      <Outlet />
+    </DashboardPage>
+  );
+}
 
 const dashboardEngineRoute = createRoute({
   getParentRoute: () => dashboardRoute,

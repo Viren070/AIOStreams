@@ -290,7 +290,7 @@ export interface FormatterContext {
   maxRegexScore?: number;
 }
 
-export abstract class BaseFormatter {
+export class BaseFormatter {
   protected config: FormatterConfig;
   protected userData: UserData;
   protected formatterContext: FormatterContext;

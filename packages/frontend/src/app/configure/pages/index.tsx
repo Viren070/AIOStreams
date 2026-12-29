@@ -25,7 +25,8 @@ import { PosterServices } from '@/components/menu/services/_components/poster-se
 import { useAddonsSections } from '@/components/menu/addons';
 import { useFilterSections } from '@/components/menu/filters';
 import { SortingContent } from '@/components/menu/sorting';
-import { FormatterContent } from '@/components/menu/formatter';
+import { FormatterSelection } from '@/components/menu/formatter/formatter-selection';
+import { FormatterPreview } from '@/components/menu/formatter/preview';
 import { ProxyContent } from '@/components/menu/proxy';
 import { StatsContent } from '@/components/menu/stats';
 import { BackgroundOptimization } from '@/components/menu/miscellaneous/_components/background-optimization';
@@ -180,7 +181,8 @@ function FormatterPage() {
   return (
     <>
       <InheritedBadge section="formatter" />
-      <FormatterContent />
+      <FormatterSelection />
+      <FormatterPreview />
     </>
   );
 }

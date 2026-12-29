@@ -1,19 +1,36 @@
-import { BaseDebridAddon, BaseDebridConfig } from './debrid.js';
-import { z } from 'zod';
+import {
+  BaseDebridAddon,
+  BaseDebridConfig,
+  BaseDebridConfigSchema,
+} from './debrid.js';
 import type { Logger } from '../../logging/logger.js';
 import {
   createLogger,
   getTimeTakenSincePoint,
   ParsedId,
 } from '../../utils/index.js';
+import { config as appConfig } from '../../config/index.js';
 import { TrbAPI, TrbCategory, TrbSite, normaliseImdbId } from './trb-api.js';
 import { NZB, Torrent } from '../../debrid/utils.js';
 import { validateInfoHash } from '../utils/debrid.js';
 import { createQueryLimit, getTitleLanguagesForUrl } from '../utils/general.js';
 
-export abstract class TrbBaseAddon<
-  T extends BaseDebridConfig,
-> extends BaseDebridAddon<T> {
+export const TRB_SITES = {
+  therarbg: {
+    id: 'therarbg',
+    name: 'TheRARBG',
+    indexerLabel: 'TheRARBG',
+    getConfig: () => appConfig.builtins.therarbg,
+  },
+  'torrent-galaxy': {
+    id: 'torrent-galaxy',
+    name: 'Torrent Galaxy',
+    indexerLabel: 'TGx',
+    getConfig: () => appConfig.builtins.torrentGalaxy,
+  },
+} as const satisfies Record<string, TrbSite>;
+
+export class TrbBaseAddon extends BaseDebridAddon<BaseDebridConfig> {
   readonly id: string;
   readonly name: string;
   readonly version = '1.0.0';
@@ -21,12 +38,11 @@ export abstract class TrbBaseAddon<
   readonly api: TrbAPI;
 
   constructor(
-    userData: T,
-    configSchema: z.ZodType<T>,
+    userData: BaseDebridConfig,
     clientIp: string | undefined,
     private readonly site: TrbSite
   ) {
-    super(userData, configSchema, clientIp);
+    super(userData, BaseDebridConfigSchema, clientIp);
     this.id = site.id;
     this.name = site.name;
     this.logger = createLogger(site.id);

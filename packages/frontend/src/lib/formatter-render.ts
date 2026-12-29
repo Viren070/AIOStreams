@@ -1,5 +1,5 @@
 import type { FormatterContext, UserData } from '@aiostreams/core';
-import { CustomFormatter } from '../../../core/src/formatters';
+import { BaseFormatter } from '../../../core/src/formatters';
 import type { FormatterDefinition } from '../../../core/src/utils/formatter-definitions';
 import {
   buildFormatterContext,
@@ -30,7 +30,7 @@ export async function renderFormatter(
       value ?? undefined,
     ])
   );
-  const formatter = CustomFormatter.fromConfig(definition, {
+  const formatter = new BaseFormatter(definition, {
     ...context,
     userData,
     addonName,
