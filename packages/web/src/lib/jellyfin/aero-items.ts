@@ -1,4 +1,4 @@
-import type { BaseItemDto } from './types';
+import type { BaseItemDto } from './types.js';
 
 const ID = /^[a-zA-Z0-9._:-]{1,128}$/;
 const IMDB = /^tt[0-9]{7,12}$/;

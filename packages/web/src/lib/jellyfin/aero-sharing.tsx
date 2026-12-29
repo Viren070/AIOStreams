@@ -1,11 +1,20 @@
 import React from 'react';
 import { ticksToMs } from '@/lib/format';
 import { useVersionPicker } from '@/features/versions/version-picker';
-import { useSession } from './session';
-import type { JellyfinClient } from './client';
-import type { BaseItemDtoQueryResult, PickableUser } from './types';
+import { useSession } from './session.js';
+import type { JellyfinClient } from './client.js';
+import type { BaseItemDtoQueryResult, PickableUser } from './types.js';
 
-import { aeroResumeTarget, aeroSeriesIds, createAeroRequestGate, findAeroLaunchItem, MAX_AERO_ITEMS, projectAeroItems, rememberAeroSnapshot, type AeroSnapshot } from './aero-items';
+import {
+  aeroResumeTarget,
+  aeroSeriesIds,
+  createAeroRequestGate,
+  findAeroLaunchItem,
+  MAX_AERO_ITEMS,
+  projectAeroItems,
+  rememberAeroSnapshot,
+  type AeroSnapshot,
+} from './aero-items.js';
 
 const NONCE = /^[0-9a-f]{32}$/;
 

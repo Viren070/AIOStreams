@@ -15,7 +15,7 @@ import {
   SessionProvider,
   useSessionPhase,
 } from './lib/jellyfin/session';
-import { useAeroSharing } from './lib/jellyfin/aero-sharing';
+import { useAeroSharing } from './lib/jellyfin/aero-sharing.js';
 import { pickerServers, usePickerProfiles } from './lib/profiles';
 import { webRouter } from './router';
 import { SignInScreen, Unreachable, UserPicker } from './app/sign-in/page';
