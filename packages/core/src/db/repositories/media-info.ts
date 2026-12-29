@@ -1,6 +1,7 @@
 import { getDb } from '../db.js';
 import { join, sql, type SqlFragment } from '../sql.js';
 import { packInfo, unpackInfo } from './media-info-codec.js';
+import { nextTurn, turnSpent } from '../../utils/turns.js';
 import {
   MEDIA_INFO_VERSION,
   type MediaInfoRecord,
@@ -349,11 +350,16 @@ export class MediaInfoRepository {
       }
     });
     const listed = new Set(best.values());
+    const packed: Buffer[] = [];
+    for (const text of texts) {
+      if (turnSpent()) await nextTurn();
+      packed.push(packInfo(text));
+    }
     for (let i = 0; i < rows.length; i += CHUNK) {
       const values = rows.slice(i, i + CHUNK).map((r, j) => {
         const at = i + j;
         return sql`(${r.releaseKey}, ${r.file}, ${r.origin}, ${r.releaseFiles},
-            ${r.size}, ${packInfo(texts[at])}, ${r.version}, ${r.title ?? null},
+            ${r.size}, ${packed[at]}, ${r.version}, ${r.title ?? null},
             ${listed.has(at) ? 1 : 0}, ${now}, ${now})`;
       });
       // A batch sees only its own keys, so it may hide a row but not list one

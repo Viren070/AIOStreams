@@ -35,7 +35,7 @@ export const partySchema = {
     secret: false,
   },
   maxParties: {
-    schema: z.number().int().min(1),
+    schema: z.int().min(1),
     default: 1000,
     label: 'Max parties',
     description:

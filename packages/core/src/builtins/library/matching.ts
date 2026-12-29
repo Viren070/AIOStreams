@@ -3,6 +3,8 @@ import {
   BuiltinServiceId,
   createLogger,
   getTimeTakenSincePoint,
+  nextTurn,
+  turnSpent,
 } from '../../utils/index.js';
 import {
   NZB,
@@ -13,16 +15,37 @@ import {
   isTorrentDebridService,
   isUsenetDebridService,
 } from '../../debrid/index.js';
+import {
+  parseTorrentTitle,
+  type ParsedResult,
+} from '@aiostreams/release-parser';
 import { titleMatch, cleanTitle, preprocessTitle } from '../../parser/utils.js';
-import { parseTorrentTitleCached } from '../../parser/title.js';
+import { stripRepostSuffixes } from '../../parser/title.js';
+import { BoundedMap } from '../../utils/bounded-map.js';
 import { SearchMetadata } from '../base/debrid.js';
 
 const logger = createLogger('library');
 
 const TITLE_MATCH_THRESHOLD = 0.85;
 
-/** Scans yield every slice, so the logged matchTime is wall time, not CPU time. */
-const MATCH_SLICE_MS = 8;
+type ItemParse = Pick<
+  ParsedResult,
+  'title' | 'country' | 'date' | 'seasons' | 'episodes'
+>;
+
+const itemParses = new BoundedMap<string, ItemParse>(50_000);
+
+function parseItemName(name: string): ItemParse {
+  let parsed = itemParses.get(name);
+  if (!parsed) {
+    const { title, country, date, seasons, episodes } = parseTorrentTitle(
+      stripRepostSuffixes(name)
+    );
+    parsed = { title, country, date, seasons, episodes };
+    itemParses.set(name, parsed);
+  }
+  return parsed;
+}
 
 /**
  * Matches title-based criteria against a download item name.
@@ -33,7 +56,7 @@ export function isItemMatch(
   parsedId: ParsedId,
   cleanedTitles: string[] = metadata.titles.map((title) => cleanTitle(title))
 ): boolean {
-  const parsed = parseTorrentTitleCached(itemName);
+  const parsed = parseItemName(itemName);
   const preprocessedTitle = preprocessTitle(
     parsed.title ?? '',
     [itemName],
@@ -105,13 +128,9 @@ export async function matchTorrents(
 ): Promise<Torrent[]> {
   const results: Torrent[] = [];
   const cleanedTitles = metadata.titles.map((title) => cleanTitle(title));
-  let sliceStart = performance.now();
 
   for (const item of items) {
-    if (performance.now() - sliceStart >= MATCH_SLICE_MS) {
-      await new Promise((resolve) => setImmediate(resolve));
-      sliceStart = performance.now();
-    }
+    if (turnSpent()) await nextTurn();
     if (!item.name || !item.hash) continue;
     if (item.status !== 'cached' && item.status !== 'downloaded') continue;
 
@@ -141,13 +160,9 @@ export async function matchNzbs(
 ): Promise<NZB[]> {
   const results: NZB[] = [];
   const cleanedTitles = metadata.titles.map((title) => cleanTitle(title));
-  let sliceStart = performance.now();
 
   for (const item of items) {
-    if (performance.now() - sliceStart >= MATCH_SLICE_MS) {
-      await new Promise((resolve) => setImmediate(resolve));
-      sliceStart = performance.now();
-    }
+    if (turnSpent()) await nextTurn();
     if (!item.name) continue;
     if (item.status !== 'cached' && item.status !== 'downloaded') continue;
 

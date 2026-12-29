@@ -167,6 +167,10 @@ extension PlayerChannel: VideoPlayerDelegate {
     event("restart")
   }
 
+  func playerWillChangePictureSource() {
+    pictureInPicture.stop()
+  }
+
   func playerFinished() {
     bridge.send(["type": "player-ended", "reason": "eof", "error": Json.null])
   }

@@ -13,12 +13,12 @@ const HISTORY_KEY = 'aiostreams.proxy.generated';
 const MAX_HISTORY = 20;
 
 const schema = z.object({
-  url: z.string(),
-  filename: z.any(),
-  requestHeaders: z.any(),
-  responseHeaders: z.any(),
-  type: z.any(),
-  encrypt: z.any(),
+  url: z.string().trim().min(1, 'URL is required'),
+  filename: z.string().optional(),
+  requestHeaders: z.record(z.string(), z.string()).optional(),
+  responseHeaders: z.record(z.string(), z.string()).optional(),
+  type: z.enum(['stream', 'nzb']).default('stream'),
+  encrypt: z.boolean().default(true),
 });
 
 function copy(value: string) {
@@ -68,23 +68,21 @@ export function GenerateProxyLinkModal() {
           type: 'stream',
           encrypt: true,
         }}
-        onSubmit={async (data: any) => {
-          if (!data.url?.trim()) {
-            toast.error('URL is required');
-            return;
-          }
+        onSubmit={async (data) => {
           try {
             const res = await generate.mutateAsync({
-              url: data.url.trim(),
+              url: data.url,
               filename: data.filename || undefined,
-              requestHeaders: Object.keys(data.requestHeaders || {}).length
-                ? data.requestHeaders
-                : undefined,
-              responseHeaders: Object.keys(data.responseHeaders || {}).length
-                ? data.responseHeaders
-                : undefined,
-              type: data.type || 'stream',
-              encrypt: data.encrypt !== false,
+              requestHeaders:
+                data.requestHeaders && Object.keys(data.requestHeaders).length
+                  ? data.requestHeaders
+                  : undefined,
+              responseHeaders:
+                data.responseHeaders && Object.keys(data.responseHeaders).length
+                  ? data.responseHeaders
+                  : undefined,
+              type: data.type,
+              encrypt: data.encrypt,
             });
             setResult(res.proxified_url);
             const next = [res.proxified_url, ...history].slice(0, MAX_HISTORY);

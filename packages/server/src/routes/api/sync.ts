@@ -14,8 +14,8 @@ const router: Router = Router();
 const logger = createLogger('server');
 
 const ResolveSyncedSchema = z.object({
-  regexUrls: z.array(z.string().url()).max(10).optional(),
-  selUrls: z.array(z.string().url()).max(10).optional(),
+  regexUrls: z.array(z.url()).max(10).optional(),
+  selUrls: z.array(z.url()).max(10).optional(),
   uuid: z.string().optional(),
   password: z.string().nullish(),
 });

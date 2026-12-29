@@ -44,9 +44,7 @@ class App : CoreUIApplication
         }
         try
         {
-            // Shown first, as a window shown later goes above it.
-            // Keep the native video surface opaque so other apps cannot show through letterboxing.
-            // Leave the renderer transparent over this video window during playback.
+            // Show the video window first, below the renderer. Keep it opaque so Home can't show through the bars.
             var video = new Window("video") { Alpha = false };
             video.Show();
             renderer = Renderer.Tizen.Renderer.Open(Path.Combine(Path.GetDirectoryName(DirectoryInfo.Resource.TrimEnd('/')), "lib"), new Page
@@ -99,13 +97,17 @@ class App : CoreUIApplication
         if (wasPaused)
         {
             wasPaused = false;
-            try
+            // Do not steal focus while the separate native keyboard is visible.
+            if (keyboard?.IsOpen != true)
             {
-                Log.Write("Lifecycle: requesting renderer focus");
-                renderer?.Focus();
-                Log.Write("Lifecycle: renderer focus requested");
+                try
+                {
+                    Log.Write("Lifecycle: requesting renderer focus");
+                    renderer?.Focus();
+                    Log.Write("Lifecycle: renderer focus requested");
+                }
+                catch (Exception e) { Log.Write("Lifecycle: focus failed " + e.GetType().Name); }
             }
-            catch (Exception e) { Log.Write("Lifecycle: focus failed " + e.GetType().Name); }
         }
     }
 
@@ -203,6 +205,13 @@ class App : CoreUIApplication
                 break;
             case "licenses":
                 Send(Licenses());
+                break;
+            case "find-servers":
+                Task.Run(() =>
+                {
+                    var answer = ServerFinder.Answer();
+                    EcoreMainloop.PostAndWakeUp(() => Send(answer));
+                });
                 break;
             case "crash-seen":
                 if (message.Number("at") is double at) Crashes.Seen(at);

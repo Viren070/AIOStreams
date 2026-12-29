@@ -1,4 +1,5 @@
 import { execFile } from 'node:child_process';
+import { writeFile } from 'node:fs/promises';
 import type { MediaInfoRecord, MediaTrack, VideoTrack } from './record.js';
 
 const PROBE_TIMEOUT_MS = 30_000;
@@ -75,13 +76,18 @@ export function ffprobeVersion(path: string): Promise<string | null> {
   return version;
 }
 
+/** A container short of memory then ends this process rather than the server. */
+function endFirst(pid: number): void {
+  writeFile(`/proc/${pid}/oom_score_adj`, '1000').catch(() => undefined);
+}
+
 function run(
   path: string,
   args: string[],
   signal?: AbortSignal
 ): Promise<FfprobeOutput> {
   return new Promise((resolve, reject) => {
-    execFile(
+    const child = execFile(
       path,
       ['-v', 'error', '-print_format', 'json', ...args],
       { timeout: PROBE_TIMEOUT_MS, maxBuffer: MAX_OUTPUT_BYTES, signal },
@@ -101,6 +107,7 @@ function run(
         }
       }
     );
+    if (process.platform === 'linux' && child.pid) endFirst(child.pid);
   });
 }
 
@@ -245,6 +252,8 @@ export async function probeMediaInfo(
   const output = await run(
     path,
     [
+      '-skip_frame:v',
+      'nokey',
       '-show_format',
       '-show_streams',
       '-show_chapters',
@@ -264,7 +273,7 @@ export async function probeMediaInfo(
       .map((s) => s.index)
   );
   let frames: FrameFacts | undefined = frameFacts(output);
-  // The first packets may all be audio or subtitles.
+  // The first packets may all be audio or subtitles, or hold no keyframe.
   if (
     video.size > 0 &&
     !output.frames?.some((f) => video.has(f.stream_index ?? -1))

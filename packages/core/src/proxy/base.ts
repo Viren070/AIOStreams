@@ -118,10 +118,7 @@ export abstract class BaseProxy {
     const data = await response.json();
     const publicIp = this.getPublicIpFromResponse(data);
 
-    const { error, success } = z
-      .union([z.ipv4(), z.ipv6()])
-      .safeParse(publicIp);
-    if (error || !success) {
+    if (!z.union([z.ipv4(), z.ipv6()]).validate(publicIp)) {
       logger.error(
         { proxy: this.config.id, ip: publicIp },
         'proxy returned invalid ip'

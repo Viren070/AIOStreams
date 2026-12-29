@@ -13,7 +13,7 @@ const count = z.number().nonnegative().optional();
 
 const commonTrack = {
   /** Stream index in the container, across every track type. */
-  index: z.number().int().nonnegative(),
+  index: z.int().nonnegative(),
   codec: text,
   profile: text,
   language: text,

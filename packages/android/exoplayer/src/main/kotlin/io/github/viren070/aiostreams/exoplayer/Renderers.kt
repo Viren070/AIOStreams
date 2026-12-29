@@ -1,4 +1,4 @@
-package io.github.viren070.aiostreams.exoplayer.audio
+package io.github.viren070.aiostreams.exoplayer
 
 import android.content.Context
 import android.os.Handler
@@ -10,11 +10,16 @@ import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.audio.AudioRendererEventListener
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
+import io.github.viren070.aiostreams.exoplayer.audio.AudioOutput
+import io.github.viren070.aiostreams.exoplayer.audio.DeviceAudioRenderer
+import io.github.viren070.aiostreams.exoplayer.audio.FfmpegAudioRenderer
+import io.github.viren070.aiostreams.exoplayer.video.CodecAliases
 
 @OptIn(UnstableApi::class)
 internal class Renderers(context: Context, private val audio: AudioOutput) : DefaultRenderersFactory(context) {
     init {
         setEnableDecoderFallback(true)
+        setMediaCodecSelector(CodecAliases)
     }
 
     override fun buildAudioSink(

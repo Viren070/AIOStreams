@@ -1,6 +1,7 @@
 import { t } from '@lingui/core/macro';
 import React from 'react';
 import type { PageMessage } from '@/bridge';
+import { tvLayout } from '@/lib/device';
 import type { AppDiscord, AppWindow } from '..';
 import { appHost, appNowPlaying } from './app-host';
 import {
@@ -159,7 +160,7 @@ export const desktopHost = appHost({
     },
   },
   back: () => {
-    if (!windowFullscreen) return false;
+    if (!windowFullscreen || tvLayout()) return false;
     appWindow.setFullscreen(false);
     return true;
   },

@@ -1,8 +1,6 @@
 import { z } from 'zod';
 import type { RuntimeConfigSection } from '../types.js';
 
-const nullableString = z.string().nullable();
-
 /**
  * Addon identity + frontend customization.
  */
@@ -26,7 +24,7 @@ export const brandingSchema = {
     secret: false,
   },
   customHtml: {
-    schema: nullableString,
+    schema: z.string().nullable(),
     default: null,
     label: 'Custom HTML',
     description: 'Optional HTML injected into the configuration page.',
@@ -36,7 +34,7 @@ export const brandingSchema = {
     ui: { multiline: true },
   },
   appCustomCss: {
-    schema: nullableString,
+    schema: z.string().nullable(),
     default: null,
     label: 'App custom CSS',
     description:

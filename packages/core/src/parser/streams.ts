@@ -426,7 +426,7 @@ class StreamParser {
     if (typeof publishDate === 'string') {
       const published = Date.parse(publishDate);
       if (!Number.isNaN(published)) {
-        return Math.max(0, (Date.now() - published) / 3_600_000);
+        return Math.ceil(Math.max(0, Date.now() - published) / 3_600_000);
       }
     }
     const regex = this.ageRegex;
