@@ -140,21 +140,19 @@ impl State {
                 name: "start",
                 external,
             } => {
-                let switched = self.external_active != *external;
                 self.external_active = *external;
                 let slot = self.player_mut(*external);
                 slot.position_ms = 0.0;
                 slot.duration_ms = None;
                 slot.seeked = false;
-                switched
+                true
             }
             Outbound::PlayerEvent {
                 name: "restart",
                 external,
             } => {
-                self.external_active = *external;
                 self.player_mut(*external).seeked = true;
-                true
+                self.external_active == *external
             }
             Outbound::ExternalEnded { .. } => {
                 self.external = Playback::new();
@@ -359,10 +357,21 @@ mod tests {
             external: false,
         }));
 
-        // Delayed pause and exit from the lingering external player must be ignored.
+        // Delayed pause, restart, position, and exit from the lingering external player must be ignored.
         assert!(!state.observe(&Outbound::PlayerState {
             state: PlayerState {
                 paused: Some(true),
+                ..Default::default()
+            },
+            external: true,
+        }));
+        assert!(!state.observe(&Outbound::PlayerEvent {
+            name: "restart",
+            external: true,
+        }));
+        assert!(!state.observe(&Outbound::PlayerState {
+            state: PlayerState {
+                position_ms: Some(99_000.0),
                 ..Default::default()
             },
             external: true,
@@ -428,7 +437,7 @@ mod tests {
             },
             external: false,
         }));
-        assert!(!state.observe(&Outbound::PlayerEvent {
+        assert!(state.observe(&Outbound::PlayerEvent {
             name: "start",
             external: false,
         }));
