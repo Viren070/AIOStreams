@@ -160,7 +160,8 @@ export class StreamRegistry {
 
   /**
    * Start (or join) a session. Admission runs only on create, or on resume
-   * after {@link REJOIN_GRACE_MS}, so seeking is never refused.
+   * after {@link REJOIN_GRACE_MS} ({@link SEGMENT_GAP_MS} when segmented), so
+   * seeking is never refused.
    *
    * Check and insert must stay synchronous: an `await` between them would let
    * two concurrent opens pass the same limit.
@@ -221,9 +222,11 @@ export class StreamRegistry {
 
   private admit(input: StreamOpenInput, now: number) {
     const verdict = this.checkLimits(input, now);
+    // A child request ending others would let two players take turns forever.
     if (
-      verdict.reason !== 'connection_user' &&
-      verdict.reason !== 'connection_global'
+      input.child ||
+      (verdict.reason !== 'connection_user' &&
+        verdict.reason !== 'connection_global')
     ) {
       return verdict;
     }

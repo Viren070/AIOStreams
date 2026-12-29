@@ -34,6 +34,7 @@ import {
   isRewritablePlaylist,
   rewritePlaylist,
   MAX_PLAYLIST_BYTES,
+  CROSS_ORIGIN_SENSITIVE_HEADERS,
 } from '@aiostreams/core';
 import { z } from 'zod';
 import { request, Dispatcher } from 'undici';
@@ -159,9 +160,8 @@ async function readPlaylist(
 const HLS_DIRECTIVES = ['_HLS_msn', '_HLS_part', '_HLS_skip'];
 
 /**
- * `url` with the client's delivery directives, replacing any it has of the
- * same name; its other query pairs are kept as is (signed URLs may depend on
- * them).
+ * `url` with the client's delivery directives set. Other query pairs stay byte
+ * for byte, since signed URLs may depend on them.
  */
 function withHlsDirectives(url: string, query: Request['query']): string {
   const supplied = HLS_DIRECTIVES.filter(
@@ -178,16 +178,11 @@ function withHlsDirectives(url: string, query: Request['query']): string {
   return target.toString();
 }
 
-const CREDENTIAL_HEADER = /^(authorization|cookie)$/i;
-
-/** Request headers fit for another origin: no `Authorization` or `Cookie`. */
-function withoutCredentials(
-  headers: ProxyData['requestHeaders']
-): ProxyData['requestHeaders'] {
-  return (
-    headers &&
-    Object.fromEntries(
-      Object.entries(headers).filter(([name]) => !CREDENTIAL_HEADER.test(name))
+/** Headers fit for another origin than the one they were given for. */
+function withoutCredentials<T>(headers: Record<string, T>): Record<string, T> {
+  return Object.fromEntries(
+    Object.entries(headers).filter(
+      ([name]) => !CROSS_ORIGIN_SENSITIVE_HEADERS.includes(name.toLowerCase())
     )
   );
 }
@@ -200,10 +195,9 @@ const childUrlCache = new Map<string, string>();
 const CHILD_URL_CACHE_SIZE = 10_000;
 
 /**
- * Maps a URI inside a rewritten playlist to an encrypted proxy URL carrying
- * the playlist's auth, request headers and session. Credentials, in headers or
- * in the URL, only go to the origin of `source`, the URL they came with. The
- * URL is relative, so it works on whatever host or path prefix the client used.
+ * Maps a playlist URI to an encrypted proxy URL that joins the playlist's
+ * session. Credentials only go to the origin of `source`, the URL they came
+ * with. The result is relative, so it works on any host or path prefix.
  */
 function playlistChildUrls(
   auth: z.infer<typeof ProxyAuthSchema>,
@@ -212,7 +206,7 @@ function playlistChildUrls(
   parent: string,
   playlistPath: string
 ): (url: string) => string {
-  const foreignHeaders = withoutCredentials(requestHeaders);
+  const foreignHeaders = requestHeaders && withoutCredentials(requestHeaders);
   // Children sit beside the token: one `../` per path segment after it.
   const prefix = '../'.repeat(playlistPath.split('/').length - 2);
   return (resolved) => {
@@ -347,10 +341,11 @@ function buildOutboundHeaders(
   withCredentials: boolean,
   context?: 'nzb_grabs'
 ): Record<string, string | string[] | undefined> {
+  const merged = { ...clientHeaders, ...requestHeaders };
   const headers = Object.fromEntries(
-    Object.entries({ ...clientHeaders, ...requestHeaders })
-      .filter(([key]) => withCredentials || !CREDENTIAL_HEADER.test(key))
-      .map(([key, value]) => [key.toLowerCase(), value])
+    Object.entries(withCredentials ? merged : withoutCredentials(merged)).map(
+      ([key, value]) => [key.toLowerCase(), value]
+    )
   );
   for (const [name, value] of Object.entries(
     resolveHeaderOverride(urlObj, context)?.headers ?? {}
@@ -523,10 +518,7 @@ router.all(
       // prepare and execute upstream request
       const clientHeaders = copyHeaders(req.headers);
       // Children take credentials only from their token, which scopes them.
-      if (parent) {
-        delete clientHeaders.authorization;
-        delete clientHeaders.cookie;
-      }
+      if (parent) delete clientHeaders.authorization;
       // A partial playlist can't be rewritten, so always fetch it whole.
       if (req.method === 'GET' && isPlaylistCandidate(data.url)) {
         delete clientHeaders.range;
@@ -547,6 +539,7 @@ router.all(
           username: auth.username,
           clientIp,
           targetKey,
+          child: !!parent,
           filename,
           displayUrl: makeUrlLogSafe(data.url),
           // Where this read starts, so a seek advances the progress bar
@@ -679,7 +672,6 @@ router.all(
       let passthrough: Readable | undefined;
       if (
         req.method === 'GET' &&
-        data.type !== 'nzb' &&
         isPlaylistCandidate(
           currentUrl,
           headerValue(upstreamResponse.headers['content-type'])

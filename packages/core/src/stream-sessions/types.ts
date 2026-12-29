@@ -37,6 +37,8 @@ export interface StreamOpenInput {
   clientIp?: string;
   /** Stable identity of what is being streamed; also the block/ban subject. */
   targetKey: string;
+  /** A request made from within a playlist. */
+  child?: boolean;
   filename?: string;
   /** Log-safe URL for display. Never the raw upstream URL. */
   displayUrl?: string;
