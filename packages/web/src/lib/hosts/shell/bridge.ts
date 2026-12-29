@@ -105,7 +105,7 @@ export type ShellMessage =
     }
   | {
       type: 'player-event';
-      name: 'start' | 'loaded' | 'restart';
+      name: 'start' | 'loaded' | 'restart' | 'ready-paused';
       external?: boolean;
     }
   | {
