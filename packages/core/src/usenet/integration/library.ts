@@ -156,16 +156,15 @@ export async function canonicaliseNzbHash(
 const INDEXER_LIMIT_TEXT = /\blimit\b|too many requests/i;
 
 /**
- * Classify an indexer's refusal to hand out an NZB. Newznab codes: 100 bad
- * credentials, 101 suspended, 102 not permitted
- * (https://newznab.readthedocs.io/en/latest/misc/api.html#newznab-error-codes);
- * 429 is nZEDb's request limit (`showApiError` in nzedb/utility/Misc.php).
- * {@link RateLimitedError} is our own cooldown refusing the request up front.
+ * Classify an indexer's refusal to hand out an NZB. Codes 100 to 102 are
+ * newznab's (https://newznab.readthedocs.io/en/latest/misc/api.html#newznab-error-codes),
+ * 429 is nZEDb's request limit. {@link RateLimitedError} is our own cooldown.
  */
 function classifyIndexerRefusal(err: unknown): DebridError['code'] | undefined {
   if (err instanceof RateLimitedError) return 'TOO_MANY_REQUESTS';
   const httpStatus = err instanceof GrabHttpError ? err.status : undefined;
-  const doc = err instanceof NotAnNzbError ? err.indexerError : undefined;
+  const doc =
+    err instanceof NotAnNzbError ? err.reason.indexerError : undefined;
   const code = doc?.code?.trim();
   if (httpStatus === 401 || code === '100') return 'UNAUTHORIZED';
   if (httpStatus === 403 || code === '101' || code === '102') {

@@ -46,32 +46,22 @@ export class NzbTooLargeError extends Error {
   }
 }
 
-/** A newznab `<error code=".." description=".."/>` document. */
-export interface IndexerErrorDoc {
-  code?: string;
-  description?: string;
-}
-
 /** Why a grabbed payload is not an NZB. */
 export interface NotNzbReason {
   detail: string;
-  /** Set when the payload is a newznab error document. */
-  indexerError?: IndexerErrorDoc;
+  /** From a newznab `<error code=".." description=".."/>` document. */
+  indexerError?: { code?: string; description?: string };
 }
 
 /** The grab URL answered with something that is not an NZB document. */
 export class NotAnNzbError extends Error {
-  readonly detail: string;
-  readonly indexerError?: IndexerErrorDoc;
   constructor(
-    reason: NotNzbReason,
+    readonly reason: NotNzbReason,
     readonly status?: number,
     readonly contentType?: string
   ) {
     super(`grab did not return an NZB: ${reason.detail}`);
     this.name = 'NotAnNzbError';
-    this.detail = reason.detail;
-    this.indexerError = reason.indexerError;
   }
 }
 
