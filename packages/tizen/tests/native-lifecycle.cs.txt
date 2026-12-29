@@ -4,6 +4,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 using ElmSharp;
 using Tizen.Multimedia;
@@ -86,7 +87,7 @@ namespace Tizen.Multimedia
         public Tracks SubtitleTrackInfo { get; } = new();
         public string UserAgent { get; set; }
         public string Cookie { get; set; }
-        public int PauseFailures, PauseCalls, Starts, PositionReads;
+        public int PauseFailures, StartFailures, PauseCalls, Starts, PositionReads;
         public bool DeferSeek, RejectStartDuringSeek;
         TaskCompletionSource prepare, seek;
         public event EventHandler<BufferEvent> BufferingProgressChanged;
@@ -123,6 +124,7 @@ namespace Tizen.Multimedia
         public void Start()
         {
             if (RejectStartDuringSeek && seek != null) throw new InvalidOperationException("seek in progress");
+            if (StartFailures > 0) { StartFailures--; throw new InvalidOperationException("start rejected"); }
             Starts++;
             State = PlayerState.Playing;
         }
@@ -335,6 +337,90 @@ static class NativeLifecycleTests
         tv.Take(Message("player-stop"));
     }
 
+    static void QueuedPlayReportsCancellableIntent()
+    {
+        var (tv, p, events) = Load(true);
+        tv.SetForeground(false);
+        p.FinishPrepare();
+        tv.SetForeground(true);
+        var ready = events.ToArray();
+        events.Clear();
+        p.DeferSeek = p.RejectStartDuringSeek = true;
+        tv.Take(Message("player-seek", ("positionMs", 2000d)));
+        tv.Take(Message("player-set", ("paused", false)));
+        Check(p.State == PlayerState.Ready && p.Starts == 0, "queued Play cannot start the decoder");
+        var last = events.Last();
+        Check(last.Flag("paused") == false && last.Flag("seeking") == true, "renderer must expose Pause while Play waits");
+        var queueStart = events.ToArray();
+        events.Clear();
+        // Neither reports nor a repeated foreground notification may revert the control.
+        EcoreMainloop.Tick(0.5);
+        tv.SetForeground(true);
+        Check(events.All(m => m.Flag("paused") != true), "queued Play must not publish a paused control state");
+        Check(!HasEvent(events, "ready-paused") && !HasEvent(events, "restart"), "no contradictory readiness or restart event");
+        var queued = queueStart.Concat(events).ToArray();
+        events.Clear();
+        // This is the command the renderer sends after the enabled remote Pause.
+        tv.Take(Message("player-set", ("paused", true)));
+        Check(events.Last().Flag("paused") == true && events.Last().Flag("seeking") == true, "cancel returns to Pause without ending the seek");
+        var cancelled = events.ToArray();
+        events.Clear();
+        p.FinishSeek(true);
+        Check(p.State == PlayerState.Paused && p.Starts == 0, "cancelled intent survives a seek restoring playback");
+        Check(events.Last(m => m.Text("type") == "player-state").Flag("seeking") == false, "seek clears waiting");
+        Check(!HasEvent(events, "restart"), "cancelled Play never emits restart");
+        var settled = events.ToArray();
+        // The JS runner feeds these actual native messages through the shell and remote handlers.
+        Console.WriteLine("BRIDGE_TRACE " + JsonSerializer.Serialize(new { ready, queued, cancelled, settled }));
+        tv.Take(Message("player-stop"));
+    }
+
+    static void QueuedPlayKeepsIntermediateSeekPaused()
+    {
+        var (tv, p, events) = Load(true);
+        tv.SetForeground(false);
+        p.FinishPrepare();
+        tv.SetForeground(true);
+        p.DeferSeek = p.RejectStartDuringSeek = true;
+        tv.Take(Message("player-seek", ("positionMs", 2000d)));
+        tv.Take(Message("player-set", ("paused", false)));
+        tv.Take(Message("player-seek", ("positionMs", 3000d)));
+        events.Clear();
+        p.PauseFailures = 1;
+        p.FinishSeek(true);
+        Check(p.State == PlayerState.Playing && EcoreMainloop.Count(1) == 1, "intermediate seek refusal retries until paused");
+        EcoreMainloop.Tick(1);
+        EcoreMainloop.Tick(0.5);
+        Check(p.State == PlayerState.Paused && p.Starts == 0, "intermediate seek restores native pause");
+        Check(events.All(m => m.Flag("paused") != true) && !HasEvent(events, "ready-paused"), "confirmed native pause does not hide the cancel control");
+        p.FinishSeek(false);
+        Check(p.State == PlayerState.Playing && p.Starts == 1 && EcoreMainloop.Count(1) == 0, "final seek permits playback once");
+        tv.Take(Message("player-stop"));
+    }
+
+    static void QueuedPlayStartFailureRestoresPlayControl()
+    {
+        var (tv, p, events) = Load(true);
+        tv.SetForeground(false);
+        p.FinishPrepare();
+        tv.SetForeground(true);
+        p.DeferSeek = p.RejectStartDuringSeek = true;
+        tv.Take(Message("player-seek", ("positionMs", 2000d)));
+        tv.Take(Message("player-set", ("paused", false)));
+        events.Clear();
+        p.StartFailures = 1;
+        p.FinishSeek(false);
+        var state = events.Last(m => m.Text("type") == "player-state");
+        Check(state.Flag("paused") == true && state.Flag("seeking") == false, "failed Start restores Play and clears waiting");
+        Check(HasEvent(events, "ready-paused") && !HasEvent(events, "restart"), "failed Start does not pretend a first frame");
+        tv.Take(Message("player-seek", ("positionMs", 3000d)));
+        p.FinishSeek(true);
+        Check(p.State == PlayerState.Paused && p.Starts == 0, "later seek cannot override rejected first Play");
+        tv.Take(Message("player-set", ("paused", false)));
+        Check(p.Starts == 1 && p.State == PlayerState.Playing, "later explicit Play succeeds");
+        tv.Take(Message("player-stop"));
+    }
+
     static void DeferredPlayCancelledByPauseOrHome()
     {
         foreach (bool home in new[] { false, true })
@@ -384,7 +470,8 @@ static class NativeLifecycleTests
             LateSeekRefusalAfterForegroundSchedulesRetry,
             SeekRestoringPlaybackIsRepaused, SeekAfterReturnRespectsExplicitPlay,
             BackgroundPreparationDoesNotAutostart, PreparedPlayWaitsForFinalSeek,
-            DeferredPlayCancelledByPauseOrHome, StaleSeekCannotAffectReplacement
+            QueuedPlayReportsCancellableIntent, QueuedPlayKeepsIntermediateSeekPaused,
+            QueuedPlayStartFailureRestoresPlayControl, DeferredPlayCancelledByPauseOrHome, StaleSeekCannotAffectReplacement
         })
         {
             run();
