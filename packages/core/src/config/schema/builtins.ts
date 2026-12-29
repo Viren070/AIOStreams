@@ -996,6 +996,7 @@ export const builtinsSchema = {
       schema: urlListRequired,
       // Mirrors from https://github.com/Jackett/Jackett/blob/master/src/Jackett.Common/Definitions/torrentgalaxyclone.yml
       default: [
+        'https://torrentgalaxy.one',
         'https://torrentgalaxy.online',
         'https://torrentgalaxy.info',
       ] as string[],
