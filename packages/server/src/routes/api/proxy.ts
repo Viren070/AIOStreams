@@ -128,13 +128,14 @@ function isWholeBody(
 }
 
 /**
- * Buffer a likely playlist and decode it. Anything that turns out not to be
- * one, or is too large to buffer, comes back as a stream of its raw bytes.
+ * Buffer a likely playlist and rewrite it. Anything that turns out not to be
+ * one, or is too large, comes back as a stream of its raw bytes.
  */
-async function readPlaylist(
+async function rewritePlaylistBody(
   body: Readable,
-  contentEncoding: string | undefined
-): Promise<{ text: string } | { passthrough: Readable }> {
+  contentEncoding: string | undefined,
+  rewrite: (text: string) => string | null
+): Promise<{ playlist?: Buffer; passthrough?: Readable }> {
   const chunks: Buffer[] = [];
   let size = 0;
   const it = body[Symbol.asyncIterator]();
@@ -152,7 +153,10 @@ async function readPlaylist(
   }
   const data = Buffer.concat(chunks);
   const text = decodePlaylistBody(data, contentEncoding)?.toString('utf8');
-  if (text !== undefined && isRewritablePlaylist(text)) return { text };
+  if (text !== undefined && isRewritablePlaylist(text)) {
+    const rewritten = rewrite(text);
+    if (rewritten !== null) return { playlist: Buffer.from(rewritten) };
+  }
   return { passthrough: Readable.from([data], { objectMode: false }) };
 }
 
@@ -685,24 +689,18 @@ router.all(
         const abort = () => upstreamResponse?.body.destroy();
         res.once('close', abort);
         if (res.destroyed) abort();
-        const read = await readPlaylist(
-          upstreamResponse.body,
-          headerValue(upstreamResponse.headers['content-encoding'])
+        const toChildUrl = playlistChildUrls(
+          auth,
+          data.requestHeaders,
+          new URL(data.url),
+          targetKey,
+          req.path
         );
-        if ('text' in read) {
-          const toChildUrl = playlistChildUrls(
-            auth,
-            data.requestHeaders,
-            new URL(data.url),
-            targetKey,
-            req.path
-          );
-          playlist = Buffer.from(
-            rewritePlaylist(read.text, publicUrl, toChildUrl)
-          );
-        } else {
-          passthrough = read.passthrough;
-        }
+        ({ playlist, passthrough } = await rewritePlaylistBody(
+          upstreamResponse.body,
+          headerValue(upstreamResponse.headers['content-encoding']),
+          (text) => rewritePlaylist(text, publicUrl, toChildUrl)
+        ));
       }
 
       // forward upstream response to client

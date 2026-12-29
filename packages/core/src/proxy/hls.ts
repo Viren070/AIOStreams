@@ -3,11 +3,8 @@ import zlib from 'node:zlib';
 /** Largest playlist buffered for rewriting; larger ones pass through. */
 export const MAX_PLAYLIST_BYTES = 4 * 1024 * 1024;
 
-/**
- * Most lines rewritten: each can grow into a URL of a few KB. A long film has
- * about 15,000.
- */
-const MAX_PLAYLIST_LINES = 50_000;
+/** Longest rewritten playlist: a short URI can grow into a URL of a few KB. */
+const MAX_REWRITTEN_LENGTH = 16 * 1024 * 1024;
 
 const PLAYLIST_PATH = /\.m3u8?$/i;
 
@@ -72,31 +69,30 @@ export function decodePlaylistBody(
 
 /**
  * Whether a decoded body is an HLS playlist {@link rewritePlaylist} can handle.
- * Plain M3U channel lists (no `#EXT-X-` tags), playlists using EXT-X-DEFINE
- * variables and ones over {@link MAX_PLAYLIST_LINES} are left alone.
+ * Plain M3U channel lists (no `#EXT-X-` tags) and playlists using
+ * EXT-X-DEFINE variables are left alone.
  */
 export function isRewritablePlaylist(text: string): boolean {
   return (
     /^\s*#EXTM3U/.test(text) &&
     /^#EXT-X-/m.test(text) &&
-    !text.includes('#EXT-X-DEFINE') &&
-    text.split('\n', MAX_PLAYLIST_LINES + 1).length <= MAX_PLAYLIST_LINES
+    !text.includes('#EXT-X-DEFINE')
   );
 }
 
-/** Not global: a tag has at most one, which keeps the line limit a URI limit. */
 const URI_ATTRIBUTE = /(?<=[:,]\s*URI=")[^"]*(?=")/;
 
 /**
  * Rewrite every HTTP(S) URI in an HLS playlist through `wrap`: URI lines and
  * the `URI="…"` attribute of any tag. Relative URIs resolve against `baseUrl`;
- * non-HTTP URIs (`skd://`, `data:`, …) are left alone.
+ * non-HTTP URIs (`skd://`, `data:`, …) are left alone. Returns `null` once the
+ * result passes {@link MAX_REWRITTEN_LENGTH}.
  */
 export function rewritePlaylist(
   text: string,
   baseUrl: string,
   wrap: (absoluteUrl: string) => string
-): string {
+): string | null {
   const rewrite = (uri: string): string => {
     const resolved = uri.trim() ? URL.parse(uri, baseUrl) : null;
     return resolved && /^https?:$/.test(resolved.protocol)
@@ -104,15 +100,19 @@ export function rewritePlaylist(
       : uri;
   };
 
-  return text
-    .split(/(\r?\n)/)
-    .map((line) => {
-      const content = line.trimStart();
-      if (!content) return line;
-      if (!content.startsWith('#')) return rewrite(line);
-      return content.startsWith('#EXT')
-        ? line.replace(URI_ATTRIBUTE, rewrite)
-        : line;
-    })
-    .join('');
+  const rewriteLine = (line: string): string => {
+    const content = line.trimStart();
+    if (!content) return line;
+    if (!content.startsWith('#')) return rewrite(line);
+    return content.startsWith('#EXT')
+      ? line.replace(URI_ATTRIBUTE, rewrite)
+      : line;
+  };
+
+  let result = '';
+  for (const line of text.split(/(\r?\n)/)) {
+    result += rewriteLine(line);
+    if (result.length > MAX_REWRITTEN_LENGTH) return null;
+  }
+  return result;
 }
