@@ -31,6 +31,8 @@ describe('metaHintFromMeta', () => {
       'not-a-date',
       '2023-02-30',
       'July 24, 2023',
+      // no offset, so it would depend on the server's timezone
+      '2023-07-24T00:00:00',
     ]) {
       assert.equal(hint(released), undefined, String(released));
     }

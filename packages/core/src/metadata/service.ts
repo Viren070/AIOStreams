@@ -706,7 +706,7 @@ export class MetadataService {
               if (
                 referenceAirDate &&
                 !Number.isNaN(new Date(referenceAirDate).getTime()) &&
-                (metaHint?.released ||
+                (metaHint ||
                   [
                     cinemetaReleased,
                     tvdbEp?.airDate,

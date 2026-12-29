@@ -13,15 +13,12 @@ export interface MetaHint {
   released: string;
 }
 
-const IsoDateSchema = z.union([
-  z.iso.date(),
-  z.iso.datetime({ offset: true, local: true }),
-]);
+/** No datetimes without an offset: those depend on the server's timezone. */
+const IsoDateSchema = z.union([z.iso.date(), z.iso.datetime({ offset: true })]);
 
 /**
- * The hint a meta gives for one of its videos, from the video's `released`
- * (its initial air date in the Stremio meta spec, as an ISO 8601 date), if
- * usable. A future date is kept: the episode hasn't aired yet.
+ * The hint from a video's `released`, its initial air date in the Stremio meta
+ * spec, if usable. A future date is kept: the episode hasn't aired yet.
  */
 export function metaHintFromMeta(
   meta: Pick<Meta, 'released'> | null | undefined,
@@ -30,7 +27,7 @@ export function metaHintFromMeta(
   const released = IsoDateSchema.safeParse(video?.released);
   if (!released.success) return undefined;
   const aired = Date.parse(released.data);
-  // A date before the show's own is inconsistent.
+  // More than a day before the show's own date, it is a placeholder.
   if (aired < Date.parse(String(meta?.released)) - Time.Day) return undefined;
   return { released: new Date(aired).toISOString() };
 }
