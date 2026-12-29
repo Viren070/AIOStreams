@@ -64,16 +64,19 @@ export class MirrorPool {
     const { timeout } = options;
     const urls = [...new Set(this.getUrls())];
     if (urls.length === 1) {
+      const target = new URL(path, urls[0]);
       try {
-        return await this.fetchJson(new URL(path, urls[0]), options);
+        return await this.fetchJson(target, options);
       } catch (error) {
-        this.logger.error(`Request to ${urls[0]} failed: ${message(error)}`);
+        this.logger.error(
+          `Request to ${target.host} failed: ${message(error)}`
+        );
         throw error;
       }
     }
 
-    const states = await this.state.getMany(urls);
     const now = Date.now();
+    const states = await this.state.getMany(urls);
     // 0 unless backing off; the sort is stable, so ties keep the configured order
     const backoffEnd = (state?: MirrorState) =>
       state && state.retryAt > now ? state.retryAt : 0;
@@ -89,8 +92,9 @@ export class MirrorPool {
       const isLast = i === order.length - 1;
       // leave half for the rest, so one hanging mirror can't use it all up
       const attemptTimeout = isLast ? remaining : Math.floor(remaining / 2);
+      const target = new URL(path, url);
       try {
-        const result = await this.fetchJson(new URL(path, url), {
+        const result = await this.fetchJson(target, {
           ...options,
           timeout: attemptTimeout,
         });
@@ -100,7 +104,7 @@ export class MirrorPool {
         lastError = error;
         const next = isLast ? '' : ', trying next mirror';
         if (error instanceof RateLimitedError) {
-          this.logger.warn(`${url} is rate limited${next}`);
+          this.logger.warn(`${target.host} is rate limited${next}`);
           continue;
         }
         const failures = (state?.failures ?? 0) + 1;
@@ -109,7 +113,7 @@ export class MirrorPool {
           BACKOFF_CAP_SECONDS
         );
         this.logger.warn(
-          `Request to ${url} failed (${failures}x, deprioritising it for ${backoff}s): ${message(error)}${next}`
+          `Request to ${target.host} failed (${failures}x, deprioritising it for ${backoff}s): ${message(error)}${next}`
         );
         // outlive the backoff, so the failure count survives until the retry
         await this.state.set(
