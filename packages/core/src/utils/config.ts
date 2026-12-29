@@ -1530,7 +1530,7 @@ const FILTER_FIELDS: (keyof UserData)[] = [
   'excludeSeederRange', 'includeSeederRange', 'requiredSeederRange', 'seederRangeTypes',
   'excludeAgeRange', 'includeAgeRange', 'requiredAgeRange', 'ageRangeTypes',
   'digitalReleaseFilter', 'size', 'bitrate', 'titleMatching', 'yearMatching', 'seasonEpisodeMatching', 'episodeTitleMatching',
-  'languageInference'
+  'languageInference', 'deviceCapabilities',
 ];
 
 // prettier-ignore
