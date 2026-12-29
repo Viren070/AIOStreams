@@ -47,14 +47,32 @@ pub struct Snapshot {
 
 type Controls = Box<dyn Fn(Option<&Snapshot>) + Send + Sync>;
 
-struct State {
-    item: Option<Item>,
+struct Playback {
     paused: bool,
     idle: bool,
     position_ms: f64,
     duration_ms: Option<f64>,
     /// A seek landed; its position can arrive either side of the event.
     seeked: bool,
+}
+
+impl Playback {
+    const fn new() -> Self {
+        Self {
+            paused: false,
+            idle: true,
+            position_ms: 0.0,
+            duration_ms: None,
+            seeked: false,
+        }
+    }
+}
+
+struct State {
+    item: Option<Item>,
+    internal: Playback,
+    external: Playback,
+    external_active: bool,
     on_discord: bool,
 }
 
@@ -62,55 +80,97 @@ impl State {
     const fn new() -> Self {
         Self {
             item: None,
-            paused: false,
-            idle: true,
-            position_ms: 0.0,
-            duration_ms: None,
-            seeked: false,
+            internal: Playback::new(),
+            external: Playback::new(),
+            external_active: false,
             on_discord: false,
+        }
+    }
+
+    fn player_mut(&mut self, external: bool) -> &mut Playback {
+        if external {
+            &mut self.external
+        } else {
+            &mut self.internal
+        }
+    }
+
+    fn active(&self) -> &Playback {
+        if self.external_active {
+            &self.external
+        } else {
+            &self.internal
         }
     }
 
     fn observe(&mut self, message: &Outbound) -> bool {
         match message {
-            Outbound::PlayerState { state: player, .. } => {
+            Outbound::PlayerState {
+                state: player,
+                external,
+            } => {
                 let mut changed = false;
+                if player.idle == Some(false) && self.external_active != *external {
+                    self.external_active = *external;
+                    changed = true;
+                }
+                let active = self.external_active == *external;
+                let slot = self.player_mut(*external);
                 if let Some(paused) = player.paused {
-                    self.paused = paused;
+                    slot.paused = paused;
                     changed = true;
                 }
                 if let Some(idle) = player.idle {
-                    self.idle = idle;
+                    slot.idle = idle;
                     changed = true;
                 }
-                if player.duration_ms.is_some() && player.duration_ms != self.duration_ms {
-                    self.duration_ms = player.duration_ms;
+                if player.duration_ms.is_some() && player.duration_ms != slot.duration_ms {
+                    slot.duration_ms = player.duration_ms;
                     changed = true;
                 }
                 if let Some(position) = player.position_ms {
-                    self.position_ms = position;
-                    if std::mem::take(&mut self.seeked) {
+                    slot.position_ms = position;
+                    if std::mem::take(&mut slot.seeked) {
                         changed = true;
                     }
                 }
-                changed
+                active && changed
             }
             Outbound::PlayerEvent {
-                name: "restart", ..
+                name: "start",
+                external,
             } => {
-                self.seeked = true;
+                let switched = self.external_active != *external;
+                self.external_active = *external;
+                let slot = self.player_mut(*external);
+                slot.position_ms = 0.0;
+                slot.duration_ms = None;
+                slot.seeked = false;
+                switched
+            }
+            Outbound::PlayerEvent {
+                name: "restart",
+                external,
+            } => {
+                self.external_active = *external;
+                self.player_mut(*external).seeked = true;
                 true
+            }
+            Outbound::ExternalEnded { .. } => {
+                self.external = Playback::new();
+                self.external_active
             }
             _ => false,
         }
     }
 
     fn snapshot(&self) -> Option<Snapshot> {
+        let active = self.active();
         self.item.clone().map(|item| Snapshot {
             item,
-            playing: !self.paused && !self.idle,
-            position: Duration::from_secs_f64(self.position_ms.max(0.0) / 1000.0),
-            duration: self
+            playing: !active.paused && !active.idle,
+            position: Duration::from_secs_f64(active.position_ms.max(0.0) / 1000.0),
+            duration: active
                 .duration_ms
                 .filter(|d| *d > 0.0)
                 .map(|d| Duration::from_secs_f64(d / 1000.0)),
@@ -258,5 +318,124 @@ mod tests {
         assert!(snapshot.playing);
         assert_eq!(snapshot.position, Duration::from_millis(15_000));
         assert_eq!(snapshot.duration, Some(Duration::from_millis(1_800_000)));
+    }
+
+    #[test]
+    fn stale_external_pause_does_not_pause_internal_playback() {
+        let mut state = State::new();
+        state.item = Some(test_item());
+
+        assert!(state.observe(&Outbound::PlayerState {
+            state: PlayerState {
+                idle: Some(false),
+                paused: Some(false),
+                duration_ms: Some(3_600_000.0),
+                ..Default::default()
+            },
+            external: true,
+        }));
+        assert!(state.observe(&Outbound::PlayerEvent {
+            name: "start",
+            external: false,
+        }));
+        assert!(state.observe(&Outbound::PlayerState {
+            state: PlayerState {
+                idle: Some(false),
+                paused: Some(false),
+                duration_ms: Some(1_800_000.0),
+                ..Default::default()
+            },
+            external: false,
+        }));
+        assert!(state.observe(&Outbound::PlayerEvent {
+            name: "restart",
+            external: false,
+        }));
+        assert!(state.observe(&Outbound::PlayerState {
+            state: PlayerState {
+                position_ms: Some(12_000.0),
+                ..Default::default()
+            },
+            external: false,
+        }));
+
+        // Delayed pause and exit from the lingering external player must be ignored.
+        assert!(!state.observe(&Outbound::PlayerState {
+            state: PlayerState {
+                paused: Some(true),
+                ..Default::default()
+            },
+            external: true,
+        }));
+        assert!(!state.observe(&Outbound::ExternalEnded { error: None }));
+
+        let snapshot = state.snapshot().expect("snapshot");
+        assert!(snapshot.playing);
+        assert_eq!(snapshot.position, Duration::from_millis(12_000));
+        assert_eq!(snapshot.duration, Some(Duration::from_millis(1_800_000)));
+    }
+
+    #[test]
+    fn stale_internal_idle_does_not_affect_external_playback() {
+        let mut state = State::new();
+        state.item = Some(test_item());
+
+        assert!(state.observe(&Outbound::PlayerState {
+            state: PlayerState {
+                idle: Some(false),
+                paused: Some(false),
+                duration_ms: Some(3_600_000.0),
+                position_ms: Some(30_000.0),
+                ..Default::default()
+            },
+            external: true,
+        }));
+        assert!(!state.observe(&Outbound::PlayerState {
+            state: PlayerState {
+                idle: Some(true),
+                paused: Some(true),
+                ..Default::default()
+            },
+            external: false,
+        }));
+
+        let snapshot = state.snapshot().expect("snapshot");
+        assert!(snapshot.playing);
+        assert_eq!(snapshot.position, Duration::from_millis(30_000));
+        assert_eq!(snapshot.duration, Some(Duration::from_millis(3_600_000)));
+    }
+
+    #[test]
+    fn start_clears_previous_duration_and_keeps_paused_flag() {
+        let mut state = State::new();
+        state.item = Some(test_item());
+
+        assert!(state.observe(&Outbound::PlayerState {
+            state: PlayerState {
+                idle: Some(false),
+                paused: Some(false),
+                duration_ms: Some(2_400_000.0),
+                position_ms: Some(90_000.0),
+                ..Default::default()
+            },
+            external: false,
+        }));
+        // Player paused before the next file loads (e.g. startPaused).
+        assert!(state.observe(&Outbound::PlayerState {
+            state: PlayerState {
+                paused: Some(true),
+                ..Default::default()
+            },
+            external: false,
+        }));
+        assert!(!state.observe(&Outbound::PlayerEvent {
+            name: "start",
+            external: false,
+        }));
+
+        let snapshot = state.snapshot().expect("snapshot");
+        assert!(!snapshot.playing);
+        assert_eq!(snapshot.position, Duration::ZERO);
+        assert_eq!(snapshot.duration, None);
     }
 }
