@@ -12,9 +12,13 @@ import {
 } from './helpers.js';
 import type { RuntimeConfigSection } from '../types.js';
 
-const urlListRequired = urlOrUrlList.refine((urls) => urls.length > 0, {
-  message: 'At least one URL is required',
-});
+const urlListRequired = urlOrUrlList
+  .refine((urls) => urls.length > 0, {
+    message: 'At least one URL is required',
+  })
+  .refine((urls) => urls.every((url) => /^https?:/i.test(url)), {
+    message: 'URLs must start with http:// or https://',
+  });
 
 const titleLangSpecs = z
   .union([z.array(z.string()), z.string().transform((s) => s.split(','))])
