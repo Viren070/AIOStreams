@@ -244,15 +244,20 @@ export function matchList(
     }
   }
   return matched.map(({ shown }) => {
-    const seen = new Set<string>();
-    return shown.flatMap((badge) => {
+    const owner = new Map<string, Badge>();
+    for (const badge of shown) {
+      for (const key of keysOf(badge)) owner.set(key, badge);
+    }
+    return shown.map((badge) => {
       const best = badge.rank === top.get(badge.group) ? badge.best : undefined;
-      const look = [best, badge].find(
-        (one) => one && !keysOf(one).some((key) => seen.has(key))
-      );
-      if (!look) return [];
-      for (const key of keysOf(look)) seen.add(key);
-      return [look];
+      // A best look must not repeat what another badge of the version shows.
+      if (
+        !best ||
+        keysOf(best).some((key) => (owner.get(key) ?? badge) !== badge)
+      )
+        return badge;
+      for (const key of keysOf(best)) owner.set(key, badge);
+      return best;
     });
   });
 }

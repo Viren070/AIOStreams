@@ -11,16 +11,16 @@ The apps list a title's versions with the name and description your [formatter](
 
 Search, quick filters and badges all read the same text for each version: the name and description your formatter writes, line by line, then these fields, named as the [formatter](/reference/custom-formatter) names them:
 
-| Field | What it is |
-| ----- | ---------- |
-| `name`, `description` | What your formatter writes |
-| `filename`, `folderName` | The file's name and its folder's |
-| `resolution`, `quality`, `encode` | As read from the release |
-| `visualTags`, `audioTags`, `audioChannels`, `languages`, `editions` | The same, a value per line |
-| `releaseGroup`, `indexer`, `addon`, `service` | Where it came from |
-| `seMatched`, `rseMatched` | The names of the stream expressions it matched, and of the ranked ones |
-| `regexMatched`, `rankedRegexMatched` | The same for regexes |
-| `seadex` | `SeaDex`, or `SeaDex Best` for a best release |
+| Field                                                               | What it is                                                             |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `name`, `description`                                               | What your formatter writes                                             |
+| `filename`, `folderName`                                            | The file's name and its folder's                                       |
+| `resolution`, `quality`, `encode`                                   | As read from the release                                               |
+| `visualTags`, `audioTags`, `audioChannels`, `languages`, `editions` | The same, a value per line                                             |
+| `releaseGroup`, `indexer`, `addon`, `service`                       | Where it came from                                                     |
+| `seMatched`, `rseMatched`                                           | The names of the stream expressions it matched, and of the ranked ones |
+| `regexMatched`, `rankedRegexMatched`                                | The same for regexes                                                   |
+| `seadex`                                                            | `SeaDex`, or `SeaDex Best` for a best release                          |
 
 So a search for `atmos` finds versions with Atmos audio even when your formatter shows it as an icon.
 
@@ -39,12 +39,12 @@ Case never matters in either.
 
 A quick filter is a search with a name. Each one shows as a pill above the version list, with how many versions it finds; pick one to show only those, and pick it again, or **All**, to go back. A pill works together with whatever is typed in the search box.
 
-| Name | Search |
-| ---- | ------ |
-| UHD | `/2160p\|4k/` |
-| Remux | `remux` |
-| Atmos | `/atmos/` |
-| Cached | `/⚡/` |
+| Name   | Search        |
+| ------ | ------------- |
+| UHD    | `/2160p\|4k/` |
+| Remux  | `remux`       |
+| Atmos  | `/atmos/`     |
+| Cached | `/⚡/`        |
 
 A quick filter can also be limited to some [fields](#what-a-versions-text-is), to search only those parts of a version. A filter named **Top picks** that searches `/^top tier$/` in `seMatched` and `rseMatched` shows the versions your own stream expressions of that name picked out, and nothing that only mentions it.
 
@@ -108,18 +108,18 @@ A badge file is a JSON object with a `badges` list:
 }
 ```
 
-| Field | Required | What it does |
-| ----- | -------- | ------------ |
-| `label` | Yes | The text the badge shows, or the image's description when it has one. |
-| `match` | Yes | A regular expression tested against the version's text. Case never matters. |
-| `image` | No | An `http` or `https` image address, shown in place of the label. |
-| `color` | No | The label's colour. |
-| `background` | No | The fill. Without one, the badge has none. |
-| `border` | No | The outline's colour. A label without one gets a light outline; an image gets none. |
-| `group` | No | Badges with the same group are alternatives: only the first that matches shows. |
-| `fields` | No | A list of [fields](#what-a-versions-text-is) to match against, instead of the whole text. |
-| `rank` | No | A number for how good the badge is among those of its `group`. Higher is better. |
-| `best` | No | How the badge looks on [the best versions of the list](#the-best-of-the-list): an object with its own `label`, `image`, `color`, `background` and `border`. |
+| Field        | Required | What it does                                                                                                                                                |
+| ------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`      | Yes      | The text the badge shows, or the image's description when it has one.                                                                                       |
+| `match`      | Yes      | A regular expression tested against the version's text. Case never matters.                                                                                 |
+| `image`      | No       | An `http` or `https` image address, shown in place of the label.                                                                                            |
+| `color`      | No       | The label's colour.                                                                                                                                         |
+| `background` | No       | The fill. Without one, the badge has none.                                                                                                                  |
+| `border`     | No       | The outline's colour. A label without one gets a light outline; an image gets none.                                                                         |
+| `group`      | No       | Badges with the same group are alternatives: only the first that matches shows.                                                                             |
+| `fields`     | No       | A list of [fields](#what-a-versions-text-is) to match against, instead of the whole text.                                                                   |
+| `rank`       | No       | A number for how good the badge is among those of its `group`. Higher is better.                                                                            |
+| `best`       | No       | How the badge looks on [the best versions of the list](#the-best-of-the-list): an object with its own `label`, `image`, `color`, `background` and `border`. |
 
 Colours are hex (`#fff`, `#ffffff`, `#ffffff80`), `transparent`, or `rgb()`/`rgba()`. A field the app cannot read is left out, and a badge without a `label` and `match` is skipped.
 
@@ -162,11 +162,11 @@ A pattern reads one version at a time, so it cannot tell whether a 1080p remux i
 }
 ```
 
-Versions that share the highest rank all show it. The whole list counts, whatever is searched or filtered. A `rank` works only with a `group`, and `best` only with a `rank` and a `label` of its own. Badges without a `rank` neither win nor stand in the way. Packs that use the same group name share it, ranks included.
+Versions that share the highest rank all show it. The whole list counts, whatever is searched or filtered. A `rank` works only with a `group`, and `best` only with a `rank` and a `label` of its own. Badges without a `rank` never win. Only the first match of a group counts, so one without a `rank` listed before a ranked one leaves the version unranked. Packs that use the same group name share it, ranks included.
 
 When a badge of your own stands in for a ranked one, the version keeps its rank but shows your badge as it is. To give yours a `best` look, give it a `group` and a `rank` too.
 
-Give each `best` look a label of its own. One that a version shows already is not repeated, and the badge keeps its normal look there.
+Give each `best` look a label of its own. If it repeats the label or image of another badge on the version, the badge keeps its normal look there.
 
 `rank` and `best` are set in the JSON. The editor keeps them and previews both looks, and **Try them** shows the normal one, as a single name has no list to win.
 
@@ -184,15 +184,15 @@ Patterns are JavaScript regular expressions. A pattern may start with inline fla
 
 Packs made for Fusion, which Nuvio reads too, work as they are: link one, paste it, or share it on the community site, which stores it in the app's format. The app reads them into its own format:
 
-| Fusion | This app |
-| ------ | -------- |
-| `name` | `label` |
-| `pattern` | `match` |
-| `imageURL` | `image` |
-| `textColor` | `color` |
-| `tagColor`, when `tagStyle` is `filled` | `background` |
-| `borderColor` | `border` |
-| `isEnabled: false` | the badge is left out |
+| Fusion                                  | This app              |
+| --------------------------------------- | --------------------- |
+| `name`                                  | `label`               |
+| `pattern`                               | `match`               |
+| `imageURL`                              | `image`               |
+| `textColor`                             | `color`               |
+| `tagColor`, when `tagStyle` is `filled` | `background`          |
+| `borderColor`                           | `border`              |
+| `isEnabled: false`                      | the badge is left out |
 
 Fusion writes eight-digit colours with the alpha first (`#AARRGGBB`); the app reads them that way. A pack's `groups` are categories for its editor, not alternatives, so they do not become groups here; ranked packs already rank in their patterns. Nuvio's exported settings work too: the app reads the active pack in them.
 
