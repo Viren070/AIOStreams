@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import StreamDeduplicator from './deduplicator.js';
 import type { ParsedStream, UserData } from '../db/schemas.js';
+import { remainingServices } from '../main/serviceWrapper.js';
 
 function makeStream(
   mediaInfoQuality: 'probe' | 'indexer' | 'addon' | undefined,
@@ -322,5 +323,77 @@ describe('dedupedAddons / dedupedServices', () => {
       'realdebrid',
       'torbox',
     ]);
+  });
+
+  it('aggressive + per_addon: an uncached drop belongs to its own addon', async () => {
+    const results = await new StreamDeduplicator({
+      deduplicator: {
+        enabled: true,
+        keys: ['filename'],
+        cached: 'per_addon',
+        uncached: 'per_addon',
+        p2p: 'per_addon',
+        multiGroupBehaviour: 'aggressive',
+      },
+      presets: [],
+      services: [],
+    } as unknown as UserData).deduplicate([
+      sourced('Same', 'a', 'Addon A', { id: 'realdebrid', cached: true }),
+      sourced('Same', 'b', 'Addon B', { id: 'realdebrid', cached: true }),
+      sourced('Same', 'b', 'Addon B', { id: 'realdebrid', cached: false }),
+    ]);
+    assert.equal(results.length, 2);
+    for (const r of results) assert.equal(r.dedupedAddons, undefined);
+  });
+
+  it('aggressive + per_service: an uncached drop belongs to its own service', async () => {
+    const results = await new StreamDeduplicator({
+      deduplicator: {
+        enabled: true,
+        keys: ['filename'],
+        cached: 'per_service',
+        uncached: 'per_service',
+        p2p: 'per_service',
+        multiGroupBehaviour: 'aggressive',
+      },
+      presets: [],
+      services: [],
+    } as unknown as UserData).deduplicate([
+      sourced('Same', 'a', 'Addon A', { id: 'realdebrid', cached: true }),
+      sourced('Same', 'a', 'Addon A', { id: 'torbox', cached: true }),
+      sourced('Same', 'a', 'Addon A', { id: 'torbox', cached: false }),
+    ]);
+    assert.equal(results.length, 2);
+    for (const r of results) assert.equal(r.dedupedServices, undefined);
+  });
+
+  it('aggressive: a drop with no matching partition is listed on every winner', async () => {
+    const results = await new StreamDeduplicator({
+      deduplicator: {
+        enabled: true,
+        keys: ['filename'],
+        cached: 'per_addon',
+        uncached: 'per_addon',
+        p2p: 'per_addon',
+        multiGroupBehaviour: 'aggressive',
+      },
+      presets: [],
+      services: [],
+    } as unknown as UserData).deduplicate([
+      sourced('Same', 'a', 'Addon A', { id: 'realdebrid', cached: true }),
+      sourced('Same', 'b', 'Addon B', { id: 'realdebrid', cached: false }),
+    ]);
+    assert.equal(results.length, 1);
+    assert.deepEqual(results[0].dedupedAddons, ['Addon B']);
+  });
+});
+
+describe('remainingServices', () => {
+  it('drops the wrapper’s own service and clears an empty list', () => {
+    assert.deepEqual(remainingServices(['torbox', 'realdebrid'], 'torbox'), [
+      'realdebrid',
+    ]);
+    assert.equal(remainingServices(['torbox'], 'torbox'), undefined);
+    assert.equal(remainingServices(undefined, 'torbox'), undefined);
   });
 });

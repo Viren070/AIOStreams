@@ -469,6 +469,11 @@ async function buildDebridStreams(
             }
           : undefined,
         library: result.service?.library,
+        // Services the original's dedup recorded, minus the one it now has.
+        dedupedServices: remainingServices(
+          original?.dedupedServices,
+          result.service?.id
+        ),
         size,
         folderSize,
         filename: result.file.name ?? result.title ?? original?.filename,
@@ -618,4 +623,14 @@ export function getServiceCredential(service: {
     default:
       return text('apiKey');
   }
+}
+
+/** The inherited service ids that are not the wrapper's new service, or
+ *  undefined when none remain. */
+export function remainingServices(
+  ids: string[] | undefined,
+  current: string | undefined
+): string[] | undefined {
+  const rest = ids?.filter((id) => id !== current);
+  return rest?.length ? rest : undefined;
 }
