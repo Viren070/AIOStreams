@@ -260,6 +260,11 @@ class StreamDeduplicator {
 
     for (const group of duplicateGroups) {
       const groupWinners: ParsedStream[] = [];
+      // Copies each winner displaced within its own partition (the whole type
+      // for single_result, its service for per_service, its addon for
+      // per_addon), and copies dropped before any partition was chosen.
+      const discardedBy = new Map<ParsedStream, ParsedStream[]>();
+      const droppedEarly: ParsedStream[] = [];
       // Group streams by type
       const streamsByType = new Map<string, ParsedStream[]>();
       for (const stream of group) {
@@ -336,6 +341,7 @@ class StreamDeduplicator {
             ? rawTypeStreams.filter((s) => s.library)
             : rawTypeStreams;
 
+        const winnersBefore = groupWinners.length;
         switch (mode) {
           case 'single_result': {
             // Keep one result with highest priority service and addon
@@ -399,6 +405,71 @@ class StreamDeduplicator {
             break;
           }
         }
+
+        const partitionKey = (s: ParsedStream) =>
+          mode === 'per_service'
+            ? s.service?.id
+            : mode === 'per_addon'
+              ? s.addon?.preset.id
+              : '';
+        for (const winner of groupWinners.slice(winnersBefore)) {
+          discardedBy.set(
+            winner,
+            rawTypeStreams.filter(
+              (s) => s !== winner && partitionKey(s) === partitionKey(winner)
+            )
+          );
+        }
+        // Copies set aside by the library setting before selection.
+        droppedEarly.push(
+          ...rawTypeStreams.filter((s) => !typeStreams.includes(s))
+        );
+      }
+
+      // Copies removed by the multi-group behaviour never reached a partition.
+      const typed = new Set<ParsedStream>();
+      for (const list of streamsByType.values())
+        for (const s of list) typed.add(s);
+      droppedEarly.push(...group.filter((s) => !typed.has(s)));
+
+      // Record which other addons' and services' copies each winner displaced.
+      // Only copies discarded in the winner's own partition count, retained
+      // streams (excluded addons, passthrough, deduplication disabled) never
+      // do, and what a discarded winner had itself displaced is carried over.
+      // Copies from the winner's own addon or service are not listed.
+      for (const winner of groupWinners) {
+        const losers = [
+          ...(discardedBy.get(winner) ?? []),
+          ...droppedEarly,
+        ].filter(
+          (l) =>
+            l !== winner &&
+            !groupWinners.includes(l) &&
+            !processedStreams.has(l)
+        );
+
+        const names = [...(winner.dedupedAddons ?? [])];
+        const services = [...(winner.dedupedServices ?? [])];
+        const addName = (name?: string) => {
+          if (name && name !== winner.addon?.name && !names.includes(name))
+            names.push(name);
+        };
+        const addService = (id?: string) => {
+          if (id && id !== winner.service?.id && !services.includes(id))
+            services.push(id);
+        };
+        for (const loser of losers) {
+          if (
+            loser.addon &&
+            !(winner.addon && loser.addon.preset.id === winner.addon.preset.id)
+          )
+            addName(loser.addon.name);
+          loser.dedupedAddons?.forEach(addName);
+          addService(loser.service?.id);
+          loser.dedupedServices?.forEach(addService);
+        }
+        if (names.length > 0) winner.dedupedAddons = names;
+        if (services.length > 0) winner.dedupedServices = services;
       }
 
       // Merge discarded duplicates' info into each surviving winner, then
