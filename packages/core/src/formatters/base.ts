@@ -226,6 +226,7 @@ export interface ParseValue {
     name: string | null;
     cached: boolean | null;
     deduped: string[];
+    shortDeduped: string[];
   };
   addon?: {
     name: string | null;
@@ -870,6 +871,12 @@ export abstract class BaseFormatter {
             Object.values(constants.SERVICE_DETAILS).find(
               (service) => service.id === id
             )?.name || id
+        ),
+        shortDeduped: (stream.dedupedServices ?? []).map(
+          (id) =>
+            Object.values(constants.SERVICE_DETAILS).find(
+              (service) => service.id === id
+            )?.shortName || id
         ),
       },
     };

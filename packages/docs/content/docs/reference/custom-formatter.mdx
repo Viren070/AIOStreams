@@ -238,6 +238,7 @@ Track lists have no `u` variant of their own, because a track has several fields
 | `{service.name}`      | string  | Full name (e.g. `Real-Debrid`)         |
 | `{service.cached}`    | boolean | Whether the stream is cached           |
 | `{service.deduped}`   | string[] | Names of other services whose copy of this release was discarded in favour of this result. Copies on this result's own service are not listed |
+| `{service.shortDeduped}` | string[] | Same as `{service.deduped}`, using each service's abbreviated name (e.g. `RD`) |
 
 ### Addon
 

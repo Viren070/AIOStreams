@@ -167,7 +167,7 @@ export const FIELD_REGISTRY: Readonly<Record<string, readonly string[]>> = {
     'hearingImpaired',
     'visualImpaired',
   ],
-  service: ['id', 'shortName', 'name', 'cached', 'deduped'],
+  service: ['id', 'shortName', 'name', 'cached', 'deduped', 'shortDeduped'],
   addon: ['name', 'presetId', 'manifestUrl', 'deduped'],
   debug: ['json', 'jsonf'],
 } as const;
