@@ -1545,6 +1545,9 @@ export const ParsedStreamSchema = z.object({
   // Names of the other addons whose copies of this release the deduplicator
   // discarded in favour of this stream. Drives `{addon.deduped}`.
   dedupedAddons: z.array(z.string()).optional(),
+  // Config position of each listed addon, kept so that names carried over
+  // from an earlier deduplication pass can still be ordered.
+  dedupedAddonPriority: z.record(z.string(), z.number()).optional(),
   // Ids of the other services whose copies of this release were discarded.
   // Drives `{service.deduped}`.
   dedupedServices: z.array(z.string()).optional(),

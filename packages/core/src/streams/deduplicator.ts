@@ -521,6 +521,13 @@ class StreamDeduplicator {
 
         const names = [...(winner.dedupedAddons ?? [])];
         const services = [...(winner.dedupedServices ?? [])];
+        const priority = new Map(
+          Object.entries(winner.dedupedAddonPriority ?? {})
+        );
+        const setPriority = (name: string, index: number) => {
+          if (index >= 0)
+            priority.set(name, Math.min(index, priority.get(name) ?? index));
+        };
         const addName = (name?: string) => {
           if (name && name !== winner.addon?.name && !names.includes(name))
             names.push(name);
@@ -533,14 +540,46 @@ class StreamDeduplicator {
           if (
             loser.addon &&
             !(winner.addon && loser.addon.preset.id === winner.addon.preset.id)
-          )
+          ) {
             addName(loser.addon.name);
+            setPriority(
+              loser.addon.name,
+              this.userData.presets.findIndex(
+                (p) => p.instanceId === loser.addon.preset.id
+              )
+            );
+          }
           loser.dedupedAddons?.forEach(addName);
+          Object.entries(loser.dedupedAddonPriority ?? {}).forEach(
+            ([name, index]) => setPriority(name, index)
+          );
           addService(loser.service?.id);
           loser.dedupedServices?.forEach(addService);
         }
-        if (names.length > 0) winner.dedupedAddons = names;
-        if (services.length > 0) winner.dedupedServices = services;
+        // List both in config order; anything not in the config goes last.
+        const last = Number.MAX_SAFE_INTEGER;
+        const addonRank = (name: string) => priority.get(name) ?? last;
+        const serviceRank = (id: string) => {
+          const index =
+            this.userData.services?.findIndex((s) => s.id === id) ?? -1;
+          return index === -1 ? last : index;
+        };
+        if (names.length > 0) {
+          winner.dedupedAddons = names.sort(
+            (a, b) => addonRank(a) - addonRank(b)
+          );
+          winner.dedupedAddonPriority = Object.fromEntries(
+            names.flatMap((name) => {
+              const index = priority.get(name);
+              return index === undefined ? [] : [[name, index]];
+            })
+          );
+        }
+        if (services.length > 0) {
+          winner.dedupedServices = services.sort(
+            (a, b) => serviceRank(a) - serviceRank(b)
+          );
+        }
       }
 
       // Merge discarded duplicates' info into each surviving winner, then

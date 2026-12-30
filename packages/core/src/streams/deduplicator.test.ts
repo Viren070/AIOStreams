@@ -586,3 +586,44 @@ describe('copyForEvaluation', () => {
     assert.equal(fr.dedupedAddons, undefined);
   });
 });
+
+describe('deduped list order', () => {
+  const deduplicator = new StreamDeduplicator({
+    deduplicator: {
+      enabled: true,
+      keys: ['filename'],
+      cached: 'single_result',
+    },
+    presets: ['a', 'b', 'c', 'd'].map((instanceId) => ({ instanceId })),
+    services: ['realdebrid', 'torbox', 'premiumize'].map((id) => ({
+      id,
+      enabled: true,
+    })),
+  } as unknown as UserData);
+  const copy = (preset: string, service: string) =>
+    sourced('Same', preset, `Addon ${preset}`, { id: service, cached: true });
+
+  it('follows the config, not the order of the streams', async () => {
+    const [winner] = await deduplicator.deduplicate([
+      copy('d', 'premiumize'),
+      copy('c', 'torbox'),
+      copy('b', 'premiumize'),
+      copy('a', 'realdebrid'),
+    ]);
+    assert.deepEqual(winner.dedupedAddons, ['Addon b', 'Addon c', 'Addon d']);
+    assert.deepEqual(winner.dedupedServices, ['torbox', 'premiumize']);
+  });
+
+  it('keeps config order across deduplication passes', async () => {
+    const first = await deduplicator.deduplicate([
+      copy('a', 'realdebrid'),
+      copy('d', 'premiumize'),
+    ]);
+    const [winner] = await deduplicator.deduplicate([
+      ...first,
+      copy('b', 'torbox'),
+    ]);
+    assert.deepEqual(winner.dedupedAddons, ['Addon b', 'Addon d']);
+    assert.deepEqual(winner.dedupedServices, ['torbox', 'premiumize']);
+  });
+});
