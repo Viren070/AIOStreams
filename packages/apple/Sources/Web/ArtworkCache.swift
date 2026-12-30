@@ -18,8 +18,15 @@ final class ArtworkCache: Channel {
         told = on;
         window.aiostreamsApp.send({ type: 'artwork-saving', on });
       };
+      // Hears each change as it is made: the app may be closed right after.
+      for (const name of ['setItem', 'removeItem']) {
+        const write = Storage.prototype[name];
+        Storage.prototype[name] = function (...args) {
+          write.apply(this, args);
+          tell();
+        };
+      }
       tell();
-      setInterval(tell, 2000);
     }, { once: true });
     """
 
