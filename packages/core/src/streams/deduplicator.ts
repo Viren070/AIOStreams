@@ -462,6 +462,14 @@ class StreamDeduplicator {
       for (const s of group)
         if (!typed.has(s)) droppedEarly.push({ stream: s, by: displacer });
 
+      // Those of the displacers in the stream's own partition, else all.
+      const ownersOf = (displacers: ParsedStream[], s: ParsedStream) => {
+        const matching = displacers.filter(
+          (w) => partitionOf(modeOf(w), w) === partitionOf(modeOf(w), s)
+        );
+        return matching.length > 0 ? matching : displacers;
+      };
+
       // A drop belongs to the winners of the type that displaced it whose
       // partition it matches (same addon for per_addon, same service for
       // per_service). With no match, it was displaced by that whole type.
@@ -484,21 +492,22 @@ class StreamDeduplicator {
           const copies = (streamsByType.get('cached') ?? []).filter(
             (c) => c.service?.id === dropped.service?.id
           );
-          displacers = displacers.filter((w) =>
-            copies.some(
-              (c) =>
+          const standIns = copies.flatMap((c) => {
+            const direct = displacers.filter(
+              (w) =>
                 c === w ||
                 (!processedStreams.has(c) &&
                   winnerMode.has(w) &&
                   partitionOf(winnerMode.get(w), c) ===
                     partitionOf(winnerMode.get(w), w))
-            )
-          );
+            );
+            // A copy with no stand-in was filtered out by the library
+            // setting, so follow it to whoever it is attributed to.
+            return direct.length > 0 ? direct : ownersOf(displacers, c);
+          });
+          displacers = displacers.filter((w) => standIns.includes(w));
         }
-        const owners = displacers.filter(
-          (w) => partitionOf(modeOf(w), w) === partitionOf(modeOf(w), dropped)
-        );
-        for (const owner of owners.length > 0 ? owners : displacers) {
+        for (const owner of ownersOf(displacers, dropped)) {
           attributed.add(owner);
           const list = discardedBy.get(owner) ?? [];
           list.push(dropped);

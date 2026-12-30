@@ -627,3 +627,32 @@ describe('deduped list order', () => {
     assert.deepEqual(winner.dedupedServices, ['torbox', 'premiumize']);
   });
 });
+
+describe('conservative drops behind a library-filtered cached copy', () => {
+  it('follows that copy to the result it is attributed to', async () => {
+    const deduplicator = new StreamDeduplicator({
+      deduplicator: {
+        enabled: true,
+        keys: ['filename'],
+        multiGroupBehaviour: 'conservative',
+        libraryBehaviour: 'exclusive',
+        cached: 'per_service',
+      },
+      presets: [],
+      services: [],
+    } as unknown as UserData);
+    const library = sourced('Same', 'a', 'Addon A', {
+      id: 'realdebrid',
+      cached: true,
+    });
+    library.library = true;
+    const results = await deduplicator.deduplicate([
+      library,
+      sourced('Same', 'b', 'Addon B', { id: 'torbox', cached: true }),
+      sourced('Same', 'c', 'Addon C', { id: 'torbox', cached: false }),
+    ]);
+    assert.equal(results.length, 1);
+    assert.deepEqual(results[0].dedupedAddons?.sort(), ['Addon B', 'Addon C']);
+    assert.deepEqual(results[0].dedupedServices, ['torbox']);
+  });
+});
