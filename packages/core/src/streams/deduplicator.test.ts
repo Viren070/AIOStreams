@@ -283,4 +283,44 @@ describe('dedupedAddons / dedupedServices', () => {
       'Addon B',
     ]);
   });
+
+  it('exclusive library: a filtered copy is attributed to its own addon', async () => {
+    const lib = (s: ParsedStream) => ({ ...s, library: true }) as ParsedStream;
+    const results = await new StreamDeduplicator({
+      deduplicator: {
+        enabled: true,
+        keys: ['filename'],
+        p2p: 'per_addon',
+        libraryBehaviour: 'exclusive',
+      },
+      presets: [],
+      services: [],
+    } as unknown as UserData).deduplicate([
+      lib(sourced('Same', 'a', 'Addon A')),
+      lib(sourced('Same', 'b', 'Addon B')),
+      sourced('Same', 'b', 'Addon B'),
+    ]);
+    assert.equal(results.length, 2);
+    for (const r of results) assert.equal(r.dedupedAddons, undefined);
+  });
+
+  it('keeps earlier services when a second pass changes the winner', async () => {
+    const first = await dedupDebrid([
+      sourced('Same', 'a', 'Addon A', { id: 'realdebrid', cached: true }),
+      sourced('Same', 'a', 'Addon A', { id: 'torbox', cached: true }),
+    ]);
+    const winner = first[0];
+    assert.equal(winner.dedupedServices?.length, 1);
+    const fresh = sourced('Same', 'a', 'Addon A', {
+      id: 'alldebrid',
+      cached: true,
+    });
+    const results = await dedupDebrid([fresh, winner]);
+    assert.equal(results.length, 1);
+    assert.equal(results[0], fresh);
+    assert.deepEqual([...(results[0].dedupedServices ?? [])].sort(), [
+      'realdebrid',
+      'torbox',
+    ]);
+  });
 });

@@ -412,7 +412,8 @@ class StreamDeduplicator {
             : mode === 'per_addon'
               ? s.addon?.preset.id
               : '';
-        for (const winner of groupWinners.slice(winnersBefore)) {
+        const typeWinners = groupWinners.slice(winnersBefore);
+        for (const winner of typeWinners) {
           discardedBy.set(
             winner,
             rawTypeStreams.filter(
@@ -420,9 +421,15 @@ class StreamDeduplicator {
             )
           );
         }
-        // Copies set aside by the library setting before selection.
+        // Copies set aside by the library setting belong to the partition of
+        // the winner they share a key with. Only those with no such winner
+        // were displaced by the type as a whole.
         droppedEarly.push(
-          ...rawTypeStreams.filter((s) => !typeStreams.includes(s))
+          ...rawTypeStreams.filter(
+            (s) =>
+              !typeStreams.includes(s) &&
+              !typeWinners.some((w) => partitionKey(w) === partitionKey(s))
+          )
         );
       }
 
