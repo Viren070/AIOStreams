@@ -463,15 +463,27 @@ class StreamDeduplicator {
           ...(retainedByType.get(by) ?? []),
         ];
         // Conservative drops an uncached copy only for a cached copy on the
-        // same service, so only those displaced it.
+        // same service. That copy may itself have lost winner selection, so
+        // the displacers are the survivors standing in for those copies: the
+        // copy itself if it survived, otherwise the winner of its partition.
         if (
           deduplicator.multiGroupBehaviour === 'conservative' &&
           by === 'cached' &&
           typeOf.get(dropped) === 'uncached'
-        )
-          displacers = displacers.filter(
-            (w) => w.service?.id === dropped.service?.id
+        ) {
+          const copies = (streamsByType.get('cached') ?? []).filter(
+            (c) => c.service?.id === dropped.service?.id
           );
+          displacers = displacers.filter((w) =>
+            copies.some(
+              (c) =>
+                c === w ||
+                (winnerMode.has(w) &&
+                  partitionOf(winnerMode.get(w), c) ===
+                    partitionOf(winnerMode.get(w), w))
+            )
+          );
+        }
         const owners = displacers.filter(
           (w) =>
             partitionOf(winnerMode.get(w), w) ===

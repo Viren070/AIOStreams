@@ -465,6 +465,34 @@ describe('dedupedAddons / dedupedServices', () => {
     assert.deepEqual(b.dedupedAddons, ['Addon C']);
     assert.equal(b.dedupedServices, undefined);
   });
+
+  it('conservative: a same-service cached copy that lost selection still credits its winner', async () => {
+    const dedupConservative = (mode: 'per_addon' | 'single_result') =>
+      new StreamDeduplicator({
+        deduplicator: {
+          enabled: true,
+          keys: ['filename'],
+          cached: mode,
+          uncached: 'per_addon',
+          multiGroupBehaviour: 'conservative',
+        },
+        presets: [],
+        services: [
+          { id: 'realdebrid', enabled: true },
+          { id: 'torbox', enabled: true },
+        ],
+      } as unknown as UserData).deduplicate([
+        sourced('Same', 'a', 'Addon A', { id: 'realdebrid', cached: true }),
+        sourced('Same', 'a', 'Addon A', { id: 'torbox', cached: true }),
+        sourced('Same', 'b', 'Addon B', { id: 'torbox', cached: false }),
+      ]);
+    for (const mode of ['per_addon', 'single_result'] as const) {
+      const results = await dedupConservative(mode);
+      assert.equal(results.length, 1);
+      assert.equal(results[0].service?.id, 'realdebrid');
+      assert.deepEqual(results[0].dedupedAddons, ['Addon B']);
+    }
+  });
 });
 
 describe('remainingServices', () => {
