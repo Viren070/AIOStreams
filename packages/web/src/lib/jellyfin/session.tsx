@@ -55,9 +55,9 @@ export type SessionPhase =
   | { kind: 'signed-out' }
   /** Signed in, but the server did not answer; nothing is forgotten. */
   | { kind: 'unreachable' }
-  /** Each user says what picking it asks for. */
+  /** The profile picker needs fresh prompt state after the configuration PIN. */
   | {
-      kind: 'picking';
+      kind: 'config-pin' | 'picking';
       /** Whatever can already speak for the configuration, for its branding. */
       client: JellyfinClient;
       branding?: Branding;
@@ -537,7 +537,7 @@ export function useSessionPhase(base: string, askAll?: () => void) {
         if (!isCurrent()) return;
         if (auth && 'needsPin' in auth) {
           setPhase({
-            kind: 'picking',
+            kind: 'config-pin',
             client: anonymous,
             branding: auth.branding,
             users: [

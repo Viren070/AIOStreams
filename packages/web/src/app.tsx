@@ -323,11 +323,9 @@ function Session({
   const { i18n } = useLingui();
   const anonymous = React.useMemo(() => new JellyfinClient(base), [base]);
   const infoQuery = useServerInfoQuery(
-    phase.kind === 'ready' || phase.kind === 'picking'
-      ? phase.client
-      : anonymous
+    'client' in phase ? phase.client : anonymous
   );
-  const branding = phase.kind === 'picking' ? phase.branding : undefined;
+  const branding = phase.kind === 'config-pin' ? phase.branding : undefined;
   const info = React.useMemo(
     () => ({ ...(infoQuery.data ?? NO_SERVER_INFO), ...branding }),
     [infoQuery.data, branding]
@@ -381,6 +379,7 @@ function Session({
         />
       );
       break;
+    case 'config-pin':
     case 'picking':
       screen = (
         <UserPicker
