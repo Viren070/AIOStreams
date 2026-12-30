@@ -385,8 +385,10 @@ class StreamFetcher {
             try {
               if (resolved) return;
               const timeTaken = Date.now() - start;
-              // Take a snapshot of current streams for evaluation
-              const streamsSnapshot = [...allStreams];
+              // Take a snapshot of current streams for evaluation. The streams
+              // are copied: deduplicating them records metadata on the winners,
+              // which must not leak into the streams kept for later passes.
+              const streamsSnapshot = allStreams.map((s) => ({ ...s }));
               const evaluator = new ExitConditionEvaluator(
                 await this.deduplicate.deduplicate(streamsSnapshot),
                 timeTaken,

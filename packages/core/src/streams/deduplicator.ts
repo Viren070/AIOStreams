@@ -264,8 +264,10 @@ class StreamDeduplicator {
       // for single_result, its service for per_service, its addon for
       // per_addon), and copies dropped before any partition was chosen.
       const discardedBy = new Map<ParsedStream, ParsedStream[]>();
-      const droppedEarly: ParsedStream[] = [];
+      // A drop and the type of the surviving result that displaced it.
+      const droppedEarly: { stream: ParsedStream; by: string }[] = [];
       const winnerMode = new Map<ParsedStream, string>();
+      const winnerType = new Map<ParsedStream, string>();
       const partitionOf = (m: string | undefined, s: ParsedStream) =>
         m === 'per_service'
           ? s.service?.id
@@ -274,6 +276,7 @@ class StreamDeduplicator {
             : '';
       // Group streams by type
       const streamsByType = new Map<string, ParsedStream[]>();
+      const typeOf = new Map<ParsedStream, string>();
       for (const stream of group) {
         let type = stream.type as string;
         if (
@@ -288,6 +291,7 @@ class StreamDeduplicator {
           // ensure that passthrough streams are not deduplicated by adding each to a separate group
           type = `passthrough-${Math.random()}`;
         }
+        typeOf.set(stream, type);
         const typeGroup = streamsByType.get(type) || [];
         typeGroup.push(stream);
         streamsByType.set(type, typeGroup);
@@ -417,6 +421,7 @@ class StreamDeduplicator {
         const typeWinners = groupWinners.slice(winnersBefore);
         for (const winner of typeWinners) {
           winnerMode.set(winner, mode);
+          winnerType.set(winner, type);
           discardedBy.set(
             winner,
             rawTypeStreams.filter(
@@ -426,33 +431,35 @@ class StreamDeduplicator {
         }
         // Copies set aside by the library setting, with no winner of their
         // own key in this type, are placed below with the other drops.
-        droppedEarly.push(
-          ...rawTypeStreams.filter(
-            (s) =>
-              !typeStreams.includes(s) &&
-              !typeWinners.some((w) => partitionKey(w) === partitionKey(s))
+        for (const s of rawTypeStreams) {
+          if (
+            !typeStreams.includes(s) &&
+            !typeWinners.some((w) => partitionKey(w) === partitionKey(s))
           )
-        );
+            droppedEarly.push({ stream: s, by: type });
+        }
       }
 
       // Copies removed by the multi-group behaviour never reached a partition.
       const typed = new Set<ParsedStream>();
       for (const list of streamsByType.values())
         for (const s of list) typed.add(s);
-      droppedEarly.push(...group.filter((s) => !typed.has(s)));
+      // Cached results displace the others; failing that, P2P displaces uncached.
+      const displacer = streamsByType.has('cached') ? 'cached' : 'p2p';
+      for (const s of group)
+        if (!typed.has(s)) droppedEarly.push({ stream: s, by: displacer });
 
-      // A drop belongs to the surviving winners whose partition it matches
-      // (same addon for per_addon, same service for per_service). Only a
-      // drop that matches none was displaced by the whole group.
-      const unplaced: ParsedStream[] = [];
-      for (const dropped of droppedEarly) {
-        const owners = groupWinners.filter(
+      // A drop belongs to the winners of the type that displaced it whose
+      // partition it matches (same addon for per_addon, same service for
+      // per_service). With no match, it was displaced by that whole type.
+      for (const { stream: dropped, by } of droppedEarly) {
+        const displacers = groupWinners.filter((w) => winnerType.get(w) === by);
+        const owners = displacers.filter(
           (w) =>
             partitionOf(winnerMode.get(w), w) ===
             partitionOf(winnerMode.get(w), dropped)
         );
-        if (owners.length === 0) unplaced.push(dropped);
-        for (const owner of owners) {
+        for (const owner of owners.length > 0 ? owners : displacers) {
           const list = discardedBy.get(owner) ?? [];
           list.push(dropped);
           discardedBy.set(owner, list);
@@ -465,7 +472,7 @@ class StreamDeduplicator {
       // do, and what a discarded winner had itself displaced is carried over.
       // Copies from the winner's own addon or service are not listed.
       for (const winner of groupWinners) {
-        const losers = [...(discardedBy.get(winner) ?? []), ...unplaced].filter(
+        const losers = (discardedBy.get(winner) ?? []).filter(
           (l) =>
             l !== winner &&
             !groupWinners.includes(l) &&

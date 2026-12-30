@@ -386,6 +386,32 @@ describe('dedupedAddons / dedupedServices', () => {
     assert.equal(results.length, 1);
     assert.deepEqual(results[0].dedupedAddons, ['Addon B']);
   });
+
+  it('aggressive: a drop is attributed within the type that displaced it', async () => {
+    const http = {
+      ...sourced('Same', 'h', 'Addon H'),
+      type: 'http',
+    } as unknown as ParsedStream;
+    const results = await new StreamDeduplicator({
+      deduplicator: {
+        enabled: true,
+        keys: ['filename'],
+        cached: 'per_addon',
+        uncached: 'per_addon',
+        http: 'single_result',
+        multiGroupBehaviour: 'aggressive',
+      },
+      presets: [],
+      services: [],
+    } as unknown as UserData).deduplicate([
+      sourced('Same', 'a', 'Addon A', { id: 'realdebrid', cached: true }),
+      sourced('Same', 'b', 'Addon B', { id: 'realdebrid', cached: false }),
+      http,
+    ]);
+    const byName = new Map(results.map((r) => [r.addon.name, r]));
+    assert.deepEqual(byName.get('Addon A')?.dedupedAddons, ['Addon B']);
+    assert.equal(byName.get('Addon H')?.dedupedAddons, undefined);
+  });
 });
 
 describe('remainingServices', () => {
