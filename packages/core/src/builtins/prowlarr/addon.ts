@@ -37,6 +37,21 @@ export type ProwlarrAddonConfig = z.infer<typeof ProwlarrAddonConfigSchema>;
 
 const logger = createLogger('prowlarr');
 
+const getTorrentLocator = (result: ProwlarrApiSearchItem) => {
+  const magnetUrl = result.guid?.includes('magnet:') ? result.guid : undefined;
+  const downloadUrl = result.magnetUrl?.startsWith('http')
+    ? result.magnetUrl
+    : result.downloadUrl;
+  const infoHash = validateInfoHash(
+    result.infoHash ||
+      (magnetUrl ? extractInfoHashFromMagnet(magnetUrl) : undefined)
+  );
+  return { magnetUrl, downloadUrl, infoHash };
+};
+
+const getNzbUrl = (result: ProwlarrApiSearchItem) =>
+  result.downloadUrl ?? result.guid;
+
 export class ProwlarrAddon extends BaseDebridAddon<ProwlarrAddonConfig> {
   readonly id = 'prowlarr';
   readonly name = 'Prowlarr';
@@ -240,6 +255,13 @@ export class ProwlarrAddon extends BaseDebridAddon<ProwlarrAddonConfig> {
         nameOf: (result) => result.title,
         titleLanguages,
         tried: queries,
+        isUsable: (result) => {
+          if (protocol === 'torrent') {
+            const { infoHash, downloadUrl } = getTorrentLocator(result);
+            return !!(infoHash || downloadUrl);
+          }
+          return !!getNzbUrl(result);
+        },
       })) ?? results
     );
   }
@@ -253,16 +275,7 @@ export class ProwlarrAddon extends BaseDebridAddon<ProwlarrAddonConfig> {
     const torrents: Torrent[] = [];
 
     for (const result of results) {
-      const magnetUrl = result.guid?.includes('magnet:')
-        ? result.guid
-        : undefined;
-      const downloadUrl = result.magnetUrl?.startsWith('http')
-        ? result.magnetUrl
-        : result.downloadUrl;
-      const infoHash = validateInfoHash(
-        result.infoHash ||
-          (magnetUrl ? extractInfoHashFromMagnet(magnetUrl) : undefined)
-      );
+      const { magnetUrl, downloadUrl, infoHash } = getTorrentLocator(result);
       if (!infoHash && !downloadUrl) continue;
       if (seenTorrents.has(infoHash ?? downloadUrl!)) continue;
       seenTorrents.add(infoHash ?? downloadUrl!);
@@ -292,7 +305,7 @@ export class ProwlarrAddon extends BaseDebridAddon<ProwlarrAddonConfig> {
     const nzbs: NZB[] = [];
 
     for (const result of results) {
-      const nzbUrl = result.downloadUrl ?? result.guid;
+      const nzbUrl = getNzbUrl(result);
       if (!nzbUrl) continue;
       if (seenNzbs.has(nzbUrl)) continue;
       seenNzbs.add(nzbUrl);

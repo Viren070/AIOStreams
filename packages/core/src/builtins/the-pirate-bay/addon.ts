@@ -70,6 +70,7 @@ export class ThePirateBayAddon extends BaseDebridAddon<BaseDebridConfig> {
         nameOf: (result) => result.name,
         titleLanguages,
         tried: queries,
+        isUsable: (result) => !!validateInfoHash(result.hash),
       })) ?? allResults;
 
     const seenTorrents = new Set<string>();

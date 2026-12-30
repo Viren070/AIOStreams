@@ -676,6 +676,8 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
       tried?: string[];
       /** Whether an error should fail the whole search, not just the fallback. */
       isFatal?: (error: unknown) => boolean;
+      /** Whether a result has something to download. One without doesn't count as a match. */
+      isUsable?: (result: R) => boolean;
     }
   ): Promise<R[] | undefined> {
     const enabled = appConfig.builtins.scrape.fallbackQueries;
@@ -687,6 +689,7 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
       return undefined;
     }
 
+    const isUsable = options.isUsable ?? (() => true);
     const localAirDate =
       metadata.episodeAirDate ?? metadata.episodeLocalAirDate;
     const airDates = metadata.airDates?.length
@@ -717,7 +720,12 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
       metadata,
       options.confirmed
     );
-    if (matches.some((result) => !airDates.length || !isOtherDate(result))) {
+    if (
+      matches.some(
+        (result) =>
+          isUsable(result) && (!airDates.length || !isOtherDate(result))
+      )
+    ) {
       return undefined;
     }
 
@@ -742,11 +750,13 @@ export abstract class BaseDebridAddon<T extends BaseDebridConfig> {
             !isOtherDate(result) &&
             (fallback !== 'airDate' || namesEpisode(result))
         );
+        const usable = found.filter(isUsable);
         this.logger.info(`Ran ${fallback} fallback queries`, {
           queries,
           matches: found.length,
+          usable: usable.length,
         });
-        if (found.length > 0) {
+        if (usable.length > 0) {
           if (!metadata.airDates?.length) {
             metadata.fallbackAirDate = localAirDate;
           }

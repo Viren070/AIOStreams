@@ -153,6 +153,7 @@ export abstract class TrbBaseAddon<
         nameOf: (result) => result.name,
         titleLanguages,
         tried: queries,
+        isUsable: (result) => !!validateInfoHash(result.hash),
       })) ?? results;
 
     const seenTorrents = new Set<string>();

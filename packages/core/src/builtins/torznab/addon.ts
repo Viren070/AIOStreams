@@ -7,6 +7,7 @@ import {
   BaseNabApi,
   Capabilities,
   extractTorznabInfoHash,
+  SearchResultItem,
 } from '../base/nab/api.js';
 import {
   BaseNabAddon,
@@ -17,6 +18,12 @@ import {
 import { ageInHoursSince } from '../utils/general.js';
 
 const logger = createLogger('torznab');
+
+const getDownloadUrl = (result: SearchResultItem<'torznab'>) =>
+  result.enclosure.find(
+    (e: any) =>
+      e.type === 'application/x-bittorrent' && !e.url.includes('magnet:')
+  )?.url;
 
 // API client is now just a thin wrapper
 class TorznabApi extends BaseNabApi<'torznab'> {
@@ -42,6 +49,10 @@ export class TorznabAddon extends BaseNabAddon<NabAddonConfig, TorznabApi> {
     );
   }
 
+  protected isUsable(result: SearchResultItem<'torznab'>): boolean {
+    return !!(extractTorznabInfoHash(result) || getDownloadUrl(result));
+  }
+
   protected async _searchTorrents(parsedId: ParsedId): Promise<Torrent[]> {
     const metadata = await this.getSearchMetadata();
     const { results, meta } = await this.performSearch(parsedId, metadata);
@@ -51,10 +62,7 @@ export class TorznabAddon extends BaseNabAddon<NabAddonConfig, TorznabApi> {
 
     for (const result of results) {
       const infoHash = extractTorznabInfoHash(result);
-      const downloadUrl = result.enclosure.find(
-        (e: any) =>
-          e.type === 'application/x-bittorrent' && !e.url.includes('magnet:')
-      )?.url;
+      const downloadUrl = getDownloadUrl(result);
 
       if (!infoHash && !downloadUrl) continue;
       if (seenTorrents.has(infoHash ?? downloadUrl!)) continue;

@@ -11,6 +11,7 @@ import {
 } from '../../utils/index.js';
 import { config as appConfig } from '../../config/index.js';
 import KnabenAPI, { KnabenCategory, knabenApiUrl } from './api.js';
+import type { KnabenSearchHit } from './api.js';
 import { NZB, Torrent } from '../../debrid/utils.js';
 import {
   extractInfoHashFromMagnet,
@@ -20,6 +21,12 @@ import {
 import { createQueryLimit, getTitleLanguagesForUrl } from '../utils/general.js';
 
 const logger = createLogger('knaben');
+
+const hashOf = (hit: KnabenSearchHit) =>
+  validateInfoHash(
+    hit.hash ??
+      (hit.magnetUrl ? extractInfoHashFromMagnet(hit.magnetUrl) : undefined)
+  );
 
 const BLACKLISTED_CATEGORIES = [
   KnabenCategory.AnimeLiterature,
@@ -137,15 +144,13 @@ export class KnabenAddon extends BaseDebridAddon<BaseDebridConfig> {
         nameOf: (hit) => hit.title,
         titleLanguages,
         tried: queries,
+        isUsable: (hit) => !!(hashOf(hit) || hit.link),
       })) ?? hits;
 
     const seenTorrents = new Set<string>();
     const torrents: Torrent[] = [];
     for (const hit of hits) {
-      const hash = validateInfoHash(
-        hit.hash ??
-          (hit.magnetUrl ? extractInfoHashFromMagnet(hit.magnetUrl) : undefined)
-      );
+      const hash = hashOf(hit);
       if (!hash && !hit.link) {
         logger.warn(
           `Knaben search hit has no hash or download url: ${JSON.stringify(hit)}`

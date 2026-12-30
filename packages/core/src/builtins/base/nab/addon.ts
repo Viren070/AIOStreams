@@ -85,6 +85,10 @@ export abstract class BaseNabAddon<
 > extends BaseDebridAddon<C> {
   abstract api: A;
 
+  protected abstract isUsable(
+    result: SearchResultItem<A['namespace']>
+  ): boolean;
+
   protected async performSearch(
     parsedId: ParsedId,
     metadata: SearchMetadata
@@ -343,6 +347,7 @@ export abstract class BaseNabAddon<
           confirmed: searchType === 'id',
           // the same text with a season and episode is another search
           tried: season || ep ? [] : queries,
+          isUsable: (result) => this.isUsable(result),
         }
       );
       if (fallbackResults) {

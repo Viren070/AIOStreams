@@ -54,6 +54,7 @@ describe('BaseNabAddon fallback queries', () => {
     const addon = Object.assign(Object.create(BaseNabAddon.prototype), {
       logger: createLogger('test'),
       id: 'newznab',
+      isUsable: () => true,
       userData: {
         url: 'https://indexer.test',
         seasonEpisodeStrategy: 'episode',
