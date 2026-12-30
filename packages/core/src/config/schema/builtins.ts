@@ -16,10 +16,6 @@ import type { RuntimeConfigSection } from '../types.js';
 export const FALLBACK_QUERIES = ['airDate', 'title'] as const;
 export type FallbackQuery = (typeof FALLBACK_QUERIES)[number];
 
-const nullableString = z.string().nullable();
-const nullableUrl = z.union([urlString, z.null()]);
-const stringList = z.array(z.string());
-
 const titleLangSpecs = z
   .union([z.array(z.string()), z.string().transform((s) => s.split(','))])
   .transform((specs) =>
@@ -59,12 +55,10 @@ const titleLangMap = z.union([
 ]);
 
 const httpProxyMap = z.union([
-  z
-    .object({
-      torznab: z.string().optional(),
-      newznab: z.string().optional(),
-    })
-    .strict(),
+  z.strictObject({
+    torznab: z.string().optional(),
+    newznab: z.string().optional(),
+  }),
   z.string().transform((value, ctx) => {
     const out: Record<string, string> = {};
     if (!value.trim()) return out;
@@ -89,9 +83,7 @@ const httpProxyMap = z.union([
         });
         return z.NEVER;
       }
-      try {
-        new URL(v);
-      } catch {
+      if (!z.url().validate(v)) {
         ctx.addIssue({ code: 'custom', message: `Invalid URL: "${v}"` });
         return z.NEVER;
       }
@@ -102,7 +94,6 @@ const httpProxyMap = z.union([
 ]);
 
 const debridStore = z.enum(['redis', 'sql', 'memory']);
-const boolOrDebridStore = z.union([z.boolean(), debridStore]);
 
 const Hour = 3600;
 const Day = 24 * Hour;
@@ -206,7 +197,7 @@ export const builtinsSchema = {
       secret: false,
     },
     metadataStore: {
-      schema: z.union([debridStore, z.null()]),
+      schema: debridStore.nullable(),
       default: null,
       label: 'Metadata store',
       description:
@@ -216,7 +207,7 @@ export const builtinsSchema = {
       secret: false,
     },
     fileinfoStore: {
-      schema: boolOrDebridStore,
+      schema: z.union([z.boolean(), debridStore]),
       default: true,
       label: 'Fileinfo store',
       description:
@@ -487,7 +478,7 @@ export const builtinsSchema = {
   },
   gdrive: {
     clientId: {
-      schema: nullableString,
+      schema: z.string().nullable(),
       default: null,
       label: 'Google Drive client ID',
       env: 'BUILTIN_GDRIVE_CLIENT_ID',
@@ -496,7 +487,7 @@ export const builtinsSchema = {
       secret: false,
     },
     clientSecret: {
-      schema: nullableString,
+      schema: z.string().nullable(),
       default: null,
       label: 'Google Drive client secret',
       env: 'BUILTIN_GDRIVE_CLIENT_SECRET',
@@ -514,7 +505,7 @@ export const builtinsSchema = {
       secret: false,
     },
     userAgent: {
-      schema: nullableString,
+      schema: z.string().nullable(),
       default: null,
       label: 'Google Drive user agent',
       env: 'BUILTIN_GDRIVE_USER_AGENT',
@@ -543,7 +534,7 @@ export const builtinsSchema = {
       secret: false,
     },
     userAgent: {
-      schema: nullableString,
+      schema: z.string().nullable(),
       default: null,
       label: 'Torbox Search user agent',
       env: 'BUILTIN_TORBOX_SEARCH_USER_AGENT',
@@ -629,7 +620,7 @@ export const builtinsSchema = {
       secret: false,
     },
     userAgent: {
-      schema: nullableString,
+      schema: z.string().nullable(),
       default: null,
       label: 'Newznab/Torznab user agent',
       env: 'BUILTIN_NAB_USER_AGENT',
@@ -797,7 +788,7 @@ export const builtinsSchema = {
   },
   bitmagnet: {
     url: {
-      schema: nullableUrl,
+      schema: urlString.nullable(),
       default: null,
       label: 'Bitmagnet URL',
       env: 'BUILTIN_BITMAGNET_URL',
@@ -817,7 +808,7 @@ export const builtinsSchema = {
   },
   jackett: {
     url: {
-      schema: nullableUrl,
+      schema: urlString.nullable(),
       default: null,
       label: 'Jackett URL',
       env: 'BUILTIN_JACKETT_URL',
@@ -826,7 +817,7 @@ export const builtinsSchema = {
       secret: false,
     },
     apiKey: {
-      schema: nullableString,
+      schema: z.string().nullable(),
       default: null,
       label: 'Jackett API key',
       env: 'BUILTIN_JACKETT_API_KEY',
@@ -846,7 +837,7 @@ export const builtinsSchema = {
   },
   nzbhydra: {
     url: {
-      schema: nullableUrl,
+      schema: urlString.nullable(),
       default: null,
       label: 'NZBHydra URL',
       env: 'BUILTIN_NZBHYDRA_URL',
@@ -855,7 +846,7 @@ export const builtinsSchema = {
       secret: false,
     },
     apiKey: {
-      schema: nullableString,
+      schema: z.string().nullable(),
       default: null,
       label: 'NZBHydra API key',
       env: 'BUILTIN_NZBHYDRA_API_KEY',
@@ -875,7 +866,7 @@ export const builtinsSchema = {
   },
   prowlarr: {
     url: {
-      schema: nullableUrl,
+      schema: urlString.nullable(),
       default: null,
       label: 'Prowlarr URL',
       env: 'BUILTIN_PROWLARR_URL',
@@ -884,7 +875,7 @@ export const builtinsSchema = {
       secret: false,
     },
     apiKey: {
-      schema: nullableString,
+      schema: z.string().nullable(),
       default: null,
       label: 'Prowlarr API key',
       env: 'BUILTIN_PROWLARR_API_KEY',
@@ -1258,7 +1249,7 @@ export const builtinsSchema = {
       secret: false,
     },
     userAgent: {
-      schema: nullableString,
+      schema: z.string().nullable(),
       default: null,
       label: 'Xtream user agent',
       env: 'BUILTIN_XTREAM_USER_AGENT',
@@ -1339,7 +1330,7 @@ export const builtinsSchema = {
       secret: false,
     },
     userAgent: {
-      schema: nullableString,
+      schema: z.string().nullable(),
       default: null,
       label: 'M3U user agent',
       env: 'BUILTIN_M3U_USER_AGENT',

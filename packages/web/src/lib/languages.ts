@@ -30,6 +30,7 @@ const EXTRA: Language[] = [
   { code: 'cat', name: 'Catalan' },
   { code: 'fil', name: 'Filipino' },
   { code: 'ice', name: 'Icelandic' },
+  { code: 'khm', name: 'Khmer' },
 ];
 
 /* eslint-enable lingui/no-unlocalized-strings */

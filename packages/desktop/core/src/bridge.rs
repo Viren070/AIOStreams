@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::discord::Presence;
+use crate::discovery::FoundServer;
 use crate::licenses::LicenseList;
 use crate::now_playing::{self, MediaKey};
 use crate::playback::{Change, Chapter, Load, PlayerState, Settings, Style, SubtitleLine, Track};
@@ -50,6 +51,12 @@ pub struct VideoFrame {
 
 fn shown() -> bool {
     true
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+pub struct PageSize {
+    pub width: f64,
+    pub height: f64,
 }
 
 #[derive(Debug, Deserialize)]
@@ -172,6 +179,10 @@ pub enum Inbound {
     PlayerFrame {
         frame: Option<VideoFrame>,
     },
+    /// Zooms the page to fit at least `least` of its pixels in the window; none leaves it unzoomed.
+    PageFit {
+        least: Option<PageSize>,
+    },
     Minimize,
     Close,
     /// Moves the window with the mouse, from a press on the page's title strip.
@@ -204,6 +215,8 @@ pub enum Inbound {
     },
     /// The licences of what the app ships besides the page.
     Licenses,
+    /// Answered with `servers-found`.
+    FindServers,
     /// Checks for an update and downloads it; `None` keeps the installed channel.
     UpdateCheck {
         channel: Option<UpdateChannel>,
@@ -447,6 +460,11 @@ pub enum Outbound {
     WindowState {
         maximized: bool,
     },
+    /// The page's zoom, and the device pixels to one of the page's without it.
+    PageFit {
+        zoom: f64,
+        scale: f64,
+    },
     AppInfo {
         app: &'static str,
         platform: &'static str,
@@ -474,6 +492,9 @@ pub enum Outbound {
     },
     SubtitleFont,
     Licenses(LicenseList),
+    ServersFound {
+        servers: Vec<FoundServer>,
+    },
     /// `checking`, `downloading`, `ready`, `current`, `error`, or `off` for a
     /// copy Velopack did not install.
     UpdateState {

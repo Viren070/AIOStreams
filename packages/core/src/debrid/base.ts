@@ -2,7 +2,10 @@
 import { constants, ServiceId, Cache, appConfig } from '../utils/index.js';
 import { registerLockErrorClass } from '../utils/lock-error-registry.js';
 import { WD1_KEY_REGEX } from '../release-blocklist/keys.js';
-import { MEDIA_INFO_SOURCES } from '../db/schemas.js';
+import {
+  BuiltinServiceIdSchema,
+  MediaInfoSourceSchema,
+} from '../db/schemas.js';
 
 type DebridErrorCode =
   | 'BAD_GATEWAY'
@@ -178,7 +181,7 @@ const DebridFileSchema = z.object({
   size: z.number(),
   mimeType: z.string().optional(),
   mediaInfo: z.record(z.string(), z.unknown()).optional(),
-  mediaInfoSource: z.enum(MEDIA_INFO_SOURCES).optional(),
+  mediaInfoSource: MediaInfoSourceSchema.optional(),
   videoHash: z.string().optional(),
   link: z.string().optional(),
   path: z.string().optional(),
@@ -263,8 +266,8 @@ const TorrentInfoSchema = BaseFileInfoSchema.extend({
   type: z.literal('torrent'),
 });
 
-const TorrentPlaybackInfoSchema = BasePlaybackInfoSchema.merge(
-  TorrentInfoSchema
+const TorrentPlaybackInfoSchema = BasePlaybackInfoSchema.extend(
+  TorrentInfoSchema.shape
 ).extend({ hash: z.string() });
 
 const UsenetInfoSchema = BaseFileInfoSchema.extend({
@@ -277,7 +280,9 @@ const UsenetInfoSchema = BaseFileInfoSchema.extend({
   type: z.literal('usenet'),
 });
 
-const UsenetPlaybackInfoSchema = BasePlaybackInfoSchema.merge(UsenetInfoSchema);
+const UsenetPlaybackInfoSchema = BasePlaybackInfoSchema.extend(
+  UsenetInfoSchema.shape
+);
 
 export const PlaybackInfoSchema = z.discriminatedUnion('type', [
   TorrentPlaybackInfoSchema,
@@ -290,7 +295,7 @@ export const FileInfoSchema = z.discriminatedUnion('type', [
 ]);
 
 export const ServiceAuthSchema = z.object({
-  id: z.enum(constants.BUILTIN_SUPPORTED_SERVICES),
+  id: BuiltinServiceIdSchema,
   credential: z.string(),
 });
 export type ServiceAuth = z.infer<typeof ServiceAuthSchema>;

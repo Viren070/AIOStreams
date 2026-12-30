@@ -1,6 +1,6 @@
 import { plural, t } from '@lingui/core/macro';
 import { Select } from '@aiostreams/ui/select';
-import { Switch } from '@aiostreams/ui/switch';
+import { Switch } from '@/components/switch';
 import { shellHost } from '@/lib/hosts/shell';
 import { usePlaybackPrefs } from '@/lib/jellyfin/user-config';
 import {

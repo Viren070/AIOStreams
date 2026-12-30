@@ -22,7 +22,10 @@ const BUTTONS = [
   'ArrowRight',
 ];
 
-const STICK = 0.6;
+const STICK_ON = 0.55;
+const STICK_OFF = 0.35;
+/** How much larger the other axis must be to take over from a held one; near the diagonal they would swap every poll. */
+const AXIS_SWITCH = 1.5;
 const REPEAT_AFTER_MS = 400;
 const REPEAT_MS = 110;
 
@@ -79,17 +82,32 @@ const gamepads = () =>
     (pad): pad is Gamepad => pad?.mapping === 'standard'
   );
 
-function pressed(): Set<string> {
+type Arrow = 'ArrowUp' | 'ArrowDown' | 'ArrowLeft' | 'ArrowRight';
+
+/** The larger axis alone, as both would move a slanted push twice; held until the stick is nearly back. */
+function stickArrow(x: number, y: number, held?: Arrow): Arrow | undefined {
+  if (Math.hypot(x, y) < (held ? STICK_OFF : STICK_ON)) return undefined;
+  const bias = held ? AXIS_SWITCH : 1;
+  const across =
+    held === 'ArrowUp' || held === 'ArrowDown'
+      ? Math.abs(x) > Math.abs(y) * bias
+      : Math.abs(x) * bias >= Math.abs(y);
+  if (across) return x < 0 ? 'ArrowLeft' : 'ArrowRight';
+  return y < 0 ? 'ArrowUp' : 'ArrowDown';
+}
+
+function pressed(sticks: Map<number, Arrow>): Set<string> {
   const down = new Set<string>();
   for (const pad of gamepads()) {
     pad.buttons.forEach((button, i) => {
       if (button.pressed && BUTTONS[i]) down.add(BUTTONS[i]);
     });
     const [x = 0, y = 0] = pad.axes;
-    if (y < -STICK) down.add('ArrowUp');
-    if (y > STICK) down.add('ArrowDown');
-    if (x < -STICK) down.add('ArrowLeft');
-    if (x > STICK) down.add('ArrowRight');
+    const arrow = stickArrow(x, y, sticks.get(pad.index));
+    if (arrow) {
+      sticks.set(pad.index, arrow);
+      down.add(arrow);
+    } else sticks.delete(pad.index);
   }
   return down;
 }
@@ -136,11 +154,15 @@ function hearButtons(
 /** Polls connected gamepads while the window has focus. */
 function pollGamepads(): () => void {
   const state = presses();
+  const sticks = new Map<number, Arrow>();
   let frame = 0;
   const poll = (now: number) => {
     frame = requestAnimationFrame(poll);
-    if (!document.hasFocus()) return state.letGo(true);
-    state.update(pressed(), now);
+    if (!document.hasFocus()) {
+      sticks.clear();
+      return state.letGo(true);
+    }
+    state.update(pressed(sticks), now);
   };
   const connected = () => gamepads().length > 0;
   const start = () => {
@@ -150,6 +172,7 @@ function pollGamepads(): () => void {
     if (connected()) return;
     cancelAnimationFrame(frame);
     frame = 0;
+    sticks.clear();
     state.letGo(true);
   };
   window.addEventListener('gamepadconnected', start);

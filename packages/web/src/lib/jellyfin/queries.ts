@@ -555,6 +555,13 @@ export function useEpisodes(seriesId: string, seasonId: string | undefined) {
   });
 }
 
+export function useAllEpisodes(seriesId: string, enabled: boolean) {
+  return useQuery({
+    ...useShowOptions().episodes(seriesId, undefined),
+    enabled,
+  });
+}
+
 /** The episode a show continues with. */
 export function useNextUpFor(seriesId: string, enabled: boolean) {
   return useQuery({ ...useShowOptions().nextUp(seriesId), enabled });

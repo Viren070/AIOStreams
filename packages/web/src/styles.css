@@ -164,18 +164,22 @@ html.playing .page-background {
   display: none !important;
 }
 
+/* Rules on the wash and on playing name their subjects by a class, not data-ui:
+   style invalidation goes by attribute name, so each change would restyle every
+   data-ui element. */
 /* Over the artwork, a row's hover lifts it rather than painting it over. */
-html[data-art-wash] [data-ui='settings-card-item']:hover,
-html[data-art-wash] [data-ui='settings-tab']:active {
+html[data-art-wash] .over-art[data-ui='settings-card-item']:hover,
+html[data-art-wash] .over-art[data-ui='settings-tab']:active {
   background-color: var(--subtle);
 }
 @media (hover: hover) {
-  html[data-art-wash] [data-ui='settings-tab']:hover {
+  html[data-art-wash] .over-art[data-ui='settings-tab']:hover {
     background-color: var(--subtle);
   }
 }
 /* A fading ancestor cuts glass off from what's behind it, so the tab only rises. */
-html[data-art-wash][data-art-glass]:not(.playing) [data-ui='settings-panel'] {
+html[data-art-wash][data-art-glass]:not(.playing)
+  .over-art[data-ui='settings-panel'] {
   animation-name: rise;
 }
 @keyframes rise {
@@ -189,49 +193,48 @@ html[data-art-wash][data-art-glass]:not(.playing)
   background-color: transparent;
 }
 /* Background from artwork: title art fades out into its own blur. */
-html[data-art-wash] [data-ui='item-backdrop'],
-html[data-art-wash] [data-ui='item-trailer'],
-html[data-art-wash] [data-ui='hero'],
-html[data-art-wash] [data-ui='hero-shade'],
-html[data-art-wash] [data-ui='hero-trailer'] {
+html[data-art-wash] .over-art[data-ui='item-backdrop'],
+html[data-art-wash] .over-art[data-ui='item-trailer'],
+html[data-art-wash] .over-art[data-ui='hero'],
+html[data-art-wash] .over-art[data-ui='hero-shade'],
+html[data-art-wash] .over-art[data-ui='hero-trailer'] {
   --background: transparent;
 }
-html[data-art-wash] [data-ui='item-backdrop'],
-html[data-art-wash] [data-ui='hero-art'] {
+html[data-art-wash] .over-art[data-ui='item-backdrop'],
+html[data-art-wash] .over-art[data-ui='hero-art'] {
   --fade-down: linear-gradient(to top, transparent, #000 50%);
   -webkit-mask-image: var(--fade-down);
   mask-image: var(--fade-down);
 }
 /* Beside the details, the art fades on their side too. */
 @media (orientation: landscape), (min-width: 1024px) {
-  html[data-art-wash] [data-ui='item-backdrop'],
-  html[data-art-wash] [data-ui='hero-art'] {
+  html[data-art-wash] .over-art[data-ui='item-backdrop'],
+  html[data-art-wash] .over-art[data-ui='hero-art'] {
     --fade-side: linear-gradient(to right, transparent, #000 50%);
     -webkit-mask-image: var(--fade-down), var(--fade-side);
     -webkit-mask-composite: source-in;
     mask-image: var(--fade-down), var(--fade-side);
     mask-composite: intersect;
   }
-  html[dir='rtl'][data-art-wash] [data-ui='item-backdrop'],
-  html[dir='rtl'][data-art-wash] [data-ui='hero-art'] {
+  html[dir='rtl'][data-art-wash] .over-art[data-ui='item-backdrop'],
+  html[dir='rtl'][data-art-wash] .over-art[data-ui='hero-art'] {
     --fade-side: linear-gradient(to left, transparent, #000 50%);
   }
 }
-html.playing [data-ui='window-controls'] {
+html.playing .window-controls {
   opacity: 0;
   pointer-events: none;
 }
-html.playing:has([data-ui='player-controls'][data-visible])
-  [data-ui='window-controls'] {
+html.playing:has(.player-controls[data-visible]) .window-controls {
   opacity: 1;
   pointer-events: auto;
 }
 /* The player has its own full screen button. */
-html.playing [data-ui='window-controls'][data-fullscreen] {
+html.playing .window-controls[data-fullscreen] {
   display: none;
 }
 /* So does the player's top bar, unless a modal or drawer covers it. */
-html:has([data-ui='player-window-buttons']):not(
+html:has(.player-window-buttons):not(
     :has(
       :is(
         .UI-Modal__overlay,
@@ -240,7 +243,7 @@ html:has([data-ui='player-window-buttons']):not(
       )[data-state='open']
     )
   )
-  [data-ui='window-controls'] {
+  .window-controls {
   display: none;
 }
 /* The top bar holds them while it shows, where nothing covers it. */
@@ -254,7 +257,7 @@ html:has([data-ui='player-window-buttons']):not(
         )[data-state='open']
       )
     )
-    [data-ui='window-controls'] {
+    .window-controls {
     display: none;
   }
 }
@@ -460,9 +463,8 @@ html[data-art-wash][data-art-glass]:not(.playing)
     .UI-Tooltip__root,
     .UI-Modal__content,
     .UI-Drawer__content,
-    [data-ui='settings-card-body'],
-    [data-ui='settings-tab-group'],
-    [data-ui='pill-tabs']
+    .over-art[data-ui='settings-card-body'],
+    .over-art[data-ui='settings-tab-group']
   ) {
   border: 1px solid rgb(255 255 255 / 0.1);
   background-color: rgb(14 14 18 / 0.55);
@@ -485,9 +487,8 @@ html[data-art-wash][data-art-glass='liquid']:not(.playing)
     .UI-Tooltip__root,
     .UI-Modal__content,
     .UI-Drawer__content,
-    [data-ui='settings-card-body'],
-    [data-ui='settings-tab-group'],
-    [data-ui='pill-tabs']
+    .over-art[data-ui='settings-card-body'],
+    .over-art[data-ui='settings-tab-group']
   ) {
   background-color: rgb(14 14 18 / 0.12);
   border-color: rgb(255 255 255 / 0.14);
@@ -505,6 +506,35 @@ html[data-art-wash][data-art-glass='liquid']:not(.playing)
     inset 12px 12px 24px -16px rgb(255 255 255 / 0.16),
     inset -12px -12px 24px -16px rgb(0 0 0 / 0.32),
     0 12px 32px -12px rgb(0 0 0 / 0.6);
+}
+/* Over the art wash, the page's colour shows through its controls. */
+html[data-art-wash]:not(.playing) .over-art[data-ui='pill-tabs'] {
+  background-color: rgb(0 0 0 / 0.28);
+}
+html[data-art-wash]:not(.playing) .over-art[data-ui='pill-tab'][data-selected] {
+  background-color: rgb(235 235 235);
+  color: rgb(20 20 20);
+}
+html[data-art-wash]:not(.playing)
+  .over-art[data-ui='pill-tab']:not([data-selected]) {
+  color: rgb(255 255 255 / 0.75);
+}
+html[data-art-wash]:not(.playing)
+  :is(
+    .over-art[data-ui='filter-chip'],
+    .over-art[data-ui='bar-button'],
+    .over-art[data-ui='sort-picker']
+  ) {
+  background-color: rgb(0 0 0 / 0.28);
+}
+html[data-art-wash]:not(.playing)
+  [data-ui='sort-picker']
+  .over-art[data-ui='filter-chip'] {
+  background-color: transparent;
+}
+/* A menu's list of text lies over whatever the page shows behind it. */
+.glass-surface[data-ui='grow-menu-surface']:not([data-surface='solid']) {
+  background-color: rgb(14 14 18 / 0.8);
 }
 /* Fields sit recessed in the glass rather than being glass themselves. */
 html[data-art-wash][data-art-glass]:not(.playing) .UI-Input__root {

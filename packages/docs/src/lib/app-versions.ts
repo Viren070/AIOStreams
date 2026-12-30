@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 export type AppVersions = Partial<
-  Record<'desktop' | 'android' | 'webos' | 'tizen', string>
+  Record<'desktop' | 'android' | 'apple' | 'webos' | 'tizen', string>
 >;
 
 export function appVersions(): AppVersions {
@@ -16,6 +16,7 @@ export function appVersions(): AppVersions {
     return {
       desktop: manifest['packages/desktop'],
       android: manifest['packages/android'],
+      apple: manifest['packages/apple'],
       webos: manifest['packages/webos'],
       tizen: manifest['packages/tizen'],
     };

@@ -1,6 +1,7 @@
 import { t } from '@lingui/core/macro';
 import React from 'react';
 import type { PageMessage } from '@/bridge';
+import { tvLayout } from '@/lib/device';
 import type { AppDiscord, AppWindow } from '..';
 import { appHost, appNowPlaying } from './app-host';
 import {
@@ -12,7 +13,7 @@ import {
 } from './bridge';
 import { shellDownloads } from './downloads';
 import { appEngine, keepSubtitleFont } from './player';
-import { desktopStreams } from './streams';
+import { desktopStreams, ifEngine } from './streams';
 import { shellUpdates } from './updates';
 import { resolveYouTube } from './youtube';
 
@@ -92,6 +93,8 @@ export function restartApp(): void {
 
 const send = (message: PageMessage) => appBridge()?.send(message);
 
+const pageFit = bridgeStore('page-fit');
+
 const appWindow: AppWindow = {
   get systemButtons() {
     return appBridge()?.platform === 'macos';
@@ -113,6 +116,8 @@ const appWindow: AppWindow = {
   showButtons(visible) {
     if (appWindow.systemButtons) send({ type: 'window-buttons', visible });
   },
+  fit: (least) => send({ type: 'page-fit', least }),
+  fitted: pageFit.get,
 };
 
 export const desktopHost = appHost({
@@ -144,8 +149,7 @@ export const desktopHost = appHost({
   },
   resolveYouTube,
   get streams() {
-    const bridge = appBridge();
-    return bridge?.torrents || bridge?.usenet ? desktopStreams : undefined;
+    return ifEngine(desktopStreams);
   },
   downloads: {
     ...shellDownloads,
@@ -156,7 +160,7 @@ export const desktopHost = appHost({
     },
   },
   back: () => {
-    if (!windowFullscreen) return false;
+    if (!windowFullscreen || tvLayout()) return false;
     appWindow.setFullscreen(false);
     return true;
   },

@@ -4,7 +4,6 @@ import {
   APIError,
   config as appConfig,
   constants,
-  UserData,
   userScopeIdSuffix,
 } from '@aiostreams/core';
 import { Manifest } from '@aiostreams/core';
@@ -15,7 +14,10 @@ const router: Router = Router();
 
 export default router;
 
-const manifest = async (config?: UserData): Promise<Manifest> => {
+const manifest = async ({
+  userData: config,
+  setupKey,
+}: Request): Promise<Manifest> => {
   let addonId = appConfig.branding.addonId;
   if (config) {
     addonId = addonId += `.${userScopeIdSuffix(config)}`;
@@ -26,9 +28,10 @@ const manifest = async (config?: UserData): Promise<Manifest> => {
   let epgProvider = false;
   let catchupDays = 0;
   if (config) {
-    const aiostreams = new AIOStreams(config, { skipFailedAddons: true });
-
-    await aiostreams.initialise();
+    const aiostreams = await new AIOStreams(config, {
+      skipFailedAddons: true,
+      setupKey,
+    }).initialise();
 
     catalogs = aiostreams.getCatalogs();
     resources = aiostreams.getResources();
@@ -80,7 +83,7 @@ router.get(
   async (req: Request, res: Response<Manifest>, next: NextFunction) => {
     logger.info({ uuid: req.userData?.uuid }, 'received request for manifest');
     try {
-      res.status(200).json(await manifest(req.userData));
+      res.status(200).json(await manifest(req));
     } catch (error) {
       logger.error(`Failed to generate manifest: ${error}`);
       next(new APIError(constants.ErrorCode.INTERNAL_SERVER_ERROR));

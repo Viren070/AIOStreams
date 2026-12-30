@@ -1,5 +1,6 @@
 import React from 'react';
 import { cn } from '@aiostreams/ui/core/styling';
+import { FilterBar } from '@/components/filter-bar';
 
 /** Every page's top, which keeps titles in one place between pages. */
 export const PAGE_TOP =
@@ -20,39 +21,24 @@ export function PageBody({ children }: { children: React.ReactNode }) {
   );
 }
 
-/**
- * A page's title, with its pickers and buttons to the right. Rows of pills go
- * under it, each on a line of its own, as a key crossing pills picks each.
- */
 export function PageHeader({
   title,
   beside,
-  actions,
+  bar,
 }: {
   title: React.ReactNode;
   beside?: React.ReactNode;
-  actions?: React.ReactNode;
+  bar?: React.ReactNode;
 }) {
   return (
-    <div
-      data-ui="page-header"
-      className="flex flex-wrap items-center gap-x-3 gap-y-3"
-    >
+    <div data-ui="page-header" data-nav-top className="flex flex-col gap-4">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h1 data-ui="page-title" className="text-3xl font-bold">
+        <h1 data-ui="page-title" className="min-w-0 text-3xl font-bold">
           {title}
         </h1>
         {beside}
       </div>
-      {actions && (
-        // Taller than the title, so they overhang it rather than move it.
-        <div
-          data-ui="page-actions"
-          className="-my-1 flex w-full flex-wrap items-center gap-3 sm:ms-auto sm:w-auto"
-        >
-          {actions}
-        </div>
-      )}
+      {bar && <FilterBar>{bar}</FilterBar>}
     </div>
   );
 }

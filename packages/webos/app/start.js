@@ -22,6 +22,7 @@
       tv: true,
       player: { features: ['audio', 'anyFormat', 'miniPlayer'], options: [] },
       renderer: { active: true, choice: false },
+      findsServers: true,
       version: app.version,
       systemVersion: os.webos_release,
       get device() {
@@ -137,6 +138,10 @@
         });
       case 'crash-seen':
         return post(message);
+      case 'find-servers':
+        return void ask(message).then(({ servers }) =>
+          emit({ type: 'servers-found', servers })
+        );
       case 'licenses':
         return void fetch('renderer-licenses.json')
           .then((response) => (response.ok ? response.json() : {}))

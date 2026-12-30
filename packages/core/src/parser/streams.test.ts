@@ -6,6 +6,7 @@ import StreamParser from './streams.js';
 
 const parser = Object.create(StreamParser.prototype) as {
   convertISO6392ToLanguage: (code: string) => string | undefined;
+  getAge: (stream: object, parsedStream: object) => number | undefined;
 };
 
 describe('convertISO6392ToLanguage', () => {
@@ -13,5 +14,25 @@ describe('convertISO6392ToLanguage', () => {
     assert.equal(parser.convertISO6392ToLanguage('ger'), 'German');
     assert.equal(parser.convertISO6392ToLanguage('fre'), 'French');
     assert.equal(parser.convertISO6392ToLanguage('dut'), 'Dutch');
+  });
+});
+
+describe('getAge', () => {
+  const ageOf = (msAgo: number) =>
+    parser.getAge(
+      {
+        behaviorHints: {
+          publishDate: new Date(Date.now() - msAgo).toISOString(),
+        },
+      },
+      {}
+    );
+
+  it('rounds a publishDate up to the next full hour', () => {
+    assert.equal(ageOf(2.2 * 60 * 60 * 1000), 3);
+  });
+
+  it('treats a publishDate in the future as brand new', () => {
+    assert.equal(ageOf(-60 * 60 * 1000), 0);
   });
 });

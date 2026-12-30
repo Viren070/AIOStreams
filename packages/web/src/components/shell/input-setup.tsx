@@ -4,19 +4,25 @@ import { Trans } from '@lingui/react/macro';
 import type { AnyRouter } from '@tanstack/react-router';
 import { Button } from '@aiostreams/ui/button';
 import { Modal } from '@aiostreams/ui/modal';
+import { tvLayout } from '@/lib/device';
 import { currentHost } from '@/lib/hosts';
 import {
   actionText,
   activate,
+  backOut,
   groupActions,
   groupLabel,
   isTextField,
+  focusOn,
   keysOf,
+  markOrigins,
   move,
   moveTo,
   navigationBack,
   onAction,
   openMenu,
+  pageTop,
+  regainFocus,
   returnFocus,
   scrollStep,
   startGamepads,
@@ -34,9 +40,9 @@ interface History {
   back(): void;
 }
 
-/** Back where no page takes it: into a TV's navigation, out of a field, out of full screen, then a page back. */
+/** Back where no page takes it: out of a navigation a move led into, up to the page's top and into a TV's navigation, out of a field, out of full screen, then a page back. */
 function back(history: History): boolean {
-  if (toNavigation()) return true;
+  if (backOut() || towardNavigation()) return true;
   const el = document.activeElement;
   if (isTextField(el)) {
     el.blur();
@@ -50,10 +56,13 @@ function back(history: History): boolean {
   return true;
 }
 
-function toNavigation(): boolean {
+function towardNavigation(): boolean {
   const back = navigationBack();
-  if (back) moveTo(back.entry, back.dir);
-  return !!back;
+  if (!back) return false;
+  const top = pageTop();
+  if (top) focusOn(top);
+  else moveTo(back.entry, back.dir, { byBack: true });
+  return true;
 }
 
 /**
@@ -62,7 +71,7 @@ function toNavigation(): boolean {
  */
 function step(dir: Direction): boolean {
   if (move(dir)) return true;
-  if (!currentHost().tv) return false;
+  if (!currentHost().tv && !tvLayout()) return false;
   if (dir === 'up' || dir === 'down') scrollStep(dir);
   return true;
 }
@@ -78,6 +87,8 @@ export function InputSetup({ router }: { router: AnyRouter }) {
       startGamepads(),
       startSubmitButtons(),
       returnFocus(router),
+      regainFocus(),
+      markOrigins(router),
       onAction('nav.up', () => step('up'), fallback),
       onAction('nav.down', () => step('down'), fallback),
       onAction('nav.left', () => step('left'), fallback),

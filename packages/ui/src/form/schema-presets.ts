@@ -15,17 +15,10 @@ export const schemaPresets = {
     minute: z.number().min(0).max(59),
   }),
   phone: z.string().min(10, 'Invalid phone number'),
-  files: z
-    .array(z.custom<File>())
-    .refine((files) => files.every((file) => file instanceof File), {
-      message: 'Expected a file',
-    }),
+  files: z.array(z.instanceof(File, { error: 'Expected a file' })),
   filesOrEmpty: z
-    .array(z.custom<File>())
-    .min(0)
-    .refine((files) => files.every((file) => file instanceof File), {
-      message: 'Expected a file',
-    }),
+    .array(z.instanceof(File, { error: 'Expected a file' }))
+    .min(0),
   dateRangePicker: z.object({ from: z.date(), to: z.date() }),
   datePicker: z.date(),
 };

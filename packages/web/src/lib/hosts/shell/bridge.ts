@@ -1,10 +1,12 @@
 import { t } from '@lingui/core/macro';
 import type { AppPlayer, PageMessage, ShellBridge } from '@/bridge';
 import type { HostEvent } from '@/lib/downloads/types';
+import type { FoundServer } from '@/lib/hosts';
 import type { LicenseList } from '@/lib/licenses';
 import type { PlayerFeature } from '@/lib/playback/controller';
 import type { TimeRange } from '@/lib/playback/playhead';
 import type { Span } from '@/lib/subtitles/align';
+import type { SubtitlePicture } from '@/lib/subtitles/picture-layer';
 import type {
   FileChoice,
   Network,
@@ -65,6 +67,26 @@ export type ShellMessage =
   | { type: 'player-tracks'; tracks: AppTrack[]; external?: boolean }
   /** A line of the subtitle picked from the player's tracks, which a player that draws none hands over as it shows. */
   | { type: 'player-subtitle-text'; text: string; durationMs: number }
+  /** What the subtitle the player shows is drawn from, whose lines follow; a script comes with its header. */
+  | {
+      type: 'player-subtitle-track';
+      track: string;
+      kind: 'ass' | 'text' | 'pictures';
+      header?: string;
+    }
+  /** That track's lines as they're read: a script's events from their read order on, or text with SubRip's tags. */
+  | {
+      type: 'player-subtitle-events';
+      track: string;
+      events: { startMs: number; endMs: number; text: string }[];
+    }
+  | {
+      type: 'player-subtitle-pictures';
+      track: string;
+      pictures: SubtitlePicture[];
+    }
+  /** The fonts attached to the file, which the app has written out. */
+  | { type: 'player-subtitle-fonts'; paths: string[] }
   /** When lines of the file's subtitle asked for with `player-subtitle-lines` show. */
   | { type: 'player-subtitle-lines'; track: string; lines: Span[] }
   /** Answers `player-subtitle-index`: each of the file's own subtitles' lines by track, or null without an index. */
@@ -128,7 +150,10 @@ export type ShellMessage =
       atMs: number;
     }
   | { type: 'levels'; volume: number; brightness: number }
+  /** The side the status bar runs down, if it does, and how wide it is. */
+  | { type: 'status-column'; side: 'left' | 'right' | null; width?: number }
   | { type: 'window-state'; maximized: boolean }
+  | { type: 'page-fit'; zoom: number; scale: number }
   | {
       type: 'app-info';
       app: string;
@@ -154,6 +179,7 @@ export type ShellMessage =
   | { type: 'diagnostics'; text: string }
   /** What the app ships besides the page, in the shape of the page's own list. */
   | ({ type: 'licenses' } & LicenseList)
+  | { type: 'servers-found'; servers: FoundServer[] }
   /** Empty when the last run ended normally or was already shown. */
   | {
       type: 'crash-report';

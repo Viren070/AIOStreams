@@ -1,7 +1,8 @@
 import type { SubtitleStyle } from '@/lib/settings';
 import type { AssEvent, AssLayer, AssSource } from '.';
 import { ASS_TEXT_HEADER } from '../ass-text';
-import { MPV_OUTLINE, MPV_SHADOW } from '../style';
+import { loadFontFile } from '../font-file';
+import { MPV_OUTLINE, MPV_SHADOW, subtitleFontFamily } from '../style';
 import type {
   LayerStart,
   Overlay,
@@ -12,6 +13,7 @@ import type {
 /** Colours as libass takes them: RGB, then an alpha that counts transparency. */
 interface AssStyle {
   how: 'none' | 'scale' | 'force';
+  fontFamily?: string;
   color: number;
   outlineColor: number;
   backColor: number;
@@ -26,6 +28,7 @@ interface NativeContext {
   setTrack(data: Uint8Array, isWhole?: boolean): void;
   addEvents(events: AssEvent[]): void;
   addFonts(fonts: Uint8Array[]): void;
+  addFontFiles(paths: string[]): void;
   setVideo(width: number, height: number, frameRate: number): void;
   setDelay(ms: number): void;
   setLinePosition(percent: number): void;
@@ -54,6 +57,7 @@ function assStyle(style: SubtitleStyle, isText: boolean): AssStyle {
   const box = style.backgroundOpacity > 0;
   return {
     how: isText || style.overrideStyled ? 'force' : 'scale',
+    fontFamily: subtitleFontFamily(style),
     color: assColor(style.textColor),
     outlineColor: assColor(style.outlineColor),
     // Outside a box, libass draws the shadow in the back colour.
@@ -88,7 +92,17 @@ export function nativeLayer(
   context.setDelay(start.delayMs);
   context.setLinePosition(start.height);
   context.setFontScale(start.scale);
-  if (start.style) context.setStyle(assStyle(start.style, isText));
+  let style: SubtitleStyle;
+  const showStyle = () => {
+    if (!destroyed) context.setStyle(assStyle(style, isText));
+  };
+  const setStyle = (next: SubtitleStyle) => {
+    style = next;
+    showStyle();
+    // The font is looked up as the style is set, so one that loads later needs it set again.
+    if (next.font === 'file') void loadFontFile().then(showStyle);
+  };
+  if (start.style) setStyle(start.style);
   if ('url' in source)
     void fetch(source.url)
       .then((res) =>
@@ -138,10 +152,11 @@ export function nativeLayer(
     addFonts(fonts) {
       if (fonts.length) context.addFonts(fonts);
     },
+    addFontFiles: (paths) => context.addFontFiles(paths),
     setDelay: (ms) => context.setDelay(ms),
     setHeight: (percent) => context.setLinePosition(percent),
     setScale: (scale) => context.setFontScale(scale),
-    setStyle: (style) => context.setStyle(assStyle(style, isText)),
+    setStyle,
     place() {
       place();
       resize();

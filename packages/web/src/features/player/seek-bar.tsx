@@ -97,7 +97,7 @@ export function SeekBar({
       className="group/seek relative flex h-5 cursor-pointer touch-none items-center rounded-full outline-none before:absolute before:inset-x-0 before:-top-6 before:bottom-0 before:content-['']"
       onKeyDown={(e) => {
         const direction = arrowDirection(e.key);
-        if (!direction && e.key !== 'Enter') return;
+        if (!direction && e.key !== 'Enter' && e.key !== ' ') return;
         e.preventDefault();
         if (direction) onStep(direction, isRepeat(e.nativeEvent));
         else onTogglePlay();

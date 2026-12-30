@@ -6,6 +6,7 @@ import type { BaseItemDto, SourceInfo } from '@/lib/jellyfin/types';
 import type { LicenseList } from '@/lib/licenses';
 import type { UpdateChannelSetting } from '@/lib/settings';
 import type { EngineStreams } from '@/lib/streams';
+import type { Live } from '@/lib/live-value';
 import { onConsole } from './console';
 import { androidHost } from './jellyfin-android';
 import { jellyfinDesktopHost } from './jellyfin-desktop';
@@ -41,7 +42,17 @@ export interface WatchNextItem {
   positionMs: number;
   durationMs?: number;
   playedAt?: number;
+  /** Plays it. */
   link: string;
+  pageLink: string;
+  /** Its place in the list's `rows`. */
+  row: number;
+}
+
+export interface WatchNext {
+  /** Their titles. */
+  rows: string[];
+  items: WatchNextItem[];
 }
 
 /** A sound level from 0 to 1, and the words so far. */
@@ -126,6 +137,16 @@ export interface AppWindow {
   resize(edge: 'n' | 'nw' | 'ne'): void;
   /** Only where the system draws them. */
   showButtons(shown: boolean): void;
+  /** Zooms the page to fit at least this many of its pixels in the window; null leaves it unzoomed. */
+  fit(least: { width: number; height: number } | null): void;
+  /** `scale` is the device pixels to one of the page's, unzoomed. Null until the app answers `fit`. */
+  fitted(): { zoom: number; scale: number } | null;
+}
+
+export interface FoundServer {
+  id: string;
+  name: string;
+  address: string;
 }
 
 /** What plays, and the user's choices for Discord and leaving the app. */
@@ -160,6 +181,8 @@ export interface Host {
   app?: AppIdentity;
   /** A TV: nowhere to paste, no browser for links, a slow chip. `lib/device.ts` decides the layout. */
   tv?: boolean;
+  noBrowser?: boolean;
+  noFilePicker?: boolean;
   /** A games console, whose system turns its controller into keys. */
   console?: boolean;
   /** The app's own name for this device, and its id where its player reports as it. */
@@ -212,6 +235,7 @@ export interface Host {
   };
   /** What the app ships besides the page. */
   licenses?(): Promise<LicenseList | null>;
+  findServers?(): Promise<FoundServer[]>;
   /** The system opens `aiostreams://` links in the app, so a player can bring the user back. */
   returnLinks?: boolean;
   /** Focusing a field can open the system's keyboard. */
@@ -257,12 +281,26 @@ export interface Host {
   }): Promise<string | null>;
   /** Saves a file the page made, for a web view that drops download links. */
   saveFile?(name: string, type: string, text: string): void;
-  /** Replaces what the system's row of what to watch next shows from this app. */
-  watchNext?(items: WatchNextItem[]): void;
+  /** What to watch next, on a TV's home screen. */
+  watchNext?: {
+    imageWidth: number;
+    hasRows: boolean;
+    show(next: WatchNext): void;
+  };
   /** The app's player keeps its own copy of the font file subtitles draw in; null drops it. */
   subtitleFont?(
     file: { name: string; data: ArrayBuffer } | null
   ): Promise<void>;
+  haptic?(kind: Haptic): void;
+  /** A status bar running down one side of the screen, which the bottom bar stands in. */
+  statusColumn?: Live<StatusColumn | null>;
+}
+
+export type Haptic = 'selection' | 'impact' | 'success' | 'warning' | 'error';
+
+export interface StatusColumn {
+  side: 'left' | 'right';
+  width: number;
 }
 
 const browserHost: Host = {
@@ -289,3 +327,5 @@ export function currentHost(): Host {
     browserHost
   );
 }
+
+export const haptic = (kind: Haptic) => currentHost().haptic?.(kind);

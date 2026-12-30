@@ -409,7 +409,7 @@ fn emit(message: Outbound) {
     });
 }
 
-/// In the page's pixels, which run down: the window's points run up.
+/// Running down, as the page does: the window's points run up.
 fn cursor(e: &NSEvent) -> (f64, f64) {
     let at = e.locationInWindow();
     (at.x, -at.y)
@@ -485,16 +485,16 @@ define_class!(
             let moved = SMALL.with_borrow_mut(|small| {
                 let small = small.as_mut()?;
                 let grabbed = small.drag(cursor(e), (room.width, room.height))?;
-                Some((grabbed, small.at))
+                Some((grabbed, small.event_at("moving")))
             });
-            let Some((grabbed, at)) = moved else {
+            let Some((grabbed, moving)) = moved else {
                 return;
             };
             self.place();
             if grabbed {
-                emit(event("grabbed", None));
+                emit(event("grabbed"));
             }
-            emit(event("moving", Some(at)));
+            emit(moving);
         }
 
         #[unsafe(method(mouseUp:))]
@@ -780,9 +780,11 @@ impl VideoSurface {
         ON_INPUT.set(Some(Box::new(on_input)));
     }
 
-    /// Over the page in `frame`, in the page's pixels; none puts it back beneath, filling the window.
-    pub fn frame(&self, frame: Option<VideoFrame>, _scale: f64) {
-        let next = frame.map(|frame| SMALL.with_borrow(|last| Small::new(&frame, last.as_ref())));
+    /// Over the page in `frame`, whose pixels are `scale` of the window's points; none puts it
+    /// back beneath, filling the window.
+    pub fn frame(&self, frame: Option<VideoFrame>, scale: f64) {
+        let next =
+            frame.map(|frame| SMALL.with_borrow(|last| Small::new(&frame, scale, last.as_ref())));
         let lifted = next.as_ref().is_some_and(|s| !s.hidden);
         let gliding = next.as_ref().is_some_and(Small::gliding);
         SMALL.set(next);

@@ -2,6 +2,7 @@ import React from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { PartyRelayMode } from '@aiostreams/core';
 import { allowHints, type JellyfinClient } from './client';
+import { createLive, useLive } from '@/lib/live-value';
 import { noteStreamsItself } from '@/lib/playback/stream';
 import type { Branding } from './types';
 
@@ -92,6 +93,18 @@ export const ServerInfoProvider = ServerInfoContext.Provider;
 
 export function useServerInfo(): ServerInfo {
   return React.useContext(ServerInfoContext);
+}
+
+/** The session's info, for what draws outside its provider. */
+const shared = createLive<ServerInfo>(NO_SERVER_INFO);
+
+export const useSharedServerInfo = () => useLive(shared);
+
+export function useShareServerInfo(info: ServerInfo): void {
+  React.useEffect(() => {
+    shared.set(info);
+    return () => shared.set(NO_SERVER_INFO);
+  }, [info]);
 }
 
 export function useFeature(feature: Feature): boolean {

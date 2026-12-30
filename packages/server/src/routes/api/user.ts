@@ -37,6 +37,7 @@ import {
   setConfigSessionCookie,
 } from '../../middlewares/auth.js';
 import { resolveUuidAliasForUserApi } from '../../middlewares/alias.js';
+import { forgetConfig } from '../../utils/loaded-config.js';
 import { createResponse } from '../../utils/responses.js';
 import {
   parseBasicAuthHeader,
@@ -279,6 +280,7 @@ router.put('/', async (req, res, next) => {
     config.uuid = uuid;
     injectAccessKey(req, config);
     const updatedUser = await UserRepository.updateUser(uuid, password, config);
+    await forgetConfig(uuid);
     syncTrackersAfterSave(req, uuid, password);
     res.status(200).json(
       createResponse({
@@ -322,6 +324,7 @@ router.delete('/', async (req, res, next) => {
   const password = creds.password;
   try {
     await UserRepository.deleteUser(uuid, password);
+    await forgetConfig(uuid);
     res.status(200).json(
       createResponse({
         success: true,
@@ -515,6 +518,7 @@ router.post('/password', async (req, res, next) => {
       currentPassword,
       newPassword
     );
+    await forgetConfig(uuid);
 
     if (remembered !== null) {
       try {

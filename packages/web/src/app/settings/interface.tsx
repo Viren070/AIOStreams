@@ -148,7 +148,7 @@ function NavigationCard() {
           label={t`Page names`}
           help={
             tv
-              ? t`Whether the rail names each page only while you're in it, or all the time.`
+              ? t`Whether the rail names each page only while you're in it, all the time, or never.`
               : t`Whether the rail names each page under its icon.`
           }
           options={
@@ -156,6 +156,7 @@ function NavigationCard() {
               ? [
                   { value: 'auto', label: t`While you're in it` },
                   { value: 'always', label: t`Always` },
+                  { value: 'never', label: t`Hidden` },
                 ]
               : [
                   { value: 'auto', label: t`Shown` },

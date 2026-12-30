@@ -1,9 +1,9 @@
 import {
   BaseDebridAddon,
+  BaseDebridConfig,
   BaseDebridConfigSchema,
   SearchMetadata,
 } from '../base/debrid.js';
-import { z } from 'zod';
 import {
   createLogger,
   getTimeTakenSincePoint,
@@ -20,10 +20,6 @@ import {
 import { createQueryLimit, getTitleLanguagesForUrl } from '../utils/general.js';
 
 const logger = createLogger('knaben');
-
-export const KnabenAddonConfigSchema = BaseDebridConfigSchema;
-
-export type KnabenAddonConfig = z.infer<typeof KnabenAddonConfigSchema>;
 
 const BLACKLISTED_CATEGORIES = [
   KnabenCategory.AnimeLiterature,
@@ -64,15 +60,15 @@ const ANIME_CATEGORIES = [
   KnabenCategory.AnimeNonEnglishTranslated,
 ];
 
-export class KnabenAddon extends BaseDebridAddon<KnabenAddonConfig> {
+export class KnabenAddon extends BaseDebridAddon<BaseDebridConfig> {
   readonly id = 'knaben';
   readonly name = 'Knaben';
   readonly version = '1.0.0';
   readonly logger = logger;
   readonly api: KnabenAPI;
 
-  constructor(userData: KnabenAddonConfig, clientIp?: string) {
-    super(userData, KnabenAddonConfigSchema, clientIp);
+  constructor(userData: BaseDebridConfig, clientIp?: string) {
+    super(userData, BaseDebridConfigSchema, clientIp);
     this.api = new KnabenAPI();
   }
 
