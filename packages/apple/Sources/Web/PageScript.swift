@@ -16,6 +16,7 @@ enum PageScript {
         reportsErrors: true,
       });
       if (hear) port.onmessage = (event) => hear(event.data);
+      \(ArtworkCache.script)
       })();
       """
   }

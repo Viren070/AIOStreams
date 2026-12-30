@@ -31,7 +31,8 @@ class PageController: UIViewController, RendererViewListener {
 
   var channels: [Channel] {
     let own: [Channel?] = [
-      AppChannel(bridge: bridge, player: player), Reports(bridge: bridge), links, engine, playback,
+      AppChannel(bridge: bridge, player: player), ArtworkCache(), Reports(bridge: bridge), links, engine,
+      playback,
     ]
     return own.compactMap { $0 }
   }
@@ -71,6 +72,7 @@ class PageController: UIViewController, RendererViewListener {
     guard let web = Bundle.main.url(forResource: "web", withExtension: nil) else {
       return rendererDidFail("the web app is missing from the app")
     }
+    ArtworkCache.clearIfOff()
     page.listener = self
     #if DEBUG
       page.isInspectable = true
