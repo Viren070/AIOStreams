@@ -95,13 +95,14 @@ function build(
 /* Opt-out                                                                     */
 /* -------------------------------------------------------------------------- */
 
-/** Blocks the localStorage tier only; sessionStorage still covers a refresh. */
+/** Blocks both localStorage and sessionStorage draft tiers when opted out. */
 export function isDraftOptOut(): boolean {
   return safeGet(localStorage, OPT_OUT_KEY) === '1';
 }
 
 export function setDraftOptOut(): void {
   safeSet(localStorage, OPT_OUT_KEY, '1');
+  clearSessionDraft();
   clearAllLocalDrafts();
 }
 
@@ -118,6 +119,7 @@ export function writeSessionDraft(
   uuid: DraftIdentity,
   addonName?: string
 ): void {
+  if (isDraftOptOut()) return;
   safeSet(sessionStorage, SESSION_KEY, build(data, uuid, addonName));
 }
 
@@ -200,6 +202,7 @@ export function clearDrafts(uuid: DraftIdentity): void {
  * identities: a configuration's work is only ever offered back to its uuid.
  */
 export function readDraftFor(uuid: DraftIdentity): Draft | null {
+  if (isDraftOptOut()) return null;
   const session = readSessionDraft();
   if (session && session.uuid === uuid) return session;
   return readLocalDraft(uuid);
