@@ -273,12 +273,14 @@ describe('dedupedAddons / dedupedServices', () => {
     const winner = first[0];
     const earlier = winner.addon.name === 'Addon A' ? 'Addon B' : 'Addon A';
     assert.deepEqual(winner.dedupedAddons, [earlier]);
-    const results = await dedup([winner, sourced('Same', 'c', 'Addon C')]);
+    // Addon C comes first, so it wins the second pass and the first pass's
+    // winner is the discarded one whose own metadata must be carried over.
+    const results = await dedup([sourced('Same', 'c', 'Addon C'), winner]);
     assert.equal(results.length, 1);
-    const names = results[0].dedupedAddons ?? [];
-    const all = ['Addon A', 'Addon B', 'Addon C'].filter(
-      (n) => n !== results[0].addon.name
-    );
-    assert.deepEqual([...names].sort(), all);
+    assert.equal(results[0].addon.name, 'Addon C');
+    assert.deepEqual([...(results[0].dedupedAddons ?? [])].sort(), [
+      'Addon A',
+      'Addon B',
+    ]);
   });
 });
