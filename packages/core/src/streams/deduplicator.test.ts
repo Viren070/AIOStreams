@@ -523,6 +523,34 @@ describe('dedupedAddons / dedupedServices', () => {
     assert.equal(a.dedupedServices, undefined);
     assert.deepEqual(b.dedupedAddons, ['Addon C']);
   });
+
+  it('aggressive: a retained survivor only owns drops that match its configured partition', async () => {
+    const results = await new StreamDeduplicator({
+      deduplicator: {
+        enabled: true,
+        keys: ['filename'],
+        cached: 'per_addon',
+        uncached: 'per_addon',
+        multiGroupBehaviour: 'aggressive',
+        excludeAddons: ['b'],
+      },
+      presets: [],
+      services: [
+        { id: 'realdebrid', enabled: true },
+        { id: 'torbox', enabled: true },
+      ],
+    } as unknown as UserData).deduplicate([
+      sourced('Same', 'a', 'Addon A', { id: 'realdebrid', cached: true }),
+      sourced('Same', 'b', 'Addon B', { id: 'realdebrid', cached: true }),
+      sourced('Same', 'b', 'Addon B', { id: 'torbox', cached: true }),
+      sourced('Same', 'c', 'Addon C', { id: 'realdebrid', cached: false }),
+    ]);
+    // Every cached copy survives (B's are excluded from deduplication). No
+    // cached partition matches C's addon, so all of them are credited with it,
+    // including the winners, not only B's copy that has no winner entry.
+    assert.equal(results.length, 3);
+    for (const r of results) assert.deepEqual(r.dedupedAddons, ['Addon C']);
+  });
 });
 
 describe('remainingServices', () => {

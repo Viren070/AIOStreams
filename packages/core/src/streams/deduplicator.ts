@@ -274,6 +274,13 @@ class StreamDeduplicator {
       const retainedOf = (type: string) =>
         (streamsByType.get(type) ?? []).filter((s) => processedStreams.has(s));
       const attributed = new Set<ParsedStream>();
+      // The mode a survivor was deduplicated under. A retained survivor has
+      // no winner entry, so its type's configured mode decides (disabled
+      // means the whole type).
+      const modeOf = (s: ParsedStream) =>
+        winnerMode.get(s) ??
+        (deduplicator[typeOf.get(s) as keyof typeof deduplicator] as
+          string | undefined);
       const partitionOf = (m: string | undefined, s: ParsedStream) =>
         m === 'per_service'
           ? s.service?.id
@@ -489,9 +496,7 @@ class StreamDeduplicator {
           );
         }
         const owners = displacers.filter(
-          (w) =>
-            partitionOf(winnerMode.get(w), w) ===
-            partitionOf(winnerMode.get(w), dropped)
+          (w) => partitionOf(modeOf(w), w) === partitionOf(modeOf(w), dropped)
         );
         for (const owner of owners.length > 0 ? owners : displacers) {
           attributed.add(owner);
