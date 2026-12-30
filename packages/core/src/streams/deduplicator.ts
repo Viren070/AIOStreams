@@ -268,6 +268,10 @@ class StreamDeduplicator {
       const droppedEarly: { stream: ParsedStream; by: string }[] = [];
       const winnerMode = new Map<ParsedStream, string>();
       const winnerType = new Map<ParsedStream, string>();
+      // Streams kept as they are because their type's deduplication is off.
+      // They can displace other types' copies, so they get attribution too,
+      // but they are never merged into.
+      const retainedByType = new Map<string, ParsedStream[]>();
       const partitionOf = (m: string | undefined, s: ParsedStream) =>
         m === 'per_service'
           ? s.service?.id
@@ -343,6 +347,7 @@ class StreamDeduplicator {
         // Types with no setting of their own, such as archives, are all kept.
         if (!mode || mode === 'disabled') {
           rawTypeStreams.forEach((stream) => processedStreams.add(stream));
+          retainedByType.set(type, rawTypeStreams);
           continue;
         }
 
@@ -453,7 +458,20 @@ class StreamDeduplicator {
       // partition it matches (same addon for per_addon, same service for
       // per_service). With no match, it was displaced by that whole type.
       for (const { stream: dropped, by } of droppedEarly) {
-        const displacers = groupWinners.filter((w) => winnerType.get(w) === by);
+        let displacers = [
+          ...groupWinners.filter((w) => winnerType.get(w) === by),
+          ...(retainedByType.get(by) ?? []),
+        ];
+        // Conservative drops an uncached copy only for a cached copy on the
+        // same service, so only those displaced it.
+        if (
+          deduplicator.multiGroupBehaviour === 'conservative' &&
+          by === 'cached' &&
+          typeOf.get(dropped) === 'uncached'
+        )
+          displacers = displacers.filter(
+            (w) => w.service?.id === dropped.service?.id
+          );
         const owners = displacers.filter(
           (w) =>
             partitionOf(winnerMode.get(w), w) ===
@@ -471,7 +489,10 @@ class StreamDeduplicator {
       // streams (excluded addons, passthrough, deduplication disabled) never
       // do, and what a discarded winner had itself displaced is carried over.
       // Copies from the winner's own addon or service are not listed.
-      for (const winner of groupWinners) {
+      for (const winner of [
+        ...groupWinners,
+        ...[...retainedByType.values()].flat(),
+      ]) {
         const losers = (discardedBy.get(winner) ?? []).filter(
           (l) =>
             l !== winner &&

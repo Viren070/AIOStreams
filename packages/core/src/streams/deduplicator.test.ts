@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import StreamDeduplicator from './deduplicator.js';
 import type { ParsedStream, UserData } from '../db/schemas.js';
 import { remainingServices } from '../main/serviceWrapper.js';
+import { copyForEvaluation } from './snapshot.js';
 
 function makeStream(
   mediaInfoQuality: 'probe' | 'indexer' | 'addon' | undefined,
@@ -408,9 +409,61 @@ describe('dedupedAddons / dedupedServices', () => {
       sourced('Same', 'b', 'Addon B', { id: 'realdebrid', cached: false }),
       http,
     ]);
+    assert.equal(results.length, 2);
     const byName = new Map(results.map((r) => [r.addon.name, r]));
-    assert.deepEqual(byName.get('Addon A')?.dedupedAddons, ['Addon B']);
-    assert.equal(byName.get('Addon H')?.dedupedAddons, undefined);
+    const a = byName.get('Addon A');
+    const h = byName.get('Addon H');
+    assert.ok(a && h);
+    assert.deepEqual(a.dedupedAddons, ['Addon B']);
+    assert.equal(h.dedupedAddons, undefined);
+  });
+
+  it('aggressive: a retained cached stream records what displaced the uncached copy', async () => {
+    const results = await new StreamDeduplicator({
+      deduplicator: {
+        enabled: true,
+        keys: ['filename'],
+        cached: 'disabled',
+        uncached: 'single_result',
+        multiGroupBehaviour: 'aggressive',
+      },
+      presets: [],
+      services: [],
+    } as unknown as UserData).deduplicate([
+      sourced('Same', 'a', 'Addon A', { id: 'realdebrid', cached: true }),
+      sourced('Same', 'b', 'Addon B', { id: 'torbox', cached: false }),
+    ]);
+    assert.equal(results.length, 1);
+    assert.equal(results[0].addon.name, 'Addon A');
+    assert.deepEqual(results[0].dedupedAddons, ['Addon B']);
+    assert.deepEqual(results[0].dedupedServices, ['torbox']);
+  });
+
+  it('conservative: an uncached drop belongs to the cached copy on its service', async () => {
+    const results = await new StreamDeduplicator({
+      deduplicator: {
+        enabled: true,
+        keys: ['filename'],
+        cached: 'per_addon',
+        uncached: 'per_addon',
+        multiGroupBehaviour: 'conservative',
+      },
+      presets: [],
+      services: [],
+    } as unknown as UserData).deduplicate([
+      sourced('Same', 'a', 'Addon A', { id: 'realdebrid', cached: true }),
+      sourced('Same', 'b', 'Addon B', { id: 'torbox', cached: true }),
+      sourced('Same', 'c', 'Addon C', { id: 'torbox', cached: false }),
+    ]);
+    assert.equal(results.length, 2);
+    const byName = new Map(results.map((r) => [r.addon.name, r]));
+    const a = byName.get('Addon A');
+    const b = byName.get('Addon B');
+    assert.ok(a && b);
+    assert.equal(a.dedupedAddons, undefined);
+    assert.equal(a.dedupedServices, undefined);
+    assert.deepEqual(b.dedupedAddons, ['Addon C']);
+    assert.equal(b.dedupedServices, undefined);
   });
 });
 
@@ -421,5 +474,29 @@ describe('remainingServices', () => {
     ]);
     assert.equal(remainingServices(['torbox'], 'torbox'), undefined);
     assert.equal(remainingServices(undefined, 'torbox'), undefined);
+  });
+});
+
+describe('copyForEvaluation', () => {
+  it('keeps a speculative pass from changing the original streams', async () => {
+    const en = sourced('Same', 'a', 'Addon A');
+    en.parsedFile = { ...en.parsedFile!, languages: ['English'] };
+    const fr = sourced('Same', 'b', 'Addon B');
+    fr.parsedFile = { ...fr.parsedFile!, languages: ['French'] };
+    const results = await new StreamDeduplicator({
+      deduplicator: {
+        enabled: true,
+        keys: ['filename'],
+        p2p: 'single_result',
+        merge: { enabled: true, fields: ['languages'] },
+      },
+      presets: [],
+      services: [],
+    } as unknown as UserData).deduplicate(copyForEvaluation([en, fr]));
+    assert.equal(results.length, 1);
+    assert.deepEqual(en.parsedFile?.languages, ['English']);
+    assert.deepEqual(fr.parsedFile?.languages, ['French']);
+    assert.equal(en.dedupedAddons, undefined);
+    assert.equal(fr.dedupedAddons, undefined);
   });
 });

@@ -1,3 +1,4 @@
+import { copyForEvaluation } from './snapshot.js';
 import { Addon, ParsedStream, UserData } from '../db/schemas.js';
 import {
   constants,
@@ -388,7 +389,7 @@ class StreamFetcher {
               // Take a snapshot of current streams for evaluation. The streams
               // are copied: deduplicating them records metadata on the winners,
               // which must not leak into the streams kept for later passes.
-              const streamsSnapshot = allStreams.map((s) => ({ ...s }));
+              const streamsSnapshot = copyForEvaluation(allStreams);
               const evaluator = new ExitConditionEvaluator(
                 await this.deduplicate.deduplicate(streamsSnapshot),
                 timeTaken,
