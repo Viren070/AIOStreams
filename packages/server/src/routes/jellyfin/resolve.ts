@@ -4,6 +4,7 @@ import {
   idsFromVideoId,
   config as appConfig,
   constants,
+  coveredEpisodes,
   createFormatter,
   createLogger,
   DistributedLock,
@@ -326,6 +327,18 @@ async function resolveUncached(
   const errorsAt = streamsAt + all.length;
   const statisticsAt = statisticsFirst ? 0 : errorsAt + errors.length;
   const placeOf = new Map(all.map((stream, i) => [stream, streamsAt + i]));
+  const asked =
+    d.k === 'episode'
+      ? await streamContext?.getMetadata().catch(() => undefined)
+      : undefined;
+  const covered = (stream: ParsedStream) =>
+    d.k === 'episode'
+      ? coveredEpisodes(stream, d.e, [
+          d.e,
+          asked?.absoluteEpisode,
+          asked?.relativeAbsoluteEpisode,
+        ])
+      : undefined;
 
   const sources: MediaSourceRecord[] = [];
   const moreSources: MediaSourceRecord[] = [];
@@ -343,6 +356,7 @@ async function resolveUncached(
         {
           bingeGroup: generateBingeGroup(stream, index, ctx.userData),
           index: placeOf.get(raw),
+          episodes: covered(stream),
         }
       )
     );
