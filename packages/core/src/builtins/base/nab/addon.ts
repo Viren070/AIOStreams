@@ -134,10 +134,12 @@ export abstract class BaseNabAddon<
             appConfig.builtins.nab.maxResults
           )
     );
-    const categories = style.categories?.(
-      parsedId.mediaType === 'movie' ? 'movie' : 'series',
-      capabilities.categories ?? []
-    );
+    const categories =
+      this.api.pathCategories ??
+      style.categories?.(
+        parsedId.mediaType === 'movie' ? 'movie' : 'series',
+        capabilities.categories ?? []
+      );
     if (categories?.length) queryParams.cat = categories.join(',');
 
     if (this.userData.forceQuerySearch) {

@@ -172,10 +172,7 @@ export function sendsParam(style: NabQueryStyle, name: string): boolean {
   return style.search.includes(name) || style.search.includes('*');
 }
 
-/**
- * `extra` entries that `params` also sets are skipped, except `cat`: categories
- * in the user's API path replace the ones the style picks.
- */
+/** `extra` entries that `params` also sets are skipped. */
 export function formatNabQuery(
   style: NabQueryStyle,
   order: readonly string[],
@@ -183,10 +180,6 @@ export function formatNabQuery(
   extra: Readonly<Record<string, string>>,
   apiKey: string | undefined
 ): string {
-  const values =
-    params.cat !== undefined && extra.cat !== undefined
-      ? { ...params, cat: extra.cat }
-      : params;
   const pairs: [string, string][] = [];
   const listed = new Set(order);
   for (const name of order) {
@@ -194,25 +187,20 @@ export function formatNabQuery(
       if (apiKey) pairs.push(['apikey', apiKey]);
     } else if (name === 'extra') {
       for (const [key, value] of Object.entries(extra)) {
-        if (values[key] === undefined) pairs.push([key, value]);
+        if (params[key] === undefined) pairs.push([key, value]);
       }
     } else if (name === '*') {
-      for (const [key, value] of Object.entries(values)) {
+      for (const [key, value] of Object.entries(params)) {
         if (!listed.has(key)) pairs.push([key, value]);
       }
-    } else if (values[name] !== undefined) {
-      pairs.push([name, values[name]]);
+    } else if (params[name] !== undefined) {
+      pairs.push([name, params[name]]);
     }
   }
   return pairs
-    .map(([key, value]) => {
-      if (!style.raw?.includes(key)) return `${key}=${style.encode(value)}`;
-      // Raw slots expect values we built. Categories typed into the API path
-      // are encoded one by one, so that only the commas stay as they are.
-      if (key === 'cat' && value === extra.cat) {
-        return `${key}=${value.split(',').map(style.encode).join(',')}`;
-      }
-      return `${key}=${value}`;
-    })
+    .map(
+      ([key, value]) =>
+        `${key}=${style.raw?.includes(key) ? value : style.encode(value)}`
+    )
     .join('&');
 }
