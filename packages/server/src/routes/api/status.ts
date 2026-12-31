@@ -104,6 +104,9 @@ const statusInfo = async (): Promise<StatusResponse> => {
       remuxdb: {
         enabled: appConfig.remuxdb.enabled,
       },
+      subtitleDeduplication: {
+        content: appConfig.resources.subtitleDeduplication.content,
+      },
       regexAccess: {
         level: appConfig.userLimits.regex.access,
         ...allowedRegexes,

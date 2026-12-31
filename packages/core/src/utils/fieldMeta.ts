@@ -210,6 +210,7 @@ export const FIELD_META: Omit<Record<keyof UserData, FieldMeta>, IgnoredKeys> = 
 
   sortCriteria: { label: 'Sort Criteria', group: 'sorting', type: 'scalar', page: 'results', keywords: ['sorting'] },
   deduplicator: { label: 'Deduplicator', group: 'sorting', type: 'scalar', page: 'results', filterTab: 'deduplicator' },
+  subtitleDeduplication: { label: 'Subtitle Deduplication', group: 'sorting', type: 'scalar', page: 'results', filterTab: 'deduplicator', sectionId: 'subtitleDeduplication', keywords: ['subtitles', 'duplicates'] },
   resultLimits: { label: 'Result Limits', group: 'sorting', type: 'scalar', page: 'results', filterTab: 'limit' },
 
   formatter: { label: 'Formatter', group: 'formatter', type: 'scalar', page: 'formatter' },

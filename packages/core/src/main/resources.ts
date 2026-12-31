@@ -40,6 +40,7 @@ import type {
   AIOStreamsResponse,
 } from './types.js';
 import { buildStatistics } from './statistics.js';
+import { dedupeByContent, dedupeByIdentity } from './subtitle-deduplicator.js';
 import { precacheCache } from './caches.js';
 import {
   applyPosterModifications,
@@ -1144,25 +1145,49 @@ export async function getSubtitles(
       description: error.error,
     })
   );
-  let allSubtitles: Subtitle[] = [];
-
-  await Promise.all(
-    supportedAddons.map(async (addon) => {
+  // Kept in addon order, so deduplication keeps the copy from the addon the
+  // user placed first.
+  const perAddon = await Promise.all(
+    supportedAddons.map(async (addon): Promise<Subtitle[]> => {
       try {
-        const subtitles = await new Wrapper(addon).getSubtitles(
-          type,
-          id,
-          parsedExtras.toString()
+        return (
+          (await new Wrapper(addon).getSubtitles(
+            type,
+            id,
+            parsedExtras.toString()
+          )) ?? []
         );
-        if (subtitles) allSubtitles.push(...subtitles);
       } catch (error) {
         errors.push({
           title: `[❌] ${getAddonName(addon)}`,
           description: error instanceof Error ? error.message : String(error),
         });
+        return [];
       }
     })
   );
+  let allSubtitles = perAddon.flat();
+
+  const dedupOptions = ctx.userData.subtitleDeduplication;
+  if (dedupOptions?.enabled ?? true) {
+    const before = allSubtitles.length;
+    allSubtitles = dedupeByIdentity(allSubtitles);
+    if (
+      dedupOptions?.compareContent &&
+      appConfig.resources.subtitleDeduplication.content
+    ) {
+      allSubtitles = await dedupeByContent(
+        allSubtitles,
+        appConfig.resources.subtitleDeduplication.maxFiles
+      );
+    }
+    if (allSubtitles.length < before) {
+      logger.debug(
+        { type, id, before, after: allSubtitles.length },
+        'removed duplicate subtitles'
+      );
+    }
+  }
 
   return { success: true, data: allSubtitles, errors };
 }
