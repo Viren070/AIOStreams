@@ -496,9 +496,16 @@ function useNextVersion(
   const infoOptions = usePlaybackInfoOptions();
   return async (startMs: number): Promise<boolean> => {
     noteFailed(item.Id!, source);
-    const info = await queryClient
-      .fetchQuery(infoOptions(item.Id!))
-      .catch(() => undefined);
+    const options = infoOptions(item.Id!);
+    const after = (versions: SourceInfo[]) =>
+      nextVersions(item.Id!, versions, source)[0];
+    const next =
+      after(playableSources(queryClient.getQueryData(options.queryKey))) ??
+      after(
+        playableSources(
+          await queryClient.fetchQuery(options).catch(() => undefined)
+        )
+      );
     const playing = titleOf(playbackNow());
     if (
       !playing ||
@@ -506,7 +513,6 @@ function useNextVersion(
       playing.sourceId !== source.Id
     )
       return true;
-    const next = nextVersions(item.Id!, playableSources(info), source)[0];
     if (!next) return false;
     appLog('info', `failover: version ${source.Id} failed`);
     playOn({ itemId: item.Id!, sourceId: next.Id!, startMs, playlist });
