@@ -46,6 +46,7 @@ import {
   SEEK_STEPS,
   VOLUME_STEPS,
   CACHE_SIZES,
+  type AndroidPlayerBack,
   type CacheSize,
   type PlayerBack,
   type PlayerEngine,
@@ -174,6 +175,9 @@ function PlayerCard() {
   const browserEngine = engine === 'browser' ? engine : 'webgpu';
   const [cacheSize, setCacheSize] = useSetting(settings.player.cacheSize);
   const [back, setBack] = useSetting(settings.player.back);
+  const [androidBack, setAndroidBack] = useSetting(settings.player.androidBack);
+  const android = currentHost().name === 'android-app';
+  const androidBackLabel = t`Back from the player`;
   const [pipWindow, setPipWindow] = useSetting(
     settings.player.pictureInPicture
   );
@@ -313,15 +317,30 @@ function PlayerCard() {
           onValueChange={(v) => setCacheSize(v as CacheSize)}
         />
       )}
-      {canMinimise() && own && (
-        <Select
-          label={t`Back in the player`}
-          help={t`The mini player keeps the video going over the pages while you look around. Tap it to open the player again, or close it with its cross.`}
-          options={backOptions()}
-          value={back}
-          onValueChange={(v) => setBack(v as PlayerBack)}
-        />
-      )}
+      {own &&
+        (android ? (
+          <Select
+            label={androidBackLabel}
+            aria-label={androidBackLabel}
+            help={t`Choose where Back takes you when you leave playback.`}
+            options={[
+              { value: 'stop', label: t`Previous screen` },
+              { value: 'title', label: t`Title page` },
+            ]}
+            value={androidBack}
+            onValueChange={(v) => setAndroidBack(v as AndroidPlayerBack)}
+          />
+        ) : (
+          canMinimise() && (
+            <Select
+              label={t`Back in the player`}
+              help={t`The mini player keeps the video going over the pages while you look around. Tap it to open the player again, or close it with its cross.`}
+              options={backOptions()}
+              value={back}
+              onValueChange={(v) => setBack(v as PlayerBack)}
+            />
+          )
+        ))}
       {!host.player && !host.tv && canPickPipWindow() && own && (
         <Select
           label={t`Picture-in-picture`}

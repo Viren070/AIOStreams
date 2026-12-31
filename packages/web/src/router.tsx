@@ -7,11 +7,13 @@ import {
   createRoute,
   createRouter,
   Outlet,
+  useRouterState,
 } from '@tanstack/react-router';
 import { PageMessage } from './components/shell/page';
 import { WebLayout } from './components/shell/layout';
 import type { PageView } from './components/shell/page-stack';
 import { navigate, setNavigator, to } from './lib/paths';
+import { titleHistoryState } from './lib/title-history';
 import { lastCatalog } from './lib/settings';
 import { openStartPage } from './lib/start-page';
 import { HomePage } from './app/home/page';
@@ -252,9 +254,18 @@ function LinkRouteView(): null {
 function PlayRouteView(): null {
   const { itemId } = playRoute.useParams();
   const { source, start, playlist } = playRoute.useSearch();
+  const titlePage = useRouterState({
+    select: (s) => s.location.state.playbackTitle,
+  });
   React.useLayoutEffect(() => {
-    openPlayback({ itemId, sourceId: source, startMs: start, playlist });
-  }, [itemId, source, start, playlist]);
+    openPlayback({
+      itemId,
+      sourceId: source,
+      startMs: start,
+      playlist,
+      titlePage,
+    });
+  }, [itemId, source, start, playlist, titlePage]);
   return null;
 }
 
@@ -307,13 +318,20 @@ export const webRouter = createRouter({
   scrollRestoration: true,
 });
 
-setNavigator((path, { replace, keepScroll }) => {
+setNavigator((path, { replace, keepScroll, playbackTitle }) => {
+  const { history } = webRouter;
+  const state = titleHistoryState(
+    history.location,
+    path,
+    replace,
+    playbackTitle
+  );
   if (keepScroll)
-    void webRouter.navigate({ href: path, replace, resetScroll: false });
-  else if (replace) webRouter.history.replace(path);
-  else return webRouter.history.push(path);
+    void webRouter.navigate({ href: path, replace, resetScroll: false, state });
+  else if (replace) history.replace(path, state);
+  else return history.push(path, state);
   // The history batches a tick's changes into one, so a push right after would drop this.
-  if (replace) webRouter.history.flush();
+  if (replace) history.flush();
 }, startOver);
 
 let restarting: Promise<void> | undefined;
@@ -342,7 +360,8 @@ async function goToFirstEntry(path: string) {
       history.go(-steps);
     });
   }
-  history.replace(path);
+  const state = titleHistoryState(history.location, path, true);
+  history.replace(path, state && { titleEntryKey: state.titleEntryKey });
   history.flush();
 }
 

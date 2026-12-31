@@ -1,8 +1,10 @@
 import React from 'react';
 import { tvLayout } from '@/lib/device';
 import { currentHost } from '@/lib/hosts';
-import { goBack, goBackInApp, navigate, to } from '@/lib/paths';
+import type { BaseItemDto } from '@/lib/jellyfin/types';
+import { goBack, goBackInApp, itemPath, navigate, to } from '@/lib/paths';
 import { settings } from '@/lib/settings';
+import { playbackTitlePage, previousTitlePage } from '@/lib/title-history';
 import { chosenPlayer } from './player-choice';
 
 /** The title the player plays, which plays on in the mini player while pages open over it. */
@@ -11,6 +13,7 @@ export interface Playback {
   sourceId: string;
   startMs: number;
   playlist?: string;
+  titlePage?: string;
 }
 
 /** A link from search, played outside any title. */
@@ -34,6 +37,8 @@ let current: Playing | null = null;
 let zapping = false;
 /** What leaving the player's page does, when the player itself chose. */
 let leaving: 'keep' | 'stop' | null = null;
+/** The playback whose stop is already navigating away. */
+let stopping: Playing | null = null;
 const listeners = new Set<() => void>();
 
 function set(next: typeof current) {
@@ -50,6 +55,9 @@ export const usePlayback = () =>
   React.useSyncExternalStore(subscribe, () => current);
 
 export const playbackNow = () => current;
+
+export const playbackIsStopping = () =>
+  current !== null && current === stopping;
 
 export const titleOf = (
   playing: Playing | null
@@ -73,6 +81,13 @@ function framed(): boolean {
 
 export const canMinimise = (): boolean => !tvLayout() && framed();
 
+/** On Android, Back leaves playback; the mini player is opened separately. */
+export function playerBack() {
+  return currentHost().name === 'android-app'
+    ? settings.player.androidBack.read()
+    : settings.player.back.read();
+}
+
 /** A page's preview, which TVs show too, needs the app's own player. */
 export const canPreview = (): boolean =>
   framed() && chosenPlayer().kind === 'app';
@@ -95,6 +110,7 @@ export function openPlayback(next: Playback | LinkPlayback): void {
 export function leftPlayback(how: 'back' | 'forward' | 'replace'): void {
   const chosen = leaving;
   leaving = null;
+  stopping = null;
   if (!current) return;
   const keep =
     chosen === 'keep' ||
@@ -102,8 +118,7 @@ export function leftPlayback(how: 'back' | 'forward' | 'replace'): void {
     (chosen === null &&
       canMinimise() &&
       !launched &&
-      (how === 'forward' ||
-        (how === 'back' && settings.player.back.read() === 'minimise')));
+      (how === 'forward' || (how === 'back' && playerBack() === 'minimise')));
   set(keep ? { ...current, mini: true } : null);
 }
 
@@ -119,10 +134,52 @@ export function minimisePlayback(fallback: string): void {
   goBackInApp(fallback);
 }
 
+function beginStop(): boolean {
+  if (!onPlayerPage() || !current || playbackIsStopping()) return false;
+  stopping = current;
+  leaving = 'stop';
+  return true;
+}
+
 /** Leaves the player's page and stops, whatever Back does. */
 export function stopPlayback(fallback: string): void {
-  leaving = 'stop';
-  goBack(fallback);
+  if (!beginStop()) return;
+  if (currentHost().name === 'android-app') goBackInApp(fallback);
+  else goBack(fallback);
+}
+
+export const titlePageOf = (item: BaseItemDto) =>
+  currentHost().name === 'android-app' &&
+  (item.Type === 'Movie' || (item.Type === 'Episode' && item.SeriesId))
+    ? itemPath(item)
+    : undefined;
+
+function sameTitlePage(
+  path: string,
+  previousPage: string | undefined
+): boolean {
+  if (!previousPage) return false;
+  const [previousTitle, previousSearch] = previousPage.split('?');
+  // A show's episode and season change its selection, not its history destination.
+  return (
+    previousTitle === path.split('?')[0] &&
+    !new URLSearchParams(previousSearch).has('pick')
+  );
+}
+
+/** Explicit Back from a title, not the end of playback or a link without a title. */
+export function backFromTitlePlayback(
+  itemId: string,
+  item: BaseItemDto | undefined
+): void {
+  const path =
+    playerBack() === 'title'
+      ? ((item && titlePageOf(item)) ?? playbackTitlePage())
+      : undefined;
+  if (!path) return stopPlayback(to.item(itemId));
+  if (!beginStop()) return;
+  if (sameTitlePage(path, previousTitlePage())) goBackInApp(path);
+  else navigate(path, { replace: true });
 }
 
 export function closePlayback(): void {
@@ -134,6 +191,30 @@ export function playInPlace(path: string): void {
   navigate(path, { replace: onPlayerPage() });
 }
 
+function openPlayer(next: Playback, replace?: boolean): void {
+  const { itemId, sourceId, startMs, playlist, titlePage } = next;
+  navigate(to.play(itemId, sourceId, startMs, playlist), {
+    replace,
+    playbackTitle: titlePage,
+  });
+}
+
+/** Carries a known title destination even before the player fetches details. */
+export function playTitle(
+  item: BaseItemDto,
+  {
+    replace,
+    ...next
+  }: Omit<Playback, 'itemId' | 'titlePage'> & {
+    replace?: boolean;
+  }
+): void {
+  openPlayer(
+    { ...next, itemId: item.Id!, titlePage: titlePageOf(item) },
+    replace
+  );
+}
+
 export function expandPlayback(): void {
   if (!current) return;
   if ('link' in current) {
@@ -141,8 +222,7 @@ export function expandPlayback(): void {
     navigate(to.link(link, { name, request }));
     return;
   }
-  const { itemId, sourceId, startMs, playlist } = current;
-  navigate(to.play(itemId, sourceId, startMs, playlist));
+  openPlayer(current);
 }
 
 /** A title the player moves on to lists its versions on its page; in the mini player, it stops. */
@@ -165,9 +245,6 @@ export function zapTo(next: Playback): void {
 
 /** A title the player moves on to: its page shows it, or the mini player plays it on. */
 export function playOn(next: Playback): void {
-  if (onPlayerPage())
-    navigate(to.play(next.itemId, next.sourceId, next.startMs, next.playlist), {
-      replace: true,
-    });
+  if (onPlayerPage()) openPlayer(next, true);
   else set({ ...next, mini: true, docked: current?.docked });
 }

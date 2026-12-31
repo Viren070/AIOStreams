@@ -4,13 +4,15 @@ import { toast } from '@/lib/toast';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import type { JellyfinClient } from '@/lib/jellyfin/client';
 import { currentHost } from '@/lib/hosts';
-import { navigate, to } from '@/lib/paths';
+import { to } from '@/lib/paths';
 import {
   closePlayback,
   playbackNow,
   playOn,
+  playTitle,
   stopPlayback,
   titleOf,
+  titlePageOf,
 } from '@/lib/playback/session';
 import { playableSources } from '@/lib/playback/sources';
 import { chosenPlayer } from '@/lib/playback/player-choice';
@@ -196,10 +198,17 @@ export function usePartyFollow(onOpen: () => void): void {
         changed();
         // A party started from the player takes over what it already plays.
         if (!playingNow(local.Id!, source.Id)) {
-          const next = { itemId: local.Id!, sourceId: source.Id, startMs };
-          if (playbackNow()?.mini) playOn(next);
+          if (playbackNow()?.mini)
+            playOn({
+              itemId: local.Id!,
+              sourceId: source.Id,
+              startMs,
+              titlePage: titlePageOf(local),
+            });
           else
-            navigate(to.play(local.Id!, source.Id, startMs), {
+            playTitle(local, {
+              sourceId: source.Id,
+              startMs,
               replace: onPlayer(),
             });
           onOpen();

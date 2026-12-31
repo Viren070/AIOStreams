@@ -24,7 +24,9 @@ import {
 import { versionsPath } from '@/lib/paths';
 import {
   listVersionsFromPlayer,
+  playbackIsStopping,
   playOn as moveOn,
+  titlePageOf,
 } from '@/lib/playback/session';
 import { playableSources } from '@/lib/playback/sources';
 import { playerUrl, requiredHeaders } from '@/lib/playback/stream';
@@ -235,6 +237,7 @@ export function useUpNextPrompt({
   const following = useLatest(useFollowing());
   const playOne = React.useCallback(
     async (key: string, target: BaseItemDto | null, playlist?: string) => {
+      if (playbackIsStopping()) return true;
       if (!target || leaving.current) return false;
       // Moving on past the prompt counts as watched, wherever the server's threshold is.
       const finishing = key === 'next' && past.current;
@@ -256,7 +259,9 @@ export function useUpNextPrompt({
           sourceId,
           startMs: resumeMs(title),
           playlist,
+          titlePage: titlePageOf(title),
         });
+      const interrupted = () => wanted.current !== key || playbackIsStopping();
       setLoading(key);
       try {
         let title = target;
@@ -273,12 +278,12 @@ export function useUpNextPrompt({
           const name = code || title.Name || '';
           toast.loading(t`Finding versions of ${name}…`, { id: NOTICE });
           const info = await queryClient.fetchQuery(infoOptions(title.Id!));
-          if (wanted.current !== key) return true;
+          if (interrupted()) return true;
           const versions = playableSources(info);
           if (!versions.length && key === 'next' && playlist) {
             if (!after) {
               const rest = await following.current(item, playlist);
-              if (wanted.current !== key) return true;
+              if (interrupted()) return true;
               after = rest.slice(rest.findIndex((e) => e.Id === title.Id) + 1);
             }
             const passed = after.shift();
@@ -294,7 +299,7 @@ export function useUpNextPrompt({
           return true;
         }
       } catch {
-        if (wanted.current !== key) return true;
+        if (interrupted()) return true;
         toast.error(
           playlist
             ? t`Could not find versions of that title`
@@ -322,7 +327,13 @@ export function useUpNextPrompt({
       finish,
     ]
   );
-  React.useEffect(() => dismissNotice, []);
+  React.useLayoutEffect(
+    () => () => {
+      wanted.current = null;
+      dismissNotice();
+    },
+    []
+  );
   const playNext = React.useCallback(
     () => playOne('next', next, upNext.playlist),
     [playOne, next, upNext.playlist]

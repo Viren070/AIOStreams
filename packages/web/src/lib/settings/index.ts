@@ -267,6 +267,8 @@ export type PipWindow = (typeof PIP_WINDOWS)[number];
 /** What Back does in the player: stop, or play on in the mini player. */
 export const PLAYER_BACKS = ['stop', 'minimise'] as const;
 export type PlayerBack = (typeof PLAYER_BACKS)[number];
+const ANDROID_PLAYER_BACKS = ['stop', 'title'] as const;
+export type AndroidPlayerBack = (typeof ANDROID_PLAYER_BACKS)[number];
 export const MINI_CORNERS = [
   'top-start',
   'top-end',
@@ -733,6 +735,11 @@ export const settings = {
       'aiostreams-web-player-back',
       'stop',
       PLAYER_BACKS
+    ),
+    androidBack: device<AndroidPlayerBack>(
+      'aiostreams-android-player-back',
+      'stop',
+      ANDROID_PLAYER_BACKS
     ),
     pictureInPicture: device<PipWindow>(
       'aiostreams-web-player-picture-in-picture',
