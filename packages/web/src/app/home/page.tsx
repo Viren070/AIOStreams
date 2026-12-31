@@ -33,6 +33,7 @@ import {
 } from '@/lib/format';
 import { href, itemPath, navigate, to, versionsPath } from '@/lib/paths';
 import { settings, useSetting, type FeaturedSource } from '@/lib/settings';
+import { shuffled } from '@/lib/shuffle';
 import { useFeature, useServerInfo } from '@/lib/jellyfin/server-info';
 import { FollowHero, Hero } from '@/components/media/hero';
 import { CardPreviewHost } from '@/components/media/card-preview';
@@ -59,6 +60,7 @@ import type { BaseItemDto } from '@/lib/jellyfin/types';
 
 const HERO_ITEMS = 8;
 const HERO_MAX = 10;
+const HOUR_MS = 3_600_000;
 
 /** The first movie and series catalogs, or the first library without them. */
 function autoSources(views: BaseItemDto[]): FeaturedSource[] {
@@ -124,15 +126,20 @@ export function HomePage() {
   const heroViews = viewIds.flatMap((id) => all.find((v) => v.Id === id) ?? []);
   const heads = useLibraryHeads(heroViews, HERO_ITEMS);
   const headOf = new Map(heroViews.map((view, i) => [view.Id, heads[i]]));
-  const heroItems = interleave(
-    sources.map((s) =>
-      s === 'resume'
-        ? continueItems.slice(0, HERO_ITEMS)
-        : s === 'next-up'
-          ? (nextUp.data?.Items ?? []).slice(0, HERO_ITEMS)
-          : (headOf.get(s.slice(5))?.data?.Items ?? [])
+  const [hour] = React.useState(() => Math.floor(Date.now() / HOUR_MS));
+  const heroItems = shuffled(
+    interleave(
+      sources.map((s) =>
+        s === 'resume'
+          ? continueItems.slice(0, HERO_ITEMS)
+          : s === 'next-up'
+            ? (nextUp.data?.Items ?? []).slice(0, HERO_ITEMS)
+            : (headOf.get(s.slice(5))?.data?.Items ?? [])
+      ),
+      HERO_MAX
     ),
-    HERO_MAX
+    hour,
+    (item) => item.Id ?? ''
   );
   const heroLoading =
     views.isLoading ||
