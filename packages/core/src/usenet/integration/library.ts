@@ -430,6 +430,7 @@ async function importNzb(
       source,
       origin,
       nzbUrl,
+      indexer: spec.indexer?.trim() || undefined,
       category: spec.category,
       releaseKey: spec.releaseKey,
       postedAt,

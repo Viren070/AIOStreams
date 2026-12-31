@@ -117,6 +117,7 @@ export interface UsenetLibraryEntry {
   importMs?: number;
   /** Source NZB URL (manual adds); never the NZB body. */
   nzbUrl?: string;
+  indexer?: string;
   category?: string;
   /** NZB password (from `<meta>` or a `{{password}}` name token), if any. */
   password?: string;
@@ -161,6 +162,7 @@ interface UsenetLibraryRow {
   source: string | null;
   import_ms: number | string | null;
   nzb_url: string | null;
+  indexer: string | null;
   category: string | null;
   password: string | null;
   release_key: string | null;
@@ -243,6 +245,7 @@ function mapRow(row: UsenetLibraryRow): UsenetLibraryEntry {
     source: row.source === 'manual' ? 'manual' : 'auto',
     importMs: row.import_ms == null ? undefined : Number(row.import_ms),
     nzbUrl: row.nzb_url ?? undefined,
+    indexer: row.indexer ?? undefined,
     category: row.category ?? undefined,
     password: row.password ?? undefined,
     releaseKey: row.release_key ?? undefined,
@@ -263,7 +266,7 @@ function mapRow(row: UsenetLibraryRow): UsenetLibraryEntry {
   };
 }
 
-const COLUMNS = sql`nzb_hash, name, size, file_index, files, status, fail_reason, error_code, fail_count, added_at, last_used_at, nzo_id, progress, bytes_done, bytes_total, owner, source, import_ms, nzb_url, category, password, release_key, origin, posted_at, completed_at, last_checked_at, next_check_at, check_count, hidden_at, arr_link, protected, rebuilds`;
+const COLUMNS = sql`nzb_hash, name, size, file_index, files, status, fail_reason, error_code, fail_count, added_at, last_used_at, nzo_id, progress, bytes_done, bytes_total, owner, source, import_ms, nzb_url, indexer, category, password, release_key, origin, posted_at, completed_at, last_checked_at, next_check_at, check_count, hidden_at, arr_link, protected, rebuilds`;
 
 /**
  * Persistence for the native usenet library/history, one row per NZB,
@@ -479,6 +482,7 @@ export class UsenetLibraryRepository {
     source?: UsenetLibrarySource;
     origin?: UsenetLibraryOrigin;
     nzbUrl?: string;
+    indexer?: string;
     bytesTotal?: number;
     category?: string;
     releaseKey?: string;
@@ -488,10 +492,10 @@ export class UsenetLibraryRepository {
     await getDb().exec(
       sql`INSERT INTO usenet_library
             (nzb_hash, name, files, status, fail_count, added_at, last_used_at,
-             nzo_id, progress, bytes_done, bytes_total, owner, source, nzb_url, category, release_key, origin, posted_at)
+             nzo_id, progress, bytes_done, bytes_total, owner, source, nzb_url, indexer, category, release_key, origin, posted_at)
           VALUES
             (${entry.nzbHash}, ${entry.name ?? null}, '[]', 'queued', 0, ${now}, ${now},
-             ${entry.nzbHash}, 0, 0, ${entry.bytesTotal ?? 0}, ${entry.owner ?? null}, ${entry.source ?? 'auto'}, ${entry.nzbUrl ?? null}, ${entry.category ?? null}, ${entry.releaseKey ?? null}, ${entry.origin ?? null}, ${entry.postedAt ?? null})
+             ${entry.nzbHash}, 0, 0, ${entry.bytesTotal ?? 0}, ${entry.owner ?? null}, ${entry.source ?? 'auto'}, ${entry.nzbUrl ?? null}, ${entry.indexer ?? null}, ${entry.category ?? null}, ${entry.releaseKey ?? null}, ${entry.origin ?? null}, ${entry.postedAt ?? null})
           ON CONFLICT(nzb_hash) DO UPDATE SET
             name = COALESCE(EXCLUDED.name, usenet_library.name),
             status = 'queued',
@@ -499,6 +503,7 @@ export class UsenetLibraryRepository {
             owner = COALESCE(EXCLUDED.owner, usenet_library.owner),
             source = EXCLUDED.source,
             nzb_url = COALESCE(EXCLUDED.nzb_url, usenet_library.nzb_url),
+            indexer = COALESCE(EXCLUDED.indexer, usenet_library.indexer),
             category = COALESCE(EXCLUDED.category, usenet_library.category),
             release_key = COALESCE(EXCLUDED.release_key, usenet_library.release_key),
             origin = COALESCE(EXCLUDED.origin, usenet_library.origin),
