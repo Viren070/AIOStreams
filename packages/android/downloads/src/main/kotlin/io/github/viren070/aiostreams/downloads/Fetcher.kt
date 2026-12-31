@@ -1,7 +1,5 @@
 package io.github.viren070.aiostreams.downloads
 
-import java.io.File
-import java.io.FileOutputStream
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -36,27 +34,33 @@ internal class Fetcher(userAgent: String) {
     fun fetch(
         url: String,
         headers: Map<String, String>,
-        target: File,
+        target: StorageFile,
         stop: AtomicBoolean,
         waits: LongArray = RETRY_SECONDS,
         report: (Long, Long?) -> Unit,
     ) {
         if (target.exists()) return report(target.length(), target.length())
-        target.parentFile?.mkdirs()
-        val part = partOf(target)
+        val part = target.part()
         // Later ranges go to where the first request was sent on to; an address
         // that has since expired is asked for again through `url`.
         var address = url
         var failures = 0
         var total: Long? = null
+        // Keeps the resume offset when a SAF provider cannot report COLUMN_SIZE.
+        var writtenOffset: Long? = null
         while (true) {
             if (stop.get()) throw Stopped()
-            var have = if (part.exists()) part.length() else 0
-            if (total != null && have >= total) return finish(part, target)
+            var have = if (part.exists()) {
+                part.knownLength()?.also { writtenOffset = it } ?: writtenOffset ?: 0L
+            } else {
+                writtenOffset = 0L
+                0L
+            }
+            if (total != null && have >= total) return finish(part, target, total)
             val error = try {
                 call(address, headers, have).use { response ->
                     when {
-                        response.code == 416 && have > 0 -> return finish(part, target)
+                        response.code == 416 && have > 0 -> return finish(part, target, total)
                         response.code in EXPIRED && address != url -> {
                             address = url
                             null
@@ -65,12 +69,16 @@ internal class Fetcher(userAgent: String) {
                             throw Failed("The server answered ${response.code}")
                         !response.isSuccessful -> "The server answered ${response.code}"
                         else -> {
-                            if (response.code == 200) have = 0
+                            if (response.code == 200) {
+                                have = 0L
+                                writtenOffset = 0L
+                            }
                             total = totalOf(response, have) ?: total
                             address = response.request.url.toString()
                             val copied = copy(response, part, have, stop) { report(have + it, total) }
+                            writtenOffset = have + copied.written
                             val complete = total?.let { have + copied.written >= it } ?: copied.whole
-                            if (complete) return finish(part, target)
+                            if (complete) return finish(part, target, total)
                             if (copied.written > 0) failures = 0
                             if (copied.written > 0) null else "the answer ended early"
                         }
@@ -108,9 +116,9 @@ internal class Fetcher(userAgent: String) {
     /** `whole` once the answer ended; a dropped connection leaves the rest to the next range. */
     private class Copied(val written: Long, val whole: Boolean)
 
-    private fun copy(response: Response, part: File, have: Long, stop: AtomicBoolean, report: (Long) -> Unit): Copied {
+    private fun copy(response: Response, part: StorageFile, have: Long, stop: AtomicBoolean, report: (Long) -> Unit): Copied {
         var written = 0L
-        FileOutputStream(part, have > 0).use { file ->
+        part.openOutput(append = have > 0).use { file ->
             val buffer = ByteArray(256 * 1024)
             val body = response.body.byteStream()
             try {
@@ -128,7 +136,11 @@ internal class Fetcher(userAgent: String) {
         }
     }
 
-    private fun finish(part: File, target: File) {
+    private fun finish(part: StorageFile, target: StorageFile, expectedTotal: Long?) {
+        val actual = part.knownLength()
+        if (expectedTotal != null && actual != null && actual < expectedTotal) {
+            throw Failed("Downloaded file ${target.name} is incomplete ($actual/$expectedTotal bytes)")
+        }
         if (!part.renameTo(target)) throw Failed("Could not save ${target.name}")
     }
 

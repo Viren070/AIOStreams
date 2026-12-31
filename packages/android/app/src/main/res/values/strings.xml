@@ -17,6 +17,8 @@
 
     <string name="download_folder_title">Choose where downloads go</string>
     <string name="download_folder_free">%1$s · %2$s free</string>
+    <string name="download_folder_pick">Choose folder…</string>
+    <string name="download_folder_unavailable">Couldn\'t use that folder</string>
 
     <string name="file_saved">Saved %1$s to Downloads</string>
     <string name="file_not_saved">Couldn\'t save %1$s</string>

@@ -103,6 +103,17 @@ class MainActivity : ComponentActivity() {
         unsaved = null
         save?.invoke()
     }
+    private val pickDownloadFolder = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        uri ?: return@registerForActivityResult
+        val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        runCatching {
+            contentResolver.takePersistableUriPermission(uri, flags)
+            Downloads.setFolder(this, uri)
+        }.onFailure {
+            AppLog.w("downloads", "taking folder permission for $uri", it)
+            Toast.makeText(this, R.string.download_folder_unavailable, Toast.LENGTH_LONG).show()
+        }
+    }
     private val players = ExternalPlayers(this, ::receiveLink)
     /** `aiostreams://` links, held until the page listens. */
     private val links = ArrayDeque<String>()
@@ -480,24 +491,46 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun chooseDownloadFolder() {
-        val folders = Downloads.folders(this)
-        if (folders.isEmpty()) return
-        val storage = getSystemService(StorageManager::class.java)
-        val labels = folders.map { folder ->
-            getString(
-                R.string.download_folder_free,
-                storage.getStorageVolume(folder)?.getDescription(this) ?: folder.path,
-                Formatter.formatShortFileSize(this, folder.usableSpace),
-            )
-        }
-        AlertDialog.Builder(this)
-            .setTitle(R.string.download_folder_title)
-            .setSingleChoiceItems(labels.toTypedArray(), folders.indexOf(Downloads.folder(this))) { dialog, which ->
-                Downloads.setFolder(this, folders[which])
-                dialog.dismiss()
+        Thread {
+            val folders = Downloads.folders(this)
+            val custom = Downloads.customFolder(this)
+            val current = Downloads.folder(this)
+            val storage = getSystemService(StorageManager::class.java)
+            val labels = mutableListOf<String>()
+            val actions = mutableListOf<() -> Unit>()
+            var checked = -1
+            for (folder in folders) {
+                if (folder.path == current) checked = labels.size
+                labels += getString(
+                    R.string.download_folder_free,
+                    storage.getStorageVolume(folder)?.getDescription(this) ?: folder.path,
+                    Formatter.formatShortFileSize(this, folder.usableSpace),
+                )
+                actions += { Downloads.setFolder(this, folder) }
             }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            if (custom != null) {
+                if (custom.toString() == current) checked = labels.size
+                labels += Downloads.customFolderLabel(this, custom)
+                actions += { Downloads.setFolder(this, custom) }
+            }
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                AlertDialog.Builder(this)
+                    .setTitle(R.string.download_folder_title)
+                    .setSingleChoiceItems(labels.toTypedArray(), checked) { dialog, which ->
+                        actions[which]()
+                        dialog.dismiss()
+                    }
+                    .setNeutralButton(R.string.download_folder_pick) { _, _ ->
+                        runCatching { pickDownloadFolder.launch(custom) }.onFailure {
+                            AppLog.w("downloads", "opening folder picker", it)
+                            Toast.makeText(this, R.string.download_folder_unavailable, Toast.LENGTH_LONG).show()
+                        }
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            }
+        }.start()
     }
 
     private fun onPlayerChanged() {
