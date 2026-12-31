@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-25 11:42+0000\n"
-"Last-Translator: bittin1ddc447d824349b2 <bittin1ddc447d824349b2@users.noreply.hosted.weblate.org>\n"
+"PO-Revision-Date: 2026-12-31 15:02+0000\n"
+"Last-Translator: Daniel Nylander <yeagersthlm2@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Swedish <https://hosted.weblate.org/projects/aiostreams/web-app/sv/>\n"
 "Language: sv\n"
 "MIME-Version: 1.0\n"
@@ -473,6 +473,10 @@ msgstr "En relayserver som drivs av någon annan och gör det möjligt att anslu
 msgid "A remote's or gamepad's buttons work too."
 msgstr "Knapparna på en fjärrkontroll eller handkontroll fungerar också."
 
+#: src/app/settings/browsing.tsx
+msgid "A row with more ends with a card that opens the whole library in Discover."
+msgstr ""
+
 #: src/app/settings/playback.tsx
 msgid "A set time before the end."
 msgstr "En angiven tid före slutet."
@@ -519,6 +523,16 @@ msgstr "Konto"
 #: src/app/settings/cache.tsx
 msgid "Account and server"
 msgstr "Konto och server"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Action"
+msgstr "Action"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Action & Adventure"
+msgstr "Action och äventyr"
 
 #: src/app/history/page.tsx
 msgid "Actions"
@@ -631,6 +645,11 @@ msgstr "Annonser"
 msgid "Advanced"
 msgstr "Avancerat"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Adventure"
+msgstr "Äventyr"
+
 #: src/lib/streams/index.ts
 msgid "Ahead"
 msgstr "Försprång"
@@ -647,8 +666,13 @@ msgstr "Sänds"
 msgid "Airs {day} · {until}"
 msgstr "Sänds {day} · {until}"
 
+#: src/app/item/_components/header.tsx
+msgid "airs {until}"
+msgstr "sänds {until}"
+
 #: src/app/discover/page.tsx src/app/favourites/page.tsx
-#: src/components/media/kind-tabs.tsx src/features/versions/version-list.tsx
+#: src/app/settings/browsing.tsx src/components/media/kind-tabs.tsx
+#: src/features/versions/version-list.tsx
 msgid "All"
 msgstr "Alla"
 
@@ -713,6 +737,16 @@ msgstr "Android app"
 #: src/app/settings/player.tsx
 msgid "Android's own player, which uses less battery: the screen shows the video as the device decodes it, at the video's frame rate. Plays video the device can decode. Styled subtitles look as they do in mpv."
 msgstr "Androids inbyggda spelare, som förbrukar mindre batteri: videon visas direkt när enheten avkodar den, med videons egen bildfrekvens. Spelar upp videoformat som enheten kan avkoda. Formaterade undertexter visas på samma sätt som i mpv."
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Animation"
+msgstr "Animation"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Anime"
+msgstr "Anime"
 
 #: src/app/settings/player.tsx src/lib/input/actions.ts
 msgid "Anime upscaling"
@@ -909,6 +943,11 @@ msgstr "Negativa värden gör att ljudet spelas upp tidigare, till exempel för 
 #: src/features/player/options.tsx src/lib/input/actions.ts
 msgid "Bigger subtitles"
 msgstr "Större undertexter"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Biography"
+msgstr "Biografi"
 
 #: src/lib/streams/index.ts
 msgid "Bitrate"
@@ -1219,6 +1258,11 @@ msgstr "Färger, glas och anpassad CSS"
 msgid "Combine movie and show results"
 msgstr "Visa filmer och serier tillsammans i sökresultaten"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Comedy"
+msgstr "Komedi"
+
 #: src/app/settings/audio.tsx src/lib/playback/controller.ts
 msgid "Commentary"
 msgstr "Kommentarspår"
@@ -1507,6 +1551,11 @@ msgstr "Eftertexterna i slutet av ett avsnitt lämnas kvar tills frågan om näs
 msgid "Crew"
 msgstr "Medverkande"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Crime"
+msgstr "Kriminal"
+
 #: src/app/settings/theme.tsx
 msgid "Crimson"
 msgstr "Karmosinröd"
@@ -1695,6 +1744,11 @@ msgstr "Dockad"
 msgid "Docked keeps it in a column of its own. Floating hovers it over the page, a little in from the edge. Corner button shrinks it to the current page's button in the top corner, which opens into the whole menu."
 msgstr "Dockat läge visar den i en egen kolumn. Flytande läge placerar den ovanpå sidan, en bit från kanten. Hörnknappen minimerar den till en knapp i sidans övre hörn, som öppnar hela menyn."
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Documentary"
+msgstr "Dokumentär"
+
 #: src/app/settings/about.tsx
 msgid "Documentation"
 msgstr "Dokumentation"
@@ -1792,6 +1846,11 @@ msgstr "Samtidiga hämtningar"
 #: src/app/settings/downloads.tsx
 msgid "Downloads wait for Wi-Fi or another unmetered network rather than use mobile data."
 msgstr "Hämtningar väntar på Wi-Fi eller ett annat nätverk utan datatak i stället för att använda mobildata."
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Drama"
+msgstr "Drama"
 
 #: src/app/settings/player.tsx
 msgid "Draw subtitles on the graphics card"
@@ -1961,6 +2020,16 @@ msgstr "Tona"
 msgid "Failed"
 msgstr "Misslyckades"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Family"
+msgstr "Familj"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Fantasy"
+msgstr "Fantasi"
+
 #: src/features/remote/remote-sheet.tsx src/lib/input/keys.ts
 msgid "Fast forward"
 msgstr "Spola framåt"
@@ -2122,6 +2191,11 @@ msgstr "Full"
 msgid "Full screen"
 msgstr "Helskärm"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Game Show"
+msgstr "Frågesport"
+
 #: src/lib/input/actions.ts
 msgid "General"
 msgstr "Allmänt"
@@ -2262,6 +2336,11 @@ msgstr "Dölj avsnitt"
 msgid "Hide QR code"
 msgstr "Dölj QR-kod"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "History"
+msgstr "Historia"
+
 #. Holding the next key down, as in Hold + Enter
 #: src/lib/input/keys.ts
 msgid "Hold"
@@ -2282,12 +2361,22 @@ msgid "Home and libraries"
 msgstr "Hem och bibliotek"
 
 #: src/app/settings/page.tsx
+#, fuzzy
+msgid "Home, posters and episodes"
+msgstr "Hem, affischer, trailrar och avsnitt"
+
+#: src/app/settings/page.tsx
 msgid "Home, posters, trailers and episodes"
 msgstr "Hem, affischer, trailrar och avsnitt"
 
 #: src/app/settings/theme.tsx
 msgid "Home, search and catalogs"
 msgstr "Hem, sök och kataloger"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Horror"
+msgstr "Skräck"
 
 #: src/features/party/in-party.tsx
 msgid "Host"
@@ -2521,6 +2610,11 @@ msgstr "Kortkommandon"
 #: src/app/settings/page.tsx
 msgid "Keys, remotes and gamepads"
 msgstr "Tangenter, fjärrkontroller och handkontroller"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Kids"
+msgstr "Barn"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Label"
@@ -2878,6 +2972,16 @@ msgstr "mpv i det här fönstret, med appens kontroller och uppspelningsinställ
 msgid "mpv.conf, input.conf, scripts and shaders in this folder apply to the built-in mpv."
 msgstr "mpv.conf, input.conf, skript och shaderfiler i den här mappen används av den inbyggda mpv-spelaren."
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Music"
+msgstr "Musik"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Musical"
+msgstr "Musikal"
+
 #: src/features/player/picture-in-picture.tsx src/features/player/volume.tsx
 #: src/lib/input/actions.ts
 msgid "Mute"
@@ -2886,6 +2990,11 @@ msgstr "Ljud av"
 #: src/lib/input/keys.ts
 msgid "Mute key"
 msgstr "Ljud av-knapp"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Mystery"
+msgstr "Mysterium"
 
 #: src/app/settings/_components/version-settings.tsx
 #: src/components/media/sort-picker.tsx src/features/playlists/playlists.tsx
@@ -2919,6 +3028,11 @@ msgstr "Ny kod"
 #: src/features/playlists/playlists.tsx
 msgid "New playlist"
 msgstr "Ny spellista"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "News"
+msgstr "Nyheter"
 
 #: src/features/player/controls.tsx src/features/remote/remote-sheet.tsx
 #: src/lib/i18n.ts
@@ -3307,6 +3421,10 @@ msgstr "På den här servern"
 #: src/app/settings/interface.tsx
 msgid "On wide screens"
 msgstr "På breda skärmar"
+
+#: src/app/servers/page.tsx
+msgid "On your network"
+msgstr "I ditt nätverk"
 
 #: src/components/shell/usage-stats.tsx
 msgid "Once a day, the app sends an anonymous count with your type of device, system, app version, language, and country and region. Nothing that identifies you or what you watch is kept."
@@ -4127,6 +4245,11 @@ msgid "Reads and decodes the file itself and draws it on the graphics card, so i
 msgstr "Läser och avkodar filen och renderar den med grafikkortet, så att även format som webbläsaren saknar stöd för kan spelas upp, till exempel HEVC, Dolby Vision, AC-3, E-AC-3, TrueHD och DTS. Versioner som inte kan spelas upp öppnas i webbläsarens egen spelare."
 
 #: src/lib/format.ts
+msgctxt "genre"
+msgid "Reality"
+msgstr "Reality"
+
+#: src/lib/format.ts
 msgid "Recap"
 msgstr "Sammanfattning"
 
@@ -4364,6 +4487,11 @@ msgstr "Spola tillbaka"
 msgid "Right"
 msgstr "Höger"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Romance"
+msgstr "Romantik"
+
 #: src/app/settings/browsing.tsx
 msgid "Rotates through featured titles"
 msgstr "Roterar bland utvalda titlar"
@@ -4491,6 +4619,21 @@ msgstr "Sett dess undertext"
 msgid "Scan the code with your phone, or open this address in a browser."
 msgstr "Skanna koden med din telefon, eller öppna den här adressen i en webbläsare."
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Sci-Fi"
+msgstr "Sci-Fi"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Sci-Fi & Fantasy"
+msgstr "Science fiction och fantasi"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Science Fiction"
+msgstr "Science fiction"
+
 #: src/app/item/_components/trailer.tsx
 msgid "Scroll up for playback controls"
 msgstr "Rulla uppåt för uppspelningskontroller"
@@ -4546,6 +4689,11 @@ msgstr "Säsong {season}"
 #, fuzzy
 msgid "Seasons"
 msgstr "Säsong {season}"
+
+#: src/components/media/cards.tsx
+#, fuzzy
+msgid "See all"
+msgstr "Markera alla"
 
 #: src/components/media/item-menu.tsx
 msgid "See the download"
@@ -4942,6 +5090,11 @@ msgstr "Små etiketter på varje version visar dess innehåll, från länkade pa
 msgid "Smaller subtitles"
 msgstr "Mindre undertexter"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Soap"
+msgstr "Såpopera"
+
 #: src/app/settings/theme.tsx
 msgid "Solid"
 msgstr "Enfärgad"
@@ -4998,6 +5151,11 @@ msgstr "Hastighet {shown}×"
 #: src/lib/input/actions.ts
 msgid "Speed up while held"
 msgstr "Öka hastigheten medan knappen hålls ned"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Sport"
+msgstr "Sport"
 
 #: src/app/settings/apps.tsx
 msgid "Stable"
@@ -5191,6 +5349,11 @@ msgstr "Superupplösning"
 msgid "Support AIOStreams"
 msgstr "Stöd AIOStreams"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Suspense"
+msgstr "Spänning"
+
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "Swipe across to seek"
 msgstr "Svep i sidled för att söka i videon"
@@ -5275,6 +5438,16 @@ msgstr "Tabell"
 #: src/app/settings/_components/css-items.tsx
 msgid "Taken down from the community site"
 msgstr "Borttaget från gemenskapswebbplatsen"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Talk"
+msgstr "Samtal"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Talk Show"
+msgstr "Pratshow"
 
 #: src/features/player/lock.tsx
 msgid "Tap to unlock"
@@ -5817,6 +5990,11 @@ msgstr "De låg för långt ifrån varandra för att räknas som en replik. För
 msgid "Three days"
 msgstr "Tre dagar"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Thriller"
+msgstr "Thriller"
+
 #: src/app/settings/interface.tsx
 msgid "Time format"
 msgstr "Tidsformat"
@@ -5841,6 +6019,10 @@ msgstr "Titel"
 #: src/app/settings/cache.tsx src/app/settings/theme.tsx
 msgid "Title pages"
 msgstr "Titelsidor"
+
+#: src/app/settings/browsing.tsx
+msgid "Titles in each library row"
+msgstr ""
 
 #: src/app/settings/interface.tsx
 msgid "Titles, synopses and version names stay in the language the server sends."
@@ -5957,6 +6139,11 @@ msgstr "Slår på eller av funktionen för det som spelas upp."
 #: src/app/settings/interface.tsx
 msgid "TV layout"
 msgstr "TV layout"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "TV Movie"
+msgstr "TV-film"
 
 #: src/app/settings/cache.tsx
 msgid "Two weeks"
@@ -6259,6 +6446,16 @@ msgstr "Väntar på godkännande…"
 msgid "Waiting for peers to send…"
 msgstr "Väntar på att noder ska skicka…"
 
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "War"
+msgstr "Krig"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "War & Politics"
+msgstr "Krig och politik"
+
 #: src/lib/streams/index.ts
 msgid "Wasted"
 msgstr "Bortkastat"
@@ -6323,6 +6520,11 @@ msgstr "Tittar på {name}, {at} in"
 #: src/app/settings/about.tsx
 msgid "Web app"
 msgstr "Webbapp"
+
+#: src/lib/format.ts
+msgctxt "genre"
+msgid "Western"
+msgstr "Västern"
 
 #: src/components/send-report.tsx
 msgid "What happened"
