@@ -41,8 +41,11 @@ import {
   RequestOptions,
   DistributedLock,
   requestLockType,
+  nextTurn,
+  turnSpent,
 } from '../utils/index.js';
 import { Preset, PresetManager } from '../presets/index.js';
+import type { StreamParser } from '../parser/index.js';
 import {
   track,
   classifyAddonError,
@@ -54,18 +57,21 @@ import { z } from 'zod';
 
 const logger = createLogger('wrappers');
 
+const ErrorBodySchema = z.object({
+  error: z.object({
+    message: z.string().min(1),
+  }),
+});
+
 /** The status, with the addon's own reason where it answers in this server's error shape. */
 async function failureOf(
   res: Awaited<ReturnType<typeof makeRequest>>
 ): Promise<string> {
   const plain = `${res.status} - ${res.statusText}`;
   if (!res.headers.get('content-type')?.includes('json')) return plain;
-  const body = (await res.json().catch(() => null)) as {
-    error?: { message?: unknown };
-  } | null;
-  const message = body?.error?.message;
-  return typeof message === 'string' && message
-    ? `${res.status} - ${message}`
+  const body: unknown = await res.json().catch(() => null);
+  return ErrorBodySchema.validate(body)
+    ? `${res.status} - ${body.error.message}`
     : plain;
 }
 
@@ -172,7 +178,7 @@ export class Wrapper {
    */
   private validateArray<T>(
     data: unknown,
-    schema: z.ZodSchema<T>,
+    schema: z.ZodType<T>,
     resourceName: string
   ): T[] {
     if (!Array.isArray(data)) {
@@ -390,10 +396,8 @@ export class Wrapper {
     const parser = new (this.preset.getParser())(this.addon);
     let invalidateCache: boolean = false;
     try {
-      const parsedStreams = streams
-        .flatMap((stream: Stream) => parser.parse(stream))
-        .filter((stream: any) => !stream.skip);
-      if (parsedStreams.every((stream) => 'skip' in stream || stream.error)) {
+      const parsedStreams = await this.parseStreams(parser, streams);
+      if (parsedStreams.every((stream) => stream.error)) {
         invalidateCache = true;
       }
       logger.debug(
@@ -404,7 +408,7 @@ export class Wrapper {
         },
         'parsed streams'
       );
-      return parsedStreams as ParsedStream[];
+      return parsedStreams;
     } catch (error) {
       invalidateCache = true;
       throw error;
@@ -504,19 +508,41 @@ export class Wrapper {
       return meta as ParsedMeta;
     }
     const parser = new (this.preset.getParser())(this.addon);
-    return ParsedMetaSchema.parse({
-      ...meta,
-      videos: meta.videos.map((video) =>
+    const videos = [];
+    for (const video of meta.videos) {
+      videos.push(
         video.streams
           ? {
               ...video,
-              streams: video.streams
-                .map((stream) => parser.parse(stream))
-                .filter((stream) => ('skip' in stream ? !stream.skip : true)),
+              streams: await this.parseStreams(parser, video.streams),
             }
           : video
-      ),
-    });
+      );
+    }
+    return ParsedMetaSchema.parse({ ...meta, videos });
+  }
+
+  private async parseStreams(
+    parser: StreamParser,
+    streams: Stream[]
+  ): Promise<ParsedStream[]> {
+    const parsed: ParsedStream[] = [];
+    for (const stream of streams) {
+      if (turnSpent()) await nextTurn();
+      try {
+        const result = parser.parse(stream);
+        if (!('skip' in result)) parsed.push(result);
+      } catch (error) {
+        logger.error(
+          {
+            addon: this.getAddonName(this.addon),
+            err: error instanceof Error ? error.message : String(error),
+          },
+          'invalid stream in response, filtering it out'
+        );
+      }
+    }
+    return parsed;
   }
 
   async getSubtitles(

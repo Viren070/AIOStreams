@@ -142,6 +142,11 @@ export const desktopStreams = Object.defineProperties(
   Object.getOwnPropertyDescriptors(shellStreams)
 ) as EngineStreams;
 
+export function ifEngine(streams: EngineStreams): EngineStreams | undefined {
+  const bridge = appBridge();
+  return bridge?.torrents || bridge?.usenet ? streams : undefined;
+}
+
 /** What the app's engines take from this device's settings. */
 export function engineSettings() {
   const tv = !!appBridge()?.tv;

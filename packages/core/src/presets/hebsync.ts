@@ -29,7 +29,7 @@ export class HebSyncPreset extends Preset {
         // templates.
         id: 'installLink',
         name: 'Personal link (optional)',
-        description: `HebSync works without it. For timing to the exact TorBox or Real-Debrid file, and optional Gemini translation, make your link at [${SITE.replace('https://', '')}/configure](${SITE}/configure), choose the manual option, press Copy link, and paste it here.`,
+        description: `HebSync works without it. A personal link adds your own SubDL key, Gemini translation when there is no Hebrew subtitle, and timing to the exact TorBox or Real-Debrid file (each optional). Make it at [${SITE.replace('https://', '')}/configure](${SITE}/configure): choose the manual option, press Copy link, and paste it here.`,
         type: 'password',
         required: false,
       },
@@ -58,7 +58,7 @@ export class HebSyncPreset extends Preset {
         appConfig.http.defaultUserAgent,
       SUPPORTED_SERVICES: [],
       DESCRIPTION:
-        'Hebrew subtitles from Wizdom, Ktuvit, OpenSubtitles and SubDL, timed to the file you are playing, with right-to-left punctuation fixed.',
+        'Hebrew subtitles from Wizdom, Ktuvit and OpenSubtitles (plus SubDL with your own key), timed to the file you are playing, with right-to-left punctuation fixed.',
       OPTIONS: options,
       SUPPORTED_STREAM_TYPES: [],
       SUPPORTED_RESOURCES: supportedResources,

@@ -14,7 +14,9 @@ use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
-use aiostreams_desktop_core::bridge::{Inbound, Outbound, PROTOCOL_VERSION, VideoFrame, origin};
+use aiostreams_desktop_core::bridge::{
+    Inbound, Outbound, PROTOCOL_VERSION, PageSize, VideoFrame, origin,
+};
 use aiostreams_desktop_core::downloads::{self, Downloads};
 use aiostreams_desktop_core::engine;
 use aiostreams_desktop_core::external::{self, External};
@@ -31,6 +33,7 @@ pub enum UserEvent {
     Fullscreen(Option<bool>),
     Pip(Option<bool>),
     VideoFrame(Option<VideoFrame>),
+    PageFit(Option<PageSize>),
     Minimize,
     Close,
     /// The player closed after the window did.
@@ -47,6 +50,7 @@ pub enum UserEvent {
     LinksReady,
     ChoosePlayer(external::Kind),
     ChooseDownloadFolder,
+    FindServers,
 }
 
 /// The window edges the page resizes from; the system handles the others.
@@ -783,6 +787,7 @@ pub fn handle(
             }
             send(UserEvent::VideoFrame(frame));
         }
+        Inbound::PageFit { least } => send(UserEvent::PageFit(least)),
         Inbound::Minimize => send(UserEvent::Minimize),
         Inbound::WindowDrag => send(UserEvent::Drag),
         Inbound::WindowResize { edge } => match edge.as_str() {
@@ -840,6 +845,7 @@ pub fn handle(
             emit(Outbound::Diagnostics { text });
         }
         Inbound::Licenses => emit(Outbound::Licenses(licenses::read(&licence_dirs()))),
+        Inbound::FindServers => send(UserEvent::FindServers),
         Inbound::UpdateCheck { channel } => match updater {
             Some(updater) => updater.send(Command::Check(channel)),
             None => emit(Outbound::UpdateState {

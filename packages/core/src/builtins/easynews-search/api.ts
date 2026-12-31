@@ -149,8 +149,8 @@ const EasynewsSearchResponseSchema = z.object({
   perPage: z.union([z.string(), z.number()]).optional(),
   thumbURL: z.string().optional(),
   thumbUrl: z.string().optional(),
-  dlFarm: z.union([z.string(), z.number()]).optional(),
-  dlPort: z.union([z.string(), z.number()]).optional(),
+  dlFarm: z.coerce.string().optional(),
+  dlPort: z.coerce.string().optional(),
   downURL: z.string().optional(),
 });
 
@@ -574,8 +574,8 @@ export class EasynewsApi {
       numPages: response.numPages,
       currentPage: response.page ?? 1,
       downloadInfo: {
-        dlFarm: String(response.dlFarm ?? 'auto'),
-        dlPort: String(response.dlPort ?? 'auto'),
+        dlFarm: response.dlFarm ?? 'auto',
+        dlPort: response.dlPort ?? 'auto',
         downURL: response.downURL ?? `${EASYNEWS_BASE}/dl`,
       },
     };

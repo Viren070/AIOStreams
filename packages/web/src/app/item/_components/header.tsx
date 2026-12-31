@@ -31,7 +31,9 @@ import {
   dayLabel,
   duration,
   episodeCode,
+  genreName,
   ticksToMs,
+  seriesStatus,
   untilLabel,
 } from '@/lib/format';
 import { Overview } from '@/components/media/overview';
@@ -41,9 +43,10 @@ import {
   usePreloadVersions,
   useVersionPicker,
 } from '@/features/versions/version-picker';
+import { useEpisodeChoice } from '@/features/downloads/choose-episodes';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { useHold } from '@/hooks/use-hold';
-import { focusDialog, useDialogStart } from '@/lib/input';
+import { focusDialog, useStart } from '@/lib/input';
 import { CachedImage } from '@/components/cached-image';
 import { trailersOf } from '@/lib/playback/trailers';
 import {
@@ -102,7 +105,7 @@ const MetaRow = React.memo(function MetaRow({ item }: { item: BaseItemDto }) {
   }
   if (scoresOf(item).length) parts.push(['score', <Scores item={item} />]);
   if (item.Type === 'Series' && item.Status) {
-    parts.push(['status', item.Status]);
+    parts.push(['status', seriesStatus(item.Status)]);
   }
   if (!parts.length) return null;
   return (
@@ -215,10 +218,14 @@ export function Header({
   const shown = useQuickActions(item, target);
   const [more, setMore] = React.useState(false);
   const moreBox = React.useRef<HTMLDivElement>(null);
-  useDialogStart(moreBox, more);
+  useStart(moreBox, more);
   const holdRestart = useHold(
     target ? () => picker.play(target, { startMs: 0, held: true }) : undefined
   );
+  const choosing = !!useEpisodeChoice()?.choosing;
+  React.useEffect(() => {
+    if (choosing) setMore(false);
+  }, [choosing]);
 
   return (
     <div
@@ -286,14 +293,17 @@ export function Header({
                   intent="white"
                   size="md"
                 >
-                  {genre}
+                  {genreName(genre)}
                 </Badge>
               ))}
             </div>
           )}
           <Overview
             title={item.Name ?? ''}
-            line={[item.ProductionYear, item.Genres?.slice(0, 3).join(', ')]
+            line={[
+              item.ProductionYear,
+              item.Genres?.slice(0, 3).map(genreName).join(', '),
+            ]
               .filter(Boolean)
               .join(' · ')}
             overview={item.Overview}
@@ -463,6 +473,7 @@ function NextAiring({ series }: { series: BaseItemDto }) {
     (e) => e.PremiereDate && Date.parse(e.PremiereDate) > Date.now()
   );
   if (!next?.PremiereDate) return null;
+  const until = untilLabel(next.PremiereDate);
   return (
     <p
       data-ui="item-next-airing"
@@ -472,7 +483,9 @@ function NextAiring({ series }: { series: BaseItemDto }) {
       <span className="font-semibold">
         {episodeCode(next.ParentIndexNumber, next.IndexNumber)}
       </span>
-      <span>airs {untilLabel(next.PremiereDate)}</span>
+      <span>
+        <Trans>airs {until}</Trans>
+      </span>
       <span className="text-[--muted]">{dayLabel(next.PremiereDate)}</span>
     </p>
   );

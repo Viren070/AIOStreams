@@ -411,7 +411,7 @@ JNIEXPORT void JNICALL METHOD(setStyle)(
     int flags = override ? ASS_OVERRIDE_BIT_SELECTIVE_FONT_SCALE : 0;
     if (override == 2) {
         flags |= ASS_OVERRIDE_BIT_FONT_NAME | ASS_OVERRIDE_BIT_FONT_SIZE_FIELDS | ASS_OVERRIDE_BIT_COLORS |
-                 ASS_OVERRIDE_BIT_BORDER | ASS_OVERRIDE_BIT_BLUR;
+                 ASS_OVERRIDE_BIT_ATTRIBUTES | ASS_OVERRIDE_BIT_BORDER | ASS_OVERRIDE_BIT_BLUR;
     }
     libass.set_selective_style_override_enabled(renderer, flags);
     // mpv's defaults, in its 720-line units, scaled to the 288 lines the style is set at.

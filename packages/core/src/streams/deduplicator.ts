@@ -1,5 +1,7 @@
 import {
   MEDIA_INFO_QUALITY_TIERS,
+  type FailoverContentType,
+  type MediaInfoQualityTier,
   ParsedStream,
   UserData,
 } from '../db/schemas.js';
@@ -187,7 +189,7 @@ class StreamDeduplicator {
     const start = Date.now();
 
     const merge = deduplicator.merge;
-    const failoverTypes: ('usenet' | 'debrid')[] = this.userData.failover
+    const failoverTypes: FailoverContentType[] = this.userData.failover
       ?.contentTypes ?? ['usenet'];
     const includeExternal =
       this.userData.failover?.includeExternalFailover ?? false;
@@ -502,7 +504,7 @@ class StreamDeduplicator {
     winner: ParsedStream,
     group: ParsedStream[],
     merge: MergeOptions,
-    failoverTypes: ('usenet' | 'debrid')[],
+    failoverTypes: FailoverContentType[],
     includeExternal: boolean,
     tiebreakerCmp: TiebreakerCmp,
     libraryCmp: (a: ParsedStream, b: ParsedStream) => number
@@ -659,6 +661,10 @@ class StreamDeduplicator {
         (fields.includes('languages') || fields.includes('subtitles'))
       ) {
         winner.parsedFile.videoIndex = probed.videoIndex;
+        if (probed.videoWidth && probed.videoHeight) {
+          winner.parsedFile.videoWidth = probed.videoWidth;
+          winner.parsedFile.videoHeight = probed.videoHeight;
+        }
       }
       if (bestTier && bestTier !== winner.parsedFile.mediaInfoQuality) {
         winner.parsedFile.mediaInfoQuality = bestTier;
@@ -684,18 +690,16 @@ class StreamDeduplicator {
   }
 
   /** Rank of a mediaInfoQuality tier; unranked (undefined) is the lowest rung. */
-  private mediaInfoQualityRank(q?: string): number {
-    const i = MEDIA_INFO_QUALITY_TIERS.indexOf(q as never);
-    return i === -1 ? MEDIA_INFO_QUALITY_TIERS.length : i;
+  private mediaInfoQualityRank(q?: MediaInfoQualityTier): number {
+    if (!q) return MEDIA_INFO_QUALITY_TIERS.length;
+    return MEDIA_INFO_QUALITY_TIERS.indexOf(q);
   }
 
   /** Best mediaInfoQuality tier present among `sources`, if any. */
   private bestMediaInfoQualityTier(
     sources: ParsedStream[]
-  ): (typeof MEDIA_INFO_QUALITY_TIERS)[number] | undefined {
-    return sources.reduce<
-      (typeof MEDIA_INFO_QUALITY_TIERS)[number] | undefined
-    >(
+  ): MediaInfoQualityTier | undefined {
+    return sources.reduce<MediaInfoQualityTier | undefined>(
       (best, s) =>
         this.mediaInfoQualityRank(s.parsedFile?.mediaInfoQuality) <
         this.mediaInfoQualityRank(best)

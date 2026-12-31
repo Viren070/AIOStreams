@@ -418,6 +418,12 @@ export function lineupOf(client: XtreamClient): Promise<Lineup> {
  */
 export async function groupsOf(client: XtreamClient): Promise<string[]> {
   const key = keyOf(client);
+  const [known, loaded] = await Promise.all([
+    groupLists.peek(key),
+    catchups.peek(key),
+  ]);
+  // Both are stored along with the channels, which are slower to read.
+  if (known && loaded) return known[0];
   const lineup = await lineups.peek(key);
   if (lineup) return lineup[0].groups;
   const fetch = async () => {

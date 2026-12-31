@@ -2,12 +2,10 @@ import { z } from 'zod';
 import { seconds } from './helpers.js';
 import type { RuntimeConfigSection } from '../types.js';
 
-const nullableString = z.string().nullable();
-
 export const metadataSchema = {
   tmdb: {
     accessToken: {
-      schema: nullableString,
+      schema: z.string().nullable(),
       default: null,
       label: 'TMDB Read Access Token',
       description: 'TMDB Read Access Token used for strict title matching.',
@@ -16,7 +14,7 @@ export const metadataSchema = {
       secret: true,
     },
     apiKey: {
-      schema: nullableString,
+      schema: z.string().nullable(),
       default: null,
       label: 'TMDB API key',
       description: 'TMDB API key used for strict title matching.',
@@ -27,7 +25,7 @@ export const metadataSchema = {
   },
   tvdb: {
     apiKey: {
-      schema: nullableString,
+      schema: z.string().nullable(),
       default: null,
       label: 'TVDB API key',
       description: 'TVDB API key used for fetching metadata.',
@@ -38,7 +36,7 @@ export const metadataSchema = {
   },
   trakt: {
     clientId: {
-      schema: nullableString,
+      schema: z.string().nullable(),
       default: null,
       label: 'Trakt client ID',
       description: 'Trakt client ID used for fetching aliases.',

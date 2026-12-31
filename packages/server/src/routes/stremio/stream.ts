@@ -51,7 +51,9 @@ router.get(
     try {
       const { type, id } = req.params;
 
-      const aiostreams = await new AIOStreams(req.userData).initialise();
+      const aiostreams = await new AIOStreams(req.userData, {
+        setupKey: req.setupKey,
+      }).initialise();
 
       const disableAutoplay = await aiostreams.shouldStopAutoPlay(type, id);
 

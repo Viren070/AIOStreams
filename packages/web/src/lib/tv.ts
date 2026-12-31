@@ -2,17 +2,20 @@ import { tvLayout } from './device';
 import { currentHost } from './hosts';
 import { isTextField } from './input/focus';
 
+const LAID_OUT = { width: 1280, height: 720 };
+
 /**
  * The TV layout lays the page out at 1280 x 720 whatever the screen's
  * resolution, a size read from across a room, which also gives it the wide
- * layout.
+ * layout. A desktop web view ignores the viewport tag.
  */
 export function setupTv(): void {
+  currentHost().window?.fit(tvLayout() ? LAID_OUT : null);
   if (tvLayout()) {
     document.documentElement.dataset.tv = '';
     document
       .querySelector('meta[name="viewport"]')
-      ?.setAttribute('content', 'width=1280, viewport-fit=cover');
+      ?.setAttribute('content', `width=${LAID_OUT.width}, viewport-fit=cover`);
   }
   if (currentHost().tv && currentHost().focusOpensKeyboard) keyboardOnSelect();
 }

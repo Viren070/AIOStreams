@@ -96,32 +96,22 @@ const providerConfigSchema = z.object({
   id: z.string().min(1),
   name: z.string().optional(),
   host: z.string().min(1),
-  port: z.number().int().min(1).max(65535),
+  port: z.int().min(1).max(65535),
   tls: z.boolean(),
   tlsSkipVerify: z.boolean().optional(),
   username: z.string().optional(),
   password: z.string().optional(),
-  maxConnections: z.number().int().positive(),
-  priority: z.number().int(),
+  maxConnections: z.int().positive(),
+  priority: z.int(),
   isBackup: z.boolean().optional(),
   enabled: z.boolean().optional(),
-  pipelineDepth: z.number().int().min(1).max(20).optional(),
+  pipelineDepth: z.int().min(1).max(20).optional(),
 });
 
 /** A fraction in the closed interval [0, 1]; accepts numeric env strings. */
 const unitInterval = z
   .union([z.number(), z.string()])
-  .transform((value, ctx) => {
-    const n = typeof value === 'string' ? Number(value.trim()) : value;
-    if (!Number.isFinite(n) || n < 0 || n > 1) {
-      ctx.addIssue({
-        code: 'custom',
-        message: `Expected a number between 0 and 1, got ${JSON.stringify(value)}.`,
-      });
-      return z.NEVER;
-    }
-    return n;
-  });
+  .pipe(z.coerce.number<string | number>().min(0).max(1));
 
 /**
  * Global, admin-only configuration for the built-in native usenet engine.
@@ -252,7 +242,7 @@ export const usenetSchema = {
     secret: false,
   },
   wireguard: {
-    schema: z.union([z.string().min(1), z.null()]),
+    schema: z.string().min(1).nullable(),
     default: null,
     label: 'WireGuard',
     description:
@@ -262,7 +252,10 @@ export const usenetSchema = {
     secret: false,
   },
   proxy: {
-    schema: z.union([z.string().regex(/^socks5h?:\/\//), z.null()]),
+    schema: z
+      .string()
+      .regex(/^socks5h?:\/\//)
+      .nullable(),
     default: null,
     label: 'Proxy',
     description:
@@ -272,7 +265,7 @@ export const usenetSchema = {
     secret: true,
   },
   bind: {
-    schema: z.union([z.string().min(1), z.null()]),
+    schema: z.string().min(1).nullable(),
     default: null,
     label: 'Bind',
     description:

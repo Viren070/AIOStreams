@@ -22,6 +22,7 @@ const PROGRESS_EVERY: Duration = Duration::from_millis(500);
 /// this and the next one carries on from what was written.
 const REQUEST_LIMIT: Duration = Duration::from_secs(90);
 const RETRY_SECONDS: &[u64] = &[2, 5, 15, 30, 60];
+const EXTRA_RETRY_SECONDS: &[u64] = &[2, 5];
 const MAX_REDIRECTS: usize = 10;
 const MAX_CONCURRENT: u32 = 4;
 /// How long a torrent may take to find its details and verify its first piece, or a usenet
@@ -610,6 +611,10 @@ fn work(
                     });
                 }
             };
+            let waits = match file.kind {
+                FileKind::Video => RETRY_SECONDS,
+                _ => EXTRA_RETRY_SECONDS,
+            };
             let engine = (file.torrent.is_some() || file.usenet.is_some()).then(|| host::Held {
                 torrent: file.torrent.clone(),
                 usenet: file.usenet.clone(),
@@ -619,13 +624,21 @@ fn work(
                 Some(source) if !path.exists() => {
                     let key = format!("{}/{}", spec.id, file.path);
                     let held = crate::engine::hold(&key, source, HOLD_WAIT);
-                    let fetched = held
-                        .map_err(Failure::Error)
-                        .and_then(|url| fetch(&agent, &url, &file.headers, &path, &stop, report));
+                    let fetched = held.map_err(Failure::Error).and_then(|url| {
+                        fetch(&agent, &url, &file.headers, &path, &stop, waits, report)
+                    });
                     crate::engine::release(&key);
                     fetched
                 }
-                _ => fetch(&agent, &file.url, &file.headers, &path, &stop, report),
+                _ => fetch(
+                    &agent,
+                    &file.url,
+                    &file.headers,
+                    &path,
+                    &stop,
+                    waits,
+                    report,
+                ),
             };
             match fetched {
                 // Art or a subtitle missing never costs the video.
@@ -702,6 +715,7 @@ fn fetch(
     headers: &BTreeMap<String, String>,
     path: &Path,
     stop: &AtomicBool,
+    waits: &[u64],
     report: impl Fn(u64, Option<u64>),
 ) -> Result<(), Failure> {
     if let Ok(meta) = fs::metadata(path) {
@@ -784,7 +798,7 @@ fn fetch(
             }
             Err(e) => e.to_string(),
         };
-        let Some(wait) = RETRY_SECONDS.get(failures) else {
+        let Some(wait) = waits.get(failures) else {
             return Err(Failure::Error(error));
         };
         failures += 1;

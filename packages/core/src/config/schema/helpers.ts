@@ -38,92 +38,52 @@ export const applyNullableUserAgentTemplate = (
   v: string | null
 ): string | null => (v === null ? null : applyUserAgentTemplate(v));
 
-/** Stores the raw template; use `applyUserAgentTemplate` as the field's `transform`. */
-export const userAgentString = z.string();
-
-export const nullableUserAgentString = z.union([z.string(), z.null()]);
-
-const trimTrailingSlash = (value: string) =>
-  value.endsWith('/') ? value.slice(0, -1) : value;
-
 /**
  * A non-empty URL string. Strips trailing slashes for consistency.
  */
 export const urlString = z
-  .string()
-  .min(1)
-  .superRefine((value, ctx) => {
-    try {
-      new URL(value);
-    } catch {
-      ctx.addIssue({
-        code: 'custom',
-        message: `Invalid URL: "${value}"`,
-      });
-    }
-  })
-  .transform(trimTrailingSlash);
+  .url({ error: (iss) => `Invalid URL: "${iss.input}"` })
+  .overwrite((value) => (value.endsWith('/') ? value.slice(0, -1) : value));
 
 /** A URL or null, where an empty env value means null. */
-export const optionalUrlString = z.union([
-  z.null(),
-  z.string().transform((value, ctx) => {
-    const trimmed = value.trim();
-    if (!trimmed) return null;
-    const url = urlString.safeParse(trimmed);
-    if (url.success) return url.data;
-    ctx.addIssue({ code: 'custom', message: `Invalid URL: "${value}"` });
-    return z.NEVER;
-  }),
-]);
+export const optionalUrlString = z
+  .string()
+  .trim()
+  .transform((value) => value || null)
+  .pipe(urlString.nullable())
+  .nullable();
 
 /**
  * Accepts a single URL string, an array of URL strings, or a JSON-encoded
  * array of URL strings (env shape). Produces a non-empty `string[]`.
  */
-export const urlOrUrlList = z
-  .union([
-    z.array(urlString),
-    z.string().transform((value, ctx) => {
-      const trimmed = value.trim();
-      if (!trimmed) return [] as string[];
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(trimmed);
-      } catch {
-        // single URL fallback
-        try {
-          new URL(trimmed);
-          return [trimTrailingSlash(trimmed)];
-        } catch {
-          ctx.addIssue({ code: 'custom', message: `Invalid URL: "${value}"` });
-          return z.NEVER;
-        }
-      }
-      if (
-        !Array.isArray(parsed) ||
-        parsed.some((item) => typeof item !== 'string')
-      ) {
-        ctx.addIssue({
-          code: 'custom',
-          message: 'Expected a JSON array of URL strings.',
-        });
-        return z.NEVER;
-      }
-      const out: string[] = [];
-      for (const item of parsed as string[]) {
-        try {
-          new URL(item);
-        } catch {
-          ctx.addIssue({ code: 'custom', message: `Invalid URL: "${item}"` });
-          return z.NEVER;
-        }
-        out.push(trimTrailingSlash(item));
-      }
-      return out;
-    }),
-  ])
-  .transform((value) => (Array.isArray(value) ? value : value));
+export const urlOrUrlList = z.union([
+  z.array(urlString),
+  z.string().transform((value, ctx) => {
+    const trimmed = value.trim();
+    if (!trimmed) return [] as string[];
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      const single = urlString.safeParse(trimmed);
+      if (single.success) return [single.data];
+      ctx.addIssue({ code: 'custom', message: `Invalid URL: "${value}"` });
+      return z.NEVER;
+    }
+    const list = z.array(urlString).safeParse(parsed);
+    if (!list.success) {
+      const itemIssue = list.error.issues[0];
+      const message =
+        itemIssue?.code === 'invalid_type'
+          ? 'Expected a JSON array of URL strings.'
+          : (itemIssue?.message ?? 'Expected a JSON array of URL strings.');
+      ctx.addIssue({ code: 'custom', message });
+      return z.NEVER;
+    }
+    return list.data;
+  }),
+]);
 
 /**
  * Cache TTL specification: per-key TTL (seconds) with a `*` wildcard fallback.
@@ -135,11 +95,8 @@ export const urlOrUrlList = z
  * `-1` is the conventional "disabled" sentinel.
  */
 export const cacheTtlMap = z.union([
-  z.record(z.string(), z.number().int()),
-  z
-    .number()
-    .int()
-    .transform((n) => ({ '*': n }) as Record<string, number>),
+  z.record(z.string(), z.int()),
+  z.int().transform((n) => ({ '*': n }) as Record<string, number>),
   z.string().transform((value, ctx) => {
     const trimmed = value.trim();
     if (/^-?\d+$/.test(trimmed)) {
@@ -230,28 +187,12 @@ export const serviceCredentialsMap = z.union([
 ]);
 
 /**
- * Forced port: `''` (unset) or an integer in 1..65535. Stored as the original
- * string for compatibility with envalid's `forcedPort` shape.
- */
-export const forcedPort = z
-  .union([z.string(), z.number().int()])
-  .transform((value, ctx) => {
-    if (value === '' || value === undefined) return '';
-    const n = typeof value === 'number' ? value : Number(value);
-    if (!Number.isInteger(n) || n < 1 || n > 65535) {
-      ctx.addIssue({ code: 'custom', message: `Invalid port: "${value}"` });
-      return z.NEVER;
-    }
-    return String(n);
-  });
-
-/**
  * Comma-separated `serviceId:duration` map. Values may be plain integer
  * milliseconds or a duration string (e.g. `"30s"`). `*` is a wildcard.
  * Output is `Record<string, number>` (milliseconds).
  */
 export const serviceTimeMap = z.union([
-  z.record(z.string(), z.number().int()),
+  z.record(z.string(), z.int()),
   z.string().transform((value, ctx) => {
     const out: Record<string, number> = {};
     if (!value.trim()) return out;
@@ -354,7 +295,7 @@ export const applyUserAgentMapTemplates = (
  * index. Stored as `Record<key, boolean|number>`.
  */
 export const addonProxyConfigMap = z.union([
-  z.record(z.string(), z.union([z.boolean(), z.number().int()])),
+  z.record(z.string(), z.union([z.boolean(), z.int()])),
   z.string().transform((value, ctx) => {
     const out: Record<string, boolean | number> = {};
     if (!value.trim()) return out;
@@ -383,21 +324,23 @@ export const addonProxyConfigMap = z.union([
   }),
 ]);
 
+const splitList = (value: string) =>
+  value
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry.length > 0);
+
 /**
  * `bool | string[]` field. Env shape: `true|false|1|0` or comma-separated list.
  */
 export const boolOrList = z.union([
   z.boolean(),
   z.array(z.string()),
-  z.string().transform((value) => {
-    const lower = value.trim().toLowerCase();
-    if (lower === 'true' || lower === '1') return true;
-    if (lower === 'false' || lower === '0') return false;
-    return value
-      .split(',')
-      .map((entry) => entry.trim())
-      .filter(Boolean);
-  }),
+  z
+    .string()
+    .trim()
+    .pipe(z.stringbool({ truthy: ['true', '1'], falsy: ['false', '0'] })),
+  z.string().transform(splitList),
 ]);
 
 const BYTE_MULTIPLIERS: Record<string, number> = {
@@ -425,69 +368,87 @@ export function parseByteSize(value: string): number | null {
 /**
  * A size value: integer bytes or a human-readable string like "20MB".
  */
-export const byteSize = z.union([
-  z.number().int().nonnegative(),
-  z.string().transform((value, ctx) => {
-    const bytes = parseByteSize(value);
-    if (bytes === null) {
-      ctx.addIssue({ code: 'custom', message: `Invalid size: "${value}"` });
-      return z.NEVER;
-    }
-    return bytes;
-  }),
-]);
+export const byteSize = z
+  .union([
+    z.int().nonnegative(),
+    z.string().transform((value, ctx) => {
+      const bytes = parseByteSize(value);
+      if (bytes === null) {
+        ctx.addIssue({ code: 'custom', message: `Invalid size: "${value}"` });
+        return z.NEVER;
+      }
+      return bytes;
+    }),
+  ])
+  .meta({ uiKind: 'size' });
+
+const numericInput = z.union([z.number(), z.string()]);
 
 /**
  * Strictly positive integer. Accepts a number or a numeric string (env-supplied).
  */
-export const positiveInt = z
-  .union([z.number(), z.string()])
-  .transform((value, ctx) => {
-    const n = typeof value === 'string' ? Number(value.trim()) : value;
-    if (!Number.isInteger(n) || n <= 0) {
-      ctx.addIssue({
-        code: 'custom',
-        message: `Expected a positive integer, got ${JSON.stringify(value)}.`,
-      });
-      return z.NEVER;
-    }
-    return n;
-  });
+export const positiveInt = numericInput.pipe(
+  z.coerce.number<string | number>().int().positive()
+);
 
 /**
  * Non-negative integer (0 allowed). Accepts a number or a numeric string (env-supplied).
  */
-export const nonNegativeInt = z
-  .union([z.number(), z.string()])
-  .transform((value, ctx) => {
-    const n = typeof value === 'string' ? Number(value.trim()) : value;
-    if (!Number.isInteger(n) || n < 0) {
-      ctx.addIssue({
-        code: 'custom',
-        message: `Expected a non-negative integer, got ${JSON.stringify(value)}.`,
-      });
-      return z.NEVER;
-    }
-    return n;
-  });
+export const nonNegativeInt = numericInput.pipe(
+  z.coerce.number<string | number>().int().nonnegative()
+);
 
 /**
  * Positive integer or null. Accepts number, null, or a numeric string.
  */
 export const optionalPositiveInt = z
-  .union([z.number(), z.string(), z.null()])
-  .transform((value, ctx) => {
-    if (value === null || value === '' || value === 'null') return null;
-    const n = typeof value === 'string' ? Number(value.trim()) : value;
-    if (!Number.isInteger(n) || n <= 0) {
-      ctx.addIssue({
-        code: 'custom',
-        message: `Expected a positive integer or null, got ${JSON.stringify(value)}.`,
-      });
-      return z.NEVER;
-    }
-    return n;
-  });
+  .union([
+    z.number(),
+    z.string().transform((value) => {
+      const trimmed = value.trim();
+      return trimmed === '' || trimmed === 'null' ? null : Number(trimmed);
+    }),
+  ])
+  .nullable()
+  .pipe(z.int().positive().nullable());
+
+function durationSeconds(allowDisabled: boolean) {
+  const numericBounds = allowDisabled
+    ? z.union([z.literal(-1), z.int().nonnegative()])
+    : z.int().nonnegative();
+  const numericMessage = allowDisabled
+    ? 'Must be -1 (disabled), 0, or a positive integer.'
+    : 'Must be a non-negative integer or duration string (e.g. 30s, 5m, 1h).';
+  const durationMessage = allowDisabled
+    ? 'Use seconds, -1 to disable, or a duration string (e.g. 30s, 5m, 1h).'
+    : 'Use seconds (e.g. 60) or a duration string (e.g. 30s, 5m, 1h).';
+
+  return z
+    .union([
+      numericBounds,
+      z.string().transform((value, ctx) => {
+        const trimmed = value.trim();
+        if (/^-?\d+$/.test(trimmed)) {
+          const n = Number(trimmed);
+          if (!numericBounds.validate(n)) {
+            ctx.addIssue({ code: 'custom', message: numericMessage });
+            return z.NEVER;
+          }
+          return n;
+        }
+        try {
+          return Math.floor(parseTime(trimmed) / 1000);
+        } catch {
+          ctx.addIssue({
+            code: 'custom',
+            message: `Invalid duration: "${value}". ${durationMessage}`,
+          });
+          return z.NEVER;
+        }
+      }),
+    ])
+    .meta({ uiKind: 'duration' });
+}
 
 /**
  * Accepts either:
@@ -498,45 +459,12 @@ export const optionalPositiveInt = z
  *
  * Use for any user-editable interval/TTL where we want human-friendly input.
  */
-export const seconds = z
-  .union([z.number().int().nonnegative(), z.string()])
-  .transform((value, ctx) => {
-    if (typeof value === 'number') return value;
-    const trimmed = value.trim();
-    if (/^-?\d+$/.test(trimmed)) {
-      const n = Number(trimmed);
-      if (n < 0 || !Number.isInteger(n)) {
-        ctx.addIssue({
-          code: 'custom',
-          message:
-            'Must be a non-negative integer or duration string (e.g. 30s, 5m, 1h).',
-        });
-        return z.NEVER;
-      }
-      return n;
-    }
-    try {
-      const ms = parseTime(trimmed);
-      return Math.floor(ms / 1000);
-    } catch {
-      ctx.addIssue({
-        code: 'custom',
-        message: `Invalid duration: "${value}". Use seconds (e.g. 60) or a duration string (e.g. 30s, 5m, 1h).`,
-      });
-      return z.NEVER;
-    }
-  });
+export const seconds = durationSeconds(false);
 
 /**
  * Accepts either a string array (DB-stored shape) or a comma-separated string
  * (env-supplied shape) and produces a trimmed string array.
  */
-const splitList = (value: string) =>
-  value
-    .split(',')
-    .map((entry) => entry.trim())
-    .filter((entry) => entry.length > 0);
-
 export const commaSeparatedList = z.union([
   z.array(z.string()),
   z.string().transform(splitList),
@@ -557,39 +485,4 @@ export function commaSeparatedEnumList<
 /**
  * Same as `seconds` but allows -1 as a sentinel (commonly used for "disabled").
  */
-export const secondsAllowingDisabled = z
-  .union([z.number().int(), z.string()])
-  .transform((value, ctx) => {
-    if (typeof value === 'number') {
-      if (value !== -1 && (value < 0 || !Number.isInteger(value))) {
-        ctx.addIssue({
-          code: 'custom',
-          message: 'Must be -1 (disabled), 0, or a positive integer.',
-        });
-        return z.NEVER;
-      }
-      return value;
-    }
-    const trimmed = value.trim();
-    if (/^-?\d+$/.test(trimmed)) {
-      const n = Number(trimmed);
-      if (n !== -1 && (n < 0 || !Number.isInteger(n))) {
-        ctx.addIssue({
-          code: 'custom',
-          message: 'Must be -1 (disabled), 0, or a positive integer.',
-        });
-        return z.NEVER;
-      }
-      return n;
-    }
-    try {
-      const ms = parseTime(trimmed);
-      return Math.floor(ms / 1000);
-    } catch {
-      ctx.addIssue({
-        code: 'custom',
-        message: `Invalid duration: "${value}". Use seconds, -1 to disable, or a duration string (e.g. 30s, 5m, 1h).`,
-      });
-      return z.NEVER;
-    }
-  });
+export const secondsAllowingDisabled = durationSeconds(true);

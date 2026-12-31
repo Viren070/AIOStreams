@@ -18,6 +18,7 @@ import {
   airsLater,
   duration,
   episodeMarks,
+  episodeName,
   progressOf,
   remainingMs,
   ticksToMs,
@@ -32,6 +33,11 @@ import { OverviewInfo } from './overview';
 import { ItemMenu } from './item-menu';
 import { useVersionPicker } from '@/features/versions/version-picker';
 import { DownloadButton } from '@/features/downloads/download-button';
+import {
+  ChoiceMark,
+  type EpisodeMark,
+  useEpisodeChoice,
+} from '@/features/downloads/choose-episodes';
 import { useDownloadOf } from '@/lib/downloads';
 import { useHold } from '@/hooks/use-hold';
 import { ScrollRoot } from '@/hooks/use-in-view';
@@ -49,8 +55,9 @@ function episodeNumber(episode: BaseItemDto): string | null {
 /** `1. Pilot`, as a season's list shows it: the season is already picked. */
 export function seasonEpisodeTitle(episode: BaseItemDto): string {
   const number = episodeNumber(episode);
-  if (number == null) return episode.Name ?? '';
-  return episode.Name ? `${number}. ${episode.Name}` : t`Episode ${number}`;
+  const name = episodeName(episode);
+  if (number == null) return name ?? '';
+  return name ? t`${number}. ${name}` : t`Episode ${number}`;
 }
 
 function lengthLabel(episode: BaseItemDto): string {
@@ -105,10 +112,15 @@ function ownImages(episode: BaseItemDto): number {
   return episode.ImageTags?.Primary ? 1 : 0;
 }
 
-function usePlay(
+function usePress(
   episode: BaseItemDto
 ): ((opts?: { held?: boolean }) => void) | undefined {
   const picker = useVersionPicker();
+  const choice = useEpisodeChoice();
+  if (choice?.choosing)
+    return pickable(episode)
+      ? () => choice.pick({ season: episode.SeasonId!, episode: episode.Id! })
+      : undefined;
   if (unavailableKind(episode)) return undefined;
   return (opts) =>
     picker.play(episode, {
@@ -117,11 +129,19 @@ function usePlay(
     });
 }
 
+function useEpisodeMark(episode: BaseItemDto): EpisodeMark | undefined {
+  const choice = useEpisodeChoice();
+  return choice?.choosing && pickable(episode)
+    ? choice.episodeMark(episode.Id!)
+    : undefined;
+}
+
 export function EpisodeThumb({
   episode,
   playable,
   watched,
   highlighted,
+  mark,
   className,
   numberClass,
 }: {
@@ -129,6 +149,7 @@ export function EpisodeThumb({
   playable: boolean;
   watched?: boolean;
   highlighted?: boolean;
+  mark?: EpisodeMark;
   className?: string;
   numberClass: string;
 }) {
@@ -158,7 +179,7 @@ export function EpisodeThumb({
           unavailable && 'opacity-40 grayscale'
         )}
       />
-      {playable && (
+      {playable && !mark && (
         <div
           data-ui="episode-play"
           className="absolute inset-0 flex items-center justify-center bg-black/0 transition-colors [@media(hover:hover)]:group-hover/episode:bg-black/30"
@@ -178,9 +199,22 @@ export function EpisodeThumb({
           ))}
         </div>
       )}
-      {watched && <WatchedMark />}
+      {watched && !mark && <WatchedMark />}
       {progress != null && progress > 0 && <ProgressBar percent={progress} />}
       {highlighted && <OpenedPulse />}
+      {mark && (
+        <>
+          <span
+            aria-hidden
+            className={cn(
+              'pointer-events-none absolute inset-0 rounded-[inherit] transition-colors',
+              mark === 'picked' && 'ring-2 ring-inset ring-brand-500',
+              mark === 'outside' && 'bg-black/55'
+            )}
+          />
+          <ChoiceMark mark={mark} />
+        </>
+      )}
     </div>
   );
 }
@@ -222,15 +256,15 @@ function EpisodeMeta({ episode }: { episode: BaseItemDto }) {
 /** A remote holds Select for a playable episode's menu; elsewhere this opens it. */
 function EpisodeActions({
   episode,
-  play,
+  press,
 }: {
   episode: BaseItemDto;
-  play: (() => void) | undefined;
+  press: (() => void) | undefined;
 }) {
   const { client } = useSession();
   const download = useDownloadOf(episode.Id);
   const tv = tvLayout();
-  if (tv && play) return null;
+  if (tv && press) return null;
   return (
     <div
       data-ui="episode-actions"
@@ -262,7 +296,7 @@ function EpisodeActions({
             data-ui="episode-action"
             data-name="menu"
             // A playable episode is one stop, and its menu has the rest.
-            data-nav={play ? 'skip' : undefined}
+            data-nav={press ? 'skip' : undefined}
             size="sm"
             intent="gray-basic"
             className="size-8 rounded-full text-xl text-white/70"
@@ -289,14 +323,14 @@ function EpisodeActions({
 
 function Head({
   episode,
-  play,
+  press,
   onHold,
   className,
   oneLine,
   thumbRing,
 }: {
   episode: BaseItemDto;
-  play: (() => void) | undefined;
+  press: (() => void) | undefined;
   /** A mouse press held on the title; rows leave it out, since dragging them would set it off. */
   onHold?: () => void;
   className?: string;
@@ -312,11 +346,11 @@ function Head({
     <div data-ui="episode-head" className={cn('min-w-0', className)}>
       <div className="flex items-start gap-2">
         {/* Its overlay makes the whole episode the play button. */}
-        {play ? (
+        {press ? (
           <button
             type="button"
             data-ui="episode-title"
-            onClick={() => play()}
+            onClick={() => press()}
             {...hold}
             data-focus="own"
             data-nav-card
@@ -342,7 +376,7 @@ function Head({
             {title}
           </p>
         )}
-        <EpisodeActions episode={episode} play={play} />
+        <EpisodeActions episode={episode} press={press} />
       </div>
       <EpisodeMeta episode={episode} />
     </div>
@@ -386,7 +420,8 @@ export function EpisodeCard({
   episode: BaseItemDto;
   highlighted?: boolean;
 }) {
-  const play = usePlay(episode);
+  const press = usePress(episode);
+  const mark = useEpisodeMark(episode);
   const details = useDetails(episode);
   return (
     <>
@@ -401,15 +436,16 @@ export function EpisodeCard({
         >
           <EpisodeThumb
             episode={episode}
-            playable={!!play}
+            playable={!!press}
             watched={!!episode.UserData?.Played}
             highlighted={highlighted}
+            mark={mark}
             className="rounded-xl"
             numberClass="text-5xl"
           />
           <Head
             episode={episode}
-            play={play}
+            press={press}
             className="px-0.5 pt-2"
             oneLine
             thumbRing
@@ -469,7 +505,8 @@ function EpisodeListItem({
   episode: BaseItemDto;
   highlighted?: boolean;
 }) {
-  const play = usePlay(episode);
+  const press = usePress(episode);
+  const mark = useEpisodeMark(episode);
   const details = useDetails(episode);
   return (
     <>
@@ -485,15 +522,16 @@ function EpisodeListItem({
           {highlighted && <OpenedPulse />}
           <EpisodeThumb
             episode={episode}
-            playable={!!play}
+            playable={!!press}
             watched={!!episode.UserData?.Played}
+            mark={mark}
             className="rounded-lg sm:row-span-2"
             numberClass="text-3xl sm:text-4xl"
           />
           <Head
             episode={episode}
-            play={play}
-            onHold={play && (() => play({ held: true }))}
+            press={press}
+            onHold={press && (() => press({ held: true }))}
             className="self-start"
           />
           {/* Beside a phone's thumbnail it would get a few words a line. */}

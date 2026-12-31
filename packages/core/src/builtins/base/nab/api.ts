@@ -257,6 +257,7 @@ export class BaseNabApi<N extends NabNamespace> {
   private readonly params: Record<string, string> = {};
   private readonly userAgent: string;
   private readonly httpProxy: string | undefined;
+  readonly pathCategories?: number[];
 
   constructor(
     public readonly namespace: N,
@@ -279,6 +280,9 @@ export class BaseNabApi<N extends NabNamespace> {
       this.baseUrl = apiPathUrl.origin;
       this.apiPath = apiPathUrl.pathname;
     }
+    const cat = this.params.cat;
+    if (cat && /^\d+(,\d+)*$/.test(cat))
+      this.pathCategories = cat.split(',').map(Number);
     this.profile = namespace === 'torznab' ? TORZNAB_PROFILE : NEWZNAB_PROFILE;
     // v2: caps now carry their categories.
     this.capabilitiesCache = Cache.getInstance(`${namespace}:api:caps:v2`);

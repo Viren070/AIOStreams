@@ -4,7 +4,7 @@ import React from 'react';
 import { Drawer } from '@aiostreams/ui/drawer';
 import { cn } from '@aiostreams/ui/core/styling';
 import { clock, fullTitle } from '@/lib/format';
-import { focusOn, useRestoreFocus, usingKeys } from '@/lib/input';
+import { focusOn, usingKeys } from '@/lib/input';
 import {
   CHAPTER_SNAP_MS,
   chapterAt,
@@ -60,7 +60,6 @@ export function ChaptersSheet({
     [latest, onClose]
   );
   const list = React.useRef<HTMLDivElement>(null);
-  const restoreFocus = useRestoreFocus(open);
 
   // After the dialog focuses its first button.
   React.useEffect(() => {
@@ -82,7 +81,6 @@ export function ChaptersSheet({
       data-name="chapters"
       open={open}
       onOpenChange={(next) => !next && onClose()}
-      onCloseAutoFocus={restoreFocus}
       title={t`Chapters`}
       headerClass="sr-only"
       side="right"

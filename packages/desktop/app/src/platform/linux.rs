@@ -271,6 +271,7 @@ fn update_video() {
 }
 
 type OnInput = Rc<RefCell<Option<Box<dyn Fn(Outbound)>>>>;
+type OnResize = Rc<RefCell<Option<Box<dyn Fn(i32, i32)>>>>;
 
 fn emit(on_input: &OnInput, message: Outbound) {
     if let Some(on_input) = on_input.borrow().as_ref() {
@@ -293,11 +294,13 @@ fn round(corners: &gtk4::CssProvider, (top, bottom): (f64, f64)) {
 /// the page's mini player leaves room.
 pub struct VideoSurface {
     overlay: gtk4::Overlay,
+    page: RefCell<Option<gtk4::Widget>>,
     area: gtk4::GLArea,
     render: Render,
     small: Rc<RefCell<Option<Small>>>,
     corners: gtk4::CssProvider,
     on_input: OnInput,
+    on_resize: OnResize,
     gliding: Rc<Cell<bool>>,
 }
 
@@ -308,7 +311,8 @@ impl VideoSurface {
         area.set_auto_render(false);
         area.set_widget_name("video");
         area.set_overflow(gtk4::Overflow::Hidden);
-        // Not the overlay's main child, which would size the window by where it sits.
+        // The overlay has no main child: this one would size the window by where it sits, and the
+        // page would get its size before `on_resize`.
         overlay.add_overlay(&area);
         AREA.with(|a| *a.borrow_mut() = Some(area.clone()));
         let corners = gtk4::CssProvider::new();
@@ -319,9 +323,17 @@ impl VideoSurface {
         );
 
         let small: Rc<RefCell<Option<Small>>> = Rc::default();
+        let on_resize: OnResize = Rc::default();
+        let room = Cell::new((0, 0));
         overlay.connect_get_child_position({
-            let small = small.clone();
-            move |_, widget| {
+            let (small, on_resize) = (small.clone(), on_resize.clone());
+            move |overlay, widget| {
+                let now = (overlay.width(), overlay.height());
+                if room.replace(now) != now
+                    && let Some(on_resize) = on_resize.borrow().as_ref()
+                {
+                    on_resize(now.0, now.1);
+                }
                 let small = small.borrow();
                 let s = small.as_ref().filter(|_| widget.is::<gtk4::GLArea>())?;
                 let px = |v: f64| v.round() as i32;
@@ -359,17 +371,17 @@ impl VideoSurface {
                 let room = (f64::from(overlay.width()), f64::from(overlay.height()));
                 let moved = small.borrow_mut().as_mut().and_then(|s| {
                     let grabbed = s.drag(at, room)?;
-                    Some((grabbed, s.at, s.radii))
+                    Some((grabbed, s.event_at("moving"), s.radii))
                 });
-                let Some((grabbed, at, radii)) = moved else {
+                let Some((grabbed, moving, radii)) = moved else {
                     return;
                 };
                 if grabbed {
                     round(&corners, radii);
-                    emit(&on_input, event("grabbed", None));
+                    emit(&on_input, event("grabbed"));
                 }
                 overlay.queue_allocate();
-                emit(&on_input, event("moving", Some(at)));
+                emit(&on_input, moving);
             }
         });
         drag.connect_drag_end({
@@ -414,11 +426,13 @@ impl VideoSurface {
         });
         Ok(Self {
             overlay,
+            page: RefCell::default(),
             area,
             render,
             small,
             corners,
             on_input,
+            on_resize,
             gliding: Rc::default(),
         })
     }
@@ -428,8 +442,8 @@ impl VideoSurface {
     }
 
     pub fn set_page(&self, page: &impl IsA<gtk4::Widget>) {
-        self.overlay.set_child(Some(page));
-        self.area.insert_before(&self.overlay, Some(page));
+        self.overlay.add_overlay(page);
+        *self.page.borrow_mut() = Some(page.clone().upcast());
     }
 
     /// Hears clicks and drags on the small video, for the page.
@@ -437,21 +451,26 @@ impl VideoSurface {
         *self.on_input.borrow_mut() = Some(Box::new(on_input));
     }
 
-    /// Over the page in `frame`, in the page's pixels; none puts it back beneath, filling the window.
-    pub fn frame(&self, frame: Option<VideoFrame>) {
-        let next = frame.map(|frame| Small::new(&frame, self.small.borrow().as_ref()));
+    pub fn on_resize(&self, on_resize: impl Fn(i32, i32) + 'static) {
+        *self.on_resize.borrow_mut() = Some(Box::new(on_resize));
+    }
+
+    /// Over the page in `frame`, whose pixels are `scale` of the window's; none puts it back
+    /// beneath, filling the window.
+    pub fn frame(&self, frame: Option<VideoFrame>, scale: f64) {
+        let next = frame.map(|frame| Small::new(&frame, scale, self.small.borrow().as_ref()));
         round(&self.corners, next.as_ref().map_or((0.0, 0.0), |s| s.radii));
         let lifted = next.as_ref().is_some_and(|s| !s.hidden);
         let gliding = next.as_ref().is_some_and(Small::gliding);
         *self.small.borrow_mut() = next;
         let on_top = self.area.next_sibling().is_none();
-        if let Some(page) = self.overlay.child()
+        if let Some(page) = self.page.borrow().as_ref()
             && lifted != on_top
         {
             if lifted {
-                self.area.insert_after(&self.overlay, Some(&page));
+                self.area.insert_after(&self.overlay, Some(page));
             } else {
-                self.area.insert_before(&self.overlay, Some(&page));
+                self.area.insert_before(&self.overlay, Some(page));
             }
         }
         self.overlay.queue_allocate();

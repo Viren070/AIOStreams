@@ -35,6 +35,8 @@ export interface AIOStreamsOptions {
   bypassManifestCache?: boolean;
   /** Which client path this engine serves, for media info probes. */
   path?: 'stremio' | 'jellyfin';
+  /** Engines with the same key share one setup, so it must change with the configuration. */
+  setupKey?: string;
 }
 
 export type StatEntry = {
@@ -57,23 +59,27 @@ export type PipelineTimings = {
   selMs: number;
 };
 
+export interface AddonSetup {
+  addons: Addon[];
+  manifests: Record<string, Manifest | null>;
+  supportedResources: Record<string, StrictManifestResource[]>;
+  finalResources: StrictManifestResource[];
+  finalCatalogs: Manifest['catalogs'];
+  finalAddonCatalogs: Manifest['addonCatalogs'];
+  addonInitialisationErrors: { addon: Addon | Preset; error: string }[];
+}
+
 /**
  * Shared mutable context passed to all AIOStreams functions.
  * Owned by the AIOStreams class; passed into every module function.
  * `userData` is the only field that may be mutated at runtime
  * (precacheNextEpisode temporarily swaps it with a cloned copy).
  */
-export interface AIOStreamsContext {
+export interface AIOStreamsContext extends AddonSetup {
   userData: UserData;
   readonly options: AIOStreamsOptions | undefined;
   readonly manifestUrl: string;
-  manifests: Record<string, Manifest | null>;
-  supportedResources: Record<string, StrictManifestResource[]>;
-  finalResources: StrictManifestResource[];
-  finalCatalogs: Manifest['catalogs'];
-  finalAddonCatalogs: Manifest['addonCatalogs'];
   isInitialised: boolean;
-  addons: Addon[];
   proxifier: Proxifier;
   limiter: StreamLimiter;
   fetcher: Fetcher;
@@ -82,5 +88,4 @@ export interface AIOStreamsContext {
   sorter: Sorter;
   precomputer: Precomputer;
   streamContext: StreamContext | null;
-  addonInitialisationErrors: { addon: Addon | Preset; error: string }[];
 }

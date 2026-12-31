@@ -1,24 +1,29 @@
 import { t } from '@lingui/core/macro';
-import type { Host } from '..';
 import { onSettingsChange, settings, type PlayerEngine } from '@/lib/settings';
-import { appHost, appNowPlaying } from './app-host';
-import { backGesture, backPressed } from './back-slide';
+import { appHost, appNowPlaying, appWatchNext } from './app-host';
 import { appBridge, appRenderer, ask } from './bridge';
 import { shellCrashReports } from './reports';
 import { shellDownloads } from './downloads';
 import { leaveOnSecondBack } from './leave';
-import { shellStreams } from './streams';
+import {
+  appFullscreen,
+  appLevels,
+  appListen,
+  appSaveFile,
+  followPhoneApp,
+} from './mobile';
+import { shellStreams, ifEngine } from './streams';
 import { appEngine, keepSubtitleFont, setEngine } from './player';
 import { shellUpdates } from './updates';
 import { resolveYouTube } from './youtube';
-
-let fullscreen = false;
 
 const androidDownloads = {
   ...shellDownloads,
   folder: { choose: () => appBridge()?.send({ type: 'download-folder' }) },
   wifiOnly: true,
 };
+
+const watchNext = appWatchNext({ imageWidth: 400, hasRows: false });
 
 /**
  * Follows the app's full screen, which hides the system bars and turns to
@@ -34,12 +39,10 @@ export function setupAndroid(): () => void {
   };
   sendEngine();
   const unsubscribeSettings = onSettingsChange(sendEngine);
+  // Android 14 on reports a remote's Back key as a swipe starting.
+  const unfollow = followPhoneApp(!bridge?.tv);
   const unsubscribe = bridge?.subscribe((m) => {
-    if (m.type === 'fullscreen') fullscreen = m.value;
-    else if (m.type === 'back') backPressed();
-    // Android 14 on reports a remote's Back key as a swipe starting.
-    else if (m.type === 'back-gesture' && !bridge.tv) backGesture(m);
-    else if (m.type === 'player-engine') setEngine(m.name);
+    if (m.type === 'player-engine') setEngine(m.name);
   });
   // The keyboard opening over a field that already had focus doesn't bring it into view.
   const showField = () => {
@@ -54,6 +57,7 @@ export function setupAndroid(): () => void {
   window.visualViewport?.addEventListener('resize', showField);
   return () => {
     unsubscribeSettings();
+    unfollow();
     unsubscribe?.();
     window.removeEventListener('resize', showField);
     window.visualViewport?.removeEventListener('resize', showField);
@@ -82,35 +86,6 @@ export const addMpvShader = (name: string, text: string) =>
 export const removeMpvShader = (name: string) =>
   mpvShaders({ type: 'mpv-shader-remove', name });
 
-const voiceErrors = () => ({
-  'no-speech': t`Nothing was heard`,
-  failed: t`Voice search failed`,
-});
-
-const listen: NonNullable<Host['listen']> = ({ hearing, signal }) =>
-  new Promise((resolve, reject) => {
-    const bridge = appBridge();
-    let level = 0;
-    const cancel = () => bridge?.send({ type: 'voice-cancel' });
-    const stop = bridge?.subscribe((m) => {
-      if (m.type === 'voice-hearing') {
-        level = m.level ?? level;
-        hearing({ level, text: m.text });
-        return;
-      }
-      if (m.type !== 'voice-result') return;
-      stop?.();
-      signal.removeEventListener('abort', cancel);
-      if (m.error) reject(new Error(voiceErrors()[m.error]));
-      else resolve(m.text);
-    });
-    signal.addEventListener('abort', cancel, { once: true });
-    bridge?.send({ type: 'voice-search' });
-  });
-
-const watchNext: NonNullable<Host['watchNext']> = (items) =>
-  appBridge()?.send({ type: 'watch-next', items });
-
 /** Saves it and applies it to what plays next. */
 export const saveMpvConfig = (text: string) =>
   mpvConfig({ type: 'mpv-config-save', text });
@@ -134,8 +109,7 @@ export const androidHost = appHost({
   },
   resolveYouTube,
   get streams() {
-    const bridge = appBridge();
-    return bridge?.torrents || bridge?.usenet ? shellStreams : undefined;
+    return ifEngine(shellStreams);
   },
   get tv() {
     return appBridge()?.tv === true;
@@ -159,32 +133,18 @@ export const androidHost = appHost({
   },
   // A phone's keyboard has a microphone of its own.
   get listen() {
-    return appBridge()?.tv && appBridge()?.voice ? listen : undefined;
+    return appBridge()?.tv && appBridge()?.voice ? appListen : undefined;
   },
-  saveFile: (name, type, text) =>
-    appBridge()?.send({ type: 'save-file', name, mime: type, text }),
+  saveFile: appSaveFile,
   // Only a TV's home screen has the row.
   get watchNext() {
     return appBridge()?.tv ? watchNext : undefined;
   },
   keyboardCompletions: (names) =>
     appBridge()?.send({ type: 'keyboard-completions', items: names }),
-  fullscreen: {
-    active: () => fullscreen,
-    set: (on) => appBridge()?.send({ type: 'fullscreen', value: on }),
-  },
+  fullscreen: appFullscreen,
   back: leaveOnSecondBack,
   exit: () => appBridge()?.send({ type: 'exit' }),
-  levels: {
-    read: () => ask({ type: 'levels' }, 'levels'),
-    set: (level, value) =>
-      appBridge()?.send({ type: 'set-level', level, value }),
-    release: () =>
-      appBridge()?.send({
-        type: 'set-level',
-        level: 'brightness',
-        value: null,
-      }),
-  },
+  levels: appLevels,
   subtitleFont: keepSubtitleFont,
 });

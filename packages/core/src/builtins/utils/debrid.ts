@@ -5,6 +5,8 @@ import {
   getTimeTakenSincePoint,
   mergeParsedMediaInfos,
   parseMediaInfo,
+  nextTurn,
+  turnSpent,
 } from '../../utils/index.js';
 import {
   BuiltinDebridServices,
@@ -30,7 +32,6 @@ import {
   parseFileNames,
 } from '../../debrid/index.js';
 import { ParsedResult } from '@aiostreams/release-parser';
-import { parseTorrentTitleCached } from '../../parser/title.js';
 import { preprocessTitle, normaliseTitle } from '../../parser/utils.js';
 export {
   extractInfoHashFromMagnet,
@@ -72,19 +73,15 @@ function getValidationFailureReason(
 
 // Runs before .torrent download to skip resolving results that
 // processTorrents would discard anyway.
-export function filterTorrentsBeforeFetch<T extends Torrent>(
+export async function filterTorrentsBeforeFetch<T extends Torrent>(
   torrents: T[],
   metadata?: Metadata
-): T[] {
+): Promise<T[]> {
   if (!metadata || torrents.length === 0) return torrents;
 
-  const parsedTitlesMap = new Map<string, ParsedResult>();
-  for (const t of torrents) {
-    const key = t.title ?? '';
-    if (!parsedTitlesMap.has(key)) {
-      parsedTitlesMap.set(key, parseTorrentTitleCached(key));
-    }
-  }
+  const parsedTitlesMap = await parseFileNames(
+    torrents.map((t) => t.title ?? '')
+  );
   const normTitles: Set<string> | null = metadata.titles?.length
     ? new Set(metadata.titles.map(normaliseTitle))
     : null;
@@ -140,13 +137,9 @@ export async function processTorrents(
   const errors: { serviceId: BuiltinServiceId; error: Error }[] = [];
 
   // Pre-compute title parsing once, shared across all parallel service calls.
-  const sharedParsedTitlesMap = new Map<string, ParsedResult>();
-  for (const t of torrents) {
-    const key = t.title ?? '';
-    if (!sharedParsedTitlesMap.has(key)) {
-      sharedParsedTitlesMap.set(key, parseTorrentTitleCached(key));
-    }
-  }
+  const parsedTitlesMap = await parseFileNames(
+    torrents.map((t) => t.title ?? '')
+  );
 
   // Run all service checks in parallel and collect both results and errors
   const servicePromises = debridServices.map(async (service) => {
@@ -158,7 +151,7 @@ export async function processTorrents(
         metadata,
         clientIp,
         checkOwned,
-        sharedParsedTitlesMap
+        parsedTitlesMap
       );
       return { serviceId: service.id, ...serviceResult, error: null };
     } catch (error) {
@@ -230,10 +223,10 @@ async function processTorrentsForDebridService(
   torrents: Torrent[],
   service: BuiltinDebridServices[number],
   stremioId: string,
-  metadata?: Metadata,
-  clientIp?: string,
-  checkOwned: boolean = true,
-  sharedParsedTitlesMap?: Map<string, ParsedResult>
+  metadata: Metadata | undefined,
+  clientIp: string | undefined,
+  checkOwned: boolean,
+  parsedTitlesMap: Map<string, ParsedResult>
 ): Promise<{
   results: TorrentWithSelectedFile[];
   magnetCheckMs: number;
@@ -305,20 +298,6 @@ async function processTorrentsForDebridService(
     time: magnetCheckTime,
   });
 
-  // Parse titles and validate
-  let parsedTitlesMap: Map<string, ParsedResult>;
-  if (sharedParsedTitlesMap) {
-    parsedTitlesMap = sharedParsedTitlesMap;
-  } else {
-    parsedTitlesMap = new Map<string, ParsedResult>();
-    for (const torrent of torrents) {
-      const key = torrent.title ?? '';
-      if (!parsedTitlesMap.has(key)) {
-        parsedTitlesMap.set(key, parseTorrentTitleCached(key));
-      }
-    }
-  }
-
   // Build O(1) hash lookup
   const magnetCheckMap = new Map<string, DebridDownload>();
   for (const result of magnetCheckResults) {
@@ -341,6 +320,7 @@ async function processTorrentsForDebridService(
     parsedTitle: ParsedResult;
   }[] = [];
   for (const torrent of torrents) {
+    if (turnSpent()) await nextTurn();
     const magnetCheckResult = torrent.hash
       ? magnetCheckMap.get(torrent.hash)
       : undefined;
@@ -415,8 +395,8 @@ async function processTorrentsForDebridService(
     totalFileStrings: allFileStrings.length,
   });
 
-  for (let i = 0; i < validTorrents.length; i++) {
-    const { torrent, magnetCheckResult, status } = validTorrents[i];
+  for (const { torrent, magnetCheckResult, status } of validTorrents) {
+    if (turnSpent()) await nextTurn();
     let file: DebridFile | undefined;
 
     file = magnetCheckResult
@@ -490,14 +470,9 @@ export async function processTorrentsForP2P(
   const results: TorrentWithSelectedFile[] = [];
 
   // Parse only torrent titles and perform validation checks
-  const torrentTitles = torrents.map((torrent) => torrent.title ?? '');
-  const parsedTitles: ParsedResult[] = torrentTitles.map((title) =>
-    parseTorrentTitleCached(title)
+  const parsedTitlesMap = await parseFileNames(
+    torrents.map((torrent) => torrent.title ?? '')
   );
-  const parsedTitlesMap = new Map<string, ParsedResult>();
-  for (const [index, result] of parsedTitles.entries()) {
-    parsedTitlesMap.set(torrentTitles[index], result);
-  }
 
   // Filter torrents that pass validation checks
   const validTorrents: { torrent: Torrent; parsedTitle: ParsedResult }[] = [];
@@ -538,6 +513,7 @@ export async function processTorrentsForP2P(
   const parsedFiles = await parseFileNames(allFileStrings);
 
   for (const { torrent } of validTorrents) {
+    if (turnSpent()) await nextTurn();
     let file: DebridFile | undefined;
 
     file = torrent.files
@@ -588,13 +564,7 @@ export async function processNZBs(
   const errors: { serviceId: BuiltinServiceId; error: Error }[] = [];
 
   // Pre-compute NZB title parsing once, shared across all parallel service calls.
-  const sharedParsedNzbTitlesMap = new Map<string, ParsedResult>();
-  for (const n of nzbs) {
-    const key = n.title ?? '';
-    if (!sharedParsedNzbTitlesMap.has(key)) {
-      sharedParsedNzbTitlesMap.set(key, parseTorrentTitleCached(key));
-    }
-  }
+  const parsedTitlesMap = await parseFileNames(nzbs.map((n) => n.title ?? ''));
 
   const servicePromises = debridServices.map(async (service) => {
     try {
@@ -605,7 +575,7 @@ export async function processNZBs(
         metadata,
         clientIp,
         checkOwned,
-        sharedParsedNzbTitlesMap
+        parsedTitlesMap
       );
       return { serviceId: service.id, results: serviceResults, error: null };
     } catch (error) {
@@ -635,10 +605,10 @@ async function processNZBsForDebridService(
   nzbs: NZB[],
   service: BuiltinDebridServices[number],
   stremioId: string,
-  metadata?: Metadata,
-  clientIp?: string,
-  checkOwned: boolean = true,
-  sharedParsedTitlesMap?: Map<string, ParsedResult>
+  metadata: Metadata | undefined,
+  clientIp: string | undefined,
+  checkOwned: boolean,
+  parsedTitlesMap: Map<string, ParsedResult>
 ): Promise<NZBWithSelectedFile[]> {
   const startTime = Date.now();
   const debridService = getDebridService(
@@ -690,20 +660,6 @@ async function processNZBsForDebridService(
     timeTaken: getTimeTakenSincePoint(startTime),
   });
 
-  // Parse NZB titles and validate
-  let parsedTitlesMap: Map<string, ParsedResult>;
-  if (sharedParsedTitlesMap) {
-    parsedTitlesMap = sharedParsedTitlesMap;
-  } else {
-    parsedTitlesMap = new Map<string, ParsedResult>();
-    for (const nzb of nzbs) {
-      const key = nzb.title ?? '';
-      if (!parsedTitlesMap.has(key)) {
-        parsedTitlesMap.set(key, parseTorrentTitleCached(key));
-      }
-    }
-  }
-
   const nzbCheckMap = new Map<string, DebridDownload>();
   for (const result of nzbCheckResults) {
     if (result.hash) nzbCheckMap.set(result.hash, result);
@@ -720,6 +676,7 @@ async function processNZBsForDebridService(
     parsedTitle: ParsedResult;
   }[] = [];
   for (const nzb of nzbs) {
+    if (turnSpent()) await nextTurn();
     const nzbCheckResult = nzbCheckMap.get(nzb.hash ?? '');
     if (nzbCheckResult?.status === 'failed') {
       logger.debug(`Skipping NZB as its status is failed`, {
@@ -775,6 +732,7 @@ async function processNZBsForDebridService(
   }
 
   for (const { nzb, nzbCheckResult } of validNZBs) {
+    if (turnSpent()) await nextTurn();
     let file: DebridFile | undefined;
 
     file = nzbCheckResult

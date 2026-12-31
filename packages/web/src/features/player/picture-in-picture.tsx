@@ -81,6 +81,7 @@ export function PictureInPicture({
     root,
     ready: started,
     visible: () => visible,
+    woken: () => awake && !paused && !hovered,
     wake,
     glancing: () => false,
     hide,

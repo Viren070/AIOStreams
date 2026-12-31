@@ -20,11 +20,12 @@ import { webRouter } from './router';
 import { SignInScreen, Unreachable, UserPicker } from './app/sign-in/page';
 import { PageBackground } from './components/shell/layout';
 import { apiBase, JellyfinClient } from './lib/jellyfin/client';
-import { navigate, to } from './lib/paths';
+import { isShown, navigate, to } from './lib/paths';
 import {
   NO_SERVER_INFO,
   ServerInfoProvider,
   useServerInfoQuery,
+  useShareServerInfo,
 } from './lib/jellyfin/server-info';
 import {
   currentServer,
@@ -43,7 +44,7 @@ import { ShellSetup, shellHost, useShellLinks } from './lib/hosts/shell';
 import { parseAppLink } from './lib/app-links';
 import { playInPlace } from './lib/playback/session';
 import { party } from './lib/party/party';
-import { toast } from 'sonner';
+import { toast } from '@/lib/toast';
 import {
   ConfirmationDialog,
   useConfirmationDialog,
@@ -51,6 +52,7 @@ import {
 import { ServerStyles, ThemeStyles } from './components/shell/theme-styles';
 import { WindowControls } from './components/shell/window-controls';
 import { InputSetup } from './components/shell/input-setup';
+import { LinkCode } from './components/shell/link-code';
 import { CrashReportDialog } from './components/shell/crash-report';
 import { SplashEnd } from './lib/splash';
 
@@ -89,6 +91,7 @@ export default function JellyfinWebApp() {
           <InputSetup router={webRouter} />
           {shellHost() && <ShellSetup />}
           {currentHost().window && <WindowControls />}
+          {currentHost().noBrowser && <LinkCode />}
           {__STANDALONE__ ? <Standalone /> : <Served />}
         </MotionConfig>
       </ThemeProvider>
@@ -201,7 +204,8 @@ function Standalone() {
   useShellLinks((raw) => {
     const link = parseAppLink(raw);
     if (!link) return void toast.error(t`The app cannot open that link`);
-    if (link.kind === 'route') return navigate(link.path);
+    if (link.kind === 'route')
+      return navigate(link.path, { replace: isShown(link.path) });
     if (link.kind === 'open') return playInPlace(link.path);
     if (link.kind === 'party') return party.hold(link.invite);
     if (link.kind === 'remote') {
@@ -321,6 +325,7 @@ function Session({
     () => ({ ...(infoQuery.data ?? NO_SERVER_INFO), ...branding }),
     [infoQuery.data, branding]
   );
+  useShareServerInfo(info);
   React.useEffect(() => {
     document.title = info.name || 'AIOStreams';
   }, [info.name]);

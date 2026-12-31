@@ -287,7 +287,7 @@ function TabForm({
   const allKeys = React.useMemo(() => [...tab.groups.values()].flat(), [tab]);
 
   const { schema, defaults, byName } = React.useMemo(() => {
-    const shape: Record<string, z.ZodTypeAny> = {};
+    const shape: Record<string, z.ZodType> = {};
     const defaults: Record<string, unknown> = {};
     const byName = new Map<string, SettingsKey>();
     for (const k of allKeys) {
