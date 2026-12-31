@@ -473,6 +473,10 @@ msgstr "Ένας διακομιστής αναμετάδοσης τρίτου, �
 msgid "A remote's or gamepad's buttons work too."
 msgstr "Λειτουργούν και τα κουμπιά τηλεχειριστηρίου ή χειριστηρίου παιχνιδιών."
 
+#: src/app/settings/browsing.tsx
+msgid "A row with more ends with a card that opens the whole library in Discover."
+msgstr ""
+
 #: src/app/settings/playback.tsx
 msgid "A set time before the end."
 msgstr "Καθορισμένο χρονικό διάστημα πριν από το τέλος."
@@ -670,7 +674,8 @@ msgid "airs {until}"
 msgstr "Προβάλλεται {day} · {until}"
 
 #: src/app/discover/page.tsx src/app/favourites/page.tsx
-#: src/components/media/kind-tabs.tsx src/features/versions/version-list.tsx
+#: src/app/settings/browsing.tsx src/components/media/kind-tabs.tsx
+#: src/features/versions/version-list.tsx
 msgid "All"
 msgstr "Όλα"
 
@@ -2364,6 +2369,11 @@ msgstr "Αρχική"
 #: src/app/settings/cache.tsx
 msgid "Home and libraries"
 msgstr "Αρχική και βιβλιοθήκες"
+
+#: src/app/settings/page.tsx
+#, fuzzy
+msgid "Home, posters and episodes"
+msgstr "Αρχική, αφίσες, τρέιλερ και επεισόδια"
 
 #: src/app/settings/page.tsx
 msgid "Home, posters, trailers and episodes"
@@ -4702,6 +4712,11 @@ msgstr "Σεζόν {season}"
 msgid "Seasons"
 msgstr "Σεζόν {season}"
 
+#: src/components/media/cards.tsx
+#, fuzzy
+msgid "See all"
+msgstr "Επιλογή όλων"
+
 #: src/components/media/item-menu.tsx
 msgid "See the download"
 msgstr "Προβολή λήψης"
@@ -6029,6 +6044,10 @@ msgstr "Τίτλος"
 #: src/app/settings/cache.tsx src/app/settings/theme.tsx
 msgid "Title pages"
 msgstr "Σελίδες τίτλων"
+
+#: src/app/settings/browsing.tsx
+msgid "Titles in each library row"
+msgstr ""
 
 #: src/app/settings/interface.tsx
 msgid "Titles, synopses and version names stay in the language the server sends."

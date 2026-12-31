@@ -481,6 +481,10 @@ msgstr "由其他人运行的中继服务器，供其他服务器上的用户使
 msgid "A remote's or gamepad's buttons work too."
 msgstr "遥控器或游戏手柄上的按键也可使用。"
 
+#: src/app/settings/browsing.tsx
+msgid "A row with more ends with a card that opens the whole library in Discover."
+msgstr ""
+
 #: src/app/settings/playback.tsx
 msgid "A set time before the end."
 msgstr "在结束前指定的时间。"
@@ -681,7 +685,8 @@ msgid "airs {until}"
 msgstr "{day} 播出 · 至 {until}"
 
 #: src/app/discover/page.tsx src/app/favourites/page.tsx
-#: src/components/media/kind-tabs.tsx src/features/versions/version-list.tsx
+#: src/app/settings/browsing.tsx src/components/media/kind-tabs.tsx
+#: src/features/versions/version-list.tsx
 msgid "All"
 msgstr "全部"
 
@@ -2405,6 +2410,11 @@ msgstr "首页"
 #: src/app/settings/cache.tsx
 msgid "Home and libraries"
 msgstr "首页与媒体库"
+
+#: src/app/settings/page.tsx
+#, fuzzy
+msgid "Home, posters and episodes"
+msgstr "语言、首页、网格和剧集"
 
 #: src/app/settings/page.tsx
 #, fuzzy
@@ -4792,6 +4802,11 @@ msgstr "为整季评分"
 msgid "Seasons"
 msgstr "为整季评分"
 
+#: src/components/media/cards.tsx
+#, fuzzy
+msgid "See all"
+msgstr "全选"
+
 #: src/components/media/item-menu.tsx
 msgid "See the download"
 msgstr "查看下载"
@@ -6154,6 +6169,10 @@ msgstr "标题"
 #: src/app/settings/cache.tsx src/app/settings/theme.tsx
 msgid "Title pages"
 msgstr "内容详情页"
+
+#: src/app/settings/browsing.tsx
+msgid "Titles in each library row"
+msgstr ""
 
 #: src/app/settings/interface.tsx
 #, fuzzy

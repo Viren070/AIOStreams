@@ -493,6 +493,10 @@ msgstr "Máy chủ trung gian (relay) mà một người khác đang vận hành
 msgid "A remote's or gamepad's buttons work too."
 msgstr "Các nút bấm trên máy điều khiển tivi hoặc thiết bị tay cầm chơi game cũng có thể sử dụng."
 
+#: src/app/settings/browsing.tsx
+msgid "A row with more ends with a card that opens the whole library in Discover."
+msgstr ""
+
 #: src/app/settings/playback.tsx
 #, fuzzy
 msgid "A set time before the end."
@@ -696,7 +700,8 @@ msgid "airs {until}"
 msgstr ""
 
 #: src/app/discover/page.tsx src/app/favourites/page.tsx
-#: src/components/media/kind-tabs.tsx src/features/versions/version-list.tsx
+#: src/app/settings/browsing.tsx src/components/media/kind-tabs.tsx
+#: src/features/versions/version-list.tsx
 msgid "All"
 msgstr "Tất cả"
 
@@ -2384,6 +2389,11 @@ msgstr ""
 #: src/app/settings/cache.tsx
 msgid "Home and libraries"
 msgstr ""
+
+#: src/app/settings/page.tsx
+#, fuzzy
+msgid "Home, posters and episodes"
+msgstr "Tất cả tập phim"
 
 #: src/app/settings/page.tsx
 msgid "Home, posters, trailers and episodes"
@@ -4708,6 +4718,10 @@ msgstr ""
 msgid "Seasons"
 msgstr ""
 
+#: src/components/media/cards.tsx
+msgid "See all"
+msgstr ""
+
 #: src/components/media/item-menu.tsx
 msgid "See the download"
 msgstr ""
@@ -6029,6 +6043,10 @@ msgstr ""
 #: src/app/settings/apps.tsx src/app/settings/browsing.tsx
 #: src/app/settings/cache.tsx src/app/settings/theme.tsx
 msgid "Title pages"
+msgstr ""
+
+#: src/app/settings/browsing.tsx
+msgid "Titles in each library row"
 msgstr ""
 
 #: src/app/settings/interface.tsx

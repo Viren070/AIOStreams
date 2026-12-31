@@ -469,6 +469,10 @@ msgstr "Un repetidor que executa algú altre, per a usuaris d'altres servidors."
 msgid "A remote's or gamepad's buttons work too."
 msgstr "Els botons d'un comandament a distància o d'un comandament de consola també funcionen."
 
+#: src/app/settings/browsing.tsx
+msgid "A row with more ends with a card that opens the whole library in Discover."
+msgstr ""
+
 #: src/app/settings/playback.tsx
 msgid "A set time before the end."
 msgstr "Un temps establert abans del final."
@@ -663,7 +667,8 @@ msgid "airs {until}"
 msgstr "S'emet {until}"
 
 #: src/app/discover/page.tsx src/app/favourites/page.tsx
-#: src/components/media/kind-tabs.tsx src/features/versions/version-list.tsx
+#: src/app/settings/browsing.tsx src/components/media/kind-tabs.tsx
+#: src/features/versions/version-list.tsx
 msgid "All"
 msgstr "Tots"
 
@@ -2346,6 +2351,11 @@ msgstr "Inici"
 #: src/app/settings/cache.tsx
 msgid "Home and libraries"
 msgstr "Inici i biblioteques"
+
+#: src/app/settings/page.tsx
+#, fuzzy
+msgid "Home, posters and episodes"
+msgstr "Inici, pòsters, tràilers i episodis"
 
 #: src/app/settings/page.tsx
 msgid "Home, posters, trailers and episodes"
@@ -4670,6 +4680,11 @@ msgstr "Temporada {season}"
 msgid "Seasons"
 msgstr "Temporades"
 
+#: src/components/media/cards.tsx
+#, fuzzy
+msgid "See all"
+msgstr "Selecciona-ho tot"
+
 #: src/components/media/item-menu.tsx
 msgid "See the download"
 msgstr "Mostra la descàrrega"
@@ -5993,6 +6008,10 @@ msgstr "Títol"
 #: src/app/settings/cache.tsx src/app/settings/theme.tsx
 msgid "Title pages"
 msgstr "Pàgines de títols"
+
+#: src/app/settings/browsing.tsx
+msgid "Titles in each library row"
+msgstr ""
 
 #: src/app/settings/interface.tsx
 msgid "Titles, synopses and version names stay in the language the server sends."

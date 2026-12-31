@@ -473,6 +473,10 @@ msgstr "En relayserver som drivs av någon annan och gör det möjligt att anslu
 msgid "A remote's or gamepad's buttons work too."
 msgstr "Knapparna på en fjärrkontroll eller handkontroll fungerar också."
 
+#: src/app/settings/browsing.tsx
+msgid "A row with more ends with a card that opens the whole library in Discover."
+msgstr ""
+
 #: src/app/settings/playback.tsx
 msgid "A set time before the end."
 msgstr "En angiven tid före slutet."
@@ -667,7 +671,8 @@ msgid "airs {until}"
 msgstr "sänds {until}"
 
 #: src/app/discover/page.tsx src/app/favourites/page.tsx
-#: src/components/media/kind-tabs.tsx src/features/versions/version-list.tsx
+#: src/app/settings/browsing.tsx src/components/media/kind-tabs.tsx
+#: src/features/versions/version-list.tsx
 msgid "All"
 msgstr "Alla"
 
@@ -2354,6 +2359,11 @@ msgstr "Hem"
 #: src/app/settings/cache.tsx
 msgid "Home and libraries"
 msgstr "Hem och bibliotek"
+
+#: src/app/settings/page.tsx
+#, fuzzy
+msgid "Home, posters and episodes"
+msgstr "Hem, affischer, trailrar och avsnitt"
 
 #: src/app/settings/page.tsx
 msgid "Home, posters, trailers and episodes"
@@ -4680,6 +4690,11 @@ msgstr "Säsong {season}"
 msgid "Seasons"
 msgstr "Säsong {season}"
 
+#: src/components/media/cards.tsx
+#, fuzzy
+msgid "See all"
+msgstr "Markera alla"
+
 #: src/components/media/item-menu.tsx
 msgid "See the download"
 msgstr "Visa hämtningen"
@@ -6004,6 +6019,10 @@ msgstr "Titel"
 #: src/app/settings/cache.tsx src/app/settings/theme.tsx
 msgid "Title pages"
 msgstr "Titelsidor"
+
+#: src/app/settings/browsing.tsx
+msgid "Titles in each library row"
+msgstr ""
 
 #: src/app/settings/interface.tsx
 msgid "Titles, synopses and version names stay in the language the server sends."

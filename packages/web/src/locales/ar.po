@@ -480,6 +480,10 @@ msgstr "خادم جلسات يديره شخص آخر، لمن هم على خوا
 msgid "A remote's or gamepad's buttons work too."
 msgstr "تعمل أزرار جهاز التحكم أو وحدة الألعاب أيضًا."
 
+#: src/app/settings/browsing.tsx
+msgid "A row with more ends with a card that opens the whole library in Discover."
+msgstr ""
+
 #: src/app/settings/playback.tsx
 msgid "A set time before the end."
 msgstr "وقت محدد قبل النهاية."
@@ -679,7 +683,8 @@ msgid "airs {until}"
 msgstr "يُعرض {day} · {until}"
 
 #: src/app/discover/page.tsx src/app/favourites/page.tsx
-#: src/components/media/kind-tabs.tsx src/features/versions/version-list.tsx
+#: src/app/settings/browsing.tsx src/components/media/kind-tabs.tsx
+#: src/features/versions/version-list.tsx
 msgid "All"
 msgstr "الكل"
 
@@ -2386,6 +2391,11 @@ msgstr "الرئيسية"
 #: src/app/settings/cache.tsx
 msgid "Home and libraries"
 msgstr "الرئيسية والمكتبات"
+
+#: src/app/settings/page.tsx
+#, fuzzy
+msgid "Home, posters and episodes"
+msgstr "اللغة والرئيسية والشبكات والحلقات"
 
 #: src/app/settings/page.tsx
 #, fuzzy
@@ -4752,6 +4762,11 @@ msgstr "الموسم {season}"
 msgid "Seasons"
 msgstr "الموسم {season}"
 
+#: src/components/media/cards.tsx
+#, fuzzy
+msgid "See all"
+msgstr "تحديد الكل"
+
 #: src/components/media/item-menu.tsx
 msgid "See the download"
 msgstr "عرض التنزيل"
@@ -6102,6 +6117,10 @@ msgstr "العنوان"
 #: src/app/settings/cache.tsx src/app/settings/theme.tsx
 msgid "Title pages"
 msgstr "صفحات العناوين"
+
+#: src/app/settings/browsing.tsx
+msgid "Titles in each library row"
+msgstr ""
 
 #: src/app/settings/interface.tsx
 msgid "Titles, synopses and version names stay in the language the server sends."

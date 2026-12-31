@@ -480,6 +480,10 @@ msgstr "Relay yang dijalankan oleh orang lain, untuk pengguna di server lain."
 msgid "A remote's or gamepad's buttons work too."
 msgstr "Tombol pada remote atau gamepad juga dapat digunakan."
 
+#: src/app/settings/browsing.tsx
+msgid "A row with more ends with a card that opens the whole library in Discover."
+msgstr ""
+
 #: src/app/settings/playback.tsx
 msgid "A set time before the end."
 msgstr "Jangka waktu tertentu sebelum berakhir."
@@ -680,7 +684,8 @@ msgid "airs {until}"
 msgstr "Tayang {day} · {until}"
 
 #: src/app/discover/page.tsx src/app/favourites/page.tsx
-#: src/components/media/kind-tabs.tsx src/features/versions/version-list.tsx
+#: src/app/settings/browsing.tsx src/components/media/kind-tabs.tsx
+#: src/features/versions/version-list.tsx
 msgid "All"
 msgstr "Semua"
 
@@ -2393,6 +2398,11 @@ msgstr "Beranda"
 #: src/app/settings/cache.tsx
 msgid "Home and libraries"
 msgstr "Beranda dan pustaka"
+
+#: src/app/settings/page.tsx
+#, fuzzy
+msgid "Home, posters and episodes"
+msgstr "Bahasa, beranda, kisi, dan episode"
 
 #: src/app/settings/page.tsx
 #, fuzzy
@@ -4763,6 +4773,11 @@ msgstr "Musim {season}"
 msgid "Seasons"
 msgstr "Musim {season}"
 
+#: src/components/media/cards.tsx
+#, fuzzy
+msgid "See all"
+msgstr "Pilih semua"
+
 #: src/components/media/item-menu.tsx
 msgid "See the download"
 msgstr "Lihat unduhan"
@@ -6120,6 +6135,10 @@ msgstr "Judul"
 #: src/app/settings/cache.tsx src/app/settings/theme.tsx
 msgid "Title pages"
 msgstr "Halaman judul"
+
+#: src/app/settings/browsing.tsx
+msgid "Titles in each library row"
+msgstr ""
 
 #: src/app/settings/interface.tsx
 #, fuzzy

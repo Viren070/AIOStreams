@@ -473,6 +473,10 @@ msgstr "Um retransmissor gerido por outra pessoa, para quem está noutros servid
 msgid "A remote's or gamepad's buttons work too."
 msgstr "Os botões de um comando ou de um gamepad também funcionam."
 
+#: src/app/settings/browsing.tsx
+msgid "A row with more ends with a card that opens the whole library in Discover."
+msgstr ""
+
 #: src/app/settings/playback.tsx
 msgid "A set time before the end."
 msgstr "Um tempo definido antes do fim."
@@ -669,7 +673,8 @@ msgid "airs {until}"
 msgstr "Estreia {day} · {until}"
 
 #: src/app/discover/page.tsx src/app/favourites/page.tsx
-#: src/components/media/kind-tabs.tsx src/features/versions/version-list.tsx
+#: src/app/settings/browsing.tsx src/components/media/kind-tabs.tsx
+#: src/features/versions/version-list.tsx
 msgid "All"
 msgstr "Tudo"
 
@@ -2361,6 +2366,11 @@ msgstr "Início"
 #: src/app/settings/cache.tsx
 msgid "Home and libraries"
 msgstr "Início e bibliotecas"
+
+#: src/app/settings/page.tsx
+#, fuzzy
+msgid "Home, posters and episodes"
+msgstr "Início, capas, trailers e episódios"
 
 #: src/app/settings/page.tsx
 msgid "Home, posters, trailers and episodes"
@@ -4695,6 +4705,11 @@ msgstr "Temporada {season}"
 msgid "Seasons"
 msgstr "Temporada {season}"
 
+#: src/components/media/cards.tsx
+#, fuzzy
+msgid "See all"
+msgstr "Selecionar tudo"
+
 #: src/components/media/item-menu.tsx
 msgid "See the download"
 msgstr "Ver a transferência"
@@ -6021,6 +6036,10 @@ msgstr "Título"
 #: src/app/settings/cache.tsx src/app/settings/theme.tsx
 msgid "Title pages"
 msgstr "Páginas dos títulos"
+
+#: src/app/settings/browsing.tsx
+msgid "Titles in each library row"
+msgstr ""
 
 #: src/app/settings/interface.tsx
 msgid "Titles, synopses and version names stay in the language the server sends."

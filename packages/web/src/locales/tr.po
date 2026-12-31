@@ -481,6 +481,10 @@ msgstr "Başka sunuculardaki insanlar için, bir başkasının yönettiği ara s
 msgid "A remote's or gamepad's buttons work too."
 msgstr "Bir kumandanın ya da oyun kolunun tuşları da işe yarar."
 
+#: src/app/settings/browsing.tsx
+msgid "A row with more ends with a card that opens the whole library in Discover."
+msgstr ""
+
 #: src/app/settings/playback.tsx
 msgid "A set time before the end."
 msgstr "Bitmeden önce ayarlanmış bir süre."
@@ -681,7 +685,8 @@ msgid "airs {until}"
 msgstr "Yayınlanma: {day} · {until}"
 
 #: src/app/discover/page.tsx src/app/favourites/page.tsx
-#: src/components/media/kind-tabs.tsx src/features/versions/version-list.tsx
+#: src/app/settings/browsing.tsx src/components/media/kind-tabs.tsx
+#: src/features/versions/version-list.tsx
 msgid "All"
 msgstr "Hepsi"
 
@@ -2404,6 +2409,11 @@ msgstr "Ana sayfa"
 #: src/app/settings/cache.tsx
 msgid "Home and libraries"
 msgstr "Ana sayfa ve kitaplıklar"
+
+#: src/app/settings/page.tsx
+#, fuzzy
+msgid "Home, posters and episodes"
+msgstr "Dil, ana sayfa, ızgaralar ve bölümler"
 
 #: src/app/settings/page.tsx
 #, fuzzy
@@ -4788,6 +4798,11 @@ msgstr "{season}. sezon"
 msgid "Seasons"
 msgstr "{season}. sezon"
 
+#: src/components/media/cards.tsx
+#, fuzzy
+msgid "See all"
+msgstr "Tümünü seç"
+
 #: src/components/media/item-menu.tsx
 msgid "See the download"
 msgstr "İndirmeyi göster"
@@ -6147,6 +6162,10 @@ msgstr "Başlık"
 #: src/app/settings/cache.tsx src/app/settings/theme.tsx
 msgid "Title pages"
 msgstr "İçerik sayfaları"
+
+#: src/app/settings/browsing.tsx
+msgid "Titles in each library row"
+msgstr ""
 
 #: src/app/settings/interface.tsx
 #, fuzzy

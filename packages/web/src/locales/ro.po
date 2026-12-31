@@ -480,6 +480,10 @@ msgstr "Un server de retransmisie administrat de altcineva, destinat utilizatori
 msgid "A remote's or gamepad's buttons work too."
 msgstr "Butoanele telecomenzii sau ale gamepad-ului funcționează și ele."
 
+#: src/app/settings/browsing.tsx
+msgid "A row with more ends with a card that opens the whole library in Discover."
+msgstr ""
+
 #: src/app/settings/playback.tsx
 msgid "A set time before the end."
 msgstr "Un interval de timp stabilit înainte de final."
@@ -679,7 +683,8 @@ msgid "airs {until}"
 msgstr "Difuzare {day} · {until}"
 
 #: src/app/discover/page.tsx src/app/favourites/page.tsx
-#: src/components/media/kind-tabs.tsx src/features/versions/version-list.tsx
+#: src/app/settings/browsing.tsx src/components/media/kind-tabs.tsx
+#: src/features/versions/version-list.tsx
 msgid "All"
 msgstr "Toate"
 
@@ -2386,6 +2391,11 @@ msgstr "Acasă"
 #: src/app/settings/cache.tsx
 msgid "Home and libraries"
 msgstr "Pagina principală și biblioteci"
+
+#: src/app/settings/page.tsx
+#, fuzzy
+msgid "Home, posters and episodes"
+msgstr "Limba, pagina principală, grilele și episoadele"
 
 #: src/app/settings/page.tsx
 #, fuzzy
@@ -4752,6 +4762,11 @@ msgstr "Sezonul {season}"
 msgid "Seasons"
 msgstr "Sezonul {season}"
 
+#: src/components/media/cards.tsx
+#, fuzzy
+msgid "See all"
+msgstr "Selectează tot"
+
 #: src/components/media/item-menu.tsx
 msgid "See the download"
 msgstr "Vezi descărcarea"
@@ -6102,6 +6117,10 @@ msgstr "Titlu"
 #: src/app/settings/cache.tsx src/app/settings/theme.tsx
 msgid "Title pages"
 msgstr "Pagini de titluri"
+
+#: src/app/settings/browsing.tsx
+msgid "Titles in each library row"
+msgstr ""
 
 #: src/app/settings/interface.tsx
 msgid "Titles, synopses and version names stay in the language the server sends."
