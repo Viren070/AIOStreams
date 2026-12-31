@@ -466,10 +466,19 @@ function listedItem(
   return undefined;
 }
 
-/**
- * With `page`, for the title's page: a list already loaded that shows the item
- * stands in until it arrives, and it is asked for as the page starts to draw.
- */
+/** A title already shown in a list can stand in while its details load. */
+export function useListedItem(itemId: string | undefined) {
+  const { client, user } = useSession();
+  const queryClient = useQueryClient();
+  return React.useMemo(
+    () =>
+      itemId
+        ? listedItem(queryClient.getQueryCache(), client.base, user.Id, itemId)
+        : undefined,
+    [queryClient, client.base, user.Id, itemId]
+  );
+}
+
 function useItemOptions() {
   const { client, user } = useSession();
   const key = useKey();
@@ -491,16 +500,10 @@ export function useFetchItem() {
   return (itemId: string) => queryClient.fetchQuery(options(itemId));
 }
 
+/** With `page`, show the listed item and ask for details as the page starts to draw. */
 export function useItem(itemId: string, opts: { page?: boolean } = {}) {
-  const { client, user } = useSession();
   const queryClient = useQueryClient();
-  const listed = React.useMemo(
-    () =>
-      opts.page
-        ? listedItem(queryClient.getQueryCache(), client.base, user.Id, itemId)
-        : undefined,
-    [opts.page, queryClient, client.base, user.Id, itemId]
-  );
+  const listed = useListedItem(opts.page ? itemId : undefined);
   const options = useItemOptions()(itemId);
   if (opts.page && itemId && !queryClient.getQueryState(options.queryKey))
     void queryClient.prefetchQuery(options);

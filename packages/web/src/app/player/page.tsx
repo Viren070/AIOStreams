@@ -16,7 +16,7 @@ import { Button } from '@aiostreams/ui/button';
 import { copyToClipboard } from '@aiostreams/ui/utils/clipboard';
 import { cn } from '@aiostreams/ui/core/styling';
 import { useSession } from '@/lib/jellyfin/session';
-import { useItem } from '@/lib/jellyfin/queries';
+import { useItem, useListedItem } from '@/lib/jellyfin/queries';
 import {
   useLaterSubtitles,
   useMaxBitrate,
@@ -232,6 +232,8 @@ export function PlayerPage({
   const { client } = useSession();
   const fetched = useItem(itemId);
   const item = { ...fetched, data: fetched.data ?? local?.item };
+  // Play can come straight from a list. Only the cover can use its partial details.
+  const coverItem = useListedItem(mini || item.data ? undefined : itemId);
   const listed = usePlaybackInfo(itemId, { enabled: !local && !sourceId });
   const [instead, setInstead] = React.useState<string>();
   const [autoPlay] = useSetting(settings.playback.autoPlayFirst);
@@ -368,7 +370,7 @@ export function PlayerPage({
     <>
       {!mini && (
         <Cover
-          item={item.data}
+          item={item.data ?? coverItem}
           hidden={!!playing && !covered}
           status={
             engine.status ??

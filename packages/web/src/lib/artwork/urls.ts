@@ -196,10 +196,11 @@ export function backdropUrls(
   ].filter((url): url is string => !!url);
 }
 
+/** Previews, Home and the title page load the player's size so Play can reuse the same image. */
 export function logoUrl(
   client: JellyfinClient,
   item: BaseItemDto,
-  size?: Size
+  size: Size = { maxWidth: 640 }
 ): string | null {
   return (
     image(client, item.Id, 'Logo', item.ImageTags?.Logo, size) ??
