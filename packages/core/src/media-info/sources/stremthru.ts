@@ -1,5 +1,6 @@
 import { featureFiles } from '../../debrid/utils.js';
 import { torrentKey } from '../../release-blocklist/keys.js';
+import type { MediaInfo } from '../../utils/media-info.js';
 import {
   MediaInfoRecordSchema,
   type MediaInfoRecord,
@@ -11,11 +12,11 @@ import { queueReport, wantsReports } from './queue.js';
  * Raise when more of StremThru's reports is kept, so the community site takes
  * them again.
  */
-const KEPT_MINOR = 0;
+const KEPT_MINOR = 1;
 
 /** StremThru's per-file `media_info`, as its magnet checks return it. */
 interface WireMediaInfo {
-  video?: { codec?: unknown; hdr?: unknown; h?: unknown; w?: unknown };
+  video?: MediaInfo['video'];
   audio?: Record<string, unknown>[];
   subtitle?: Record<string, unknown>[];
   format?: { n?: unknown; dur?: unknown; s?: unknown; br?: unknown };
@@ -40,6 +41,8 @@ const text = (v: unknown) =>
 const count = (v: unknown) =>
   typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined;
 const flag = (v: unknown) => (v === true ? true : undefined);
+const index = (v: unknown) =>
+  typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 ? v : -1;
 
 export function fromWireMediaInfo(
   wire: WireMediaInfo
@@ -51,21 +54,23 @@ export function fromWireMediaInfo(
       : [];
     // Fields in the prober's order, which packed records compress best in.
     tracks.push({
-      index: tracks.length,
+      index: index(wire.video.index),
       codec: text(wire.video.codec),
       type: 'video',
       width: count(wire.video.w),
       height: count(wire.video.h),
+      bitDepth: count(wire.video.bit_depth),
       hdr: hdr.length ? hdr : undefined,
     });
   }
   for (const a of wire.audio ?? []) {
     tracks.push({
-      index: tracks.length,
+      index: index(a.index),
       codec: text(a.codec),
       profile: text(a.profile),
       language: text(a.lang),
       title: text(a.title),
+      bitrate: count(a.br),
       default: flag(a.default),
       hearingImpaired: flag(a.hearing_impaired),
       visualImpaired: flag(a.visual_impaired),
@@ -75,11 +80,12 @@ export function fromWireMediaInfo(
       type: 'audio',
       channels: count(a.ch),
       channelLayout: text(a.ch_layout),
+      sampleRate: count(a.sample_rate),
     });
   }
   for (const s of wire.subtitle ?? []) {
     tracks.push({
-      index: tracks.length,
+      index: index(s.index),
       codec: text(s.codec),
       language: text(s.lang),
       title: text(s.title),
@@ -90,6 +96,13 @@ export function fromWireMediaInfo(
     });
   }
   if (!tracks.some((t) => t.type !== 'video')) return undefined;
+  // Older reports have no container indexes.
+  const indexes = tracks.map((t) => t.index);
+  if (indexes.includes(-1) || new Set(indexes).size !== indexes.length) {
+    tracks.forEach((t, i) => (t.index = i));
+  } else {
+    tracks.sort((a, b) => a.index - b.index);
+  }
   const nanos = count(wire.format?.dur);
   const parsed = MediaInfoRecordSchema.safeParse({
     container: text(wire.format?.n),
