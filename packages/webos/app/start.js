@@ -41,6 +41,7 @@
     const message = JSON.parse(event.data);
     if (message.type === 'luna-reply')
       replies.get(message.id)?.(message.payload);
+    else if (message.type === 'link') emit({ type: 'link', url: message.url });
     else answers.get(message.type)?.shift()?.(message);
   };
 
@@ -137,6 +138,7 @@
           });
         });
       case 'crash-seen':
+      case 'links-ready':
         return post(message);
       case 'find-servers':
         return void ask(message).then(({ servers }) =>
