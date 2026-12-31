@@ -32,6 +32,13 @@ import {
   parseFileNames,
 } from '../../debrid/index.js';
 import { ParsedResult } from '@aiostreams/release-parser';
+import { parseTorrentTitleCached } from '../../parser/title.js';
+import { isRecoveredAnimeEpisodeWrong } from '../../parser/anime-release.js';
+import {
+  recoverMovieRelease,
+  recoverNzbRelease,
+} from '../../parser/release.js';
+import { recoverSeriesRelease } from '../../parser/series-release.js';
 import { preprocessTitle, normaliseTitle } from '../../parser/utils.js';
 export {
   extractInfoHashFromMagnet,
@@ -60,7 +67,13 @@ function getValidationFailureReason(
       );
       if (
         !normTitles.has(normaliseTitle(preprocessedTitle)) &&
-        isTitleWrong({ title: preprocessedTitle }, metadata)
+        isTitleWrong({ title: preprocessedTitle }, metadata) &&
+        !(
+          rawTitle &&
+          !metadata.isAnime &&
+          metadata.mediaType !== 'movie' &&
+          recoverSeriesRelease(rawTitle, parsed, metadata) !== parsed
+        )
       ) {
         return 'title';
       }
@@ -71,17 +84,29 @@ function getValidationFailureReason(
   return null;
 }
 
-// Runs before .torrent download to skip resolving results that
-// processTorrents would discard anyway.
+/** Keep metadata-specific recovery in the request's map, never in the title cache. */
+async function parseTorrentTitles(
+  releases: readonly Torrent[],
+  metadata: Metadata | undefined
+): Promise<Map<string, ParsedResult>> {
+  const titles = await parseFileNames(releases.map((item) => item.title ?? ''));
+  if (metadata) {
+    for (const [name, parsed] of titles) {
+      if (turnSpent()) await nextTurn();
+      titles.set(name, recoverMovieRelease(name, parsed, metadata));
+    }
+  }
+  return titles;
+}
+
+/** Apply the same movie-title recovery before downloading a .torrent. */
 export async function filterTorrentsBeforeFetch<T extends Torrent>(
   torrents: T[],
   metadata?: Metadata
 ): Promise<T[]> {
   if (!metadata || torrents.length === 0) return torrents;
 
-  const parsedTitlesMap = await parseFileNames(
-    torrents.map((t) => t.title ?? '')
-  );
+  const parsedTitlesMap = await parseTorrentTitles(torrents, metadata);
   const normTitles: Set<string> | null = metadata.titles?.length
     ? new Set(metadata.titles.map(normaliseTitle))
     : null;
@@ -108,6 +133,10 @@ export async function filterTorrentsBeforeFetch<T extends Torrent>(
   return filtered;
 }
 
+/**
+ * Check torrent availability across configured debrid services and select
+ * matching video files using request-specific title recovery.
+ */
 export async function processTorrents(
   torrents: Torrent[],
   debridServices: BuiltinDebridServices,
@@ -137,9 +166,7 @@ export async function processTorrents(
   const errors: { serviceId: BuiltinServiceId; error: Error }[] = [];
 
   // Pre-compute title parsing once, shared across all parallel service calls.
-  const parsedTitlesMap = await parseFileNames(
-    torrents.map((t) => t.title ?? '')
-  );
+  const parsedTitlesMap = await parseTorrentTitles(torrents, metadata);
 
   // Run all service checks in parallel and collect both results and errors
   const servicePromises = debridServices.map(async (service) => {
@@ -219,6 +246,10 @@ export async function processTorrents(
   return { results, errors, serviceTimings };
 }
 
+/**
+ * Validate torrent titles and select files for one service, sharing recovered
+ * parses while retaining service-specific availability and timing results.
+ */
 async function processTorrentsForDebridService(
   torrents: Torrent[],
   service: BuiltinDebridServices[number],
@@ -329,9 +360,18 @@ async function processTorrentsForDebridService(
       filteredFailed++;
       continue;
     }
-    const parsedTorrent = parsedTitlesMap.get(
-      torrent.title ?? magnetCheckResult?.name ?? ''
-    );
+    const effectiveTitle = torrent.title ?? magnetCheckResult?.name ?? '';
+    if (!parsedTitlesMap.has(effectiveTitle)) {
+      parsedTitlesMap.set(
+        effectiveTitle,
+        recoverMovieRelease(
+          effectiveTitle,
+          parseTorrentTitleCached(effectiveTitle),
+          metadata
+        )
+      );
+    }
+    const parsedTorrent = parsedTitlesMap.get(effectiveTitle);
 
     if (metadata && parsedTorrent) {
       const reason = getValidationFailureReason(
@@ -463,6 +503,10 @@ async function processTorrentsForDebridService(
   };
 }
 
+/**
+ * Validate supplied torrent metadata and choose matching inner video files for
+ * direct P2P streams without making debrid availability calls.
+ */
 export async function processTorrentsForP2P(
   torrents: Torrent[],
   metadata?: Metadata
@@ -470,9 +514,7 @@ export async function processTorrentsForP2P(
   const results: TorrentWithSelectedFile[] = [];
 
   // Parse only torrent titles and perform validation checks
-  const parsedTitlesMap = await parseFileNames(
-    torrents.map((torrent) => torrent.title ?? '')
-  );
+  const parsedTitlesMap = await parseTorrentTitles(torrents, metadata);
 
   // Filter torrents that pass validation checks
   const validTorrents: { torrent: Torrent; parsedTitle: ParsedResult }[] = [];
@@ -546,6 +588,10 @@ export async function processTorrentsForP2P(
   return results;
 }
 
+/**
+ * Check NZBs across Usenet-capable services, sharing recovered title parses and
+ * collecting results and errors independently for each service.
+ */
 export async function processNZBs(
   nzbs: NZB[],
   debridServices: BuiltinDebridServices,
@@ -563,8 +609,10 @@ export async function processNZBs(
   const results: NZBWithSelectedFile[] = [];
   const errors: { serviceId: BuiltinServiceId; error: Error }[] = [];
 
-  // Pre-compute NZB title parsing once, shared across all parallel service calls.
-  const parsedTitlesMap = await parseFileNames(nzbs.map((n) => n.title ?? ''));
+  // Compare recovery with the same parse even if the global cache evicts
+  // the title while a service is checking NZBs.
+  const originalTitles = await parseFileNames(nzbs.map((n) => n.title ?? ''));
+  const parsedTitlesMap = new Map<string, ParsedResult>();
 
   const servicePromises = debridServices.map(async (service) => {
     try {
@@ -575,6 +623,7 @@ export async function processNZBs(
         metadata,
         clientIp,
         checkOwned,
+        originalTitles,
         parsedTitlesMap
       );
       return { serviceId: service.id, results: serviceResults, error: null };
@@ -601,6 +650,10 @@ export async function processNZBs(
   return { results, errors };
 }
 
+/**
+ * Validate recovered NZB titles and choose video files for one Usenet service,
+ * retaining absolute-episode mismatch rejection and file-count limits.
+ */
 async function processNZBsForDebridService(
   nzbs: NZB[],
   service: BuiltinDebridServices[number],
@@ -608,6 +661,7 @@ async function processNZBsForDebridService(
   metadata: Metadata | undefined,
   clientIp: string | undefined,
   checkOwned: boolean,
+  originalTitles: Map<string, ParsedResult>,
   parsedTitlesMap: Map<string, ParsedResult>
 ): Promise<NZBWithSelectedFile[]> {
   const startTime = Date.now();
@@ -685,18 +739,29 @@ async function processNZBsForDebridService(
       });
       continue;
     }
-    const parsedNzb = parsedTitlesMap.get(
-      nzb.title ?? nzbCheckResult?.name ?? ''
-    );
-
-    if (metadata && parsedNzb) {
-      const reason = getValidationFailureReason(
-        nzb.title ?? nzbCheckResult?.name,
-        parsedNzb,
-        metadata,
-        nzb.confirmed,
-        normTitles
-      );
+    const effectiveTitle = nzb.title ?? nzbCheckResult?.name ?? '';
+    let originalParsed = originalTitles.get(effectiveTitle);
+    if (!originalParsed) {
+      // A service can supply a name missing from the indexer result.
+      originalParsed = parseTorrentTitleCached(effectiveTitle);
+      originalTitles.set(effectiveTitle, originalParsed);
+    }
+    const parsedNzb =
+      parsedTitlesMap.get(effectiveTitle) ??
+      recoverNzbRelease(effectiveTitle, originalParsed, metadata);
+    parsedTitlesMap.set(effectiveTitle, parsedNzb);
+    if (metadata) {
+      const reason =
+        parsedNzb !== originalParsed &&
+        isRecoveredAnimeEpisodeWrong(parsedNzb, metadata)
+          ? 'absolute-episode'
+          : getValidationFailureReason(
+              nzb.title ?? nzbCheckResult?.name,
+              parsedNzb,
+              metadata,
+              nzb.confirmed,
+              normTitles
+            );
       if (reason) {
         continue;
       }
@@ -711,7 +776,7 @@ async function processNZBsForDebridService(
       continue;
     }
 
-    validNZBs.push({ nzb, nzbCheckResult, parsedTitle: parsedNzb! });
+    validNZBs.push({ nzb, nzbCheckResult, parsedTitle: parsedNzb });
   }
 
   // Parse files only for valid NZBs
