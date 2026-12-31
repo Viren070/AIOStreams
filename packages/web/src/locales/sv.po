@@ -528,7 +528,7 @@ msgstr "Action"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Action & Adventure"
-msgstr ""
+msgstr "Action och äventyr"
 
 #: src/app/history/page.tsx
 msgid "Actions"
@@ -734,15 +734,14 @@ msgid "Android's own player, which uses less battery: the screen shows the video
 msgstr "Androids inbyggda spelare, som förbrukar mindre batteri: videon visas direkt när enheten avkodar den, med videons egen bildfrekvens. Spelar upp videoformat som enheten kan avkoda. Formaterade undertexter visas på samma sätt som i mpv."
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Animation"
-msgstr "Konfiguration"
+msgstr "Animation"
 
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Anime"
-msgstr ""
+msgstr "Anime"
 
 #: src/app/settings/player.tsx src/lib/input/actions.ts
 msgid "Anime upscaling"
@@ -941,10 +940,9 @@ msgid "Bigger subtitles"
 msgstr "Större undertexter"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Biography"
-msgstr "Filmografi"
+msgstr "Biografi"
 
 #: src/lib/streams/index.ts
 msgid "Bitrate"
@@ -1258,7 +1256,7 @@ msgstr "Visa filmer och serier tillsammans i sökresultaten"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Comedy"
-msgstr ""
+msgstr "Komedi"
 
 #: src/app/settings/audio.tsx src/lib/playback/controller.ts
 msgid "Commentary"
@@ -1549,10 +1547,9 @@ msgid "Crew"
 msgstr "Medverkande"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Crime"
-msgstr "Karmosinröd"
+msgstr "Kriminal"
 
 #: src/app/settings/theme.tsx
 msgid "Crimson"
