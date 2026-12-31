@@ -21,9 +21,9 @@ export interface AdmissionInput {
   targetKey: string;
   /** Opened through the operator's own share tree: no connection caps. */
   share?: boolean;
-  /** Sessions already serving bytes for this user, across all transports. */
+  /** Sessions holding a slot for this user, across all transports. */
   activeSessions: number;
-  /** Sessions already serving bytes for everyone, across all transports. */
+  /** Sessions holding a slot for everyone, across all transports. */
   globalActiveSessions: number;
   /** Period-to-date bytes for this user, flushed plus in-flight. */
   userBytes: number;

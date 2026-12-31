@@ -35,6 +35,13 @@ const logger = createLogger('streams');
  */
 const REJOIN_GRACE_MS = 10_000;
 
+/**
+ * Longest gap between a segmented session's requests that keeps its slot and
+ * skips re-admission: a few segment durations, short enough to free the slot
+ * soon after the player stops.
+ */
+const SEGMENT_GAP_MS = 30_000;
+
 /** Time constant for the per-session rate EMA. */
 const RATE_TAU_MS = 3_000;
 
@@ -89,6 +96,7 @@ interface Session {
   targetKey: string;
   filename?: string;
   displayUrl?: string;
+  segmented: boolean;
   size: number;
   bytesServed: number;
   /** Bytes not yet folded into the hourly rollup. */
@@ -121,6 +129,13 @@ function identityKey(
   return JSON.stringify([username, clientIp ?? '', targetKey]);
 }
 
+/** A held read, or a segmented session still inside {@link SEGMENT_GAP_MS}. */
+function holdsSlot(s: Session, now: number): boolean {
+  return (
+    s.reads.size > 0 || (s.segmented && now - s.lastSeenAt < SEGMENT_GAP_MS)
+  );
+}
+
 function idleTimeoutMs(): number {
   return Math.max(1, appConfig.streams.sessionIdleTimeout) * 1000;
 }
@@ -145,7 +160,8 @@ export class StreamRegistry {
 
   /**
    * Start (or join) a session. Admission runs only on create, or on resume
-   * after {@link REJOIN_GRACE_MS}, so seeking is never refused.
+   * after {@link REJOIN_GRACE_MS} ({@link SEGMENT_GAP_MS} when segmented), so
+   * seeking is never refused.
    *
    * Check and insert must stay synchronous: an `await` between them would let
    * two concurrent opens pass the same limit.
@@ -156,7 +172,7 @@ export class StreamRegistry {
 
     if (existing) {
       const resuming =
-        existing.reads.size === 0 &&
+        !holdsSlot(existing, now) &&
         now - existing.lastSeenAt > REJOIN_GRACE_MS;
       if (resuming) {
         const verdict = this.admit(input, now);
@@ -185,6 +201,7 @@ export class StreamRegistry {
       targetKey: input.targetKey,
       filename: input.filename,
       displayUrl: input.displayUrl,
+      segmented: false,
       size: input.size ?? 0,
       bytesServed: 0,
       pendingBytes: 0,
@@ -204,19 +221,48 @@ export class StreamRegistry {
   }
 
   private admit(input: StreamOpenInput, now: number) {
+    let verdict = this.checkLimits(input, now);
+    // A child request ending others would let two players take turns forever.
+    if (input.child) return verdict;
+    // A viewer that switched channels gives up a segmented stream it left. Only
+    // as many as needed, since another device may share the address.
+    for (const s of [...this.byKey.values()]) {
+      if (
+        verdict.reason !== 'connection_user' &&
+        verdict.reason !== 'connection_global'
+      ) {
+        break;
+      }
+      if (
+        s.segmented &&
+        s.reads.size === 0 &&
+        s.username === input.username &&
+        s.clientIp === input.clientIp &&
+        s.targetKey !== input.targetKey
+      ) {
+        this.finalise(s, 'idle', now);
+        verdict = this.checkLimits(input, now);
+      }
+    }
+    return verdict;
+  }
+
+  private checkLimits(input: StreamOpenInput, now: number) {
     const usage = bandwidthSnapshot(now);
     let liveUser = 0;
     let liveGlobal = 0;
     let activeSessions = 0;
     let globalActiveSessions = 0;
-    for (const s of this.byKey.values()) {
+    // Ended sessions keep their bytes until the next flush.
+    for (const s of [...this.byKey.values(), ...this.finalised]) {
       liveGlobal += s.pendingBytes;
       // An idle session holds no connection slot; resuming it re-enters this
       // check anyway.
-      if (s.reads.size > 0) globalActiveSessions++;
+      const active = !s.ended && holdsSlot(s, now);
+      if (active) globalActiveSessions++;
       if (s.username !== input.username) continue;
       liveUser += s.pendingBytes;
-      if (s.reads.size > 0) activeSessions++;
+      if (active) activeSessions++;
     }
     return checkAdmission({
       username: input.username,
@@ -282,6 +328,7 @@ export class StreamRegistry {
         if (info.size && info.size > 0) session.size = info.size;
         if (info.filename) session.filename = info.filename;
         if (info.start !== undefined) read.start = Math.max(0, info.start);
+        if (info.segmented) session.segmented = true;
         session.dirty = true;
       },
       attach: (stream: Readable) => {
@@ -370,12 +417,11 @@ export class StreamRegistry {
       const newest = s.reads.get(s.newestReadId);
       // Decay toward zero so a paused stream doesn't show its last burst.
       const idle = Math.max(0, now - s.lastChunkAt);
-      // A paused player keeps its request open, so byte movement is the
-      // signal, not whether a read exists.
+      // No recent bytes: paused while it holds a slot, otherwise idle.
       const activity =
         idle < ACTIVITY_WINDOW_MS
           ? 'streaming'
-          : s.reads.size > 0
+          : holdsSlot(s, now)
             ? 'paused'
             : 'idle';
       out.push({
