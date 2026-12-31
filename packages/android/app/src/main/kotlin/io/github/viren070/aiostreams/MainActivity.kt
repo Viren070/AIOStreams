@@ -83,6 +83,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var focus: AudioFocus
     private lateinit var passthrough: Passthrough
     private val youtube = YouTube { message -> runOnUiThread { page.send(message) } }
+    private val ranges = RangeReads { message -> runOnUiThread { page.send(message) } }
     private lateinit var controller: ListenableFuture<MediaController>
     private val screen = PlayerWindow(this)
     private val renderer by lazy { RendererChoice(this, byDefault = onTv()) { webViewUsable(this) } }
@@ -337,6 +338,15 @@ class MainActivity : ComponentActivity() {
             "youtube-resolve" -> youtube.resolve(
                 message["request"]?.jsonPrimitive?.contentOrNull.orEmpty(),
                 message["id"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+            )
+            "read-range" -> ranges.read(
+                message["request"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                message["url"]?.jsonPrimitive?.contentOrNull.orEmpty(),
+                (message["headers"] as? JsonObject)?.mapNotNull { (name, value) ->
+                    (value as? JsonPrimitive)?.contentOrNull?.let { name to it }
+                }?.toMap().orEmpty(),
+                message["start"]?.jsonPrimitive?.longOrNull ?: 0,
+                message["length"]?.jsonPrimitive?.longOrNull ?: 0,
             )
             "keyboard-completions" -> page.showCompletions(
                 (message["items"] as? JsonArray)?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty(),
@@ -742,6 +752,7 @@ class MainActivity : ComponentActivity() {
         focus.release()
         passthrough.release()
         youtube.release()
+        ranges.release()
         playback.engine.release()
         page.destroy()
         super.onDestroy()
