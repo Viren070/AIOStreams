@@ -93,7 +93,16 @@ function layout(record: MediaInfoRecord): string {
         ? [t.channels, t.channelLayout, t.sampleRate]
         : undefined,
       t.type === 'video'
-        ? [t.width, t.height, t.dvProfile, t.hdr10Plus, t.colorTransfer, t.hdr]
+        ? [
+            t.width,
+            t.height,
+            t.dvProfile,
+            t.dvLevel,
+            t.dvCompatibilityId,
+            t.hdr10Plus,
+            t.colorTransfer,
+            t.hdr,
+          ]
         : undefined,
     ])
   );

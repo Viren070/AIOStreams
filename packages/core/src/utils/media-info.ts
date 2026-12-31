@@ -162,9 +162,17 @@ function dolbyVision(
   const dvLevel = asNonNegativeInt(level);
   return {
     dvProfile,
-    ...(dvCompatibilityId !== undefined ? { dvCompatibilityId } : {}),
     ...(dvLevel ? { dvLevel } : {}),
+    ...(dvCompatibilityId !== undefined ? { dvCompatibilityId } : {}),
   };
+}
+
+export function parseDolbyVision(video: MediaInfoVideo | undefined) {
+  return dolbyVision(
+    video?.dv_profile,
+    video?.dv_compatibility_id,
+    video?.dv_level
+  );
 }
 
 function asTrackText(value: unknown): string | undefined {
@@ -572,11 +580,7 @@ export function parseMediaInfo(
       ? subtitleTrackList
       : undefined,
     videoIndex: asNonNegativeInt(info.video?.index),
-    ...dolbyVision(
-      info.video?.dv_profile,
-      info.video?.dv_compatibility_id,
-      info.video?.dv_level
-    ),
+    ...parseDolbyVision(info.video),
     encode,
     resolution,
     duration,
