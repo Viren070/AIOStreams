@@ -454,15 +454,27 @@ function fileExtrasFor(record: MediaSourceRecord): string {
   return parts.join('&');
 }
 
+export interface VideoFile {
+  hash: string;
+  size: number;
+}
+
 export async function enrichSourceSubtitles(
   ctx: JellyfinRequestContext,
   memo: PlaybackMemo,
-  msid?: string
+  msid?: string,
+  file?: VideoFile
 ): Promise<void> {
   const record = msid
     ? memo.sources.find((s) => s.msid === msid)
     : memo.sources[0];
-  if (!record || record.notice || record.subtitlesEnriched) return;
+  if (!record || record.notice) return;
+  const known = !file || record.videoHash === file.hash;
+  if (record.subtitlesEnriched && known) return;
+  if (file) {
+    record.videoHash = file.hash;
+    record.size = file.size;
+  }
   const extras = fileExtrasFor(record);
 
   const engine = await ctx.engine();

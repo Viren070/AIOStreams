@@ -125,6 +125,8 @@ In the `PlaybackInfo` body:
 | `Refresh`                   | Look versions up again even if a recent list exists (with the `refreshVersions` feature) |
 | `MediaSourceId`             | Standard. The app is playing that version: answer from the list it came from             |
 | `SkipSubtitles`             | Don't wait for subtitle addons, for the version named or else the first                  |
+| `VideoHash`                 | The named version's OpenSubtitles hash, which the app read from its file                 |
+| `VideoSize`                 | That file's exact size in bytes, sent with `VideoHash`                                   |
 | `EnableRequiredHttpHeaders` | The app's player sends a version's standard `RequiredHttpHeaders` with its requests      |
 | `EnableYouTube`             | The app's player opens a version by its `ytId`                                           |
 | `EnableTorrents`            | The app streams a version by its `torrent`                                               |
@@ -142,9 +144,11 @@ file it picks for the item's episode as it would from a debrid download, or `nul
 tell, and the app then plays the largest.
 
 The app sends `SkipSubtitles` with every list and every play, so a slow subtitle addon never holds
-up the start. Once the version plays, it names it again without the field and adds the external
-subtitles that answer lists past the ones it already had. The server keeps a version's external
-subtitles in that order, adding the addons' after its own.
+up the start. Once the version plays, it names it again without the field, with `VideoHash` and
+`VideoSize` when it could read the file, and adds the external subtitles that answer lists past the
+ones it already had. Subtitle addons get the hash and size as Stremio's `videoHash` and
+`videoSize`, and a version asked about without them is asked about again once they come. The
+server keeps a version's external subtitles in that order, adding the addons' after its own.
 
 In the query, `MediaSourceFields` takes a comma-separated list of the `MediaSources` fields to send,
 in any case, such as `Id,Type,Name,Path,RunTimeTicks,aiostreams`. The app asks for those when it
