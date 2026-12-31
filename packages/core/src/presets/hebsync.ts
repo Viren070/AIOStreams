@@ -29,7 +29,7 @@ export class HebSyncPreset extends Preset {
         // templates.
         id: 'installLink',
         name: 'Personal link (optional)',
-        description: `HebSync works without it. A personal link adds your own SubDL key, Gemini translation when there is no Hebrew subtitle, and timing to the exact TorBox or Real-Debrid file (each optional). Make it at [${SITE.replace('https://', '')}/configure](${SITE}/configure): choose the manual option, press Copy link, and paste it here.`,
+        description: `HebSync works without it. A personal link adds your own SubDL key, Gemini translation when there is no Hebrew subtitle, and, with TorBox or Real-Debrid, timing to the exact file when the player sends its name and size (each optional). Make it at [${SITE.replace('https://', '')}/configure](${SITE}/configure): choose the manual option, press Copy link, and paste it here.`,
         type: 'password',
         required: false,
       },
