@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-31 21:52+0000\n"
+"PO-Revision-Date: 2026-12-31 22:52+0000\n"
 "Last-Translator: Prokyro <prokyro@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/aiostreams/web-app/pt_BR/>\n"
 "Language: pt-BR\n"
@@ -1745,10 +1745,9 @@ msgid "Docked keeps it in a column of its own. Floating hovers it over the page,
 msgstr "No modo Acoplado, o menu fica em uma coluna própria. No modo Flutuante, ele aparece sobre a página, um pouco afastado da borda. Com a opção Botão no canto, o menu vira um botão no canto superior da página; ao selecioná-lo, o menu completo é aberto."
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Documentary"
-msgstr "Comentário"
+msgstr "Documentário"
 
 #: src/app/settings/about.tsx
 msgid "Documentation"
