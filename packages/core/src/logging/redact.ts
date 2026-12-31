@@ -18,6 +18,14 @@ const URL_USERINFO_PATTERN = /(\/\/[^/@\s:]*:)([^/@\s]+)@/g;
 export function redactUrlParams(s: string): string {
   return s
     .replace(URL_PARAM_PATTERN, `$1${REDACT_CENSOR}`)
+    .replace(
+      /((?:\/getnzb(?=\/|\?)|\/rss\/nzb\/)[^\s'"#]*?[?&]r=)[^&\s'"#]+/gi,
+      `$1${REDACT_CENSOR}`
+    )
+    .replace(
+      /(https?:\/\/(?:api\.|www\.)?dognzb\.cr\/fetch\/[^/\s]+\/)[^/?&#\s'"]+/gi,
+      `$1${REDACT_CENSOR}`
+    )
     .replace(URL_USERINFO_PATTERN, `$1${REDACT_CENSOR}@`);
 }
 
