@@ -5,6 +5,7 @@ import {
   compileBadges,
   readBadges,
   type Badge,
+  type BadgeLook,
   type CompiledBadge,
 } from '@/lib/badges';
 import { usePackItems, type PackReader } from '@/lib/packs';
@@ -30,7 +31,7 @@ export function BadgeChip({
   badge,
   className,
 }: {
-  badge: Badge;
+  badge: BadgeLook;
   className?: string;
 }) {
   const [broken, setBroken] = React.useState(false);
