@@ -45,6 +45,7 @@ import { OpenSubtitlesV3PlusPreset } from './opensubtitles-v3-plus.js';
 import { SubSourcePreset } from './subsource.js';
 import { SubDLPreset } from './subdl.js';
 import { SubtitleSyncPreset } from './subtitleSync.js';
+import { HebSyncPreset } from './hebsync.js';
 import { AISearchPreset } from './aiSearch.js';
 import { FKStreamPreset } from './fkstream.js';
 import { FlixStreamsPreset } from './flixStreams.js';
@@ -178,6 +179,7 @@ let PRESET_LIST: string[] = [
   'subsource',
   'subdl',
   'subtitle-sync',
+  'hebsync',
   'subhero',
   'aiosubtitle',
   'ai-companion',
@@ -311,6 +313,8 @@ export class PresetManager {
         return SubDLPreset;
       case 'subtitle-sync':
         return SubtitleSyncPreset;
+      case 'hebsync':
+        return HebSyncPreset;
       case 'ai-search':
         return AISearchPreset;
       case 'aiosubtitle':
