@@ -19,6 +19,7 @@ import {
   StreamContext,
 } from '../streams/index.js';
 import type { AIOStreamsContext, AIOStreamsOptions } from './types.js';
+import type { MetaHint } from '../metadata/hint.js';
 import { emptySetup, resolveSetup, withPublicIps } from './setup.js';
 import { sharedSetup } from './shared-setup.js';
 import {
@@ -91,9 +92,10 @@ export class AIOStreams {
   public async getStreams(
     id: string,
     type: string,
-    preCaching: boolean = false
+    preCaching: boolean = false,
+    metaHint?: MetaHint
   ) {
-    return _getStreams(this.ctx, id, type, preCaching);
+    return _getStreams(this.ctx, id, type, preCaching, metaHint);
   }
 
   public async getCatalog(type: string, id: string, extras?: string) {
