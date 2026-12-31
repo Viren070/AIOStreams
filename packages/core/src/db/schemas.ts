@@ -1463,6 +1463,11 @@ export const ParsedFileSchema = z.object({
   hasChapters: z.boolean().optional(),
 });
 
+const StreamServiceSchema = z.object({
+  id: ServiceIds,
+  cached: z.boolean(),
+});
+
 export const ParsedStreamSchema = z.object({
   id: z.string().min(1),
   proxied: z.boolean().optional(),
@@ -1517,11 +1522,15 @@ export const ParsedStreamSchema = z.object({
   subtitles: z.array(SubtitleSchema).optional(),
   filename: z.string().optional(),
   folderName: z.string().optional(),
-  service: z
-    .object({
-      id: ServiceIds,
-      cached: z.boolean(),
-    })
+  service: StreamServiceSchema.optional(),
+  /** Copies the deduplicator removed in its favour, one per addon and service. */
+  duplicates: z
+    .array(
+      z.object({
+        addon: AddonSchema,
+        service: StreamServiceSchema.optional(),
+      })
+    )
     .optional(),
   /**Duration in milliseconds */
   duration: z.number().optional(),
@@ -1542,15 +1551,6 @@ export const ParsedStreamSchema = z.object({
   nzbUrl: z.string().optional(),
   infoUrl: z.string().optional(),
   releaseKey: ReleaseKeySchema,
-  // Names of the other addons whose copies of this release the deduplicator
-  // discarded in favour of this stream. Drives `{addon.deduped}`.
-  dedupedAddons: z.array(z.string()).optional(),
-  // Config position of each listed addon, kept so that names carried over
-  // from an earlier deduplication pass can still be ordered.
-  dedupedAddonPriority: z.record(z.string(), z.number()).optional(),
-  // Ids of the other services whose copies of this release were discarded.
-  // Drives `{service.deduped}`.
-  dedupedServices: z.array(z.string()).optional(),
   // Same-release failover targets harvested from discarded duplicates by the
   // deduplicator merge step. Each is another playback URL for the *same*
   // release (a different indexer's NZB or another addon's debrid link).

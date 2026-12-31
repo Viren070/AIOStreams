@@ -33,16 +33,17 @@ Modifiers are chained with `::`:
 
 #### Source
 
-| Variable             | Type    | Description                                                                                         |
-| -------------------- | ------- | --------------------------------------------------------------------------------------------------- |
-| `{stream.type}`      | string  | Type: `debrid`, `usenet`, `http`, `live`, `youtube`, `p2p`                                          |
-| `{stream.proxied}`   | boolean | Whether the stream is proxied (e.g. MediaFlow)                                                      |
-| `{stream.library}`   | boolean | Whether the file is already in your "library" e.g. debrid account                                   |
-| `{stream.idMatched}` | boolean | Whether the source identified the release by external ID rather than by searching its title as text |
-| `{stream.failovers}` | number  | Number of same-release failover links merged into this result (needs deduplicator failover merging) |
-| `{stream.indexer}`   | string  | Source indexer                                                                                      |
-| `{stream.message}`   | string  | Additional status message                                                                           |
-| `{stream.infoHash}`  | string  | Torrent info hash                                                                                   |
+| Variable              | Type    | Description                                                                                         |
+| --------------------- | ------- | --------------------------------------------------------------------------------------------------- |
+| `{stream.type}`       | string  | Type: `debrid`, `usenet`, `http`, `live`, `youtube`, `p2p`                                          |
+| `{stream.proxied}`    | boolean | Whether the stream is proxied (e.g. MediaFlow)                                                      |
+| `{stream.library}`    | boolean | Whether the file is already in your "library" e.g. debrid account                                   |
+| `{stream.idMatched}`  | boolean | Whether the source identified the release by external ID rather than by searching its title as text |
+| `{stream.failovers}`  | number  | Number of same-release failover links merged into this result (needs deduplicator failover merging) |
+| `{stream.duplicates}` | copy[]  | Copies the deduplicator removed in favour of this result, see [Duplicates](#duplicates)             |
+| `{stream.indexer}`    | string  | Source indexer                                                                                      |
+| `{stream.message}`    | string  | Additional status message                                                                           |
+| `{stream.infoHash}`   | string  | Torrent info hash                                                                                   |
 
 #### File
 
@@ -165,6 +166,16 @@ The flags are whatever the file itself marks. Many releases only say `SDH` or `C
 
 Track lists have no `u` variant of their own, because a track has several fields to narrow on. Name the one you mean instead: `::where('lang={user.languages}')` is the track-list equivalent of `{stream.uLanguages}`. See [Referencing a field](#referencing-a-field).
 
+#### Duplicates
+
+`{stream.duplicates}` lists the copies of a result that the deduplicator removed in its favour, one per addon and service. A copy has the [`{addon.*}`](#addon) and [`{service.*}`](#service) fields of the addon that found it and the service it was on. Inside `::each` those fields are the copy's, and `::where` and `::pluck` name them the same way. Copies from the result's own addon and service are left out, and the list is empty when deduplication is off.
+
+```
+{stream.duplicates::pluck('addon.name')::join(', ')}                                          ->  Comet, MediaFusion
+{stream.duplicates::where('service.cached')::pluck('service.shortName')::join(' ')}           ->  TB AD
+{stream.duplicates::each("{addon.name} ({service.shortName::default('P2P')})")::join(', ')}   ->  Comet (TB), Knaben (P2P)
+```
+
 #### Release
 
 | Variable                | Type     | Description                                         |
@@ -237,8 +248,6 @@ Track lists have no `u` variant of their own, because a track has several fields
 | `{service.shortName}` | string  | Abbreviated name (e.g. `RD`)           |
 | `{service.name}`      | string  | Full name (e.g. `Real-Debrid`)         |
 | `{service.cached}`    | boolean | Whether the stream is cached           |
-| `{service.deduped}`   | string[] | Names of other services whose copy of this release was discarded in favour of this result. Copies on this result's own service are not listed |
-| `{service.shortDeduped}` | string[] | Same as `{service.deduped}`, using each service's abbreviated name (e.g. `RD`) |
 
 ### Addon
 
@@ -247,7 +256,6 @@ Track lists have no `u` variant of their own, because a track has several fields
 | `{addon.presetId}`    | string | The preset ID the addon was generated from |
 | `{addon.name}`        | string | Display name of the addon                  |
 | `{addon.manifestUrl}` | string | The addon's manifest URL                   |
-| `{addon.deduped}`     | string[] | Names of other addons whose copy of this release was discarded in favour of this result. Copies from this result's own addon are not listed |
 
 ### Metadata
 
@@ -507,7 +515,7 @@ Patterns chain with the other modifiers as usual:
 
 ### Object List Modifiers
 
-These apply to lists of objects, which are currently `{stream.audioTracks}` and `{stream.subtitleTracks}`. Of the array modifiers, only `::slice`, `::length` and `::reverse` apply to an object list. `::exists` is true when the list is non-empty.
+These apply to lists of objects, which are currently `{stream.audioTracks}`, `{stream.subtitleTracks}` and `{stream.duplicates}`. Of the array modifiers, only `::slice`, `::length` and `::reverse` apply to an object list. `::exists` is true when the list is non-empty.
 
 | Modifier             | Description                                                              |
 | -------------------- | ------------------------------------------------------------------------ |
@@ -524,7 +532,7 @@ Each `::where` condition is one of:
 | `field~a\|b` | the field contains one of the values                  |
 | `!…`         | the condition after `!` does not hold, e.g. `!forced` |
 
-Comparisons ignore case. Because every condition must hold on the same item, `::where('lang=English', 'forced')` keeps English forced tracks only. A value may also be a `{field}` reference, so `::where('lang={user.languages}')` keeps the tracks in the languages you configured — see [Referencing a field](#referencing-a-field). A list field such as `tags` matches when any of its entries does, so `::where('tags=Atmos')` keeps Atmos tracks, and `::pluck('tags')` gives every entry.
+Comparisons ignore case. Because every condition must hold on the same item, `::where('lang=English', 'forced')` keeps English forced tracks only. A value may also be a `{field}` reference, so `::where('lang={user.languages}')` keeps the tracks in the languages you configured — see [Referencing a field](#referencing-a-field). A list field such as `tags` matches when any of its entries does, so `::where('tags=Atmos')` keeps Atmos tracks, and `::pluck('tags')` gives every entry. A field inside a section is named with a dot, as in `::where('service.cached')`.
 
 ```
 {stream.subtitleTracks::where('hearingImpaired')::exists["CC"||""]}
@@ -536,7 +544,7 @@ Comparisons ignore case. Because every condition must hold on the same item, `::
   ->  EN TrueHD 7.1 | EN DD 2.0 | FR DD+ 5.1
 ```
 
-`::each` renders its template once per item. For a track list, the track being rendered is available as `{track.*}` (see [Tracks](#tracks)). All other fields stay available too, and conditionals work inside it. An item that renders only whitespace is left out, but repeats are kept: two English tracks render `EN` twice, so add `::unique` before `::join` to show it once. Inside the template, quotes need escaping only outside `{…}`, as in conditional branches. `::each` cannot be nested inside another `::each`, and one render allows at most 256 items across all its `::each` calls.
+`::each` renders its template once per item. For a track list, the track being rendered is available as `{track.*}` (see [Tracks](#tracks)). For `{stream.duplicates}`, `{addon.*}` and `{service.*}` are the copy's (see [Duplicates](#duplicates)). All other fields stay available too, and conditionals work inside it. An item that renders only whitespace is left out, but repeats are kept: two English tracks render `EN` twice, so add `::unique` before `::join` to show it once. Inside the template, quotes need escaping only outside `{…}`, as in conditional branches. `::each` cannot be nested inside another `::each`, and one render allows at most 256 items across all its `::each` calls.
 
 ### Referencing a field
 

@@ -67,6 +67,39 @@ function formatterTracks(tracks: MediaTrack[] | undefined): FormatterTrack[] {
   }));
 }
 
+interface AddonSection {
+  name: string | null;
+  presetId: string | null;
+  manifestUrl: string | null;
+}
+
+interface ServiceSection {
+  id: string | null;
+  shortName: string | null;
+  name: string | null;
+  cached: boolean | null;
+}
+
+function addonSection(addon: ParsedStream['addon'] | undefined): AddonSection {
+  return {
+    name: addon?.name || null,
+    presetId: addon?.preset?.type || null,
+    manifestUrl: addon?.manifestUrl || null,
+  };
+}
+
+function serviceSection(service: ParsedStream['service']): ServiceSection {
+  const details =
+    service &&
+    Object.values(constants.SERVICE_DETAILS).find((s) => s.id === service.id);
+  return {
+    id: service?.id || null,
+    shortName: details?.shortName || null,
+    name: details?.name || null,
+    cached: service?.cached ?? null,
+  };
+}
+
 export interface FormatterConfig {
   name: string;
   description: string;
@@ -176,6 +209,10 @@ export interface ParseValue {
     rseMatched: string[];
     preloading: boolean;
     idMatched: boolean;
+    duplicates: {
+      addon: AddonSection;
+      service: ServiceSection;
+    }[];
   };
   metadata?: {
     queryType: string | null;
@@ -220,20 +257,8 @@ export interface ParseValue {
     keywords: string[];
   };
   track?: FormatterTrack;
-  service?: {
-    id: string | null;
-    shortName: string | null;
-    name: string | null;
-    cached: boolean | null;
-    deduped: string[];
-    shortDeduped: string[];
-  };
-  addon?: {
-    name: string | null;
-    presetId: string | null;
-    manifestUrl: string | null;
-    deduped: string[];
-  };
+  service?: ServiceSection;
+  addon?: AddonSection;
   debug?: {
     json: string | null;
     jsonf: string | null;
@@ -813,6 +838,10 @@ export abstract class BaseFormatter {
           ) || [],
         preloading: stream.preloading ?? false,
         idMatched: stream.idMatched ?? false,
+        duplicates: (stream.duplicates ?? []).map((copy) => ({
+          addon: addonSection(copy.addon),
+          service: serviceSection(copy.service),
+        })),
       },
       metadata: {
         queryType: this.formatterContext.queryType || null,
@@ -846,39 +875,8 @@ export abstract class BaseFormatter {
         malId: this.formatterContext.malId ?? null,
         hasSeaDex: this.formatterContext.hasSeaDex ?? false,
       },
-      addon: {
-        name: stream.addon?.name || null,
-        presetId: stream.addon?.preset?.type || null,
-        manifestUrl: stream.addon?.manifestUrl || null,
-        deduped: stream.dedupedAddons ?? [],
-      },
-      service: {
-        id: stream.service?.id || null,
-        shortName: stream.service?.id
-          ? Object.values(constants.SERVICE_DETAILS).find(
-              (service) => service.id === stream.service?.id
-            )?.shortName || null
-          : null,
-        name: stream.service?.id
-          ? Object.values(constants.SERVICE_DETAILS).find(
-              (service) => service.id === stream.service?.id
-            )?.name || null
-          : null,
-        cached:
-          stream.service?.cached !== undefined ? stream.service?.cached : null,
-        deduped: (stream.dedupedServices ?? []).map(
-          (id) =>
-            Object.values(constants.SERVICE_DETAILS).find(
-              (service) => service.id === id
-            )?.name || id
-        ),
-        shortDeduped: (stream.dedupedServices ?? []).map(
-          (id) =>
-            Object.values(constants.SERVICE_DETAILS).find(
-              (service) => service.id === id
-            )?.shortName || id
-        ),
-      },
+      addon: addonSection(stream.addon),
+      service: serviceSection(stream.service),
     };
     // spreading invokes the getters above, so every field is still present,
     // in declaration order
