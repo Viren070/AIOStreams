@@ -9,6 +9,11 @@ const gamepad: NonNullable<Host['gamepad']> = {
     }),
 };
 
+const findServers = () =>
+  ask({ type: 'find-servers' }, 'servers-found', { timeoutMs: 10_000 }).then(
+    (m) => m.servers
+  );
+
 export const appNowPlaying: NonNullable<Host['nowPlaying']> = {
   show: (item) => appBridge()?.send({ type: 'now-playing', item }),
   listen: (press) =>
@@ -50,6 +55,9 @@ export function appHost(own: Host): Host {
       ask({ type: 'licenses' }, 'licenses', { timeoutMs: 30_000 }).catch(
         () => null
       ),
+    get findServers() {
+      return appBridge()?.findsServers ? findServers : undefined;
+    },
     get renderer() {
       const { active, choice } = appRenderer();
       if (!choice) return active ? { active } : undefined;

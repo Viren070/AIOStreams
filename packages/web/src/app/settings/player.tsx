@@ -41,6 +41,7 @@ import { canPickPipWindow } from '@/lib/playback/document-pip';
 import {
   settings,
   useSetting,
+  useSettingsLayer,
   HOLD_RATES,
   SEEK_STEPS,
   VOLUME_STEPS,
@@ -58,6 +59,17 @@ import { GestureSettings } from './_components/gesture-settings';
 import { StreamingCard } from './streaming';
 import { StartingCard } from './starting';
 import { seconds, ShaderFilesRow } from './_components/common';
+
+function usePlayerChoice() {
+  const [saved, setPlayer] = useSetting(settings.player.choice);
+  const layer = useSettingsLayer();
+  const canLaunch = !!currentHost().playerFeatures?.includes('launch');
+  // Show the saved default when editing Everyone, and the player this
+  // device actually uses when it inherits a desktop player.
+  const fallback =
+    !layer && !canLaunch && LAUNCHED_PLAYERS.some((p) => p.id === saved);
+  return { player: fallback ? 'app' : saved, setPlayer, canLaunch };
+}
 
 const builtIn = (player: string) =>
   !LAUNCHED_PLAYERS.some((p) => p.id === player) &&
@@ -156,7 +168,7 @@ const LINK_TOKENS = {
 };
 
 function PlayerCard() {
-  const [player, setPlayer] = useSetting(settings.player.choice);
+  const { player, setPlayer, canLaunch } = usePlayerChoice();
   const [link, setLink] = useSetting(settings.player.link);
   const [engine, setEngine] = useSetting(settings.player.engine);
   const browserEngine = engine === 'browser' ? engine : 'webgpu';
@@ -169,8 +181,10 @@ function PlayerCard() {
   const { user } = useSession();
   const host = currentHost();
   const options = host.playerOptions ?? [];
-  const found = useExternalPlayers();
-  const launched = LAUNCHED_PLAYERS.find((p) => p.id === player);
+  const found = useExternalPlayers(canLaunch);
+  const launched = canLaunch
+    ? LAUNCHED_PLAYERS.find((p) => p.id === player)
+    : undefined;
   const preset = linkPreset(player);
   const own = builtIn(player);
   const program = found?.find((p) => p.id === player)?.path;
@@ -202,7 +216,7 @@ function PlayerCard() {
       (!preset.template.startsWith('intent:') || host.app?.system === 'android')
         ? t`Opens versions in ${target}, which brings you back here with your place saved.`
         : t`Opens versions in ${target}. It can't tell this app where you stopped, so you mark what you watched yourself.`;
-  else if (player !== CUSTOM_LINK)
+  else if (own)
     help = options.includes('mpv-folder')
       ? t`mpv inside this window, with this app's controls and playback settings. Your own mpv.conf, scripts and shaders work here too: put them in its mpv folder, under mpv below.`
       : host.player
@@ -225,7 +239,7 @@ function PlayerCard() {
       <Select
         label={t`Play versions in`}
         help={help}
-        options={playerOptions(found?.map((p) => p.id) ?? [])}
+        options={playerOptions(player, found?.map((p) => p.id) ?? [])}
         value={player}
         onValueChange={setPlayer}
       />
@@ -418,7 +432,7 @@ function VideoCard() {
   const host = currentHost();
   const shell = !!shellHost();
   const options = host.playerOptions ?? [];
-  const [player] = useSetting(settings.player.choice);
+  const { player } = usePlayerChoice();
   const [engine] = useSetting(settings.player.engine);
   const picked = options.includes('engine-choice') ? engine : undefined;
   const [hardwareDecoding, setHardwareDecoding] = useSetting(

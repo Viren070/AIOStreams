@@ -987,14 +987,19 @@ function Player({
       pictures: trickplayFeed(client, item, source),
     };
   }, [local, youTube, client, item, source]);
-  const laterSubtitles = useLaterSubtitles(item.Id!, source, !local?.local);
+  const streamed = engine?.url ?? directUrl(client, item.Id!, source);
+  const headers = local?.local ? undefined : requiredHeaders(source);
+  const laterSubtitles = useLaterSubtitles(
+    item.Id!,
+    source,
+    !local?.local,
+    youTube ? undefined : { url: streamed, headers }
+  );
   const own = usePlayer(engines, {
     client,
     item,
-    url: local?.local
-      ? local.local.video
-      : (youTube ?? engine?.url ?? directUrl(client, item.Id!, source)),
-    headers: local?.local ? undefined : requiredHeaders(source),
+    url: local?.local ? local.local.video : (youTube ?? streamed),
+    headers,
     subtitleUrl: local ? localSubtitle : undefined,
     laterSubtitles,
     source,

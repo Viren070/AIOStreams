@@ -32,6 +32,8 @@ import AVKit
 
   /// Nil while what plays can't move to the small window.
   func makePictureInPicture() -> AVPictureInPictureController?
+  /// What `makePictureInPicture` makes its controller from.
+  var pictureSource: AnyObject? { get }
   var isInPictureInPicture: Bool { get set }
   var playsInBackground: Bool { get set }
 }
@@ -44,6 +46,8 @@ import AVKit
   func playerLoaded()
   /// The first picture after a load or a seek.
   func playerShowedPicture()
+  /// Before a `pictureSource` goes that a controller made from it can't outlive.
+  func playerWillChangePictureSource()
   func playerFinished()
   func playerFailed(_ failure: PlayerFailure)
   func playerFed(_ feed: SubtitleFeed)

@@ -14,7 +14,7 @@ import {
   languageToEmoji,
   normaliseLanguage,
 } from '../../utils/languages.js';
-import { compileObjectFilter } from '../../utils/object-filter.js';
+import { compileObjectFilter, valueAt } from '../../utils/object-filter.js';
 import { sanitise, substituteTools } from './sentinels.js';
 
 /**
@@ -536,8 +536,8 @@ function compileParameterised(
         if (!Array.isArray(value)) return undefined;
         if (value.length && !isObjectList(value)) return undefined;
         const found = new Set<string>();
-        for (const item of value as Record<string, unknown>[]) {
-          const field = item[key];
+        for (const item of value as object[]) {
+          const field = valueAt(item, key);
           for (const entry of Array.isArray(field) ? field : [field]) {
             if (typeof entry === 'string' && entry) found.add(sanitise(entry));
           }

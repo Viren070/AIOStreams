@@ -1,6 +1,7 @@
 import React from 'react';
+import { Trans } from '@lingui/react/macro';
 import { motion, useReducedMotion } from 'motion/react';
-import { BiCheck, BiPlay } from 'react-icons/bi';
+import { BiCheck, BiChevronRight, BiPlay } from 'react-icons/bi';
 import { cn } from '@aiostreams/ui/core/styling';
 import { onScreenSoon, useNear } from '@/hooks/use-in-view';
 import {
@@ -651,5 +652,68 @@ export function WideCard(props: WideCardProps) {
         <div className="space-y-2">{body}</div>
       )}
     </div>
+  );
+}
+
+const WALL = 12;
+
+export function SeeAllCard({
+  href,
+  shape = 'poster',
+  images,
+}: {
+  href: string;
+  shape?: CardShape;
+  /** The row's own artwork, asked for at its cards' width so the wall reuses it. */
+  images: ((width: number) => Sources)[];
+}) {
+  const frame = React.useRef<HTMLDivElement>(null);
+  const [width, setWidth] = React.useState(0);
+  React.useLayoutEffect(() => setWidth(frame.current?.clientWidth ?? 0), []);
+  const wall = React.useMemo(
+    () =>
+      width && images.length
+        ? Array.from({ length: WALL }, (_, i) =>
+            images[images.length - 1 - (i % images.length)](width)
+          )
+        : [],
+    [images, width]
+  );
+  return (
+    <Anchor
+      data-ui="see-all-card"
+      href={href}
+      data-focus="own"
+      className="group/all block"
+    >
+      <div
+        ref={frame}
+        data-focus-frame
+        className={cn(
+          'relative w-full overflow-hidden rounded-lg bg-gray-900 ring-1 ring-white/5',
+          SHAPE_CLASS[shape]
+        )}
+      >
+        <div className="absolute -inset-[25%] grid -rotate-12 auto-rows-max grid-cols-3 content-center gap-2">
+          {wall.map((sources, i) => (
+            <div
+              key={i}
+              className="relative aspect-[2/3] overflow-hidden rounded bg-gray-800"
+            >
+              <Artwork src={sources} alt="" />
+            </div>
+          ))}
+        </div>
+        <div className="absolute inset-0 bg-black/[.72] transition-colors group-hover/all:bg-black/[.6] group-focus-visible/all:bg-black/[.6]" />
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
+          <span className="flex size-12 items-center justify-center rounded-full bg-white/15 text-2xl transition-colors group-hover/all:bg-brand-500 group-hover/all:text-white group-focus-visible/all:bg-brand-500 group-focus-visible/all:text-white">
+            <BiChevronRight className="rtl:-scale-x-100" />
+          </span>
+          <span className="text-sm font-semibold drop-shadow">
+            <Trans>See all</Trans>
+          </span>
+        </div>
+      </div>
+    </Anchor>
   );
 }

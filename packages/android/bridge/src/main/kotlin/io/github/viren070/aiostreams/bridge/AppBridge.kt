@@ -17,6 +17,7 @@ data class AppIdentity(
     val player: JsonObject,
     /** A controller's buttons sent as `gamepad` messages, so the page leaves the gamepad API alone. */
     val gamepadButtons: Boolean,
+    val findsServers: Boolean,
     /** The system's 24-hour clock setting, which the web view's time formats ignore. */
     val hours24: Boolean,
     /** Torrents streamed by the app's own engine. */

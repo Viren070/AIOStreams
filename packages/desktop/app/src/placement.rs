@@ -19,6 +19,8 @@ pub struct Placement {
     #[serde(default)]
     pub maximized: bool,
     #[serde(default)]
+    pub fullscreen: bool,
+    #[serde(default)]
     pub pip: Option<PipPlacement>,
 }
 
@@ -36,6 +38,7 @@ impl Default for Placement {
             height: 760,
             position: None,
             maximized: false,
+            fullscreen: false,
             pip: None,
         }
     }

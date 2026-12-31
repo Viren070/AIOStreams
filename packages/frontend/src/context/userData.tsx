@@ -797,10 +797,7 @@ export function UserDataProvider({ children }: { children: React.ReactNode }) {
 
   const disableDrafts = React.useCallback(() => {
     setDraftOptOut();
-    setPendingDraft((draft) => {
-      if (draft) clearDrafts(draft.uuid);
-      return null;
-    });
+    setPendingDraft(null);
   }, []);
 
   // Clearing means signing out; resetting to the baseline writes no draft.

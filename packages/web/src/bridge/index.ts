@@ -35,6 +35,7 @@ export interface AppFacts {
   gamepadButtons?: boolean;
   /** The system's 12- or 24-hour clock, where the app can tell. */
   hours24?: boolean;
+  findsServers?: boolean;
   /** The device's name. */
   device: string;
   /** The app's own id for this device, where it keeps one. */
@@ -82,7 +83,9 @@ export function start(side: AppSide): ((message: unknown) => void) | null {
   return (message) => {
     const read = typeof message === 'string' ? parse(message) : message;
     if (!read) return;
-    for (const listener of listeners) {
+    // One that subscribes as it hears a message must not hear it too.
+    for (const listener of [...listeners]) {
+      if (!listeners.has(listener)) continue;
       try {
         listener(read as ShellMessage);
       } catch (error) {

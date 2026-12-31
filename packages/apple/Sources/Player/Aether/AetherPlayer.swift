@@ -43,6 +43,7 @@ import Combine
   private var isReopening = false
   private var hasFailed = false
   private var added: [(id: Int, file: SubtitleFile)] = []
+  private var pickedSubtitle: Int?
 
   private(set) var state = PlayerState()
   private(set) var tracks: [PlayerTrack] = []
@@ -86,6 +87,7 @@ import Combine
 
   func load(_ request: LoadRequest) {
     added = []
+    pickedSubtitle = nil
     open(request) { [weak self] in
       self?.report()
       self?.delegate?.playerLoaded()
@@ -101,12 +103,12 @@ import Combine
   private func reopen(_ request: LoadRequest) {
     var request = request
     request.startMs = state.positionMs
-    let (subtitle, files) = (state.subtitle, added.map(\.file))
+    let files = added.map(\.file)
     isReopening = true
     open(request, audio: state.audio.flatMap { Int32($0) }) { [weak self] in
       guard let self else { return }
       added = files.map { (self.register($0), $0) }
-      if let subtitle = subtitle.flatMap(Int.init) { engine.selectSubtitleTrack(index: subtitle) }
+      keepSubtitle()
       isReopening = false
       report()
     }
@@ -166,8 +168,8 @@ import Combine
     if change.volume != nil || change.isMuted != nil { engine.volume = state.isMuted ? 0 : Float(state.volume) }
     if let audio = change.audio.flatMap(Int.init), audio != engine.activeAudioTrackIndex { engine.selectAudioTrack(index: audio) }
     switch change.subtitle {
-    case .track(let id): Int(id).map(engine.selectSubtitleTrack)
-    case PlayerChange.Pick.none?: engine.clearSubtitle()
+    case .track(let id): pick(subtitle: Int(id))
+    case PlayerChange.Pick.none?: pick(subtitle: nil)
     case nil: break
     }
     changed()
@@ -194,7 +196,17 @@ import Combine
     let known = added.first { $0.file.address == file.address }?.id
     let id = known ?? register(file)
     if known == nil { added.append((id, file)) }
-    engine.selectSubtitleTrack(index: id)
+    pick(subtitle: id)
+  }
+
+  private func pick(subtitle id: Int?) {
+    pickedSubtitle = id
+    if let id { engine.selectSubtitleTrack(index: id) } else { engine.clearSubtitle() }
+  }
+
+  /// The engine loses a pick made while it opens the file again, as it does to change the audio track.
+  private func keepSubtitle() {
+    if isLoaded, engine.activeSubtitleTrackIndex != pickedSubtitle { pick(subtitle: pickedSubtitle) }
   }
 
   private func register(_ file: SubtitleFile) -> Int {
@@ -213,6 +225,8 @@ import Combine
     if let source = engine.softwarePiPSource { return source.makePictureInPictureController() }
     return engine.nativePlayerLayer.flatMap(AVPictureInPictureController.init(playerLayer:))
   }
+
+  var pictureSource: AnyObject? { engine.softwarePiPSource ?? engine.nativePlayerLayer }
 
   private func loadOptions(for request: LoadRequest) -> LoadOptions {
     var options = settings.opening
@@ -247,10 +261,16 @@ import Combine
         if case .landed = event.outcome { self?.delegate?.playerShowedPicture() }
       }
       .store(in: &watching)
+    engine.$softwarePiPSource.removeDuplicates { $0 === $1 }.dropFirst()
+      .sink { [weak self] _ in self?.delegate?.playerWillChangePictureSource() }
+      .store(in: &watching)
     engine.$hasFirstFrameReadyForDisplay.removeDuplicates().filter { $0 }
       .sink { [weak self] _ in
         if self?.isLoaded == true { self?.delegate?.playerShowedPicture() }
       }
+      .store(in: &watching)
+    engine.$state.map { $0 == .loading }.removeDuplicates().filter { !$0 }
+      .sink { [weak self] _ in DispatchQueue.main.async { self?.keepSubtitle() } }
       .store(in: &watching)
     engine.$state.removeDuplicates()
       .sink { [weak self] state in

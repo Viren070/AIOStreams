@@ -83,11 +83,7 @@ export function withControlledInput<T extends FieldBaseProps>(
     /* Get the `required` status from the Schema */
     const required = useMemo(() => {
       const field = get(shape, inputProps.name) as ZodType | undefined;
-      return (
-        !!field &&
-        !field.safeParse(undefined).success &&
-        !field.safeParse(null).success
-      );
+      return !!field && !field.validate(undefined) && !field.validate(null);
     }, [shape]);
 
     return (

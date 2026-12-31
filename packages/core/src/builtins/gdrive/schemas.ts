@@ -18,7 +18,6 @@ export const RefreshTokenResponseSchema = z.union([
   RefreshTokenResponseErrorSchema,
 ]);
 
-// export type RefreshTokenResponse = z.infer<typeof RefreshTokenResponseSchema>;
 export type RefreshTokenResponse = z.infer<
   typeof RefreshTokenResponseSuccessSchema
 >;
@@ -45,7 +44,7 @@ const GDriveFile = z.object({
   id: z.string(),
   name: z.string(),
   description: z.string().optional(),
-  size: z.string().optional(),
+  size: z.coerce.number().optional(),
   createdTime: z.string(),
   modifiedTime: z.string(),
   videoMediaMetadata: z
@@ -100,30 +99,23 @@ export const GDriveFileGetResponseSchema = z.union([
 export const UserData = z.object({
   refreshToken: z.string().min(1),
   includeAudioFiles: z.boolean().optional(),
-  // catalogSort: z.enum(['createdTime desc', 'modifiedTime desc', 'name', '']).optional(),
   catalogSort: z
     .array(
-      z.enum([
-        'createdTime_asc',
-        'createdTime_desc',
-        'modifiedTime_asc',
-        'modifiedTime_desc',
-        'modifiedByMeTime_asc',
-        'modifiedByMeTime_desc',
-        'viewedByMeTime_asc',
-        'viewedByMeTime_desc',
-        'sharedWithMeTime_asc',
-        'sharedWithMeTime_desc',
-        'name_asc',
-        'name_desc',
-        'name_natural_asc',
-        'name_natural_desc',
-        'recency_asc',
-        'recency_desc',
-        'starred_asc',
-        'starred_desc',
-        'folder_asc',
-        'folder_desc',
+      z.templateLiteral([
+        z.enum([
+          'createdTime',
+          'modifiedTime',
+          'modifiedByMeTime',
+          'viewedByMeTime',
+          'sharedWithMeTime',
+          'name',
+          'name_natural',
+          'recency',
+          'starred',
+          'folder',
+        ]),
+        '_',
+        z.enum(['asc', 'desc']),
       ])
     )
     .optional(),

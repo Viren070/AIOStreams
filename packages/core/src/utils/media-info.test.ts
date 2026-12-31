@@ -1,6 +1,10 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseMediaInfo, normaliseParsedMediaInfo } from './media-info.js';
+import {
+  mergeParsedMediaInfos,
+  parseMediaInfo,
+  normaliseParsedMediaInfo,
+} from './media-info.js';
 
 describe('parseMediaInfo', () => {
   it('confirms an empty language list rather than dropping it, when an audio track has no language tag', () => {
@@ -50,6 +54,18 @@ describe('parseMediaInfo', () => {
     assert.equal(result?.audioTracks?.[1].bitrate, undefined);
     assert.equal(result?.audioTracks?.[1].sampleRate, undefined);
   });
+
+  it('keeps encoded video dimensions from a probe', () => {
+    const result = parseMediaInfo({ video: { w: 1920, h: 800 } });
+    assert.equal(result?.videoWidth, 1920);
+    assert.equal(result?.videoHeight, 800);
+  });
+
+  it('leaves encoded video dimensions unset without a video track', () => {
+    const result = parseMediaInfo({ audio: [] });
+    assert.equal(result?.videoWidth, undefined);
+    assert.equal(result?.videoHeight, undefined);
+  });
 });
 
 describe('normaliseParsedMediaInfo', () => {
@@ -74,5 +90,32 @@ describe('normaliseParsedMediaInfo', () => {
 
   it('returns undefined when nothing at all was given', () => {
     assert.equal(normaliseParsedMediaInfo({}), undefined);
+  });
+
+  it('normalises only positive integer encoded dimensions', () => {
+    assert.deepEqual(
+      normaliseParsedMediaInfo({ videoWidth: 1920.5, videoHeight: 800 }),
+      { videoHeight: 800 }
+    );
+  });
+
+  it('never pairs a width from one source with a height from another', () => {
+    assert.deepEqual(
+      mergeParsedMediaInfos(
+        { videoWidth: 1280, videoHeight: 720 },
+        { videoWidth: 1920 }
+      ),
+      { videoWidth: 1280, videoHeight: 720 }
+    );
+  });
+
+  it('keeps the preferred source encoded dimensions when merging', () => {
+    assert.deepEqual(
+      mergeParsedMediaInfos(
+        { videoWidth: 1280, videoHeight: 720 },
+        { videoWidth: 1920, videoHeight: 800 }
+      ),
+      { videoWidth: 1920, videoHeight: 800 }
+    );
   });
 });

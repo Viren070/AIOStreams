@@ -230,6 +230,7 @@ function UsenetRows({ item }: { item: UsenetLibraryItem }) {
       )}
       {e.rebuilds.length > 0 && <RebuildsRow rebuilds={e.rebuilds} />}
       {e.password && <SecretRow label="Password" secret={e.password} />}
+      {e.indexer && <Row label="Indexer" value={e.indexer} />}
       {e.nzbUrl && !e.nzbUrl.startsWith('local-nzb://') && (
         <UrlRow label="NZB URL" url={e.nzbUrl} />
       )}

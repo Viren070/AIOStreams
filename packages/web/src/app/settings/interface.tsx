@@ -1,6 +1,6 @@
 import { t } from '@lingui/core/macro';
 import { Select } from '@aiostreams/ui/select';
-import { touchScreen, tvLayout } from '@/lib/device';
+import { phone, touchScreen, tvLayout } from '@/lib/device';
 import { dateFormat } from '@/lib/format';
 import { HIDDEN_LOCALES, LOCALES, localeName, systemLocale } from '@/lib/i18n';
 import {
@@ -65,20 +65,22 @@ function NavigationCard() {
     (tv ? tvNavigation : touch ? touchNavigation : desktopNavigation) === 'top';
   return (
     <SettingsCard name="navigation" title={t`Navigation`} holds="device">
-      <Select
-        label={t`TV layout`}
-        help={t`Larger, for reading from across the room and moving around with a remote or controller. Automatic uses it on TVs and games consoles. The app reloads to change it.`}
-        options={[
-          { value: 'auto', label: t`Automatic` },
-          { value: 'on', label: t`On` },
-          { value: 'off', label: t`Off` },
-        ]}
-        value={layout}
-        onValueChange={(value) => {
-          setLayout(value as TvLayout);
-          location.reload();
-        }}
-      />
+      {!phone() && (
+        <Select
+          label={t`TV layout`}
+          help={t`Larger, for reading from across the room and moving around with a remote or controller. Automatic uses it on TVs and games consoles. The app reloads to change it.`}
+          options={[
+            { value: 'auto', label: t`Automatic` },
+            { value: 'on', label: t`On` },
+            { value: 'off', label: t`Off` },
+          ]}
+          value={layout}
+          onValueChange={(value) => {
+            setLayout(value as TvLayout);
+            location.reload();
+          }}
+        />
+      )}
       <Select
         label={t`Start on`}
         help={t`The page the app opens on. A link still opens what it points to.`}

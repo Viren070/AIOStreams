@@ -5,10 +5,12 @@ import { useItemPages, type ItemPagesOptions } from '@/lib/jellyfin/queries';
 import { cardImages, cardShape, animatedPosterOf } from '@/lib/artwork/urls';
 import { itemSubtitle, progressOf } from '@/lib/format';
 import { href, itemPath } from '@/lib/paths';
+import type { BaseItemDto } from '@/lib/jellyfin/types';
+import { tvLayout } from '@/lib/device';
 import { useNear } from '@/hooks/use-in-view';
 import { Anchor } from '@/components/anchor';
 import { MediaRow } from './media-row';
-import { PosterCard } from './cards';
+import { PosterCard, SeeAllCard } from './cards';
 import { ItemMenu } from './item-menu';
 
 export const ROW_PAGE = 20;
@@ -26,6 +28,7 @@ export function ItemsRow({
   label,
   link,
   first,
+  limit,
 }: {
   id: string;
   parentId: string;
@@ -34,6 +37,8 @@ export function ItemsRow({
   label?: string | null;
   link: string;
   first: boolean;
+  /** Past this many, the row ends with a card that opens `link`. */
+  limit?: number;
 }) {
   const { client } = useSession();
   const [ref, near] = useNear<HTMLElement>('400px', first);
@@ -42,30 +47,35 @@ export function ItemsRow({
     pageSize: ROW_PAGE,
     enabled: near,
   });
-  const items = React.useMemo(
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = pages;
+  const loaded = React.useMemo(
     () => pages.data?.pages.flatMap((p) => p.Items ?? []) ?? [],
     [pages.data]
   );
+  const items = React.useMemo(
+    () => (limit ? loaded.slice(0, limit) : loaded),
+    [loaded, limit]
+  );
+  const cut =
+    !!limit &&
+    (loaded.length > limit || (loaded.length === limit && hasNextPage));
   const landscape =
     items.length > 0 &&
     items.filter((i) => cardShape(i) === 'landscape').length > items.length / 2;
   // Made again only with the items, as the row renders for its paging too.
-  const cards = React.useMemo(
-    () =>
-      near &&
-      items.map((item) => (
+  const cards = React.useMemo(() => {
+    if (!near) return false;
+    const shapeOf = (item: BaseItemDto) =>
+      landscape ? 'landscape' : cardShape(item);
+    const imageOf = (item: BaseItemDto) => (width: number) =>
+      cardImages(client, item, shapeOf(item), { maxWidth: width });
+    return [
+      ...items.map((item) => (
         <ItemMenu key={item.Id} item={item}>
           <PosterCard
             href={href(itemPath(item))}
-            shape={landscape ? 'landscape' : cardShape(item)}
-            image={(width) =>
-              cardImages(
-                client,
-                item,
-                landscape ? 'landscape' : cardShape(item),
-                { maxWidth: width }
-              )
-            }
+            shape={shapeOf(item)}
+            image={imageOf(item)}
             animated={animatedPosterOf(item)}
             title={item.Name ?? ''}
             subtitle={itemSubtitle(item)}
@@ -77,12 +87,22 @@ export function ItemsRow({
           />
         </ItemMenu>
       )),
-    [near, items, landscape, client]
-  );
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = pages;
+      ...(cut
+        ? [
+            <SeeAllCard
+              key="see-all"
+              href={href(link)}
+              shape={landscape ? 'landscape' : 'poster'}
+              images={items.map(imageOf)}
+            />,
+          ]
+        : []),
+    ];
+  }, [near, items, landscape, client, cut, link]);
   const more = React.useCallback(() => {
-    if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+    if (hasNextPage && !isFetchingNextPage && !(limit && items.length >= limit))
+      void fetchNextPage();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage, limit, items.length]);
 
   // Shown loading until fetched: the row itself must mount to come into view.
   return (
@@ -98,7 +118,9 @@ export function ItemsRow({
           {label && (
             <span className="text-sm font-normal text-[--muted]">{label}</span>
           )}
-          <BiChevronRight className="self-center text-xl text-[--muted] transition-transform group-hover/title:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover/title:-translate-x-0.5" />
+          {!tvLayout() && (
+            <BiChevronRight className="self-center text-xl text-[--muted] transition-transform group-hover/title:translate-x-0.5 rtl:-scale-x-100 rtl:group-hover/title:-translate-x-0.5" />
+          )}
         </Anchor>
       }
       shape={landscape ? 'wide' : 'poster'}

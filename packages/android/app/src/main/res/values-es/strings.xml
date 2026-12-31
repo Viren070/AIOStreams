@@ -20,4 +20,5 @@
     <string name="download_folder_title">Elige dónde se guardan las descargas</string>
     <string name="file_not_saved">No se pudo guardar %1$s</string>
     <string name="webview_update">Actualiza Android System WebView, o el sistema, y luego vuelve a abrir la aplicación.</string>
+    <string name="renderer_gave_up">El motor de renderizado propio de la aplicación no funcionaba en este dispositivo, por lo que se ha desactivado</string>
 </resources>

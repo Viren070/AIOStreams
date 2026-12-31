@@ -11,6 +11,9 @@ const logger = createLogger('livetv');
 const compress = promisify(zstdCompress);
 const decompress = promisify(zstdDecompress);
 
+/** How long a value the database also holds stays in memory unread. */
+export const IDLE_SECONDS = 30 * 60;
+
 /** JSON, compressed, as base64. */
 export const pack = async (value: unknown) =>
   (await compress(Buffer.from(JSON.stringify(value)))).toString('base64');
@@ -20,13 +23,25 @@ export const unpack = async <T>(data: string) =>
     (await decompress(Buffer.from(data, 'base64'))).toString('utf8')
   ) as T;
 
+interface Held<V> {
+  value: V;
+  until: number;
+  /** Whether the database holds it too. */
+  stored: boolean;
+}
+
+const secondsTo = (time: number) => Math.floor((time - Date.now()) / 1000);
+
+const ttlOf = ({ until, stored }: Held<unknown>) =>
+  stored ? Math.min(secondsTo(until), IDLE_SECONDS) : secondsTo(until);
+
 /**
  * Values in memory, backed by the database, which other replicas and restarts
  * read. Not Redis: values run to megabytes, and Redis holds them in memory.
  * The database keeps JSON as it is, so values go in compressed.
  */
 export class TieredStore<V, S> {
-  private readonly memory: Cache<string, V>;
+  private readonly memory: Cache<string, Held<V>>;
   /** The value compressed, and when it expires, which saves the store a lookup. */
   private readonly shared: Cache<string, { until: number; data: string }>;
   private readonly revalidating = new Set<string>();
@@ -47,11 +62,11 @@ export class TieredStore<V, S> {
       decode: (stored: S) => V;
     }
   ) {
-    this.memory = Cache.getInstance<string, V>(
+    this.memory = Cache.getInstance<string, Held<V>>(
       name,
       opts.memoryBytes,
       'memory',
-      { clone: false, sizeOf: opts.sizeOf }
+      { clone: false, sizeOf: (held: Held<V>) => opts.sizeOf(held.value) }
     );
     this.shared = Cache.getInstance<string, { until: number; data: string }>(
       `${name}-shared`,
@@ -73,35 +88,43 @@ export class TieredStore<V, S> {
   }
 
   private async read(key: string): Promise<[V, number] | undefined> {
-    const value = await this.memory.get(key);
-    if (value !== undefined) return [value, await this.memory.getTTL(key)];
-    const stored = await this.shared.get(key).catch(() => undefined);
-    const left = stored ? Math.floor((stored.until - Date.now()) / 1000) : 0;
-    if (!stored || !(left > 0)) return undefined;
-    let decoded: V;
+    const held = await this.memory.get(key);
+    if (held) {
+      if (held.stored) await this.memory.get(key, ttlOf(held));
+      return [held.value, secondsTo(held.until)];
+    }
+    const found = await this.shared.get(key).catch(() => undefined);
+    const left = found ? secondsTo(found.until) : 0;
+    if (!found || !(left > 0)) return undefined;
+    let value: V;
     try {
-      decoded = this.decode(await unpack<S>(stored.data));
+      value = this.decode(await unpack<S>(found.data));
     } catch {
       // Written by another version, so fetched again as if missing.
       return undefined;
     }
-    await this.memory.set(key, decoded, left);
-    return [decoded, left];
+    await this.hold(key, { value, until: found.until, stored: true });
+    return [value, left];
+  }
+
+  private hold(key: string, held: Held<V>): Promise<void> {
+    return this.memory.set(key, held, ttlOf(held));
   }
 
   /** Written through, as replicas waiting on {@link load} read it next. */
   async set(key: string, value: V, ttl: number): Promise<void> {
-    await this.memory.set(key, value, ttl);
+    const held = { value, until: Date.now() + ttl * 1000, stored: false };
+    await this.hold(key, held);
     try {
       await this.shared.set(
         key,
-        {
-          until: Date.now() + ttl * 1000,
-          data: await pack(this.encode(value)),
-        },
+        { until: held.until, data: await pack(this.encode(value)) },
         ttl,
         true
       );
+      // The cache leaves out a value past its size limit.
+      const stored = (await this.shared.getTTL(key)) > 0;
+      if (stored) await this.hold(key, { ...held, stored });
     } catch (err) {
       logger.warn(
         { cache: this.name, err: err instanceof Error ? err.message : err },
@@ -112,7 +135,8 @@ export class TieredStore<V, S> {
 
   /** Kept in this replica only, as for a failure's marker. */
   async setLocal(key: string, value: V, ttl: number): Promise<void> {
-    await this.memory.set(key, value, ttl);
+    const until = Date.now() + ttl * 1000;
+    await this.hold(key, { value, until, stored: false });
   }
 
   /**

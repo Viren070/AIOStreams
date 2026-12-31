@@ -640,10 +640,15 @@ function isSkipped(
 
 /**
  * The episodes either side of this one, past the fillers and recaps the user
- * skips. A server that ignores `AdjacentTo` sends the whole show, so the
- * neighbours are found by position.
+ * skips and the others the file playing holds (`held`, in its season). A server
+ * that ignores `AdjacentTo` sends the whole show, so the neighbours are found by
+ * position.
  */
-export function useAdjacentEpisodes(item: BaseItemDto, enabled = true) {
+export function useAdjacentEpisodes(
+  item: BaseItemDto,
+  enabled = true,
+  held: readonly number[] = []
+) {
   const { client, user } = useSession();
   const seriesId = item.Type === 'Episode' ? item.SeriesId : undefined;
   const skip = useSkippedMarks();
@@ -657,11 +662,15 @@ export function useAdjacentEpisodes(item: BaseItemDto, enabled = true) {
       fillers,
       recaps,
       unaired,
+      held.join(),
     ],
     meta: { cache: 'titles' },
     queryFn: async () => {
       const skipped = (e: BaseItemDto) =>
-        e.Id !== item.Id && isSkipped(e, skip);
+        e.Id !== item.Id &&
+        (isSkipped(e, skip) ||
+          (e.ParentIndexNumber === item.ParentIndexNumber &&
+            held.includes(e.IndexNumber ?? -1)));
       const episodes = (query: Record<string, string>) =>
         client
           .get<BaseItemDtoQueryResult>(`/Shows/${seriesId}/Episodes`, {
