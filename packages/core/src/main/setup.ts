@@ -12,6 +12,7 @@ import { PresetManager } from '../presets/index.js';
 import { FeatureControl } from '../utils/feature.js';
 import { createProxy } from '../proxy/index.js';
 import { getAddonName } from '../utils/general.js';
+import { migrateCatalogModifications } from '../utils/catalog-modifications.js';
 import {
   BuiltinServiceIdSchema,
   type Addon,
@@ -38,6 +39,7 @@ export function emptySetup(): AddonSetup {
     finalCatalogs: [],
     finalAddonCatalogs: [],
     addonInitialisationErrors: [],
+    catalogModifications: [],
   };
 }
 
@@ -438,7 +440,18 @@ function indexModifications(modifications: CatalogModification[]) {
 }
 
 export function buildResources(ctx: SetupContext): void {
-  const modifications = ctx.userData.catalogModifications ?? [];
+  const modifications = migrateCatalogModifications(
+    ctx.userData.catalogModifications ?? [],
+    Object.entries(ctx.manifests).flatMap(
+      ([instanceId, manifest]) =>
+        manifest?.catalogs.map((c) => ({
+          id: `${instanceId}.${c.id}`,
+          type: c.type,
+        })) ?? []
+    ),
+    Object.keys(ctx.manifests)
+  );
+  ctx.catalogModifications = modifications;
   const modificationOf = indexModifications(modifications);
 
   for (const [instanceId, manifest] of Object.entries(ctx.manifests)) {

@@ -22,7 +22,7 @@ router.use(catalogApiRateLimiter);
 router.use(attachSession);
 
 router.post('/', async (req: Request, res: Response, next: NextFunction) => {
-  const { userData } = req.body;
+  const { userData, withAddons } = req.body;
   try {
     let validatedUserData: UserData;
 
@@ -105,7 +105,12 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
           ) !== -1
         : false,
     }));
-    res.status(200).json(createResponse({ success: true, data: catalogs }));
+    res.status(200).json(
+      createResponse({
+        success: true,
+        data: withAddons ? { catalogs, addons: aio.getAddonIds() } : catalogs,
+      })
+    );
   } catch (error) {
     if (error instanceof APIError) {
       next(error);
