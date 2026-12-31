@@ -1,12 +1,8 @@
 import { Cache } from '../../utils/cache.js';
 import { config as appConfig } from '../../config/index.js';
-import {
-  formatZodError,
-  makeRequest,
-  DistributedLock,
-} from '../../utils/index.js';
 import { createLogger } from '../../utils/index.js';
 import { searchWithBackgroundRefresh } from '../utils/general.js';
+import { MirrorPool } from '../utils/mirror-pool.js';
 
 import { z } from 'zod';
 
@@ -62,7 +58,7 @@ const EztvGetTorrentsOptions = z.object({
 
 type EztvGetTorrentsOptions = z.infer<typeof EztvGetTorrentsOptions>;
 
-const getApiBaseUrl = () => appConfig.builtins.eztv.url;
+const mirrorPool = new MirrorPool('eztv', () => appConfig.builtins.eztv.url);
 
 class EztvAPI {
   private headers: Record<string, string>;
@@ -91,98 +87,23 @@ class EztvAPI {
       searchCacheKey: cacheKey,
       bgCacheKey: `eztv:${cacheKey}`,
       cacheTTL: appConfig.builtins.eztv.searchCacheTtl,
-      fetchFn: () =>
-        this.request<EztvGetTorrentsResponse>('/api/get-torrents', {
+      fetchFn: () => {
+        const params = new URLSearchParams({
+          imdb_id: parsed.imdbId,
+          limit: String(parsed.limit ?? 100),
+          page: String(parsed.page ?? 1),
+        });
+        return mirrorPool.getJson(`/api/get-torrents?${params}`, {
           schema: EztvGetTorrentsResponseSchema,
+          headers: this.headers,
           timeout: appConfig.builtins.eztv.searchTimeout,
-          queryParams: new URLSearchParams({
-            imdb_id: parsed.imdbId,
-            limit: String(parsed.limit ?? 100),
-            page: String(parsed.page ?? 1),
-          }),
-        }),
+        });
+      },
       isEmptyResult: (result) => result.torrents.length === 0,
       logger,
     });
   }
-
-  private async request<T>(
-    endpoint: string,
-    options: {
-      schema: z.ZodType<T>;
-      timeout?: number;
-      queryParams?: URLSearchParams;
-    }
-  ): Promise<T> {
-    const path = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-    const url = new URL(path, getApiBaseUrl());
-    if (options.queryParams) {
-      url.search = options.queryParams.toString();
-    }
-
-    const lockKey = url.toString();
-    const { result } = await DistributedLock.getInstance().withLock(
-      lockKey,
-      () => this._request(endpoint, options),
-      {
-        timeout: options.timeout ?? appConfig.userLimits.timeouts.maxTimeout,
-        ttl:
-          (options.timeout ?? appConfig.userLimits.timeouts.maxTimeout) + 1000,
-      }
-    );
-    return result;
-  }
-
-  private async _request<T>(
-    endpoint: string,
-    options: {
-      schema: z.ZodType<T>;
-      timeout?: number;
-      queryParams?: URLSearchParams;
-    }
-  ): Promise<T> {
-    const { schema } = options;
-    const path = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
-    const url = new URL(path, getApiBaseUrl());
-    if (options.queryParams) {
-      url.search = options.queryParams.toString();
-    }
-
-    logger.debug(`Making GET request to ${path}`);
-
-    try {
-      const response = await makeRequest(url.toString(), {
-        method: 'GET',
-        headers: this.headers,
-        timeout: options.timeout ?? appConfig.userLimits.timeouts.maxTimeout,
-      });
-
-      if (!response.ok) {
-        throw new Error(
-          `EZTV API error (${response.status}): ${response.statusText}`
-        );
-      }
-
-      const data = (await response.json()) as unknown;
-
-      try {
-        return schema.parse(data);
-      } catch (error) {
-        throw new Error(
-          `Failed to parse EZTV API response: ${formatZodError(error as z.ZodError)}`
-        );
-      }
-    } catch (error) {
-      logger.error(
-        `Request to ${path} failed: ${error instanceof Error ? error.message : 'Unknown error'}`
-      );
-      throw error instanceof Error
-        ? error
-        : new Error('Unknown error occurred');
-    }
-  }
 }
 
-export { getApiBaseUrl as getEztvApiUrl };
 export type { EztvGetTorrentsOptions, EztvGetTorrentsResponse, EztvTorrent };
 export default EztvAPI;
