@@ -52,7 +52,7 @@ Standard Jellyfin clients ignore all of these, so offering them never breaks one
 | `features`     | name to version number | Turns on the parts below; a missing name, or no `aiostreams` object, means "off"      |
 | `version`      | object of strings      | Shows the build in About and diagnostics: `commit` on nightly or dev, else `tag`      |
 | `css`          | text or `null`         | Applies it on every screen, before the user's own custom CSS, unless they turn it off |
-| `community`    | URL or `null`          | Browses CSS shared there and checks the CSS added from it for updates                 |
+| `community`    | URL or `null`          | Browses what is shared there and checks what was added from it for updates; without it, `https://community.aiostreams.org`, and `null` turns it off |
 | `parties`      | object                 | Who the server's [party relay](#watch-parties) admits, and the relay it suggests      |
 | `reports`      | object or `null`       | Whether the server keeps [reports](#reports), and passes them on to the developer     |
 
