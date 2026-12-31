@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.19.0](https://github.com/Viren070/AIOStreams/compare/tizen-v0.18.0...tizen-v0.19.0) (2026-12-31)
+
+
+### Features
+
+* **tizen:** fill 21:9 screens ([#2308](https://github.com/Viren070/AIOStreams/issues/2308)) ([86798ab](https://github.com/Viren070/AIOStreams/commit/86798abc312474aeac7c39553ae568d7895572fb))
+* **tizen:** find servers on the local network ([5a54724](https://github.com/Viren070/AIOStreams/commit/5a547241595f5cdb4b1ba0e9844f19e0548301e4))
+* **web:** add a library row length with a See all card ([be99bb2](https://github.com/Viren070/AIOStreams/commit/be99bb2d7ac0bbd625fcfc2c80a0e3d361df53ec))
+* **web:** add the stream type to what quick filters and badges read ([be99bb2](https://github.com/Viren070/AIOStreams/commit/be99bb2d7ac0bbd625fcfc2c80a0e3d361df53ec))
+* **web:** leave the TV layout and auto-playing trailers off on phones ([be99bb2](https://github.com/Viren070/AIOStreams/commit/be99bb2d7ac0bbd625fcfc2c80a0e3d361df53ec))
+* **web:** list the servers on the local network when adding one ([be99bb2](https://github.com/Viren070/AIOStreams/commit/be99bb2d7ac0bbd625fcfc2c80a0e3d361df53ec))
+* **web:** read a version's hash for its addon subtitles ([be99bb2](https://github.com/Viren070/AIOStreams/commit/be99bb2d7ac0bbd625fcfc2c80a0e3d361df53ec))
+* **web:** shuffle the hero's titles each hour ([be99bb2](https://github.com/Viren070/AIOStreams/commit/be99bb2d7ac0bbd625fcfc2c80a0e3d361df53ec))
+* **web:** skip the episodes the playing file holds in up next ([be99bb2](https://github.com/Viren070/AIOStreams/commit/be99bb2d7ac0bbd625fcfc2c80a0e3d361df53ec))
+* **web:** use community.aiostreams.org when a server names no community site ([be99bb2](https://github.com/Viren070/AIOStreams/commit/be99bb2d7ac0bbd625fcfc2c80a0e3d361df53ec))
+
+
+### Bug Fixes
+
+* **tizen:** apply the player's Fit, Crop and Stretch choice ([#2306](https://github.com/Viren070/AIOStreams/issues/2306)) ([1cece31](https://github.com/Viren070/AIOStreams/commit/1cece31e7c426f3847c587b1ed42a74c7563208f))
+* **tizen:** keep the native video window opaque ([#2295](https://github.com/Viren070/AIOStreams/issues/2295)) ([514670a](https://github.com/Viren070/AIOStreams/commit/514670a2b9b0acd2bf755c40b9ebea49c9cb0c9d))
+* **web:** average a download's speed for its time left ([be99bb2](https://github.com/Viren070/AIOStreams/commit/be99bb2d7ac0bbd625fcfc2c80a0e3d361df53ec))
+* **web:** clear the renderer's pictures with saved artwork ([be99bb2](https://github.com/Viren070/AIOStreams/commit/be99bb2d7ac0bbd625fcfc2c80a0e3d361df53ec))
+* **web:** fail over from the version list already loaded ([be99bb2](https://github.com/Viren070/AIOStreams/commit/be99bb2d7ac0bbd625fcfc2c80a0e3d361df53ec))
+* **web:** go straight back from a page another page opened ([be99bb2](https://github.com/Viren070/AIOStreams/commit/be99bb2d7ac0bbd625fcfc2c80a0e3d361df53ec))
+* **web:** keep the desktop app full screen on Back in the TV layout ([be99bb2](https://github.com/Viren070/AIOStreams/commit/be99bb2d7ac0bbd625fcfc2c80a0e3d361df53ec))
+* **web:** match a party's version on its id and size ([be99bb2](https://github.com/Viren070/AIOStreams/commit/be99bb2d7ac0bbd625fcfc2c80a0e3d361df53ec))
+* **webos:** send mediaTransportType beside the load request's option ([#2287](https://github.com/Viren070/AIOStreams/issues/2287)) ([be99bb2](https://github.com/Viren070/AIOStreams/commit/be99bb2d7ac0bbd625fcfc2c80a0e3d361df53ec))
+* **web:** translate the next airing label and known genres ([be99bb2](https://github.com/Viren070/AIOStreams/commit/be99bb2d7ac0bbd625fcfc2c80a0e3d361df53ec))
+
 ## [0.18.0](https://github.com/Viren070/AIOStreams/compare/tizen-v0.17.1...tizen-v0.18.0) (2026-12-25)
 
 
