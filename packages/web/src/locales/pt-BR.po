@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-27 04:52+0000\n"
+"PO-Revision-Date: 2026-12-31 19:32+0000\n"
 "Last-Translator: Prokyro <prokyro@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/aiostreams/web-app/pt_BR/>\n"
 "Language: pt-BR\n"
@@ -525,15 +525,14 @@ msgid "Account and server"
 msgstr "Conta e servidor"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Action"
-msgstr "Ações"
+msgstr "Ação"
 
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Action & Adventure"
-msgstr ""
+msgstr "Ação e aventura"
 
 #: src/app/history/page.tsx
 msgid "Actions"
@@ -649,7 +648,7 @@ msgstr "Avançado"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Adventure"
-msgstr ""
+msgstr "Aventura"
 
 #: src/lib/streams/index.ts
 msgid "Ahead"
@@ -668,9 +667,8 @@ msgid "Airs {day} · {until}"
 msgstr "Estreia {day} · {until}"
 
 #: src/app/item/_components/header.tsx
-#, fuzzy
 msgid "airs {until}"
-msgstr "Estreia {day} · {until}"
+msgstr "vai ao ar {until}"
 
 #: src/app/discover/page.tsx src/app/favourites/page.tsx
 #: src/app/settings/browsing.tsx src/components/media/kind-tabs.tsx
@@ -741,10 +739,9 @@ msgid "Android's own player, which uses less battery: the screen shows the video
 msgstr "Reprodutor nativo do Android, que consome menos bateria: a tela exibe o vídeo conforme o dispositivo o decodifica, na taxa de quadros do vídeo. Reproduz vídeos que o dispositivo consegue decodificar. As legendas estilizadas são exibidas como no mpv."
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Animation"
-msgstr "Configuração"
+msgstr "Animação"
 
 #: src/lib/format.ts
 msgctxt "genre"
