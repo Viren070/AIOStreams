@@ -127,6 +127,7 @@ export async function parse(file: Buffer): Promise<Fetched> {
     files: (parsed.files ?? []).map((f, id) => ({
       id,
       name: f.name,
+      path: f.path,
       size: f.length,
     })),
     file,
