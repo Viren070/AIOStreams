@@ -690,13 +690,27 @@ export class UsenetLibraryRepository {
     return rows.map(mapRow);
   }
 
+  // A row can be replaced between a client's lookup and its mutation.
+  // Older rows expose the hash as their slot id when nzo_id is NULL.
+  private static matchSlot(expectedNzoId?: string): SqlFragment {
+    return expectedNzoId === undefined
+      ? sql``
+      : sql` AND COALESCE(nzo_id, nzb_hash) = ${expectedNzoId}`;
+  }
+
   /** Hide (or unhide) a row from the arr-facing views; see `hiddenAt`. */
-  static async setHidden(nzbHash: string, hidden: boolean): Promise<void> {
-    await getDb().exec(
+  static async setHidden(
+    nzbHash: string,
+    hidden: boolean,
+    expectedNzoId?: string
+  ): Promise<boolean> {
+    const result = await getDb().exec(
       sql`UPDATE usenet_library SET hidden_at = ${hidden ? Date.now() : null}
-          WHERE nzb_hash = ${nzbHash}`
+          WHERE nzb_hash = ${nzbHash}${this.matchSlot(expectedNzoId)}`
     );
+    if (result.rowCount === 0) return false;
     usenetLibraryBus.emit('change');
+    return true;
   }
 
   static async setArrLink(
@@ -875,14 +889,22 @@ export class UsenetLibraryRepository {
     usenetLibraryBus.emit('change');
   }
 
-  static async delete(nzbHash: string): Promise<void> {
-    await getDb().exec(
-      sql`DELETE FROM usenet_library WHERE nzb_hash = ${nzbHash}`
-    );
-    await getDb().exec(
-      sql`DELETE FROM usenet_library_aliases WHERE nzb_hash = ${nzbHash} OR alias_hash = ${nzbHash}`
-    );
-    usenetLibraryBus.emit('change');
+  static async delete(
+    nzbHash: string,
+    expectedNzoId?: string
+  ): Promise<boolean> {
+    const deleted = await getDb().tx(async (tx) => {
+      const result = await tx.exec(
+        sql`DELETE FROM usenet_library WHERE nzb_hash = ${nzbHash}${this.matchSlot(expectedNzoId)}`
+      );
+      if (result.rowCount === 0 && expectedNzoId !== undefined) return false;
+      await tx.exec(
+        sql`DELETE FROM usenet_library_aliases WHERE nzb_hash = ${nzbHash} OR alias_hash = ${nzbHash}`
+      );
+      return true;
+    });
+    if (deleted) usenetLibraryBus.emit('change');
+    return deleted;
   }
 
   static async unprotectedHashes(): Promise<string[]> {

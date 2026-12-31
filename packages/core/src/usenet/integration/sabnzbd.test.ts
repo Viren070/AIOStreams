@@ -1,8 +1,6 @@
 import { after, afterEach, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import '../../utils/index.js';
 import { initialiseConfig } from '../../config/index.js';
 import {
@@ -18,8 +16,8 @@ import { handleSabnzbdRequest } from './sabnzbd.js';
 let dir: string;
 
 before(async () => {
-  dir = await mkdtemp(join(tmpdir(), 'aiostreams-sabnzbd-'));
-  await initDb(`sqlite://${join(dir, 'test.db')}`);
+  dir = await mkdtemp('aiostreams-sabnzbd-');
+  await initDb(`sqlite://./${dir}/test.db`);
   await initialiseConfig();
 });
 
@@ -61,6 +59,76 @@ function remove(value: string) {
 }
 
 describe('SABnzbd nzo_id', () => {
+  for (const action of ['retire', 'hide', 'delete'] as const) {
+    it(`does not ${action} a re-add between lookup and mutation`, async (t) => {
+      const hash = '7'.repeat(40);
+      await add(hash);
+      if (action === 'delete') {
+        await UsenetLibraryRepository.setStatus(hash, 'failed');
+      }
+      const [first] = await history();
+      const repo = UsenetLibraryRepository;
+      const readd = async () => {
+        await getDb().exec(
+          sql`UPDATE usenet_library SET hidden_at = 1 WHERE nzb_hash = ${hash}`
+        );
+        await add(hash);
+      };
+      if (action === 'delete') {
+        const drop = repo.delete.bind(repo);
+        t.mock.method(
+          repo,
+          'delete',
+          async (...args: Parameters<typeof drop>) => {
+            await readd();
+            return drop(...args);
+          }
+        );
+      } else {
+        const hide = repo.setHidden.bind(repo);
+        t.mock.method(
+          repo,
+          'setHidden',
+          async (...args: Parameters<typeof hide>) => {
+            await readd();
+            return hide(...args);
+          }
+        );
+      }
+      if (action === 'retire') {
+        await sabnzbd.retire(first);
+      } else {
+        const { payload } = await remove(first);
+        assert.deepEqual((payload as { nzo_ids: string[] }).nzo_ids, []);
+      }
+
+      const remaining = await history();
+      assert.equal(remaining.length, 1);
+      assert.notEqual(remaining[0], first);
+    });
+  }
+
+  it('retires a legacy null id only when the hash is requested', async () => {
+    const hash = '8'.repeat(40);
+    await add(hash);
+    await getDb().exec(
+      sql`UPDATE usenet_library SET nzo_id = NULL WHERE nzb_hash = ${hash}`
+    );
+    await sabnzbd.retire(`SABnzbd_nzo_${hash}-stale`);
+    assert.deepEqual(await history(), [`SABnzbd_nzo_${hash}`]);
+    await sabnzbd.retire(hash);
+    assert.deepEqual(await history(), []);
+  });
+
+  it('deletes a failed entry when the slot still matches', async () => {
+    const hash = '9'.repeat(40);
+    await add(hash);
+    await UsenetLibraryRepository.setStatus(hash, 'failed');
+    const [slot] = await history();
+    await remove(slot);
+    assert.ok(!(await UsenetLibraryRepository.get(hash)));
+  });
+
   it('changes when a hidden NZB is added again', async () => {
     await add('a'.repeat(40));
     const [first] = await history();

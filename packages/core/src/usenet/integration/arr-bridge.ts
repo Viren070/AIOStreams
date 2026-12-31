@@ -47,10 +47,10 @@ export const sabnzbd: ArrDownloadClient = {
   },
   async retire(downloadId) {
     const hash = hashFromNzoId(downloadId);
-    const entry = await UsenetLibraryRepository.get(hash);
-    // The row may have been re-added under a new id while the repair ran.
-    if (entry && isStaleNzoId(downloadId, entry)) return;
-    await UsenetLibraryRepository.setHidden(hash, true);
+    const slot = downloadId.startsWith(NZO_PREFIX)
+      ? downloadId.slice(NZO_PREFIX.length)
+      : downloadId;
+    await UsenetLibraryRepository.setHidden(hash, true, slot);
   },
   isOurs: async (downloadId) => downloadId.startsWith(NZO_PREFIX),
   async isGone(downloadId) {

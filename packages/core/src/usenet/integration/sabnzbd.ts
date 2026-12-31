@@ -448,11 +448,16 @@ async function deleteEntries(
     targets = [...byHash.values()];
   }
   const deleteFiles = params.del_files === '1';
-  for (const { nzbHash } of targets) {
-    await removeForArr(nzbHash, { deleteFiles });
+  const removed: string[] = [];
+  for (const entry of targets) {
+    const outcome = await removeForArr(entry.nzbHash, {
+      deleteFiles,
+      expectedNzoId: entry.nzoId ?? entry.nzbHash,
+    });
+    if (outcome !== 'missing') removed.push(toNzoId(entry));
   }
-  logger.info({ group, count: targets.length, deleteFiles }, 'sabnzbd delete');
-  return ok({ nzo_ids: targets.map(toNzoId) });
+  logger.info({ group, count: removed.length, deleteFiles }, 'sabnzbd delete');
+  return ok({ nzo_ids: removed });
 }
 
 /** Re-queue failed entries that still have a source URL (`retry`/`retry_all`). */

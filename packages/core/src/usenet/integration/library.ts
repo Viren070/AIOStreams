@@ -847,10 +847,19 @@ async function importedFiles(
 
 /** Every removal path goes through here so the engine forgets the release too. */
 export async function deleteUsenetLibraryEntry(nzbHash: string): Promise<void> {
+  await deleteEntry(nzbHash);
+}
+
+async function deleteEntry(
+  nzbHash: string,
+  expectedNzoId?: string
+): Promise<boolean> {
+  if (!(await UsenetLibraryRepository.delete(nzbHash, expectedNzoId)))
+    return false;
   forgetCensus(nzbHash);
   forgetRebuild(nzbHash);
-  await UsenetLibraryRepository.delete(nzbHash);
   await forgetRelease(nzbHash);
+  return true;
 }
 
 /** Every unprotected entry out of the library and the engine. */
@@ -1143,18 +1152,24 @@ async function assertNotBlocklisted(nzbHash: string): Promise<void> {
  */
 export async function removeForArr(
   nzbHash: string,
-  opts: { deleteFiles: boolean }
+  opts: { deleteFiles: boolean; expectedNzoId?: string }
 ): Promise<'deleted' | 'hidden' | 'missing'> {
   const entry = await UsenetLibraryRepository.get(nzbHash);
   if (!entry) return 'missing';
   const imported = entry.status === 'available' || entry.status === 'degraded';
   const copied = appConfig.arr.importMode === 'content' && opts.deleteFiles;
   if ((!imported || copied) && !entry.protected) {
-    await deleteUsenetLibraryEntry(nzbHash);
-    return 'deleted';
+    return (await deleteEntry(nzbHash, opts.expectedNzoId))
+      ? 'deleted'
+      : 'missing';
   }
-  await UsenetLibraryRepository.setHidden(nzbHash, true);
-  return 'hidden';
+  return (await UsenetLibraryRepository.setHidden(
+    nzbHash,
+    true,
+    opts.expectedNzoId
+  ))
+    ? 'hidden'
+    : 'missing';
 }
 
 /**
