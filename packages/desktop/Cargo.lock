@@ -88,6 +88,7 @@ dependencies = [
  "aiostreams-container",
  "aiostreams-thumbs",
  "aiostreams-upscale",
+ "base64 0.22.1",
  "host",
  "if-addrs",
  "libloading",

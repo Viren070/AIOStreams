@@ -141,6 +141,15 @@ pub enum Inbound {
         request: String,
         id: String,
     },
+    /// Answered with `range-read` carrying the same `request`.
+    ReadRange {
+        request: String,
+        url: String,
+        #[serde(default)]
+        headers: BTreeMap<String, String>,
+        start: u64,
+        length: u64,
+    },
     /// Asks for an `audio-devices` answer.
     AudioDevices,
     /// A subtitle file the user dropped or picked, base64-encoded.
@@ -375,6 +384,12 @@ pub enum Outbound {
         url: Option<String>,
         #[serde(rename = "originalLanguage", skip_serializing_if = "Option::is_none")]
         original_language: Option<String>,
+    },
+    /// The file's whole size, and the part in base64; neither where it was refused.
+    RangeRead {
+        request: String,
+        size: Option<u64>,
+        data: Option<String>,
     },
     PlayerState {
         #[serde(flatten)]

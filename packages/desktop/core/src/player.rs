@@ -346,6 +346,17 @@ impl Player {
         }
     }
 
+    pub fn read_range(
+        &self,
+        request: String,
+        url: String,
+        headers: BTreeMap<String, String>,
+        range: (u64, u64),
+    ) {
+        let emit = self.emit.clone();
+        crate::range::read(request, url, headers, range, move |message| emit(message));
+    }
+
     /// Takes effect from the next file.
     pub fn set_dolby_vision(&self, on: bool) {
         if self.wanted.dolby_vision.swap(on, Ordering::SeqCst) != on {

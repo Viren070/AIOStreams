@@ -10,6 +10,7 @@ publish = false
 
 [workspace.dependencies]
 aiostreams-desktop-core = { path = "core" }
+base64 = "0.22"
 libloading = "0.9"
 log = "0.4"
 serde = { version = "1", features = ["derive"] }
