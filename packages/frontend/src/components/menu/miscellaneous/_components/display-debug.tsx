@@ -104,6 +104,24 @@ export function DisplayDebug() {
         />
       </SettingsCard>
 
+      <SettingsCard
+        title="Embedded Subtitles"
+        id="embeddedSubtitles"
+        description="Extracts text subtitles embedded in Real-Debrid MKV files and offers them as external subtitles, for players that can't show embedded ones (e.g. Stremio on Hisense VIDAA TVs). The first time takes about a minute per episode."
+      >
+        <Switch
+          label="Enable"
+          side="right"
+          value={userData.embeddedSubtitles}
+          onValueChange={(value) => {
+            setUserData((prev) => ({
+              ...prev,
+              embeddedSubtitles: value,
+            }));
+          }}
+        />
+      </SettingsCard>
+
       <SettingsCard id="hideErrors" title="Hide Errors">
         <Switch
           label="Hide Errors"

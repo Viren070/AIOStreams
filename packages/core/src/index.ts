@@ -12,6 +12,7 @@ export * from './parser/index.js';
 export * from './formatters/index.js';
 export * from './transformers/index.js';
 export * from './debrid/index.js';
+export * from './embedded-subs/index.js';
 export * from './usenet/integration/index.js';
 export * from './torrent/index.js';
 export * from './engine/index.js';

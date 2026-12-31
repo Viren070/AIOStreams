@@ -23,6 +23,12 @@ import {
   onPlay,
   FeatureControl,
   testQbittorrent,
+  EmbeddedSubsError,
+  decodeEmbeddedSubsPayload,
+  serveEmbeddedSubtitle,
+  defaultEmbeddedSubsDeps,
+  messageSrt,
+  LOAD_FAILED_MESSAGE,
 } from '@aiostreams/core';
 import { z, ZodError } from 'zod';
 import {
@@ -53,6 +59,43 @@ interface PlaybackParams {
   metadataId: string;
   filename: string;
 }
+
+// Registered before the playback route so nothing generic can capture it.
+router.get(
+  '/subtitles/:payload/:filename',
+  async (
+    req: Request<{ payload: string; filename: string }>,
+    res: Response,
+    next: NextFunction
+  ) => {
+    try {
+      const payload = decodeEmbeddedSubsPayload(req.params.payload);
+      const srt = await serveEmbeddedSubtitle(
+        payload,
+        defaultEmbeddedSubsDeps(req.userIp)
+      );
+      res.type('application/x-subrip; charset=utf-8').send(srt);
+    } catch (error: unknown) {
+      if (error instanceof EmbeddedSubsError && error.code === 'BAD_PAYLOAD') {
+        next(
+          new APIError(
+            constants.ErrorCode.BAD_REQUEST,
+            undefined,
+            'Invalid subtitle payload.'
+          )
+        );
+        return;
+      }
+      logger.error(
+        { code: error instanceof EmbeddedSubsError ? error.code : 'UNKNOWN' },
+        'unexpected error serving embedded subtitle'
+      );
+      res
+        .type('application/x-subrip; charset=utf-8')
+        .send(messageSrt(LOAD_FAILED_MESSAGE));
+    }
+  }
+);
 
 router.get(
   [
