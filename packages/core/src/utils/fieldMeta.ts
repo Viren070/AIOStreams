@@ -199,6 +199,7 @@ export const FIELD_META: Omit<Record<keyof UserData, FieldMeta>, IgnoredKeys> = 
   requiredAgeRange: { label: 'Required Age Range', group: 'filters', type: 'scalar', page: 'filters', filterTab: 'age' },
   ageRangeTypes: { label: 'Age Range Types', group: 'filters', type: 'list', page: 'filters', filterTab: 'age' },
 
+  deviceCapabilities: { label: 'Device Capabilities', group: 'filters', type: 'scalar', page: 'filters', filterTab: 'miscellaneous' },
   digitalReleaseFilter: { label: 'Digital Release Filter', group: 'filters', type: 'scalar', page: 'filters', filterTab: 'miscellaneous' },
   size: { label: 'Size Filter', group: 'filters', type: 'scalar', page: 'filters', filterTab: 'size' },
   bitrate: { label: 'Bitrate Filter', group: 'filters', type: 'scalar', page: 'filters', filterTab: 'bitrate' },
