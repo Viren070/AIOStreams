@@ -4,6 +4,7 @@
   "main": "dist/server.js",
   "type": "module",
   "scripts": {
+    "pretest": "pnpm -F core build",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest watch",
     "dev": "cross-env NODE_ENV=development tsx watch src/server.ts",

@@ -29,7 +29,7 @@ export async function proxyNzbs(nzbs: NZB[], auth: string): Promise<void> {
       filename: filename || url.split('/').pop(),
       type: 'nzb',
     })),
-    false // don't encrypt NZB URLs to make sure the URLs stay the same.
+    false // sealed, not randomly encrypted, so each NZB keeps one URL
   );
   if (!proxiedUrls || 'error' in proxiedUrls) {
     throw new Error('Failed to proxy NZBs: ' + proxiedUrls?.error || '');

@@ -30,7 +30,7 @@ import {
   type UsenetEngine,
 } from '../engine/index.js';
 import { EngineError } from '../../engine/client.js';
-import { unwrapProxyUrl } from '../../proxy/token.js';
+import { unwrapNzbSource } from '../../proxy/token.js';
 import {
   markReleaseDead,
   markReleaseDeadForCode,
@@ -216,7 +216,7 @@ function behindOwnProxy(url: string): string {
   const base = appConfig.bootstrap.baseUrl;
   try {
     const own = !!base && new URL(url).origin === new URL(base).origin;
-    return own ? unwrapProxyUrl(url) : url;
+    return own ? unwrapNzbSource(url) : url;
   } catch {
     return url;
   }

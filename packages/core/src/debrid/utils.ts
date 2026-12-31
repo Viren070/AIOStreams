@@ -34,7 +34,7 @@ import { normaliseCountryCode } from '../utils/countries.js';
 import { partial_ratio } from 'fuzzball';
 import { ParsedResult } from '@aiostreams/release-parser';
 import { parseTorrentTitleCached } from '../parser/title.js';
-import { unwrapProxyUrl } from '../proxy/token.js';
+import { unwrapNzbSource } from '../proxy/token.js';
 import {
   BuiltinServiceIdSchema,
   ServiceCapabilityToggles,
@@ -132,7 +132,7 @@ export function canonicalNzbHash(url: string): {
   hash: string;
   stable: boolean;
 } {
-  const source = unwrapProxyUrl(url);
+  const source = unwrapNzbSource(url);
   const shape = shapeOf(source);
   return shape
     ? { hash: md5(shape.url), stable: shape.stable }

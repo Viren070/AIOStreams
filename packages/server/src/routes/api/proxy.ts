@@ -136,6 +136,14 @@ const ProxyAuthSchema = z.object({
   password: z.string(),
 });
 
+function parseTokenPart<T>(schema: z.ZodType<T>, raw: string): T | undefined {
+  try {
+    return schema.safeParse(JSON.parse(raw)).data;
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Decode the `{mode}.{auth}.{data}` path segment, then authenticate and
  * authorise the caller. Throws {@link APIError} (mapped to the right status by
@@ -150,17 +158,18 @@ function decodeAndAuthorizeRequest(
   encrypted: boolean;
 } {
   const decoded = decodeProxyToken(encryptedAuthAndData);
-  if (!decoded) {
-    logger.error(`[${requestId}] Decryption failed`);
+  const data = decoded && parseTokenPart(ProxyDataSchema, decoded.rawData);
+  const auth = decoded && parseTokenPart(ProxyAuthSchema, decoded.rawAuth);
+  if (!data || !auth) {
+    // The caller's token, not a server fault: 401, and no error-level log line
+    // for every probe of this public route.
+    logger.warn(`[${requestId}] Invalid proxy token`);
     throw new APIError(
       constants.ErrorCode.ENCRYPTION_ERROR,
-      undefined,
+      401,
       'Could not decrypt data or auth'
     );
   }
-
-  const data = ProxyDataSchema.parse(JSON.parse(decoded.rawData));
-  const auth = ProxyAuthSchema.parse(JSON.parse(decoded.rawAuth));
 
   if (!validateCredentials(auth.username, auth.password)) {
     logger.warn(`[${requestId}] Authentication failed`, {
@@ -189,15 +198,14 @@ function decodeAndAuthorizeRequest(
 
 /**
  * Build the outbound header set for an upstream request to `urlObj`: client
- * headers + the caller's `requestHeaders`, then per-host / `[context]` override
+ * headers + the caller's `requestHeaders`, then per-host override
  * headers, then any URL userinfo folded into a Basic auth header (and stripped
  * from `urlObj`). Header names are lowercased. Mutates `urlObj`.
  */
 function buildOutboundHeaders(
   clientHeaders: Record<string, string | string[] | undefined>,
   requestHeaders: Record<string, string> | undefined,
-  urlObj: URL,
-  context?: 'nzb_grabs'
+  urlObj: URL
 ): Record<string, string | string[] | undefined> {
   const headers = Object.fromEntries(
     Object.entries({ ...clientHeaders, ...requestHeaders }).map(
@@ -205,7 +213,7 @@ function buildOutboundHeaders(
     )
   );
   for (const [name, value] of Object.entries(
-    resolveHeaderOverride(urlObj, context)?.headers ?? {}
+    resolveHeaderOverride(urlObj)?.headers ?? {}
   )) {
     headers[name.toLowerCase()] = value;
   }
@@ -259,6 +267,9 @@ async function serveCachedNzb(
   if (data.responseHeaders) {
     res.set(data.responseHeaders);
   }
+  // Grabbed with the operator's indexer account; keep it out of shared caches.
+  // Set last so no header carried in the token can weaken it.
+  res.set('Cache-Control', 'private, no-store');
   logger.debug(`[${requestId}] Served NZB from cache`, {
     username,
     bytes: nzb.length,
@@ -357,10 +368,17 @@ router.all(
       data = decodedData;
       const filename = req.params.filename as string | undefined;
 
-      if (
-        data.type === 'nzb' &&
-        (req.method === 'GET' || req.method === 'HEAD')
-      ) {
+      if (data.type === 'nzb') {
+        // Any other method would reach the generic relay below, which returns
+        // the destination's response unchecked instead of only an NZB.
+        if (req.method !== 'GET' && req.method !== 'HEAD') {
+          res.set('Allow', 'GET, HEAD');
+          throw new APIError(
+            constants.ErrorCode.BAD_REQUEST,
+            405,
+            'NZB links only support GET and HEAD'
+          );
+        }
         await serveCachedNzb(req.method, res, data, requestId, auth.username);
         return;
       }
@@ -425,17 +443,12 @@ router.all(
       let bodyDropped = false;
 
       while (true) {
-        const grabContext = data.type === 'nzb' ? 'nzb_grabs' : undefined;
         const urlObj = rewriteRequestUrl(new URL(currentUrl));
-        const { dispatcher, useProxy, proxyIndex } = resolveDispatcher(
-          urlObj,
-          grabContext
-        );
+        const { dispatcher, useProxy, proxyIndex } = resolveDispatcher(urlObj);
         const headers = buildOutboundHeaders(
           clientHeaders,
           data.requestHeaders,
-          urlObj,
-          grabContext
+          urlObj
         );
         if (bodyDropped) {
           for (const header of REQUEST_BODY_HEADERS) {
