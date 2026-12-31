@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-31 20:55+0000\n"
+"PO-Revision-Date: 2026-12-31 21:52+0000\n"
 "Last-Translator: jimman2003 <jimman2003@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Greek <https://hosted.weblate.org/projects/aiostreams/web-app/el/>\n"
 "Language: el\n"
@@ -563,9 +563,8 @@ msgid "Add a filter"
 msgstr "Προσθήκη φίλτρου"
 
 #: src/app/settings/subtitles.tsx
-#, fuzzy
 msgid "Add a font"
-msgstr "Προσθήκη φίλτρου"
+msgstr "Προσθέστε μια γραμματοσειρά"
 
 #: src/app/settings/_components/shortcut-settings.tsx
 msgid "Add a key for {label}"
@@ -797,7 +796,7 @@ msgstr "Εφαρμόζονται με αυτή τη σειρά πριν από �
 
 #: src/app/settings/theme.tsx
 msgid "Applied on top of the theme. If it ever hides the page, hold Play/Pause on the remote to reload without it."
-msgstr ""
+msgstr "Εφαρμοσμένα πάνω από το θέμα. Αν ποτέ κρύβει τη σελίδα, κρατήστε το Play/Pause στο τηλεκοντρόλ για να επαναφορτωθεί χωρίς αυτό."
 
 #: src/app/settings/theme.tsx
 msgid "Applied on top of the theme. Parts of the app carry a <0>data-ui</0> attribute to style them by, such as <1>[data-ui=\"progress-bar\"]</1>. If it ever hides the page, add <2>?safe</2> to the address to turn it off. See the <3>guide</3> for every selector and examples."
@@ -1751,10 +1750,9 @@ msgid "Docked keeps it in a column of its own. Floating hovers it over the page,
 msgstr "Η σταθερή στήλη διατηρεί το μενού σε ξεχωριστή στήλη. Το αιωρούμενο μενού εμφανίζεται πάνω από τη σελίδα, λίγο μέσα από την άκρη. Το κουμπί στη γωνία το περιορίζει στο κουμπί της τρέχουσας σελίδας στην επάνω γωνία, που ανοίγει ολόκληρο το μενού."
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Documentary"
-msgstr "Σχολιασμός"
+msgstr "Ντοκιμαντέρ"
 
 #: src/app/settings/about.tsx
 msgid "Documentation"
@@ -1857,7 +1855,7 @@ msgstr "Οι λήψεις περιμένουν σύνδεση Wi-Fi ή άλλο 
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Drama"
-msgstr ""
+msgstr "Δράμα"
 
 #: src/app/settings/player.tsx
 msgid "Draw subtitles on the graphics card"
@@ -2017,7 +2015,7 @@ msgstr "Εξαγωγή"
 
 #: src/features/player/options.tsx
 msgid "External"
-msgstr ""
+msgstr "Εξωτερικό"
 
 #: src/app/settings/interface.tsx
 msgid "Fade"
@@ -2145,9 +2143,8 @@ msgid "Font"
 msgstr "Γραμματοσειρά"
 
 #: src/app/settings/subtitles.tsx
-#, fuzzy
 msgid "Font file"
-msgstr "Εισαγωγή αρχείου"
+msgstr "αρχείο γραμματοσειράς"
 
 #: src/app/settings/audio.tsx
 msgid "For a receiver on an optical or ARC link, which gets other surround formats as stereo otherwise."
@@ -2345,10 +2342,9 @@ msgid "Hide QR code"
 msgstr "Απόκρυψη κωδικού QR"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "History"
-msgstr "Επαναφορά ιστορικού"
+msgstr "Ιστορία"
 
 #. Holding the next key down, as in Hold + Enter
 #: src/lib/input/keys.ts
@@ -2370,9 +2366,8 @@ msgid "Home and libraries"
 msgstr "Αρχική και βιβλιοθήκες"
 
 #: src/app/settings/page.tsx
-#, fuzzy
 msgid "Home, posters and episodes"
-msgstr "Αρχική, αφίσες, τρέιλερ και επεισόδια"
+msgstr "Αρχική, αφίσες και επεισόδια"
 
 #: src/app/settings/page.tsx
 msgid "Home, posters, trailers and episodes"
@@ -3710,9 +3705,8 @@ msgid "Paste the .conf file your VPN service gives out, or import it. It stays o
 msgstr "Επικόλλησε ή εισήγαγε το αρχείο .conf που σου δίνει η υπηρεσία VPN. Αποθηκεύεται σε αυτή τη συσκευή."
 
 #: src/app/settings/streaming.tsx
-#, fuzzy
 msgid "Paste the text of the .conf file your VPN service gives out. It stays on this device."
-msgstr "Επικόλλησε ή εισήγαγε το αρχείο .conf που σου δίνει η υπηρεσία VPN. Αποθηκεύεται σε αυτή τη συσκευή."
+msgstr "Επικόλλησε το αρχείο .conf που σου δίνει η υπηρεσία VPN. Αποθηκεύεται σε αυτή τη συσκευή."
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Pattern"
@@ -3792,11 +3786,11 @@ msgstr "Επίλεξε την έκδοση για λήψη."
 
 #: src/features/downloads/choose-episodes.tsx
 msgid "Pick where to start: an episode or a whole season"
-msgstr ""
+msgstr "Επιλέξτε πού να ξεκινήσετε: ένα επεισόδιο ή μια ολόκληρη σεζόν"
 
 #: src/features/downloads/choose-episodes.tsx
 msgid "Pick where to stop"
-msgstr ""
+msgstr "Επιλέξτε πού να σταματήσετε"
 
 #: src/app/settings/player.tsx src/features/player/options.tsx
 #: src/lib/input/actions.ts
@@ -4162,18 +4156,16 @@ msgid "QR code"
 msgstr "Κωδικός QR"
 
 #: src/components/shell/link-code.tsx
-#, fuzzy
 msgid "QR code of the address"
-msgstr "Κοινοποίηση πρόσκλησης"
+msgstr "QR code της διεύθυνσης"
 
 #: src/features/party/in-party.tsx
-#, fuzzy
 msgid "QR code of the invite"
-msgstr "Κοινοποίηση πρόσκλησης"
+msgstr "QR code της πρόσκλησης"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "QR code of the page with the new app"
-msgstr ""
+msgstr "QR code της σελίδας με τη νέα εφαρμογή"
 
 #: src/app/settings/player.tsx src/features/player/options.tsx
 msgid "Quality"
@@ -4636,9 +4628,8 @@ msgid "Saw its subtitle"
 msgstr "Εμφανίστηκε ο υπότιτλος"
 
 #: src/components/shell/link-code.tsx
-#, fuzzy
 msgid "Scan the code with your phone, or open this address in a browser."
-msgstr "Άλλαξέ τα από κινητό, υπολογιστή ή πρόγραμμα περιήγησης."
+msgstr "Σαρώστε τον κωδικό με το τηλέφωνό σας ή ανοίξτε αυτή τη διεύθυνση σε ένα πρόγραμμα περιήγησης."
 
 #: src/lib/format.ts
 msgctxt "genre"
@@ -5174,10 +5165,9 @@ msgid "Speed up while held"
 msgstr "Επιτάχυνση με παρατεταμένο πάτημα"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Sport"
-msgstr "Εξαγωγή"
+msgstr "Αθλητισμός"
 
 #: src/app/settings/apps.tsx
 msgid "Stable"
@@ -5681,7 +5671,7 @@ msgstr "Η ταινία ή η σειρά της οποίας η σελίδα ε�
 
 #: src/components/shell/new-app-notice.tsx
 msgid "The next update replaces this app with a faster one. It keeps nothing this app saved on the TV, so you'll add your server and sign in again. Your profile's settings come back once you do."
-msgstr ""
+msgstr "Η επόμενη ενημέρωση αντικαθιστά αυτή την εφαρμογή με μια ταχύτερη. Δεν κρατά τίποτα που αυτή η εφαρμογή αποθηκεύεται στην τηλεόραση, οπότε θα προσθέσετε το διακομιστή σας και θα συνδεθείτε ξανά. Οι ρυθμίσεις του προφίλ σας επιστρέφουν μόλις το κάνετε."
 
 #: src/app/settings/player.tsx
 msgid "The older way mpv draws, for Macs where the others fail. Some Dolby Vision videos show the wrong colours."
@@ -5802,7 +5792,7 @@ msgstr "Οι διακομιστές Usenet απέρριψαν τα στοιχε�
 #. Follows "Playback failed:"
 #: src/lib/playback/use-player.ts
 msgid "the version played a short clip instead of the title"
-msgstr ""
+msgstr "η έκδοση έπαιξε ένα σύντομο κλιπ αντί για τον τίτλο"
 
 #: src/lib/playback/player-choice.ts
 msgid "the video app Android picks"
@@ -6046,7 +6036,7 @@ msgstr "Σελίδες τίτλων"
 
 #: src/app/settings/browsing.tsx
 msgid "Titles in each library row"
-msgstr ""
+msgstr "Τίτλος σε κάθε σειρά βιβλιοθήκης"
 
 #: src/app/settings/interface.tsx
 msgid "Titles, synopses and version names stay in the language the server sends."
@@ -6289,7 +6279,7 @@ msgstr "Χρήση του {name}"
 
 #: src/app/settings/subtitles.tsx
 msgid "Use another font"
-msgstr ""
+msgstr "Χρησιμοποιήστε μια άλλη γραμματοσειρά"
 
 #: src/app/sign-in/page.tsx
 msgid "Use Quick Connect, or the configuration’s password."
@@ -6481,7 +6471,7 @@ msgstr "Γραμμή"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "War & Politics"
-msgstr ""
+msgstr "Πόλεμος & Πολιτική"
 
 #: src/lib/streams/index.ts
 msgid "Wasted"
@@ -6813,7 +6803,7 @@ msgstr "Η βαθμολογία σου"
 
 #: src/components/shell/new-app-notice.tsx
 msgid "Your server: <0>{server}</0>"
-msgstr ""
+msgstr "Ο Server σας: <0>{server}</0>"
 
 #: src/app/settings/cache.tsx
 msgid "Your watch history and totals."
