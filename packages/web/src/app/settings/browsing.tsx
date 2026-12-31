@@ -2,7 +2,7 @@ import { t } from '@lingui/core/macro';
 import { Select } from '@aiostreams/ui/select';
 import { Combobox } from '@aiostreams/ui/combobox';
 import { Switch } from '@/components/switch';
-import { touchScreen } from '@/lib/device';
+import { phone, touchScreen } from '@/lib/device';
 import { useLiveTvView, useViews } from '@/lib/jellyfin/queries';
 import { libraryLabel } from '@/lib/format';
 import {
@@ -207,35 +207,37 @@ export function BrowsingSection() {
           </DeviceOnly>
         )}
       </SettingsCard>
-      <SettingsCard name="trailers" title={t`Trailers`} holds="device">
-        <Combobox
-          multiple
-          label={t`Play by themselves`}
-          help={t`Once you rest on a title for a moment. In the hero, only one you went to.`}
-          placeholder={t`Nowhere`}
-          emptyMessage={t`Nothing matches.`}
-          options={[
-            ...(touch ? [] : [option('cards', t`Cards`)]),
-            option('hero', t`Hero`),
-            option('item', t`Title pages`),
-          ]}
-          value={TRAILER_SPOTS.filter((spot) => trailers[spot])}
-          onValueChange={(value) =>
-            setTrailers(
-              Object.fromEntries(
-                TRAILER_SPOTS.map((spot) => [spot, value.includes(spot)])
-              ) as typeof trailers
-            )
-          }
-        />
-        <Switch
-          side="right"
-          label={t`Sound`}
-          help={t`Off, a trailer still plays with sound once you open it whole.`}
-          value={trailerSound}
-          onValueChange={setTrailerSound}
-        />
-      </SettingsCard>
+      {!phone() && (
+        <SettingsCard name="trailers" title={t`Trailers`} holds="device">
+          <Combobox
+            multiple
+            label={t`Play by themselves`}
+            help={t`Once you rest on a title for a moment. In the hero, only one you went to.`}
+            placeholder={t`Nowhere`}
+            emptyMessage={t`Nothing matches.`}
+            options={[
+              ...(touch ? [] : [option('cards', t`Cards`)]),
+              option('hero', t`Hero`),
+              option('item', t`Title pages`),
+            ]}
+            value={TRAILER_SPOTS.filter((spot) => trailers[spot])}
+            onValueChange={(value) =>
+              setTrailers(
+                Object.fromEntries(
+                  TRAILER_SPOTS.map((spot) => [spot, value.includes(spot)])
+                ) as typeof trailers
+              )
+            }
+          />
+          <Switch
+            side="right"
+            label={t`Sound`}
+            help={t`Off, a trailer still plays with sound once you open it whole.`}
+            value={trailerSound}
+            onValueChange={setTrailerSound}
+          />
+        </SettingsCard>
+      )}
       <SettingsCard name="episodes" title={t`Episodes`} holds="profile">
         <DeviceOnly>
           <Select

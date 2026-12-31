@@ -2447,6 +2447,10 @@ msgid "Home, posters, trailers and episodes"
 msgstr ""
 
 #: src/app/settings/theme.tsx
+#: src/app/settings/page.tsx
+msgid "Home, posters and episodes"
+msgstr ""
+
 msgid "Home, search and catalogs"
 msgstr ""
 
