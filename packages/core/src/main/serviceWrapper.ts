@@ -25,7 +25,10 @@ import {
   FileInfo,
   encodeQbittorrentCredential,
 } from '../debrid/index.js';
-import { processTorrents } from '../builtins/utils/debrid.js';
+import {
+  processTorrents,
+  type RejectedTorrent,
+} from '../builtins/utils/debrid.js';
 import { StreamContext } from '../streams/context.js';
 import { isServiceWrapEligibleP2PStream } from '../streams/utils.js';
 import { parseTorrentTitleCached } from '../parser/title.js';
@@ -36,6 +39,7 @@ const logger = createLogger('serviceWrapper');
 export interface ServiceWrapResult {
   streams: ParsedStream[];
   errors: ServiceWrapError[];
+  rejected?: RejectedTorrent[];
   hasNewStreams: boolean;
   serviceTimings?: Record<string, ServiceWrapServiceTiming>;
 }
@@ -198,11 +202,16 @@ export async function resolveServiceWrappedStreams(
   }
 
   const serviceTimings = processedTorrents.serviceTimings;
+  // One entry per wrapped stream; reconfigured streams keep their original
+  const rejected = wrappedP2PStreams.flatMap(
+    (s) => processedTorrents.rejected.get(s.torrent?.infoHash ?? '') ?? []
+  );
 
   if (processedTorrents.results.length === 0) {
     return {
       streams: otherStreams,
       errors,
+      rejected,
       hasNewStreams: false,
       serviceTimings,
     };
@@ -253,6 +262,7 @@ export async function resolveServiceWrappedStreams(
   return {
     streams: [...debridStreams, ...otherStreams],
     errors,
+    rejected,
     hasNewStreams: debridStreams.length > 0,
     serviceTimings,
   };
