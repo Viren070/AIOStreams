@@ -32,6 +32,8 @@ import { formatBitrate, formatBytes } from '../formatters/utils.js';
 import { iso6391ToLanguage, languageToCode } from '../utils/languages.js';
 import { ReleaseDate } from '../metadata/tmdb.js';
 import { StreamContext, ExtendedMetadata } from './context.js';
+import { AnimeType } from '../anime-database/types.js';
+import { isUnnumberedSingleFile } from './episode-extras.js';
 
 const logger = createLogger('filterer');
 
@@ -1137,6 +1139,26 @@ class StreamFilterer {
       return overlaps(requestedYearRange[0], requestedYearRange[1]);
     };
 
+    // On an episode request a lone file with no number is a movie, OVA or
+    // special, unless the episode itself can be one: a special, the only
+    // episode of its season, or an OVA, movie or special anime entry.
+    const requestedSeasonNumber = Number(parsedId?.season);
+    const loneFileCanBeEpisode =
+      requestedSeasonNumber === 0 ||
+      requestedMetadata?.seasons?.find(
+        (s) => s.season_number === requestedSeasonNumber
+      )?.episode_count === 1 ||
+      [AnimeType.OVA, AnimeType.MOVIE, AnimeType.SPECIAL].includes(
+        context.animeEntry?.type as AnimeType
+      );
+    const loneFileEpisodeNumbers = [
+      Number(parsedId?.episode),
+      requestedMetadata?.absoluteEpisode,
+      requestedMetadata?.relativeAbsoluteEpisode,
+      // the filter accepts the episode under its TVDB number too (below)
+      requestedMetadata?.tvdbEpisode,
+    ].filter((n): n is number => Number.isInteger(n) && n! > 0);
+
     const performSeasonEpisodeMatch = (stream: ParsedStream) => {
       const seasonEpisodeMatchingOptions = this.userData.seasonEpisodeMatching;
       if (
@@ -1175,6 +1197,16 @@ class StreamFilterer {
         type === 'movie' &&
         (stream.parsedFile?.seasons?.length ||
           stream.parsedFile?.episodes?.length)
+      ) {
+        return false;
+      }
+
+      // the number checks below can't reject a result with no number at all
+      if (
+        type === 'series' &&
+        requestedEpisode !== undefined &&
+        !loneFileCanBeEpisode &&
+        isUnnumberedSingleFile(stream, loneFileEpisodeNumbers)
       ) {
         return false;
       }
