@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { EventEmitter } from 'node:events';
 import { getDb } from '../db.js';
 import { sql, join, raw, SqlFragment } from '../sql.js';
@@ -489,16 +490,26 @@ export class UsenetLibraryRepository {
     postedAt?: number;
   }): Promise<void> {
     const now = Date.now();
+    // Arrs remember a download id they have finished with, so an NZB added
+    // again after its removal needs one they have not seen.
+    const nzoId =
+      entry.origin === 'sabnzbd'
+        ? `${entry.nzbHash}-${randomBytes(6).toString('hex')}`
+        : entry.nzbHash;
     await getDb().exec(
       sql`INSERT INTO usenet_library
             (nzb_hash, name, files, status, fail_count, added_at, last_used_at,
              nzo_id, progress, bytes_done, bytes_total, owner, source, nzb_url, indexer, category, release_key, origin, posted_at)
           VALUES
             (${entry.nzbHash}, ${entry.name ?? null}, '[]', 'queued', 0, ${now}, ${now},
-             ${entry.nzbHash}, 0, 0, ${entry.bytesTotal ?? 0}, ${entry.owner ?? null}, ${entry.source ?? 'auto'}, ${entry.nzbUrl ?? null}, ${entry.indexer ?? null}, ${entry.category ?? null}, ${entry.releaseKey ?? null}, ${entry.origin ?? null}, ${entry.postedAt ?? null})
+             ${nzoId}, 0, 0, ${entry.bytesTotal ?? 0}, ${entry.owner ?? null}, ${entry.source ?? 'auto'}, ${entry.nzbUrl ?? null}, ${entry.indexer ?? null}, ${entry.category ?? null}, ${entry.releaseKey ?? null}, ${entry.origin ?? null}, ${entry.postedAt ?? null})
           ON CONFLICT(nzb_hash) DO UPDATE SET
             name = COALESCE(EXCLUDED.name, usenet_library.name),
             status = 'queued',
+            nzo_id = CASE WHEN usenet_library.hidden_at IS NOT NULL AND EXCLUDED.origin = 'sabnzbd'
+                          THEN EXCLUDED.nzo_id ELSE usenet_library.nzo_id END,
+            arr_link = CASE WHEN usenet_library.hidden_at IS NOT NULL AND EXCLUDED.origin = 'sabnzbd'
+                          THEN NULL ELSE usenet_library.arr_link END,
             progress = 0,
             owner = COALESCE(EXCLUDED.owner, usenet_library.owner),
             source = EXCLUDED.source,
@@ -682,13 +693,27 @@ export class UsenetLibraryRepository {
     return rows.map(mapRow);
   }
 
+  // A row can be replaced between a client's lookup and its mutation.
+  // Older rows expose the hash as their slot id when nzo_id is NULL.
+  private static matchSlot(expectedNzoId?: string): SqlFragment {
+    return expectedNzoId === undefined
+      ? sql``
+      : sql` AND COALESCE(nzo_id, nzb_hash) = ${expectedNzoId}`;
+  }
+
   /** Hide (or unhide) a row from the arr-facing views; see `hiddenAt`. */
-  static async setHidden(nzbHash: string, hidden: boolean): Promise<void> {
-    await getDb().exec(
+  static async setHidden(
+    nzbHash: string,
+    hidden: boolean,
+    expectedNzoId?: string
+  ): Promise<boolean> {
+    const result = await getDb().exec(
       sql`UPDATE usenet_library SET hidden_at = ${hidden ? Date.now() : null}
-          WHERE nzb_hash = ${nzbHash}`
+          WHERE nzb_hash = ${nzbHash}${this.matchSlot(expectedNzoId)}`
     );
+    if (result.rowCount === 0) return false;
     usenetLibraryBus.emit('change');
+    return true;
   }
 
   static async setArrLink(
@@ -867,14 +892,22 @@ export class UsenetLibraryRepository {
     usenetLibraryBus.emit('change');
   }
 
-  static async delete(nzbHash: string): Promise<void> {
-    await getDb().exec(
-      sql`DELETE FROM usenet_library WHERE nzb_hash = ${nzbHash}`
-    );
-    await getDb().exec(
-      sql`DELETE FROM usenet_library_aliases WHERE nzb_hash = ${nzbHash} OR alias_hash = ${nzbHash}`
-    );
-    usenetLibraryBus.emit('change');
+  static async delete(
+    nzbHash: string,
+    expectedNzoId?: string
+  ): Promise<boolean> {
+    const deleted = await getDb().tx(async (tx) => {
+      const result = await tx.exec(
+        sql`DELETE FROM usenet_library WHERE nzb_hash = ${nzbHash}${this.matchSlot(expectedNzoId)}`
+      );
+      if (result.rowCount === 0 && expectedNzoId !== undefined) return false;
+      await tx.exec(
+        sql`DELETE FROM usenet_library_aliases WHERE nzb_hash = ${nzbHash} OR alias_hash = ${nzbHash}`
+      );
+      return true;
+    });
+    if (deleted) usenetLibraryBus.emit('change');
+    return deleted;
   }
 
   static async unprotectedHashes(): Promise<string[]> {

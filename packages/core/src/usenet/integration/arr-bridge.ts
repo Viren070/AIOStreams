@@ -17,14 +17,19 @@ import {
   type ArrRepair,
   type RepairOutcome,
 } from '../../arr/index.js';
-import { NZO_PREFIX, hashFromNzoId, nzoIdFor } from './sabnzbd-ids.js';
+import {
+  NZO_PREFIX,
+  hashFromNzoId,
+  isStaleNzoId,
+  nzoIdFor,
+} from './sabnzbd-ids.js';
 
 const logger = createLogger('usenet/arr');
 
 /** Adapt a usenet library row to the transport-agnostic arr integration. */
 function asDownload(entry: UsenetLibraryEntry): ArrLinkedDownload {
   return {
-    downloadId: nzoIdFor(entry.nzbHash),
+    downloadId: nzoIdFor(entry),
     category: entry.category,
     link: entry.arrLink,
     saveLink: (link) => UsenetLibraryRepository.setArrLink(entry.nzbHash, link),
@@ -32,7 +37,7 @@ function asDownload(entry: UsenetLibraryEntry): ArrLinkedDownload {
 }
 
 /** The SABnzbd API as the arrs see it. */
-const sabnzbd: ArrDownloadClient = {
+export const sabnzbd: ArrDownloadClient = {
   // SABnzbd's own presets, in its order, plus the two arr defaults.
   presets: ['*', 'movies', 'tv', 'audio', 'software', 'sonarr', 'radarr'],
   assigned: () => UsenetLibraryRepository.distinctCategories(),
@@ -40,15 +45,24 @@ const sabnzbd: ArrDownloadClient = {
     const rows = await UsenetLibraryRepository.listPendingArrRepairs(limit);
     return rows.map(asDownload);
   },
-  retire: (downloadId) =>
-    UsenetLibraryRepository.setHidden(hashFromNzoId(downloadId), true),
+  async retire(downloadId) {
+    const hash = hashFromNzoId(downloadId);
+    const slot = downloadId.startsWith(NZO_PREFIX)
+      ? downloadId.slice(NZO_PREFIX.length)
+      : downloadId;
+    await UsenetLibraryRepository.setHidden(hash, true, slot);
+  },
   isOurs: async (downloadId) => downloadId.startsWith(NZO_PREFIX),
   async isGone(downloadId) {
     const hash = hashFromNzoId(downloadId);
     const resolved = await UsenetLibraryRepository.getResolved(hash);
-    // Retired (hidden after the arr took it) or gone from the library
-    // entirely: either way there is nothing left for the arr to import.
-    return !resolved?.entry || !!resolved.entry.hiddenAt;
+    // Retired (hidden after the arr took it), re-added under a new id or gone
+    // from the library entirely: there is nothing left for the arr to import.
+    return (
+      !resolved?.entry ||
+      !!resolved.entry.hiddenAt ||
+      isStaleNzoId(downloadId, resolved.entry)
+    );
   },
 };
 registerArrDownloadClient(sabnzbd);
