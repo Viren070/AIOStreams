@@ -13,6 +13,7 @@ import {
 } from './bridge';
 import { shellDownloads } from './downloads';
 import { appEngine, keepSubtitleFont } from './player';
+import { readRange } from './range';
 import { desktopStreams, ifEngine } from './streams';
 import { shellUpdates } from './updates';
 import { resolveYouTube } from './youtube';
@@ -148,6 +149,7 @@ export const desktopHost = appHost({
     return !!appBridge()?.files;
   },
   resolveYouTube,
+  readRange,
   get streams() {
     return ifEngine(desktopStreams);
   },
