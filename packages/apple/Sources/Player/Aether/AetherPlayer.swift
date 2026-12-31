@@ -88,6 +88,7 @@ import Combine
   func load(_ request: LoadRequest) {
     added = []
     pickedSubtitle = nil
+    state.videoSize = nil
     open(request) { [weak self] in
       self?.report()
       self?.delegate?.playerLoaded()
@@ -146,6 +147,7 @@ import Combine
     request = nil
     isLoaded = false
     isReopening = false
+    state.videoSize = nil
     subtitles.reset()
     engine.stop()
   }
@@ -330,9 +332,10 @@ import Combine
     state.isPassthrough = !settings.passthrough.isEmpty && engine.videoRoute == .software && engine.audioDelivery == .streamCopy
     state.audio = engine.activeAudioTrackIndex.map(String.init)
     state.subtitle = engine.activeSubtitleTrackIndex.map(String.init)
-    if engine.sourceVideoWidth > 0 {
+    if engine.sourceVideoWidth > 0, engine.sourceVideoHeight > 0 {
+      let par = engine.sourceVideoPixelAspectRatio > 0 ? engine.sourceVideoPixelAspectRatio : 1
       state.videoSize = CGSize(
-        width: Double(engine.sourceVideoWidth) * engine.sourceVideoPixelAspectRatio, height: Double(engine.sourceVideoHeight))
+        width: Double(engine.sourceVideoWidth) * par, height: Double(engine.sourceVideoHeight))
     }
     state.frameRate = engine.sourceVideoFrameRate
   }

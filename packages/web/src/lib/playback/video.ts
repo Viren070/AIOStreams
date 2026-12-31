@@ -376,13 +376,19 @@ export function videoEngine(
             endMs: ranges.end(i) * 1000,
           }));
         };
+        const reportVideoSize = () => {
+          if (el.videoWidth > 0 && el.videoHeight > 0)
+            set({ videoWidth: el.videoWidth, videoHeight: el.videoHeight });
+        };
         const handlers: Record<string, () => void> = {
           loadedmetadata: () => {
             if (next.startMs) el.currentTime = next.startMs / 1000;
             set({ durationMs: el.duration * 1000 || 0 });
+            reportVideoSize();
             listTracks();
             loaded();
           },
+          resize: reportVideoSize,
           durationchange: () => set({ durationMs: el.duration * 1000 || 0 }),
           playing: () => {
             embedded?.setPlaying(true);

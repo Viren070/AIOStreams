@@ -91,6 +91,7 @@ import UIKit
     AppLog.write("player: loading from \(request.url.host ?? "a file")\(request.isLive ? ", live" : "")")
     request.url = engine.current(request.address) ?? request.address
     loaded = request
+    sent?.videoSize = nil
     stage.show(player.view)
     player.load(request)
   }

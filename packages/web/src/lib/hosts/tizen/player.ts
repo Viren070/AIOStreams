@@ -372,6 +372,11 @@ export const avPlayEngine: EngineFactory = (emit) => {
 
       const onPrepared = () => {
         videoSize = videoSizeOf(av);
+        if (videoSize)
+          report({
+            videoWidth: videoSize.width,
+            videoHeight: videoSize.height,
+          });
         moved.forEach((onMoved) => onMoved());
         audioTracks = tracksOf(av, 'AUDIO');
         textTracks = tracksOf(av, 'TEXT');

@@ -44,6 +44,8 @@ const VIDEO_PRIMARIES: u64 = 1003;
 const VIDEO_ASPECT: u64 = 1004;
 /// Observed for the graphics card's upscaling, which fills the screen the window is on.
 const DISPLAY_NAMES: u64 = 1005;
+/// Observed for the internal player's live resolution badge.
+const VIDEO_PARAMS: u64 = 1006;
 const READ_AHEAD_EVERY: Duration = Duration::from_secs(15);
 const READ_AHEAD_STEPS: usize = 500;
 
@@ -256,6 +258,7 @@ impl Player {
         mpv.observe("video-params/gamma", Kind::String, VIDEO_GAMMA)?;
         mpv.observe("video-params/primaries", Kind::String, VIDEO_PRIMARIES)?;
         mpv.observe("video-params/aspect", Kind::Double, VIDEO_ASPECT)?;
+        mpv.observe("video-params", Kind::Json, VIDEO_PARAMS)?;
         if display.is_some() {
             mpv.observe("display-names", Kind::String, DISPLAY_NAMES)?;
         }
@@ -710,6 +713,11 @@ fn serve(mpv: &Mpv, emit: &Emit, inbox: &mpsc::Receiver<Request>) {
                         emit(message);
                     }
                 }
+                if let Some(data) = mpv.get_property("video-params", Kind::Json)
+                    && let Some(message) = playback::report("video-params", &data, false)
+                {
+                    emit(message);
+                }
             }
             Request::AudioDevices => {
                 let devices = mpv
@@ -876,6 +884,14 @@ fn follow_subtitle(mpv: &Mpv, subtitles: &Mutex<SubtitleScale>, name: &str, valu
     }
 }
 
+fn is_json_property(id: u64) -> bool {
+    id == AUDIO_PARAMS
+        || id == VIDEO_PARAMS
+        || OBSERVED
+            .get(id as usize)
+            .is_some_and(|(_, k)| *k == Kind::Json)
+}
+
 fn pump(
     mpv: &Mpv,
     emit: &Emit,
@@ -889,12 +905,6 @@ fn pump(
         if let Some(message) = playback::report(name, data, false) {
             emit(message);
         }
-    };
-    let json = |id: u64| {
-        id == AUDIO_PARAMS
-            || OBSERVED
-                .get(id as usize)
-                .is_some_and(|(_, k)| *k == Kind::Json)
     };
     let mut throttle = Throttle::default();
     let mut mpv_log = MpvLog::default();
@@ -917,7 +927,7 @@ fn pump(
             wanted.upscaling.load(Ordering::SeqCst),
             wanted.super_resolution.load(Ordering::SeqCst),
         );
-        if let Some(event) = mpv.wait_event(throttle.wait().as_secs_f64(), json) {
+        if let Some(event) = mpv.wait_event(throttle.wait().as_secs_f64(), is_json_property) {
             match event {
                 Event::Shutdown => break,
                 Event::Log {
@@ -957,6 +967,9 @@ fn pump(
                         if let Some(value) = mpv.get_property(name, Kind::String) {
                             report(name, &value);
                         }
+                    }
+                    if let Some(value) = mpv.get_property("video-params", Kind::Json) {
+                        report("video-params", &value);
                     }
                     emit(playback::event("file-loaded", false).unwrap())
                 }
@@ -1023,6 +1036,11 @@ fn pump(
                     aspect: value.as_f64(),
                 }),
                 Event::Property {
+                    id: VIDEO_PARAMS,
+                    value,
+                    ..
+                } => report("video-params", &value),
+                Event::Property {
                     id: DISPLAY_NAMES, ..
                 } => upscale.display_changed(mpv),
                 Event::Property { name, value, .. } => {
@@ -1055,5 +1073,36 @@ fn pump(
                 emit(message);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn classifies_video_and_audio_params_as_json() {
+        assert!(is_json_property(VIDEO_PARAMS));
+        assert!(is_json_property(AUDIO_PARAMS));
+        assert!(!is_json_property(VIDEO_GAMMA));
+    }
+
+    #[test]
+    fn decodes_video_params_string_event_to_player_state() {
+        let kind = if is_json_property(VIDEO_PARAMS) {
+            Kind::Json
+        } else {
+            Kind::String
+        };
+        let value = crate::mpv::string_value(
+            r#"{"w":1920,"h":1080,"dw":3840,"dh":2160}"#.to_string(),
+            kind,
+        );
+        let msg =
+            playback::report("video-params", &value, false).expect("expected player-state message");
+        let serialized = serde_json::to_value(msg).unwrap();
+        assert_eq!(serialized["type"], "player-state");
+        assert_eq!(serialized["videoWidth"], 3840);
+        assert_eq!(serialized["videoHeight"], 2160);
     }
 }

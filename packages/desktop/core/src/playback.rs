@@ -243,6 +243,10 @@ pub struct PlayerState {
     pub fullscreen: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub passthrough: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub video_width: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub video_height: Option<u32>,
 }
 
 #[derive(Debug, Serialize)]
@@ -776,6 +780,20 @@ pub fn report(name: &str, value: &Value, external: bool) -> Option<Outbound> {
             let format = value.get("format").and_then(Value::as_str);
             state.passthrough = Some(format.is_some_and(|f| f.starts_with("spdif")));
         }
+        "video-params" if !external => {
+            let dim = |primary: &str, fallback: &str| -> Option<u32> {
+                let field = value.get(primary).or_else(|| value.get(fallback))?;
+                let pixels = field.as_u64().or_else(|| {
+                    field
+                        .as_f64()
+                        .filter(|n| *n > 0.0)
+                        .map(|n| n.round() as u64)
+                })?;
+                u32::try_from(pixels).ok().filter(|n| *n > 0)
+            };
+            state.video_width = Some(dim("dw", "w")?);
+            state.video_height = Some(dim("dh", "h")?);
+        }
         "track-list" => {
             return Some(Outbound::PlayerTracks {
                 tracks: tracks(value),
@@ -820,5 +838,42 @@ pub fn ended(
         status,
         cause,
         external,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn reports_video_params_for_internal_player() {
+        let msg = report(
+            "video-params",
+            &json!({ "w": 1920, "h": 1080, "dw": 3840, "dh": 2160 }),
+            false,
+        )
+        .expect("expected player-state message");
+        let serialized = serde_json::to_value(msg).unwrap();
+        assert_eq!(serialized["type"], "player-state");
+        assert_eq!(serialized["videoWidth"], 3840);
+        assert_eq!(serialized["videoHeight"], 2160);
+    }
+
+    #[test]
+    fn falls_back_to_coded_video_dimensions() {
+        let msg = report("video-params", &json!({ "w": 1280, "h": 720 }), false)
+            .expect("expected player-state message");
+        let serialized = serde_json::to_value(msg).unwrap();
+        assert_eq!(serialized["videoWidth"], 1280);
+        assert_eq!(serialized["videoHeight"], 720);
+    }
+
+    #[test]
+    fn skips_video_params_when_external_null_or_zero() {
+        assert!(report("video-params", &json!({ "dw": 1920, "dh": 1080 }), true).is_none());
+        assert!(report("video-params", &Value::Null, false).is_none());
+        assert!(report("video-params", &json!({ "dw": 0, "dh": 1080 }), false).is_none());
+        assert!(report("video-params", &json!({ "dw": 1920, "dh": 0 }), false).is_none());
     }
 }

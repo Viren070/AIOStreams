@@ -220,6 +220,14 @@ export const appEngine: EngineFactory = (emit, { launched }) => {
               ...(m.passthrough !== undefined && {
                 passthrough: m.passthrough,
               }),
+              ...(!external &&
+                m.videoWidth &&
+                m.videoHeight &&
+                m.videoWidth > 0 &&
+                m.videoHeight > 0 && {
+                  videoWidth: m.videoWidth,
+                  videoHeight: m.videoHeight,
+                }),
             });
             if (idle === undefined || !adopting) return;
             adopting = false;
@@ -249,7 +257,9 @@ export const appEngine: EngineFactory = (emit, { launched }) => {
               moved = true;
               advanced = { itemId: queued.itemId, sourceId: queued.source.Id! };
               emit({ type: 'advanced', next: queued });
-            } else if (m.name === 'restart')
+            } else if (m.name === 'start')
+              report({ videoWidth: undefined, videoHeight: undefined });
+            else if (m.name === 'restart')
               report({ started: true, waiting: false });
             else if (m.name === 'loaded') emit({ type: 'loaded' });
             return;

@@ -138,14 +138,29 @@ export function useBehindLive(player: PlayerController) {
   };
 }
 
+export function liveResolutionLabel(
+  width?: number,
+  height?: number
+): '4K' | 'FHD' | 'HD' | 'SD' | undefined {
+  const w = width && width > 0 ? width : 0;
+  const h = height && height > 0 ? height : 0;
+  if (!w && !h) return undefined;
+  if (w >= 3840 || h >= 2160) return '4K';
+  if (w >= 1920 || h >= 1080) return 'FHD';
+  if (w >= 1280 || h >= 720) return 'HD';
+  return 'SD';
+}
+
 /** In place of the seek bar: the programme on now, and how far it has aired. */
 export function LiveBar({
   channel,
   behindMs,
+  resolution,
   onGoLive,
 }: {
   channel: LiveChannel;
   behindMs: number;
+  resolution?: string;
   onGoLive(): void;
 }) {
   const now = useNow();
@@ -177,6 +192,14 @@ export function LiveBar({
           />
           {behind ? <Trans>Go live</Trans> : <Trans>Live</Trans>}
         </button>
+        {resolution && (
+          <span
+            data-ui="live-resolution"
+            className="flex-none rounded-md bg-white/15 px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-white"
+          >
+            {resolution}
+          </span>
+        )}
         {behind && (
           <span data-name="behind" className="tabular-nums text-gray-300">
             -{clock(behindMs)}
