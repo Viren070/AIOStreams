@@ -280,7 +280,11 @@ export interface UpNext {
  * The titles either side of the one playing: its playlist's, once that has
  * loaded and while it holds it, else its show's episodes.
  */
-export function useUpNext(item: BaseItemDto, playlist?: string): UpNext {
+export function useUpNext(
+  item: BaseItemDto,
+  playlist?: string,
+  held?: readonly number[]
+): UpNext {
   const entries = usePlaylistEntries(playlist);
   const [{ seed, repeat }] = usePlayOrder(playlist);
   // A deleted playlist leaves the title as if it was never in one.
@@ -300,7 +304,8 @@ export function useUpNext(item: BaseItemDto, playlist?: string): UpNext {
   const inPlaylist = !!listed && at >= 0;
   const episodes = useAdjacentEpisodes(
     item,
-    !playlist || gone || (!!listed && !inPlaylist)
+    !playlist || gone || (!!listed && !inPlaylist),
+    held
   ).data;
   if (playlist && !listed && !gone) return { next: null, previous: null };
   if (inPlaylist) {
