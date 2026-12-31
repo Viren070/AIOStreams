@@ -1,6 +1,10 @@
 import { ParsedStream, Resource, UserData } from '../db/index.js';
 import { createFormatter, FormatterContext } from '../formatters/index.js';
-import { AIOStreamsError, AIOStreamsResponse } from '../main/types.js';
+import {
+  AIOStreamsError,
+  AIOStreamsResponse,
+  StatEntry,
+} from '../main/types.js';
 import { z } from 'zod';
 import { StreamType } from '../utils/constants.js';
 import { config as appConfig } from '../config/index.js';
@@ -47,7 +51,7 @@ export class ChillLinkTransformer {
   async transformStreams(
     response: AIOStreamsResponse<{
       streams: ParsedStream[];
-      statistics: { title: string; description: string; forced?: boolean }[];
+      statistics: StatEntry[];
     }>,
     formatterContext: FormatterContext
   ): Promise<ChillLinkResponseData> {

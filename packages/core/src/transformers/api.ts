@@ -6,7 +6,7 @@ import {
   SubtitleSchema,
   UserData,
 } from '../db/index.js';
-import { AIOStreamsResponse } from '../main/types.js';
+import { AIOStreamsResponse, StatEntry } from '../main/types.js';
 import { generateBingeGroup } from './utils.js';
 
 export interface SearchApiResponseData {
@@ -78,7 +78,7 @@ export class ApiTransformer {
   async transformStreams(
     response: AIOStreamsResponse<{
       streams: ParsedStream[];
-      statistics: { title: string; description: string; forced?: boolean }[];
+      statistics: StatEntry[];
     }>,
     requiredFields: SearchApiResultField[]
   ): Promise<SearchApiResponseData> {

@@ -322,10 +322,22 @@ async function resolveUncached(
   );
   // As the Stremio list orders them.
   const statisticsFirst = ctx.userData.statistics?.position === 'top';
-  const streamsAt = statisticsFirst ? statistics.length : 0;
-  const errorsAt = streamsAt + all.length;
-  const statisticsAt = statisticsFirst ? 0 : errorsAt + errors.length;
-  const placeOf = new Map(all.map((stream, i) => [stream, streamsAt + i]));
+  const errorPosition = ctx.userData.statistics?.errorPosition ?? 'default';
+  // Failed scrape summaries follow the errors once those have a position.
+  const isRouted = (s: (typeof statistics)[number]) =>
+    errorPosition !== 'default' && !s.forced && s.kind === 'error';
+  const errorEntries = [...errors, ...statistics.filter(isRouted)];
+  const plainStatistics = statistics.filter((s) => !isRouted(s));
+  const errorsFirst = errorPosition === 'top';
+  const placeOf = new Map<object, number>(
+    [
+      ...(errorsFirst ? errorEntries : []),
+      ...(statisticsFirst ? plainStatistics : []),
+      ...all,
+      ...(errorsFirst ? [] : errorEntries),
+      ...(statisticsFirst ? [] : plainStatistics),
+    ].map((entry, i) => [entry, i])
+  );
 
   const sources: MediaSourceRecord[] = [];
   const moreSources: MediaSourceRecord[] = [];
@@ -374,24 +386,31 @@ async function resolveUncached(
       externalUrl: webUrl(stream.externalUrl),
     });
   }
-  for (const [i, error] of errors.entries()) {
+  for (const error of errors) {
     const text = {
       name: error.title || appConfig.branding.addonName,
       description: error.description || 'Unknown error',
     };
     notice(labelFrom(text), constants.ERROR_STREAM_TYPE, text, {
-      index: errorsAt + i,
+      index: placeOf.get(error)!,
     });
   }
-  for (const [i, statistic] of statistics.entries()) {
+  for (const statistic of statistics) {
     const text = {
       name: statistic.title,
       description: statistic.description,
     };
     notice(labelFrom(text), constants.STATISTIC_STREAM_TYPE, text, {
-      index: statisticsAt + i,
+      index: placeOf.get(statistic)!,
     });
   }
+  // Clients keep notices in the order given.
+  const notices = sources.splice(top.length);
+  sources.push(
+    ...notices.sort(
+      (a, b) => (a.extension.index ?? 0) - (b.extension.index ?? 0)
+    )
+  );
 
   const memo: PlaybackMemo = {
     uuid: ctx.uuid,
