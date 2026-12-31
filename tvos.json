@@ -1,0 +1,39 @@
+{
+  "name": "AIOStreams for Apple TV, nightly",
+  "identifier": "io.github.viren070.aiostreams.tvos.nightly",
+  "subtitle": "Your catalogs, streams and Live TV on Apple TV.",
+  "iconURL": "https://raw.githubusercontent.com/Viren070/AIOStreams/main/packages/apple/Resources/iOS/Assets.xcassets/AppIcon.appiconset/icon.png",
+  "tintColor": "#6152DF",
+  "website": "https://aiostreams.org/apps/apple",
+  "apps": [
+    {
+      "name": "AIOStreams",
+      "bundleIdentifier": "io.github.viren070.aiostreams",
+      "developerName": "Viren070",
+      "subtitle": "Your catalogs, streams and Live TV on Apple TV.",
+      "iconURL": "https://raw.githubusercontent.com/Viren070/AIOStreams/main/packages/apple/Resources/iOS/Assets.xcassets/AppIcon.appiconset/icon.png",
+      "tintColor": "#6152DF",
+      "localizedDescription": "The AIOStreams app signs in to your AIOStreams configuration or a Jellyfin server, and plays your streams natively.",
+      "category": "entertainment",
+      "appPermissions": {
+        "entitlements": [
+          "com.apple.security.application-groups"
+        ],
+        "privacy": {
+          "NSLocalNetworkUsageDescription": "To reach a server on your home network."
+        }
+      },
+      "versions": [
+        {
+          "version": "0.2.26300",
+          "buildVersion": "1578023",
+          "date": "2026-12-31T20:32:29.491Z",
+          "downloadURL": "https://github.com/Viren070/AIOStreams/releases/download/apple-nightly/aiostreams-tvos-nightly.ipa",
+          "size": 29593970,
+          "minOSVersion": "17.4"
+        }
+      ]
+    }
+  ],
+  "news": []
+}
