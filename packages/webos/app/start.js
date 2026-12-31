@@ -253,7 +253,7 @@
       if (!video.id) return ended('error', 'the TV has no window for video');
       const option = { appId: app.id, windowId: video.id };
       const payload = { option };
-      // The TV reads this beside `option`, not in it. Without it, YouTube's HLS never starts.
+      // Beside `option`, where the TV reads it.
       if (isHls(url)) payload.mediaTransportType = 'HLS';
       else if (message.live) payload.mediaTransportType = 'URI';
       else option.useSeekableRanges = true;

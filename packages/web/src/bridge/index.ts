@@ -82,7 +82,7 @@ export function start(side: AppSide): ((message: unknown) => void) | null {
   return (message) => {
     const read = typeof message === 'string' ? parse(message) : message;
     if (!read) return;
-    // One that subscribes anew as it hears of a failure must not hear of it twice.
+    // One that subscribes as it hears a message must not hear it too.
     for (const listener of [...listeners]) {
       if (!listeners.has(listener)) continue;
       try {
