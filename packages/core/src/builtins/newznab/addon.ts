@@ -61,6 +61,10 @@ export class NewznabAddon extends BaseNabAddon<NewznabAddonConfig, NewznabApi> {
     );
   }
 
+  protected isUsable(result: SearchResultItem<'newznab'>): boolean {
+    return !!this.getEnclosure(result)?.url;
+  }
+
   protected async _searchNzbs(parsedId: ParsedId): Promise<NZB[]> {
     const metadata = await this.getSearchMetadata();
     const { results, meta } = await this.performSearch(parsedId, metadata);

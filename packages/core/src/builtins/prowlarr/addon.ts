@@ -37,6 +37,21 @@ export type ProwlarrAddonConfig = z.infer<typeof ProwlarrAddonConfigSchema>;
 
 const logger = createLogger('prowlarr');
 
+const getTorrentLocator = (result: ProwlarrApiSearchItem) => {
+  const magnetUrl = result.guid?.includes('magnet:') ? result.guid : undefined;
+  const downloadUrl = result.magnetUrl?.startsWith('http')
+    ? result.magnetUrl
+    : result.downloadUrl;
+  const infoHash = validateInfoHash(
+    result.infoHash ||
+      (magnetUrl ? extractInfoHashFromMagnet(magnetUrl) : undefined)
+  );
+  return { magnetUrl, downloadUrl, infoHash };
+};
+
+const getNzbUrl = (result: ProwlarrApiSearchItem) =>
+  result.downloadUrl ?? result.guid;
+
 export class ProwlarrAddon extends BaseDebridAddon<ProwlarrAddonConfig> {
   readonly id = 'prowlarr';
   readonly name = 'Prowlarr';
@@ -204,33 +219,51 @@ export class ProwlarrAddon extends BaseDebridAddon<ProwlarrAddonConfig> {
       return [];
     }
 
-    const queries = this.buildQueries(parsedId, metadata, {
-      titleLanguages: getTitleLanguagesForUrl(this.userData.url, this.id),
-    });
+    const titleLanguages = getTitleLanguagesForUrl(this.userData.url, this.id);
+    const queries = this.buildQueries(parsedId, metadata, { titleLanguages });
     if (queries.length === 0) {
       return [];
     }
 
-    const searchPromises = queries.map((q) =>
-      queryLimit(async () => {
-        const start = Date.now();
-        const data = await this.api.search({
-          query: q,
-          indexerIds: chosenIndexers.map((indexer) => indexer.id),
-          type: 'search',
-          limit: 2000,
-        });
-        this.logger.info(
-          `Prowlarr ${protocol} search for ${q} took ${getTimeTakenSincePoint(start)}`,
-          {
-            results: data.length,
+    const search = async (searchQueries: string[]) => {
+      const searchPromises = searchQueries.map((q) =>
+        queryLimit(async () => {
+          const start = Date.now();
+          const data = await this.api.search({
+            query: q,
+            indexerIds: chosenIndexers.map((indexer) => indexer.id),
+            type: 'search',
+            limit: 2000,
+          });
+          this.logger.info(
+            `Prowlarr ${protocol} search for ${q} took ${getTimeTakenSincePoint(start)}`,
+            {
+              results: data.length,
+            }
+          );
+          return data;
+        })
+      );
+      const allResults = await Promise.all(searchPromises);
+      return allResults.flat();
+    };
+
+    const results = await search(queries);
+    return (
+      (await this.searchFallbackQueries(parsedId, metadata, results, {
+        search,
+        nameOf: (result) => result.title,
+        titleLanguages,
+        tried: queries,
+        isUsable: (result) => {
+          if (protocol === 'torrent') {
+            const { infoHash, downloadUrl } = getTorrentLocator(result);
+            return !!(infoHash || downloadUrl);
           }
-        );
-        return data;
-      })
+          return !!getNzbUrl(result);
+        },
+      })) ?? results
     );
-    const allResults = await Promise.all(searchPromises);
-    return allResults.flat();
   }
 
   protected async _searchTorrents(parsedId: ParsedId): Promise<Torrent[]> {
@@ -242,16 +275,7 @@ export class ProwlarrAddon extends BaseDebridAddon<ProwlarrAddonConfig> {
     const torrents: Torrent[] = [];
 
     for (const result of results) {
-      const magnetUrl = result.guid?.includes('magnet:')
-        ? result.guid
-        : undefined;
-      const downloadUrl = result.magnetUrl?.startsWith('http')
-        ? result.magnetUrl
-        : result.downloadUrl;
-      const infoHash = validateInfoHash(
-        result.infoHash ||
-          (magnetUrl ? extractInfoHashFromMagnet(magnetUrl) : undefined)
-      );
+      const { magnetUrl, downloadUrl, infoHash } = getTorrentLocator(result);
       if (!infoHash && !downloadUrl) continue;
       if (seenTorrents.has(infoHash ?? downloadUrl!)) continue;
       seenTorrents.add(infoHash ?? downloadUrl!);
@@ -281,7 +305,7 @@ export class ProwlarrAddon extends BaseDebridAddon<ProwlarrAddonConfig> {
     const nzbs: NZB[] = [];
 
     for (const result of results) {
-      const nzbUrl = result.downloadUrl ?? result.guid;
+      const nzbUrl = getNzbUrl(result);
       if (!nzbUrl) continue;
       if (seenNzbs.has(nzbUrl)) continue;
       seenNzbs.add(nzbUrl);

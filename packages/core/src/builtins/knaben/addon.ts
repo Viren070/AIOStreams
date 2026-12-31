@@ -11,6 +11,7 @@ import {
 } from '../../utils/index.js';
 import { config as appConfig } from '../../config/index.js';
 import KnabenAPI, { KnabenCategory, knabenApiUrl } from './api.js';
+import type { KnabenSearchHit } from './api.js';
 import { NZB, Torrent } from '../../debrid/utils.js';
 import {
   extractInfoHashFromMagnet,
@@ -20,6 +21,12 @@ import {
 import { createQueryLimit, getTitleLanguagesForUrl } from '../utils/general.js';
 
 const logger = createLogger('knaben');
+
+const hashOf = (hit: KnabenSearchHit) =>
+  validateInfoHash(
+    hit.hash ??
+      (hit.magnetUrl ? extractInfoHashFromMagnet(hit.magnetUrl) : undefined)
+  );
 
 const BLACKLISTED_CATEGORIES = [
   KnabenCategory.AnimeLiterature,
@@ -84,9 +91,8 @@ export class KnabenAddon extends BaseDebridAddon<BaseDebridConfig> {
       return [];
     }
 
-    const queries = this.buildQueries(parsedId, metadata, {
-      titleLanguages: getTitleLanguagesForUrl(knabenApiUrl, this.id),
-    });
+    const titleLanguages = getTitleLanguagesForUrl(knabenApiUrl, this.id);
+    const queries = this.buildQueries(parsedId, metadata, { titleLanguages });
 
     if (queries.length === 0) {
       return [];
@@ -102,40 +108,49 @@ export class KnabenAddon extends BaseDebridAddon<BaseDebridConfig> {
 
     logger.info(`Performing knaben search`, { queries, categories });
 
-    const searchPromises = queries.map((q) =>
-      queryLimit(async () => {
-        const start = Date.now();
-        const { hits } = await this.api.search({
-          query: q,
-          categories,
-        });
-        logger.info(
-          `Knaben search for ${q} took ${getTimeTakenSincePoint(start)}`,
-          {
-            results: hits.length,
-          }
-        );
-        return hits;
-      })
-    );
-
-    const allResults = await Promise.all(searchPromises);
-    const hits = allResults
-      .flat()
-      .filter(
-        (hit) =>
-          !BLACKLISTED_CATEGORIES.some((category) =>
-            hit.categoryId.includes(category)
-          )
+    const search = async (searchQueries: string[]) => {
+      const searchPromises = searchQueries.map((q) =>
+        queryLimit(async () => {
+          const start = Date.now();
+          const { hits } = await this.api.search({
+            query: q,
+            categories,
+          });
+          logger.info(
+            `Knaben search for ${q} took ${getTimeTakenSincePoint(start)}`,
+            {
+              results: hits.length,
+            }
+          );
+          return hits;
+        })
       );
+
+      const allResults = await Promise.all(searchPromises);
+      return allResults
+        .flat()
+        .filter(
+          (hit) =>
+            !BLACKLISTED_CATEGORIES.some((category) =>
+              hit.categoryId.includes(category)
+            )
+        );
+    };
+
+    let hits = await search(queries);
+    hits =
+      (await this.searchFallbackQueries(parsedId, metadata, hits, {
+        search,
+        nameOf: (hit) => hit.title,
+        titleLanguages,
+        tried: queries,
+        isUsable: (hit) => !!(hashOf(hit) || hit.link),
+      })) ?? hits;
 
     const seenTorrents = new Set<string>();
     const torrents: Torrent[] = [];
     for (const hit of hits) {
-      const hash = validateInfoHash(
-        hit.hash ??
-          (hit.magnetUrl ? extractInfoHashFromMagnet(hit.magnetUrl) : undefined)
-      );
+      const hash = hashOf(hit);
       if (!hash && !hit.link) {
         logger.warn(
           `Knaben search hit has no hash or download url: ${JSON.stringify(hit)}`

@@ -85,6 +85,10 @@ export abstract class BaseNabAddon<
 > extends BaseDebridAddon<C> {
   abstract api: A;
 
+  protected abstract isUsable(
+    result: SearchResultItem<A['namespace']>
+  ): boolean;
+
   protected async performSearch(
     parsedId: ParsedId,
     metadata: SearchMetadata
@@ -242,6 +246,7 @@ export abstract class BaseNabAddon<
       }
     }
 
+    const titleLanguages = getTitleLanguagesForUrl(this.userData.url, this.id);
     let queries: string[] = [];
     if (
       !queryParams.imdbid &&
@@ -260,7 +265,7 @@ export abstract class BaseNabAddon<
         )
           ? false
           : !queryParams.season && !queryParams.ep,
-        titleLanguages: getTitleLanguagesForUrl(this.userData.url, this.id),
+        titleLanguages,
       });
       searchType = 'query';
     }
@@ -315,6 +320,44 @@ export abstract class BaseNabAddon<
         );
       }
     }
+
+    const textSearchFunction = searchCapabilities.supportedParams.includes('q')
+      ? searchFunction
+      : capabilities.searching.search?.available
+        ? 'search'
+        : undefined;
+    if (textSearchFunction) {
+      // these name no season or episode, and find what the indexer has no ID for
+      const { tvdbid, imdbid, tmdbid, season, ep, ...textParams } = queryParams;
+      const fallbackResults = await this.searchFallbackQueries(
+        parsedId,
+        metadata,
+        results,
+        {
+          search: async (fallbackQueries) =>
+            (
+              await Promise.all(
+                fallbackQueries.map((q) =>
+                  queryLimit(() =>
+                    this.fetchResults(textSearchFunction, { ...textParams, q })
+                  )
+                )
+              )
+            ).flat(),
+          nameOf: (result) => result.title,
+          titleLanguages,
+          confirmed: searchType === 'id',
+          // the same text with a season and episode is another search
+          tried: season || ep ? [] : queries,
+          isUsable: (result) => this.isUsable(result),
+        }
+      );
+      if (fallbackResults) {
+        results = fallbackResults;
+        searchType = 'query';
+      }
+    }
+
     this.logger.info(
       `Completed search for ${capabilities.server.title} in ${getTimeTakenSincePoint(start)}`,
       {
