@@ -381,6 +381,7 @@ function LiveRow() {
 
 function LibraryRow({ view, first }: { view: BaseItemDto; first: boolean }) {
   const { stock } = useServerInfo();
+  const [length] = useSetting(settings.interface.rowLength);
   return (
     <ItemsRow
       id={`view:${view.Id}`}
@@ -395,6 +396,7 @@ function LibraryRow({ view, first }: { view: BaseItemDto; first: boolean }) {
       label={libraryLabel(view)}
       link={to.discover(view.Id!)}
       first={first}
+      limit={length === 'all' ? undefined : length}
     />
   );
 }

@@ -10,6 +10,7 @@ import {
   useSetting,
   MAX_FEATURED,
   HERO_SECONDS,
+  ROW_LENGTHS,
   TRAILER_SPOTS,
   type EpisodeLayout,
   type HeroMode,
@@ -39,6 +40,7 @@ function HomeCard() {
     settings.interface.mergeNextUp
   );
   const [liveTv, setLiveTv] = useSetting(settings.interface.liveTv);
+  const [rowLength, setRowLength] = useSetting(settings.interface.rowLength);
   const hasLiveTv = !!useLiveTvView().data;
 
   const featuredOptions = [
@@ -108,6 +110,20 @@ function HomeCard() {
         }))}
         value={String(heroSeconds)}
         onValueChange={(v) => setHeroSeconds(Number(v))}
+      />
+      <Select
+        label={t`Titles in each library row`}
+        help={t`A row with more ends with a card that opens the whole library in Discover.`}
+        options={ROW_LENGTHS.map((length) => ({
+          value: String(length),
+          label: length === 'all' ? t`All` : String(length),
+        }))}
+        value={String(rowLength)}
+        onValueChange={(value) =>
+          setRowLength(
+            ROW_LENGTHS.find((length) => String(length) === value) ?? 'all'
+          )
+        }
       />
       <Switch
         side="right"
