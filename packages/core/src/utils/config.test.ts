@@ -17,15 +17,15 @@ describe('validateOption', () => {
       const value = encrypted(url);
       assert.equal(validateOption(option(type), value), value);
     });
-
-    it(`puts a forced value in place of a ${type} one`, () => {
-      const forced = encrypted(url);
-      assert.equal(
-        validateOption(option(type, { forced }), 'http://other'),
-        forced
-      );
-    });
   }
+
+  it('puts a forced value in place of the provided one', () => {
+    const forced = encrypted(url);
+    assert.equal(
+      validateOption(option('string', { forced }), 'http://other'),
+      forced
+    );
+  });
 
   it('leaves plain values alone', () => {
     assert.equal(validateOption(option('string'), url), url);

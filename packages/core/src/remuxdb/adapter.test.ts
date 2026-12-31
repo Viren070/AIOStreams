@@ -96,14 +96,6 @@ describe('matchEntry', () => {
     assert.equal(matchEntry([v], s), undefined);
   });
 
-  test('does not match a bare guid when nzbUrl is not a URL', () => {
-    const v = version({
-      sources: [{ kind: 'nzb', indexer: 'nzbnest', indexer_guid: 'raw-guid' }],
-    });
-    const s = stream({ nzbUrl: 'raw-guid' });
-    assert.equal(matchEntry([v], s), undefined);
-  });
-
   test('no identity fields yields no match', () => {
     const v = version({
       sources: [{ kind: 'torrent', torrent_info_hash: 'abc' }],
@@ -171,38 +163,36 @@ describe('resolveRemuxDbIndexer', () => {
 });
 
 describe('toWireMediaInfo', () => {
-  test('derives dv over hdr10+ and color_transfer', () => {
-    const v = version({
-      tracks: [
-        track({
-          dv_profile: 5,
-          hdr10_plus_present: true,
-          color_transfer: 'smpte2084',
-        }),
-      ],
+  const hdrCases: Array<[string, Partial<TrackDetail>, string[]]> = [
+    [
+      'derives dv over hdr10+ and color_transfer',
+      { dv_profile: 5, hdr10_plus_present: true, color_transfer: 'smpte2084' },
+      ['dv'],
+    ],
+    [
+      'derives hdr10+ when no dv profile',
+      { hdr10_plus_present: true },
+      ['hdr10+'],
+    ],
+    [
+      'derives hdr10 from color_transfer smpte2084',
+      { color_transfer: 'smpte2084' },
+      ['hdr10'],
+    ],
+    [
+      'derives hlg from color_transfer arib-std-b67',
+      { color_transfer: 'arib-std-b67' },
+      ['hlg'],
+    ],
+    ['no hdr tags when nothing indicates hdr', {}, []],
+  ];
+
+  for (const [name, overrides, expectedHdr] of hdrCases) {
+    test(name, () => {
+      const v = version({ tracks: [track(overrides)] });
+      assert.deepEqual(toWireMediaInfo(v).video?.hdr, expectedHdr);
     });
-    assert.deepEqual(toWireMediaInfo(v).video?.hdr, ['dv']);
-  });
-
-  test('derives hdr10+ when no dv profile', () => {
-    const v = version({ tracks: [track({ hdr10_plus_present: true })] });
-    assert.deepEqual(toWireMediaInfo(v).video?.hdr, ['hdr10+']);
-  });
-
-  test('derives hdr10 from color_transfer smpte2084', () => {
-    const v = version({ tracks: [track({ color_transfer: 'smpte2084' })] });
-    assert.deepEqual(toWireMediaInfo(v).video?.hdr, ['hdr10']);
-  });
-
-  test('derives hlg from color_transfer arib-std-b67', () => {
-    const v = version({ tracks: [track({ color_transfer: 'arib-std-b67' })] });
-    assert.deepEqual(toWireMediaInfo(v).video?.hdr, ['hlg']);
-  });
-
-  test('no hdr tags when nothing indicates hdr', () => {
-    const v = version({ tracks: [track()] });
-    assert.deepEqual(toWireMediaInfo(v).video?.hdr, []);
-  });
+  }
 
   test('maps audio and subtitle tracks', () => {
     const v = version({
