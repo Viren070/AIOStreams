@@ -122,6 +122,9 @@ function dedupKeys(
       constants.DEFAULT_SMART_DETECT_ATTRIBUTES;
     const parts = attrs.map((attr) => {
       switch (attr) {
+        case 'edition':
+          // Apply the parsed edition set to every key below.
+          return undefined;
         case 'size':
           return stream.size !== undefined
             ? geometricRound(stream.size)
@@ -144,6 +147,14 @@ function dedupKeys(
       parts.filter((p) => p !== undefined).join('|')
     );
     streamKeys.push(`smartDetect:${hash}`);
+
+    // Any shared key joins groups transitively. Keep unmarked releases
+    // separate so they cannot connect two cuts via filename and info hash.
+    if (attrs.includes('edition') && stream.parsedFile?.editions?.length) {
+      const editions = [...new Set(stream.parsedFile.editions)].sort();
+      const prefix = JSON.stringify(editions);
+      return streamKeys.map((key) => prefix + key);
+    }
   }
 
   return streamKeys;
