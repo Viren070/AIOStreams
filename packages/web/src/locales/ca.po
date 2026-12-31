@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-29 13:51+0000\n"
+"PO-Revision-Date: 2026-12-31 18:52+0000\n"
 "Last-Translator: Enric Pagès i Gassull <enpaga@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Catalan <https://hosted.weblate.org/projects/aiostreams/web-app/ca/>\n"
 "Language: ca\n"
@@ -471,7 +471,7 @@ msgstr "Els botons d'un comandament a distància o d'un comandament de consola t
 
 #: src/app/settings/browsing.tsx
 msgid "A row with more ends with a card that opens the whole library in Discover."
-msgstr ""
+msgstr "Una fila amb més acabarà amb una targeta que obre la biblioteca sencera a Descobreix."
 
 #: src/app/settings/playback.tsx
 msgid "A set time before the end."
@@ -2353,9 +2353,8 @@ msgid "Home and libraries"
 msgstr "Inici i biblioteques"
 
 #: src/app/settings/page.tsx
-#, fuzzy
 msgid "Home, posters and episodes"
-msgstr "Inici, pòsters, tràilers i episodis"
+msgstr "Inici, pòsters, i episodis"
 
 #: src/app/settings/page.tsx
 msgid "Home, posters, trailers and episodes"
@@ -4681,9 +4680,8 @@ msgid "Seasons"
 msgstr "Temporades"
 
 #: src/components/media/cards.tsx
-#, fuzzy
 msgid "See all"
-msgstr "Selecciona-ho tot"
+msgstr "Mostra-ho tot"
 
 #: src/components/media/item-menu.tsx
 msgid "See the download"
@@ -6011,7 +6009,7 @@ msgstr "Pàgines de títols"
 
 #: src/app/settings/browsing.tsx
 msgid "Titles in each library row"
-msgstr ""
+msgstr "Títols en cada filera de la biblioteca"
 
 #: src/app/settings/interface.tsx
 msgid "Titles, synopses and version names stay in the language the server sends."
