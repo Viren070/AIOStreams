@@ -16,6 +16,9 @@ import {
   hashNzbUrl,
   buildResolveKey,
   removeDownloadOnAbort,
+  watchKeptDownload,
+  unlessAborted,
+  waitUnlessAborted,
   parseFileNames,
   selectableFileNames,
   selectableFiles,
@@ -1018,6 +1021,15 @@ export class StremThruService
     }
 
     if (magnetDownload.status !== 'downloaded') {
+      if (signal && ['failed', 'invalid'].includes(magnetDownload.status)) {
+        throw new DebridError(`Magnet download ${magnetDownload.status}`, {
+          statusCode: 400,
+          statusText: `Magnet download ${magnetDownload.status}`,
+          code: 'DOWNLOAD_FAILED',
+          headers: {},
+          body: { id: magnetDownload.id },
+        });
+      }
       StremThruService.playbackLinkCache.set(cacheKey, null, 60);
       if (!cacheAndPlay) {
         return undefined;
@@ -1026,18 +1038,34 @@ export class StremThruService
       const maxPolls = Math.ceil(
         this.cacheAndPlayOptions.maxWaitTime / pollingInterval
       );
+      const id = magnetDownload.id.toString();
+      const watch = () =>
+        signal &&
+        watchKeptDownload(
+          signal,
+          async () => (await this.getMagnet(id)).status,
+          pollingInterval,
+          this.cacheAndPlayOptions.maxWaitTime,
+          (m) => logger.warn(m)
+        );
+      const aborted = () => {
+        watch();
+        return new DebridError('resolve aborted (failover lost)', {
+          statusCode: 499,
+          statusText: 'Client Closed Request',
+          code: 'UNKNOWN',
+          headers: {},
+          body: null,
+        });
+      };
       for (let i = 0; i < maxPolls; i++) {
-        if (signal?.aborted) {
-          throw new DebridError('resolve aborted (failover lost)', {
-            statusCode: 499,
-            statusText: 'Client Closed Request',
-            code: 'UNKNOWN',
-            headers: {},
-            body: null,
-          });
-        }
-        await new Promise((resolve) => setTimeout(resolve, pollingInterval));
-        const list = await this.listMagnets();
+        if (
+          signal?.aborted ||
+          (await waitUnlessAborted(pollingInterval, signal))
+        )
+          throw aborted();
+        const list = await unlessAborted(this.listMagnets(), signal);
+        if (!list) throw aborted();
         const magnetDownloadInList = list.find(
           (magnet) => magnet.hash === hash
         );
@@ -1074,6 +1102,7 @@ export class StremThruService
         }
       }
       if (magnetDownload.status !== 'downloaded') {
+        watch();
         throw new DebridError(`Timed out waiting for magnet to download`, {
           statusCode: 408,
           statusText: `Timed out waiting for magnet to download`,
@@ -1283,6 +1312,15 @@ export class StremThruService
     }
 
     if (usenetDownload.status !== 'downloaded') {
+      if (signal && ['failed', 'invalid'].includes(usenetDownload.status)) {
+        throw new DebridError(`Usenet download ${usenetDownload.status}`, {
+          statusCode: 400,
+          statusText: `Usenet download ${usenetDownload.status}`,
+          code: 'DOWNLOAD_FAILED',
+          headers: {},
+          body: { id: usenetDownload.id },
+        });
+      }
       StremThruService.playbackLinkCache.set(cacheKey, null, 60);
       if (!cacheAndPlay) {
         return undefined;
@@ -1291,20 +1329,40 @@ export class StremThruService
         this.cacheAndPlayOptions.maxWaitTime /
           this.cacheAndPlayOptions.pollingInterval
       );
-      for (let i = 0; i < maxPolls; i++) {
-        if (signal?.aborted) {
-          throw new DebridError('resolve aborted (failover lost)', {
-            statusCode: 499,
-            statusText: 'Client Closed Request',
-            code: 'UNKNOWN',
-            headers: {},
-            body: null,
-          });
-        }
-        await new Promise((resolve) =>
-          setTimeout(resolve, this.cacheAndPlayOptions.pollingInterval)
+      const id = usenetDownload.id.toString();
+      const watch = () =>
+        signal &&
+        watchKeptDownload(
+          signal,
+          async () => (await this.getNzb(id)).status,
+          this.cacheAndPlayOptions.pollingInterval,
+          this.cacheAndPlayOptions.maxWaitTime,
+          (m) => logger.warn(m)
         );
-        const polledDownload = await this.getNzb(usenetDownload.id.toString());
+      const aborted = () => {
+        watch();
+        return new DebridError('resolve aborted (failover lost)', {
+          statusCode: 499,
+          statusText: 'Client Closed Request',
+          code: 'UNKNOWN',
+          headers: {},
+          body: null,
+        });
+      };
+      for (let i = 0; i < maxPolls; i++) {
+        if (
+          signal?.aborted ||
+          (await waitUnlessAborted(
+            this.cacheAndPlayOptions.pollingInterval,
+            signal
+          ))
+        )
+          throw aborted();
+        const polledDownload = await unlessAborted(
+          this.getNzb(usenetDownload.id.toString()),
+          signal
+        );
+        if (!polledDownload) throw aborted();
         logger.debug(`Polled status for ${nzb ? makeUrlLogSafe(nzb) : hash}`, {
           attempt: i + 1,
           status: polledDownload.status,
@@ -1335,6 +1393,7 @@ export class StremThruService
         }
       }
       if (usenetDownload.status !== 'downloaded') {
+        watch();
         throw new DebridError(
           `Timed out waiting for usenet download to complete`,
           {
