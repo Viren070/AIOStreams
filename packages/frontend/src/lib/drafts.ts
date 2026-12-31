@@ -95,7 +95,6 @@ function build(
 /* Opt-out                                                                     */
 /* -------------------------------------------------------------------------- */
 
-/** Blocks both localStorage and sessionStorage draft tiers when opted out. */
 export function isDraftOptOut(): boolean {
   return safeGet(localStorage, OPT_OUT_KEY) === '1';
 }
