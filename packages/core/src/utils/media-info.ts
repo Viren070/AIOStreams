@@ -159,16 +159,6 @@ function asPositiveInt(value: unknown): number | undefined {
     : undefined;
 }
 
-/** Width and height always come from the same source, so a frame size is never mixed. */
-function frameSize(
-  preferred: Partial<ParsedMediaInfo> | undefined,
-  base: Partial<ParsedMediaInfo> | undefined
-): Partial<ParsedMediaInfo> | undefined {
-  if (preferred?.videoWidth && preferred.videoHeight) return preferred;
-  if (base?.videoWidth && base.videoHeight) return base;
-  return undefined;
-}
-
 function dolbyVision(
   profile: unknown,
   compatibilityId: unknown,
@@ -623,6 +613,9 @@ export function mergeParsedMediaInfo(
 ): ParsedMediaInfo | undefined {
   if (!base && !preferred) return undefined;
   const dv = preferred?.dvProfile !== undefined ? preferred : base;
+  // A frame size is never put together from two sources.
+  const frame =
+    preferred?.videoWidth && preferred.videoHeight ? preferred : base;
 
   const merged = normaliseParsedMediaInfo({
     mediaInfoQuality: preferred?.mediaInfoQuality ?? base?.mediaInfoQuality,
@@ -640,8 +633,8 @@ export function mergeParsedMediaInfo(
     videoIndex: hasTrackLists(preferred)
       ? preferred?.videoIndex
       : base?.videoIndex,
-    videoWidth: frameSize(preferred, base)?.videoWidth,
-    videoHeight: frameSize(preferred, base)?.videoHeight,
+    videoWidth: frame?.videoWidth,
+    videoHeight: frame?.videoHeight,
     dvProfile: dv?.dvProfile,
     dvCompatibilityId: dv?.dvCompatibilityId,
     dvLevel: dv?.dvLevel,
