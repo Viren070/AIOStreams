@@ -1,5 +1,31 @@
 # Changelog
 
+## [0.18.0](https://github.com/Viren070/AIOStreams/compare/smart-tv-v0.17.2...smart-tv-v0.18.0) (2026-12-31)
+
+
+### Features
+
+* **web:** add a library row length with a See all card ([19d1155](https://github.com/Viren070/AIOStreams/commit/19d1155c742bea4307e8432194431e11467c267f))
+* **web:** add the stream type to what quick filters and badges read ([19d1155](https://github.com/Viren070/AIOStreams/commit/19d1155c742bea4307e8432194431e11467c267f))
+* **web:** leave the TV layout and auto-playing trailers off on phones ([19d1155](https://github.com/Viren070/AIOStreams/commit/19d1155c742bea4307e8432194431e11467c267f))
+* **web:** list the servers on the local network when adding one ([19d1155](https://github.com/Viren070/AIOStreams/commit/19d1155c742bea4307e8432194431e11467c267f))
+* **web:** read a version's hash for its addon subtitles ([19d1155](https://github.com/Viren070/AIOStreams/commit/19d1155c742bea4307e8432194431e11467c267f))
+* **web:** shuffle the hero's titles each hour ([19d1155](https://github.com/Viren070/AIOStreams/commit/19d1155c742bea4307e8432194431e11467c267f))
+* **web:** skip the episodes the playing file holds in up next ([19d1155](https://github.com/Viren070/AIOStreams/commit/19d1155c742bea4307e8432194431e11467c267f))
+* **web:** use community.aiostreams.org when a server names no community site ([19d1155](https://github.com/Viren070/AIOStreams/commit/19d1155c742bea4307e8432194431e11467c267f))
+
+
+### Bug Fixes
+
+* **web:** average a download's speed for its time left ([19d1155](https://github.com/Viren070/AIOStreams/commit/19d1155c742bea4307e8432194431e11467c267f))
+* **web:** clear the renderer's pictures with saved artwork ([19d1155](https://github.com/Viren070/AIOStreams/commit/19d1155c742bea4307e8432194431e11467c267f))
+* **web:** fail over from the version list already loaded ([19d1155](https://github.com/Viren070/AIOStreams/commit/19d1155c742bea4307e8432194431e11467c267f))
+* **web:** go straight back from a page another page opened ([19d1155](https://github.com/Viren070/AIOStreams/commit/19d1155c742bea4307e8432194431e11467c267f))
+* **web:** keep the desktop app full screen on Back in the TV layout ([19d1155](https://github.com/Viren070/AIOStreams/commit/19d1155c742bea4307e8432194431e11467c267f))
+* **web:** match a party's version on its id and size ([19d1155](https://github.com/Viren070/AIOStreams/commit/19d1155c742bea4307e8432194431e11467c267f))
+* **webos:** send mediaTransportType beside the load request's option ([#2287](https://github.com/Viren070/AIOStreams/issues/2287)) ([19d1155](https://github.com/Viren070/AIOStreams/commit/19d1155c742bea4307e8432194431e11467c267f))
+* **web:** translate the next airing label and known genres ([19d1155](https://github.com/Viren070/AIOStreams/commit/19d1155c742bea4307e8432194431e11467c267f))
+
 ## [0.17.2](https://github.com/Viren070/AIOStreams/compare/smart-tv-v0.17.1...smart-tv-v0.17.2) (2026-12-25)
 
 
