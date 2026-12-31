@@ -33,6 +33,7 @@ import {
   type JellyfinRequestContext,
 } from './context.js';
 import { summaryItem } from './items.js';
+import { resolveLaunch } from './launch.js';
 import { mapLimited, ROW_CONCURRENCY } from './library.js';
 import {
   authenticationResult,
@@ -73,6 +74,15 @@ function web(
     await handler(req, res, ctx);
   });
 }
+
+router.post(
+  '/AIOStreams/ResolveLaunch',
+  web(async (req, res, ctx) => {
+    const result = await resolveLaunch(ctx, req.body);
+    if (result.status === 200) res.json(result.item);
+    else res.status(result.status).json({ Message: result.message });
+  })
+);
 
 interface WebUser {
   profile: Profile;

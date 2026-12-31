@@ -54,12 +54,12 @@ export function saveCredentials(
   storage.remove(`${SIGNED_OUT_KEY}:${base}`);
 }
 
-/** Also stops a configuration sign-in from signing the app straight back in. */
-export function clearCredentials(base: string): void {
+/** Signing out also stops the app from reusing a configuration sign-in. */
+export function clearCredentials(base: string, reason?: 'expired'): void {
   storage.set(KEY, {
     Servers: read().filter((s) => s.ManualAddress !== base),
   } satisfies Stored);
-  storage.set(`${SIGNED_OUT_KEY}:${base}`, true);
+  if (reason !== 'expired') storage.set(`${SIGNED_OUT_KEY}:${base}`, true);
 }
 
 export function signedOut(base: string): boolean {

@@ -304,8 +304,15 @@ function Session({
   changeServer?: () => void;
   askAll?: () => void;
 }) {
-  const { phase, signIn, signInWithQuickConnect, switchUser, signOut, retry } =
-    useSessionPhase(base, askAll);
+  const {
+    phase,
+    signIn,
+    signInWithQuickConnect,
+    switchUser,
+    signOut,
+    retry,
+    verifyLaunch,
+  } = useSessionPhase(base, askAll);
   const changeServer = leave ?? currentHost().selectServer;
   const { crashReports } = currentHost();
 
@@ -316,11 +323,9 @@ function Session({
   const { i18n } = useLingui();
   const anonymous = React.useMemo(() => new JellyfinClient(base), [base]);
   const infoQuery = useServerInfoQuery(
-    phase.kind === 'ready' || phase.kind === 'picking'
-      ? phase.client
-      : anonymous
+    'client' in phase ? phase.client : anonymous
   );
-  const branding = phase.kind === 'picking' ? phase.branding : undefined;
+  const branding = phase.kind === 'config-pin' ? phase.branding : undefined;
   const info = React.useMemo(
     () => ({ ...(infoQuery.data ?? NO_SERVER_INFO), ...branding }),
     [infoQuery.data, branding]
@@ -374,6 +379,7 @@ function Session({
         />
       );
       break;
+    case 'config-pin':
     case 'picking':
       screen = (
         <UserPicker
@@ -388,6 +394,7 @@ function Session({
         <SessionProvider
           client={phase.client}
           user={phase.user}
+          verifyLaunch={verifyLaunch}
           switchUser={switchUser}
           signOut={signOut}
           changeServer={changeServer}
