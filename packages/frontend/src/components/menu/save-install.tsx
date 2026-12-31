@@ -2714,6 +2714,20 @@ export function useSaveInstall({ offerStremio = true } = {}) {
           }))
         }
       />
+      <Switch
+        label="Hide anime from search"
+        help="Leaves anime out of search suggestions and results."
+        moreHelp="Searches check the anime database by id, so anime is hidden even when a search catalog returns it as an ordinary movie or series. A variant can set this per profile."
+        side="right"
+        value={userData.jellyfin?.hideAnimeFromSearch ?? false}
+        defaultValue={false}
+        onValueChange={(value) =>
+          setUserData((prev) => ({
+            ...prev,
+            jellyfin: { ...prev.jellyfin, hideAnimeFromSearch: value },
+          }))
+        }
+      />
     </div>
   );
   const jellyfinMarkers = jellyfinSegmentsAvailable ? (

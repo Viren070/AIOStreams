@@ -20,6 +20,8 @@ import {
   contentItemType,
   defaultUserData,
   encodeItemId,
+  filterAnimePreviews,
+  isAnimeEntry,
   findCatalog,
   genreId,
   genreOptions,
@@ -797,6 +799,12 @@ async function handleItems(
       );
       return;
     }
+    const baseSelect = pageFilter(req, ctx, types, { parentId, catalog });
+    const select =
+      searchTerm && ctx.userData.jellyfin?.hideAnimeFromSearch
+        ? async (previews: MetaPreview[]) =>
+            filterAnimePreviews(await baseSelect(previews))
+        : baseSelect;
     const page = await getCatalogPage(engine, catalog, {
       startIndex,
       limit,
@@ -804,7 +812,7 @@ async function handleItems(
       search: searchTerm,
       exactTotal: isKodi(ctx) && wantsTotal(req),
       cursorKey: `${ctx.scope()}|${filterShape(req, types)}`,
-      select: pageFilter(req, ctx, types, { parentId, catalog }),
+      select,
       signal: untilClosed(res),
     });
     const items = await itemsFromPreviews(ctx, page.items, {
@@ -1682,7 +1690,10 @@ async function hintItems(
   const suggested = await suggestTitles(
     term,
     kinds ?? ['movie', 'series'],
-    limit
+    limit,
+    ctx.userData.jellyfin?.hideAnimeFromSearch
+      ? { filter: async (suggestion) => !(await isAnimeEntry(suggestion)) }
+      : undefined
   );
   if (!suggested) {
     const engine = await ctx.engine();

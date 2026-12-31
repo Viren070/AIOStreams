@@ -363,6 +363,11 @@ export class AnimeDatabase {
     return (await this.resolve(id)) !== null;
   }
 
+  /** Whether the database was turned off, so lookups always miss. */
+  public isDisabled(): boolean {
+    return this.disabled;
+  }
+
   public async getEntryById(
     idType: IdType,
     idValue: IdValue,
