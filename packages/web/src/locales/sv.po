@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-25 11:42+0000\n"
-"Last-Translator: bittin1ddc447d824349b2 <bittin1ddc447d824349b2@users.noreply.hosted.weblate.org>\n"
+"PO-Revision-Date: 2026-12-31 14:38+0000\n"
+"Last-Translator: Daniel Nylander <yeagersthlm2@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Swedish <https://hosted.weblate.org/projects/aiostreams/web-app/sv/>\n"
 "Language: sv\n"
 "MIME-Version: 1.0\n"
@@ -521,10 +521,9 @@ msgid "Account and server"
 msgstr "Konto och server"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Action"
-msgstr "Åtgärder"
+msgstr "Action"
 
 #: src/lib/format.ts
 msgctxt "genre"
@@ -645,7 +644,7 @@ msgstr "Avancerat"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Adventure"
-msgstr ""
+msgstr "Äventyr"
 
 #: src/lib/streams/index.ts
 msgid "Ahead"
@@ -664,9 +663,8 @@ msgid "Airs {day} · {until}"
 msgstr "Sänds {day} · {until}"
 
 #: src/app/item/_components/header.tsx
-#, fuzzy
 msgid "airs {until}"
-msgstr "Sänds {day} · {until}"
+msgstr "sänds {until}"
 
 #: src/app/discover/page.tsx src/app/favourites/page.tsx
 #: src/components/media/kind-tabs.tsx src/features/versions/version-list.tsx
