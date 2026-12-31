@@ -106,6 +106,7 @@ export const FIELD_REGISTRY: Readonly<Record<string, readonly string[]>> = {
     'rseMatched',
     'preloading',
     'idMatched',
+    'duplicates',
   ],
   metadata: [
     'queryType',
@@ -172,9 +173,11 @@ export const FIELD_REGISTRY: Readonly<Record<string, readonly string[]>> = {
   debug: ['json', 'jsonf'],
 } as const;
 
-export const OBJECT_LISTS: ReadonlySet<string> = new Set([
-  'stream.audioTracks',
-  'stream.subtitleTracks',
+/** Lists of objects, and the section `::each` binds an item to; null binds the sections it holds. */
+export const OBJECT_LISTS: ReadonlyMap<string, string | null> = new Map([
+  ['stream.audioTracks', 'track'],
+  ['stream.subtitleTracks', 'track'],
+  ['stream.duplicates', null],
 ]);
 
 /** Lower-cased name to its canonical spelling, so field names are case-insensitive. */

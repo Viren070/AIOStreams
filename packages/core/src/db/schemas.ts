@@ -1463,6 +1463,11 @@ export const ParsedFileSchema = z.object({
   hasChapters: z.boolean().optional(),
 });
 
+const StreamServiceSchema = z.object({
+  id: ServiceIds,
+  cached: z.boolean(),
+});
+
 export const ParsedStreamSchema = z.object({
   id: z.string().min(1),
   proxied: z.boolean().optional(),
@@ -1517,11 +1522,15 @@ export const ParsedStreamSchema = z.object({
   subtitles: z.array(SubtitleSchema).optional(),
   filename: z.string().optional(),
   folderName: z.string().optional(),
-  service: z
-    .object({
-      id: ServiceIds,
-      cached: z.boolean(),
-    })
+  service: StreamServiceSchema.optional(),
+  /** Copies the deduplicator removed in its favour, one per addon and service. */
+  duplicates: z
+    .array(
+      z.object({
+        addon: AddonSchema,
+        service: StreamServiceSchema.optional(),
+      })
+    )
     .optional(),
   /**Duration in milliseconds */
   duration: z.number().optional(),
