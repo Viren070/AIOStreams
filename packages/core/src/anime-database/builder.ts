@@ -79,6 +79,8 @@ export function buildAnimeEntry(record: AnimeRecord): AnimeEntry {
   return {
     mappings,
     tmdb: {
+      movieId: record.tmdb?.movieId,
+      tvId: record.tmdb?.tvId,
       seasonNumber: tmdbSeasonNumber,
       seasonId: tmdbSeasonId,
       fromEpisode: tmdbFromEpisode,

@@ -13,6 +13,17 @@ export interface ResolvedIds {
   tvdbId?: number;
 }
 
+function animeTmdbId(entry: AnimeEntry | null, mediaType: 'movie' | 'series') {
+  // TMDB movie and TV IDs are separate namespaces. Only fall back to the
+  // legacy single ID for records without any typed mapping.
+  const { movieId, tvId } = entry?.tmdb ?? {};
+  if (movieId !== undefined || tvId !== undefined) {
+    return mediaType === 'movie' ? movieId : tvId;
+  }
+  const id = entry?.mappings?.themoviedbId;
+  return id ? Number(id) : undefined;
+}
+
 export function resolveCrossProviderIds(
   parsedId: ParsedId,
   animeEntry: AnimeEntry | null,
@@ -21,9 +32,7 @@ export function resolveCrossProviderIds(
   let tmdbId =
     parsedId.type === 'themoviedbId'
       ? Number(parsedId.value)
-      : animeEntry?.mappings?.themoviedbId
-        ? Number(animeEntry.mappings.themoviedbId)
-        : undefined;
+      : animeTmdbId(animeEntry, mediaType);
   let imdbId =
     parsedId.type === 'imdbId'
       ? parsedId.value.toString()

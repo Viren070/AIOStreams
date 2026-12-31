@@ -71,14 +71,6 @@ export const fribbSource: AnimeSource = {
 
       const tvdbIdRaw = raw.thetvdb_id ?? raw.tvdb_id;
 
-      const themoviedbId =
-        typeof tmdbId === 'number' && Number.isFinite(tmdbId)
-          ? tmdbId
-          : typeof tmdbId === 'object' && tmdbId !== null
-            ? (tmdbId.tv ??
-              (Array.isArray(tmdbId.movie) ? tmdbId.movie[0] : undefined))
-            : undefined;
-
       const ids: SourceEntry['ids'] = {};
       const putId = (
         key: keyof SourceEntry['ids'],
@@ -101,11 +93,22 @@ export const fribbSource: AnimeSource = {
       putId('malId', raw.mal_id);
       putId('notifyMoeId', raw['notify.moe_id']);
       putId('simklId', raw.simkl_id);
-      putId('themoviedbId', themoviedbId);
       putId('thetvdbId', tvdbIdRaw);
       putId('traktId', raw.trakt_id);
 
       const entry: SourceEntry = { type, ids };
+
+      if (typeof tmdbId === 'number' && Number.isFinite(tmdbId)) {
+        putId('themoviedbId', tmdbId);
+      } else if (typeof tmdbId === 'object' && tmdbId !== null) {
+        const tvId = tmdbId.tv;
+        const movieId = Array.isArray(tmdbId.movie)
+          ? tmdbId.movie[0]
+          : undefined;
+        entry.tmdb = { tvId, movieId };
+        // Retain the existing single ID for reverse lookups.
+        putId('themoviedbId', tvId ?? movieId);
+      }
 
       if (seasonRaw?.tvdb !== undefined) {
         entry.tvdb = { ...(entry.tvdb ?? {}), seasonNumber: seasonRaw.tvdb };
