@@ -7,6 +7,7 @@ import {
   getWatchStateProvider,
   watchIdentityFor,
   openWatchSession,
+  pausedSince,
   playedThrough,
   resolveByItem,
   descriptorOf,
@@ -250,6 +251,7 @@ async function record(
     return;
   }
   const provider = getWatchStateProvider();
+  const reportedMs = positionMs;
   if (type === 'stop' && positionMs == null)
     positionMs =
       (await provider.getMany(ctx.watch, [identity.itemKey])).get(
@@ -264,9 +266,14 @@ async function record(
     opts.durationMs && !(known && opts.durationMs < known * CLIP_SHARE)
       ? opts.durationMs
       : known;
+  const stoppedAt =
+    type === 'stop'
+      ? await pausedSince(session, identity.itemKey, reportedMs)
+      : undefined;
   const event: WatchEvent = {
     type,
     identity,
+    at: stoppedAt,
     positionMs,
     durationMs,
     snapshot: snapshotOf(item),
@@ -305,6 +312,7 @@ async function record(
   await reportPlayback(ctx, 'stop', ref, {
     row,
     item,
+    at: stoppedAt,
     positionMs,
     durationMs,
     played: playedThrough(positionMs ?? 0, durationMs || row?.durationMs),
@@ -325,7 +333,11 @@ async function progressed(
 ): Promise<void> {
   const { positionMs } = event;
   // Only the session takes the runtime: on the tick it would mark the item played mid-play.
-  const { transition, row: existing } = await checkInWatchSession(session, {
+  const {
+    transition,
+    idle,
+    row: existing,
+  } = await checkInWatchSession(session, {
     positionMs,
     durationMs,
     paused,
@@ -335,13 +347,16 @@ async function progressed(
   if (
     existing?.endedAt != null &&
     existing.itemKey === event.identity.itemKey &&
-    Date.now() - existing.endedAt < LATE_TICK_MS
+    ((event.at ?? Infinity) < existing.endedAt ||
+      Date.now() - existing.endedAt < LATE_TICK_MS)
   )
     return;
+  // Written again, it would undo what another device played since the pause.
+  if (idle && existing?.itemKey === event.identity.itemKey) return;
   await getWatchStateProvider().record(ctx.watch, event);
 
-  // No row means no sweep could ever close it.
-  if (!existing) {
+  // Without an open row no sweep could ever close it, nor a pause be told apart.
+  if (!existing || existing.endedAt != null) {
     await openWatchSession(session, ref, {
       positionMs,
       durationMs,

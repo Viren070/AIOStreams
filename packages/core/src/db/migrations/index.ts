@@ -56,6 +56,7 @@ import { libraryProtected } from './0056_library_protected.js';
 import { usenetLibraryRebuilds } from './0057_usenet_library_rebuilds.js';
 import { dropCommunity } from './0058_drop_community.js';
 import { mediaInfoProbed } from './0059_media_info_probed.js';
+import { watchSessionActiveAt } from './0060_watch_session_active_at.js';
 import type { Migration } from './types.js';
 
 export const MIGRATIONS: readonly Migration[] = [
@@ -117,6 +118,7 @@ export const MIGRATIONS: readonly Migration[] = [
   usenetLibraryRebuilds,
   dropCommunity,
   mediaInfoProbed,
+  watchSessionActiveAt,
 ];
 
 export type { Migration } from './types.js';

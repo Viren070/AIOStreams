@@ -413,6 +413,8 @@ export async function reportPlayback(
   opts: {
     row?: WatchStateRow | null;
     item?: JellyfinItem | null;
+    /** When it happened, if not now. */
+    at?: number;
     positionMs?: number;
     durationMs?: number;
     /** A stop's own threshold decision; a played row may be mid rewatch. */
@@ -433,6 +435,7 @@ export async function reportPlayback(
       itemKey: itemKeyFor(ref),
       season: ref.season,
       episode: ref.episode,
+      at: opts.at,
       // The row clears the position once it decides the item was played.
       positionMs: opts.positionMs ?? opts.row?.positionMs,
       durationMs: opts.durationMs || opts.row?.durationMs,

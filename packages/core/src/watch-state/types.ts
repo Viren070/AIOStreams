@@ -167,8 +167,8 @@ export interface WatchProgressEvent {
   durationMs?: number;
   snapshot?: WatchSnapshot;
   /**
-   * When a stop sent after the fact happened, as from an app that was offline,
-   * or when a tick arrived.
+   * When a stop sent after the fact happened, as from an app that was offline
+   * or a player left paused, or when a tick arrived.
    */
   at?: number;
 }
