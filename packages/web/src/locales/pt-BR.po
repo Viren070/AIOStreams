@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-31 19:52+0000\n"
+"PO-Revision-Date: 2026-12-31 21:52+0000\n"
 "Last-Translator: Prokyro <prokyro@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/aiostreams/web-app/pt_BR/>\n"
 "Language: pt-BR\n"
@@ -475,7 +475,7 @@ msgstr "Os botões do controle remoto ou do gamepad também funcionam."
 
 #: src/app/settings/browsing.tsx
 msgid "A row with more ends with a card that opens the whole library in Discover."
-msgstr ""
+msgstr "Se houver mais títulos, um card no fim da fileira abre a biblioteca completa em Descobrir."
 
 #: src/app/settings/playback.tsx
 msgid "A set time before the end."
@@ -746,7 +746,7 @@ msgstr "Animação"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Anime"
-msgstr ""
+msgstr "Anime"
 
 #: src/app/settings/player.tsx src/lib/input/actions.ts
 msgid "Anime upscaling"
@@ -945,10 +945,9 @@ msgid "Bigger subtitles"
 msgstr "Legendas maiores"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Biography"
-msgstr "Filmografia"
+msgstr "Biografia"
 
 #: src/lib/streams/index.ts
 msgid "Bitrate"
@@ -1262,7 +1261,7 @@ msgstr "Combinar resultados de filmes e séries"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Comedy"
-msgstr ""
+msgstr "Comédia"
 
 #: src/app/settings/audio.tsx src/lib/playback/controller.ts
 msgid "Commentary"
@@ -1553,10 +1552,9 @@ msgid "Crew"
 msgstr "Equipe"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Crime"
-msgstr "Carmesim"
+msgstr "Crime"
 
 #: src/app/settings/theme.tsx
 msgid "Crimson"
@@ -3259,7 +3257,7 @@ msgstr "Nada"
 
 #: src/app/calendar/page.tsx
 msgid "Nothing airs this month from your shows or watchlist."
-msgstr "Nenhum episódio das suas séries ou da sua lista de acompanhamento estreia este mês."
+msgstr "Nenhum lançamento entre suas séries e seus favoritos neste mês."
 
 #: src/app/downloads/page.tsx
 msgid "Nothing downloaded yet. Download a movie or episode from its page, or a whole season from the show's."
