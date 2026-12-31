@@ -50,6 +50,28 @@ describe('parseMediaInfo', () => {
     assert.equal(result?.audioTracks?.[1].bitrate, undefined);
     assert.equal(result?.audioTracks?.[1].sampleRate, undefined);
   });
+
+  it('distinguishes Brazilian Portuguese and Latino tracks from their titles', () => {
+    const result = parseMediaInfo({
+      audio: [
+        { codec: 'aac', lang: 'por', title: 'Português (Brasil)' },
+        { codec: 'aac', lang: 'spa', title: 'Latin American' },
+      ],
+      subtitle: [
+        { codec: 'subrip', lang: 'por', title: 'Brasil' },
+        { codec: 'subrip', lang: 'por', title: 'pt-BR' },
+        { codec: 'subrip', lang: 'por', title: 'Português (Portugal)' },
+      ],
+    });
+    assert.deepEqual(
+      result?.audioTracks?.map((t) => t.lang),
+      ['Portuguese (Brazil)', 'Latino']
+    );
+    assert.deepEqual(
+      result?.subtitleTracks?.map((t) => t.lang),
+      ['Portuguese (Brazil)', 'Portuguese (Brazil)', 'Portuguese']
+    );
+  });
 });
 
 describe('normaliseParsedMediaInfo', () => {

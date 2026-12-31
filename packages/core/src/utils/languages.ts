@@ -319,6 +319,77 @@ export function languageToIso6392(language: string): string | undefined {
   return ANY_NAME_ENTRY_MAP.get(needle)?.iso_639_2.toLowerCase();
 }
 
+/** Regional languages kept apart from their base language, by tag. */
+const REGIONAL_LANGUAGES = [
+  { base: 'Spanish', name: 'Latino', tag: 'es-MX' },
+  { base: 'Portuguese', name: 'Portuguese (Brazil)', tag: 'pt-BR' },
+] as const;
+
+const REGIONAL_TAGS: Record<string, string> = Object.fromEntries(
+  REGIONAL_LANGUAGES.map((r) => [r.name.toLowerCase(), r.tag])
+);
+
+/** The code for a media stream: ISO 639-2, or a tag where the region matters. */
+export function languageToStreamTag(language: string): string | undefined {
+  return (
+    REGIONAL_TAGS[language.trim().toLowerCase()] ?? languageToIso6392(language)
+  );
+}
+
+/**
+ * Append regional variants after any base language tag they split off from
+ * (`por` -> `pt-BR`, `spa` -> `es-MX`), unless already listed. Tags that
+ * already name a region (`pt-BR`, `pt-PT`, `es-ES`, `es-MX`) stay unchanged.
+ */
+export function withRegionalFallbacks(codes: readonly string[]): string[] {
+  const canonicalOf = (code: string) =>
+    tagLanguage(code) ?? code.trim().toLowerCase();
+  const present = new Set(codes.map(canonicalOf));
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const code of codes) {
+    const key = code.trim().toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(code);
+    if (/[-_]/.test(code)) continue;
+    const base = canonicalOf(code);
+    for (const variant of REGIONAL_LANGUAGES) {
+      if (variant.base === base && !present.has(variant.name)) {
+        out.push(variant.tag);
+        present.add(variant.name);
+        seen.add(variant.tag.toLowerCase());
+      }
+    }
+  }
+  return out;
+}
+
+const TITLE_REGIONS = [
+  { language: 'spa', pattern: /latin/i, tag: 'es-MX' },
+  {
+    language: 'por',
+    pattern: /bra[sz]il|\bpt[-_. ]?br\b/i,
+    tag: 'pt-BR',
+  },
+];
+
+/**
+ * A track's language with the region its title gives: files tag Brazilian and
+ * European Portuguese both `por`, and only the title tells them apart.
+ */
+export function regionFromTitle(
+  lang: string,
+  title: string | null | undefined
+): string {
+  if (!title) return lang;
+  const code = languageToIso6392(lang) ?? lang.trim().toLowerCase();
+  return (
+    TITLE_REGIONS.find((r) => r.language === code && r.pattern.test(title))
+      ?.tag ?? lang
+  );
+}
+
 /** Convert an ISO 639-1 code (e.g. "pt") to a display name. */
 export function iso6391ToLanguage(code: string): string | undefined {
   const langs = FULL_LANGUAGE_MAPPING.filter(
@@ -358,10 +429,10 @@ const TAG_LANGUAGE_CACHE = new Map<string, string | undefined>();
  * outside LANGUAGES; a region the mapping lacks falls back to the language.
  */
 export function tagLanguage(tag: string): string | undefined {
-  const key = tag.trim().toLowerCase();
+  const key = tag.trim().replace(/_/g, '-').toLowerCase();
   if (!key || key.length > MAX_INPUT_LENGTH) return undefined;
   if (TAG_LANGUAGE_CACHE.has(key)) return TAG_LANGUAGE_CACHE.get(key);
-  const entry = findEntryByCode(key) ?? findEntryByCode(key.split(/[-_]/)[0]);
+  const entry = findEntryByCode(key) ?? findEntryByCode(key.split('-')[0]);
   const name = entry && getLanguageDisplayName(entry);
   if (TAG_LANGUAGE_CACHE.size >= NORMALISED_LANGUAGE_CACHE_MAX) {
     TAG_LANGUAGE_CACHE.clear();

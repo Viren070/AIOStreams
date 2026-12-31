@@ -1,3 +1,4 @@
+import { withRegionalFallbacks } from '@aiostreams/core/src/utils/languages';
 import {
   firstInLanguages,
   languageCode,
@@ -73,21 +74,6 @@ export function chooseTracks(
   const codes = audioCodes(prefs, source);
   let audioId = currentAudio;
   const wantedAudio = firstInLanguages(codes, audioPool, (t) => t.lang);
-  // The file's own rank before the server's.
-  const wantedSubtitle = preferredSubtitle(
-    [
-      ...subtitles.map((t) => ({
-        id: t.id,
-        Language: t.lang,
-        IsForced: t.forced,
-        Title: t.title,
-        IsHearingImpaired: t.hearingImpaired,
-        IsDefault: t.default,
-      })),
-      ...servers.map((s) => ({ ...s.stream, id: s.id })),
-    ],
-    prefs
-  );
 
   if (!picked) {
     audioId =
@@ -96,8 +82,9 @@ export function chooseTracks(
   } else {
     // Engines match a language's regions alike, and mpv ranks an exact tag
     // over the user's order. A pick outside the user's languages is their mpv.conf's.
+    const preferred = withRegionalFallbacks(codes);
     const rank = (lang: string | undefined) =>
-      lang ? codes.findIndex((code) => sameLanguage(code, lang)) : -1;
+      lang ? preferred.findIndex((code) => sameLanguage(code, lang)) : -1;
     const engineAudio = audioPool.find((t) => t.id === audioId);
     if (
       wantedAudio &&
@@ -106,7 +93,6 @@ export function chooseTracks(
     )
       audioId = wantedAudio.id;
   }
-  let subtitleId = wantedSubtitle?.id ?? null;
 
   const chosenAudio = audioPool.find((t) => t.id === audioId);
   const better =
@@ -121,13 +107,29 @@ export function chooseTracks(
   if (better) audioId = better.id;
 
   const playing = audio.find((t) => t.id === audioId);
-  const languages = subtitleLanguages(prefs);
+  const languages = withRegionalFallbacks(subtitleLanguages(prefs));
   const mode = prefs.SubtitleMode;
   const audioInLanguages = languages.some((l) =>
     sameLanguage(l, playing?.lang)
   );
   const onlyForced =
     mode === 'OnlyForced' || (mode === 'Smart' && audioInLanguages);
+  // The file's own rank before the server's.
+  const wantedSubtitle = preferredSubtitle(
+    [
+      ...subtitles.map((t) => ({
+        id: t.id,
+        Language: t.lang,
+        IsForced: t.forced,
+        Title: t.title,
+        IsHearingImpaired: t.hearingImpaired,
+        IsDefault: t.default,
+      })),
+      ...servers.map((s) => ({ ...s.stream, id: s.id })),
+    ],
+    onlyForced ? { ...prefs, SubtitleMode: 'OnlyForced' } : prefs
+  );
+  let subtitleId = wantedSubtitle?.id ?? null;
   const chosen = subtitles.find((t) => t.id === subtitleId);
   const server = servers.find((s) => s.id === subtitleId);
   if (chosen) {

@@ -6,6 +6,7 @@ import { settings, useSetting } from '@/lib/settings';
 import { storage } from '@/lib/storage';
 import { parseSubtitle, plainLines } from '@/lib/subtitles/cues';
 import { savedSubtitleDelay } from '@/lib/subtitles/delay';
+import { regionFromTitle } from '@aiostreams/core/src/utils/languages';
 import { subtitleUrl, textSubtitles } from '@/lib/subtitles/tracks';
 import { SUBTITLE_LIFT_MS, subtitleHeight } from '@/lib/subtitles/style';
 import type { MediaStream } from '@/lib/jellyfin/types';
@@ -80,6 +81,12 @@ function serverSubtitles(
         : [];
     });
 }
+
+/** Engines read a file's own tag, which leaves out the region its title gives. */
+const withRegion = (track: EngineTrack): EngineTrack => ({
+  ...track,
+  lang: track.lang && regionFromTitle(track.lang, track.title),
+});
 
 const asTrack = (track: EngineTrack): Track => ({
   id: track.id,
@@ -322,8 +329,8 @@ export function usePlayer(
       case 'position':
         return playhead.set(event);
       case 'tracks':
-        live.current.tracks = event.tracks;
-        return setTracks(event.tracks);
+        live.current.tracks = event.tracks.map(withRegion);
+        return setTracks(live.current.tracks);
       case 'chapters':
         return setChapters(event.chapters);
       case 'loaded': {
