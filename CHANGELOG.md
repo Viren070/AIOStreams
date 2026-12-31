@@ -1,5 +1,31 @@
 # Changelog
 
+## [2.39.5](https://github.com/Viren070/AIOStreams/compare/v2.39.4...v2.39.5) (2026-12-31)
+
+
+### Features
+
+* **engine:** keep the indexer on usenet library entries ([93a08b7](https://github.com/Viren070/AIOStreams/commit/93a08b78831e16e0d5c1c7faad5f7d3e7a896d9b))
+* **formatter:** add stream.duplicates ([#2282](https://github.com/Viren070/AIOStreams/issues/2282)) ([0b3d70e](https://github.com/Viren070/AIOStreams/commit/0b3d70ee813822d353bd73c858655f20fae145be))
+* **formatter:** add the video's width, height and aspect ratio ([#2262](https://github.com/Viren070/AIOStreams/issues/2262)) ([75441d0](https://github.com/Viren070/AIOStreams/commit/75441d0ec7297f7795c04b5952b2133abf58da3b))
+* **jellyfin:** send the episodes a version's file holds ([8a0e51e](https://github.com/Viren070/AIOStreams/commit/8a0e51e246c8332246bf113703efa238d9154661))
+* **jellyfin:** take VideoHash and VideoSize with PlaybackInfo ([cc51e8a](https://github.com/Viren070/AIOStreams/commit/cc51e8ae55fc30bdfa18af0e00ff7f1eae7eaf79))
+* **media-info:** keep StremThru's media_info v2 track details ([#2068](https://github.com/Viren070/AIOStreams/issues/2068)) ([2d8ea47](https://github.com/Viren070/AIOStreams/commit/2d8ea47d8562472daf14bb74b74525bddd84f735))
+* **presets:** add Subtitle Sync ([#1994](https://github.com/Viren070/AIOStreams/issues/1994)) ([3027655](https://github.com/Viren070/AIOStreams/commit/3027655d9116cdbe4c9b11a0d890a80faeed647a))
+
+
+### Bug Fixes
+
+* **builtins/m3u:** ignore blank header values in playlists ([#2340](https://github.com/Viren070/AIOStreams/issues/2340)) ([053b9c9](https://github.com/Viren070/AIOStreams/commit/053b9c9e8c1a40cf2d7e2a202c3870201eb5b2d2))
+* **builtins/nab:** send the API path's categories in place of the automatic ones ([#2267](https://github.com/Viren070/AIOStreams/issues/2267)) ([b003ea6](https://github.com/Viren070/AIOStreams/commit/b003ea63e3ca37d78ccb0fb2ea967d4d2db919d6))
+* **frontend:** keep no session drafts after opting out of drafts ([#2358](https://github.com/Viren070/AIOStreams/issues/2358)) ([1e5b63d](https://github.com/Viren070/AIOStreams/commit/1e5b63d07f532ac1fe49c5a8611c89425ebf0566))
+* **media-info:** keep Dolby Vision details from StremThru's reports ([#2341](https://github.com/Viren070/AIOStreams/issues/2341)) ([9f9794a](https://github.com/Viren070/AIOStreams/commit/9f9794a4d9d78d93d15fc3673525c012dd083d33))
+
+
+### Miscellaneous Chores
+
+* update the server's aiostreams-engine to v1.4.0 ([f08205c](https://github.com/Viren070/AIOStreams/commit/f08205c688d6e63d6d14360360b7452464ea8bfc))
+
 ## [2.39.4](https://github.com/Viren070/AIOStreams/compare/v2.39.3...v2.39.4) (2026-12-28)
 
 
