@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-31 21:52+0000\n"
+"PO-Revision-Date: 2027-01-01 02:52+0000\n"
 "Last-Translator: jimman2003 <jimman2003@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Greek <https://hosted.weblate.org/projects/aiostreams/web-app/el/>\n"
 "Language: el\n"
@@ -5223,9 +5223,8 @@ msgid "Stop"
 msgstr "Διακοπή"
 
 #: src/features/downloads/choose-episodes.tsx
-#, fuzzy
 msgid "Stop choosing"
-msgstr "Διακοπή ακρόασης"
+msgstr "Σταματήστε να επιλέγετε"
 
 #: src/app/search/page.tsx
 msgid "Stop listening"
