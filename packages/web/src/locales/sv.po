@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-31 14:40+0000\n"
+"PO-Revision-Date: 2026-12-31 15:02+0000\n"
 "Last-Translator: Daniel Nylander <yeagersthlm2@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Swedish <https://hosted.weblate.org/projects/aiostreams/web-app/sv/>\n"
 "Language: sv\n"
@@ -2366,7 +2366,7 @@ msgstr "Hem, sök och kataloger"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Horror"
-msgstr ""
+msgstr "Skräck"
 
 #: src/features/party/in-party.tsx
 msgid "Host"
@@ -2965,12 +2965,12 @@ msgstr "mpv.conf, input.conf, skript och shaderfiler i den här mappen används 
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Music"
-msgstr ""
+msgstr "Musik"
 
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Musical"
-msgstr ""
+msgstr "Musikal"
 
 #: src/features/player/picture-in-picture.tsx src/features/player/volume.tsx
 #: src/lib/input/actions.ts
@@ -2982,10 +2982,9 @@ msgid "Mute key"
 msgstr "Ljud av-knapp"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Mystery"
-msgstr "I går"
+msgstr "Mysterium"
 
 #: src/app/settings/_components/version-settings.tsx
 #: src/components/media/sort-picker.tsx src/features/playlists/playlists.tsx
@@ -3023,7 +3022,7 @@ msgstr "Ny spellista"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "News"
-msgstr ""
+msgstr "Nyheter"
 
 #: src/features/player/controls.tsx src/features/remote/remote-sheet.tsx
 #: src/lib/i18n.ts
@@ -3414,9 +3413,8 @@ msgid "On wide screens"
 msgstr "På breda skärmar"
 
 #: src/app/servers/page.tsx
-#, fuzzy
 msgid "On your network"
-msgstr "Endast ett nätverk"
+msgstr "I ditt nätverk"
 
 #: src/components/shell/usage-stats.tsx
 msgid "Once a day, the app sends an anonymous count with your type of device, system, app version, language, and country and region. Nothing that identifies you or what you watch is kept."
@@ -4237,10 +4235,9 @@ msgid "Reads and decodes the file itself and draws it on the graphics card, so i
 msgstr "Läser och avkodar filen och renderar den med grafikkortet, så att även format som webbläsaren saknar stöd för kan spelas upp, till exempel HEVC, Dolby Vision, AC-3, E-AC-3, TrueHD och DTS. Versioner som inte kan spelas upp öppnas i webbläsarens egen spelare."
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Reality"
-msgstr "Kvalitet"
+msgstr "Reality"
 
 #: src/lib/format.ts
 msgid "Recap"
@@ -4481,10 +4478,9 @@ msgid "Right"
 msgstr "Höger"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Romance"
-msgstr "Avbryt"
+msgstr "Romantik"
 
 #: src/app/settings/browsing.tsx
 msgid "Rotates through featured titles"
@@ -4616,17 +4612,17 @@ msgstr "Skanna koden med din telefon, eller öppna den här adressen i en webbl�
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Sci-Fi"
-msgstr ""
+msgstr "Sci-Fi"
 
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Sci-Fi & Fantasy"
-msgstr ""
+msgstr "Science fiction och fantasi"
 
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Science Fiction"
-msgstr ""
+msgstr "Science fiction"
 
 #: src/app/item/_components/trailer.tsx
 msgid "Scroll up for playback controls"
@@ -5082,7 +5078,7 @@ msgstr "Mindre undertexter"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Soap"
-msgstr ""
+msgstr "Såpopera"
 
 #: src/app/settings/theme.tsx
 msgid "Solid"
@@ -5142,10 +5138,9 @@ msgid "Speed up while held"
 msgstr "Öka hastigheten medan knappen hålls ned"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Sport"
-msgstr "Exportera"
+msgstr "Sport"
 
 #: src/app/settings/apps.tsx
 msgid "Stable"
@@ -5342,7 +5337,7 @@ msgstr "Stöd AIOStreams"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Suspense"
-msgstr ""
+msgstr "Spänning"
 
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "Swipe across to seek"
@@ -5432,12 +5427,12 @@ msgstr "Borttaget från gemenskapswebbplatsen"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Talk"
-msgstr ""
+msgstr "Samtal"
 
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Talk Show"
-msgstr ""
+msgstr "Pratshow"
 
 #: src/features/player/lock.tsx
 msgid "Tap to unlock"
@@ -5981,10 +5976,9 @@ msgid "Three days"
 msgstr "Tre dagar"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Thriller"
-msgstr "Utfyllnad"
+msgstr "Thriller"
 
 #: src/app/settings/interface.tsx
 msgid "Time format"
@@ -6128,10 +6122,9 @@ msgid "TV layout"
 msgstr "TV layout"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "TV Movie"
-msgstr "Filmer"
+msgstr "TV-film"
 
 #: src/app/settings/cache.tsx
 msgid "Two weeks"
@@ -6435,15 +6428,14 @@ msgid "Waiting for peers to send…"
 msgstr "Väntar på att noder ska skicka…"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "War"
-msgstr "Fält"
+msgstr "Krig"
 
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "War & Politics"
-msgstr ""
+msgstr "Krig och politik"
 
 #: src/lib/streams/index.ts
 msgid "Wasted"
@@ -6511,10 +6503,9 @@ msgid "Web app"
 msgstr "Webbapp"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Western"
-msgstr "I går"
+msgstr "Västern"
 
 #: src/components/send-report.tsx
 msgid "What happened"
