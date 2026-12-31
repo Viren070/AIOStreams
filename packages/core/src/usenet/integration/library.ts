@@ -3,8 +3,10 @@ import path from 'node:path';
 import {
   appConfig,
   downloadManager,
+  GrabHttpError,
   NotAnNzbError,
   NzbTooLargeError,
+  RateLimitedError,
 } from '../../utils/index.js';
 import { getDataFolder } from '../../utils/general.js';
 import { createLogger } from '../../logging/logger.js';
@@ -151,6 +153,34 @@ export async function canonicaliseNzbHash(
   return contentHash;
 }
 
+const INDEXER_LIMIT_TEXT = /\blimit\b|too many requests/i;
+
+/**
+ * Classify an indexer's refusal to hand out an NZB. Codes 100 to 102 are
+ * newznab's (https://newznab.readthedocs.io/en/latest/misc/api.html#newznab-error-codes),
+ * 429 is nZEDb's request limit. {@link RateLimitedError} is our own cooldown.
+ */
+function classifyIndexerRefusal(err: unknown): DebridError['code'] | undefined {
+  if (err instanceof RateLimitedError) return 'TOO_MANY_REQUESTS';
+  const httpStatus = err instanceof GrabHttpError ? err.status : undefined;
+  const doc =
+    err instanceof NotAnNzbError ? err.reason.indexerError : undefined;
+  const code = doc?.code?.trim();
+  if (httpStatus === 401 || code === '100') return 'UNAUTHORIZED';
+  if (httpStatus === 403 || code === '101' || code === '102') {
+    return 'FORBIDDEN';
+  }
+  // After the codes above, whose descriptions may mention a limit too.
+  if (
+    httpStatus === 429 ||
+    code === '429' ||
+    (doc?.description && INDEXER_LIMIT_TEXT.test(doc.description))
+  ) {
+    return 'TOO_MANY_REQUESTS';
+  }
+  return undefined;
+}
+
 /**
  * Fetch raw NZB XML for a source URL. Directly-uploaded NZBs
  * (`local-nzb://<hash>`) are read from the usenet engine; everything else is
@@ -175,9 +205,27 @@ export async function fetchNzb(
       type: 'upstream_error',
     });
   }
+  const grabUrl = behindOwnProxy(url);
   try {
-    return await downloadManager.grabNzb(behindOwnProxy(url), { signal });
+    return await downloadManager.grabNzb(grabUrl, { signal });
   } catch (err) {
+    const refusal = classifyIndexerRefusal(err);
+    if (refusal) {
+      throw new DebridError(
+        `${new URL(grabUrl).host}: ${(err as Error).message}`,
+        {
+          // The indexer refused us, not our client.
+          statusCode: 502,
+          statusText: 'Bad Gateway',
+          code: refusal,
+          headers: {},
+          body: null,
+          type: 'upstream_error',
+          cause: err,
+          indexerScoped: true,
+        }
+      );
+    }
     if (err instanceof NotAnNzbError) {
       throw new DebridError(err.message, {
         statusCode: 502,
