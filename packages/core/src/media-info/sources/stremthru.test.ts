@@ -1,6 +1,5 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-// Load the core entry point first; the debrid services import each other.
 import '../../index.js';
 import { fromWireMediaInfo } from './stremthru.js';
 

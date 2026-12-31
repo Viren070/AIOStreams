@@ -1,5 +1,6 @@
 import { featureFiles } from '../../debrid/utils.js';
 import { torrentKey } from '../../release-blocklist/keys.js';
+import type { MediaInfo } from '../../utils/media-info.js';
 import {
   MediaInfoRecordSchema,
   type MediaInfoRecord,
@@ -15,14 +16,7 @@ const KEPT_MINOR = 1;
 
 /** StremThru's per-file `media_info`, as its magnet checks return it. */
 interface WireMediaInfo {
-  video?: {
-    bit_depth?: unknown;
-    codec?: unknown;
-    hdr?: unknown;
-    h?: unknown;
-    index?: unknown;
-    w?: unknown;
-  };
+  video?: MediaInfo['video'];
   audio?: Record<string, unknown>[];
   subtitle?: Record<string, unknown>[];
   format?: { n?: unknown; dur?: unknown; s?: unknown; br?: unknown };
@@ -102,8 +96,7 @@ export function fromWireMediaInfo(
     });
   }
   if (!tracks.some((t) => t.type !== 'video')) return undefined;
-  // Older reports have no container indexes: number those in order, and any
-  // with unusable ones.
+  // Older reports have no container indexes.
   const indexes = tracks.map((t) => t.index);
   if (indexes.includes(-1) || new Set(indexes).size !== indexes.length) {
     tracks.forEach((t, i) => (t.index = i));
