@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.19.0](https://github.com/Viren070/AIOStreams/compare/webos-v0.18.0...webos-v0.19.0) (2026-12-31)
+
+
+### Features
+
+* **web:** add a library row length with a See all card ([ff52672](https://github.com/Viren070/AIOStreams/commit/ff52672f68367c4babdb33e5ff57d60fa6670b15))
+* **web:** add the stream type to what quick filters and badges read ([ff52672](https://github.com/Viren070/AIOStreams/commit/ff52672f68367c4babdb33e5ff57d60fa6670b15))
+* **web:** leave the TV layout and auto-playing trailers off on phones ([ff52672](https://github.com/Viren070/AIOStreams/commit/ff52672f68367c4babdb33e5ff57d60fa6670b15))
+* **web:** list the servers on the local network when adding one ([ff52672](https://github.com/Viren070/AIOStreams/commit/ff52672f68367c4babdb33e5ff57d60fa6670b15))
+* **webos:** find servers on the local network ([38e4037](https://github.com/Viren070/AIOStreams/commit/38e40372755dc3623aad15cbb51746d560507ee3))
+* **web:** read a version's hash for its addon subtitles ([ff52672](https://github.com/Viren070/AIOStreams/commit/ff52672f68367c4babdb33e5ff57d60fa6670b15))
+* **web:** shuffle the hero's titles each hour ([ff52672](https://github.com/Viren070/AIOStreams/commit/ff52672f68367c4babdb33e5ff57d60fa6670b15))
+* **web:** skip the episodes the playing file holds in up next ([ff52672](https://github.com/Viren070/AIOStreams/commit/ff52672f68367c4babdb33e5ff57d60fa6670b15))
+* **web:** use community.aiostreams.org when a server names no community site ([ff52672](https://github.com/Viren070/AIOStreams/commit/ff52672f68367c4babdb33e5ff57d60fa6670b15))
+
+
+### Bug Fixes
+
+* **web:** average a download's speed for its time left ([ff52672](https://github.com/Viren070/AIOStreams/commit/ff52672f68367c4babdb33e5ff57d60fa6670b15))
+* **web:** clear the renderer's pictures with saved artwork ([ff52672](https://github.com/Viren070/AIOStreams/commit/ff52672f68367c4babdb33e5ff57d60fa6670b15))
+* **web:** fail over from the version list already loaded ([ff52672](https://github.com/Viren070/AIOStreams/commit/ff52672f68367c4babdb33e5ff57d60fa6670b15))
+* **web:** go straight back from a page another page opened ([ff52672](https://github.com/Viren070/AIOStreams/commit/ff52672f68367c4babdb33e5ff57d60fa6670b15))
+* **web:** keep the desktop app full screen on Back in the TV layout ([ff52672](https://github.com/Viren070/AIOStreams/commit/ff52672f68367c4babdb33e5ff57d60fa6670b15))
+* **web:** match a party's version on its id and size ([ff52672](https://github.com/Viren070/AIOStreams/commit/ff52672f68367c4babdb33e5ff57d60fa6670b15))
+* **webos:** send mediaTransportType beside the load request's option ([#2287](https://github.com/Viren070/AIOStreams/issues/2287)) ([0ded788](https://github.com/Viren070/AIOStreams/commit/0ded788fee8410bf6fb27cd34330594ae45ff428))
+* **web:** translate the next airing label and known genres ([ff52672](https://github.com/Viren070/AIOStreams/commit/ff52672f68367c4babdb33e5ff57d60fa6670b15))
+
 ## [0.18.0](https://github.com/Viren070/AIOStreams/compare/webos-v0.17.1...webos-v0.18.0) (2026-12-25)
 
 
