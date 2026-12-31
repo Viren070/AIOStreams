@@ -23,6 +23,12 @@ export interface LockOptions {
   retryInterval?: number;
   type?: 'memory' | 'sql' | 'redis' | 'file';
   lockDir?: string; // Required for file-based locks
+  /**
+   * A caller whose work must never run outside the lock. When the Redis lock
+   * has already been released by the time a waiter subscribes, the waiter takes
+   * the lock itself instead of running the callback unguarded.
+   */
+  exclusive?: boolean;
 }
 
 export interface LockResult<T> {
@@ -265,6 +271,9 @@ export class DistributedLock {
     // Waiter logic
     return new Promise((resolve, reject) => {
       let timeoutId: NodeJS.Timeout;
+      // Set once the holder's result or the timeout has answered this waiter,
+      // so the lock check below cannot answer a second time.
+      let settled = false;
 
       const cleanup = () => {
         clearTimeout(timeoutId);
@@ -275,6 +284,9 @@ export class DistributedLock {
       };
 
       const subscriber = (message: string) => {
+        // A late message must not answer a waiter the lock check has taken.
+        if (settled) return;
+        settled = true;
         cleanup();
         const storedResult: StoredResult<T> = parseLockResult(message);
         if (storedResult.error) {
@@ -289,6 +301,7 @@ export class DistributedLock {
       };
 
       const onTimeout = () => {
+        settled = true;
         cleanup();
         const errorMessage = `Timed out waiting for redis lock on key: ${key}`;
         logger.error(errorMessage);
@@ -301,7 +314,17 @@ export class DistributedLock {
           // Double-check the lock's existence to handle race conditions.
           this.redis!.get(redisKey)
             .then((lockValue) => {
-              if (lockValue === null) {
+              if (lockValue === null && !settled) {
+                settled = true;
+                cleanup();
+                if (options.exclusive) {
+                  // Taking the lock again keeps the callback inside it.
+                  logger.debug(
+                    `Lock for key ${key} was released before subscription completed; taking it.`
+                  );
+                  this.withRedisLock(key, fn, options).then(resolve, reject);
+                  return;
+                }
                 /*
                  * The holder finished between the failed acquire and the
                  * subscription, so nothing was published to wait for. Running
@@ -310,7 +333,6 @@ export class DistributedLock {
                 logger.debug(
                   `Lock for key ${key} was released before subscription completed; running it here.`
                 );
-                cleanup();
                 fn().then(
                   (result) => resolve({ result, cached: false }),
                   reject

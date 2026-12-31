@@ -68,7 +68,7 @@ export const PAGES: Record<PageId, { title: string; description: string }> = {
   },
   'other-apps': {
     title: 'Other apps',
-    description: 'Jellyfin apps, Seanime, Chillio, Aniyomi and APIs.',
+    description: 'Plex, Jellyfin apps, Seanime, Chillio, Aniyomi and APIs.',
   },
   configuration: {
     title: 'Configuration',

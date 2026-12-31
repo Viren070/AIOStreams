@@ -215,6 +215,10 @@ export const Env = cleanEnv(process.env, {
     default: `http://localhost:${process.env.PORT || 3000}`,
     desc: 'Internal URL of the addon, used for internal communication between built-in addons and the server',
   }),
+  AIOSTREAMS_PLEX_PLANS_FILE: str({
+    default: '',
+    desc: 'Path to the operator-managed Plex sync plans JSON file',
+  }),
   INTERNAL_SECRET: readonly({
     default: randomBytes(32).toString('hex'),
     desc: 'Internal secret for the addon, used for internal communication between built-in addons and the server',

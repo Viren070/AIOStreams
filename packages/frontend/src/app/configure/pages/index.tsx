@@ -43,6 +43,7 @@ import {
 } from '@/components/menu/save-install';
 import { AppPreview } from '@/components/menu/app-preview';
 import { LinkedAccountsSection } from '@/components/menu/linked-accounts';
+import { PlexAccountLink, PlexSyncSetup } from '@/components/shared/plex-setup';
 import { ProfileCard } from '@/components/menu/profile-card';
 import { ProfileList } from '@/components/menu/profiles/profile-list';
 import { JellyfinTrackers } from '@/components/menu/profiles/trackers';
@@ -359,6 +360,7 @@ function StremioPage() {
 }
 
 function OtherAppsPage() {
+  const { status } = useStatus();
   const { uuid } = useUserData();
   const { setPage } = useMenu();
   const { installProps, account, modals } = useSaveInstall({
@@ -373,6 +375,10 @@ function OtherAppsPage() {
           onOpenJellyfin={() => setPage('app')}
         />
       </SettingsCard>
+      <PlexAccountLink />
+      <PlexSyncSetup
+        baseUrl={status?.settings?.baseUrl || window.location.origin}
+      />
       <SettingsCard title="Programmatic access">
         <ApiCards {...installProps} />
       </SettingsCard>

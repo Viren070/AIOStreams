@@ -477,6 +477,7 @@ export const TAB_MANIFEST: Record<string, Omit<TabDef, 'section'>> = {
     icon: BiTv,
     group: 'Integrations',
     order: 410,
+    editors: ['plex.tunerSetup'],
   },
   party: {
     label: 'Watch Parties',
