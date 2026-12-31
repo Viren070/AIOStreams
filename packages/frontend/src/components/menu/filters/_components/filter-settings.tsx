@@ -15,12 +15,17 @@ import {
 import { restrictToVerticalAxis } from '@dnd-kit/modifiers';
 import { CSS } from '@dnd-kit/utilities';
 import { Combobox } from '@aiostreams/ui/combobox';
+import { Switch } from '@aiostreams/ui/switch';
 import { SettingsCard } from '../../../shared/settings-card';
 import { IconButton } from '@aiostreams/ui/button';
 import { FaRegTrashAlt } from 'react-icons/fa';
 import { useMode } from '@/context/mode';
+import type { UserData } from '@aiostreams/core';
 
 // Types
+
+// Derived from the schema so the allowed values live in one place.
+export type MatchMode = NonNullable<UserData['excludedAudioTagsMatchMode']>;
 
 export type FilterSettingsProps<T extends string> = {
   filterName: string;
@@ -32,6 +37,19 @@ export type FilterSettingsProps<T extends string> = {
   onRequiredChange: (required: T[]) => void;
   onExcludedChange: (excluded: T[]) => void;
   onIncludedChange: (included: T[]) => void;
+  /**
+   * How the Required list is matched against the values of one result. When
+   * `onRequiredMatchModeChange` is provided, a switch is shown under the
+   * Required list (Advanced mode only, like the list itself).
+   */
+  requiredMatchMode?: MatchMode;
+  onRequiredMatchModeChange?: (mode: MatchMode) => void;
+  /**
+   * How the Excluded list is matched against the values of one result. When
+   * `onExcludedMatchModeChange` is provided, an Advanced-only switch is shown.
+   */
+  excludedMatchMode?: MatchMode;
+  onExcludedMatchModeChange?: (mode: MatchMode) => void;
   options: { name: string; value: T }[];
 };
 
@@ -47,6 +65,10 @@ export function FilterSettings<T extends string>({
   onRequiredChange,
   onExcludedChange,
   onIncludedChange,
+  requiredMatchMode,
+  onRequiredMatchModeChange,
+  excludedMatchMode,
+  onExcludedMatchModeChange,
   options,
 }: FilterSettingsProps<T>) {
   const [required, setRequired] = useState<T[]>(requiredOptions);
@@ -55,6 +77,9 @@ export function FilterSettings<T extends string>({
   const [included, setIncluded] = useState<T[]>(includedOptions);
   const [isDragging, setIsDragging] = useState(false);
   const { mode } = useMode();
+  const lowerFilterName = filterName.toLowerCase();
+  const excludedMatchModeEnabled = excludedMatchMode === 'all';
+  const requiredMatchModeEnabled = requiredMatchMode === 'all';
 
   const filterToAllowedValues = (filter: T[]) => {
     return filter.filter((value) => options.some((opt) => opt.value === value));
@@ -133,7 +158,11 @@ export function FilterSettings<T extends string>({
           {mode === 'pro' && (
             <Combobox
               label={`Required ${filterName}`}
-              help={`Any stream that is not one of the required ${filterName.toLowerCase()} will be excluded.`}
+              help={
+                requiredMatchModeEnabled
+                  ? `Any stream that does not have all of the required ${lowerFilterName} will be excluded.`
+                  : `Any stream that is not one of the required ${lowerFilterName} will be excluded.`
+              }
               value={required}
               onValueChange={(values) => {
                 setRequired(values as T[]);
@@ -149,11 +178,26 @@ export function FilterSettings<T extends string>({
               placeholder={`Select required ${filterName.toLowerCase()}...`}
             />
           )}
+          {mode === 'pro' && onRequiredMatchModeChange && (
+            <Switch
+              label={`Require all ${lowerFilterName}`}
+              help={`Off: a stream is kept if it has at least one of the required ${lowerFilterName}. On: a stream is kept only if it has every one of them.`}
+              side="right"
+              value={requiredMatchModeEnabled}
+              onValueChange={(value) =>
+                onRequiredMatchModeChange(value ? 'all' : 'any')
+              }
+            />
+          )}
           <div>
             <Combobox
               label={`Excluded ${filterName}`}
               value={excluded}
-              help={`Any stream that is one of the excluded ${filterName.toLowerCase()} will be excluded.`}
+              help={
+                excludedMatchModeEnabled
+                  ? `A stream is excluded only if all of its ${lowerFilterName} are among the excluded ${lowerFilterName}.`
+                  : `Any stream that is one of the excluded ${lowerFilterName} will be excluded.`
+              }
               onValueChange={(values) => {
                 setExcluded(values as T[]);
                 onExcludedChange(values as T[]);
@@ -168,6 +212,17 @@ export function FilterSettings<T extends string>({
               placeholder={`Select excluded ${filterName.toLowerCase()}...`}
             />
           </div>
+          {mode === 'pro' && onExcludedMatchModeChange && (
+            <Switch
+              label={`Only exclude streams with nothing but excluded ${lowerFilterName}`}
+              help={`Off: a stream is excluded if it has at least one of the excluded ${lowerFilterName}. On: a stream is excluded only if every one of its ${lowerFilterName} is excluded, so a release that also carries one you did not exclude is kept.`}
+              side="right"
+              value={excludedMatchModeEnabled}
+              onValueChange={(value) =>
+                onExcludedMatchModeChange(value ? 'all' : 'any')
+              }
+            />
+          )}
           {mode === 'pro' && (
             <div>
               <Combobox
