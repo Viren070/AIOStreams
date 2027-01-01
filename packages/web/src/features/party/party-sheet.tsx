@@ -34,7 +34,7 @@ export function PartySheet() {
         GUTTER,
         'pb-3 pt-[calc(1rem+var(--sheet-top,env(safe-area-inset-top)))]'
       )}
-      closeClass="end-[max(0.5rem,env(safe-area-inset-right))] top-[calc(0.75rem+env(safe-area-inset-top))]"
+      closeClass="end-2 top-[calc(0.75rem+env(safe-area-inset-top))]"
     >
       {state && !invite ? (
         <InParty state={state} />

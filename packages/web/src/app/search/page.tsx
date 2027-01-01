@@ -332,7 +332,7 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
         </div>
       )}
       {searching && !loading && !found && (
-        <p className="text-[--muted]">
+        <p className="fold-lead text-[--muted]">
           <Trans>Nothing found for “{query}”.</Trans>
         </p>
       )}

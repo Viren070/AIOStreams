@@ -11,6 +11,7 @@ import { Skeleton } from '@aiostreams/ui/skeleton';
 import { Tooltip } from '@aiostreams/ui/tooltip';
 import { cn } from '@aiostreams/ui/core/styling';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
+import { useFoldingPhone } from '@/lib/fold';
 import { currentHost } from '@/lib/hosts';
 import { useSession } from '@/lib/jellyfin/session';
 import {
@@ -235,7 +236,8 @@ export function Header({
       : undefined
   );
   const phone = useMediaQuery('(pointer: coarse) and (max-width: 639px)');
-  const quick = (phone || panes) && !currentHost().tv;
+  const folds = useFoldingPhone();
+  const quick = (phone || panes || folds) && !currentHost().tv;
   // A collection may offer nothing besides its links, which then stay in line.
   const labelled =
     quick &&
@@ -417,7 +419,10 @@ export function Header({
         {labelled && (
           <div
             data-ui="item-quick-actions"
-            className="grid auto-cols-fr grid-flow-col gap-1"
+            className={cn(
+              'grid auto-cols-fr grid-flow-col gap-1',
+              !panes && 'sm:auto-cols-[minmax(5.5rem,max-content)]'
+            )}
           >
             <QuickShown.Provider value={shown}>
               <SecondaryActions

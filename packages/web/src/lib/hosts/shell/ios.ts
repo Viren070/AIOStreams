@@ -13,6 +13,7 @@ import {
   appListen,
   appSaveFile,
   followPhoneApp,
+  keepFieldInView,
 } from './mobile';
 import { appEngine } from './player';
 import { shellCrashReports } from './reports';
@@ -24,6 +25,7 @@ const fold = createLive<Fold | null>(null);
 
 export function setupIos(): () => void {
   const unfollow = followPhoneApp(true);
+  const leaveField = keepFieldInView();
   const unfold = followFold(fold);
   const leaveColumn = followStatusColumn(statusColumn);
   const unsubscribe = appBridge()?.subscribe((m) => {
@@ -53,6 +55,7 @@ export function setupIos(): () => void {
   appBridge()?.send({ type: 'screen-ready' });
   return () => {
     unfollow();
+    leaveField();
     unsubscribe?.();
     unfold();
     leaveColumn();

@@ -69,7 +69,7 @@ const FOLLOW_POLL_MS = 20_000;
 /** A device given a title may take this long to start it. */
 const STARTING_MS = 60_000;
 
-const GUTTER = 'ps-4 pe-[max(1rem,env(safe-area-inset-right))] side-bar:pe-4';
+const GUTTER = 'px-4';
 
 export function RemoteSheet() {
   const { open, opening, following } = useSheet();
@@ -112,7 +112,7 @@ export function RemoteSheet() {
           GUTTER,
           'pb-3 pt-[calc(1rem+var(--sheet-top,env(safe-area-inset-top)))]'
         )}
-        closeClass="end-[max(0.5rem,env(safe-area-inset-right))] top-[calc(0.75rem+env(safe-area-inset-top))]"
+        closeClass="end-2 top-[calc(0.75rem+env(safe-area-inset-top))]"
       >
         <div
           data-nav-group

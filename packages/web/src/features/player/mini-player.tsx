@@ -129,12 +129,18 @@ function room() {
 
 type Area = ReturnType<typeof room>;
 
+/** What the smallest card takes. */
+const LEAST_BELOW = (256 * 9) / 16 + STRIP + 2 * MARGIN;
+
 /** The side of the crease a corner is on. */
 function halfOf(area: Area, fold: Fold, corner: MiniCorner): Area {
-  if (fold.axis === 'horizontal')
-    return corner.startsWith('bottom')
-      ? { ...area, top: Math.max(area.top, fold.end) }
+  if (fold.axis === 'horizontal') {
+    const below = Math.max(area.top, fold.end);
+    // A keyboard can leave it too little below.
+    return corner.startsWith('bottom') && area.bottom - below >= LEAST_BELOW
+      ? { ...area, top: below }
       : { ...area, bottom: Math.min(area.bottom, fold.start) };
+  }
   const rtl = document.documentElement.dir === 'rtl';
   return corner.endsWith('end') !== rtl
     ? { ...area, left: Math.max(area.left, fold.end) }

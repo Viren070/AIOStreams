@@ -139,7 +139,7 @@ export function PartyLayer() {
           className={cn(
             'pointer-events-none fixed bottom-[calc(7rem+env(safe-area-inset-bottom))] fold-laptop:bottom-[calc(100dvh-var(--fold-start)+1rem)] end-[max(1.5rem,env(safe-area-inset-right))] h-64 w-24',
             sheetOpen
-              ? 'z-[51] sm:ltr:end-[calc(24rem+1.5rem)] fold-book:ltr:end-[calc(100vw-var(--fold-start)+1.5rem)] fold-laptop:ltr:end-6'
+              ? 'z-[51] sm:ltr:end-[calc(24rem+1.5rem)] foldable:max-[799px]:bottom-[calc(50dvh+1rem)] foldable:max-[799px]:ltr:end-6 fold-book:ltr:end-[calc(100vw-var(--fold-start)+1.5rem)] fold-laptop:ltr:end-6 foldable:rtl:end-[calc(24rem+1.5rem)] foldable:max-[799px]:rtl:end-6 fold-book:rtl:end-[calc(var(--fold-end)+1.5rem)]'
               : 'z-[15]'
           )}
         >

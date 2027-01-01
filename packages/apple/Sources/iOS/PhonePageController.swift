@@ -21,15 +21,13 @@ final class PhonePageController: PageController {
   override func viewDidLoad() {
     super.viewDidLoad()
     backSwipe.start()
-    registerForTraitChanges([UITraitHorizontalSizeClass.self, UITraitVerticalSizeClass.self]) {
-      (page: PhonePageController, _) in page.setNeedsUpdateOfSupportedInterfaceOrientations()
-    }
     engine.hostChanged = { DownloadQueue.shared.engineChanged(to: $0) }
   }
 
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
     screenShape.follow()
+    fullScreen.follow()
   }
 
   override func appLeft() {

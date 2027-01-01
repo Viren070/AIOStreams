@@ -504,7 +504,7 @@ export function CalendarPage({ month }: { month?: string }) {
               )}
             </div>
             {!calendar.isLoading && !inMonth && (
-              <p className="text-[--muted]">
+              <p className="fold-lead text-[--muted]">
                 <Trans>
                   Nothing airs this month from your shows or watchlist.
                 </Trans>

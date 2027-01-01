@@ -453,7 +453,7 @@ export function DownloadsPage() {
         </div>
 
         {!mine.length && (
-          <p className="text-[--muted]">
+          <p className="fold-lead text-[--muted]">
             <Trans>
               Nothing downloaded yet. Download a movie or episode from its page,
               or a whole season from the show's.

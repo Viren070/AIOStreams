@@ -23,7 +23,8 @@ import UIKit
 
   func follow(_ controller: UIViewController) {
     guard let view = controller.view, let window = view.window else { return }
-    let column = column(of: view, in: window)
+    // A video that fills the screen has no bars beside it.
+    let column = controller.prefersStatusBarHidden ? nil : column(of: view, in: window)
     makeRoom(for: column, on: controller, in: window)
     guard column != told else { return }
     told = column

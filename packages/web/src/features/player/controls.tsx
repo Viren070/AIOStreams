@@ -40,6 +40,7 @@ import { ChaptersSheet } from './chapters';
 import { EpisodesSheet } from './episodes';
 import { NumberEntry, useNumberEntry } from '@/features/live-tv/channel-number';
 import { ChannelsSheet, LiveBar, useBehindLive, useLiveChannel } from './live';
+import { usePartySheetOpen } from '@/features/party/sheet-state';
 import { PlaylistSheet } from '@/features/playlists/playlists';
 import {
   Notice,
@@ -190,8 +191,10 @@ export function PlayerControls({
   const laptop = useFold()?.axis === 'horizontal';
   const sheet = episodes || chapters || listing || channels;
   // The picture moves over for a sheet on the inner display, with no room left for both.
-  const besideSheet = !!useLive(currentHost().fold) && sheet && !laptop;
-  usePicturePlace(player, sheet);
+  const party = usePartySheetOpen();
+  const besideSheet =
+    !!useLive(currentHost().fold) && (sheet || party) && !laptop;
+  usePicturePlace(player, sheet || party);
   useSoftMoves(root);
   const pauseScreenFits =
     ready &&
@@ -200,6 +203,7 @@ export function PlayerControls({
     !locked &&
     state.paused &&
     !busy &&
+    !besideSheet &&
     !state.error &&
     !offeringNext &&
     steps !== 'trailer';

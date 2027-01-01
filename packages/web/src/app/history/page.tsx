@@ -156,7 +156,7 @@ export function HistoryPage() {
           ))}
         </div>
       ) : unlisted ? (
-        <p className="text-[--muted]">
+        <p className="fold-lead text-[--muted]">
           <Trans>This server can&apos;t list what you&apos;ve watched.</Trans>
         </p>
       ) : !entries.length ? (
@@ -400,7 +400,7 @@ function DayTile({
       data-open={open || undefined}
       className={cn(
         'rounded-xl border border-white/5 bg-gray-950/60',
-        open && 'md:col-span-2 2xl:col-span-3'
+        open && 'md:col-span-2 fold-book:col-span-1 2xl:col-span-3'
       )}
     >
       <div
@@ -486,7 +486,7 @@ function DayTile({
         )}
       </div>
       {open && (
-        <div className="grid grid-cols-1 gap-2 border-t border-white/5 p-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2 border-t border-white/5 p-3 sm:grid-cols-2 fold-book:grid-cols-1 lg:grid-cols-3">
           {sorted.map((entry) => (
             <EntryRow key={entry.itemKey} entry={entry} />
           ))}

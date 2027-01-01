@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom';
 import { t } from '@lingui/core/macro';
 import { LuArrowLeft } from 'react-icons/lu';
 import { cn } from '@aiostreams/ui/core/styling';
+import { useFoldingPhone } from '@/lib/fold';
 import { goBackInApp } from '@/lib/paths';
 import { slideBack } from '@/lib/hosts/shell/back-slide';
 import { useLive } from '@/lib/live-value';
@@ -47,7 +48,14 @@ export function BackButton({
   return shown ? createPortal(button, column) : null;
 }
 
-/** For pages that leave going back to the system's gesture where no bar has a place for it. */
-export function ColumnBack({ fallback }: { fallback: string }) {
-  return useLive(columnTop) && <BackButton fallback={fallback} />;
+/** For pages that leave going back to the system's gesture, but on a phone that folds, where every pose has the button. */
+export function FoldingBack({ fallback }: { fallback: string }) {
+  return (
+    useFoldingPhone() && (
+      <BackButton
+        fallback={fallback}
+        className="fixed start-4 top-[calc(0.5rem+env(safe-area-inset-top))] z-40"
+      />
+    )
+  );
 }

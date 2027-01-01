@@ -15,6 +15,45 @@ export function followPhoneApp(backSwipes: boolean): () => void {
   );
 }
 
+/** A panel takes this long to move clear of the keyboard. */
+const PANEL_MOVES_MS = 350;
+
+/** The keyboard opening over a field that already had focus doesn't bring it into view. */
+export function keepFieldInView(): () => void {
+  let moved: ReturnType<typeof setTimeout>;
+  const show = () => {
+    const field = document.activeElement;
+    if (
+      field instanceof HTMLInputElement ||
+      field instanceof HTMLTextAreaElement
+    )
+      field.scrollIntoView({ block: 'nearest' });
+  };
+  const size = () => ({
+    width: innerWidth,
+    height: window.visualViewport?.height ?? innerHeight,
+  });
+  let last = size();
+  const resized = () => {
+    const was = last;
+    last = size();
+    // Both events tell of one change.
+    if (last.width === was.width && last.height === was.height) return;
+    clearTimeout(moved);
+    // Folding or turning leaves the page where it was read, far from a field that kept its focus.
+    if (last.width !== was.width || last.height > was.height) return;
+    show();
+    moved = setTimeout(show, PANEL_MOVES_MS);
+  };
+  window.addEventListener('resize', resized);
+  window.visualViewport?.addEventListener('resize', resized);
+  return () => {
+    clearTimeout(moved);
+    window.removeEventListener('resize', resized);
+    window.visualViewport?.removeEventListener('resize', resized);
+  };
+}
+
 export const appFullscreen: NonNullable<Host['fullscreen']> = {
   active: () => fullscreen,
   set: (on) => appBridge()?.send({ type: 'fullscreen', value: on }),

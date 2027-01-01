@@ -32,7 +32,7 @@ export function PageHeader({
 }) {
   return (
     <div data-ui="page-header" data-nav-top className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+      <div className="fold-lead flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h1 data-ui="page-title" className="min-w-0 text-3xl font-bold">
           {title}
         </h1>
