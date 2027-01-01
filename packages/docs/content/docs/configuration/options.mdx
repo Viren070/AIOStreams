@@ -403,6 +403,7 @@ When a result fails to play, AIOStreams tries the next ones in your list until o
 - It happens when you press play, while the link is being created. Once a video is playing, it can't help.
 - It tries results below the one you picked, in list order, and needs at least two that qualify (or [merged](#duplicates) copies of the same release).
 - When trying one at a time, a result that is still downloading counts as failed, so playing an uncached result starts its download and plays the next ready one.
+- Playing a cached or Usenet result never falls back to an uncached debrid result, since that would start a download on your service.
 - Sign-in and quota errors stop the chain, since the next result would fail the same way. A file your service blocks for legal reasons moves on to the next one.
 
 | Option                             | Default | What it does                                                                                                                                                                                                              |

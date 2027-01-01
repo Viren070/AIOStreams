@@ -520,14 +520,18 @@ class StreamDeduplicator {
       const winnerIdentity = winner.nzbUrl ?? winner.torrent?.infoHash;
       if (winnerIdentity) seen.add(winnerIdentity);
 
-      const ordered = [...others].sort((a, b) =>
-        this.compareByPriority(
-          a,
-          b,
-          a.type === 'usenet' && b.type === 'usenet' ? 'usenet' : 'uncached',
-          tiebreakerCmp,
-          libraryCmp
-        )
+      // Cached first, so an uncached copy can't shadow a cached one below.
+      const ordered = [...others].sort(
+        (a, b) =>
+          Number(b.service?.cached ?? false) -
+            Number(a.service?.cached ?? false) ||
+          this.compareByPriority(
+            a,
+            b,
+            a.type === 'usenet' && b.type === 'usenet' ? 'usenet' : 'uncached',
+            tiebreakerCmp,
+            libraryCmp
+          )
       );
 
       const variants: FailoverVariant[] = [];
@@ -545,6 +549,7 @@ class StreamDeduplicator {
             filename: other.filename,
             identity: other.nzbUrl ?? other.torrent?.infoHash ?? other.url,
             kind: 'owned',
+            cached: other.service?.cached,
             proxied: shouldProxyStream(other, this.userData.proxy),
           };
         } else if (includeExternal && isExternalDebridFailover(other)) {
@@ -560,6 +565,7 @@ class StreamDeduplicator {
             filename: other.filename,
             identity,
             kind: 'external',
+            cached: other.service?.cached,
             proxied: shouldProxyStream(other, this.userData.proxy),
           };
         }

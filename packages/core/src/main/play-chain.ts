@@ -33,6 +33,8 @@ export interface PlayChainItem {
    * 'external' = a non-owned addon debrid URL resolved by probing.
    */
   kind?: 'owned' | 'external';
+  /** Cached state at search time. */
+  cached?: boolean;
   /**
    * Same-release alternative sources. Tried at the SAME rank as this item,
    * so they bypass the preferred-grace window (a duplicate isn't a worse release).
@@ -185,6 +187,7 @@ export async function buildPlayChain(
         filename: v.filename,
         proxied: v.proxied,
         kind: v.kind ?? 'owned',
+        cached: v.cached,
       }));
     return {
       url: s.url!,
@@ -193,6 +196,7 @@ export async function buildPlayChain(
       filename: s.filename,
       proxied: shouldProxyStream(s, opts.proxyConfig),
       kind: isOwnedPlayback(s) ? 'owned' : 'external',
+      cached: s.service?.cached,
       variants: variants.length ? variants : undefined,
     };
   });
@@ -311,7 +315,7 @@ function targetIdentity(it: PlayChainItem): string {
 /**
  * Resolve the failover targets for a clicked item into a single ordered list,
  * ready for the route to map to attempts. Applies, in one place: content-type /
- * cross-type filtering, per-release variant capping (`sameReleaseLimit`),
+ * cross-type / uncached filtering, per-release variant capping (`sameReleaseLimit`),
  * de-duplication by resolvable target (so a release surviving dedup or harvested
  * under multiple winners is never tried twice), and the overall `maxAttempts` cap
  * — done last so dedup never shrinks the effective budget.
@@ -328,13 +332,19 @@ export async function getPlayChain(
     );
     return undefined;
   }
+  const clickedItem = record.items[decoded.index];
+  const isUncachedDebrid = (it?: PlayChainItem): boolean =>
+    it?.type === 'debrid' &&
+    it.cached === false &&
+    it.serviceId !== constants.AIOSTREAMS_SERVICE;
   const passesFilter = (it: PlayChainItem): boolean =>
+    // Uncached debrid targets start a download, so they need an uncached click.
+    (!isUncachedDebrid(it) || isUncachedDebrid(clickedItem)) &&
     it.serviceId !== constants.QBITTORRENT_SERVICE &&
     record.contentTypes.includes(it.type) &&
     (record.allowCrossType || it.type === clickedType);
 
   const maxAttempts = decoded.count;
-  const clickedItem = record.items[decoded.index];
   // Seed with the clicked target so it can't be re-queued as a variant/item.
   const seen = new Set<string>();
   if (clickedItem) seen.add(targetIdentity(clickedItem));
