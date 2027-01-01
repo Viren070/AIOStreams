@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2027-01-01 02:52+0000\n"
+"PO-Revision-Date: 2027-01-02 09:52+0000\n"
 "Last-Translator: Nicola Bortoletto <translate@nicolabortoletto.com>\n"
 "Language-Team: Italian <https://hosted.weblate.org/projects/aiostreams/web-app/it/>\n"
 "Language: it\n"
@@ -471,7 +471,7 @@ msgstr "Funzionano anche i pulsanti di un telecomando o di un gamepad."
 
 #: src/app/settings/browsing.tsx
 msgid "A row with more ends with a card that opens the whole library in Discover."
-msgstr ""
+msgstr "Una riga con più titoli termina con una scheda che apre l'intera libreria in Scopri."
 
 #: src/app/settings/playback.tsx
 msgid "A set time before the end."
@@ -6008,7 +6008,7 @@ msgstr "Pagine dei titoli"
 
 #: src/app/settings/browsing.tsx
 msgid "Titles in each library row"
-msgstr ""
+msgstr "Titoli in ogni riga della libreria"
 
 #: src/app/settings/interface.tsx
 msgid "Titles, synopses and version names stay in the language the server sends."
