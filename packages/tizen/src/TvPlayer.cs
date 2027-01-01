@@ -208,7 +208,7 @@ sealed class TvPlayer
         if (m.Number("speed") is double rate)
         {
             speed = (float)rate;
-            if (State is PlayerState state && state != PlayerState.Idle) player.SetPlaybackRate(speed);
+            if (State is PlayerState.Ready or PlayerState.Playing or PlayerState.Paused) player.SetPlaybackRate(speed);
         }
         if (m.Flag("pageSubtitles") is bool page) pageSubtitles = page;
         if (!loaded && lastState != null)
@@ -245,11 +245,9 @@ sealed class TvPlayer
     /// The player takes one seek at a time.
     async Task Seek(int positionMs)
     {
-        if (!loaded && lastState != null)
-        {
-            lastState["positionMs"] = positionMs;
-            return;
-        }
+        // Where the file reopens, should the app leave before the seek ends.
+        if (lastState != null) lastState["positionMs"] = positionMs;
+        if (!loaded && lastState != null) return;
         if (State is not PlayerState state || state == PlayerState.Idle) return;
         nextSeek = positionMs;
         if (seeking) return;
@@ -323,7 +321,7 @@ sealed class TvPlayer
             {
                 // A reopening player is at 0 until its seek ends, and the page skips from what it's told.
                 state["positionMs"] = !loaded && lastState != null ? lastState["positionMs"] : player.GetPlayPosition();
-                if (loaded && file != null) lastState = state;
+                if (loaded && !seeking && file != null) lastState = state;
                 state["durationMs"] = player.StreamInfo.GetDuration();
                 state["audio"] = Selected(Count(player.AudioTrackInfo.GetCount), () => player.AudioTrackInfo.Selected);
                 state["subtitle"] = Selected(Count(player.SubtitleTrackInfo.GetCount), () => player.SubtitleTrackInfo.Selected);
