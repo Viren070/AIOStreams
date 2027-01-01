@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { PiPauseDuotone, PiPlayDuotone } from 'react-icons/pi';
 import { LuFastForward, LuRotateCcw, LuRotateCw } from 'react-icons/lu';
 import { clock } from '@/lib/format';
@@ -34,24 +34,24 @@ export function useNotice(): [
 }
 
 export function useToggleFlash(): [React.ReactNode, (paused: boolean) => void] {
+  const still = useReducedMotion();
   const [flash, setFlash] = React.useState<{
     key: number;
     playing: boolean;
   } | null>(null);
-  const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
-  React.useEffect(() => () => clearTimeout(timer.current), []);
   const show = React.useCallback((wasPaused: boolean) => {
-    clearTimeout(timer.current);
     setFlash({ key: Date.now(), playing: wasPaused });
-    timer.current = setTimeout(() => setFlash(null), 200);
   }, []);
   const Icon = flash?.playing ? PiPlayDuotone : PiPauseDuotone;
   const node = flash && (
     <motion.div
       key={flash.key}
-      initial={{ opacity: 0.2, scale: 1 }}
-      animate={{ opacity: 0.5, scale: 1.6 }}
-      transition={{ duration: 0.06, ease: 'easeOut' }}
+      initial={{ opacity: 0.2, scale: still ? 1.6 : 1 }}
+      animate={{ opacity: [0.2, 0.5, 0.5, 0], scale: 1.6 }}
+      transition={{ duration: 0.32, ease: 'easeOut' }}
+      onAnimationComplete={() =>
+        setFlash((current) => (current === flash ? null : current))
+      }
       data-ui="play-flash"
       className="pointer-events-none absolute inset-0 flex items-center justify-center"
     >
