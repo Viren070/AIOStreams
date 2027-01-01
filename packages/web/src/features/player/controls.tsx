@@ -187,8 +187,11 @@ export function PlayerControls({
     listing ||
     channels ||
     scrubbing === 'remote';
-  // Below a laptop's crease they cover no video, so they stay.
   const laptop = useFold()?.axis === 'horizontal';
+  // Bending the phone shows that they moved below the crease.
+  React.useEffect(() => {
+    if (laptop) wake();
+  }, [laptop, wake]);
   const sheet = episodes || chapters || listing || channels;
   // The picture moves over for a sheet on the inner display, with no room left for both.
   const party = usePartySheetOpen();
@@ -214,7 +217,7 @@ export function PlayerControls({
       (ready &&
         !locked &&
         !besideSheet &&
-        (laptop || busy || (shownNow && !pauseScreen)));
+        (busy || (shownNow && !pauseScreen)));
     return { visible, pauseScreen };
   };
   // The video appears without the controls, unless it opens paused.
@@ -229,9 +232,13 @@ export function PlayerControls({
     if (!ready) return;
     if (wasPaused.current && !state.paused) soon(BRIEF_IDLE_MS);
     // The pause screen waits from the pause, which can leave the controls as they were.
-    if (wasPaused.current === false && state.paused) rest.stir();
+    if (wasPaused.current === false && state.paused) {
+      // As a laptop there's none, so a pause from elsewhere shows the controls.
+      if (laptop) wake();
+      else rest.stir();
+    }
     wasPaused.current = state.paused;
-  }, [ready, state.paused, soon, rest]);
+  }, [ready, state.paused, soon, rest, laptop, wake]);
 
   const [flash, showFlash] = useToggleFlash();
   const [seekFlash, showSeekFlash] = useSeekFlash();
@@ -535,7 +542,7 @@ export function PlayerControls({
       under={
         <div
           data-ui="player-gestures"
-          className="absolute inset-0 touch-none fold-laptop:bottom-[calc(100%-var(--fold-start))]"
+          className="absolute inset-0 touch-none"
           {...gestures}
         />
       }
