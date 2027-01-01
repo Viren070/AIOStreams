@@ -4,6 +4,7 @@ import {
   config as appConfig,
   getEnvironmentServiceDetails,
   PresetManager,
+  ProwlarrAddon,
   probesOn,
   segmentProviders,
   segmentsEnabled,
@@ -42,6 +43,7 @@ const statusInfo = async (): Promise<StatusResponse> => {
 
   let forcedPublicProxyUrl: string | null = appConfig.proxy.force.publicUrl;
 
+  ProwlarrAddon.schedulePreconfiguredIndexersRefresh();
   const allowedRegexes = await RegexAccess.allowedRegexPatterns();
 
   return {
