@@ -443,6 +443,8 @@ export const appEngine: EngineFactory = (emit, { launched }) => {
       },
     },
     get stats() {
+      // Not `has`, as a launched mpv draws its statistics too.
+      if (!features.includes('stats')) return undefined;
       return playsWithExoPlayer() || has('sendsStats')
         ? sent
         : { pages: statsPages(), draw: showOverlay };
