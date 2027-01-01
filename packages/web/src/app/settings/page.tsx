@@ -35,7 +35,7 @@ import { cn } from '@aiostreams/ui/core/styling';
 import { DonationModal } from '@aiostreams/ui/shared/donation-modal';
 import { useDisclosure } from '@aiostreams/ui/hooks/disclosure';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
-import { touchScreen, tvLayout } from '@/lib/device';
+import { phone, touchScreen, tvLayout } from '@/lib/device';
 import { currentHost, type Host } from '@/lib/hosts';
 import { pickOnFocus } from '@/lib/input';
 import { openLink } from '@/lib/links';
@@ -145,7 +145,9 @@ function sections(): Section[] {
     {
       id: 'browsing',
       label: t`Browsing`,
-      description: t`Home, posters, trailers and episodes`,
+      description: phone()
+        ? t`Home, posters and episodes`
+        : t`Home, posters, trailers and episodes`,
       icon: LuLayoutGrid,
       group: 'look' as const,
       holds: ['profile', 'device'],

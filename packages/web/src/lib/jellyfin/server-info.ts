@@ -45,6 +45,8 @@ export interface ServerInfo extends Branding {
   reports: { forward: boolean } | null;
 }
 
+const COMMUNITY = 'https://community.aiostreams.org';
+
 export const NO_SERVER_INFO: ServerInfo = {
   name: null,
   logo: null,
@@ -135,7 +137,10 @@ export function useServerInfoQuery(client: JellyfinClient) {
             ? null
             : data.aiostreams?.version?.tag || null,
         css: data.aiostreams?.css || null,
-        community: data.aiostreams?.community || null,
+        community:
+          data.aiostreams?.community === undefined
+            ? COMMUNITY
+            : data.aiostreams.community || null,
         parties: data.aiostreams?.parties ?? null,
         reports: data.aiostreams?.reports ?? null,
       };

@@ -1431,6 +1431,8 @@ export const ParsedFileSchema = z.object({
   audioTracks: z.array(MediaTrackSchema).optional(),
   subtitleTracks: z.array(MediaTrackSchema).optional(),
   videoIndex: z.int().nonnegative().optional(),
+  videoWidth: z.int().positive().optional(),
+  videoHeight: z.int().positive().optional(),
   dvProfile: z.int().nonnegative().optional(),
   dvCompatibilityId: z.int().nonnegative().optional(),
   dvLevel: z.int().nonnegative().optional(),
@@ -1459,6 +1461,11 @@ export const ParsedFileSchema = z.object({
   extension: z.string().optional(),
   seasonPack: z.boolean().optional(),
   hasChapters: z.boolean().optional(),
+});
+
+const StreamServiceSchema = z.object({
+  id: ServiceIds,
+  cached: z.boolean(),
 });
 
 export const ParsedStreamSchema = z.object({
@@ -1515,11 +1522,15 @@ export const ParsedStreamSchema = z.object({
   subtitles: z.array(SubtitleSchema).optional(),
   filename: z.string().optional(),
   folderName: z.string().optional(),
-  service: z
-    .object({
-      id: ServiceIds,
-      cached: z.boolean(),
-    })
+  service: StreamServiceSchema.optional(),
+  /** Copies the deduplicator removed in its favour, one per addon and service. */
+  duplicates: z
+    .array(
+      z.object({
+        addon: AddonSchema,
+        service: StreamServiceSchema.optional(),
+      })
+    )
     .optional(),
   /**Duration in milliseconds */
   duration: z.number().optional(),

@@ -1,4 +1,5 @@
 import { drift, glideBy, glideTo, headedTo } from './glide';
+import { openedFromPage } from './origin';
 import { noteMove } from './pace';
 import { tvLayout } from '@/lib/device';
 import { pageRtl } from '@/lib/direction';
@@ -926,12 +927,14 @@ export function backOut(): boolean {
 
 /**
  * From a page the navigation leads to, its entry there, which Back moves onto
- * first; `data-nav-back` marks the way it lies from the page.
+ * first; `data-nav-back` marks the way it lies from the page. A page another
+ * page opened goes straight back to it.
  */
 export function navigationBack(): {
   entry: HTMLElement;
   dir: Direction;
 } | null {
+  if (openedFromPage()) return null;
   const nav = document.querySelector<HTMLElement>('[data-nav-back]');
   // Narrow windows hide some navigations, and bars some of their entries.
   const entry = [

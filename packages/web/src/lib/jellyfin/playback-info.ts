@@ -12,6 +12,7 @@ import { deviceProfile } from '@/lib/playback/device-profile';
 import { settings, useSetting } from '@/lib/settings';
 import { mayConvert } from '@/lib/playback/quality';
 import { textSubtitles } from '@/lib/subtitles/tracks';
+import { videoHash, type VideoFile } from '@/lib/subtitles/video-hash';
 import type {
   MediaSegmentDtoQueryResult,
   MediaStream,
@@ -65,6 +66,7 @@ export async function requestPlaybackInfo(
     full?: boolean;
     maxBitrate?: number;
     addonSubtitles?: boolean;
+    file?: VideoFile;
   } = {}
 ): Promise<PlaybackInfoResponse> {
   const support = opts.support ?? playerSupport();
@@ -85,6 +87,10 @@ export async function requestPlaybackInfo(
           ? { MediaSourceId: opts.sourceId }
           : !opts.kept && { Fresh: true }),
         ...(!addonSubtitles && { SkipSubtitles: true }),
+        ...(opts.file && {
+          VideoHash: opts.file.hash,
+          VideoSize: opts.file.size,
+        }),
         ...(opts.refresh && { Refresh: true }),
         AllVersions: true,
         ...(support.headers && { EnableRequiredHttpHeaders: true }),
@@ -122,6 +128,7 @@ function usePlaybackInfoRequest() {
         purpose?: Purpose;
         full?: boolean;
         addonSubtitles?: boolean;
+        file?: VideoFile;
       } = {}
     ) =>
       requestPlaybackInfo(client, user.Id!, itemId, {
@@ -143,7 +150,12 @@ export function usePlaybackInfoOptions() {
     (
       itemId: string,
       sourceId?: string,
-      opts: { purpose?: Purpose; full?: boolean; addonSubtitles?: boolean } = {}
+      opts: {
+        purpose?: Purpose;
+        full?: boolean;
+        addonSubtitles?: boolean;
+        file?: VideoFile;
+      } = {}
     ) =>
       queryOptions({
         queryKey: [
@@ -154,6 +166,7 @@ export function usePlaybackInfoOptions() {
           ...(opts.purpose ? [opts.purpose] : []),
           ...(opts.full ? ['full'] : []),
           ...(opts.addonSubtitles ? ['addon-subtitles'] : []),
+          ...(opts.file ? [opts.file.hash] : []),
           ...(sourceId && maxBitrate ? [maxBitrate] : []),
           ...(p2p ? ['p2p'] : []),
           ...(usenet ? ['usenet'] : []),
@@ -213,13 +226,24 @@ const NO_STREAMS: MediaStream[] = [];
 export function useLaterSubtitles(
   itemId: string,
   source: SourceInfo,
-  enabled: boolean
+  enabled: boolean,
+  video?: { url: string; headers?: Record<string, string> }
 ): MediaStream[] {
   const options = usePlaybackInfoOptions();
   const { stock } = useServerInfo();
+  const wanted = enabled && !stock && !!source.Id;
+  const file = useQuery({
+    queryKey: ['video-hash', video?.url ?? null],
+    queryFn: () => videoHash(video!.url, video!.headers),
+    enabled: wanted && !!video,
+    staleTime: Infinity,
+  });
   const { data } = useQuery({
-    ...options(itemId, source.Id ?? undefined, { addonSubtitles: true }),
-    enabled: enabled && !stock && !!source.Id,
+    ...options(itemId, source.Id ?? undefined, {
+      addonSubtitles: true,
+      file: file.data ?? undefined,
+    }),
+    enabled: wanted && (!video || !file.isPending),
     // A new list can replace the one it came from.
     gcTime: 0,
   });

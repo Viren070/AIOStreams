@@ -187,7 +187,7 @@ export function useUpNextPrompt({
   const queryClient = useQueryClient();
   const infoOptions = usePlaybackInfoOptions();
   const downloaded = useFindDownloaded();
-  const own = useUpNext(item, playlist);
+  const own = useUpNext(item, playlist, source.aiostreams?.episodes);
   const upNext = group ? partyUpNext(item, group.queued) : own;
   const { next, previous } = upNext;
   const listed = !!upNext.playlist || !!upNext.listed;
