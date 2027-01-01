@@ -192,7 +192,8 @@ export function Modal(props: ModalProps) {
                 </div>
               )}
 
-              {children}
+              {/* Scrolls where the box is given less than its height. */}
+              <div className="UI-Modal__body contents">{children}</div>
 
               {footer && (
                 <div className={cn(ModalAnatomy.footer(), footerClass)}>

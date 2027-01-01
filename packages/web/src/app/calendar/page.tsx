@@ -26,6 +26,7 @@ import { PageBody } from '@/components/shell/page';
 import { Artwork } from '@/components/media/cards';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { Anchor } from '@/components/anchor';
+import { useClearOfFold } from '@/hooks/use-clear-of-fold';
 
 function monthKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -372,9 +373,11 @@ function Agenda({
             >
               {longDay(d)}
             </h2>
-            {byDay.get(dayKey(d))!.map((item) => (
-              <EpisodeRow key={item.Id} item={item} />
-            ))}
+            <div className="space-y-2 foldable:sm:grid foldable:sm:grid-cols-2 foldable:sm:gap-2 foldable:sm:space-y-0">
+              {byDay.get(dayKey(d))!.map((item) => (
+                <EpisodeRow key={item.Id} item={item} />
+              ))}
+            </div>
           </section>
         </React.Fragment>
       ))}
@@ -386,6 +389,8 @@ function Agenda({
 export function CalendarPage({ month }: { month?: string }) {
   const first = parseMonth(month);
   const days = gridDays(first, React.useMemo(weekStart, []));
+  const header = React.useRef<HTMLDivElement>(null);
+  useClearOfFold(header);
   const [openDay, setOpenDay] = React.useState<Date | null>(null);
   // A day either side, for dates that arrive as midnight UTC.
   const from = new Date(days[0]);
@@ -416,6 +421,7 @@ export function CalendarPage({ month }: { month?: string }) {
     <PageBody>
       <div className="space-y-6">
         <div
+          ref={header}
           data-ui="page-header"
           className="flex flex-wrap items-center gap-x-4 gap-y-2"
         >
@@ -443,6 +449,7 @@ export function CalendarPage({ month }: { month?: string }) {
             />
             <span
               data-ui="calendar-month"
+              data-clear-of-fold
               className="ms-2 text-lg font-semibold"
             >
               {dateFormat({ month: 'long', year: 'numeric' }).format(first)}

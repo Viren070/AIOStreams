@@ -14,6 +14,16 @@ const savedScroll = new Map<string, number>();
 /** The room after a focused card in a TV row; a card's padding leaves the room before. */
 const ROOM = 16;
 
+/** How much of the row's ends a bar column lies over. */
+function coveredEnds(el: HTMLElement): [before: number, after: number] {
+  if (tvLayout()) return [0, 0];
+  const style = getComputedStyle(el);
+  return [
+    parseFloat(style.scrollPaddingInlineStart) || 0,
+    parseFloat(style.scrollPaddingInlineEnd) || 0,
+  ];
+}
+
 function cardsInView(
   el: HTMLElement,
   row: HTMLElement
@@ -80,16 +90,17 @@ export function NativeRow({
       const left = startOf(row, el) + startOf(card, row);
       const right = left + card.offsetWidth;
       const from = scrolled(el);
+      const [before, after] = coveredEnds(el);
       const to = keyboardFocus()
         ? Math.min(
             startOf(card, row) -
               startOf(row.firstElementChild as HTMLElement, row),
             el.scrollWidth - el.clientWidth
           )
-        : left < from
-          ? left
-          : right + ROOM > from + el.clientWidth
-            ? Math.min(right + ROOM - el.clientWidth, left)
+        : left - before < from
+          ? left - before
+          : right + ROOM + after > from + el.clientWidth
+            ? Math.min(right + ROOM + after - el.clientWidth, left - before)
             : from;
       if (to === from) return;
       const was = el.scrollLeft;
@@ -131,7 +142,7 @@ export function NativeRow({
       className={cn(
         CarouselAnatomy.content(),
         // Room for a focused card's ring, which the scroller clips; the row pads its start.
-        'relative -mb-1.5 -me-4 -ms-1.5 pb-1.5 lg:-me-10',
+        'media-row-scroller relative -mb-1.5 -me-4 -ms-1.5 pb-1.5 lg:-me-10',
         // TV rows move only with focus, so they just clip: a scroller is a
         // layer of its own, rebuilt with every frame's layers.
         !tvLayout() &&
@@ -155,7 +166,7 @@ export function NativeRow({
           className={cn(
             CarouselAnatomy.innerContent({ gap: 'md' }),
             // A scroller leaves the last card's margin out of its end.
-            "relative mt-3 ps-1.5 after:shrink-0 after:basis-4 after:content-['']"
+            "media-row-cards relative mt-3 ps-1.5 after:shrink-0 after:basis-4 after:content-['']"
           )}
         >
           <RowScroller.Provider value={ref}>{children}</RowScroller.Provider>

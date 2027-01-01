@@ -30,7 +30,10 @@ export function PartySheet() {
       size="sm"
       overlayClass="bg-black/40"
       contentClass="flex flex-col gap-0 overflow-hidden p-0"
-      headerClass={cn(GUTTER, 'pb-3 pt-[calc(1rem+env(safe-area-inset-top))]')}
+      headerClass={cn(
+        GUTTER,
+        'pb-3 pt-[calc(1rem+var(--sheet-top,env(safe-area-inset-top)))]'
+      )}
       closeClass="end-[max(0.5rem,env(safe-area-inset-right))] top-[calc(0.75rem+env(safe-area-inset-top))]"
     >
       {state && !invite ? (

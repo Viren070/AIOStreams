@@ -134,15 +134,47 @@ function linksFor(item: BaseItemDto, season?: BaseItemDto) {
   return [...shown, ...own.filter((link) => !shown.includes(link))];
 }
 
+export function HeaderOverview({
+  item,
+  clampClass,
+}: {
+  item: BaseItemDto;
+  clampClass: string;
+}) {
+  const { client } = useSession();
+  const image = React.useMemo(
+    () => landscapeUrls(client, item, { maxWidth: 480 }),
+    [client, item]
+  );
+  return (
+    <Overview
+      title={item.Name ?? ''}
+      line={[
+        item.ProductionYear,
+        item.Genres?.slice(0, 3).map(genreName).join(', '),
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+      overview={item.Overview}
+      image={image}
+      clampClass={clampClass}
+      className="text-sm leading-relaxed text-gray-300 sm:text-base"
+    />
+  );
+}
+
 export function Header({
   item,
   season,
   hero,
+  panes,
 }: {
   item: BaseItemDto;
   season?: BaseItemDto;
   /** The page has art across its top. */
   hero: boolean;
+  /** Stands beside the rest of the page, which has the overview. */
+  panes: boolean;
 }) {
   const { client } = useSession();
   const picker = useVersionPicker();
@@ -176,10 +208,6 @@ export function Header({
     () => shownLinks(linksFor(item, season)),
     [item, season]
   );
-  const overviewImage = React.useMemo(
-    () => landscapeUrls(client, item, { maxWidth: 480 }),
-    [client, item]
-  );
 
   const target =
     item.Type === 'Series'
@@ -206,9 +234,8 @@ export function Header({
       ? () => picker.play(target, { startMs: resumeMs, held: true })
       : undefined
   );
-  const quick =
-    useMediaQuery('(pointer: coarse) and (max-width: 639px)') &&
-    !currentHost().tv;
+  const phone = useMediaQuery('(pointer: coarse) and (max-width: 639px)');
+  const quick = (phone || panes) && !currentHost().tv;
   // A collection may offer nothing besides its links, which then stay in line.
   const labelled =
     quick &&
@@ -246,7 +273,7 @@ export function Header({
           )}
         />
       )}
-      <div className="min-w-0 max-w-3xl flex-1 space-y-4">
+      <div data-ui="item-column" className="min-w-0 max-w-3xl flex-1 space-y-4">
         <div data-ui="item-heading" className="space-y-4">
           {badge ? (
             <div
@@ -298,33 +325,32 @@ export function Header({
               ))}
             </div>
           )}
-          <Overview
-            title={item.Name ?? ''}
-            line={[
-              item.ProductionYear,
-              item.Genres?.slice(0, 3).map(genreName).join(', '),
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-            overview={item.Overview}
-            image={overviewImage}
-            clampClass="max-h-[4lh]"
-            className="text-sm leading-relaxed text-gray-300 sm:text-base"
-          />
+          {!panes && (
+            <HeaderOverview
+              item={item}
+              clampClass="max-h-[4lh] side-bar:max-sm:max-h-[3lh] side-bar:[@media(max-height:500px)]:max-h-[3lh]"
+            />
+          )}
         </div>
         <div
           data-ui="item-actions"
           className="flex flex-wrap items-center gap-2 max-sm:justify-center"
         >
           {(target || nextUpPending) && (
-            <div className="flex w-full items-center gap-2 sm:w-auto">
+            <div
+              className={cn(
+                'flex w-full items-center gap-2',
+                !panes && 'sm:w-auto'
+              )}
+            >
               <Button
                 data-ui="item-action"
                 data-name="play"
                 data-nav-start
                 intent="white"
                 className={cn(
-                  'flex-1 rounded-full sm:flex-none',
+                  'flex-1 rounded-full',
+                  !panes && 'sm:flex-none',
                   item.Type === 'Series' && 'sm:min-w-[9.5rem]',
                   quick && 'h-12 text-base'
                 )}
@@ -420,7 +446,8 @@ export function Header({
             </Captioned>
           </div>
         )}
-        {labelled && (
+        {/* Kept while open, as turning or folding the screen can do away with its button. */}
+        {(labelled || more) && (
           <Drawer
             data-ui="dialog"
             data-name="item-more"

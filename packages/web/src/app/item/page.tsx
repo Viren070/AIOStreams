@@ -12,7 +12,8 @@ import {
 } from '@/lib/artwork/urls';
 import { useArtBackground } from '@/lib/artwork/background';
 import { lacksDetails } from '@/lib/format';
-import { itemPath, navigate } from '@/lib/paths';
+import { itemPath, navigate, to } from '@/lib/paths';
+import { ColumnBack } from '@/components/back-button';
 import { PAGE_TOP, PageMessage } from '@/components/shell/page';
 import { NoDetails } from './_components/no-details';
 import { CastAndCrew } from '@/components/media/people';
@@ -23,12 +24,18 @@ import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { useExternalReturn } from '@/lib/playback/external-return';
 import { AfterHeader } from './_components/after-header';
 import { Backdrop } from './_components/backdrop';
-import { Header, HeaderSkeleton } from './_components/header';
+import { Header, HeaderOverview, HeaderSkeleton } from './_components/header';
 import { Seasons } from './_components/seasons';
 import { Collection } from './_components/collection';
 import { Details } from './_components/details';
 import { Similar } from './_components/similar';
 import { ItemTrailerContext, useItemTrailer } from './_components/trailer';
+import { useKeepPlace } from '@/hooks/use-keep-place';
+import { useUnfolded } from '@/lib/fold';
+
+/** What a page scrolled through is at. */
+const PLACES =
+  '[data-ui=section-title], [data-ui=episode-list-item], [data-ui=media-row]';
 
 export function ItemPage({
   itemId,
@@ -57,6 +64,8 @@ export function ItemPage({
   );
   // A collection's cover is made for a tile, never the top of its page.
   const collection = data?.Type === 'BoxSet';
+  // Wide enough for the title beside the rest, and too short to stack them.
+  const panes = useUnfolded(800) && !!data && !collection;
   const art = !data
     ? []
     : collection
@@ -64,6 +73,8 @@ export function ItemPage({
           (url): url is string => !!url
         )
       : backdropUrls(client, data, { maxWidth: 1920 });
+  const body = React.useRef<HTMLDivElement>(null);
+  useKeepPlace(body, PLACES, !collection);
   const videoAllowed = useTrailersAllowed('item');
   const video =
     collection && data && videoAllowed ? backgroundVideoOf(data) : undefined;
@@ -101,10 +112,12 @@ export function ItemPage({
     <div
       data-ui="item-page"
       data-type={data?.Type}
+      data-beside={panes || undefined}
       data-watched={data?.UserData?.Played || undefined}
       data-favourite={data?.UserData?.IsFavorite || undefined}
       className="relative"
     >
+      <ColumnBack fallback={to.home} />
       {pickId && <PickOnArrival itemId={pickId} playlist={playlistId} />}
       <Backdrop
         images={art}
@@ -121,7 +134,10 @@ export function ItemPage({
       {trailer.preview}
       {trailer.hint}
       <div
+        ref={body}
         data-ui="item-body"
+        data-panes={panes || undefined}
+        data-hero={hero || undefined}
         className={cn(
           'relative z-[1] space-y-12 px-4 pb-16 lg:ps-0 lg:pe-10',
           hero ? 'pt-[38vh] lg:pt-[26vh]' : PAGE_TOP
@@ -132,23 +148,28 @@ export function ItemPage({
         ) : (
           <ItemTrailerContext.Provider value={trailer.context}>
             <EpisodeChoiceProvider series={data}>
-              <Header item={data} season={season} hero={hero} />
-              {data.Type === 'BoxSet' && <Collection parent={data} />}
-              <AfterHeader loading={item.isPlaceholderData}>
-                {data.Type === 'Series' && (
-                  <Seasons
-                    series={data}
-                    initialSeasonId={seasonId}
-                    focusEpisodeId={episodeId}
-                    onSeason={setSeason}
-                  />
+              <Header item={data} season={season} hero={hero} panes={panes} />
+              <div data-ui="item-rest" className="min-w-0 space-y-12">
+                {panes && (
+                  <HeaderOverview item={data} clampClass="max-h-[7lh]" />
                 )}
-                <CastAndCrew people={data.People} />
-                <Details item={data} />
-                {(data.Type === 'Movie' || data.Type === 'Series') && (
-                  <Similar itemId={data.Id!} />
-                )}
-              </AfterHeader>
+                {data.Type === 'BoxSet' && <Collection parent={data} />}
+                <AfterHeader loading={item.isPlaceholderData}>
+                  {data.Type === 'Series' && (
+                    <Seasons
+                      series={data}
+                      initialSeasonId={seasonId}
+                      focusEpisodeId={episodeId}
+                      onSeason={setSeason}
+                    />
+                  )}
+                  <CastAndCrew people={data.People} />
+                  <Details item={data} />
+                  {(data.Type === 'Movie' || data.Type === 'Series') && (
+                    <Similar itemId={data.Id!} />
+                  )}
+                </AfterHeader>
+              </div>
             </EpisodeChoiceProvider>
           </ItemTrailerContext.Provider>
         )}

@@ -1,6 +1,7 @@
 import * as ContextMenuPrimitive from '@radix-ui/react-context-menu';
 import { cva } from 'class-variance-authority';
 import * as React from 'react';
+import { clearEdges, KeepClear } from '../core/clear-area';
 import { cn, defineStyleAnatomy } from '../core/styling';
 
 /* -------------------------------------------------------------------------------------------------
@@ -37,7 +38,43 @@ export const ContextMenuAnatomy = defineStyleAnatomy({
 
 export const ContextMenu = ContextMenuPrimitive.Root;
 
-export const ContextMenuTrigger = ContextMenuPrimitive.Trigger;
+/** As wide as a menu gets on a folding screen, and the room kept beside it. */
+const MENU_ROOM = 256 + 10;
+
+let pressed = new DOMRect();
+
+/**
+ * The menu opens to one side of the point and never slides along, so where
+ * neither side has the room the point moves over.
+ */
+function placePress(event: React.MouseEvent) {
+  const { clientX: x, clientY: y } = event;
+  pressed = new DOMRect(x, y, 0, 0);
+  const edges = clearEdges(pressed);
+  if (!edges) return;
+  const end = window.innerWidth - edges.right;
+  if (x + MENU_ROOM > end && x - MENU_ROOM < edges.left)
+    event.clientX = Math.max(edges.left, end - MENU_ROOM);
+}
+
+export const ContextMenuTrigger = React.forwardRef<
+  HTMLSpanElement,
+  React.ComponentPropsWithoutRef<typeof ContextMenuPrimitive.Trigger>
+>(({ onContextMenu, onPointerDown, ...rest }, ref) => (
+  <ContextMenuPrimitive.Trigger
+    ref={ref}
+    onContextMenu={(event) => {
+      onContextMenu?.(event);
+      placePress(event);
+    }}
+    onPointerDown={(event) => {
+      onPointerDown?.(event);
+      placePress(event);
+    }}
+    {...rest}
+  />
+));
+ContextMenuTrigger.displayName = 'ContextMenuTrigger';
 
 export const ContextMenuContent = React.forwardRef<
   HTMLDivElement,
@@ -45,13 +82,15 @@ export const ContextMenuContent = React.forwardRef<
 >(({ className, ...rest }, ref) => (
   <ContextMenuPrimitive.Portal>
     {/* Anchored to a point, partial stickiness would let it leave the screen. */}
-    <ContextMenuPrimitive.Content
-      ref={ref}
-      className={cn(ContextMenuAnatomy.root(), className)}
-      collisionPadding={8}
-      sticky="always"
-      {...rest}
-    />
+    <KeepClear anchor={() => pressed}>
+      <ContextMenuPrimitive.Content
+        ref={ref}
+        className={cn(ContextMenuAnatomy.root(), className)}
+        collisionPadding={8}
+        sticky="always"
+        {...rest}
+      />
+    </KeepClear>
   </ContextMenuPrimitive.Portal>
 ));
 ContextMenuContent.displayName = 'ContextMenuContent';

@@ -47,6 +47,7 @@ import {
   ErrorLine,
   FADE,
   LinkRow,
+  OWN_HEADING,
   publicAvatar,
   RISE,
   Screen,
@@ -403,7 +404,10 @@ function ServerList({
 }) {
   return (
     <div className="space-y-8">
-      <h1 data-ui="page-title" className="text-center text-2xl font-semibold">
+      <h1
+        data-ui="page-title"
+        className={cn(OWN_HEADING, 'text-center text-2xl font-semibold')}
+      >
         <Trans>Choose a server</Trans>
       </h1>
       <motion.ul
@@ -490,7 +494,11 @@ export function ServersPage({
   });
 
   return (
-    <Screen name="servers" className={adding ? undefined : 'max-w-5xl'}>
+    <Screen
+      name="servers"
+      heading={!adding && <Trans>Choose a server</Trans>}
+      className={adding ? undefined : 'max-w-5xl'}
+    >
       <motion.div {...RISE}>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={adding ? 'add' : 'list'} {...FADE}>

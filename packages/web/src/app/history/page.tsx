@@ -342,7 +342,7 @@ function Days({
           </div>
           <div
             data-ui="history-tiles"
-            className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3"
+            className="fold-halves grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3"
           >
             {day.tiles.map((tile) => (
               <DayTile key={tile.key} tile={tile} names={names} />

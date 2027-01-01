@@ -17,6 +17,7 @@ import {
 import { LoadingSpinner } from '@aiostreams/ui/loading-spinner';
 import { cn } from '@aiostreams/ui/core/styling';
 import { touchScreen, tvLayout } from '@/lib/device';
+import { useFold } from '@/lib/fold';
 import { clock, clockTime, itemSubtitle, itemTitle } from '@/lib/format';
 import { currentHost } from '@/lib/hosts';
 import type { PlayerController } from '@/lib/playback/controller';
@@ -57,6 +58,7 @@ import {
   type Rest,
 } from './hooks';
 import { usePlayerKeys } from './keys';
+import { usePicturePlace, useSoftMoves } from './pose';
 import { ScreenLock } from './lock';
 import { PauseScreen } from './pause-screen';
 import { fitLabel, OptionButtons, type Quality } from './options';
@@ -184,8 +186,16 @@ export function PlayerControls({
     listing ||
     channels ||
     scrubbing === 'remote';
+  // Below a laptop's crease they cover no video, so they stay.
+  const laptop = useFold()?.axis === 'horizontal';
+  const sheet = episodes || chapters || listing || channels;
+  // The picture moves over for a sheet on the inner display, with no room left for both.
+  const besideSheet = !!useLive(currentHost().fold) && sheet && !laptop;
+  usePicturePlace(player, sheet);
+  useSoftMoves(root);
   const pauseScreenFits =
     ready &&
+    !laptop &&
     !player.external &&
     !locked &&
     state.paused &&
@@ -197,7 +207,10 @@ export function PlayerControls({
     const pauseScreen = pauseScreenFits && idle;
     const visible =
       !!player.external ||
-      (ready && !locked && (busy || (shownNow && !pauseScreen)));
+      (ready &&
+        !locked &&
+        !besideSheet &&
+        (laptop || busy || (shownNow && !pauseScreen)));
     return { visible, pauseScreen };
   };
   // The video appears without the controls, unless it opens paused.
@@ -515,10 +528,18 @@ export function PlayerControls({
       paused={state.paused}
       waiting={state.waiting && !state.error}
       onPointerType={(type) => setTouch(!tv && type === 'touch')}
-      under={<div className="absolute inset-0 touch-none" {...gestures} />}
+      under={
+        <div
+          data-ui="player-gestures"
+          className="absolute inset-0 touch-none fold-laptop:bottom-[calc(100%-var(--fold-start))]"
+          {...gestures}
+        />
+      }
+      liftsSubtitles={!laptop}
     >
       <div
         data-ui="player-top-bar"
+        data-moves
         className={cn(
           'absolute inset-x-0 top-0 flex items-center gap-3 bg-gradient-to-b from-black/80 to-transparent pb-12 ps-[max(0.75rem,env(safe-area-inset-left))] pe-[max(0.75rem,env(safe-area-inset-right))] pt-[calc(0.75rem+env(safe-area-inset-top))] transition-opacity duration-300 sm:ps-[max(1.25rem,env(safe-area-inset-left))] sm:pe-[max(1.25rem,env(safe-area-inset-right))] sm:pt-[calc(1.25rem+env(safe-area-inset-top))]',
           barFade
@@ -582,12 +603,17 @@ export function PlayerControls({
 
       <div
         data-ui="player-middle"
+        data-offering={offeringNext || undefined}
         className="pointer-events-none absolute inset-0 flex items-center justify-center gap-3 sm:gap-6"
       >
         {middleButton(buttons.previous)}
         {middleButton(buttons.back)}
         {state.waiting && !state.error ? (
-          <LoadingSpinner containerClass="size-16 flex-none" iconClass="me-0" />
+          <LoadingSpinner
+            data-moves
+            containerClass="player-middle-main size-16 flex-none"
+            iconClass="me-0"
+          />
         ) : (
           !tv && (
             <MiddleButton
@@ -831,6 +857,7 @@ function ControlsLayer({
   waiting,
   onPointerType,
   under,
+  liftsSubtitles,
   children,
 }: {
   rest: Rest;
@@ -847,6 +874,8 @@ function ControlsLayer({
   waiting: boolean;
   onPointerType(type: string): void;
   under: React.ReactNode;
+  /** Whether the bottom bar lies over the picture. */
+  liftsSubtitles: boolean;
   children: React.ReactNode;
 }) {
   const { visible, pauseScreen } = view(
@@ -857,7 +886,7 @@ function ControlsLayer({
   useWindowButtons(visible);
   useFocusInside(root, visible, rest.wake);
   useWindowLeave(rest.leave);
-  useLiftSubtitles(player, bottomBar, visible);
+  useLiftSubtitles(player, bottomBar, visible && liftsSubtitles);
   // A touch on hidden controls leaves them hidden, focus included.
   const quietTouch = React.useRef(false);
   return (

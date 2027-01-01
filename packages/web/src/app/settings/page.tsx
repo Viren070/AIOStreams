@@ -37,8 +37,10 @@ import { useDisclosure } from '@aiostreams/ui/hooks/disclosure';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { phone, touchScreen, tvLayout } from '@/lib/device';
 import { currentHost, type Host } from '@/lib/hosts';
-import { pickOnFocus } from '@/lib/input';
+import { pickOnFocus, useAction } from '@/lib/input';
 import { openLink } from '@/lib/links';
+import { useFoldingPhone, useUnfolded } from '@/lib/fold';
+import { usePageShown } from '@/lib/page-shown';
 import { navigate, to } from '@/lib/paths';
 import { pageOpening } from '@/lib/page-open';
 import { canPlayWithWebGpu } from '@/lib/playback/player-choice';
@@ -458,88 +460,278 @@ interface SettingsProps {
   onDonate(): void;
 }
 
-function NarrowSettings({
+/** What keeps its place on the screen as the panes part or merge. */
+const PLACES = '[data-ui=settings-card-item], [data-ui=settings-tab]';
+/** A window takes this long to settle into another size. */
+const RESIZE_MS = 300;
+const SCROLL_REST_MS = 120;
+
+/**
+ * Keeps what a pane shows where it is as the phone opens or folds, which
+ * moves the scrolling between the page and the pane.
+ */
+function usePanePlace(split: boolean) {
+  const folds = useFoldingPhone();
+  const shown = usePageShown();
+  const pane = React.useRef<HTMLDivElement>(null);
+  const place = React.useRef<{ el: Element; top: number } | null>(null);
+  const width = React.useRef(innerWidth);
+  const inPane = React.useRef(split);
+  const scroller = () =>
+    inPane.current ? pane.current : document.scrollingElement;
+  React.useEffect(() => {
+    if (!folds || !shown) return;
+    const note = () => {
+      // A resize scrolls too, before the panes have followed it.
+      if (innerWidth !== width.current || !pane.current) return;
+      const el = [...pane.current.querySelectorAll(PLACES)].find(
+        (item) => item.getBoundingClientRect().top >= 0
+      );
+      place.current =
+        el && scroller()?.scrollTop
+          ? { el, top: el.getBoundingClientRect().top }
+          : null;
+    };
+    let resting = 0;
+    const onScroll = () => {
+      clearTimeout(resting);
+      resting = window.setTimeout(note, SCROLL_REST_MS);
+    };
+    let timer = 0;
+    const onResize = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        width.current = innerWidth;
+        note();
+      }, RESIZE_MS);
+    };
+    document.addEventListener('scroll', onScroll, {
+      capture: true,
+      passive: true,
+    });
+    window.addEventListener('resize', onResize);
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(resting);
+      place.current = null;
+      document.removeEventListener('scroll', onScroll, { capture: true });
+      window.removeEventListener('resize', onResize);
+    };
+  }, [folds, shown]);
+  React.useLayoutEffect(() => {
+    if (inPane.current === split) return;
+    inPane.current = split;
+    width.current = innerWidth;
+    const kept = place.current;
+    if (!pane.current || !kept?.el.isConnected) return;
+    scroller()?.scrollBy({
+      top: kept.el.getBoundingClientRect().top - kept.top,
+      behavior: 'instant',
+    });
+  }, [split]);
+  return pane;
+}
+
+function SectionPanel({
+  section,
+  leading,
+}: {
+  section: Section;
+  leading?: React.ReactNode;
+}) {
+  // Latched, or a class added on a later render plays the entrance then.
+  const [slidIn] = React.useState(pageOpening);
+  return (
+    <div
+      data-ui="settings-panel"
+      data-name={section.id}
+      className={cn(
+        'over-art space-y-6',
+        !slidIn && 'duration-300 animate-in fade-in-0 slide-in-from-bottom-2'
+      )}
+    >
+      <SettingsPageHeader
+        title={section.label}
+        description={section.description}
+        icon={section.icon}
+        leading={leading}
+      />
+      <SectionContent section={section} />
+    </div>
+  );
+}
+
+const PANE =
+  'min-h-0 min-w-0 overflow-y-auto overscroll-contain px-1 -mx-1 [scrollbar-width:none] pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom)+var(--nav-bar)+var(--mini-bar,0px))] fold-laptop:pb-[50dvh]';
+
+/**
+ * The list, and each section over it; an unfolded phone shows both side by
+ * side. The same elements either way, so folding keeps what was typed.
+ */
+function PhoneSettings({
   all,
   picked,
+  split,
   query,
   words,
   who,
   whoseField,
   onQuery,
   onDonate,
-}: SettingsProps & { picked: Section | undefined }) {
-  // Latched, or a class added on a later render plays the entrance then.
-  const [slidIn] = React.useState(pageOpening);
-  if (picked)
-    return (
-      <PageBody>
-        <div
-          data-ui="settings-panel"
-          data-name={picked.id}
-          className={cn(
-            'over-art space-y-6',
-            !slidIn &&
-              'duration-300 animate-in fade-in-0 slide-in-from-bottom-2'
-          )}
-        >
-          <SettingsPageHeader
-            title={picked.label}
-            description={picked.description}
-            icon={picked.icon}
-            leading={<BackButton fallback={to.settings(undefined, who)} />}
-          />
-          <SectionContent section={picked} />
-        </div>
-      </PageBody>
-    );
+}: SettingsProps & { picked: Section | undefined; split: boolean }) {
+  const searching = words.length > 0;
+  const shown = picked ?? (split ? all[0] : undefined);
+  const list = usePanePlace(split);
+  const detail = usePanePlace(split);
+  // Picked beside the list, a section has no list beneath it for Back to reach.
+  const [pickedBeside, setPickedBeside] = React.useState(false);
+  const toList = () => {
+    setPickedBeside(false);
+    navigate(to.settings(undefined, who), { replace: true });
+  };
+  useAction('back', toList, !split && !!picked && pickedBeside);
+  const open = (id: string) => {
+    if (!split) return navigate(to.settings(id, who), { over: true });
+    setPickedBeside(!document.querySelector('main [data-back-to="/settings"]'));
+    if (id !== shown?.id) detail.current?.scrollTo(0, 0);
+    onQuery('');
+    navigate(to.settings(id, who), { replace: true });
+  };
+  // A phone opened on a section shows where it is in the list.
+  React.useLayoutEffect(() => {
+    if (split && picked)
+      list.current
+        ?.querySelector('[aria-current=true]')
+        ?.scrollIntoView({ block: 'nearest' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only as the panes part
+  }, [split]);
+
   return (
     <PageBody>
-      <h1 data-ui="page-title" className="text-3xl font-bold">
-        <Trans>Settings</Trans>
-      </h1>
-      {whoseField}
-      <SearchField value={query} onChange={onQuery} />
-      {words.length ? (
-        <SearchResults all={all} words={words} />
-      ) : (
-        <div data-ui="settings-tabs" data-nav-start className="space-y-4">
-          {grouped(all).map(([group, items]) => (
-            <div key={group} className="space-y-2">
-              <p className="px-1 text-[10px] font-semibold uppercase tracking-wider text-[--muted]">
-                {groupLabel(group)}
-              </p>
-              <Card
-                data-ui="settings-tab-group"
-                data-name={group}
-                className="over-art divide-y-2 divide-gray-700/40 overflow-clip rounded-xl border-white/10 bg-gray-950/70"
-              >
-                {items.map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    data-ui="settings-tab"
-                    data-name={s.id}
-                    className="over-art flex w-full items-center gap-3 p-3 text-start transition-colors active:bg-gray-900 focus-visible:!-outline-offset-2 [@media(hover:hover)]:hover:bg-gray-900"
-                    onClick={() =>
-                      navigate(to.settings(s.id, who), { over: true })
-                    }
-                  >
-                    <s.icon className="flex-none text-xl text-[--muted]" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-semibold">{s.label}</span>
-                      <span className="block text-sm text-[--muted]">
-                        {s.description}
-                      </span>
-                    </span>
-                    <LuChevronRight className="flex-none text-[--muted] rtl:-scale-x-100" />
-                  </button>
+      <div
+        className={cn(
+          split && 'absolute inset-x-0 top-0 flex h-dvh gap-[--pane-gap] px-4'
+        )}
+      >
+        {(split || !picked || searching) && (
+          <div
+            key="list"
+            ref={list}
+            data-nav-pane={split || undefined}
+            className={cn(
+              '[&>[data-ui=page-title]+*]:!mt-6',
+              split ? cn(PANE, 'pane-start space-y-4') : 'space-y-8'
+            )}
+          >
+            <h1 data-ui="page-title" className="text-3xl font-bold">
+              <Trans>Settings</Trans>
+            </h1>
+            {whoseField}
+            <SearchField value={query} onChange={onQuery} />
+            {searching && !split ? (
+              <SearchResults all={all} words={words} />
+            ) : (
+              <div data-ui="settings-tabs" data-nav-start className="space-y-4">
+                {grouped(all).map(([group, items]) => (
+                  <div key={group} className="space-y-2">
+                    <p className="px-1 text-[10px] font-semibold uppercase tracking-wider text-[--muted]">
+                      {groupLabel(group)}
+                    </p>
+                    <Card
+                      data-ui="settings-tab-group"
+                      data-name={group}
+                      className={cn(
+                        'over-art overflow-clip rounded-xl border-white/10 bg-gray-950/70',
+                        split ? 'p-1' : 'divide-y-2 divide-gray-700/40'
+                      )}
+                    >
+                      {items.map((s) => {
+                        const current = split && !searching && s === shown;
+                        return (
+                          <button
+                            key={s.id}
+                            type="button"
+                            data-ui="settings-tab"
+                            data-name={s.id}
+                            aria-current={current || undefined}
+                            className={cn(
+                              'over-art flex w-full items-center gap-3 p-3 text-start transition-colors active:bg-gray-900 focus-visible:!-outline-offset-2 [@media(hover:hover)]:hover:bg-gray-900',
+                              split && 'min-h-11 rounded-lg py-2',
+                              current && '!bg-[--subtle]'
+                            )}
+                            onClick={() => open(s.id)}
+                          >
+                            <s.icon
+                              className={cn(
+                                'flex-none text-xl',
+                                !current && 'text-[--muted]'
+                              )}
+                            />
+                            <span className="min-w-0 flex-1">
+                              <span className="block font-semibold">
+                                {s.label}
+                              </span>
+                              {!split && (
+                                <span className="block text-sm text-[--muted]">
+                                  {s.description}
+                                </span>
+                              )}
+                            </span>
+                            {!split && (
+                              <LuChevronRight className="flex-none text-[--muted] rtl:-scale-x-100" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </Card>
+                  </div>
                 ))}
-              </Card>
-            </div>
-          ))}
-          <DonateButton onClick={onDonate} />
-        </div>
-      )}
+                <DonateButton onClick={onDonate} />
+              </div>
+            )}
+          </div>
+        )}
+        {(split || (shown && !searching)) && (
+          <div
+            key="detail"
+            ref={detail}
+            data-nav-pane={split || undefined}
+            data-nav-enter={split ? '' : undefined}
+            className={split ? cn(PANE, 'flex-1') : undefined}
+            // Used without being picked, the first section is the one to fold shut on.
+            onPointerDownCapture={
+              split && !picked && shown && !searching
+                ? () => open(shown.id)
+                : undefined
+            }
+          >
+            {searching ? (
+              <SearchResults all={all} words={words} />
+            ) : (
+              shown && (
+                <SectionPanel
+                  key={shown.id}
+                  section={shown}
+                  leading={
+                    split ? undefined : (
+                      <span
+                        className="contents"
+                        onClickCapture={(e) => {
+                          if (!pickedBeside) return;
+                          e.stopPropagation();
+                          toList();
+                        }}
+                      >
+                        <BackButton fallback={to.settings(undefined, who)} />
+                      </span>
+                    )
+                  }
+                />
+              )
+            )}
+          </div>
+        )}
+      </div>
     </PageBody>
   );
 }
@@ -744,7 +936,8 @@ export function SettingsPage({ tab, who }: { tab: string; who: string }) {
     [all, whose.target, layer]
   );
   const donation = useDisclosure(false);
-  const wide = useMediaQuery('(min-width: 1024px)');
+  const split = useUnfolded(640);
+  const wide = useMediaQuery('(min-width: 1024px)') && !split;
   const [query, setQuery] = React.useState('');
   const typed = React.useMemo(() => searchWords(query), [query]);
   // Every section builds for a search, which typing shouldn't wait on.
@@ -780,7 +973,7 @@ export function SettingsPage({ tab, who }: { tab: string; who: string }) {
       ) : wide ? (
         <WideSettings {...shared} active={picked ?? shown[0]} />
       ) : (
-        <NarrowSettings {...shared} picked={picked} />
+        <PhoneSettings {...shared} picked={picked} split={split} />
       )}
       <DonationModal
         open={donation.isOpen}

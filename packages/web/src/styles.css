@@ -19,6 +19,657 @@
   }
 }
 
+/* Under a bar column: artwork runs to the screen's edges, past the room the page keeps for it. */
+:root {
+  --bleed-left: 0px;
+  --bleed-right: 0px;
+}
+:root[data-side-bar] {
+  --bleed-left: env(safe-area-inset-left);
+  --bleed-right: env(safe-area-inset-right);
+}
+/* Physical, as the column keeps its side right to left. */
+:root[data-side-bar] .bleed-x {
+  margin-left: calc(-1 * var(--bleed-left));
+  margin-right: calc(-1 * var(--bleed-right));
+}
+:root[data-side-bar] .bleed-inset {
+  left: calc(-1 * var(--bleed-left));
+  right: calc(-1 * var(--bleed-right));
+}
+:root[data-side-bar] .bleed-safe {
+  padding-left: var(--bleed-left);
+  padding-right: var(--bleed-right);
+}
+/* Keeps the status bar and the tabs readable over whatever passes beneath. */
+.side-bar-column::before {
+  content: '';
+  position: fixed;
+  inset-block: 0;
+  width: 7rem;
+  z-index: -1;
+  background: linear-gradient(
+    to var(--away),
+    rgb(0 0 0 / 0.5),
+    rgb(0 0 0 / 0.3) 45%,
+    transparent
+  );
+}
+.side-bar-column[data-column='left']::before {
+  --away: right;
+  left: 0;
+}
+.side-bar-column[data-column='right']::before {
+  --away: left;
+  right: 0;
+}
+/* Rows pass beneath it too, and their ends rest clear of it. */
+:root[data-side-bar] .media-row-scroller {
+  margin-left: calc(-1rem - var(--bleed-left));
+  margin-right: calc(-1rem - var(--bleed-right));
+  scroll-padding-left: var(--bleed-left);
+  scroll-padding-right: var(--bleed-right);
+}
+:root[data-side-bar] .media-row-cards {
+  padding-left: calc(1rem + var(--bleed-left));
+}
+:root[data-side-bar] .media-row-cards::after {
+  flex-basis: calc(1rem + var(--bleed-right));
+}
+:root[data-side-bar][dir='rtl'] .media-row-cards {
+  padding-left: 0;
+  padding-right: calc(1rem + var(--bleed-right));
+}
+:root[data-side-bar][dir='rtl'] .media-row-cards::after {
+  flex-basis: calc(1rem + var(--bleed-left));
+}
+/* The hero's text beside its art, in one half of a screen that folds as a book. */
+:root:is([data-side-bar], [data-foldable]) [data-ui='hero-content'] {
+  left: var(--bleed-left);
+  right: var(--bleed-right);
+}
+@media (min-width: 640px) {
+  :root:is([data-side-bar], [data-foldable]) [data-ui='hero-content'] {
+    max-width: 28rem;
+  }
+  :root[data-fold='vertical'] [data-ui='hero-content'] {
+    max-width: min(28rem, calc(var(--fold-start) - var(--bleed-left)));
+  }
+  :root[data-fold='vertical'][dir='rtl'] [data-ui='hero-content'] {
+    max-width: min(28rem, calc(100vw - var(--fold-end) - var(--bleed-right)));
+  }
+  /* Up out of a laptop's crease, which its foot would lie in. */
+  :root[data-foldable] :is([data-ui='hero-content'], [data-ui='hero-dots']) {
+    transition: transform 300ms ease-out;
+  }
+  :root[data-fold='horizontal']
+    :is([data-ui='hero-content'], [data-ui='hero-dots']) {
+    transform: translateY(min(0px, calc(var(--fold-start) - 30rem)));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-foldable] :is([data-ui='hero-content'], [data-ui='hero-dots']) {
+    transition: none;
+  }
+}
+
+/* Two panes on an unfolded phone: a list beside its detail, and as a bent book the two halves with the crease between. */
+:root[data-foldable] {
+  --pane-start: 18rem;
+  --pane-gap: 1.5rem;
+}
+@media (orientation: portrait) {
+  :root[data-foldable] {
+    --pane-start: 13.5rem;
+    --pane-gap: 1.25rem;
+  }
+}
+:root[data-fold='vertical'] {
+  --pane-start: calc(var(--fold-start) - env(safe-area-inset-left) - 1rem);
+  --pane-gap: calc(var(--fold-end) - var(--fold-start));
+}
+:root[data-fold='vertical'][dir='rtl'] {
+  --pane-start: calc(
+    100vw - var(--fold-end) - env(safe-area-inset-right) - 1rem
+  );
+}
+/* A finger's room around what a settings card holds. */
+:root:is([data-foldable], [data-side-bar])
+  [data-ui='settings-card-item']
+  :is(.UI-Button__root, .UI-Input__root, [data-ui='theme-preset']) {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+:root:is([data-foldable], [data-side-bar])
+  [data-ui='settings-card-item']
+  .UI-Slider__root::before {
+  content: '';
+  position: absolute;
+  inset: -0.75rem 0;
+}
+:root[data-foldable] .pane-start {
+  flex: none;
+  width: var(--pane-start);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-foldable] .pane-start {
+    transition: width 300ms ease-out;
+  }
+}
+
+/* Title pages and grids on a screen that folds. */
+:root[data-foldable] {
+  /* What a page's usual margins leave in each half of a book, clear of its crease. */
+  --half-left: calc(
+    var(--fold-start) - env(safe-area-inset-left) - 1rem - 0.5rem
+  );
+  --half-right: calc(
+    100vw - var(--fold-end) - env(safe-area-inset-right) - 1rem - 0.5rem
+  );
+  --half-first: var(--half-left);
+  --half-gap: calc(var(--fold-end) - var(--fold-start) + 1rem);
+}
+:root[data-foldable][dir='rtl'] {
+  --half-first: var(--half-right);
+}
+@media (min-width: 640px) {
+  /* Even columns, whether or not it's bent, so folding only moves the middle
+     two apart: cards take the narrower half's size and the middle gap the rest. */
+  :root[data-foldable] [data-ui='card-grid'] {
+    --middle: 0px;
+    --card: calc((100% - (2 * var(--half) - 1) * 1rem) / (2 * var(--half)));
+    grid-template-columns: var(--tracks);
+    transition: grid-template-columns 300ms ease-out;
+  }
+  :root[data-foldable] [data-ui='card-grid'] > * {
+    transition: margin 300ms ease-out;
+  }
+  :root[data-fold='vertical'] [data-ui='card-grid'] {
+    --card: calc(
+      (min(var(--half-left), var(--half-right)) - (var(--half) - 1) * 1rem) /
+        var(--half)
+    );
+    --middle: calc(
+      100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 2rem -
+        2 * var(--half) * var(--card) - (2 * var(--half) - 1) * 1rem
+    );
+  }
+}
+@media (min-width: 640px) and (max-width: 799px) {
+  :root[data-foldable]
+    [data-ui='card-grid'][data-shape='poster'][data-size='small'] {
+    --half: 3;
+    --tracks: var(--card) var(--card) minmax(0, 1fr) var(--card) var(--card)
+      var(--card);
+  }
+  :root[data-foldable]
+    [data-ui='card-grid'][data-shape='poster'][data-size='small']
+    > :nth-child(6n + 3) {
+    margin-inline-end: var(--middle);
+  }
+  :root[data-foldable]
+    [data-ui='card-grid'][data-shape='poster'][data-size='medium'],
+  :root[data-foldable]
+    [data-ui='card-grid'][data-shape='poster'][data-size='large'],
+  :root[data-foldable]
+    [data-ui='card-grid'][data-shape='wide'][data-size='small'] {
+    --half: 2;
+    --tracks: var(--card) minmax(0, 1fr) var(--card) var(--card);
+  }
+  :root[data-foldable]
+    [data-ui='card-grid'][data-shape='poster'][data-size='medium']
+    > :nth-child(4n + 2),
+  :root[data-foldable]
+    [data-ui='card-grid'][data-shape='poster'][data-size='large']
+    > :nth-child(4n + 2),
+  :root[data-foldable]
+    [data-ui='card-grid'][data-shape='wide'][data-size='small']
+    > :nth-child(4n + 2) {
+    margin-inline-end: var(--middle);
+  }
+  :root[data-foldable]
+    [data-ui='card-grid'][data-shape='wide'][data-size='medium'],
+  :root[data-foldable]
+    [data-ui='card-grid'][data-shape='wide'][data-size='large'] {
+    --half: 1;
+    --tracks: minmax(0, 1fr) var(--card);
+  }
+  :root[data-foldable]
+    [data-ui='card-grid'][data-shape='wide'][data-size='medium']
+    > :nth-child(2n + 1),
+  :root[data-foldable]
+    [data-ui='card-grid'][data-shape='wide'][data-size='large']
+    > :nth-child(2n + 1) {
+    margin-inline-end: var(--middle);
+  }
+}
+@media (min-width: 800px) {
+  :root[data-foldable]
+    [data-ui='card-grid'][data-shape='poster'][data-size='small'] {
+    --half: 4;
+    --tracks: var(--card) var(--card) var(--card) minmax(0, 1fr) var(--card)
+      var(--card) var(--card) var(--card);
+  }
+  :root[data-foldable]
+    [data-ui='card-grid'][data-shape='poster'][data-size='small']
+    > :nth-child(8n + 4) {
+    margin-inline-end: var(--middle);
+  }
+  :root[data-foldable]
+    [data-ui='card-grid'][data-shape='poster'][data-size='medium'] {
+    --half: 3;
+    --tracks: var(--card) var(--card) minmax(0, 1fr) var(--card) var(--card)
+      var(--card);
+  }
+  :root[data-foldable]
+    [data-ui='card-grid'][data-shape='poster'][data-size='medium']
+    > :nth-child(6n + 3) {
+    margin-inline-end: var(--middle);
+  }
+  :root[data-foldable]
+    [data-ui='card-grid'][data-shape='poster'][data-size='large'],
+  :root[data-foldable]
+    [data-ui='card-grid'][data-shape='wide'][data-size='small'],
+  :root[data-foldable]
+    [data-ui='card-grid'][data-shape='wide'][data-size='medium'] {
+    --half: 2;
+    --tracks: var(--card) minmax(0, 1fr) var(--card) var(--card);
+  }
+  :root[data-foldable]
+    [data-ui='card-grid'][data-shape='poster'][data-size='large']
+    > :nth-child(4n + 2),
+  :root[data-foldable]
+    [data-ui='card-grid'][data-shape='wide'][data-size='small']
+    > :nth-child(4n + 2),
+  :root[data-foldable]
+    [data-ui='card-grid'][data-shape='wide'][data-size='medium']
+    > :nth-child(4n + 2) {
+    margin-inline-end: var(--middle);
+  }
+  :root[data-foldable]
+    [data-ui='card-grid'][data-shape='wide'][data-size='large'] {
+    --half: 1;
+    --tracks: minmax(0, 1fr) var(--card);
+  }
+  :root[data-foldable]
+    [data-ui='card-grid'][data-shape='wide'][data-size='large']
+    > :nth-child(2n + 1) {
+    margin-inline-end: var(--middle);
+  }
+
+  /* Lists of rows, in two halves. */
+  :root[data-foldable] .fold-halves {
+    --inset: 0px;
+    display: grid;
+    grid-template-columns: calc(50% - 0.5rem) minmax(0, 1fr);
+    gap: 0.75rem 1rem;
+    transition:
+      grid-template-columns 300ms ease-out,
+      column-gap 300ms ease-out;
+  }
+  :root[data-foldable] .fold-halves > * {
+    margin-top: 0;
+    min-width: 0;
+  }
+  :root[data-foldable] .fold-halves > .fold-across {
+    grid-column: 1 / -1;
+  }
+  :root[data-foldable] .fold-halves.-mx-2 {
+    --inset: 0.5rem;
+  }
+  :root[data-fold='vertical'] .fold-halves {
+    grid-template-columns: calc(var(--half-first) + var(--inset)) minmax(0, 1fr);
+    column-gap: var(--half-gap);
+  }
+  :root[data-foldable] .fold-lead {
+    max-width: 100%;
+    transition: max-width 300ms ease-out;
+  }
+  :root[data-foldable] .fold-lead.-mx-2 {
+    max-width: calc(100% + 1rem);
+  }
+  :root[data-fold='vertical'] .fold-lead {
+    max-width: var(--half-first);
+  }
+  :root[data-fold='vertical'] .fold-lead.-mx-2 {
+    max-width: calc(var(--half-first) + 0.5rem);
+  }
+
+  /* A person's name and dates in the first half, their story in the second. */
+  :root[data-foldable] [data-ui='person-about'] {
+    display: grid;
+    /* The photo and the gap after it stand before this. */
+    grid-template-columns: calc(50% - 7.5rem) minmax(0, 1fr);
+    grid-template-rows: repeat(3, auto) 1fr;
+    column-gap: 2rem;
+    max-width: none;
+  }
+  :root[data-foldable] [data-ui='person-about'] > [data-ui='overview'] {
+    grid-area: 1 / 2 / -1 / 2;
+    margin-top: 0;
+  }
+  :root[data-fold='vertical'] [data-ui='person-about'] {
+    grid-template-columns: calc(var(--half-first) - 14rem) minmax(0, 1fr);
+    column-gap: var(--half-gap);
+  }
+
+  /* A collection's own words, over the grid of what it holds. */
+  :root[data-fold='vertical']
+    [data-type='BoxSet']
+    :is([data-ui='item-column'], [data-ui='item-badge'] ~ *) {
+    max-width: var(--half-first);
+  }
+
+  /* A title beside the rest of its page. */
+  [data-ui='item-body'][data-panes] {
+    display: grid;
+    grid-template-columns: calc(45% - 1rem) minmax(0, 1fr);
+    column-gap: 2rem;
+    align-items: start;
+    padding-top: 27vh;
+    transition:
+      grid-template-columns 300ms ease-out,
+      column-gap 300ms ease-out;
+  }
+  :root[data-fold='vertical'] [data-ui='item-body'][data-panes] {
+    grid-template-columns: var(--half-first) minmax(0, 1fr);
+    column-gap: var(--half-gap);
+  }
+  [data-panes] > * {
+    margin-top: 0 !important;
+  }
+  [data-panes] > [data-ui='item-header'] {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: 1rem;
+    align-items: end;
+  }
+  [data-panes] [data-ui='item-poster'] {
+    width: 7rem;
+  }
+  [data-panes] [data-ui='item-column'] {
+    display: contents;
+  }
+  [data-panes]
+    [data-ui='item-column']
+    > :is([data-ui='item-actions'], [data-ui='item-quick-actions']) {
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
+  /* Both panes lie over the art, which would show through what they say. */
+  :root[data-foldable] [data-beside] > [data-ui='item-backdrop'] {
+    mask-image: linear-gradient(
+      #000 8vh,
+      rgb(0 0 0 / 0.2) 31vh,
+      rgb(0 0 0 / 0.15) 60%,
+      transparent
+    );
+  }
+  [data-panes] [data-ui='episode-list-item'] {
+    grid-template-columns: 9rem minmax(0, 1fr);
+    column-gap: 0.75rem;
+  }
+  /* Rows here end at this pane, not at the page, on the title's side. */
+  [data-panes] > [data-ui='item-rest'] {
+    --bleed-left: 0px;
+  }
+  [dir='rtl'] [data-panes] > [data-ui='item-rest'] {
+    --bleed-left: env(safe-area-inset-left);
+    --bleed-right: 0px;
+  }
+}
+/* The title stays as the rest scrolls, where all of it fits. */
+@media (min-width: 800px) and (min-height: 600px) {
+  [data-panes] > [data-ui='item-header'] {
+    position: sticky;
+    top: calc(1.5rem + env(safe-area-inset-top));
+  }
+}
+/* Beside a bar column a phone's page is short, and Play has to show. */
+@media (max-width: 639px), (max-height: 500px) {
+  :root[data-side-bar] [data-ui='item-body'][data-hero] {
+    padding-top: max(4.5rem, min(30vh, calc(100vh - 29rem)));
+  }
+  :root[data-side-bar] :is([data-ui='item-heading'], [data-ui='item-column']) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+  }
+  :root[data-side-bar]
+    :is([data-ui='item-heading'], [data-ui='item-column'])
+    > * {
+    margin-top: 0;
+  }
+  :root[data-side-bar] [data-ui='item-logo'] {
+    max-height: 4.5rem;
+  }
+  :root[data-side-bar] [data-ui='item-tagline'] {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+}
+@media (min-width: 640px) and (max-height: 500px) {
+  :root[data-side-bar] [data-ui='item-backdrop'] {
+    --fade-side: linear-gradient(
+      to right,
+      rgb(0 0 0 / 0.2) 45%,
+      #000 85%
+    ) !important;
+    mask-image:
+      linear-gradient(to top, transparent, #000 50%), var(--fade-side) !important;
+    mask-composite: intersect;
+  }
+  :root[data-side-bar][dir='rtl'] [data-ui='item-backdrop'] {
+    --fade-side: linear-gradient(
+      to left,
+      rgb(0 0 0 / 0.2) 45%,
+      #000 85%
+    ) !important;
+  }
+}
+/* A laptop's crease passes between the title and what's said of it. */
+@media (min-width: 640px) {
+  :root[data-foldable]
+    [data-hero]:not([data-panes])
+    [data-ui='item-heading']
+    > :first-child {
+    transition: margin 300ms ease-out;
+  }
+  :root[data-fold='horizontal'] [data-ui='item-body'][data-hero] {
+    padding-top: calc(var(--fold-start) - 6.5rem);
+  }
+  :root[data-fold='horizontal']
+    [data-hero]
+    [data-ui='item-heading']
+    > :first-child {
+    display: flex;
+    align-items: flex-end;
+    height: 6rem;
+    object-position: left bottom;
+    margin-bottom: calc(var(--fold-end) - var(--fold-start) + 1rem);
+  }
+  :root[data-fold='horizontal'][dir='rtl'] [data-hero] [data-ui='item-logo'] {
+    object-position: right bottom;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-foldable]
+    :is(
+      [data-ui='card-grid'],
+      [data-ui='card-grid'] > *,
+      .fold-halves,
+      .fold-lead,
+      [data-ui='item-body'],
+      [data-ui='item-heading'] > *
+    ) {
+    transition: none !important;
+  }
+}
+
+/* Live TV on an unfolded phone: channels need more of the width than a plain list. */
+:root[data-foldable] .live-list {
+  flex: 0 0 auto;
+  width: max(var(--pane-start), 46%);
+}
+:root[data-fold='vertical'] .live-list {
+  width: var(--pane-start);
+}
+/* The video keeps to its half, and the buttons to theirs. */
+:root[data-foldable] .live-top {
+  gap: var(--pane-gap);
+  height: 19rem;
+}
+@media (orientation: portrait) {
+  :root[data-foldable] .live-top {
+    height: 22.5rem;
+  }
+}
+:root[data-foldable] .live-top-video {
+  align-self: center;
+  width: 44%;
+  height: auto;
+}
+:root[data-fold='vertical'] .live-top-details {
+  flex: none;
+  width: var(--pane-start);
+}
+:root[data-fold='vertical'] .live-top-video {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+:root[data-fold='horizontal'] .live-top {
+  height: calc(var(--fold-start) - 1.5rem - env(safe-area-inset-top));
+  /* With the page's own gap. */
+  margin-bottom: calc(var(--fold-end) - var(--fold-start) - 1rem);
+}
+/* Room for the buttons above the crease. */
+:root[data-fold='horizontal'] .live-top [data-name='overview'] {
+  -webkit-line-clamp: 2;
+}
+/* Under the crease, with the video above it. */
+:root[data-fold='horizontal'] .live-side > [data-ui='channel-details'] {
+  position: absolute;
+  top: calc(var(--fold-end) + 0.5rem);
+  bottom: 1rem;
+  inset-inline-end: 1rem;
+  width: calc((100% - 2rem) * 0.54 - var(--pane-gap));
+}
+:is(:root[data-foldable], :root[data-side-bar])
+  [data-ui='live-tv']
+  :is(
+    .UI-Button__root,
+    [data-ui='filter-chip'],
+    [data-ui='pill-tab'],
+    [data-ui='title-picker']
+  ) {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+/* Signing in beside a bar column, or on an unfolded phone. */
+.auth-screen[data-column] {
+  padding: 1.5rem calc(1rem + env(safe-area-inset-right))
+    max(1.5rem, env(safe-area-inset-bottom))
+    calc(1rem + env(safe-area-inset-left));
+}
+:is(.auth-screen[data-column], :root[data-foldable] .auth-screen)
+  :is(.UI-Button__root, .UI-Input__root) {
+  min-height: 2.75rem;
+}
+:is(.auth-screen[data-column], :root[data-foldable] .auth-screen)
+  .UI-IconButton__root {
+  min-width: 2.75rem;
+}
+@media (orientation: portrait), (max-width: 599px) {
+  .auth-screen[data-column] .auth-halves > * + * {
+    margin-top: 1.5rem;
+  }
+}
+/* The brand to one side, standing still as a long list beside it scrolls. By the width too, as a keyboard leaves even
+   an upright screen wider than it's tall. */
+@media (orientation: landscape) and (min-width: 600px) {
+  .auth-screen[data-column] .auth-halves {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+    column-gap: 1.5rem;
+    align-items: center;
+    max-width: none;
+  }
+  /* Its halves meet at the crease, flat or bent, so bending only parts them. */
+  :root[data-foldable] .auth-screen .auth-halves {
+    --auth-gap: 1.5rem;
+    grid-template-columns:
+      calc(50vw - var(--auth-gap) / 2 - 1rem - env(safe-area-inset-left))
+      minmax(0, 1fr);
+    column-gap: var(--auth-gap);
+  }
+  :root[data-foldable][dir='rtl'] .auth-screen .auth-halves {
+    grid-template-columns:
+      calc(50vw - var(--auth-gap) / 2 - 1rem - env(safe-area-inset-right))
+      minmax(0, 1fr);
+  }
+  :root[data-fold='vertical'] .auth-screen .auth-halves {
+    --auth-gap: calc(var(--fold-end) - var(--fold-start));
+  }
+  .auth-screen[data-column] .auth-halves > * {
+    margin-top: 0;
+  }
+  .auth-screen[data-column] .auth-brand {
+    position: sticky;
+    top: 1.5rem;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1.5rem;
+    height: calc(100dvh - 1.5rem - max(1.5rem, env(safe-area-inset-bottom)));
+  }
+  .auth-screen[data-column] .auth-heading {
+    display: block;
+  }
+  .auth-screen[data-column] .auth-own-heading {
+    display: none;
+  }
+  .auth-screen[data-column] [data-ui='user-picker'] {
+    column-gap: 1rem;
+  }
+  .auth-screen[data-column] [data-ui='user-picker'] > * {
+    width: 7rem;
+  }
+}
+@media (orientation: landscape) and (min-width: 600px) {
+  /* One line of them either side of a bend. */
+  .auth-screen[data-column] [data-ui='sign-in-links'] {
+    gap: 0.25rem;
+  }
+  .auth-screen[data-column] [data-ui='sign-in-links'] .UI-Button__root {
+    padding-inline: 0.625rem;
+  }
+}
+/* A laptop has the brand on its screen and the rest where its keys would be. */
+:root[data-fold='horizontal'] .auth-screen {
+  align-items: start;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+:root[data-fold='horizontal'] .auth-halves {
+  display: grid;
+  grid-template-rows:
+    calc(var(--fold-start) - env(safe-area-inset-top))
+    minmax(calc(100dvh - var(--fold-end) - env(safe-area-inset-bottom)), auto);
+  row-gap: calc(var(--fold-end) - var(--fold-start));
+  align-items: center;
+}
+:root[data-fold='horizontal'] .auth-halves > * {
+  margin-top: 0;
+}
+:root[data-fold='horizontal'] .auth-brand > * + * {
+  display: block;
+  margin-top: 2rem;
+}
+:root[data-fold='horizontal'] .auth-own-heading {
+  display: none;
+}
+
 /* A title's backdrop and the rotating hero scroll away at half the page's speed. */
 @supports (animation-timeline: scroll()) {
   @media (prefers-reduced-motion: no-preference) {
@@ -220,6 +871,13 @@ html[data-art-wash] .over-art[data-ui='hero-art'] {
   html[dir='rtl'][data-art-wash] .over-art[data-ui='hero-art'] {
     --fade-side: linear-gradient(to left, transparent, #000 50%);
   }
+  /* Still seen at the screen's edge, where a bar column may be. */
+  html[data-side-bar][data-art-wash] .over-art[data-ui='hero-art'] {
+    --fade-side: linear-gradient(to right, rgb(0 0 0 / 0.4), #000 50%);
+  }
+  html[dir='rtl'][data-side-bar][data-art-wash] .over-art[data-ui='hero-art'] {
+    --fade-side: linear-gradient(to left, rgb(0 0 0 / 0.4), #000 50%);
+  }
 }
 html.playing .window-controls {
   opacity: 0;
@@ -294,6 +952,328 @@ html[data-system-buttons] [data-ui='player-top-bar'] {
 html.see-through.playing body,
 html.see-through.playing #root {
   background: transparent !important;
+}
+
+/* Over a page on a folding screen: what opens stays between the bar column and
+   the edges, and off the crease while the screen is bent. `--clear-*` is the
+   room to keep from each side of the window, `--over-*` the same for what moves
+   to one half: the trailing one, or the lower. */
+:root:is([data-foldable], [data-side-bar]) {
+  --clear-top: env(safe-area-inset-top, 0px);
+  --clear-right: env(safe-area-inset-right, 0px);
+  --clear-bottom: env(safe-area-inset-bottom, 0px);
+  --clear-left: env(safe-area-inset-left, 0px);
+  --over-top: var(--clear-top);
+  --over-right: var(--clear-right);
+  --over-bottom: var(--clear-bottom);
+  --over-left: var(--clear-left);
+  --over-move: 300ms ease-out;
+}
+:root[data-fold='vertical'] {
+  --over-left: var(--fold-end);
+}
+:root[data-fold='vertical'][dir='rtl'] {
+  --over-left: var(--clear-left);
+  --over-right: calc(100vw - var(--fold-start));
+}
+:root[data-fold='horizontal'] {
+  --over-top: var(--fold-end);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:is([data-foldable], [data-side-bar]) {
+    --over-move: 0s;
+  }
+}
+
+/* A modal is a card in the middle of that room, its body scrolling between its title and footer. */
+:root:is([data-foldable], [data-side-bar]) .UI-Modal__overlay > div {
+  inset: auto;
+  top: var(--over-top);
+  right: var(--over-right);
+  bottom: var(--over-bottom);
+  left: var(--over-left);
+  padding: 0.75rem;
+  transition:
+    top var(--over-move),
+    right var(--over-move),
+    bottom var(--over-move),
+    left var(--over-move);
+}
+/* An alert is read before it is tapped, so it stands in the upper half. */
+:root[data-fold='horizontal']
+  .UI-Modal__overlay
+  > div:has(> .UI-Modal__content[data-alert]) {
+  top: var(--clear-top);
+  bottom: calc(100dvh - var(--fold-start));
+}
+:root:is([data-foldable], [data-side-bar]) .UI-Modal__content {
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  max-height: calc(100dvh - var(--over-top) - var(--over-bottom) - 1.5rem);
+  border-radius: 1.25rem;
+  transition: max-height var(--over-move);
+}
+:root:is([data-foldable], [data-side-bar]) .UI-Modal__content[data-alert] {
+  max-width: 24rem;
+}
+:root[data-fold='horizontal'] .UI-Modal__content[data-alert] {
+  max-height: calc(var(--fold-start) - var(--clear-top) - 1.5rem);
+}
+:root:is([data-foldable], [data-side-bar])
+  .UI-Modal__content:not(.p-0)
+  > .UI-Modal__body {
+  display: grid;
+  flex: 0 1 auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  min-height: 0;
+  /* Room for focus rings and shadows, which the scrolling would clip. */
+  margin: -0.5rem -1.5rem -1.5rem;
+  padding: 0.5rem 1.5rem 1.5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+:root:is([data-foldable], [data-side-bar])
+  .UI-Modal__content
+  > :is(.UI-Modal__header, .UI-Modal__footer) {
+  flex: none;
+}
+/* The close button's room, kept on both sides of a centred title. */
+:root:is([data-foldable], [data-side-bar])
+  .UI-Modal__content:not(.p-0)
+  > .UI-Modal__header {
+  padding-inline-end: 2rem;
+}
+:root:is([data-foldable], [data-side-bar])
+  .UI-Modal__content[data-alert]
+  > .UI-Modal__header {
+  padding-inline: 2rem;
+}
+@media (max-width: 639px) {
+  :root[data-side-bar] .UI-Modal__content:not(.p-0) > .UI-Modal__header {
+    padding-inline: 2rem;
+  }
+}
+
+/* A large one is a sheet: a whole page on the outer display, a card on the inner. */
+:root[data-foldable] .UI-Modal__content[data-sheet] {
+  max-width: 42rem;
+}
+:root[data-side-bar]:not([data-foldable])
+  .UI-Modal__overlay
+  > div:has(> .UI-Modal__content[data-sheet]) {
+  inset: 0;
+  padding: 0;
+}
+:root[data-side-bar]:not([data-foldable]) .UI-Modal__content[data-sheet] {
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  padding-right: calc(var(--sheet-pad, 1.5rem) + var(--clear-right));
+  padding-left: calc(var(--sheet-pad, 1.5rem) + var(--clear-left));
+}
+.UI-Modal__content.p-0 {
+  --sheet-pad: 0px;
+}
+
+/* A drawer that reaches the bar column runs beneath it, and its close button
+   stands in the column under the status bar. Its `data-side` is its start or
+   end, but the column and the crease are physical. */
+:root:is([data-foldable], [data-side-bar]) .UI-Drawer__content {
+  --drawer-right: 0px;
+  --drawer-left: 0px;
+  transition:
+    top var(--over-move),
+    right var(--over-move),
+    bottom var(--over-move),
+    left var(--over-move),
+    height var(--over-move),
+    max-height var(--over-move),
+    max-width var(--over-move),
+    padding var(--over-move);
+}
+:root:is([data-foldable], [data-side-bar])
+  .UI-Drawer__content:is([data-side='left'], [data-side='right']) {
+  top: 0;
+  bottom: auto;
+  height: 100dvh;
+  padding-right: var(--drawer-right);
+  padding-left: var(--drawer-left);
+}
+:root:is([data-foldable], [data-side-bar]):not([dir='rtl'])
+  .UI-Drawer__content[data-side='right'],
+:root:is([data-foldable], [data-side-bar])[dir='rtl']
+  .UI-Drawer__content[data-side='left'] {
+  --drawer-right: var(--clear-right);
+  right: 0;
+  left: auto;
+  width: var(--drawer-width, calc(100vw - var(--clear-left)));
+}
+:root:is([data-foldable], [data-side-bar]):not([dir='rtl'])
+  .UI-Drawer__content[data-side='left'],
+:root:is([data-foldable], [data-side-bar])[dir='rtl']
+  .UI-Drawer__content[data-side='right'] {
+  --drawer-left: var(--clear-left);
+  right: auto;
+  left: 0;
+  width: var(--drawer-width, calc(100vw - var(--clear-right)));
+}
+/* Where a drawer is the whole page, it lies under a column on either side. */
+@media (max-width: 639px) {
+  :root[data-side-bar]
+    .UI-Drawer__content:is([data-side='left'], [data-side='right']) {
+    --drawer-right: var(--clear-right);
+    --drawer-left: var(--clear-left);
+    --drawer-width: 100vw;
+    border-width: 0;
+    border-radius: 0;
+  }
+}
+:root[data-fold='vertical']:not([dir='rtl'])
+  .UI-Drawer__content[data-side='right'],
+:root[data-fold='vertical'][dir='rtl'] .UI-Drawer__content[data-side='left'] {
+  max-width: calc(100vw - var(--fold-end));
+}
+:root[data-fold='vertical']:not([dir='rtl'])
+  .UI-Drawer__content[data-side='left'],
+:root[data-fold='vertical'][dir='rtl'] .UI-Drawer__content[data-side='right'] {
+  max-width: var(--fold-start);
+}
+:root[data-fold='horizontal']
+  .UI-Drawer__content:is([data-side='left'], [data-side='right']) {
+  /* Read by drawers in place of the top inset, which the lower half has none of. */
+  --sheet-top: 0px;
+  top: var(--fold-end);
+  height: calc(100dvh - var(--fold-end));
+  max-width: 100vw;
+}
+/* A bottom drawer stops short of the camera on the outer display. */
+:root[data-side-bar] .UI-Drawer__content[data-side='bottom'] {
+  max-height: calc(100dvh - var(--side-bar-top));
+  padding-right: max(1.5rem, var(--clear-right));
+  padding-bottom: max(1.5rem, var(--clear-bottom));
+  padding-left: max(1.5rem, var(--clear-left));
+}
+/* On the inner one it is a card, as wide as its content needs. */
+:root[data-foldable] .UI-Drawer__content[data-side='bottom'] {
+  right: calc(var(--over-right) + 0.75rem);
+  bottom: max(0.75rem, var(--clear-bottom));
+  left: calc(var(--over-left) + 0.75rem);
+  width: auto;
+  max-width: 36rem;
+  max-height: calc(100dvh - var(--over-top) - var(--clear-bottom) - 1.5rem);
+  margin-inline: auto;
+  padding: 1.5rem;
+  border-radius: 1.25rem;
+}
+
+/* The close button, in the column wherever its drawer or sheet lies beneath one. */
+:root:is([data-foldable], [data-side-bar])
+  .UI-Drawer__content:is([data-side='left'], [data-side='right'])
+  > .UI-Drawer__close {
+  top: var(--close-top, calc(0.75rem + var(--sheet-top, var(--clear-top))));
+  right: var(--close-right, 0.5rem);
+  left: var(--close-left, auto);
+}
+:root:is([data-foldable], [data-side-bar])[dir='rtl']
+  .UI-Drawer__content:is([data-side='left'], [data-side='right'])
+  > .UI-Drawer__close {
+  right: var(--close-right, auto);
+  left: var(--close-left, 0.5rem);
+}
+:root[data-side-bar='right']:not([dir='rtl'])
+  .UI-Drawer__content[data-side='right'],
+:root[data-side-bar='right'][dir='rtl'] .UI-Drawer__content[data-side='left'],
+:root[data-side-bar='right']:not([data-foldable])
+  .UI-Modal__content[data-sheet] {
+  --close-top: var(--side-bar-top);
+  --close-face: rgb(255 255 255 / 0.1);
+  --close-right: calc((var(--clear-right) - 2.75rem) / 2);
+  --close-left: auto;
+}
+:root[data-side-bar='left']:not([dir='rtl'])
+  .UI-Drawer__content[data-side='left'],
+:root[data-side-bar='left'][dir='rtl'] .UI-Drawer__content[data-side='right'],
+:root[data-side-bar='left']:not([data-foldable])
+  .UI-Modal__content[data-sheet] {
+  --close-top: var(--side-bar-top);
+  --close-face: rgb(255 255 255 / 0.1);
+  --close-right: auto;
+  --close-left: calc((var(--clear-left) - 2.75rem) / 2);
+}
+@media (max-width: 639px) {
+  :root[data-side-bar='right']
+    .UI-Drawer__content:is([data-side='left'], [data-side='right']) {
+    --close-top: var(--side-bar-top);
+    --close-face: rgb(255 255 255 / 0.1);
+    --close-right: calc((var(--clear-right) - 2.75rem) / 2);
+    --close-left: auto;
+  }
+  :root[data-side-bar='left']
+    .UI-Drawer__content:is([data-side='left'], [data-side='right']) {
+    --close-top: var(--side-bar-top);
+    --close-face: rgb(255 255 255 / 0.1);
+    --close-right: auto;
+    --close-left: calc((var(--clear-left) - 2.75rem) / 2);
+  }
+}
+:root[data-side-bar]:not([data-foldable])
+  .UI-Modal__content[data-sheet]
+  > .UI-Modal__close {
+  top: var(--close-top);
+  right: var(--close-right);
+  left: var(--close-left);
+}
+:root:is([data-foldable], [data-side-bar])
+  :is(.UI-Drawer__close, .UI-Modal__close) {
+  width: 2.75rem;
+  height: 2.75rem;
+  background-color: var(--close-face, transparent);
+}
+:root:is([data-foldable], [data-side-bar])
+  .UI-Modal__content:not([data-sheet])
+  > .UI-Modal__close {
+  inset-inline-end: 0.75rem;
+  top: 0.75rem;
+}
+
+/* Menus scroll rather than reach past the room they were placed in. */
+:root:is([data-foldable], [data-side-bar]) .UI-DropdownMenu__root {
+  max-height: var(--radix-dropdown-menu-content-available-height);
+  overflow-y: auto;
+}
+:root:is([data-foldable], [data-side-bar]) .UI-Popover__root {
+  max-width: var(--radix-popover-content-available-width);
+}
+:root:is([data-foldable], [data-side-bar]) .UI-ContextMenu__root {
+  max-width: 16rem;
+}
+
+/* Toasts are only read, so a laptop's stay at the top, where they already are. */
+:root:is([data-foldable], [data-side-bar])
+  .toaster[data-sonner-toaster][data-x-position='center'] {
+  right: auto;
+  left: calc((100vw + var(--over-left) - var(--over-right)) / 2);
+  width: min(356px, 100vw - var(--over-left) - var(--over-right) - 2rem);
+  transform: translateX(-50%);
+  transition: left var(--over-move);
+}
+:root:is([data-foldable], [data-side-bar])
+  .toaster[data-sonner-toaster]
+  [data-sonner-toast] {
+  width: 100%;
+}
+
+/* A bar of a page's own controls that floats over it. */
+:root:is([data-foldable], [data-side-bar]) .over-bar {
+  right: var(--over-right);
+  left: var(--over-left);
+  transition:
+    right var(--over-move),
+    left var(--over-move);
 }
 
 /* The page's scrollbar never goes away (see app.tsx), so a scroll lock must not
@@ -442,6 +1422,183 @@ html[data-pointer-focus] :focus-visible [data-focus-frame] {
   --icon: 1.85rem;
   --title: 1.25rem;
   --time: 1.125rem;
+}
+
+/* The player on a phone that folds (see features/player/pose.ts). Physical insets, as its cut-out is on one side only. */
+:root[data-folds] {
+  --fold-trailing: var(--fold-end);
+  --in-left: max(1.25rem, env(safe-area-inset-left));
+  --in-right: max(1.25rem, env(safe-area-inset-right));
+  --in-end: var(--in-right);
+  /* The leading half, inside the bars' padding. */
+  --fold-leading: calc(var(--fold-start) - var(--in-left));
+  --player-bar: calc(8.75rem + env(safe-area-inset-bottom));
+}
+:root[data-folds][dir='rtl'] {
+  --fold-trailing: calc(100vw - var(--fold-start));
+  --in-end: var(--in-left);
+  --fold-leading: calc(100vw - var(--fold-end) - var(--in-right));
+}
+:root[data-folds] [data-ui='player-controls'] {
+  --control: 2.75rem;
+}
+:root[data-folds]
+  :is([data-ui='player-top-bar'], [data-ui='player-bottom-bar']) {
+  padding-left: var(--in-left);
+  padding-right: var(--in-right);
+}
+:root[data-folds] [data-ui='player-options'] {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+:root[data-folds] [data-ui='player-option-group'] {
+  display: flex;
+  gap: 0.25rem;
+}
+/* A finger's reach around what's drawn smaller. */
+:root[data-folds]
+  :is(
+    [data-ui='player-time'],
+    [data-ui='live-pill'],
+    [data-ui='live-from-start']
+  ) {
+  position: relative;
+}
+:root[data-folds]
+  :is(
+    [data-ui='player-time'],
+    [data-ui='live-pill'],
+    [data-ui='live-from-start']
+  )::after {
+  position: absolute;
+  inset: -1.25rem 0 0;
+  content: '';
+}
+:root[data-folds] [data-ui='skip-segment'] {
+  inset-inline-end: var(--in-end);
+}
+:root[data-folds] [data-ui='next-episode-card'] {
+  inset-inline-end: var(--in-end);
+}
+:root[data-folds]
+  [data-ui='player-controls'][data-visible]
+  [data-ui='skip-segment'],
+:root[data-folds]
+  [data-ui='player-controls'][data-visible]
+  ~ [data-ui='next-episode-card'] {
+  bottom: var(--player-bar);
+}
+:root[data-folds] :is([data-ui='player-error'], [data-ui='still-watching']) {
+  padding-left: var(--in-left);
+  padding-right: var(--in-right);
+}
+/* The options take two rows, and the cut-out is at the top of its side. */
+@media (orientation: portrait) {
+  :root[data-folds] [data-ui='player-bottom-bar'] {
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+}
+@media (max-width: 600px) {
+  :root[data-folds] {
+    --player-bar: calc(11.75rem + env(safe-area-inset-bottom));
+  }
+}
+/* A sheet of the player's own leaves the picture beside it as it is. */
+:root[data-folds][data-foldable] .UI-Drawer__overlay {
+  background: none;
+}
+/* The inner display upright has no room beside one, so it takes the lower half. */
+@media (orientation: portrait) {
+  :root[data-folds][data-foldable]:not([data-fold])
+    .UI-Drawer__content[data-side='right']:is(
+      [data-name='episodes'],
+      [data-name='chapters'],
+      [data-name='channels'],
+      [data-name='playlists']
+    ) {
+    --sheet-top: 0px;
+    top: 50dvh;
+    max-width: 100vw;
+    height: 50dvh;
+  }
+}
+/* A next episode's card with its picture would cover play. */
+@media (max-width: 600px) {
+  :root[data-folds] [data-ui='next-episode-image'] {
+    display: none;
+  }
+  :root[data-folds] [data-ui='player-middle'][data-offering] {
+    bottom: calc(var(--player-bar) + 8.5rem);
+  }
+}
+:root[data-folds][data-fold] [data-ui='next-episode-image'] {
+  display: none;
+}
+/* Bent as a book: play and what follows it move past the crease, what comes before stays. */
+:root[data-folds][data-fold='vertical']
+  :is([data-ui='player-middle-button'][data-name='play'], .player-middle-main),
+:root[data-folds][data-fold='vertical']
+  :is([data-ui='player-middle-button'][data-name='play'], .player-middle-main)
+  ~ * {
+  position: relative;
+  inset-inline-start: calc(var(--fold-trailing) - 50vw + 3.5rem);
+}
+:root[data-folds][data-fold='vertical'] [data-ui='player-title'] {
+  max-width: calc(var(--fold-leading) - 4.5rem);
+}
+:root[data-folds][data-fold='vertical'] [data-ui='pause-screen'] > :last-child {
+  max-width: calc(var(--fold-start) - 1rem);
+}
+:root[data-folds][data-fold='vertical'] [data-ui='player-options'] {
+  display: grid;
+  flex: 1;
+  grid-template-columns: calc(var(--fold-leading) - 0.5rem) 1fr;
+  column-gap: calc(var(--fold-end) - var(--fold-start) + 1rem);
+}
+:root[data-folds][data-fold='vertical'] [data-ui='player-option-group'] {
+  justify-self: end;
+}
+:root[data-folds][data-fold='vertical']
+  :is([data-ui='player-error'], [data-ui='still-watching']) {
+  padding-inline-start: calc(var(--fold-trailing) + 1.5rem);
+}
+/* As a laptop: the bottom half is a panel of controls under the picture. */
+:root[data-folds][data-fold='horizontal'] [data-ui='player-top-bar'] {
+  top: var(--fold-end);
+  padding-top: 0.75rem;
+  padding-bottom: 0;
+  background: none;
+}
+:root[data-folds][data-fold='horizontal'] [data-ui='player-bottom-bar'] {
+  padding-top: 0;
+  background: none;
+}
+:root[data-folds][data-fold='horizontal'] [data-ui='player-middle'] {
+  top: calc(var(--fold-end) + 4rem);
+  bottom: var(--player-bar);
+  gap: 2.5rem;
+}
+:root[data-folds][data-fold='horizontal']
+  [data-ui='player-middle'][data-offering] {
+  bottom: calc(var(--player-bar) + 8.5rem);
+}
+:root[data-folds][data-fold='horizontal'] [data-ui='player-middle-button'] {
+  width: 4rem;
+  height: 4rem;
+  font-size: 2rem;
+  background-color: rgb(255 255 255 / 0.1);
+}
+:root[data-folds][data-fold='horizontal']
+  [data-ui='player-middle-button'][data-name='play'] {
+  width: 5.5rem;
+  height: 5.5rem;
+  font-size: 2.75rem;
+}
+:root[data-folds][data-fold='horizontal']
+  :is([data-ui='player-error'], [data-ui='still-watching']) {
+  padding-top: calc(var(--fold-end) + 1.5rem);
 }
 
 /* Glass for bars over the page; the grain breaks up the bands a strong blur leaves. */

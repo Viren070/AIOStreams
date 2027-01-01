@@ -26,6 +26,7 @@ import {
 } from '@/lib/playback/sources';
 import { usePlay } from '@/features/player/use-play';
 import { currentHost } from '@/lib/hosts';
+import { useFoldingPhone } from '@/lib/fold';
 import { airsLater, itemSubtitle, itemTitle, ticksToMs } from '@/lib/format';
 import { itemPath, navigate, to } from '@/lib/paths';
 import { settings, useSetting } from '@/lib/settings';
@@ -291,12 +292,15 @@ export function VersionPickerProvider({
   // A sheet over the player, or where a short screen leaves a dialog no room.
   const short = useMediaQuery('(max-height: 500px)');
   const touch = useTouchScreen();
-  const sheet = !!showing?.playing || short;
+  // One that folds changes between short and tall with the sheet open, which
+  // swapping the dialog for a drawer would reset.
+  const folds = useFoldingPhone();
+  const sheet = !!showing?.playing || (short && !folds);
   const versions = showing && (
     <Versions
       key={showing.item.Id}
       request={showing}
-      compact={sheet}
+      compact={sheet || short}
       onDone={() => setRequest(null)}
       onExternal={() => {
         setExternal(showing.item);
@@ -329,6 +333,7 @@ export function VersionPickerProvider({
           data-name="versions"
           open={open}
           onOpenChange={(open) => !open && setRequest(null)}
+          data-sheet
           onOpenAutoFocus={touch ? focusSelf : undefined}
           title={item ? itemTitle(item) : undefined}
           description={
@@ -337,8 +342,8 @@ export function VersionPickerProvider({
               : item?.ProductionYear || undefined
           }
           contentClass="isolate flex w-full max-w-4xl flex-col gap-0 overflow-hidden p-0 max-md:h-[100dvh] max-md:rounded-none max-md:border-0 md:max-h-[85vh]"
-          headerClass="relative z-[1] px-4 pb-3 pe-14 pt-5 text-start max-md:pt-[calc(1.25rem+env(safe-area-inset-top))] sm:px-5 sm:pe-14"
-          closeClass="z-[2] max-md:top-[calc(1rem+env(safe-area-inset-top))]"
+          headerClass="relative z-[1] px-4 pb-3 pe-14 pt-5 text-start max-md:pt-[calc(1.25rem+env(safe-area-inset-top))] sm:px-5 sm:pe-14 foldable:pt-5"
+          closeClass="z-[2] max-md:top-[calc(1rem+env(safe-area-inset-top))] foldable:top-3"
         >
           {wash && <ArtWash className="-z-10" />}
           {versions}

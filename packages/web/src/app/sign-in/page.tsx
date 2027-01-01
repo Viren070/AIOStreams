@@ -16,7 +16,10 @@ import {
   JellyfinError,
   type JellyfinClient,
 } from '@/lib/jellyfin/client';
+import { useFold } from '@/lib/fold';
+import { currentHost } from '@/lib/hosts';
 import { useAction, useStart } from '@/lib/input';
+import { useLive } from '@/lib/live-value';
 import { configureUrl } from '@/lib/paths';
 import { useServerInfo } from '@/lib/jellyfin/server-info';
 import type { SavedServer } from '@/lib/jellyfin/servers';
@@ -46,6 +49,8 @@ export const SPRING = {
   stiffness: 300,
   mass: 0.7,
 } as const;
+/** As the two halves part for the crease. */
+const GLIDE = { duration: 0.3, ease: 'easeOut' } as const;
 /* Each view fades both ways, so one brought back mid-exit returns to view. */
 export const FADE = {
   initial: { opacity: 0 },
@@ -96,33 +101,58 @@ export function ErrorLine({ error }: { error: string | null }) {
 export const AUTH_CARD =
   'mx-auto w-full max-w-sm space-y-4 rounded-2xl border border-white/10 bg-gray-950/80 p-6 shadow-xl';
 
+/** Given to a title the page's `heading` repeats beside the brand, where only one of them shows. */
+export const OWN_HEADING = 'auth-own-heading';
+
+/** The brand over what the page asks for; a foldable phone on its side, or bent, has one to each half. */
 export function Screen({
   name,
+  heading,
   className,
   children,
 }: {
   name: string;
+  /** With the brand, where that stands apart from the rest. */
+  heading?: React.ReactNode;
   className?: string;
   children: React.ReactNode;
 }) {
   const box = React.useRef<HTMLDivElement>(null);
   useStart(box, true);
+  const host = currentHost();
+  const column = useLive(host.statusColumn);
+  const foldable = !!useLive(host.fold);
+  const bent = useFold()?.axis;
+  const glide = {
+    layout: foldable ? ('position' as const) : false,
+    layoutDependency: bent,
+  };
   return (
     <div
       ref={box}
       data-page="sign-in"
       data-name={name}
-      className="relative flex min-h-screen items-center justify-center bg-[radial-gradient(ellipse_at_top,rgba(99,102,241,0.18),transparent_60%)] px-4 pb-[max(3rem,env(safe-area-inset-bottom))] pt-[max(3rem,env(safe-area-inset-top))]"
+      data-column={column?.side}
+      className="auth-screen relative flex min-h-screen items-center justify-center bg-[radial-gradient(ellipse_at_top,rgba(99,102,241,0.18),transparent_60%)] px-4 pb-[max(3rem,env(safe-area-inset-bottom))] pt-[max(3rem,env(safe-area-inset-top))]"
     >
-      <div className={cn('w-full max-w-3xl space-y-8', className)}>
+      <div className={cn('auth-halves w-full max-w-3xl space-y-8', className)}>
         <motion.div
+          {...glide}
+          className="auth-brand"
           initial={{ opacity: 0, scale: 0.92 }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={SPRING}
+          transition={{ ...SPRING, layout: GLIDE }}
         >
           <BrandLogo className="mx-auto max-h-16 max-w-[16rem] object-contain" />
+          {heading && (
+            <h1 className="auth-heading hidden text-center text-2xl font-semibold">
+              {heading}
+            </h1>
+          )}
         </motion.div>
-        {children}
+        <motion.div {...glide} className="min-w-0" transition={GLIDE}>
+          {children}
+        </motion.div>
       </div>
     </div>
   );
@@ -761,7 +791,10 @@ export function UserPicker({
   };
 
   return (
-    <Screen name="user-picker">
+    <Screen
+      name="user-picker"
+      heading={!asking && <Trans>Who&apos;s watching?</Trans>}
+    >
       {/* Takes the column's spacing, which a popped-out view would carry along. */}
       <div>
         <LayoutGroup>
@@ -783,7 +816,10 @@ export function UserPicker({
             ) : (
               <motion.div key="grid" className="space-y-8" {...FADE}>
                 <motion.h1
-                  className="text-center text-2xl font-semibold"
+                  className={cn(
+                    OWN_HEADING,
+                    'text-center text-2xl font-semibold'
+                  )}
                   {...RISE}
                 >
                   <Trans>Who&apos;s watching?</Trans>

@@ -4,15 +4,19 @@ import { LuChevronDown } from 'react-icons/lu';
 import { Button } from '@aiostreams/ui/button';
 import { cn } from '@aiostreams/ui/core/styling';
 import { OptionMenu, type MenuSection } from '@/components/option-menu';
+import { useClearOfFold } from '@/hooks/use-clear-of-fold';
 
 export function FilterBar({ children }: { children: React.ReactNode }) {
+  const bar = React.useRef<HTMLDivElement>(null);
+  useClearOfFold(bar);
   return (
     <div
+      ref={bar}
       data-ui="filter-bar"
       role="toolbar"
       data-nav-group
       data-nav-resume
-      className="flex flex-wrap items-center gap-2 py-1"
+      className="flex flex-wrap items-center gap-2 py-1 fold-book:flex-nowrap fold-book:[&>[data-name=filter]]:flex-initial"
     >
       {children}
     </div>

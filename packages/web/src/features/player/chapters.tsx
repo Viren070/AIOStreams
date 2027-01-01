@@ -90,7 +90,7 @@ export function ChaptersSheet({
     >
       <div
         data-ui="player-chapters-header"
-        className="min-w-0 px-4 pb-3 pe-12 pt-[calc(0.75rem+env(safe-area-inset-top))]"
+        className="min-w-0 px-4 pb-3 pe-12 pt-[calc(0.75rem+var(--sheet-top,env(safe-area-inset-top)))]"
       >
         <p className="text-xs font-semibold uppercase tracking-wider text-[--muted]">
           <Trans>Chapters</Trans>

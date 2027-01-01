@@ -301,7 +301,7 @@ function Section({
         <h2 className="me-auto text-xl font-semibold">{title}</h2>
         {actions}
       </div>
-      <div className="space-y-2">{children}</div>
+      <div className="fold-halves space-y-2">{children}</div>
     </section>
   );
 }
@@ -318,7 +318,7 @@ function Downloaded({ downloads }: { downloads: Download[] }) {
     (a.item.ParentIndexNumber ?? 0) - (b.item.ParentIndexNumber ?? 0) ||
     (a.item.IndexNumber ?? 0) - (b.item.IndexNumber ?? 0);
   return (
-    <div className="space-y-6">
+    <div className="fold-across fold-halves space-y-6">
       {movies.map((d) => (
         <DownloadRow key={d.id} download={d} />
       ))}
@@ -330,9 +330,9 @@ function Downloaded({ downloads }: { downloads: Download[] }) {
           <div
             key={first.SeriesId ?? first.Id}
             data-ui="downloads-show"
-            className="space-y-2"
+            className="fold-across fold-halves space-y-2"
           >
-            <div className="flex items-center gap-2">
+            <div className="fold-across flex items-center gap-2">
               <div className="me-auto min-w-0">
                 <p className="truncate font-semibold">{itemTitle(first)}</p>
                 <p className="text-sm text-[--muted]">

@@ -123,6 +123,7 @@ import { useAction } from '@/lib/input';
 import { MiniPlayer, type MiniVideoPlace } from '@/features/player/mini-player';
 import { noteLastPlayed } from '@/lib/last-played';
 import { PlayerControls } from '@/features/player/controls';
+import { useFoldingPlayer } from '@/features/player/pose';
 import { countPlayedOn, useUpNextPrompt } from '@/features/player/next-episode';
 import { useSegmentSkip, type SegmentSkip } from '@/features/player/segments';
 import {
@@ -180,6 +181,7 @@ interface PlayerProps {
  * and no backdrop (see PageBackground).
  */
 export function usePlayerPage(enabled = true) {
+  useFoldingPlayer(enabled);
   React.useLayoutEffect(() => {
     if (!enabled) return;
     const html = document.documentElement;

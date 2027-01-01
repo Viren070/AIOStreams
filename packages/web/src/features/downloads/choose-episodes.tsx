@@ -195,7 +195,7 @@ export function EpisodeChoiceProvider({
           <div
             ref={bar}
             data-ui="episode-choice"
-            className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--nav-bar,0px)+1.5rem)] z-40 flex justify-center px-4 duration-300 animate-in fade-in-0 slide-in-from-bottom-4"
+            className="over-bar pointer-events-none fixed inset-x-0 bottom-[calc(var(--nav-bar,0px)+1.5rem)] z-40 flex justify-center px-4 duration-300 animate-in fade-in-0 slide-in-from-bottom-4"
           >
             <GlassSurface
               role="toolbar"

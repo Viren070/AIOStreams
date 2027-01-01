@@ -2,6 +2,7 @@ import React from 'react';
 import { cn } from '@aiostreams/ui/core/styling';
 import { settings, useSetting, type PosterSize } from '@/lib/settings';
 import { ScrollRoot } from '@/hooks/use-in-view';
+import { useKeepPlace } from '@/hooks/use-keep-place';
 import { useMarkOutOfView } from '@/hooks/use-mark-out-of-view';
 import type { RowShape } from './media-row/slide';
 
@@ -32,6 +33,7 @@ export function CardGrid({
 }) {
   const [size] = useSetting(settings.interface.posterSize);
   const grid = React.useRef<HTMLDivElement>(null);
+  useKeepPlace(grid, ':scope > *');
   // Half a screen past each edge, so the next row down is still weighed.
   useMarkOutOfView(
     grid,

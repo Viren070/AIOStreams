@@ -7,6 +7,8 @@ import { useItem, usePersonItems } from '@/lib/jellyfin/queries';
 import { posterUrl } from '@/lib/artwork/urls';
 import { dateFormat, yearsBetween } from '@/lib/format';
 import { useInView } from '@/hooks/use-in-view';
+import { to } from '@/lib/paths';
+import { ColumnBack } from '@/components/back-button';
 import { PageBody, PageMessage } from '@/components/shell/page';
 import { MixedGrid } from '@/components/media/mixed-grid';
 import { ExternalLinks } from '@/components/media/external-links';
@@ -84,7 +86,10 @@ function Header({ person }: { person: BaseItemDto }) {
           />
         )}
       </div>
-      <div className="min-w-0 max-w-3xl flex-1 space-y-3">
+      <div
+        data-ui="person-about"
+        className="min-w-0 max-w-3xl flex-1 space-y-3"
+      >
         <h1
           data-ui="page-title"
           className="text-3xl font-bold leading-tight sm:text-4xl"
@@ -171,6 +176,7 @@ export function PersonPage({ personId }: { personId: string }) {
   }
   return (
     <PageBody>
+      <ColumnBack fallback={to.home} />
       {person.data ? (
         <Header person={person.data} />
       ) : (

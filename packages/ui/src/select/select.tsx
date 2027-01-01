@@ -6,6 +6,7 @@ import {
   BasicFieldOptions,
   extractBasicFieldProps,
 } from '../basic-field';
+import { useClearPadding } from '../core/clear-area';
 import { cn, ComponentAnatomy, defineStyleAnatomy } from '../core/styling';
 import { mergeRefs } from '../core/utils';
 import {
@@ -262,7 +263,8 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
 
             {open && (
               <SelectPrimitive.Portal>
-                <SelectPrimitive.Content
+                <SelectContent
+                  trigger={buttonRef}
                   className={cn(SelectAnatomy.content(), contentClass)}
                 >
                   <SelectPrimitive.ScrollUpButton
@@ -357,7 +359,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
                       <path d="m6 9 6 6 6-6" />
                     </svg>
                   </SelectPrimitive.ScrollDownButton>
-                </SelectPrimitive.Content>
+                </SelectContent>
               </SelectPrimitive.Portal>
             )}
           </SelectPrimitive.Root>
@@ -389,3 +391,32 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(
 );
 
 Select.displayName = 'Select';
+
+const SelectContent = React.forwardRef<
+  HTMLDivElement,
+  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content> & {
+    trigger: React.RefObject<HTMLElement | null>;
+  }
+>(({ trigger, className, ...rest }, ref) => {
+  const padding = useClearPadding(() =>
+    trigger.current?.getBoundingClientRect()
+  );
+  return (
+    <SelectPrimitive.Content
+      ref={ref}
+      className={cn(
+        className,
+        padding &&
+          'max-h-[--radix-select-content-available-height] w-[--radix-select-trigger-width]'
+      )}
+      // Laid over its trigger, a list only knows the window's edges.
+      {...(padding && {
+        position: 'popper',
+        sideOffset: 4,
+        collisionPadding: padding,
+      })}
+      {...rest}
+    />
+  );
+});
+SelectContent.displayName = 'SelectContent';

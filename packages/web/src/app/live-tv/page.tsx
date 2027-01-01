@@ -6,6 +6,7 @@ import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { Skeleton } from '@aiostreams/ui/skeleton';
 import { LuffyError } from '@aiostreams/ui/shared/luffy-error';
 import { tvLayout } from '@/lib/device';
+import { useUnfolded } from '@/lib/fold';
 import { useLiveTvView } from '@/lib/jellyfin/queries';
 import {
   ALL,
@@ -131,14 +132,16 @@ export function LiveTvPage({
   const playback = titleOf(usePlayback());
   const docked = !!playback?.mini;
   const playingId = docked ? playback.itemId : undefined;
-  const wide = useMediaQuery(WIDE);
+  const split = useUnfolded(640);
+  const wide = useMediaQuery(WIDE) || split;
   const picker = useVersionPicker();
 
-  // The grid wants a wide screen, and is a TV's only once measured on one.
+  // The grid wants a wide screen, and is a TV's only once measured on one. A
+  // phone unfolds from the list, so it keeps it until the guide is picked.
   const shownView: LiveView =
     requestedView === 'guide' || requestedView === 'list'
       ? requestedView
-      : (lastView() ?? (tvLayout() ? 'list' : 'guide'));
+      : (lastView() ?? (tvLayout() || split ? 'list' : 'guide'));
   // Without a guide every row would be empty. A guide catalog marks the view, and
   // programmes from channels' own metas show on the lineup's first page.
   const lineupStart = useChannelPages(ALL, { enabled: !!view.data });
@@ -462,9 +465,12 @@ export function LiveTvPage({
         <div
           data-ui="live-top"
           // Never less than the header and a programme's details with their buttons take.
-          className="flex h-[max(min(40%,22rem),17rem)] flex-none gap-6"
+          className={cn(
+            'flex h-[max(min(40%,22rem),17rem)] flex-none gap-6',
+            split && 'live-top'
+          )}
         >
-          <div className="flex min-w-0 flex-1 flex-col gap-5">
+          <div className="live-top-details flex min-w-0 flex-1 flex-col gap-5">
             {header}
             {shown && (
               <ProgrammeDetails
@@ -485,7 +491,7 @@ export function LiveTvPage({
             programme={programme}
             playing={docked}
             onPress={() => (docked ? expandPlayback() : shown && watch(shown))}
-            className="h-full w-auto flex-none"
+            className={cn('h-full w-auto flex-none', split && 'live-top-video')}
           />
         </div>
         {loading ? (
@@ -552,17 +558,28 @@ export function LiveTvPage({
       {!wide && docked && (
         <Preview playing onPress={expandPlayback} className="flex-none" />
       )}
-      <div className="flex min-h-0 flex-1 gap-8">
+      <div
+        className={cn(
+          'flex min-h-0 flex-1',
+          split ? 'gap-[--pane-gap]' : 'gap-8'
+        )}
+      >
         <div
           data-nav-start
-          className="flex min-h-0 min-w-0 flex-1 flex-col lg:max-w-md xl:max-w-xl"
+          className={cn(
+            'flex min-h-0 min-w-0 flex-1 flex-col lg:max-w-md xl:max-w-xl',
+            split && 'live-list'
+          )}
         >
           {list}
         </div>
         {wide && (
           <aside
             data-ui="live-side"
-            className="flex min-h-0 min-w-0 flex-1 flex-col gap-5 pb-6"
+            className={cn(
+              'flex min-h-0 min-w-0 flex-1 flex-col gap-5 pb-6',
+              split && 'live-side'
+            )}
           >
             <Preview
               channel={shown}

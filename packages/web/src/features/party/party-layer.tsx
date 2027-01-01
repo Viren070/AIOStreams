@@ -98,7 +98,7 @@ export function PartyLayer() {
         data-ui="party-layer"
         className="pointer-events-none fixed inset-0 z-[15]"
       >
-        <div className="absolute inset-x-4 top-[calc(5rem+env(safe-area-inset-top))] flex flex-col items-center gap-2">
+        <div className="over-bar absolute inset-x-4 top-[calc(5rem+env(safe-area-inset-top))] flex flex-col items-center gap-2">
           {status && (
             <p
               data-ui="party-status"
@@ -119,7 +119,7 @@ export function PartyLayer() {
         </div>
         <div
           data-ui="party-bubbles"
-          className="absolute bottom-[calc(7rem+env(safe-area-inset-bottom))] start-[max(1rem,env(safe-area-inset-left))] flex max-w-[min(24rem,70vw)] flex-col items-start gap-2"
+          className="absolute bottom-[calc(7rem+env(safe-area-inset-bottom))] fold-laptop:bottom-[calc(100dvh-var(--fold-start)+1rem)] start-[max(1rem,env(safe-area-inset-left))] flex max-w-[min(24rem,70vw)] flex-col items-start gap-2"
         >
           {bubbles.map((b) => (
             <p
@@ -137,8 +137,10 @@ export function PartyLayer() {
           data-ui="party-reactions"
           // Over the party sheet's backdrop while it is open, beside the sheet where there is room.
           className={cn(
-            'pointer-events-none fixed bottom-[calc(7rem+env(safe-area-inset-bottom))] end-[max(1.5rem,env(safe-area-inset-right))] h-64 w-24',
-            sheetOpen ? 'z-[51] sm:ltr:end-[calc(24rem+1.5rem)]' : 'z-[15]'
+            'pointer-events-none fixed bottom-[calc(7rem+env(safe-area-inset-bottom))] fold-laptop:bottom-[calc(100dvh-var(--fold-start)+1rem)] end-[max(1.5rem,env(safe-area-inset-right))] h-64 w-24',
+            sheetOpen
+              ? 'z-[51] sm:ltr:end-[calc(24rem+1.5rem)] fold-book:ltr:end-[calc(100vw-var(--fold-start)+1.5rem)] fold-laptop:ltr:end-6'
+              : 'z-[15]'
           )}
         >
           {reactions.map((r, i) => (
