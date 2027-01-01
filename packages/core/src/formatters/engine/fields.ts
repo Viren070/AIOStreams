@@ -136,6 +136,10 @@ export const FIELD_REGISTRY: Readonly<Record<string, readonly string[]>> = {
     'anilistId',
     'malId',
     'hasSeaDex',
+    'logicalSeason',
+    'externalSeason',
+    'logicalEpisode',
+    'externalEpisode',
   ],
   user: [
     'languages',

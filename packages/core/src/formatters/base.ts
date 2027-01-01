@@ -242,6 +242,10 @@ export interface ParseValue {
     anilistId: number | null;
     malId: number | null;
     hasSeaDex: boolean;
+    logicalSeason: number | null;
+    externalSeason: number | null;
+    logicalEpisode: number | null;
+    externalEpisode: number | null;
   };
   user?: {
     languages: string[];
@@ -305,6 +309,10 @@ export interface FormatterContext {
   episodeRuntime?: number;
   absoluteEpisode?: number;
   relativeAbsoluteEpisode?: number;
+  logicalSeason?: number;
+  externalSeason?: number;
+  logicalEpisode?: number;
+  externalEpisode?: number;
   originalLanguage?: string;
   country?: string;
   episodeTitles?: string[];
@@ -874,6 +882,10 @@ export abstract class BaseFormatter {
         anilistId: this.formatterContext.anilistId ?? null,
         malId: this.formatterContext.malId ?? null,
         hasSeaDex: this.formatterContext.hasSeaDex ?? false,
+        logicalSeason: this.formatterContext.logicalSeason ?? null,
+        externalSeason: this.formatterContext.externalSeason ?? null,
+        logicalEpisode: this.formatterContext.logicalEpisode ?? null,
+        externalEpisode: this.formatterContext.externalEpisode ?? null,
       },
       addon: addonSection(stream.addon),
       service: serviceSection(stream.service),
