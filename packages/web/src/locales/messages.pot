@@ -2186,7 +2186,7 @@ msgid "First aired"
 msgstr ""
 
 #: src/features/player/options.tsx
-msgid "Fit"
+msgid "Fit (original)"
 msgstr ""
 
 #: src/app/settings/interface.tsx

@@ -375,7 +375,7 @@ function languageRow(
 }
 
 export const fitLabel = (fit: VideoFit) =>
-  ({ fit: t`Fit`, crop: t`Crop`, stretch: t`Stretch` })[fit];
+  ({ fit: t`Fit (original)`, crop: t`Crop`, stretch: t`Stretch` })[fit];
 
 const FIT_ICONS: Record<VideoFit, React.ReactNode> = {
   fit: <LuRatio />,
