@@ -562,6 +562,7 @@ export function playerSettings() {
     dialogueBoost: audio.dialogueBoost.read(),
     nightMode: audio.nightMode.read(),
     ac3Encode: audio.ac3Encode.read(),
+    dtsHd8Channels: audio.dtsHd8Channels.read(),
     objectAudio: audio.objectAudio.read(),
     cacheMb: Number(settings.player.cacheSize.read()) || 0,
     upscaling: upscalingOn(),
