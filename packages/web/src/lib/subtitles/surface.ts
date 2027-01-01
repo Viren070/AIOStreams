@@ -5,6 +5,8 @@ export interface Box {
   y: number;
   width: number;
   height: number;
+  /** Height of the player before fitting the picture, including any black bars. */
+  frameHeight?: number;
 }
 
 /** `mediaTime` is in seconds. */
@@ -70,6 +72,7 @@ export function pictureBox(video: HTMLVideoElement, w: number, h: number): Box {
     y: r.top + (r.height - h * scale) / 2,
     width: w * scale,
     height: h * scale,
+    frameHeight: r.height,
   };
 }
 
@@ -165,7 +168,7 @@ export function overlay(
     const x = box.x - (held.left - shift.x);
     const y = box.y - (held.top - shift.y);
     const { width, height } = box;
-    const key = `${x},${y},${width},${height}`;
+    const key = `${x},${y},${width},${height},${box.frameHeight}`;
     if (key === placed) return;
     placed = key;
     shift = { x, y };
