@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-31 22:52+0000\n"
+"PO-Revision-Date: 2027-01-01 00:52+0000\n"
 "Last-Translator: Prokyro <prokyro@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/aiostreams/web-app/pt_BR/>\n"
 "Language: pt-BR\n"
@@ -1850,7 +1850,7 @@ msgstr "Os downloads aguardam uma conexão Wi-Fi ou outra rede sem limite de dad
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Drama"
-msgstr ""
+msgstr "Drama"
 
 #: src/app/settings/player.tsx
 msgid "Draw subtitles on the graphics card"
@@ -2023,12 +2023,12 @@ msgstr "Falha"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Family"
-msgstr ""
+msgstr "Família"
 
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Fantasy"
-msgstr ""
+msgstr "Fantasia"
 
 #: src/features/remote/remote-sheet.tsx src/lib/input/keys.ts
 msgid "Fast forward"
@@ -2194,7 +2194,7 @@ msgstr "Tela cheia"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Game Show"
-msgstr ""
+msgstr "Game show"
 
 #: src/lib/input/actions.ts
 msgid "General"
@@ -2337,10 +2337,9 @@ msgid "Hide QR code"
 msgstr "Ocultar código QR"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "History"
-msgstr "Redefinir histórico"
+msgstr "História"
 
 #. Holding the next key down, as in Hold + Enter
 #: src/lib/input/keys.ts
@@ -2362,9 +2361,8 @@ msgid "Home and libraries"
 msgstr "Início e bibliotecas"
 
 #: src/app/settings/page.tsx
-#, fuzzy
 msgid "Home, posters and episodes"
-msgstr "Início, pôsteres, trailers e episódios"
+msgstr "Tela inicial, pôsteres e episódios"
 
 #: src/app/settings/page.tsx
 msgid "Home, posters, trailers and episodes"
@@ -2377,7 +2375,7 @@ msgstr "Início, busca e catálogos"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Horror"
-msgstr ""
+msgstr "Terror"
 
 #: src/features/party/in-party.tsx
 msgid "Host"
@@ -2615,7 +2613,7 @@ msgstr "Teclas, controles remotos e controles de videogame"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Kids"
-msgstr ""
+msgstr "Infantil"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Label"
@@ -2976,12 +2974,12 @@ msgstr "O mpv.conf, o input.conf, os scripts e os shaders desta pasta são aplic
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Music"
-msgstr ""
+msgstr "Música"
 
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Musical"
-msgstr ""
+msgstr "Musical"
 
 #: src/features/player/picture-in-picture.tsx src/features/player/volume.tsx
 #: src/lib/input/actions.ts
@@ -2993,10 +2991,9 @@ msgid "Mute key"
 msgstr "Tecla de silenciar"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Mystery"
-msgstr "Ontem"
+msgstr "Mistério"
 
 #: src/app/settings/_components/version-settings.tsx
 #: src/components/media/sort-picker.tsx src/features/playlists/playlists.tsx
@@ -3034,7 +3031,7 @@ msgstr "Nova playlist"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "News"
-msgstr ""
+msgstr "Notícias"
 
 #: src/features/player/controls.tsx src/features/remote/remote-sheet.tsx
 #: src/lib/i18n.ts
@@ -3425,9 +3422,8 @@ msgid "On wide screens"
 msgstr "Em telas largas"
 
 #: src/app/servers/page.tsx
-#, fuzzy
 msgid "On your network"
-msgstr "Apenas uma rede"
+msgstr "Na sua rede"
 
 #: src/components/shell/usage-stats.tsx
 msgid "Once a day, the app sends an anonymous count with your type of device, system, app version, language, and country and region. Nothing that identifies you or what you watch is kept."
@@ -4248,10 +4244,9 @@ msgid "Reads and decodes the file itself and draws it on the graphics card, so i
 msgstr "Lê e decodifica o arquivo, usando a placa de vídeo para exibir a imagem. Reproduz formatos que o navegador não suporta, como HEVC, Dolby Vision, AC-3, E-AC-3, TrueHD e DTS. Se não conseguir reproduzir uma versão, usa o player do navegador."
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Reality"
-msgstr "Qualidade"
+msgstr "Reality show"
 
 #: src/lib/format.ts
 msgid "Recap"
@@ -4492,10 +4487,9 @@ msgid "Right"
 msgstr "Direita"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Romance"
-msgstr "Cancelar"
+msgstr "Romance"
 
 #: src/app/settings/browsing.tsx
 msgid "Rotates through featured titles"
