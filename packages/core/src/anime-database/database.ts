@@ -5,6 +5,7 @@
  * TaskManager) and the rebuild pipeline. The merged canonical store lives in
  * SQL; only a small lookup cache is held in memory.
  */
+import { normaliseTitle } from '../parser/utils.js';
 import { createHash } from 'crypto';
 import fs from 'fs/promises';
 import { config as appConfig } from '../config/index.js';
@@ -381,6 +382,47 @@ export class AnimeDatabase {
 
     const candidates = await AnimeRepository.findCandidates(idType, idValue);
     const entry = chooseEntry(candidates, idType, idValue, season, episode);
+    if (
+      entry &&
+      episode !== undefined &&
+      season === undefined &&
+      (idType === 'malId' || idType === 'kitsuId') &&
+      entry.synonyms?.length
+    ) {
+      const related = await Promise.all(
+        (['imdbId', 'thetvdbId', 'themoviedbId'] as const)
+          .filter((key) => entry.mappings?.[key])
+          .map((key) =>
+            AnimeRepository.findCandidates(key, entry.mappings![key]!).catch(
+              (error) => {
+                logger.warn(
+                  { error, key },
+                  'failed to load anime sibling titles'
+                );
+                return [];
+              }
+            )
+          )
+      );
+      const siblingKeys = new Set(
+        related
+          .flat()
+          .filter(
+            (record) =>
+              canonicalIdValue(record.ids?.[idType] ?? '') !==
+              canonicalIdValue(idValue)
+          )
+          .flatMap((record) => [record.title, ...(record.synonyms ?? [])])
+          .filter((title): title is string => !!title)
+          .map(normaliseTitle)
+      );
+      const primary = normaliseTitle(entry.title ?? '');
+      entry.sharedEpisodeAliases = entry.synonyms.filter(
+        (alias) =>
+          normaliseTitle(alias) !== primary &&
+          siblingKeys.has(normaliseTitle(alias))
+      );
+    }
 
     this.cache.set(key, entry);
     if (this.cache.size > CACHE_MAX_ENTRIES) {
