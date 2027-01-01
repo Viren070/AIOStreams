@@ -15,6 +15,7 @@ import {
   TorrentDebridService,
   UsenetDebridService,
 } from './base.js';
+import { canonicalNzbHash } from './utils.js';
 import { usenetEngineConfig } from '../usenet/engine/index.js';
 import {
   NativeUsenetCredentialSchema,
@@ -227,7 +228,12 @@ export class NativeService
       });
     }
 
-    const nzbHash = playbackInfo.hash;
+    const shapedFromUrl = playbackInfo.nzb
+      ? canonicalNzbHash(playbackInfo.nzb)
+      : undefined;
+    const nzbHash = shapedFromUrl?.stable
+      ? shapedFromUrl.hash
+      : playbackInfo.hash;
 
     const resolved = await UsenetLibraryRepository.getResolved(nzbHash).catch(
       () => undefined
