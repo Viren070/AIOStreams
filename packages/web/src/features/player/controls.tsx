@@ -226,7 +226,8 @@ export function PlayerControls({
     if (text) showNotice(text, 'failed' in syncOutcome ? 4000 : 2000);
   }, [syncOutcome, showNotice]);
   const togglePlay = () => {
-    showFlash(latest.current.state.paused);
+    // A flash that isn't drawn would never finish.
+    if (!touch) showFlash(latest.current.state.paused);
     latest.current.togglePlay();
   };
 
@@ -587,7 +588,14 @@ export function PlayerControls({
         {middleButton(buttons.previous)}
         {middleButton(buttons.back)}
         {state.waiting && !state.error ? (
-          <LoadingSpinner containerClass="size-16 flex-none" iconClass="me-0" />
+          <LoadingSpinner
+            containerClass={cn(
+              'size-16 flex-none',
+              // Where the flash shows, it answers the press first.
+              flash && !touch && 'lg:invisible'
+            )}
+            iconClass="me-0"
+          />
         ) : (
           !tv && (
             <MiddleButton
