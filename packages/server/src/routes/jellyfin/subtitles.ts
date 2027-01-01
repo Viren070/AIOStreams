@@ -4,6 +4,7 @@ import {
   convertSubtitle,
   createLogger,
   externalSubtitleFor,
+  fetchProxied,
   readBodyCapped,
   subtitleExtensionOf,
   type SubtitleFormat,
@@ -36,20 +37,30 @@ async function fetchSubtitle(
 ): Promise<{ raw: string; cacheable: boolean } | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  let res: globalThis.Response | undefined;
+  let bodyRead = false;
   try {
-    const res = await fetch(url, {
+    res = await fetchProxied(url, {
       signal: controller.signal,
-      redirect: 'follow',
     });
-    if (!res.ok) return null;
+    if (!res.ok) {
+      await res.body?.cancel().catch(() => {});
+      bodyRead = true;
+      return null;
+    }
 
+    const raw = (await readBodyCapped(res, MAX_BYTES)).toString('utf8');
+    bodyRead = true;
     return {
-      raw: (await readBodyCapped(res, MAX_BYTES)).toString('utf8'),
+      raw,
       cacheable: !/\bno-(?:store|cache)\b/i.test(
         res.headers.get('cache-control') ?? ''
       ),
     };
   } catch (error) {
+    if (res && !bodyRead) {
+      await res.body?.cancel().catch(() => {});
+    }
     logger.debug(
       { url, err: error instanceof Error ? error.message : String(error) },
       'subtitle fetch failed'
