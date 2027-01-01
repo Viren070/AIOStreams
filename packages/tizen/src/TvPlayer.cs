@@ -321,7 +321,8 @@ sealed class TvPlayer
             // The player can change state between the check and these.
             try
             {
-                state["positionMs"] = player.GetPlayPosition();
+                // A reopening player is at 0 until its seek ends, and the page skips from what it's told.
+                state["positionMs"] = !loaded && lastState != null ? lastState["positionMs"] : player.GetPlayPosition();
                 if (loaded && file != null) lastState = state;
                 state["durationMs"] = player.StreamInfo.GetDuration();
                 state["audio"] = Selected(Count(player.AudioTrackInfo.GetCount), () => player.AudioTrackInfo.Selected);
