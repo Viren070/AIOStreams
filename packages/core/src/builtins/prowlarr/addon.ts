@@ -57,7 +57,10 @@ export class ProwlarrAddon extends BaseDebridAddon<ProwlarrAddonConfig> {
   private static preconfiguredLastFailedAt = 0;
   private static preconfiguredLastFailedKey: string | undefined;
   private static preconfiguredLastEmptyAt = 0;
-  private static preconfiguredRefreshInFlight: Promise<void> | null = null;
+  private static preconfiguredRefreshInFlight: {
+    key: string;
+    promise: Promise<void>;
+  } | null = null;
 
   private readonly preconfiguredInstance: boolean;
   private readonly instanceSourceKey: string;
@@ -208,7 +211,7 @@ export class ProwlarrAddon extends BaseDebridAddon<ProwlarrAddonConfig> {
       !current.apiKey ||
       makeSourceKey(current.url, current.apiKey) !== sourceKey
     ) {
-      return this.preconfiguredIndexers;
+      return undefined;
     }
 
     this.preconfiguredLastFailedAt = 0;
@@ -244,10 +247,14 @@ export class ProwlarrAddon extends BaseDebridAddon<ProwlarrAddonConfig> {
     ) {
       return;
     }
-    if (this.preconfiguredRefreshInFlight) {
-      return this.preconfiguredRefreshInFlight;
+    if (this.preconfiguredRefreshInFlight?.key === sourceKey) {
+      return this.preconfiguredRefreshInFlight.promise;
     }
-    this.preconfiguredRefreshInFlight = (async () => {
+    const entry: { key: string; promise: Promise<void> } = {
+      key: sourceKey,
+      promise: Promise.resolve(),
+    };
+    entry.promise = (async () => {
       try {
         await this.fetchpreconfiguredIndexers();
       } catch (error) {
@@ -255,10 +262,13 @@ export class ProwlarrAddon extends BaseDebridAddon<ProwlarrAddonConfig> {
           `Failed to refresh preconfigured Prowlarr indexers: ${error}`
         );
       } finally {
-        this.preconfiguredRefreshInFlight = null;
+        if (this.preconfiguredRefreshInFlight === entry) {
+          this.preconfiguredRefreshInFlight = null;
+        }
       }
     })();
-    return this.preconfiguredRefreshInFlight;
+    this.preconfiguredRefreshInFlight = entry;
+    return entry.promise;
   }
 
   public static schedulePreconfiguredIndexersRefresh(): void {

@@ -13,6 +13,7 @@ import {
 import { config as appConfig, settingsStore } from '../../config/index.js';
 import { SettingsRepository } from '../../db/repositories/settings.js';
 import {
+  createGuardedDispatcher,
   installPrivateAddressGuard,
   PrivateAddressError,
   shouldUseEnvProxy,
@@ -223,5 +224,56 @@ describe('private-addresses env proxy preservation and SSRF guard', () => {
         err instanceof Error && err.cause instanceof PrivateAddressError
     );
     assert.deepEqual(connectedHosts, ['public-images.example:80']);
+  });
+
+  it('bypasses HTTP_PROXY for IPv4-mapped IPv6 loopback and forwards close errors to callbacks', async (t) => {
+    const dualStack = http.createServer((req, res) => {
+      res.writeHead(200, { 'content-type': 'text/plain' });
+      res.end(`loopback:${req.url}`);
+    });
+    const dualPort = await new Promise<number>((resolve, reject) => {
+      dualStack.once('error', reject);
+      dualStack.listen(0, '::', () => {
+        const addr = dualStack.address();
+        resolve(typeof addr === 'object' && addr ? addr.port : 0);
+      });
+    });
+    t.after(() => closeServer(dualStack));
+
+    const connectedHosts: string[] = [];
+    const proxy = http.createServer();
+    proxy.on('connect', (req, clientSocket) => {
+      connectedHosts.push(req.url ?? '');
+      clientSocket.destroy();
+    });
+    const proxyPort = await listen(proxy);
+    t.after(() => closeServer(proxy));
+
+    delete process.env.http_proxy;
+    delete process.env.https_proxy;
+    delete process.env.HTTPS_PROXY;
+    delete process.env.NO_PROXY;
+    delete process.env.no_proxy;
+    process.env.HTTP_PROXY = `http://127.0.0.1:${proxyPort}`;
+    process.env.NODE_USE_ENV_PROXY = '1';
+    (appConfig.http as MutableHttpConfig).allowPrivateUrls = true;
+
+    const dispatcher = createGuardedDispatcher(true);
+    setGlobalDispatcher(dispatcher);
+
+    const res = await globalThis.fetch(
+      `http://[::ffff:127.0.0.1]:${dualPort}/ping`
+    );
+    assert.equal(res.status, 200);
+    assert.equal(await res.text(), 'loopback:/ping');
+    assert.deepEqual(connectedHosts, []);
+
+    await dispatcher.destroy();
+    const closeErr = await new Promise<unknown>((resolve) => {
+      (dispatcher.close as (cb: (err?: Error | null) => void) => void)((err) =>
+        resolve(err)
+      );
+    });
+    assert.ok(closeErr instanceof Error);
   });
 });

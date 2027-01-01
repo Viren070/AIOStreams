@@ -35,8 +35,10 @@ const destination = (host: string, port: string) => `${bare(host)}:${port}`;
 
 function isLoopbackHost(host: string): boolean {
   if (host === 'localhost' || host.endsWith('.localhost')) return true;
-  if (host === '::1' || host === '::ffff:127.0.0.1') return true;
-  return /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host);
+  if (host === '::1' || /^::ffff:7f[0-9a-f]{2}:[0-9a-f]{1,4}$/.test(host)) {
+    return true;
+  }
+  return /^(?:::ffff:)?127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host);
 }
 
 let exemptFor: unknown;
@@ -256,7 +258,7 @@ export function createGuardedDispatcher(useEnvProxy: boolean): Dispatcher {
     this: Dispatcher,
     cb: (err?: Error | null) => void
   ) => void;
-  composed.close = ((callback?: () => void) => {
+  composed.close = ((callback?: (err?: Error | null) => void) => {
     const closing = Promise.all([
       new Promise<void>((resolve, reject) =>
         rawClose.call(envAgent, (err?: Error | null) =>
@@ -266,7 +268,10 @@ export function createGuardedDispatcher(useEnvProxy: boolean): Dispatcher {
       directAgent.close(),
     ]).then(() => {});
     if (typeof callback === 'function') {
-      void closing.finally(() => callback());
+      closing.then(
+        () => callback(null),
+        (err: Error) => callback(err)
+      );
       return;
     }
     return closing;
@@ -275,22 +280,27 @@ export function createGuardedDispatcher(useEnvProxy: boolean): Dispatcher {
   const rawDestroy = EnvHttpProxyAgent.prototype.destroy as (
     this: Dispatcher,
     err: Error | null,
-    cb: () => void
+    cb: (err?: Error | null) => void
   ) => void;
   composed.destroy = ((
-    errOrCb?: Error | null | (() => void),
-    cb?: () => void
+    errOrCb?: Error | null | ((err?: Error | null) => void),
+    cb?: (err?: Error | null) => void
   ) => {
     const err = typeof errOrCb === 'function' ? null : (errOrCb ?? null);
     const callback = typeof errOrCb === 'function' ? errOrCb : cb;
     const destroying = Promise.all([
-      new Promise<void>((resolve) =>
-        rawDestroy.call(envAgent, err, () => resolve())
+      new Promise<void>((resolve, reject) =>
+        rawDestroy.call(envAgent, err, (destroyErr?: Error | null) =>
+          destroyErr ? reject(destroyErr) : resolve()
+        )
       ),
       directAgent.destroy(err),
     ]).then(() => {});
     if (typeof callback === 'function') {
-      void destroying.finally(() => callback());
+      destroying.then(
+        () => callback(null),
+        (destroyErr: Error) => callback(destroyErr)
+      );
       return;
     }
     return destroying;

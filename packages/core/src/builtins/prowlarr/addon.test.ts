@@ -19,6 +19,7 @@ import {
 } from 'undici';
 import '../../index.js';
 import { ProwlarrAddon } from './addon.js';
+import ProwlarrApi from './api.js';
 import { ProwlarrPreset } from '../../presets/prowlarr.js';
 import { Cache } from '../../utils/cache.js';
 import { validateConfig } from '../../utils/config.js';
@@ -364,6 +365,59 @@ describe('ProwlarrAddon preconfigured indexers', () => {
     assert.equal(
       revalidated.presets?.[0]?.options.indexers,
       'RuTor,NoNaMe Club'
+    );
+  });
+
+  it('starts a new refresh when preconfigured source changes mid-flight and returns undefined on stale fetch', async () => {
+    appConfig.builtins.prowlarr.url = 'http://prowlarr-a.test:9696';
+    appConfig.builtins.prowlarr.apiKey = 'key-a';
+
+    let releaseA!: () => void;
+    const gateA = new Promise<void>((resolve) => {
+      releaseA = resolve;
+    });
+    let aCalls = 0;
+    let bothAStarted!: () => void;
+    const aStarted = new Promise<void>((resolve) => {
+      bothAStarted = resolve;
+    });
+
+    mock.method(
+      ProwlarrApi.prototype,
+      'indexers',
+      async function (this: { baseUrl?: string }) {
+        if (String(this.baseUrl ?? '').includes('prowlarr-a.test')) {
+          aCalls++;
+          if (aCalls === 2) bothAStarted();
+          await gateA;
+          return [makeIndexer(1, 'IndexerA')];
+        }
+        return [makeIndexer(2, 'IndexerB')];
+      }
+    );
+
+    const refreshA = ProwlarrAddon.refreshPreconfiguredIndexers();
+    const staleFetchPromise = ProwlarrAddon.fetchpreconfiguredIndexers();
+    await aStarted;
+
+    appConfig.builtins.prowlarr.url = 'http://prowlarr-b.test:9696';
+    appConfig.builtins.prowlarr.apiKey = 'key-b';
+
+    const refreshB = ProwlarrAddon.refreshPreconfiguredIndexers();
+    await refreshB;
+    assert.deepEqual(
+      ProwlarrAddon.preconfiguredIndexers?.map((i) => i.name),
+      ['IndexerB']
+    );
+
+    releaseA();
+    const staleResult = await staleFetchPromise;
+    await refreshA;
+
+    assert.equal(staleResult, undefined);
+    assert.deepEqual(
+      ProwlarrAddon.preconfiguredIndexers?.map((i) => i.name),
+      ['IndexerB']
     );
   });
 });
