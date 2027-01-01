@@ -16,7 +16,7 @@ export function FilterBar({ children }: { children: React.ReactNode }) {
       role="toolbar"
       data-nav-group
       data-nav-resume
-      className="flex flex-wrap items-center gap-2 py-1 fold-book:flex-nowrap fold-book:[&>[data-name=filter]]:flex-initial"
+      className="flex flex-wrap items-center gap-2 py-1 fold-book:flex-nowrap fold-book:[&>[data-name=filter]]:flex-initial fold-book:[&>[data-ui=filter-chip]]:min-w-0 fold-book:[&>[data-ui=filter-chip]]:flex-initial"
     >
       {children}
     </div>

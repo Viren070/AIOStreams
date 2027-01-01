@@ -651,8 +651,10 @@
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
 }
-:root[data-fold='horizontal'] .auth-halves {
+/* The keyboard can make this wider than it's tall, which would set the halves side by side. */
+:root[data-foldable][data-fold='horizontal'] .auth-screen .auth-halves {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows:
     calc(var(--fold-start) - env(safe-area-inset-top))
     minmax(calc(100dvh - var(--fold-end) - env(safe-area-inset-bottom)), auto);
@@ -661,6 +663,10 @@
 }
 :root[data-fold='horizontal'] .auth-halves > * {
   margin-top: 0;
+}
+:root[data-fold='horizontal'] .auth-screen .auth-brand {
+  position: static;
+  height: auto;
 }
 :root[data-fold='horizontal'] .auth-brand > * + * {
   display: block;

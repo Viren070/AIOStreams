@@ -41,10 +41,15 @@ export function useUnfolded(minWidth: number): boolean {
 let folds = false;
 
 /** Whether the phone folds, on whichever screen: in full screen the outer one shows neither a crease nor a column. */
+export function isFoldingPhone(): boolean {
+  const { fold, statusColumn } = currentHost();
+  folds ||= !!fold?.get() || !!statusColumn?.get();
+  return folds;
+}
+
 export function useFoldingPhone(): boolean {
   const { fold, statusColumn } = currentHost();
-  const crease = useLive(fold);
-  const column = useLive(statusColumn);
-  folds ||= !!crease || !!column;
-  return folds;
+  useLive(fold);
+  useLive(statusColumn);
+  return isFoldingPhone();
 }

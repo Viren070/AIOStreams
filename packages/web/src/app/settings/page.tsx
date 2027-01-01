@@ -628,9 +628,7 @@ function PhoneSettings({
             </h1>
             {whoseField}
             <SearchField value={query} onChange={onQuery} />
-            {searching && !split ? (
-              <SearchResults all={all} words={words} />
-            ) : (
+            {(split || !searching) && (
               <div data-ui="settings-tabs" data-nav-start className="space-y-4">
                 {grouped(all).map(([group, items]) => (
                   <div key={group} className="space-y-2">
@@ -691,13 +689,14 @@ function PhoneSettings({
             )}
           </div>
         )}
-        {(split || (shown && !searching)) && (
+        {/* Results show here in both layouts, so folding keeps what was typed in one. */}
+        {(split || shown || searching) && (
           <div
             key="detail"
             ref={detail}
             data-nav-pane={split || undefined}
             data-nav-enter={split ? '' : undefined}
-            className={split ? cn(PANE, 'flex-1') : undefined}
+            className={cn(split ? [PANE, 'flex-1'] : searching && 'mt-8')}
             // Used without being picked, the first section is the one to fold shut on.
             onPointerDownCapture={
               split && !picked && shown && !searching

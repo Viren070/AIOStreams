@@ -74,16 +74,19 @@ export function GrowMenu({
     return () => clearTimeout(timer);
   }, [open]);
 
+  // Placed anew as the screen folds, it keeps the focus where it is.
+  const placed = !!start;
+
   // It would show through the glass.
   React.useLayoutEffect(() => {
     const el = anchor.current;
-    if (!el || !start) return;
+    if (!el || !placed) return;
     el.style.visibility = 'hidden';
     return () => {
       el.style.visibility = '';
       if (keyed.current && el.isConnected) focusOn(el);
     };
-  }, [anchor, start]);
+  }, [anchor, placed]);
 
   React.useLayoutEffect(() => {
     if (!shown || !open || !anchor.current) return;
@@ -119,13 +122,13 @@ export function GrowMenu({
 
   React.useEffect(() => {
     const box = list.current;
-    if (!start || !open || !box) return;
+    if (!placed || !open || !box) return;
     const target =
       box.querySelector<HTMLElement>('[aria-current=true]') ??
       box.querySelector<HTMLElement>('button');
     if (target && keyed.current) focusOn(target);
     else dialog.current?.focus({ preventScroll: true });
-  }, [start, open]);
+  }, [placed, open]);
 
   if (!shown || !start) return null;
 

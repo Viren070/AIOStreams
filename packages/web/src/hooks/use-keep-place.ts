@@ -1,4 +1,5 @@
 import React from 'react';
+import { isFoldingPhone } from '@/lib/fold';
 import { currentHost } from '@/lib/hosts';
 import { usePageShown } from '@/lib/page-shown';
 
@@ -34,6 +35,7 @@ export function useKeepPlace(
       place = root.current && window.scrollY > 0 ? find(root.current) : null;
     };
     const lookSoon = () => {
+      if (!isFoldingPhone()) return;
       if (frame || Math.abs(window.scrollY - left) < 2) return;
       clearTimeout(seen);
       seen = setTimeout(look, SEEN_AFTER_MS);
@@ -60,7 +62,7 @@ export function useKeepPlace(
       frame = requestAnimationFrame(hold);
     };
     const settle = () => {
-      if (!place || !(fold.get() || statusColumn?.get())) return lookSoon();
+      if (!place) return lookSoon();
       clearTimeout(seen);
       until = performance.now() + SETTLE_MS;
       if (!frame) hold();
@@ -72,12 +74,14 @@ export function useKeepPlace(
       lookSoon();
     };
     const unfollow = fold.subscribe(settle);
+    const unfollowColumn = statusColumn?.subscribe(settle);
     window.addEventListener('resize', settle);
     window.addEventListener('scroll', lookSoon, { passive: true });
     window.addEventListener('pointerdown', taken, { passive: true });
     lookSoon();
     return () => {
       unfollow();
+      unfollowColumn?.();
       stop();
       clearTimeout(seen);
       window.removeEventListener('resize', settle);

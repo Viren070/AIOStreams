@@ -18,6 +18,7 @@ import { useParty } from '@/lib/party/party';
 import { usePlayer } from '@/lib/playback/use-player';
 import { usePlayhead } from '@/lib/playback/playhead';
 import { videoEngine } from '@/lib/playback/video';
+import { pictureArea } from '@/lib/subtitles/surface';
 import { createLive, useLive } from '@/lib/live-value';
 import { navigate, to } from '@/lib/paths';
 import {
@@ -422,8 +423,10 @@ function PlayedPreview({
   );
   const setFrame = useLatest(player.setFrame);
   React.useEffect(() => {
+    // The player's controls have placed it already, above a laptop's crease.
+    if (full && pictureArea.get()) return;
     if (host) setFrame.current?.(placed);
-  }, [host, placed, setFrame]);
+  }, [host, full, placed, setFrame]);
   React.useEffect(
     () => () => {
       if (host) setFrame.current?.(null);

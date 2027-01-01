@@ -27,6 +27,7 @@ import { Artwork } from '@/components/media/cards';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { Anchor } from '@/components/anchor';
 import { useClearOfFold } from '@/hooks/use-clear-of-fold';
+import { useKeepPlace } from '@/hooks/use-keep-place';
 
 function monthKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -324,6 +325,8 @@ function Agenda({
   const startDay = shown[at] ?? shown[0];
   const airsToday = at < shown.length && dayKey(shown[at]) === today;
   const start = React.useRef<HTMLDivElement>(null);
+  const agenda = React.useRef<HTMLDivElement>(null);
+  useKeepPlace(agenda, 'h2, .fold-halves > *');
   const router = useRouter();
   const saved = useElementScrollRestoration({ getElement: () => window });
   // A new visit opens at today; going back keeps the place left.
@@ -355,7 +358,7 @@ function Agenda({
     </div>
   );
   return (
-    <div data-ui="calendar-agenda" className="space-y-5">
+    <div ref={agenda} data-ui="calendar-agenda" className="space-y-5">
       {shown.map((d, i) => (
         <React.Fragment key={dayKey(d)}>
           {i === at && line}
@@ -373,7 +376,7 @@ function Agenda({
             >
               {longDay(d)}
             </h2>
-            <div className="space-y-2 foldable:sm:grid foldable:sm:grid-cols-2 foldable:sm:gap-2 foldable:sm:space-y-0">
+            <div className="fold-halves space-y-2">
               {byDay.get(dayKey(d))!.map((item) => (
                 <EpisodeRow key={item.Id} item={item} />
               ))}
@@ -478,7 +481,7 @@ export function CalendarPage({ month }: { month?: string }) {
           <LuffyError title={t`Could not load the calendar`} />
         ) : (
           <>
-            <div className="hidden md:block">
+            <div className="hidden md:block foldable:hidden">
               <MonthGrid
                 days={days}
                 month={first.getMonth()}
@@ -486,7 +489,8 @@ export function CalendarPage({ month }: { month?: string }) {
                 onOpen={setOpenDay}
               />
             </div>
-            <div className="md:hidden">
+            {/* A folding phone lists them in every pose, so folding never swaps the view. */}
+            <div className="md:hidden foldable:block">
               {calendar.isLoading ? (
                 <LoadingSpinner />
               ) : (

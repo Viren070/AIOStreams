@@ -13,6 +13,7 @@ export function useClearOfFold(row: React.RefObject<HTMLElement | null>) {
   const crease = fold?.axis === 'vertical' ? fold : null;
   const bent = React.useRef(!!crease);
   const moved = React.useRef<{ el: HTMLElement; by: number }>(undefined);
+  const slide = React.useRef<Animation>(undefined);
   // On every render, as what the row holds decides which one lies there.
   React.useLayoutEffect(() => {
     const was = moved.current;
@@ -20,6 +21,8 @@ export function useClearOfFold(row: React.RefObject<HTMLElement | null>) {
       bent.current = false;
       return;
     }
+    // Still sliding, it would be measured short of where it rests.
+    slide.current?.cancel();
     if (was) was.el.style.marginInlineStart = '';
     const next = crease && row.current && inCrease(row.current, crease);
     moved.current = next || undefined;
@@ -34,7 +37,7 @@ export function useClearOfFold(row: React.RefObject<HTMLElement | null>) {
     if (!turned || matchMedia('(prefers-reduced-motion: reduce)').matches)
       return;
     const at = next ?? was;
-    at?.el.animate(
+    slide.current = at?.el.animate(
       { marginInlineStart: [`${next ? 0 : at.by}px`, `${next ? at.by : 0}px`] },
       { duration: 300, easing: 'ease-out' }
     );
