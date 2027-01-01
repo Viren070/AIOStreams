@@ -393,7 +393,7 @@ export class Wrapper {
       })
     );
     const start = Date.now();
-    const parser = new (this.preset.getParser())(this.addon);
+    const parser = new (this.preset.getParser())(this.addon, { type, id });
     let invalidateCache: boolean = false;
     try {
       const parsedStreams = await this.parseStreams(parser, streams);
