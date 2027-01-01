@@ -90,10 +90,14 @@ class App : CoreUIApplication
     {
         base.OnResume();
         Crashes.InFront(true);
+        renderer?.Hidden(false);
+        player?.Resume();
     }
 
     protected override void OnPause()
     {
+        renderer?.Hidden(true);
+        player?.Suspend();
         Crashes.InFront(false);
         base.OnPause();
     }
