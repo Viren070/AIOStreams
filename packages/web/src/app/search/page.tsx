@@ -481,6 +481,7 @@ function ResultRow({
             animated={animatedPosterOf(item)}
             title={item.Name ?? ''}
             subtitle={itemSubtitle(item)}
+            genres={item.Genres}
             itemType={item.Type}
             watched={item.UserData?.Played}
             favourite={item.UserData?.IsFavorite}

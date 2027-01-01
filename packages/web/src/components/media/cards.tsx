@@ -16,6 +16,8 @@ import { canShrink, shrinkArtwork } from '@/lib/artwork/shrink';
 import { drawnRatio } from '@/lib/artwork/urls';
 import { tvLayout } from '@/lib/device';
 import { settings, useSetting } from '@/lib/settings';
+import { genreName } from '@/lib/format';
+import { posterCaption } from '@/lib/poster-caption';
 import { CachedImage } from '@/components/cached-image';
 import { Anchor } from '@/components/anchor';
 import { useLatest } from '@/hooks/use-latest';
@@ -397,6 +399,7 @@ export interface PosterCardProps {
   image: ArtworkSource;
   title: string;
   subtitle?: string;
+  genres?: readonly string[] | null;
   itemType?: string;
   watched?: boolean;
   favourite?: boolean;
@@ -427,7 +430,7 @@ function AnimatedPoster({ src }: { src: string }) {
 }
 
 export function PosterCard(props: PosterCardProps) {
-  const { href, image, title, subtitle, itemType, watched } = props;
+  const { href, image, title, itemType, watched } = props;
   const { favourite, unwatched, progress } = props;
   const shape = props.shape ?? 'poster';
   // Mounted only while active, so a row of them decodes nothing at rest.
@@ -436,7 +439,14 @@ export function PosterCard(props: PosterCardProps) {
   const animated = props.animated && !still ? props.animated : undefined;
   const [lines] = useSetting(settings.interface.posterLines);
   const showTitle = lines.includes('title');
-  const showSubtitle = !!subtitle && lines.includes('year');
+  const subtitle = posterCaption(
+    lines,
+    props.subtitle,
+    itemType,
+    props.genres,
+    genreName
+  );
+  const showSubtitle = !!subtitle;
   return (
     <Anchor
       data-ui="poster-card"
@@ -501,6 +511,7 @@ export function PosterCard(props: PosterCardProps) {
             <p
               data-ui="poster-card-subtitle"
               className="truncate text-xs text-[--muted]"
+              title={lines.includes('genre') ? subtitle : undefined}
             >
               {subtitle}
             </p>

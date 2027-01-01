@@ -2283,6 +2283,10 @@ msgstr "Game Show"
 msgid "General"
 msgstr "General"
 
+#: src/app/settings/browsing.tsx
+msgid "Genres"
+msgstr "Genres"
+
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "Gestures"
 msgstr "Gestures"
