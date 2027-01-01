@@ -150,7 +150,9 @@ sealed class TvPlayer
             Report();
             await next.PrepareAsync();
             if (load != loads) return;
-            if (startMs > 0) await next.SetPlayPositionAsync(startMs, false);
+            try { if (startMs > 0) await next.SetPlayPositionAsync(startMs, false); }
+            // A stream that can't seek stays paused at its start: failing it would have the page play it again.
+            catch (Exception error) when (resume != null) { Log.Write("player: returning to its place: " + error.Message); }
             if (load != loads) return;
             if (resume != null)
             {
@@ -201,6 +203,14 @@ sealed class TvPlayer
             if (State is PlayerState state && state != PlayerState.Idle) player.SetPlaybackRate(speed);
         }
         if (m.Flag("pageSubtitles") is bool page) pageSubtitles = page;
+        if (!loaded && lastState != null)
+        {
+            // The player takes no tracks until it has reopened, and Load restores these then.
+            foreach (string type in new[] { "audio", "subtitle" })
+                if (m.Text(type) is string pick) lastState[type] = pick;
+            Report();
+            return;
+        }
         if (player != null && int.TryParse(m.Text("audio"), out int audio))
             player.AudioTrackInfo.Selected = audio - 1;
         // It has no way to show none, and the page takes none of its lines then.
