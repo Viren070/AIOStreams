@@ -190,6 +190,7 @@ export class NewznabPreset extends BuiltinAddonPreset {
     const supportedResources = [constants.STREAM_RESOURCE];
     const supportedServices = [
       constants.TORBOX_SERVICE,
+      constants.PREMIUMIZE_SERVICE,
       constants.NZBDAV_SERVICE,
       constants.ALTMOUNT_SERVICE,
       constants.NNTP_SERVICE,

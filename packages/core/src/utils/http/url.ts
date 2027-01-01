@@ -7,8 +7,11 @@ export function makeUrlLogSafe(url: string) {
   return redactForLog(
     url
       .split('/')
-      .map((component) => {
-        if (component.length > 10 && !component.includes('.')) {
+      .map((component, i, components) => {
+        if (
+          (component.length > 10 && !component.includes('.')) ||
+          components[i - 1]?.toLowerCase() === 'proxy'
+        ) {
           return maskSensitiveInfo(component);
         }
         return component;

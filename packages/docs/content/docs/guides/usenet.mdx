@@ -456,6 +456,7 @@ Each of these addons has a **Services** option. Left empty, AIOStreams configure
 
 - **Easynews Search** takes your credentials from the Easynews service, so that service has to be configured — but its results can also be played by the NNTP services. Left empty, the addon is configured with Easynews _and_ every NNTP service you have; if you want its results to play through your NNTP service, say so explicitly. (Any service other than Easynews also needs the addon's AIOStreams Auth option — see [Using Easynews Results with Other Services](#using-easynews-results-with-other-services).)
 - **TorBox** is a debrid service as well as a Usenet one, so if you have it enabled for your debrid addons, Newznab/NZBHydra2/Prowlarr will use it for Usenet too. That only works on a TorBox **Pro** plan — without one, those results either error when fetched or hand your player an error video on playback. It also slows searches down, since the results then have to be checked against TorBox's API for cached availability. Set Services to just your NNTP service (e.g. AIOStreams) so these addons never try TorBox.
+- **Premiumize** is also both. AIOStreams doesn't send an indexer's API key over plain HTTP for it, so results whose NZB link starts with `http://` and carries a key are left out for Premiumize. If your NZBHydra2 or Prowlarr instance is self-hosted, put it behind HTTPS to use it with Premiumize.
 
 ## 4. Make It Resilient: Failover
 

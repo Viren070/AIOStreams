@@ -42,6 +42,7 @@ export class NewznabAddon extends BaseNabAddon<NewznabAddonConfig, NewznabApi> {
         (s: NonNullable<NewznabAddonConfig['services']>[number]) =>
           ![
             constants.TORBOX_SERVICE,
+            constants.PREMIUMIZE_SERVICE,
             constants.NZBDAV_SERVICE,
             constants.ALTMOUNT_SERVICE,
             constants.NNTP_SERVICE,

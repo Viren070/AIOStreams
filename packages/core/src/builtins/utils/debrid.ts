@@ -31,6 +31,7 @@ import {
   sentNzbHash,
   parseFileNames,
 } from '../../debrid/index.js';
+import { isInsecureNzbUrl } from '../../usenet/integration/index.js';
 import { ParsedResult } from '@aiostreams/release-parser';
 import { preprocessTitle, normaliseTitle } from '../../parser/utils.js';
 export {
@@ -624,7 +625,9 @@ async function processNZBsForDebridService(
   }
 
   nzbs = nzbs.filter(
-    (n) => !n.library || !n.indexer || n.indexer === service.id
+    (n) =>
+      (!n.library || !n.indexer || n.indexer === service.id) &&
+      (service.id !== constants.PREMIUMIZE_SERVICE || !isInsecureNzbUrl(n.nzb))
   );
 
   if (nzbs.length === 0) {
