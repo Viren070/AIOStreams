@@ -12,8 +12,10 @@ import { focusOn } from '@/lib/input';
 import { useSettingsLayer } from '@/lib/settings';
 import { SettingsRow } from './settings-card';
 
-export const deviceOnly = (help: string) =>
-  `${help} ${t`Kept on this device.`}`;
+export const deviceOnly = (help?: string) => {
+  const kept = t`Kept on this device.`;
+  return help ? `${help} ${kept}` : kept;
+};
 
 /** A device setting among a profile's, shown only for this device's own settings. */
 export function DeviceOnly({ children }: { children: React.ReactElement }) {
