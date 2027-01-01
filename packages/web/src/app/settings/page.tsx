@@ -484,9 +484,10 @@ function usePanePlace(split: boolean) {
     const note = () => {
       // A resize scrolls too, before the panes have followed it.
       if (innerWidth !== width.current || !pane.current) return;
-      const el = [...pane.current.querySelectorAll(PLACES)].find(
-        (item) => item.getBoundingClientRect().top >= 0
-      );
+      const el = [...pane.current.querySelectorAll(PLACES)].find((item) => {
+        const { top, height } = item.getBoundingClientRect();
+        return height && top >= 0;
+      });
       place.current =
         el && scroller()?.scrollTop
           ? { el, top: el.getBoundingClientRect().top }

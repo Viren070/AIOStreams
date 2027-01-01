@@ -70,6 +70,7 @@ export function useKeepPlace(
     const taken = () => {
       if (!frame) return;
       stop();
+      place = null;
       left = -1;
       lookSoon();
     };
