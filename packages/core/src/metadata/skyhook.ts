@@ -59,6 +59,7 @@ const ISO6392_TO_1: Record<string, string> = {
   jpn: 'ja',
   kor: 'ko',
   tha: 'th',
+  tur: 'tr',
 };
 
 export class SkyhookMetadata {
