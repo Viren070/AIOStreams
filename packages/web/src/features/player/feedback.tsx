@@ -41,7 +41,7 @@ export function useToggleFlash(
     key: number;
     playing: boolean;
   } | null>(null);
-  // Switching to touch unmounts the icon before its animation can finish.
+  // Touch or loading unmounts the icon before its animation can finish.
   if (!enabled && flash) setFlash(null);
   const show = React.useCallback(
     (wasPaused: boolean) => {
