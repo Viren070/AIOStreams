@@ -19,6 +19,13 @@ import { cn } from '@aiostreams/ui/core/styling';
 import { touchScreen, tvLayout } from '@/lib/device';
 import { clock, clockTime, itemSubtitle, itemTitle } from '@/lib/format';
 import { currentHost } from '@/lib/hosts';
+import {
+  keyboardFocus,
+  moveTo,
+  navSide,
+  useAction,
+  type Direction,
+} from '@/lib/input';
 import type { PlayerController } from '@/lib/playback/controller';
 import { settings, useSetting } from '@/lib/settings';
 import { delayNotice, syncNotice } from '@/lib/subtitles/delay';
@@ -293,6 +300,16 @@ export function PlayerControls({
       latest.current.togglePlay();
     return true;
   };
+  const skip = skipping?.skip;
+  /** Drops a remote's scrub too, which Select would otherwise still play from. */
+  const skipSegment =
+    skip &&
+    (() => {
+      const resume = scrub.get()?.resume;
+      scrub.set(null);
+      skip();
+      if (resume && latest.current.state.paused) latest.current.togglePlay();
+    });
   const speed = useHeldSpeed(player);
 
   const positionNow = usePositionClock(player);
@@ -383,7 +400,7 @@ export function PlayerControls({
     onBack,
     onPrevious,
     onNext,
-    skipSegment: skipping?.skip,
+    skipSegment,
     speedUp: speed.start,
     zap: channel && { step: channel.step, type: numbers.type },
   });
@@ -666,7 +683,7 @@ export function PlayerControls({
         <SkipSegment
           segment={skipping.segment}
           fresh={skipping.fresh}
-          onSkip={skipping.skip}
+          onSkip={skipSegment}
         />
       )}
 
@@ -907,8 +924,11 @@ function SkipSegment({
   onSkip?: () => void;
 }) {
   const visible = useControlsShown();
+  const box = React.useRef<HTMLDivElement>(null);
+  useSkipButtonMoves(box);
   return (
     <div
+      ref={box}
       data-ui="skip-segment"
       data-type={segment.type}
       data-visible={visible || fresh || undefined}
@@ -930,6 +950,31 @@ function SkipSegment({
       </PlayerAction>
     </div>
   );
+}
+
+/**
+ * The time button lies nearer the seek bar and in line with Back, so moves by
+ * place alone would pass the skip button by.
+ */
+function useSkipButtonMoves(box: React.RefObject<HTMLElement | null>) {
+  const toSkip = (from: string, dir: Direction) => {
+    const button = box.current?.querySelector('button');
+    if (!button || !keyboardFocus()?.matches(from)) return false;
+    moveTo(button, dir);
+  };
+  const start = navSide('start')!;
+  const end = navSide('end')!;
+  useAction('nav.up', () =>
+    toSkip('[data-ui=seek-bar], [data-ui=player-time]', 'up')
+  );
+  useAction(`nav.${end}`, () => toSkip('[data-ui=player-time]', end));
+  useAction(`nav.${start}`, () => {
+    const time = box.current
+      ?.closest('[data-ui=player-controls]')
+      ?.querySelector<HTMLElement>('[data-ui=player-time]');
+    if (!time || !box.current?.contains(keyboardFocus())) return false;
+    moveTo(time, start);
+  });
 }
 
 /** Hides the system's window buttons, drawn over the video, with the controls. */
