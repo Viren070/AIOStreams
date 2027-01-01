@@ -14,6 +14,8 @@ sealed class TvPlayer
     readonly Action<object> send;
     readonly Action<bool> showVideo;
     Player player;
+    Dictionary<string, object> file, lastState;
+    bool background;
     int loads;
     bool paused, buffering, seeking, loaded;
     bool pageSubtitles;
@@ -35,13 +37,37 @@ sealed class TvPlayer
     {
         switch (m.Text("type"))
         {
-            case "player-load": _ = Load(m); break;
+            case "player-load":
+                file = m;
+                lastState = null;
+                if (!background) _ = Load();
+                else Report();
+                break;
             case "player-set": Set(m); break;
             case "player-seek": _ = Seek((int)(m.Number("positionMs") ?? 0)); break;
             case "player-stop": Stop(); break;
             case "player-sync": Report(); break;
             case "player-style": Fit(m.Text("fit")); break;
         }
+    }
+
+    // Give up the decoder before another app takes it. Close also retires pending
+    // seeks, prepares and interruption callbacks, so the page won't retry them.
+    public void Suspend()
+    {
+        background = true;
+        paused = true;
+        if (player == null) return;
+        Close();
+        buffering = false;
+        Report();
+    }
+
+    public void Resume()
+    {
+        if (!background) return;
+        background = false;
+        if (file != null) _ = Load();
     }
 
     /// In the window's pixels.
@@ -76,12 +102,15 @@ sealed class TvPlayer
         catch (Exception error) { Log.Write("player: frame: " + error.Message); }
     }
 
-    async Task Load(Dictionary<string, object> m)
+    async Task Load()
     {
         Close();
         int load = ++loads;
+        var m = file;
+        var resume = lastState;
         string url = Loopback.Playable(m.Text("url"));
-        int startMs = (int)(m.Number("startMs") ?? 0);
+        int StartMs() => resume != null && m.Flag("live") != true
+            ? (int)resume["positionMs"] : (int)(m.Number("startMs") ?? 0);
         // Its address can hold a key.
         Log.Write("player: loading from " + (Uri.TryCreate(url, UriKind.Absolute, out Uri from) ? from.Host : "?"));
         var next = new Player();
@@ -121,8 +150,23 @@ sealed class TvPlayer
             Report();
             await next.PrepareAsync();
             if (load != loads) return;
-            if (startMs > 0) await next.SetPlayPositionAsync(startMs, false);
+            try
+            {
+                // A seek while it reopens moves its start.
+                for (int at = 0; at != StartMs() && load == loads;)
+                {
+                    at = StartMs();
+                    await next.SetPlayPositionAsync(at, false);
+                }
+            }
+            // A stream that can't seek stays paused at its start: failing it would have the page play it again.
+            catch (Exception error) when (resume != null) { Log.Write("player: returning to its place: " + error.Message); }
             if (load != loads) return;
+            if (resume != null)
+            {
+                RestoreTrack(next.AudioTrackInfo, resume.Text("audio"));
+                RestoreTrack(next.SubtitleTrackInfo, resume.Text("subtitle"));
+            }
             if (speed != 1) next.SetPlaybackRate(speed);
             if (!paused) next.Start();
             loaded = true;
@@ -131,7 +175,8 @@ sealed class TvPlayer
             catch (Exception error) { Log.Write("player: video: " + error.Message); }
             string tracks = SendTracks();
             Log.Write($"player: loaded {video?.Size.Width}x{video?.Size.Height} at {video?.Fps} fps, {tracks}");
-            Event("loaded");
+            // The page picks its default tracks on "loaded", not when returning to the same file.
+            if (resume == null) Event("loaded");
             Event("restart");
             Report();
             reporter = EcoreMainloop.AddTimer(REPORT_SECONDS, () => { Report(); return true; });
@@ -144,7 +189,7 @@ sealed class TvPlayer
 
     void Set(Dictionary<string, object> m)
     {
-        if (m.Flag("paused") is bool pause)
+        if (!background && m.Flag("paused") is bool pause)
         {
             paused = pause;
             var state = State;
@@ -163,11 +208,19 @@ sealed class TvPlayer
         if (m.Number("speed") is double rate)
         {
             speed = (float)rate;
-            if (State is PlayerState state && state != PlayerState.Idle) player.SetPlaybackRate(speed);
+            if (State is PlayerState.Ready or PlayerState.Playing or PlayerState.Paused) player.SetPlaybackRate(speed);
+        }
+        if (m.Flag("pageSubtitles") is bool page) pageSubtitles = page;
+        if (!loaded && lastState != null)
+        {
+            // The player takes no tracks until it has reopened, and Load restores these then.
+            foreach (string type in new[] { "audio", "subtitle" })
+                if (m.Text(type) is string pick) lastState[type] = pick;
+            Report();
+            return;
         }
         if (player != null && int.TryParse(m.Text("audio"), out int audio))
             player.AudioTrackInfo.Selected = audio - 1;
-        if (m.Flag("pageSubtitles") is bool page) pageSubtitles = page;
         // It has no way to show none, and the page takes none of its lines then.
         if (player != null && int.TryParse(m.Text("subtitle"), out int subtitle))
         {
@@ -177,9 +230,24 @@ sealed class TvPlayer
         Report();
     }
 
+    // Some TVs refuse even selecting the already active track. A missing or
+    // refused track on return shouldn't fail the whole file.
+    static void RestoreTrack(PlayerTrackInfo tracks, string id)
+    {
+        if (!int.TryParse(id, out int pick)) return;
+        try
+        {
+            if (pick <= tracks.GetCount() && tracks.Selected != pick - 1) tracks.Selected = pick - 1;
+        }
+        catch (InvalidOperationException error) { Log.Write("player: restoring track: " + error.Message); }
+    }
+
     /// The player takes one seek at a time.
     async Task Seek(int positionMs)
     {
+        // Where the file reopens, should the app leave before the seek ends.
+        if (lastState != null) lastState["positionMs"] = positionMs;
+        if (!loaded && lastState != null) return;
         if (State is not PlayerState state || state == PlayerState.Idle) return;
         nextSeek = positionMs;
         if (seeking) return;
@@ -201,6 +269,7 @@ sealed class TvPlayer
     void Stop()
     {
         // Closing holds up the page's next messages, the one that fills the video's hole among them.
+        file = lastState = null;
         showVideo(false);
         Close();
     }
@@ -226,6 +295,7 @@ sealed class TvPlayer
 
     void Ended(string reason, string error)
     {
+        file = lastState = null;
         if (error != null) Log.Write("player: " + error);
         send(new Dictionary<string, object> { ["type"] = "player-ended", ["reason"] = reason, ["error"] = error });
     }
@@ -249,7 +319,9 @@ sealed class TvPlayer
             // The player can change state between the check and these.
             try
             {
-                state["positionMs"] = player.GetPlayPosition();
+                // A reopening player is at 0 until its seek ends, and the page skips from what it's told.
+                state["positionMs"] = !loaded && lastState != null ? lastState["positionMs"] : player.GetPlayPosition();
+                if (loaded && !seeking && file != null) lastState = state;
                 state["durationMs"] = player.StreamInfo.GetDuration();
                 state["audio"] = Selected(Count(player.AudioTrackInfo.GetCount), () => player.AudioTrackInfo.Selected);
                 state["subtitle"] = Selected(Count(player.SubtitleTrackInfo.GetCount), () => player.SubtitleTrackInfo.Selected);
