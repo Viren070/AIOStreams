@@ -8,6 +8,7 @@ struct WatchNext: Codable, Equatable {
     let season: Int?
     let episode: Int?
     let image: URL?
+    let logo: URL?
     let positionMs: Double
     let durationMs: Double?
     let link: URL

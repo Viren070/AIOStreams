@@ -45,7 +45,7 @@ export const tvosHost = appHost({
   }),
   crashReports: shellCrashReports,
   nowPlaying: appNowPlaying,
-  watchNext: appWatchNext({ imageWidth: 1096, hasRows: true }),
+  watchNext: appWatchNext({ imageWidth: 1096, logoWidth: 640, hasRows: true }),
   returnLinks: true,
   back: leaveOnSecondBack,
   exit: () => appBridge()?.send({ type: 'exit' }),

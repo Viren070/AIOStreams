@@ -3,7 +3,7 @@ import { t } from '@lingui/core/macro';
 import { itemLink, playLink } from '@/lib/app-links';
 import { itemTitle, ticksToMs } from '@/lib/format';
 import { currentHost, type WatchNext, type WatchNextItem } from '@/lib/hosts';
-import { landscapeUrl } from '@/lib/artwork/urls';
+import { backdropUrl, landscapeUrl, logoUrl } from '@/lib/artwork/urls';
 import { readCredentials } from '@/lib/jellyfin/credentials';
 import {
   mergeRows,
@@ -40,7 +40,12 @@ export function WatchNextSync() {
         const episode = item.Type === 'Episode';
         const positionMs = ticksToMs(item.UserData?.PlaybackPositionTicks);
         const playedAt = upNextAt(item);
-        const maxWidth = watchNext.imageWidth;
+        const { imageWidth: maxWidth, logoWidth } = watchNext;
+        // A movie thumb can already carry a title. Keep an episode's own still.
+        const backdrop =
+          logoWidth && !episode
+            ? backdropUrl(client, item, { maxWidth })
+            : null;
         return {
           id: item.Id!,
           kind: episode ? 'episode' : 'movie',
@@ -49,7 +54,11 @@ export function WatchNextSync() {
           season: (episode && item.ParentIndexNumber) || undefined,
           episode: (episode && item.IndexNumber) || undefined,
           description: item.Overview || undefined,
-          image: landscapeUrl(client, item, { maxWidth }) ?? undefined,
+          image:
+            backdrop ?? landscapeUrl(client, item, { maxWidth }) ?? undefined,
+          logo: logoWidth
+            ? (logoUrl(client, item, { maxWidth: logoWidth }) ?? undefined)
+            : undefined,
           positionMs,
           durationMs: ticksToMs(item.RunTimeTicks) || undefined,
           playedAt: playedAt || undefined,
