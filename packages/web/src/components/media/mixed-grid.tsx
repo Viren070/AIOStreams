@@ -61,6 +61,7 @@ export function MixedGrid({
                 animated={animatedPosterOf(child)}
                 title={child.Name ?? ''}
                 subtitle={itemSubtitle(child)}
+                genres={child.Genres}
                 itemType={child.Type}
                 watched={child.UserData?.Played}
                 favourite={child.UserData?.IsFavorite}

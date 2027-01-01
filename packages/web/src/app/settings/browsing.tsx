@@ -198,7 +198,11 @@ export function BrowsingSection() {
           help={t`Left empty, posters stand alone. A poster without artwork still shows its title.`}
           placeholder={t`Nothing`}
           emptyMessage={t`Nothing matches.`}
-          options={[option('title', t`Title`), option('year', t`Year`)]}
+          options={[
+            option('title', t`Title`),
+            option('year', t`Year`),
+            option('genre', t`Genres`),
+          ]}
           value={posterLines}
           onValueChange={(value) => setPosterLines(value as PosterLine[])}
         />

@@ -2282,6 +2282,10 @@ msgstr ""
 msgid "General"
 msgstr ""
 
+#: src/app/settings/browsing.tsx
+msgid "Genres"
+msgstr ""
+
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "Gestures"
 msgstr ""

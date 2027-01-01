@@ -2200,6 +2200,10 @@ msgstr "Gioco a premi"
 msgid "General"
 msgstr "Generale"
 
+#: src/app/settings/browsing.tsx
+msgid "Genres"
+msgstr "Generi"
+
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "Gestures"
 msgstr "Gesti"

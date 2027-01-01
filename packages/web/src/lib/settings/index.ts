@@ -9,6 +9,11 @@ import {
 } from '@/lib/versions';
 import { readBadgeSettings, type BadgeSettings } from '@/lib/badges';
 import {
+  readPosterLines,
+  writePosterLines,
+  type PosterLine,
+} from '@/lib/poster-caption';
+import {
   type Setting,
   device,
   deviceLists,
@@ -46,7 +51,7 @@ export const MAX_FEATURED = 4;
 
 export type PosterSize = 'small' | 'medium' | 'large';
 
-export type PosterLine = 'title' | 'year';
+export type { PosterLine } from '@/lib/poster-caption';
 
 export const EPISODE_LAYOUTS = ['auto', 'row', 'list'] as const;
 export type EpisodeLayout = (typeof EPISODE_LAYOUTS)[number];
@@ -119,8 +124,6 @@ export type TabNames = (typeof TAB_NAMES)[number];
 
 export const GLASS_SURFACES = ['solid', 'frosted', 'liquid'] as const;
 export type GlassSurface = (typeof GLASS_SURFACES)[number];
-
-const POSTER_LINES: PosterLine[] = ['title', 'year'];
 
 /** Every setting's value by its path in `settings`, this device's and the user's, for a report. */
 export function settingsSnapshot(): Record<string, unknown> {
@@ -478,13 +481,8 @@ export const settings = {
     ),
     posterLines: synced<PosterLine[]>(
       'posterText',
-      (raw = 'title,year') =>
-        POSTER_LINES.filter((line) => raw.split(',').includes(line)),
-      (value) => {
-        const lines = POSTER_LINES.filter((line) => value.includes(line));
-        if (lines.length === POSTER_LINES.length) return undefined;
-        return lines.length ? lines.join(',') : 'none';
-      }
+      readPosterLines,
+      writePosterLines
     ),
     mergeNextUp: syncedFlag('mergeNextUp', true),
     combineSearch: syncedFlag('combineSearch'),

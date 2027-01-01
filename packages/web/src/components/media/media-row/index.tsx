@@ -15,7 +15,7 @@ const RUSHED_CARDS = 2;
 /** A poster caption's height, which a `--row-card-h` cap leaves room for. */
 const posterText = (lines: PosterLine[]) =>
   // eslint-disable-next-line lingui/no-unlocalized-strings -- CSS
-  `calc(${lines.length ? '0.5rem' : '0rem'}${lines.includes('title') ? ' + 1.25rem' : ''}${lines.includes('year') ? ' + 1rem' : ''})`;
+  `calc(${lines.length ? '0.5rem' : '0rem'}${lines.includes('title') ? ' + 1.25rem' : ''}${lines.includes('year') || lines.includes('genre') ? ' + 1rem' : ''})`;
 
 /** Per history entry, so a fresh visit to the page starts the row over. */
 function useEntryKey(id: string | undefined) {
