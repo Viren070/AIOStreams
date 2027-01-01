@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { PiPauseDuotone, PiPlayDuotone } from 'react-icons/pi';
+import { FaPause, FaPlay } from 'react-icons/fa6';
 import { LuFastForward, LuRotateCcw, LuRotateCw } from 'react-icons/lu';
 import { clock } from '@/lib/format';
 import { createLive, useLive, type Live } from '@/lib/live-value';
@@ -33,32 +33,75 @@ export function useNotice(): [
   return [text && <Notice text={text} />, show];
 }
 
-export function useToggleFlash(): [React.ReactNode, (paused: boolean) => void] {
-  const [flash, setFlash] = React.useState<{
-    key: number;
-    playing: boolean;
-  } | null>(null);
-  const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
-  React.useEffect(() => () => clearTimeout(timer.current), []);
-  const show = React.useCallback((wasPaused: boolean) => {
-    clearTimeout(timer.current);
-    setFlash({ key: Date.now(), playing: wasPaused });
-    timer.current = setTimeout(() => setFlash(null), 200);
-  }, []);
-  const Icon = flash?.playing ? PiPlayDuotone : PiPauseDuotone;
+/** Null except while it plays, which the loading spinner waits on. */
+export function useToggleFlash(): [
+  React.ReactNode,
+  (wasPaused: boolean) => void,
+] {
+  const [flash, setFlash] = React.useState<{ playing: boolean } | null>(null);
+  const badge = React.useRef<HTMLDivElement>(null);
+  // After the icon is swapped, so the last one never shows in its place.
+  React.useLayoutEffect(() => {
+    if (!flash || !badge.current) return;
+    // A removed badge still finishes, and must not clear the one after it.
+    pulse(badge.current, () =>
+      setFlash((current) => (current === flash ? null : current))
+    );
+  }, [flash]);
+  const show = React.useCallback(
+    (wasPaused: boolean) => setFlash({ playing: wasPaused }),
+    []
+  );
   const node = flash && (
-    <motion.div
-      key={flash.key}
-      initial={{ opacity: 0.2, scale: 1 }}
-      animate={{ opacity: 0.5, scale: 1.6 }}
-      transition={{ duration: 0.06, ease: 'easeOut' }}
-      data-ui="play-flash"
+    <div
+      aria-hidden
       className="pointer-events-none absolute inset-0 flex items-center justify-center"
     >
-      <Icon className="size-10 text-white lg:size-24" />
-    </motion.div>
+      <div
+        ref={badge}
+        data-ui="play-flash"
+        className="flex size-24 items-center justify-center rounded-full bg-black/60 text-white opacity-0"
+      >
+        {/* Sized to one height; a triangle looks centred a little to the right. */}
+        {flash.playing ? (
+          <FaPlay className="ml-2 text-[3.25rem]" />
+        ) : (
+          <FaPause className="text-6xl" />
+        )}
+      </div>
+    </div>
   );
   return [node, show];
+}
+
+const PULSE_MS = 800;
+
+/** Fades in, holds long enough to read, then grows away. */
+function pulse(el: HTMLElement, onEnd: () => void) {
+  // From what shows now, so a quick second toggle doesn't blink.
+  const { opacity } = getComputedStyle(el);
+  el.getAnimations().forEach((a) => a.cancel());
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const scale = (by: number) => (still ? 'none' : `scale(${by})`);
+  const animation = el.animate(
+    [
+      {
+        opacity,
+        transform: scale(0.88),
+        easing: 'cubic-bezier(0.23, 1, 0.32, 1)',
+      },
+      { opacity: 1, transform: scale(1), offset: 0.2 },
+      {
+        opacity: 1,
+        transform: scale(1),
+        offset: 0.6,
+        easing: 'cubic-bezier(0.4, 0, 0.6, 1)',
+      },
+      { opacity: 0, transform: scale(1.08) },
+    ],
+    PULSE_MS
+  );
+  animation.addEventListener('finish', onEnd);
 }
 
 type SeekFlashed = { key: number; ms: number } | null;
