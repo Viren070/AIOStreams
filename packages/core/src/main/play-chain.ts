@@ -214,7 +214,7 @@ export async function buildPlayChain(
     // With the cached states, so a later search can't change an issued URL's chain.
     eligible
       .flatMap((s) => [
-        `${streamIdentity(s)}:${s.service?.cached}`,
+        `${streamIdentity(s)}:${s.service?.id}:${s.service?.cached}`,
         ...(s.failoverVariants ?? []).map(
           (v) => `>${v.identity ?? v.url}:${v.serviceId}:${v.cached}`
         ),
