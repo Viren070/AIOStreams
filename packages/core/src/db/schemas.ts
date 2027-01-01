@@ -784,7 +784,14 @@ export const UserDataSchema = z.object({
   addonLogo: z.url().optional(),
   addonBackground: z.url().optional(),
   addonDescription: z.string().min(1).optional(),
-  appliedTemplates: z.array(AppliedEntry).optional(),
+  appliedTemplates: z
+    .array(
+      AppliedEntry.extend({
+        // Template config as last applied, without credentials.
+        config: z.record(z.string(), z.unknown()).optional(),
+      })
+    )
+    .optional(),
   /** Community formatters installed as saved formatters, for their updates. */
   appliedFormatters: z
     .array(AppliedEntry.extend({ saved: z.string() }))
