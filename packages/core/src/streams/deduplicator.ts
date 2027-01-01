@@ -520,14 +520,25 @@ class StreamDeduplicator {
       const winnerIdentity = winner.nzbUrl ?? winner.torrent?.infoHash;
       if (winnerIdentity) seen.add(winnerIdentity);
 
-      const ordered = [...others].sort((a, b) =>
-        this.compareByPriority(
-          a,
-          b,
-          a.type === 'usenet' && b.type === 'usenet' ? 'usenet' : 'uncached',
-          tiebreakerCmp,
-          libraryCmp
-        )
+      // Cached first, then our own torrents, which failover may use uncached, so
+      // an uncached debrid copy can't shadow either below.
+      const readiness = (s: ParsedStream) =>
+        s.service?.cached
+          ? 2
+          : s.type === 'debrid' &&
+              s.service?.id === constants.AIOSTREAMS_SERVICE
+            ? 1
+            : 0;
+      const ordered = [...others].sort(
+        (a, b) =>
+          readiness(b) - readiness(a) ||
+          this.compareByPriority(
+            a,
+            b,
+            a.type === 'usenet' && b.type === 'usenet' ? 'usenet' : 'uncached',
+            tiebreakerCmp,
+            libraryCmp
+          )
       );
 
       const variants: FailoverVariant[] = [];
@@ -545,6 +556,7 @@ class StreamDeduplicator {
             filename: other.filename,
             identity: other.nzbUrl ?? other.torrent?.infoHash ?? other.url,
             kind: 'owned',
+            cached: other.service?.cached,
             proxied: shouldProxyStream(other, this.userData.proxy),
           };
         } else if (includeExternal && isExternalDebridFailover(other)) {
@@ -560,6 +572,7 @@ class StreamDeduplicator {
             filename: other.filename,
             identity,
             kind: 'external',
+            cached: other.service?.cached,
             proxied: shouldProxyStream(other, this.userData.proxy),
           };
         }

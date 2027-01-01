@@ -1564,6 +1564,7 @@ export const ParsedStreamSchema = z.object({
         identity: z.string().optional(), // nzbUrl | infoHash | external host+path
         kind: z.enum(['owned', 'external']).optional(), // default 'owned'
         proxied: z.boolean().optional(), // computed at merge time
+        cached: z.boolean().optional(),
       })
     )
     .optional(),
