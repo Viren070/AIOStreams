@@ -216,7 +216,7 @@ export function PlayerControls({
     wasPaused.current = state.paused;
   }, [ready, state.paused, soon, rest]);
 
-  const [flash, showFlash] = useToggleFlash();
+  const [flash, showFlash] = useToggleFlash(ready && !touch);
   const [seekFlash, showSeekFlash] = useSeekFlash();
   const [notice, showNotice] = useNotice();
   const numbers = useNumberEntry(channel?.toNumber, showNotice);

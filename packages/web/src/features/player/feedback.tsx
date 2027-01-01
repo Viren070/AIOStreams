@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { PiPauseDuotone, PiPlayDuotone } from 'react-icons/pi';
 import { LuFastForward, LuRotateCcw, LuRotateCw } from 'react-icons/lu';
 import { clock } from '@/lib/format';
@@ -33,25 +33,32 @@ export function useNotice(): [
   return [text && <Notice text={text} />, show];
 }
 
-export function useToggleFlash(): [React.ReactNode, (paused: boolean) => void] {
+export function useToggleFlash(
+  enabled: boolean
+): [React.ReactNode, (paused: boolean) => void] {
+  const still = useReducedMotion();
   const [flash, setFlash] = React.useState<{
     key: number;
     playing: boolean;
   } | null>(null);
-  const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
-  React.useEffect(() => () => clearTimeout(timer.current), []);
-  const show = React.useCallback((wasPaused: boolean) => {
-    clearTimeout(timer.current);
-    setFlash({ key: Date.now(), playing: wasPaused });
-    timer.current = setTimeout(() => setFlash(null), 200);
-  }, []);
+  // Touch or loading unmounts the icon before its animation can finish.
+  if (!enabled && flash) setFlash(null);
+  const show = React.useCallback(
+    (wasPaused: boolean) => {
+      if (enabled) setFlash({ key: Date.now(), playing: wasPaused });
+    },
+    [enabled]
+  );
   const Icon = flash?.playing ? PiPlayDuotone : PiPauseDuotone;
   const node = flash && (
     <motion.div
       key={flash.key}
-      initial={{ opacity: 0.2, scale: 1 }}
-      animate={{ opacity: 0.5, scale: 1.6 }}
-      transition={{ duration: 0.06, ease: 'easeOut' }}
+      initial={{ opacity: 0.2, scale: still ? 1.6 : 1 }}
+      animate={{ opacity: [0.2, 0.5, 0.5, 0], scale: 1.6 }}
+      transition={{ duration: 0.32, ease: 'easeOut' }}
+      onAnimationComplete={() =>
+        setFlash((current) => (current === flash ? null : current))
+      }
       data-ui="play-flash"
       className="pointer-events-none absolute inset-0 flex items-center justify-center"
     >
