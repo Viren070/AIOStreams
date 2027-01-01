@@ -16,6 +16,8 @@ export interface AppFacts {
   platform: string;
   systemVersion?: string;
   tv?: boolean;
+  /** Optional local launcher integration implemented by the native app. */
+  aeroSharing?: boolean;
   /** The Android app on a device with a speech recogniser. */
   voice?: boolean;
   player?: AppPlayer;

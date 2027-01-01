@@ -16,6 +16,8 @@ class App : CoreUIApplication
     Renderer.Tizen.Renderer renderer;
     TvPlayer player;
     Keyboard keyboard;
+    AeroSharing aero;
+    bool wasPaused;
 
     static string Version => typeof(App).Assembly.GetName().Version.ToString(3);
     static string SystemVersion => Info("http://tizen.org/feature/platform.version");
@@ -72,6 +74,8 @@ class App : CoreUIApplication
                 ShowError(reason);
             });
             renderer.Message += message => EcoreMainloop.PostAndWakeUp(() => OnMessage(message));
+            try { aero = new AeroSharing(Send); }
+            catch (Exception e) { Log.Write("AeroTizen IPC unavailable: " + e.GetType().Name); }
             renderer.Field += (text, kind, showsKeyboard) => EcoreMainloop.PostAndWakeUp(() =>
             {
                 if (text != null && showsKeyboard) keyboard.Show(text, kind);
@@ -89,18 +93,55 @@ class App : CoreUIApplication
     protected override void OnResume()
     {
         base.OnResume();
+        Log.Write("Lifecycle: OnResume");
         Crashes.InFront(true);
+        try { player?.SetForeground(true); }
+        catch (Exception e) { Log.Write("Lifecycle: foreground failed " + e.GetType().Name); }
+        if (wasPaused)
+        {
+            wasPaused = false;
+            // Do not steal focus while the separate native keyboard is visible.
+            if (keyboard?.IsOpen != true)
+            {
+                try
+                {
+                    Log.Write("Lifecycle: requesting renderer focus");
+                    renderer?.Focus();
+                    Log.Write("Lifecycle: renderer focus requested");
+                }
+                catch (Exception e) { Log.Write("Lifecycle: focus failed " + e.GetType().Name); }
+            }
+        }
+        aero?.SetForeground(true);
     }
 
     protected override void OnPause()
     {
-        Crashes.InFront(false);
-        base.OnPause();
+        try
+        {
+            Log.Write("Lifecycle: OnPause");
+            wasPaused = true;
+            aero?.SetForeground(false);
+            try { player?.SetForeground(false); }
+            catch (Exception e) { Log.Write("Lifecycle: background failed " + e.GetType().Name); }
+            // Diagnostic bookkeeping must never gate the player pause.
+            Crashes.InFront(false);
+        }
+        finally { base.OnPause(); }
+    }
+
+    protected override void OnAppControlReceived(AppControlReceivedEventArgs e)
+    {
+        base.OnAppControlReceived(e);
+        Log.Write("AeroCW: app-control callback");
+        aero?.Open(e.ReceivedAppControl);
     }
 
     protected override void OnTerminate()
     {
+        Log.Write("Lifecycle: OnTerminate");
         Crashes.InFront(false);
+        aero?.Dispose();
         renderer?.Dispose();
         base.OnTerminate();
     }
@@ -113,6 +154,7 @@ class App : CoreUIApplication
             ["systemVersion"] = SystemVersion,
             ["device"] = "Samsung " + Model,
             ["deviceId"] = Info("http://tizen.org/system/tizenid"),
+            ["aeroSharing"] = true,
         };
         string bridge = File.ReadAllText(Path.Combine(DirectoryInfo.Resource, "web", "bridge.js"));
         string own = File.ReadAllText(Path.Combine(DirectoryInfo.Resource, "start.js")).Replace("__APP__", Json.Write(app));
@@ -140,6 +182,9 @@ class App : CoreUIApplication
         }
         switch (type)
         {
+            case "aero-result":
+                aero?.Result(message);
+                break;
             case "exit":
                 Exit();
                 break;

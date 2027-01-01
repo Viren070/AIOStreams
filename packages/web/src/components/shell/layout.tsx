@@ -50,6 +50,7 @@ import { warmWebGpu } from '@/lib/playback/webgpu';
 import { settings, useSetting } from '@/lib/settings';
 import { useAction } from '@/lib/input';
 import { VersionPickerProvider } from '@/features/versions/version-picker';
+import { AeroResumeTarget } from '@/lib/jellyfin/aero-sharing';
 import { RemoteTarget } from '@/features/remote/remote-target';
 import { RemoteSheet } from '@/features/remote/remote-sheet';
 import { WatchNextSync } from './watch-next';
@@ -403,6 +404,7 @@ export function WebLayout() {
                   />
                 )}
                 <VersionPickerProvider>
+                  <AeroResumeTarget />
                   <RemoteTarget />
                   <ReminderHost />
                   <RandomPick />
