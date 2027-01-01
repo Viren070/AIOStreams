@@ -94,6 +94,8 @@ export interface Metadata {
     season_number: number;
     episode_count: number;
   }[];
+  /** Which provider supplied `seasons`, used to match anime offset numbering. */
+  seasonsSource?: 'cinemeta' | 'tmdb' | 'skyhook' | 'tvdb';
   tmdbId?: number | null;
   tvdbId?: number | null;
   genres?: string[]; // Genre names (e.g., ["Action", "Drama"])

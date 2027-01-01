@@ -858,6 +858,7 @@ export class MetadataService {
               episodeTitles,
               releaseYears: releaseYears.length ? releaseYears : undefined,
               seasons: merged.seasons,
+              seasonsSource: merged.seasonsSource,
               releaseDate: merged.releaseDate,
               tmdbId: merged.tmdbId,
               tvdbId: merged.tvdbId,

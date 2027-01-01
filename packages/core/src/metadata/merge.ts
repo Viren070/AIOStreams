@@ -234,6 +234,7 @@ export type MergedMetadata = Pick<
   | 'releaseDate'
   | 'runtime'
   | 'seasons'
+  | 'seasonsSource'
   | 'genres'
   | 'nextAirDate'
   | 'firstAiredDate'
@@ -275,6 +276,10 @@ export function mergeMetadata(
 
   const { year, yearEnd } = resolveYears(contributions, mediaType);
 
+  const seasonsSource = resolveSource(contributions, 'seasons', mediaType) as
+    | Metadata['seasonsSource']
+    | undefined;
+
   return {
     title: uniqueTitles[0]?.title ?? '',
     titles: uniqueTitles,
@@ -285,7 +290,10 @@ export function mergeMetadata(
     country: resolve(contributions, 'country', mediaType),
     releaseDate: resolve(contributions, 'releaseDate', mediaType),
     runtime: resolve(contributions, 'runtime', mediaType),
-    seasons: resolve(contributions, 'seasons', mediaType),
+    seasons: seasonsSource
+      ? contributions[seasonsSource]?.seasons
+      : undefined,
+    seasonsSource,
     genres,
     nextAirDate: resolve(contributions, 'nextAirDate', mediaType),
     firstAiredDate: resolve(contributions, 'firstAiredDate', mediaType),
