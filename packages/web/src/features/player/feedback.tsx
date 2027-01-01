@@ -33,15 +33,22 @@ export function useNotice(): [
   return [text && <Notice text={text} />, show];
 }
 
-export function useToggleFlash(): [React.ReactNode, (paused: boolean) => void] {
+export function useToggleFlash(
+  enabled: boolean
+): [React.ReactNode, (paused: boolean) => void] {
   const still = useReducedMotion();
   const [flash, setFlash] = React.useState<{
     key: number;
     playing: boolean;
   } | null>(null);
-  const show = React.useCallback((wasPaused: boolean) => {
-    setFlash({ key: Date.now(), playing: wasPaused });
-  }, []);
+  // Switching to touch unmounts the icon before its animation can finish.
+  if (!enabled && flash) setFlash(null);
+  const show = React.useCallback(
+    (wasPaused: boolean) => {
+      if (enabled) setFlash({ key: Date.now(), playing: wasPaused });
+    },
+    [enabled]
+  );
   const Icon = flash?.playing ? PiPlayDuotone : PiPauseDuotone;
   const node = flash && (
     <motion.div
