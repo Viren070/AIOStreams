@@ -10,6 +10,7 @@ export * from './memo.js';
 export * from './auth.js';
 export * from './label.js';
 export * from './library.js';
+export * from './library-sort.js';
 export * from './show-episodes.js';
 export * from './segments/index.js';
 export * from './people.js';
