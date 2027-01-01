@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-28 19:51+0000\n"
+"PO-Revision-Date: 2027-01-02 09:52+0000\n"
 "Last-Translator: Dan <danko80@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Hebrew <https://hosted.weblate.org/projects/aiostreams/web-app/he/>\n"
 "Language: he\n"
@@ -471,7 +471,7 @@ msgstr "אפשר להשתמש גם בכפתורי שלט רחוק או בקר מ
 
 #: src/app/settings/browsing.tsx
 msgid "A row with more ends with a card that opens the whole library in Discover."
-msgstr ""
+msgstr "אם יש כותרים נוספים, בסוף השורה יופיע כרטיס שיפתח את הספרייה המלאה במסך ״גילוי״."
 
 #: src/app/settings/playback.tsx
 msgid "A set time before the end."
@@ -2353,9 +2353,8 @@ msgid "Home and libraries"
 msgstr "דף הבית וספריות"
 
 #: src/app/settings/page.tsx
-#, fuzzy
 msgid "Home, posters and episodes"
-msgstr "דף הבית, פוסטרים, טריילרים ופרקים"
+msgstr "דף הבית, פוסטרים ופרקים"
 
 #: src/app/settings/page.tsx
 msgid "Home, posters, trailers and episodes"
@@ -4681,9 +4680,8 @@ msgid "Seasons"
 msgstr "עונות"
 
 #: src/components/media/cards.tsx
-#, fuzzy
 msgid "See all"
-msgstr "בחירת הכול"
+msgstr "הצגת הכול"
 
 #: src/components/media/item-menu.tsx
 msgid "See the download"
@@ -6010,7 +6008,7 @@ msgstr "דפי כותרים"
 
 #: src/app/settings/browsing.tsx
 msgid "Titles in each library row"
-msgstr ""
+msgstr "מספר הכותרים בכל שורה בספרייה"
 
 #: src/app/settings/interface.tsx
 msgid "Titles, synopses and version names stay in the language the server sends."
