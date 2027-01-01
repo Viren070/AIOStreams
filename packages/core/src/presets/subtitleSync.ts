@@ -3,6 +3,8 @@ import { Preset } from './preset.js';
 import { appConfig, constants } from '../utils/index.js';
 
 const SITE = 'https://subtitlesync.stream';
+// With this mark the page shows the steps for AIOStreams first.
+const SETUP_PAGE = `${SITE}/?ref=aiostreams`;
 
 export class SubtitleSyncPreset extends Preset {
   static override get METADATA() {
@@ -21,7 +23,7 @@ export class SubtitleSyncPreset extends Preset {
         // `url`, which Reconfigure reads, as a password so exports leave it out.
         id: 'url',
         name: 'Install link',
-        description: `Subtitle Sync is set up on its own page (your languages, subtitle sites and keys), so it cannot be set up from here. Make your link at [subtitlesync.stream](${SITE}), press Copy link, and paste it here.`,
+        description: `Subtitle Sync is set up on its own page (your languages, subtitle sites and keys), so it cannot be set up from here. Make your link at [subtitlesync.stream](${SETUP_PAGE}), press Copy link, and paste it here.`,
         type: 'password',
         required: true,
       },
@@ -45,7 +47,7 @@ export class SubtitleSyncPreset extends Preset {
         description: '',
         type: 'socials',
         socials: [
-          { id: 'website', url: SITE },
+          { id: 'website', url: SETUP_PAGE },
           {
             id: 'github',
             url: 'https://github.com/AleksaB98/subtitle-sync',
