@@ -211,7 +211,8 @@ export async function buildPlayChain(
 
   const listKey = buildFallbackKey(
     uuid,
-    eligible.map(streamIdentity).join('|')
+    // With the cached state, so a later search can't change an issued URL's chain.
+    eligible.map((s) => `${streamIdentity(s)}:${s.service?.cached}`).join('|')
   );
   const record: PlayChainRecord = {
     items,
@@ -377,13 +378,16 @@ export async function getPlayChain(
     let rank = 1;
     for (const item of record.items.slice(decoded.index + 1)) {
       if (fallbacks.length >= maxAttempts) break;
-      if (!passesFilter(item)) continue;
-      const key = targetIdentity(item);
-      if (seen.has(key)) continue; // already covered (e.g. as a clicked variant)
-      seen.add(key);
-      fallbacks.push({ ...item, rank, isVariant: false });
+      const before = fallbacks.length;
+      if (passesFilter(item)) {
+        const key = targetIdentity(item);
+        if (seen.has(key)) continue; // already covered (e.g. as a clicked variant)
+        seen.add(key);
+        fallbacks.push({ ...item, rank, isVariant: false });
+      }
+      // A filtered-out primary can still have variants that qualify.
       addVariants(item.variants, rank);
-      rank++;
+      if (fallbacks.length > before) rank++;
     }
   }
 
