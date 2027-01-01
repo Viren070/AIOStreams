@@ -520,11 +520,18 @@ class StreamDeduplicator {
       const winnerIdentity = winner.nzbUrl ?? winner.torrent?.infoHash;
       if (winnerIdentity) seen.add(winnerIdentity);
 
-      // Cached first, so an uncached copy can't shadow a cached one below.
+      // Cached first, then our own torrents, which failover may use uncached, so
+      // an uncached debrid copy can't shadow either below.
+      const readiness = (s: ParsedStream) =>
+        s.service?.cached
+          ? 2
+          : s.type === 'debrid' &&
+              s.service?.id === constants.AIOSTREAMS_SERVICE
+            ? 1
+            : 0;
       const ordered = [...others].sort(
         (a, b) =>
-          Number(b.service?.cached ?? false) -
-            Number(a.service?.cached ?? false) ||
+          readiness(b) - readiness(a) ||
           this.compareByPriority(
             a,
             b,

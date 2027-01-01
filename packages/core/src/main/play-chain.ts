@@ -211,8 +211,15 @@ export async function buildPlayChain(
 
   const listKey = buildFallbackKey(
     uuid,
-    // With the cached state, so a later search can't change an issued URL's chain.
-    eligible.map((s) => `${streamIdentity(s)}:${s.service?.cached}`).join('|')
+    // With the cached states, so a later search can't change an issued URL's chain.
+    eligible
+      .flatMap((s) => [
+        `${streamIdentity(s)}:${s.service?.cached}`,
+        ...(s.failoverVariants ?? []).map(
+          (v) => `>${v.identity ?? v.url}:${v.serviceId}:${v.cached}`
+        ),
+      ])
+      .join('|')
   );
   const record: PlayChainRecord = {
     items,
