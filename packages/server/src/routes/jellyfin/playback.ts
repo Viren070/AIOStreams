@@ -213,7 +213,7 @@ function listingOptions(req: Request, loc: Located) {
 
 // These clients ask for PlaybackInfo only from their player, without IsPlayback.
 const PLAY_ONLY_CLIENTS =
-  /^(jellyfin for android|swiftfin|wholphin|fladder|pelagica|blink)\b/i;
+  /^(jellyfin for android|swiftfin|wholphin|fladder|pelagica|blink|odin)\b/i;
 // ARVIO's Android app sends IsPlayback while listing versions, then plays the
 // listed URL without asking again.
 const LISTING_CLIENTS = /^arvio$/i;
