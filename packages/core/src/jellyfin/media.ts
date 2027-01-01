@@ -175,10 +175,15 @@ const names = (list: (string | undefined)[] | undefined) => {
   return found?.length ? found : undefined;
 };
 
+type SourceExtras = Pick<
+  AiostreamsSourceExtension,
+  'bingeGroup' | 'index' | 'episodes'
+>;
+
 export function extensionFor(
   stream: ParsedStream,
   formatted: { name: string; description: string },
-  extra: Pick<AiostreamsSourceExtension, 'bingeGroup' | 'index'> = {}
+  extra: SourceExtras = {}
 ): AiostreamsSourceExtension {
   return {
     name: formatted.name,
@@ -367,6 +372,22 @@ export function sourceIdentities(
   });
 }
 
+/**
+ * The episodes a file named for several holds, numbered as `episode` is, from
+ * whichever of `numbers` (its own, then any absolute ones) its name used.
+ */
+export function coveredEpisodes(
+  stream: ParsedStream,
+  episode: number,
+  numbers: (number | undefined)[]
+): number[] | undefined {
+  const parsed = stream.parsedFile;
+  const held = parsed?.episodes;
+  if (!held || held.length < 2 || parsed.seasonPack) return undefined;
+  const named = numbers.find((n) => n !== undefined && held.includes(n));
+  return named === undefined ? undefined : held.map((n) => episode + n - named);
+}
+
 export function sourceRecordFrom(
   uuid: string,
   identity: string,
@@ -374,7 +395,7 @@ export function sourceRecordFrom(
   formatted: { name: string; description: string },
   label: string,
   addonSubtitles: SubtitleTrack[],
-  extra: Pick<AiostreamsSourceExtension, 'bingeGroup' | 'index'> = {}
+  extra: SourceExtras = {}
 ): MediaSourceRecord {
   return {
     msid: mediaSourceId(uuid, identity),

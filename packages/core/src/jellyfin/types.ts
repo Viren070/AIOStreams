@@ -83,6 +83,8 @@ export interface AiostreamsSourceExtension {
   type: string;
   /** Stremio's: the next episode's version with the same group plays on. */
   bingeGroup?: string;
+  /** The season's episodes its file holds, when it holds more than the one asked for. */
+  episodes?: number[];
   /** The version's own id, as the first version's `Id` is the item's. Set when sent. */
   id?: string;
   /** Its place in the stream list, as notices are sent last. */

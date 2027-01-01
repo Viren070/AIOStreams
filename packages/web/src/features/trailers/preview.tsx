@@ -10,6 +10,7 @@ import {
   type PlaybackPrefs,
 } from '@/lib/jellyfin/user-config';
 import { currentHost } from '@/lib/hosts';
+import { phone } from '@/lib/device';
 import { settings, useSetting, type TrailerSpot } from '@/lib/settings';
 import { usePageShown } from '@/lib/page-shown';
 import { usePlayback } from '@/lib/playback/session';
@@ -111,7 +112,7 @@ function probe(): Probe {
 export function useTrailersAllowed(spot: TrailerSpot): boolean {
   const [on] = useSetting(settings.interface.trailer[spot]);
   const still = useReducedMotion();
-  return on && !still && !saveData() && probe().framed;
+  return on && !phone() && !still && !saveData() && probe().framed;
 }
 
 /** Whether trailers may start by themselves in `spot` here and now. */

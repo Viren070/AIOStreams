@@ -1365,7 +1365,7 @@ export const builtinsSchema = {
     },
     guideMaxBytes: {
       schema: byteSize,
-      default: 128 * MB,
+      default: 192 * MB,
       label: 'M3U guide size limit',
       env: 'BUILTIN_M3U_GUIDE_MAX_BYTES',
       description:

@@ -1,4 +1,5 @@
 import { ExpressionNode, GroupNode, OperandNode, TemplateNode } from './ast.js';
+import { OBJECT_LISTS } from './fields.js';
 import { eachTemplate, parseTemplate } from './parser.js';
 import {
   CompiledModifier,
@@ -77,12 +78,14 @@ function prepareOperand<TValue extends Record<string, any>>(
   depth: number,
   inEach: boolean
 ): PreparedOperand {
+  const binding = OBJECT_LISTS.get(`${node.section}.${node.property}`) ?? null;
   return {
     node,
     modifiers: node.modifiers.map((source) => ({
       source,
       apply:
-        compileEach(source, hooks, depth, inEach) ?? compileModifier(source),
+        compileEach(source, hooks, depth, inEach, binding) ??
+        compileModifier(source),
     })),
   };
 }
@@ -91,7 +94,8 @@ function compileEach<TValue extends Record<string, any>>(
   source: string,
   hooks: CompileHooks<TValue>,
   depth: number,
-  inEach: boolean
+  inEach: boolean,
+  binding: string | null
 ): CompiledModifier | undefined {
   const template = eachTemplate(source);
   if (!template) return undefined;
@@ -104,10 +108,13 @@ function compileEach<TValue extends Record<string, any>>(
     if (value.length && !isObjectList(value)) return undefined;
     const out: string[] = [];
     let length = 0;
-    for (const track of value) {
+    for (const item of value) {
       if (eachBudget <= 0 || length >= MAX_RENDER_LENGTH) break;
       eachBudget -= 1;
-      const text = render({ ...(parseValue as TValue), track } as TValue);
+      const text = render({
+        ...(parseValue as TValue),
+        ...(binding ? { [binding]: item } : item),
+      } as TValue);
       length += text.length;
       if (/\S/.test(text)) out.push(text);
     }

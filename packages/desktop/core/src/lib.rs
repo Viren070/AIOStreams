@@ -10,6 +10,7 @@ pub mod mpv;
 pub mod now_playing;
 pub mod playback;
 pub mod player;
+pub mod range;
 pub mod render;
 pub mod sound;
 pub mod thumbnails;
