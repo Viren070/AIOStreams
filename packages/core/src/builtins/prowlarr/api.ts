@@ -4,6 +4,7 @@ import {
   createLogger,
   DistributedLock,
   formatZodError,
+  getSimpleTextHash,
   makeRequest,
 } from '../../utils/index.js';
 import { config as appConfig } from '../../config/index.js';
@@ -96,10 +97,12 @@ class ProwlarrApi {
 
   #headers: Record<string, string>;
   #timeout: number;
+  #keyFingerprint: string;
 
   constructor(config: ProwlarrConfig) {
     this.baseUrl = config.baseUrl.replace(/\/$/, '');
     this.apiKey = config.apiKey;
+    this.#keyFingerprint = getSimpleTextHash(config.apiKey);
     this.#headers = {
       'Content-Type': 'application/json',
       'X-Api-Key': this.apiKey,
@@ -116,7 +119,7 @@ class ProwlarrApi {
           {},
           ProwlarrApiTagsListSchema
         ),
-      `${this.baseUrl}:tag`,
+      `${this.baseUrl}:${this.#keyFingerprint}:tag`,
       appConfig.builtins.prowlarr.indexersCacheTtl
     );
   }
@@ -130,7 +133,7 @@ class ProwlarrApi {
           ProwlarrApiIndexersListSchema,
           3000
         ),
-      `${this.baseUrl}:indexer`,
+      `${this.baseUrl}:${this.#keyFingerprint}:indexer`,
       appConfig.builtins.prowlarr.indexersCacheTtl
     );
   }
@@ -148,7 +151,7 @@ class ProwlarrApi {
     limit?: number;
     offset?: number;
   }): Promise<ProwlarrApiSearchItem[]> {
-    const cacheKey = `${this.baseUrl}:${type}:${query}:${indexerIds.join(',')}:${limit}:${offset}`;
+    const cacheKey = `${this.baseUrl}:${this.#keyFingerprint}:${type}:${query}:${indexerIds.join(',')}:${limit}:${offset}`;
 
     return searchWithBackgroundRefresh({
       searchCache: this.searchCache,
@@ -186,7 +189,7 @@ class ProwlarrApi {
     timeout?: number
   ): Promise<T> {
     const { result } = await DistributedLock.getInstance().withLock(
-      `${this.getPath(endpoint)}:${JSON.stringify(params)}`,
+      `${this.getPath(endpoint)}:${this.#keyFingerprint}:${JSON.stringify(params)}`,
       () => this._request(endpoint, params, schema, timeout),
       {
         timeout: timeout ?? this.#timeout,

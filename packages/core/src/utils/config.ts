@@ -1255,7 +1255,20 @@ function validatePreset(preset: PresetObject) {
   }
 
   for (const optionMeta of optionMetas) {
-    const optionValue = preset.options[optionMeta.id];
+    let optionValue = preset.options[optionMeta.id];
+    if (preset.type === 'prowlarr' && optionMeta.id === 'indexers') {
+      if (
+        optionMeta.type === 'multi-select' &&
+        typeof optionValue === 'string'
+      ) {
+        optionValue = optionValue
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean);
+      } else if (optionMeta.type === 'string' && Array.isArray(optionValue)) {
+        optionValue = optionValue.join(',');
+      }
+    }
     try {
       preset.options[optionMeta.id] = validateOption(optionMeta, optionValue);
     } catch (error) {

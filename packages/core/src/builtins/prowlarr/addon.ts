@@ -36,6 +36,11 @@ export const ProwlarrAddonConfigSchema = BaseDebridConfigSchema.extend({
 export type ProwlarrAddonConfig = z.infer<typeof ProwlarrAddonConfigSchema>;
 
 const logger = createLogger('prowlarr');
+const PRECONFIGURED_ERROR_BACKOFF_MS = 30_000;
+const PRECONFIGURED_EMPTY_THROTTLE_MS = 5_000;
+const stripTrailingSlashes = (url: string) => url.replace(/\/+$/, '');
+const makeSourceKey = (url: string, apiKey: string) =>
+  `${stripTrailingSlashes(url)}|${apiKey}`;
 
 export class ProwlarrAddon extends BaseDebridAddon<ProwlarrAddonConfig> {
   readonly id = 'prowlarr';
@@ -45,17 +50,34 @@ export class ProwlarrAddon extends BaseDebridAddon<ProwlarrAddonConfig> {
   readonly api: ProwlarrApi;
 
   public static preconfiguredIndexers: ProwlarrApiIndexer[] | undefined;
+  private static rawPreconfiguredIndexers: ProwlarrApiIndexer[] | undefined;
+  private static preconfiguredSourceKey: string | undefined;
+  private static preconfiguredActiveKey: string | undefined;
+  private static preconfiguredGeneration = 0;
+  private static preconfiguredLastFailedAt = 0;
+  private static preconfiguredLastFailedKey: string | undefined;
+  private static preconfiguredLastEmptyAt = 0;
+  private static preconfiguredRefreshInFlight: {
+    key: string;
+    promise: Promise<void>;
+  } | null = null;
 
   private readonly preconfiguredInstance: boolean;
+  private readonly instanceSourceKey: string;
   private readonly indexers: string[] = [];
   private readonly tags: string[] = [];
   private readonly sources: string[] = [];
   constructor(config: ProwlarrAddonConfig, clientIp?: string) {
     super(config, ProwlarrAddonConfigSchema, clientIp);
 
+    this.instanceSourceKey = makeSourceKey(config.url, config.apiKey);
     this.preconfiguredInstance =
-      appConfig.builtins.prowlarr.url === config.url &&
-      appConfig.builtins.prowlarr.apiKey === config.apiKey;
+      !!appConfig.builtins.prowlarr.url &&
+      !!appConfig.builtins.prowlarr.apiKey &&
+      makeSourceKey(
+        appConfig.builtins.prowlarr.url,
+        appConfig.builtins.prowlarr.apiKey
+      ) === this.instanceSourceKey;
     this.indexers = config.indexers.map((x) => x.toLowerCase());
     this.tags = config.tags.map((x) => x.toLowerCase());
     this.sources = (config.sources ?? []).map((x) => x.toLowerCase());
@@ -66,20 +88,31 @@ export class ProwlarrAddon extends BaseDebridAddon<ProwlarrAddonConfig> {
     });
   }
 
-  public static async fetchpreconfiguredIndexers(): Promise<void> {
-    if (this.preconfiguredIndexers) return;
-    if (!appConfig.builtins.prowlarr.url || !appConfig.builtins.prowlarr.apiKey)
-      return;
-    const api = new ProwlarrApi({
-      baseUrl: appConfig.builtins.prowlarr.url,
-      apiKey: appConfig.builtins.prowlarr.apiKey,
-      timeout: 5000,
-    });
-    const data = await api.indexers();
-    logger.debug(`Fetched ${data.length} preconfigured indexers`);
-    let filterReasons: Map<string, number> = new Map();
+  private static clearPreconfiguredState(): void {
+    if (
+      this.preconfiguredActiveKey !== undefined ||
+      this.preconfiguredIndexers !== undefined
+    ) {
+      this.preconfiguredGeneration++;
+    }
+    this.preconfiguredActiveKey = undefined;
+    this.preconfiguredIndexers = undefined;
+    this.rawPreconfiguredIndexers = undefined;
+    this.preconfiguredSourceKey = undefined;
+    this.preconfiguredLastFailedAt = 0;
+    this.preconfiguredLastFailedKey = undefined;
+    this.preconfiguredLastEmptyAt = 0;
+  }
 
-    this.preconfiguredIndexers = data.filter((indexer) => {
+  private static filterPreconfiguredIndexers(
+    data: ProwlarrApiIndexer[],
+    allowed: readonly string[] | undefined
+  ): ProwlarrApiIndexer[] {
+    const allowedSet = allowed?.length
+      ? new Set(allowed.map((x) => x.toLowerCase()))
+      : undefined;
+    const filterReasons = new Map<string, number>();
+    const filtered = data.filter((indexer) => {
       if (!indexer.enable) {
         filterReasons.set(
           'not enabled',
@@ -87,37 +120,23 @@ export class ProwlarrAddon extends BaseDebridAddon<ProwlarrAddonConfig> {
         );
         return false;
       }
-      // if (indexer.protocol !== 'torrent') {
-      //   filterReasons.set(
-      //     'not torrent protocol',
-      //     (filterReasons.get('not torrent protocol') ?? 0) + 1
-      //   );
-      //   return false;
-      // }
-      if (appConfig.builtins.prowlarr.indexers?.length) {
-        if (
-          ![
-            indexer.name.toLowerCase(),
-            indexer.sortName.toLowerCase(),
-            indexer.definitionName.toLowerCase(),
-          ].some((x) =>
-            appConfig.builtins.prowlarr.indexers
-              ?.map((x) => x.toLowerCase())
-              .includes(x)
-          )
-        ) {
-          filterReasons.set(
-            'not in preconfigured indexers',
-            (filterReasons.get('not in preconfigured indexers') ?? 0) + 1
-          );
-          return false;
-        }
+      if (
+        allowedSet &&
+        ![
+          indexer.name.toLowerCase(),
+          indexer.sortName.toLowerCase(),
+          indexer.definitionName.toLowerCase(),
+        ].some((x) => allowedSet.has(x))
+      ) {
+        filterReasons.set(
+          'not in preconfigured indexers',
+          (filterReasons.get('not in preconfigured indexers') ?? 0) + 1
+        );
+        return false;
       }
       return true;
     });
-    logger.debug(
-      `Set ${this.preconfiguredIndexers?.length} preconfigured indexers`
-    );
+    logger.debug(`Set ${filtered.length} preconfigured indexers`);
     if (filterReasons.size > 0) {
       logger.debug(
         `Filter reasons: ${Array.from(filterReasons.entries())
@@ -125,6 +144,137 @@ export class ProwlarrAddon extends BaseDebridAddon<ProwlarrAddonConfig> {
           .join(', ')}`
       );
     }
+    return filtered;
+  }
+
+  private static syncCurrentPreconfiguredConfig(): string | undefined {
+    const { url, apiKey, indexers: allowed } = appConfig.builtins.prowlarr;
+    if (!url || !apiKey) {
+      this.clearPreconfiguredState();
+      return undefined;
+    }
+    const sourceKey = makeSourceKey(url, apiKey);
+    if (this.preconfiguredActiveKey !== sourceKey) {
+      this.preconfiguredGeneration++;
+      this.preconfiguredActiveKey = sourceKey;
+      this.preconfiguredIndexers = undefined;
+      this.rawPreconfiguredIndexers = undefined;
+      this.preconfiguredSourceKey = undefined;
+      this.preconfiguredLastEmptyAt = 0;
+    } else if (
+      this.preconfiguredSourceKey === sourceKey &&
+      this.rawPreconfiguredIndexers
+    ) {
+      this.preconfiguredIndexers = this.filterPreconfiguredIndexers(
+        this.rawPreconfiguredIndexers,
+        allowed
+      );
+    }
+    return sourceKey;
+  }
+
+  public static async fetchpreconfiguredIndexers(): Promise<
+    ProwlarrApiIndexer[] | undefined
+  > {
+    const sourceKey = this.syncCurrentPreconfiguredConfig();
+    const { url, apiKey } = appConfig.builtins.prowlarr;
+    if (!sourceKey || !url || !apiKey) {
+      return undefined;
+    }
+    const expectedGeneration = this.preconfiguredGeneration;
+    const api = new ProwlarrApi({
+      baseUrl: url,
+      apiKey,
+      timeout: 5000,
+    });
+    let data: ProwlarrApiIndexer[];
+    try {
+      data = await api.indexers();
+    } catch (error) {
+      const current = appConfig.builtins.prowlarr;
+      if (
+        this.preconfiguredGeneration === expectedGeneration &&
+        current.url &&
+        current.apiKey &&
+        makeSourceKey(current.url, current.apiKey) === sourceKey
+      ) {
+        this.preconfiguredLastFailedAt = Date.now();
+        this.preconfiguredLastFailedKey = sourceKey;
+      }
+      throw error;
+    }
+
+    const current = appConfig.builtins.prowlarr;
+    if (
+      this.preconfiguredGeneration !== expectedGeneration ||
+      !current.url ||
+      !current.apiKey ||
+      makeSourceKey(current.url, current.apiKey) !== sourceKey
+    ) {
+      return undefined;
+    }
+
+    this.preconfiguredLastFailedAt = 0;
+    this.preconfiguredLastFailedKey = undefined;
+    logger.debug(`Fetched ${data.length} preconfigured indexers`);
+    this.preconfiguredSourceKey = sourceKey;
+    this.rawPreconfiguredIndexers = data;
+    this.preconfiguredIndexers = this.filterPreconfiguredIndexers(
+      data,
+      current.indexers
+    );
+    this.preconfiguredLastEmptyAt = data.length === 0 ? Date.now() : 0;
+    return this.preconfiguredIndexers;
+  }
+
+  public static async refreshPreconfiguredIndexers(): Promise<void> {
+    const sourceKey = this.syncCurrentPreconfiguredConfig();
+    if (!sourceKey) {
+      return;
+    }
+    const now = Date.now();
+    if (
+      this.preconfiguredLastFailedKey === sourceKey &&
+      this.preconfiguredLastFailedAt > 0 &&
+      now - this.preconfiguredLastFailedAt < PRECONFIGURED_ERROR_BACKOFF_MS
+    ) {
+      return;
+    }
+    if (
+      this.preconfiguredSourceKey === sourceKey &&
+      this.preconfiguredLastEmptyAt > 0 &&
+      now - this.preconfiguredLastEmptyAt < PRECONFIGURED_EMPTY_THROTTLE_MS
+    ) {
+      return;
+    }
+    if (this.preconfiguredRefreshInFlight?.key === sourceKey) {
+      return this.preconfiguredRefreshInFlight.promise;
+    }
+    const entry: { key: string; promise: Promise<void> } = {
+      key: sourceKey,
+      promise: Promise.resolve(),
+    };
+    entry.promise = (async () => {
+      try {
+        await this.fetchpreconfiguredIndexers();
+      } catch (error) {
+        logger.warn(
+          `Failed to refresh preconfigured Prowlarr indexers: ${error}`
+        );
+      } finally {
+        if (this.preconfiguredRefreshInFlight === entry) {
+          this.preconfiguredRefreshInFlight = null;
+        }
+      }
+    })();
+    this.preconfiguredRefreshInFlight = entry;
+    return entry.promise;
+  }
+
+  public static schedulePreconfiguredIndexersRefresh(): void {
+    const sourceKey = this.syncCurrentPreconfiguredConfig();
+    if (!sourceKey) return;
+    void this.refreshPreconfiguredIndexers();
   }
 
   /**
@@ -136,19 +286,26 @@ export class ProwlarrAddon extends BaseDebridAddon<ProwlarrAddonConfig> {
     let availableIndexers: ProwlarrApiIndexer[] = [];
     let chosenTags: number[] = [];
 
-    if (this.preconfiguredInstance && ProwlarrAddon.preconfiguredIndexers) {
-      availableIndexers = ProwlarrAddon.preconfiguredIndexers;
-    } else {
-      try {
-        availableIndexers = await this.api.indexers();
-      } catch (error) {
-        if (error instanceof ProwlarrApiError) {
-          throw new Error(
-            `Failed to get Prowlarr indexers: ${error.message}: ${error.status} - ${error.statusText}`
-          );
-        }
-        throw new Error(`Failed to get Prowlarr indexers: ${error}`);
+    const stillMatchesPreconfigured =
+      this.preconfiguredInstance &&
+      !!appConfig.builtins.prowlarr.url &&
+      !!appConfig.builtins.prowlarr.apiKey &&
+      makeSourceKey(
+        appConfig.builtins.prowlarr.url,
+        appConfig.builtins.prowlarr.apiKey
+      ) === this.instanceSourceKey;
+
+    try {
+      availableIndexers = stillMatchesPreconfigured
+        ? ((await ProwlarrAddon.fetchpreconfiguredIndexers()) ?? [])
+        : await this.api.indexers();
+    } catch (error) {
+      if (error instanceof ProwlarrApiError) {
+        throw new Error(
+          `Failed to get Prowlarr indexers: ${error.message}: ${error.status} - ${error.statusText}`
+        );
       }
+      throw new Error(`Failed to get Prowlarr indexers: ${error}`);
     }
 
     try {

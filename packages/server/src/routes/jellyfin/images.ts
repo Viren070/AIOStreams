@@ -6,6 +6,7 @@ import {
   createLogger,
   decodeImageTag,
   decodeItemId,
+  fetchProxied,
   profileUserId,
   pickImage,
   profilesOf,
@@ -212,9 +213,13 @@ async function relay(
     const headers: Record<string, string> = {};
     const inm = req.get('if-none-match');
     if (inm) headers['if-none-match'] = inm;
-    const upstream = await fetch(url, { headers, signal: controller.signal });
+    const upstream = await fetchProxied(url, {
+      headers,
+      signal: controller.signal,
+    });
     const declared = Number(upstream.headers.get('content-length') ?? 0);
     if (declared > appConfig.jellyfin.imageMaxRelayBytes) {
+      await upstream.body?.cancel().catch(() => {});
       logger.debug({ url, bytes: declared }, 'image too large to relay');
       res.redirect(302, url);
       return;
@@ -235,6 +240,7 @@ async function relay(
     else if (!res.getHeader('cache-control'))
       res.setHeader('Cache-Control', 'public, max-age=86400');
     if (!upstream.body || upstream.status === 304 || req.method === 'HEAD') {
+      await upstream.body?.cancel().catch(() => {});
       res.end();
       return;
     }

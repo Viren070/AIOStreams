@@ -290,19 +290,23 @@ export class ProwlarrPreset extends BuiltinAddonPreset {
   ) {
     let prowlarrUrl = undefined;
     let prowlarrApiKey = undefined;
-    let indexers: string[] | undefined;
 
     if (options.prowlarrUrl || options.prowlarrApiKey) {
       prowlarrUrl = options.prowlarrUrl;
       prowlarrApiKey = options.prowlarrApiKey;
-      if (options.indexers && typeof options.indexers === 'string') {
-        indexers = `${options.indexers}`.split(',');
-      }
     } else {
       prowlarrUrl = appConfig.builtins.prowlarr.url;
       prowlarrApiKey = appConfig.builtins.prowlarr.apiKey;
-      indexers = Array.isArray(options.indexers) ? options.indexers : undefined;
     }
+
+    const indexers = Array.isArray(options.indexers)
+      ? options.indexers.map((x: unknown) => String(x).trim()).filter(Boolean)
+      : typeof options.indexers === 'string'
+        ? options.indexers
+            .split(',')
+            .map((x) => x.trim())
+            .filter(Boolean)
+        : [];
 
     if (!prowlarrUrl || !prowlarrApiKey) {
       throw new Error('Prowlarr URL and API Key are required');
