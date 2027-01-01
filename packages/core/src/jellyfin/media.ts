@@ -9,7 +9,7 @@ import { nzbUrlKey } from '../media-info/identity.js';
 import { streamReleaseKey } from '../release-blocklist/stream-keys.js';
 import { probeBeforePlay } from '../media-info/play.js';
 import type { ContributionIds } from '../media-info/contribute.js';
-import { languageToIso6392 } from '../utils/languages.js';
+import { languageToIso6392, tagLanguage } from '../utils/languages.js';
 import { subtitleLanguage } from './enrichment.js';
 import {
   defaultTrackIndexes,
@@ -729,6 +729,8 @@ export interface MediaSourceBuildOptions {
   noticePath?: string;
   /** The user's choices, which pick the tracks a version starts with. */
   tracks?: TrackPreferences;
+  /** The user's subtitle languages, for a client that reads a region's tag. */
+  subtitleLanguages?: string[];
   originalLanguage?: string;
   /** Only these top-level fields, lowercased; every field when absent. */
   fields?: ReadonlySet<string>;
@@ -762,11 +764,31 @@ export function externalSubtitleFor(
   return record.subtitles[position];
 }
 
+/**
+ * The tag the user lists a region under, such as `pt-BR`: ISO 639-2 has one code
+ * for it and its language, which would pass for the language they list apart.
+ */
+function regionTag(
+  name: string | undefined,
+  listed: string[] | undefined
+): string | undefined {
+  if (!name) return undefined;
+  return listed?.find((l) => {
+    const [language, region] = l.split('-');
+    // Most regions are read as their language, so they name none apart.
+    return region && tagLanguage(l) === name && tagLanguage(language) !== name;
+  });
+}
+
 export function buildMediaStreams(
   record: MediaSourceRecord,
   opts: Pick<
     MediaSourceBuildOptions,
-    'subtitleFormat' | 'subtitleUrl' | 'subtitleToken' | 'playSessionId'
+    | 'subtitleFormat'
+    | 'subtitleUrl'
+    | 'subtitleToken'
+    | 'playSessionId'
+    | 'subtitleLanguages'
   >
 ): JellyfinMediaStream[] {
   const query = [
@@ -789,7 +811,8 @@ export function buildMediaStreams(
       IsExternal: true,
       SupportsExternalStream: true,
       Codec: subtitleCodecFor(format),
-      Language: language.code,
+      Language:
+        regionTag(language.name, opts.subtitleLanguages) ?? language.code,
       DisplayTitle: externalSubtitleTitle(sub, language.name),
       Title: sub.title,
       IsDefault: false,

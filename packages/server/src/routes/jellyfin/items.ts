@@ -93,6 +93,7 @@ import { storedPreferences } from './preferences.js';
 import { StaticFiles } from '../../utils/static-errors.js';
 import {
   ANDROID_PLAYER_CLIENT,
+  OWN_APPS,
   type JellyfinRequestContext,
 } from './context.js';
 import {
@@ -1017,6 +1018,9 @@ export function mediaSourcesFrom(
       hasSegments: opts.hasSegments,
       noticePath: nothingToPlayPath(req, ctx),
       tracks: opts.tracks,
+      subtitleLanguages: OWN_APPS.test(ctx.client.name)
+        ? opts.tracks.subtitleLanguages
+        : undefined,
       originalLanguage: memo.titleMetadata?.originalLanguage,
       fields: opts.fields,
     })
