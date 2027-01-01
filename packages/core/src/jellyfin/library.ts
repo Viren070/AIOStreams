@@ -2,6 +2,8 @@ import pLimit, { type LimitFunction } from 'p-limit';
 import { config as appConfig } from '../config/index.js';
 import type { Meta, MetaPreview, UserData } from '../db/schemas.js';
 import type { AIOStreams } from '../main/index.js';
+import { shuffleAllSeed } from '../main/catalog.js';
+import { shuffleAllCache } from '../main/caches.js';
 import { Cache } from '../utils/cache.js';
 import { createLogger } from '../logging/logger.js';
 import { userScopeKey } from '../utils/user-scope.js';
@@ -231,6 +233,34 @@ export function buildExtras(
 }
 
 /**
+ * Serves one window of a `shuffleScope: 'all'` library from a shuffled
+ * order. The fetch cap bounds what is shuffled; the display cap bounds
+ * how deep a client may page into the shuffled order. Request-specific
+ * `exclude` and `select` are applied here, after shuffling, so the
+ * cached order stays independent of them.
+ */
+async function serveGlobalShuffle(
+  shuffledAll: MetaPreview[],
+  opts: CatalogPageOptions,
+  cap: number
+): Promise<CatalogPage> {
+  let items = opts.exclude
+    ? shuffledAll.filter(
+        (item) => !opts.exclude?.has(`${item.type}|${item.id}`)
+      )
+    : shuffledAll;
+  if (opts.select) items = await opts.select(items);
+  const exposed = cap === Infinity ? items : items.slice(0, cap);
+  const sliced = exposed.slice(opts.startIndex, opts.startIndex + opts.limit);
+  return {
+    items: sliced,
+    total: exposed.length,
+    hasMore: opts.startIndex + opts.limit < exposed.length,
+    keys: exposed.map((item) => `${item.type}|${item.id}`),
+  };
+}
+
+/**
  * Maps StartIndex/Limit onto Stremio skip pages. Returns `limit` items unless
  * the catalog ends first. `maxCatalogItems` bounds the raw entries read, not the
  * entries that survive `select`.
@@ -250,6 +280,43 @@ export async function getCatalogPage(
   const cap = appConfig.jellyfin.maxCatalogItems || Infinity;
   const canSkip = supportsExtra(catalog, 'skip');
   const wantEnd = opts.startIndex + opts.limit;
+  const modification = engine
+    .getUserData()
+    .catalogModifications?.find(
+      (mod) =>
+        mod.id === catalog.id &&
+        (mod.type === catalog.type || mod.overrideType === catalog.type)
+    );
+  /* A global shuffle needs the whole catalog, not just this window, and
+   * must not be shuffled page by page on the way in. */
+  const globalShuffle =
+    !!modification?.shuffle &&
+    modification.shuffleScope === 'all' &&
+    !opts.search &&
+    !opts.singlePage;
+  const fetchCap = appConfig.catalogs.shuffleAllMaxItems || Infinity;
+  /* The shuffled order is cached for the seed's lifetime, so a client
+   * paging through it never sees a permutation of a changed input. */
+  const shuffleSeed = globalShuffle
+    ? shuffleAllSeed(
+        catalog.type,
+        catalog.id,
+        `${opts.genre ?? ''}|${opts.search ?? ''}|${opts.similar ?? ''}`,
+        userScopeKey(engine.getUserData()),
+        modification?.persistShuffleFor
+      )
+    : undefined;
+  const shuffleCacheKey = shuffleSeed
+    ? `shuffle-all-jellyfin:${catalog.type}-${catalog.id}-${shuffleSeed}`
+    : undefined;
+  if (shuffleCacheKey) {
+    const cached = await shuffleAllCache
+      .get(shuffleCacheKey)
+      .catch(() => undefined);
+    if (cached) return serveGlobalShuffle(cached.items, opts, cap);
+  }
+  const collectEnd = globalShuffle ? Infinity : wantEnd;
+  const collectCap = globalShuffle ? fetchCap : cap;
   const out: MetaPreview[] = [];
   const seen = new Set<string>();
   let read = 0;
@@ -261,11 +328,12 @@ export async function getCatalogPage(
   let guard = 0;
   /* Learned from the first page; 0 until then, which keeps the walk serial. */
   let pageSize = 0;
+  let minPageSize = 0;
   /* Set once a page arrives at a size the batched skips did not assume. */
   let variablePages = false;
 
   const cursorKey =
-    opts.cursorKey && canSkip
+    !globalShuffle && opts.cursorKey && canSkip
       ? `${opts.cursorKey}|${catalogKey(catalog)}|${opts.genre ?? ''}|${opts.search ?? ''}`
       : undefined;
   /* Ordered mirror of `seen`, so a boundary can name its own dedupe prefix. */
@@ -293,9 +361,19 @@ export async function getCatalogPage(
     });
     const res = await limitedCatalog(
       engine.getUserData().uuid ?? '',
-      () => engine.getCatalog(catalog.type, catalog.id, extras),
+      () =>
+        engine.getCatalog(catalog.type, catalog.id, extras, {
+          skipShuffle: globalShuffle,
+          propagateErrors: true,
+          singlePage: opts.singlePage,
+        }),
       opts.background
     );
+    if (!res.success) {
+      throw new Error(
+        res.errors?.map((e) => e.title).join(', ') || 'catalog fetch failed'
+      );
+    }
     if (res.errors?.length) {
       logger.debug(
         {
@@ -310,34 +388,54 @@ export async function getCatalogPage(
     return res.data ?? [];
   };
 
-  while (!exhausted && guard < 60) {
+  while (!exhausted) {
+    /* The guard is a backstop against a walk that never ends. A global
+     * shuffle needs up to one page per fetch-cap's worth of items, so
+     * its budget is sized from the cap once the page size is known. */
+    const guardLimit =
+      globalShuffle && minPageSize > 0
+        ? Math.ceil(fetchCap / minPageSize) + 2
+        : 60;
+    if (guard >= guardLimit) break;
     if (opts.signal?.aborted) break;
-    if (!opts.exactTotal && offset >= wantEnd) break;
-    if (read >= cap) {
+    if (!opts.exactTotal && offset >= collectEnd) break;
+    if (read >= collectCap) {
       capped = true;
       break;
     }
     /* Skip pages are independent, so once the first has shown the page size
-     * the rest of the walk runs a few at a time. */
+     * the rest of the walk runs a few at a time. Merged catalogues are the
+     * exception: each skip page reads a key only its predecessor writes,
+     * so they must be walked one at a time. */
     const ahead =
-      canSkip && !opts.singlePage && pageSize > 0 && !variablePages
+      canSkip &&
+      !opts.singlePage &&
+      pageSize > 0 &&
+      !variablePages &&
+      !catalog.id.startsWith('aiostreams.merged.')
         ? Math.min(
             WALK_CONCURRENCY,
-            Math.max(1, Math.ceil((wantEnd - offset) / pageSize))
+            Math.max(1, Math.ceil((collectEnd - offset) / pageSize))
           )
         : 1;
     const skips: number[] = [];
     for (let i = 0; i < ahead; i++) skips.push(skip + i * pageSize);
     guard += skips.length;
-    const pages = await Promise.all(skips.map(fetchPage));
+    /* Settled, so a failure on a speculative page past an empty one does
+     * not discard the pages before it; failures on pages the walk needs
+     * still propagate as retryable. */
+    const settled = await Promise.allSettled(skips.map(fetchPage));
 
-    for (let i = 0; i < pages.length; i++) {
-      const data = pages[i];
+    for (let i = 0; i < settled.length; i++) {
+      const result = settled[i];
+      if (result.status === 'rejected') throw result.reason;
+      const data = result.value;
       if (!data.length) {
         exhausted = true;
         break;
       }
       if (!pageSize) pageSize = data.length;
+      minPageSize = Math.min(minPageSize || data.length, data.length);
       // Taken before the page is consumed: a mark is only usable by a request
       // whose StartIndex it does not overshoot, so it has to sit on a boundary.
       if (cursorKey) marks.push({ index: offset, skip: skips[i], read });
@@ -349,14 +447,24 @@ export async function getCatalogPage(
         if (seen.has(key)) continue;
         seen.add(key);
         novel++;
-        if (opts.exclude?.has(key)) continue;
+        /* A global shuffle caches the raw order, so request-specific
+         * filtering happens after shuffling, not during the walk. */
+        if (!globalShuffle && opts.exclude?.has(key)) continue;
         seenKeys.push(key);
         fresh.push(item);
       }
       read += fresh.length;
-      for (const item of opts.select ? await opts.select(fresh) : fresh) {
-        if (offset >= opts.startIndex && offset < wantEnd && offset < cap)
-          out.push(item);
+      for (const item of globalShuffle
+        ? fresh
+        : opts.select
+          ? await opts.select(fresh)
+          : fresh) {
+        /* A global shuffle collects everything fetched, then slices after
+         * shuffling; other modes keep only this window. */
+        const inWindow = globalShuffle
+          ? offset < collectCap
+          : offset >= opts.startIndex && offset < wantEnd && offset < cap;
+        if (inWindow) out.push(item);
         offset++;
       }
       skip = skips[i] + data.length;
@@ -366,7 +474,7 @@ export async function getCatalogPage(
         exhausted = true;
         break;
       }
-      if (read >= cap) {
+      if (read >= collectCap) {
         capped = true;
         break;
       }
@@ -381,6 +489,24 @@ export async function getCatalogPage(
       }
     }
     if (opts.singlePage) break;
+  }
+
+  if (globalShuffle && shuffleSeed && shuffleCacheKey) {
+    const shuffledAll = shuffled(out, shuffleSeed);
+    /* Only a walk that ran to exhaustion or the fetch cap publishes its
+     * order; a guard stop or a cancelled request must not persist a
+     * partial collection as if it were the whole catalog. */
+    if ((exhausted || capped) && !opts.signal?.aborted) {
+      const ttlHours = Math.max(modification?.persistShuffleFor ?? 0, 1);
+      await shuffleAllCache
+        .set(
+          shuffleCacheKey,
+          { items: shuffledAll, pageSize: 0 },
+          ttlHours * 3600
+        )
+        .catch(() => undefined);
+    }
+    return serveGlobalShuffle(shuffledAll, opts, cap);
   }
 
   const done = exhausted || capped;

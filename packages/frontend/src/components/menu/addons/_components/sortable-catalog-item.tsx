@@ -13,6 +13,7 @@ import { Badge } from '@aiostreams/ui/badge';
 import { Modal } from '@aiostreams/ui/modal';
 import { TextInput } from '@aiostreams/ui/text-input';
 import { NumberInput } from '@aiostreams/ui/number-input';
+import { Select } from '@aiostreams/ui/select';
 import {
   LuChevronsUp,
   LuChevronsDown,
@@ -474,6 +475,33 @@ function CatalogSettingsModal({
               }))
             }
           />
+          {catalog.shuffle && !merged && (
+            <div className="flex flex-col gap-2 md:flex-row md:items-center">
+              <div className="flex-1">
+                <label className="text-sm font-medium">Shuffle Scope</label>
+                <p className="text-xs text-[--muted]">
+                  Per page shuffles each page on its own; across all pages
+                  shuffles the whole catalog once.
+                </p>
+              </div>
+              <div className="w-full md:w-48">
+                <Select
+                  options={[
+                    { label: 'Per page', value: 'page' },
+                    { label: 'Across all pages', value: 'all' },
+                  ]}
+                  value={catalog.shuffleScope ?? 'page'}
+                  aria-label="Shuffle Scope"
+                  onValueChange={(value) =>
+                    update((c) => ({
+                      ...c,
+                      shuffleScope: value as 'page' | 'all',
+                    }))
+                  }
+                />
+              </div>
+            </div>
+          )}
           <Switch
             label="Reverse Order"
             help="Reverse the order of catalog items"

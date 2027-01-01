@@ -31,3 +31,4 @@ export { partySchema } from './party.js';
 export { appReportsSchema } from './app-reports.js';
 export { torrentSchema } from './torrent.js';
 export { engineSchema } from './engine.js';
+export { catalogsSchema } from './catalogs.js';

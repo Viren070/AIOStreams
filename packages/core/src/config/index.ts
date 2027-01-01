@@ -41,6 +41,7 @@ import {
   appReportsSchema,
   torrentSchema,
   engineSchema,
+  catalogsSchema,
 } from './schema/index.js';
 
 export const runtimeSchemas = {
@@ -77,6 +78,7 @@ export const runtimeSchemas = {
   appReports: appReportsSchema,
   torrent: torrentSchema,
   engine: engineSchema,
+  catalogs: catalogsSchema,
 } as const;
 
 export const runtimeKeyAliases: Record<string, string> = {
