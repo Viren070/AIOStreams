@@ -69,7 +69,7 @@ const FOLLOW_POLL_MS = 20_000;
 /** A device given a title may take this long to start it. */
 const STARTING_MS = 60_000;
 
-const GUTTER = 'ps-4 pe-[max(1rem,env(safe-area-inset-right))]';
+const GUTTER = 'px-4';
 
 export function RemoteSheet() {
   const { open, opening, following } = useSheet();
@@ -110,9 +110,9 @@ export function RemoteSheet() {
         contentClass="flex flex-col gap-0 overflow-hidden p-0"
         headerClass={cn(
           GUTTER,
-          'pb-3 pt-[calc(1rem+env(safe-area-inset-top))]'
+          'pb-3 pt-[calc(1rem+var(--sheet-top,env(safe-area-inset-top)))]'
         )}
-        closeClass="end-[max(0.5rem,env(safe-area-inset-right))] top-[calc(0.75rem+env(safe-area-inset-top))]"
+        closeClass="end-2 top-[calc(0.75rem+env(safe-area-inset-top))]"
       >
         <div
           data-nav-group
@@ -426,7 +426,7 @@ function FollowingPill({
       type="button"
       data-ui="remote-pill"
       onClick={() => openRemote({ device: session.Id! })}
-      className="fixed inset-x-0 bottom-[max(1rem,calc(var(--nav-bar)+var(--mini-bar,0px)+0.5rem))] z-[90] mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-2 rounded-full border border-white/10 bg-gray-950/90 px-4 py-2 text-sm shadow-lg backdrop-blur duration-300 animate-in fade-in-0"
+      className="over-bar fixed inset-x-0 bottom-[max(1rem,calc(var(--nav-bar)+var(--mini-bar,0px)+0.5rem))] z-[90] mx-auto flex w-fit max-w-[calc(100%-2rem)] items-center gap-2 rounded-full border border-white/10 bg-gray-950/90 px-4 py-2 text-sm shadow-lg backdrop-blur duration-300 animate-in fade-in-0"
     >
       <LuCast className="flex-none" />
       <span className="truncate">

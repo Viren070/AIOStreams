@@ -47,7 +47,7 @@ const FOLLOW_DELAY_MS = 300;
 /** How long a title rests in the hero before its trailer starts. */
 const TRAILER_REST_MS = 2500;
 const HERO_BOX =
-  'relative -mt-[var(--top-bar,0px)] h-[max(26rem,75svh)] w-full overflow-hidden sm:h-[30rem] lg:-ms-[var(--side-bar,0px)] lg:h-[calc(var(--hero-height)+var(--top-bar,0px))] lg:w-[calc(100%+var(--side-bar,0px))]';
+  'bleed-x relative -mt-[var(--top-bar,0px)] h-[max(26rem,75svh)] w-full overflow-hidden sm:h-[30rem] side-bar:w-auto side-bar:sm:h-[clamp(20rem,58svh,30rem)] lg:-ms-[var(--side-bar,0px)] lg:h-[calc(var(--hero-height)+var(--top-bar,0px))] lg:w-[calc(100%+var(--side-bar,0px))]';
 const HERO_CONTENT =
   'absolute inset-x-0 bottom-0 space-y-4 px-4 pb-8 max-sm:pb-12 max-sm:text-center lg:start-[var(--side-bar,0px)] lg:max-w-3xl lg:ps-0 lg:pe-10 lg:pb-14';
 
@@ -80,7 +80,7 @@ export function BackdropFrame({
     <div
       data-ui="backdrop-frame"
       className={cn(
-        'absolute inset-y-0 end-0 isolate w-full landscape:[mask-image:linear-gradient(to_right,transparent,black_12rem)] lg:[mask-image:linear-gradient(to_right,transparent,black_12rem)]',
+        'absolute inset-y-0 end-0 isolate w-full side-bar:!max-w-none side-bar:![mask-image:none] landscape:[mask-image:linear-gradient(to_right,transparent,black_12rem)] lg:[mask-image:linear-gradient(to_right,transparent,black_12rem)]',
         'rtl:landscape:[mask-image:linear-gradient(to_left,transparent,black_12rem)] rtl:lg:[mask-image:linear-gradient(to_left,transparent,black_12rem)]',
         className
       )}
@@ -853,7 +853,7 @@ export function Hero({
       {featured.length > 1 && (
         <div
           data-ui="hero-dots"
-          className="absolute bottom-6 end-4 flex gap-1.5 max-sm:inset-x-0 max-sm:justify-center lg:bottom-14"
+          className="absolute bottom-6 end-4 flex gap-1.5 side-bar:ml-[--bleed-left] side-bar:mr-[--bleed-right] max-sm:inset-x-0 max-sm:justify-center lg:bottom-14"
         >
           {featured.map((f, i) => (
             <button

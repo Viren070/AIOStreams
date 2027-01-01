@@ -313,6 +313,10 @@ function Picker({
         className={cn(
           'relative mx-auto overflow-hidden rounded-xl bg-white/5 ring-1 ring-white/10',
           poster ? 'aspect-[2/3] w-40 sm:w-48' : 'aspect-video w-full',
+          // Play stays in view where the dialog has little height.
+          poster
+            ? 'fold-laptop:w-24 side-bar:[@media(max-height:500px)]:w-24'
+            : 'fold-laptop:max-w-56 side-bar:[@media(max-height:500px)]:max-w-56',
           landed &&
             'shadow-[0_0_24px_-6px] shadow-brand-500/40 ring-2 ring-brand-500'
         )}
@@ -367,7 +371,7 @@ function Picker({
       )}
       <div
         data-ui="random-actions"
-        className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"
+        className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end fold-book:flex-col-reverse"
       >
         <Button
           data-name="again"

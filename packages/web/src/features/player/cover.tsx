@@ -5,6 +5,7 @@ import { backdropUrl, logoUrl } from '@/lib/artwork/urls';
 import { itemSubtitle, itemTitle } from '@/lib/format';
 import { CachedImage } from '@/components/cached-image';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
+import { OVER_PICTURE } from './pose';
 
 /**
  * What shows from the click until the first frame: the title's logo over its
@@ -63,6 +64,7 @@ export function Cover({
       <div
         className={cn(
           'absolute inset-0 flex flex-col items-center justify-center gap-4 px-8 transition-transform duration-700 ease-out',
+          OVER_PICTURE,
           hidden && 'scale-105'
         )}
       >

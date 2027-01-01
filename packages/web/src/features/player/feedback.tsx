@@ -1,15 +1,17 @@
 import React from 'react';
 import { motion } from 'motion/react';
+import { cn } from '@aiostreams/ui/core/styling';
 import { PiPauseDuotone, PiPlayDuotone } from 'react-icons/pi';
 import { LuFastForward, LuRotateCcw, LuRotateCw } from 'react-icons/lu';
 import { clock } from '@/lib/format';
 import { createLive, useLive, type Live } from '@/lib/live-value';
+import { OVER_PICTURE } from './pose';
 
 export function Notice({ text }: { text: string }) {
   return (
     <div
       data-ui="player-notice"
-      className="pointer-events-none absolute inset-x-0 top-20 flex justify-center px-4"
+      className="pointer-events-none absolute inset-x-0 top-20 flex justify-center px-4 fold-book:start-[var(--fold-trailing)]"
     >
       <span className="rounded-full bg-black/70 px-4 py-1.5 text-center text-sm font-medium tabular-nums">
         {text}
@@ -53,7 +55,10 @@ export function useToggleFlash(): [React.ReactNode, (paused: boolean) => void] {
       animate={{ opacity: 0.5, scale: 1.6 }}
       transition={{ duration: 0.06, ease: 'easeOut' }}
       data-ui="play-flash"
-      className="pointer-events-none absolute inset-0 flex items-center justify-center"
+      className={cn(
+        'pointer-events-none absolute inset-0 flex items-center justify-center',
+        OVER_PICTURE
+      )}
     >
       <Icon className="size-10 text-white lg:size-24" />
     </motion.div>
@@ -90,7 +95,7 @@ function SeekFlash({ flash: shown }: { flash: Live<SeekFlashed> }) {
   const back = flash.ms < 0;
   const Icon = back ? LuRotateCcw : LuRotateCw;
   return (
-    <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+    <div className="pointer-events-none absolute inset-0 flex items-center justify-center fold-laptop:bottom-[calc(100%-var(--fold-start))]">
       <div
         className={
           back
@@ -130,7 +135,10 @@ export function ScrubReadout({
   return (
     <div
       data-ui="player-scrub"
-      className="pointer-events-none absolute inset-0 flex items-center justify-center"
+      className={cn(
+        'pointer-events-none absolute inset-0 flex items-center justify-center',
+        OVER_PICTURE
+      )}
     >
       <div className="flex flex-col items-center gap-1 rounded-2xl bg-black/60 px-6 py-3 tabular-nums">
         <span className="text-3xl font-semibold">
@@ -150,7 +158,7 @@ export function SpeedPill({ rate }: { rate: number }) {
   return (
     <div
       data-ui="player-held-speed"
-      className="pointer-events-none absolute inset-x-0 top-[calc(1.25rem+env(safe-area-inset-top))] flex justify-center"
+      className="pointer-events-none absolute inset-x-0 top-[calc(1.25rem+env(safe-area-inset-top))] flex justify-center fold-book:start-[var(--fold-trailing)]"
     >
       <span className="flex items-center gap-1.5 rounded-full bg-black/70 px-4 py-1.5 text-sm font-semibold tabular-nums">
         {rate}×

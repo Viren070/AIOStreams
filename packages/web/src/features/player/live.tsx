@@ -248,7 +248,7 @@ export function ChannelsSheet({
       contentClass="flex flex-col gap-0 overflow-hidden p-0"
       closeClass="end-2 top-[calc(0.75rem+env(safe-area-inset-top))]"
     >
-      <div className="flex items-center gap-3 px-4 pb-3 pe-12 pt-[calc(0.75rem+env(safe-area-inset-top))]">
+      <div className="flex items-center gap-3 px-4 pb-3 pe-12 pt-[calc(0.75rem+var(--sheet-top,env(safe-area-inset-top)))]">
         <p className="text-xs font-semibold uppercase tracking-wider text-[--muted]">
           <Trans>Channels</Trans>
         </p>

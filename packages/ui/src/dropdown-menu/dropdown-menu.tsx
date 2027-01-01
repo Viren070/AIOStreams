@@ -1,6 +1,7 @@
 import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
 import { cva } from 'class-variance-authority';
 import * as React from 'react';
+import { KeepClear } from '../core/clear-area';
 import { cn, ComponentAnatomy, defineStyleAnatomy } from '../core/styling';
 
 /* -------------------------------------------------------------------------------------------------
@@ -99,6 +100,7 @@ export const DropdownMenu = React.forwardRef<HTMLDivElement, DropdownMenuProps>(
       groupClass,
       ...rest
     } = props;
+    const anchor = React.useRef<HTMLButtonElement>(null);
 
     return (
       <__DropdownMenuAnatomyContext.Provider
@@ -120,19 +122,21 @@ export const DropdownMenu = React.forwardRef<HTMLDivElement, DropdownMenuProps>(
           modal={!allowOutsideInteraction}
           {...rest}
         >
-          <DropdownMenuPrimitive.Trigger asChild>
+          <DropdownMenuPrimitive.Trigger ref={anchor} asChild>
             {trigger}
           </DropdownMenuPrimitive.Trigger>
 
           <DropdownMenuPrimitive.Portal>
-            <DropdownMenuPrimitive.Content
-              ref={ref}
-              sideOffset={sideOffset}
-              className={cn(DropdownMenuAnatomy.root(), className)}
-              {...rest}
-            >
-              {children}
-            </DropdownMenuPrimitive.Content>
+            <KeepClear anchor={() => anchor.current?.getBoundingClientRect()}>
+              <DropdownMenuPrimitive.Content
+                ref={ref}
+                sideOffset={sideOffset}
+                className={cn(DropdownMenuAnatomy.root(), className)}
+                {...rest}
+              >
+                {children}
+              </DropdownMenuPrimitive.Content>
+            </KeepClear>
           </DropdownMenuPrimitive.Portal>
         </DropdownMenuPrimitive.Root>
       </__DropdownMenuAnatomyContext.Provider>

@@ -173,7 +173,7 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
       <h1 data-ui="page-title" className="text-3xl font-bold">
         <Trans>Search</Trans>
       </h1>
-      <div className="flex max-w-xl items-center gap-2">
+      <div className="fold-lead flex max-w-xl items-center gap-2">
         {voiceFirst && voice.button}
         <TextInput
           autoFocus={!voiceFirst}
@@ -198,7 +198,7 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
       </div>
       {link && <LinkRow link={link} text={typed} />}
       {hints.length > 0 && (
-        <ul data-ui="search-suggestions" className="-mx-2 max-w-xl">
+        <ul data-ui="search-suggestions" className="fold-lead -mx-2 max-w-xl">
           {hints.map((hint) => (
             <li
               key={hint.Id}
@@ -216,7 +216,10 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
         </ul>
       )}
       {!typed && history.terms.length > 0 && (
-        <section data-ui="search-history" className="max-w-xl space-y-1">
+        <section
+          data-ui="search-history"
+          className="max-w-xl space-y-1 foldable:max-w-none"
+        >
           <div className="flex items-center justify-between gap-3">
             <h2
               data-ui="section-title"
@@ -228,7 +231,7 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
               <Trans>Clear all</Trans>
             </Button>
           </div>
-          <ul className="-mx-2">
+          <ul className="fold-halves -mx-2">
             {history.terms.map((term) => (
               <li
                 key={term}
@@ -329,7 +332,7 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
         </div>
       )}
       {searching && !loading && !found && (
-        <p className="text-[--muted]">
+        <p className="fold-lead text-[--muted]">
           <Trans>Nothing found for “{query}”.</Trans>
         </p>
       )}
@@ -371,7 +374,7 @@ function LinkRow({ link, text }: { link: PlayLink; text: string }) {
   const fix = problem?.inSettings;
   const Icon = fix ? BiCog : BiPlayCircle;
   return (
-    <div data-ui="search-link" className="-mx-2 flex max-w-xl">
+    <div data-ui="search-link" className="fold-lead -mx-2 flex max-w-xl">
       <button
         type="button"
         data-focus="own"

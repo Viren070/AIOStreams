@@ -156,8 +156,22 @@ export type ShellMessage =
       atMs: number;
     }
   | { type: 'levels'; volume: number; brightness: number }
-  /** The side the status bar runs down, if it does, and how wide it is. */
-  | { type: 'status-column'; side: 'left' | 'right' | null; width?: number }
+  /** The side the status bar runs down, if it does, how wide it is and what it takes of that side's ends. */
+  | {
+      type: 'status-column';
+      side: 'left' | 'right' | null;
+      width?: number;
+      top?: number;
+      bottom?: number;
+    }
+  /** Where the screen folds, in the page's pixels; not `active` while it lies flat, and no axis where it can't fold. */
+  | {
+      type: 'fold';
+      axis: 'vertical' | 'horizontal' | null;
+      start?: number;
+      end?: number;
+      active?: boolean;
+    }
   | { type: 'window-state'; maximized: boolean }
   | { type: 'page-fit'; zoom: number; scale: number }
   | {

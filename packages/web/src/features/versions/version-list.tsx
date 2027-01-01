@@ -373,7 +373,7 @@ export function Versions({
       {compact ? (
         <div
           data-ui="versions-header"
-          className="space-y-2 px-3 pb-2 pt-[calc(0.5rem+env(safe-area-inset-top))]"
+          className="space-y-2 px-3 pb-2 pt-[calc(0.5rem+var(--sheet-top,env(safe-area-inset-top)))]"
         >
           <div className="flex items-center gap-2 pe-9">
             {filtering ? (
@@ -450,7 +450,7 @@ export function Versions({
         data-ui="versions-list"
         data-nav-group
         className={cn(
-          'relative z-[1] min-h-0 flex-1 space-y-2 overflow-y-auto border-t border-white/5 px-3 pb-5 pt-3 max-md:pb-[calc(1.25rem+env(safe-area-inset-bottom))]',
+          'relative z-[1] min-h-0 flex-1 space-y-2 overflow-y-auto border-t border-white/5 px-3 pb-5 pt-3 max-md:pb-[calc(1.25rem+env(safe-area-inset-bottom))] foldable:pb-5',
           !compact && 'sm:px-5',
           info.isLoading && 'overflow-hidden'
         )}

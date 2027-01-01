@@ -7,6 +7,8 @@ import { useItem, usePersonItems } from '@/lib/jellyfin/queries';
 import { posterUrl } from '@/lib/artwork/urls';
 import { dateFormat, yearsBetween } from '@/lib/format';
 import { useInView } from '@/hooks/use-in-view';
+import { to } from '@/lib/paths';
+import { FoldingBack } from '@/components/back-button';
 import { PageBody, PageMessage } from '@/components/shell/page';
 import { MixedGrid } from '@/components/media/mixed-grid';
 import { ExternalLinks } from '@/components/media/external-links';
@@ -74,7 +76,7 @@ function Header({ person }: { person: BaseItemDto }) {
     >
       <div
         data-ui="person-photo"
-        className="aspect-[2/3] w-36 flex-none overflow-hidden rounded-xl bg-gray-900 shadow-2xl ring-1 ring-white/10 sm:w-48"
+        className="aspect-[2/3] w-36 flex-none overflow-hidden rounded-xl bg-gray-900 shadow-2xl ring-1 ring-white/10 sm:w-48 foldable:w-32"
       >
         {photo && (
           <CachedImage
@@ -84,7 +86,10 @@ function Header({ person }: { person: BaseItemDto }) {
           />
         )}
       </div>
-      <div className="min-w-0 max-w-3xl flex-1 space-y-3">
+      <div
+        data-ui="person-about"
+        className="min-w-0 max-w-3xl flex-1 space-y-3"
+      >
         <h1
           data-ui="page-title"
           className="text-3xl font-bold leading-tight sm:text-4xl"
@@ -165,17 +170,19 @@ export function PersonPage({ personId }: { personId: string }) {
   if (person.isError) {
     return (
       <PageMessage>
+        <FoldingBack fallback={to.home} />
         <LuffyError title={t`Could not load this person`} className="mt-0" />
       </PageMessage>
     );
   }
   return (
     <PageBody>
+      <FoldingBack fallback={to.home} />
       {person.data ? (
         <Header person={person.data} />
       ) : (
         <div className="flex gap-8">
-          <Skeleton className="aspect-[2/3] h-auto w-36 rounded-xl sm:w-48" />
+          <Skeleton className="aspect-[2/3] h-auto w-36 rounded-xl sm:w-48 foldable:w-32" />
           <div className="flex-1 space-y-3">
             <Skeleton className="h-10 w-1/2" />
             <Skeleton className="h-5 w-1/3" />

@@ -73,6 +73,7 @@ export function MiddleButton({
     <button
       type="button"
       data-ui="player-middle-button"
+      data-moves
       data-name={name}
       aria-label={label}
       title={label}

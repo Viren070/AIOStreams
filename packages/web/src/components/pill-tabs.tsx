@@ -64,7 +64,7 @@ export function PillTabs<T>({
             data-selected={selected || undefined}
             size="xs"
             intent={selected ? 'white' : 'gray-basic'}
-            className="over-art h-7 rounded-full px-3"
+            className="over-art h-7 rounded-full px-3 fold-book:px-2.5"
             aria-label={option.icon ? option.label : undefined}
             {...(pick === 'focus'
               ? tab(selected, () => choose(option.value))

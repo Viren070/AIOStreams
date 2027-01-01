@@ -1,5 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
+import { clearEdges, useClearMarks } from '@aiostreams/ui/core/clear-area';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
 import { cn } from '@aiostreams/ui/core/styling';
 import { focusOn, usingKeys } from '@/lib/input';
@@ -73,16 +74,19 @@ export function GrowMenu({
     return () => clearTimeout(timer);
   }, [open]);
 
+  // Placed anew as the screen folds, it keeps the focus where it is.
+  const placed = !!start;
+
   // It would show through the glass.
   React.useLayoutEffect(() => {
     const el = anchor.current;
-    if (!el || !start) return;
+    if (!el || !placed) return;
     el.style.visibility = 'hidden';
     return () => {
       el.style.visibility = '';
       if (keyed.current && el.isConnected) focusOn(el);
     };
-  }, [anchor, start]);
+  }, [anchor, placed]);
 
   React.useLayoutEffect(() => {
     if (!shown || !open || !anchor.current) return;
@@ -92,6 +96,15 @@ export function GrowMenu({
     });
     return () => cancelAnimationFrame(frame);
   }, [shown, open, anchor]);
+
+  // A screen folding beneath it moves the button it grew from.
+  const marks = useClearMarks();
+  const placedFor = React.useRef(marks);
+  React.useLayoutEffect(() => {
+    if (placedFor.current === marks) return;
+    placedFor.current = marks;
+    if (anchor.current && start) setStart(anchorBox(anchor.current));
+  }, [marks, anchor, start]);
 
   React.useLayoutEffect(() => {
     const el = content.current;
@@ -109,29 +122,38 @@ export function GrowMenu({
 
   React.useEffect(() => {
     const box = list.current;
-    if (!start || !open || !box) return;
+    if (!placed || !open || !box) return;
     const target =
       box.querySelector<HTMLElement>('[aria-current=true]') ??
       box.querySelector<HTMLElement>('button');
     if (target && keyed.current) focusOn(target);
     else dialog.current?.focus({ preventScroll: true });
-  }, [start, open]);
+  }, [placed, open]);
 
   if (!shown || !start) return null;
 
   const past = PAD + BORDER;
-  const top = Math.max(GUTTER, start.top - past);
+  const edges = clearEdges(anchor.current?.getBoundingClientRect());
+  const before = (pageRtl() ? edges?.right : edges?.left) ?? 0;
+  const after = (pageRtl() ? edges?.left : edges?.right) ?? 0;
+  const highest = GUTTER + (edges?.top ?? 0);
+  const lowest = innerHeight - MARGIN - (edges?.bottom ?? 0);
+  // With a crease below it, a menu that would be cut short there moves up instead.
+  const top = Math.max(
+    highest,
+    edges ? Math.min(start.top - past, lowest - size.height) : start.top - past
+  );
   const room = {
-    width: innerWidth - 2 * (GUTTER + BORDER),
-    height: innerHeight - top - MARGIN - 2 * BORDER,
+    width: innerWidth - before - after - 2 * (GUTTER + BORDER),
+    height: lowest - (edges ? highest : top) - 2 * BORDER,
   };
   const box = grown
     ? {
         ...size,
         top,
         start: Math.max(
-          GUTTER,
-          Math.min(start.start - past, innerWidth - GUTTER - size.width)
+          before + GUTTER,
+          Math.min(start.start - past, innerWidth - after - GUTTER - size.width)
         ),
         radius: RADIUS,
       }

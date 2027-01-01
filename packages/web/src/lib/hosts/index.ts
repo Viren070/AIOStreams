@@ -303,6 +303,8 @@ export interface Host {
   haptic?(kind: Haptic): void;
   /** A status bar running down one side of the screen, which the bottom bar stands in. */
   statusColumn?: Live<StatusColumn | null>;
+  /** Where the screen folds; null where it doesn't. */
+  fold?: Live<Fold | null>;
 }
 
 export type Haptic = 'selection' | 'impact' | 'success' | 'warning' | 'error';
@@ -310,6 +312,19 @@ export type Haptic = 'selection' | 'impact' | 'success' | 'warning' | 'error';
 export interface StatusColumn {
   side: 'left' | 'right';
   width: number;
+  /** What the camera and the status bar take of the column's ends. */
+  top: number;
+  bottom: number;
+}
+
+/** A crease across the page, in its pixels from the left or the top. */
+export interface Fold {
+  /** `vertical` folds the left and right halves together as a book, `horizontal` the top and bottom as a laptop. */
+  axis: 'vertical' | 'horizontal';
+  start: number;
+  end: number;
+  /** Whether it's bent now, rather than lying flat. */
+  active: boolean;
 }
 
 const browserHost: Host = {

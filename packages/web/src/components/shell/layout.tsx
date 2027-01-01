@@ -283,7 +283,8 @@ export function WebLayout() {
       };
 
   const page = cn(
-    'relative pb-[calc(var(--nav-bar)+var(--mini-bar,0px))] ps-[env(safe-area-inset-left)] pe-[env(safe-area-inset-right)] pt-[var(--top-bar,0px)]',
+    // The insets by their own sides, as a bar column keeps its side right to left.
+    'relative pb-[calc(var(--nav-bar)+var(--mini-bar,0px))] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[var(--top-bar,0px)]',
     // In place of the sidebar's gutter, which pages leave to it.
     (nav === 'bar' || top || shape === 'corner') &&
       'lg:ps-[calc(2.5rem+env(safe-area-inset-left))]',

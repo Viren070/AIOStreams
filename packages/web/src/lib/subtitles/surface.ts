@@ -1,3 +1,4 @@
+import { createLive } from '@/lib/live-value';
 import type { SubtitleStyle } from '@/lib/settings';
 
 export interface Box {
@@ -134,6 +135,26 @@ export function videoSurface(video: HTMLVideoElement): PictureSurface {
   };
 }
 
+/** The part of the window an app's picture keeps to, where it leaves the rest to the page. */
+export const pictureArea = createLive<Box | null>(null);
+
+/** An app's surface fits its picture to the whole window, which `pictureArea` can be less than. */
+function withinArea(box: Box): Box {
+  const area = pictureArea.get();
+  if (!area || !box.width || !box.height) return box;
+  // A picture of a size not known yet.
+  if (box.width === innerWidth && box.height === innerHeight) return area;
+  const scale = Math.min(area.width / box.width, area.height / box.height);
+  const width = box.width * scale;
+  const height = box.height * scale;
+  return {
+    x: area.x + (area.width - width) / 2,
+    y: area.y + (area.height - height) / 2,
+    width,
+    height,
+  };
+}
+
 export type Overlay = ReturnType<typeof overlayCanvas>;
 
 export function overlayCanvas(surface: PictureSurface, moved?: () => void) {
@@ -156,10 +177,10 @@ export function overlay(
   });
   surface.insert(element);
   let placed = '';
-  let box = surface.box();
+  let box = withinArea(surface.box());
   let shift = { x: 0, y: 0 };
   const place = () => {
-    box = surface.box();
+    box = withinArea(surface.box());
     // A transformed ancestor, as the mini player's frame is, holds a fixed element instead of the window.
     const held = element.getBoundingClientRect();
     const x = box.x - (held.left - shift.x);
@@ -180,9 +201,10 @@ export function overlay(
   let ready = false;
   place();
   ready = true;
+  const stops = [surface.watch(place), pictureArea.subscribe(place)];
   return {
     place,
     box: () => box,
-    unwatch: surface.watch(place),
+    unwatch: () => stops.forEach((stop) => stop()),
   };
 }

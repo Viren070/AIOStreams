@@ -1,6 +1,7 @@
 import * as PopoverPrimitive from '@radix-ui/react-popover';
 import { cva } from 'class-variance-authority';
 import * as React from 'react';
+import { KeepClear } from '../core/clear-area';
 import { cn, defineStyleAnatomy } from '../core/styling';
 
 /* -------------------------------------------------------------------------------------------------
@@ -57,6 +58,7 @@ export const Popover = React.forwardRef<HTMLDivElement, PopoverProps>(
       sideOffset = 8,
       ...contentProps
     } = props;
+    const anchor = React.useRef<HTMLButtonElement>(null);
 
     return (
       <PopoverPrimitive.Root
@@ -65,18 +67,20 @@ export const Popover = React.forwardRef<HTMLDivElement, PopoverProps>(
         onOpenChange={onOpenChange}
         modal={modal}
       >
-        <PopoverPrimitive.Trigger asChild {...triggerProps}>
+        <PopoverPrimitive.Trigger ref={anchor} asChild {...triggerProps}>
           {trigger}
         </PopoverPrimitive.Trigger>
         <PopoverPrimitive.Portal>
-          <PopoverPrimitive.Content
-            ref={ref}
-            align={align}
-            sideOffset={sideOffset}
-            className={cn(PopoverAnatomy.root(), className)}
-            onOpenAutoFocus={(e) => e.preventDefault()}
-            {...contentProps}
-          />
+          <KeepClear anchor={() => anchor.current?.getBoundingClientRect()}>
+            <PopoverPrimitive.Content
+              ref={ref}
+              align={align}
+              sideOffset={sideOffset}
+              className={cn(PopoverAnatomy.root(), className)}
+              onOpenAutoFocus={(e) => e.preventDefault()}
+              {...contentProps}
+            />
+          </KeepClear>
         </PopoverPrimitive.Portal>
       </PopoverPrimitive.Root>
     );

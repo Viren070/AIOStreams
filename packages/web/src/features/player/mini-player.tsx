@@ -4,7 +4,8 @@ import { LuPause, LuPlay, LuX } from 'react-icons/lu';
 import { LoadingSpinner } from '@aiostreams/ui/loading-spinner';
 import { cn } from '@aiostreams/ui/core/styling';
 import { useMediaQuery } from '@aiostreams/ui/hooks/media-query';
-import { currentHost } from '@/lib/hosts';
+import { useFold } from '@/lib/fold';
+import { currentHost, type Fold } from '@/lib/hosts';
 import { useSession } from '@/lib/jellyfin/session';
 import { landscapeUrl } from '@/lib/artwork/urls';
 import { itemSubtitle, itemTitle } from '@/lib/format';
@@ -54,6 +55,11 @@ function safeProbe() {
     probe = document.createElement('div');
     probe.style.cssText =
       'position:fixed;inset:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+    // Its own size tells when an inset moves to the other side, which leaves the probe's as it was.
+    const corner = document.createElement('div');
+    corner.style.cssText =
+      'width:env(safe-area-inset-left);height:env(safe-area-inset-top)';
+    probe.append(corner);
     document.body.append(probe);
   }
   return probe;
@@ -121,8 +127,33 @@ function room() {
   return { top, left, right, bottom };
 }
 
-function layOut(mode: Layout['mode'], corner: MiniCorner): Layout {
-  const area = room();
+type Area = ReturnType<typeof room>;
+
+/** What the smallest card takes. */
+const LEAST_BELOW = (256 * 9) / 16 + STRIP + 2 * MARGIN;
+
+/** The side of the crease a corner is on. */
+function halfOf(area: Area, fold: Fold, corner: MiniCorner): Area {
+  if (fold.axis === 'horizontal') {
+    const below = Math.max(area.top, fold.end);
+    // A keyboard can leave it too little below.
+    return corner.startsWith('bottom') && area.bottom - below >= LEAST_BELOW
+      ? { ...area, top: below }
+      : { ...area, bottom: Math.min(area.bottom, fold.start) };
+  }
+  const rtl = document.documentElement.dir === 'rtl';
+  return corner.endsWith('end') !== rtl
+    ? { ...area, left: Math.max(area.left, fold.end) }
+    : { ...area, right: Math.min(area.right, fold.start) };
+}
+
+function layOut(
+  mode: Layout['mode'],
+  corner: MiniCorner,
+  fold: Fold | null
+): Layout {
+  const whole = room();
+  const area = fold && mode === 'card' ? halfOf(whole, fold, corner) : whole;
   if (mode === 'bar') {
     const width = area.right - area.left - 2 * GAP;
     const box = {
@@ -151,7 +182,8 @@ function layOut(mode: Layout['mode'], corner: MiniCorner): Layout {
       Math.min(
         Math.max(256, innerWidth * 0.32),
         400,
-        ((area.bottom - area.top - 2 * MARGIN - STRIP) * 16) / 9
+        ((area.bottom - area.top - 2 * MARGIN - STRIP) * 16) / 9,
+        area.right - area.left - 2 * MARGIN
       )
     )
   );
@@ -239,6 +271,7 @@ function useRoomChanges() {
       update();
     });
     observer.observe(safeProbe());
+    observer.observe(safeProbe().firstElementChild!);
     watch();
     return () => {
       window.removeEventListener('resize', update);
@@ -307,7 +340,8 @@ function CornerPlayer({ item, player, error, onVideoPlace }: MiniPlayerProps) {
   const mode = narrow ? 'bar' : 'card';
   const [corner, setCorner] = useSetting(settings.player.miniCorner);
   const roomChanges = useRoomChanges();
-  const [layout, setLayout] = React.useState(() => layOut(mode, corner));
+  const fold = useFold();
+  const [layout, setLayout] = React.useState(() => layOut(mode, corner, fold));
   const [animate, setAnimate] = React.useState(false);
   const [drag, setDrag] = React.useState<{ dx: number; dy: number } | null>(
     null
@@ -315,19 +349,19 @@ function CornerPlayer({ item, player, error, onVideoPlace }: MiniPlayerProps) {
   /** The app drags its video, which the card hides for; the frame waits until it lets go. */
   const [appDrag, setAppDrag] = React.useState(false);
   React.useLayoutEffect(() => {
-    setLayout(layOut(mode, corner));
-  }, [mode, corner, roomChanges]);
+    setLayout(layOut(mode, corner, fold));
+  }, [mode, corner, fold, roomChanges]);
   // The bar follows the navigation as it slides away and back.
   React.useEffect(() => {
     const nav = document.querySelector('[data-ui="mobile-nav"]');
     if (!nav || mode !== 'bar') return;
     const observer = new MutationObserver(() => {
       setAnimate(true);
-      setLayout(layOut(mode, corner));
+      setLayout(layOut(mode, corner, fold));
     });
     observer.observe(nav, { attributes: true, attributeFilter: ['data-away'] });
     return () => observer.disconnect();
-  }, [mode, corner]);
+  }, [mode, corner, fold]);
   const covered = useCovered(layout.box);
   const loading = useLoading(player);
 
@@ -367,9 +401,9 @@ function CornerPlayer({ item, player, error, onVideoPlace }: MiniPlayerProps) {
     (next: MiniCorner) => {
       setAnimate(true);
       setCorner(next);
-      setLayout(layOut(mode, next));
+      setLayout(layOut(mode, next, fold));
     },
-    [mode, setCorner]
+    [mode, fold, setCorner]
   );
   React.useEffect(() => {
     if (!animate) return;

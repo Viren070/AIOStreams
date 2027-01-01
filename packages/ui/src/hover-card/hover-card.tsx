@@ -1,6 +1,7 @@
 import * as HoverCardPrimitive from '@radix-ui/react-hover-card';
 import { cva } from 'class-variance-authority';
 import * as React from 'react';
+import { KeepClear } from '../core/clear-area';
 import { cn, defineStyleAnatomy } from '../core/styling';
 
 /* -------------------------------------------------------------------------------------------------
@@ -41,23 +42,26 @@ export const HoverCard = React.forwardRef<HTMLDivElement, HoverCardProps>(
       trigger,
       ...rest
     } = props;
+    const anchor = React.useRef<HTMLAnchorElement>(null);
 
     return (
       <HoverCardPrimitive.Root openDelay={openDelay} closeDelay={closeDelay}>
-        <HoverCardPrimitive.Trigger asChild>
+        <HoverCardPrimitive.Trigger ref={anchor} asChild>
           {trigger}
         </HoverCardPrimitive.Trigger>
 
         {/* Portaled so the floating card is never clipped by an ancestor with
             `overflow: hidden` (e.g. a sidebar column). */}
         <HoverCardPrimitive.Portal>
-          <HoverCardPrimitive.Content
-            ref={ref}
-            align={align}
-            sideOffset={sideOffset}
-            className={cn(HoverCardAnatomy.root(), className)}
-            {...rest}
-          />
+          <KeepClear anchor={() => anchor.current?.getBoundingClientRect()}>
+            <HoverCardPrimitive.Content
+              ref={ref}
+              align={align}
+              sideOffset={sideOffset}
+              className={cn(HoverCardAnatomy.root(), className)}
+              {...rest}
+            />
+          </KeepClear>
         </HoverCardPrimitive.Portal>
       </HoverCardPrimitive.Root>
     );

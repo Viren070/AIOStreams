@@ -55,6 +55,7 @@ import {
   useVersionPicker,
 } from '@/features/versions/version-picker';
 import { NoCatalogs } from '@/components/media/no-catalogs';
+import { useKeepPlace } from '@/hooks/use-keep-place';
 import { FILL_WINDOW, PAGE_TOP } from '@/components/shell/page';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 
@@ -89,6 +90,8 @@ function interleave(lists: BaseItemDto[][], max: number): BaseItemDto[] {
 }
 
 export function HomePage() {
+  const rowsBox = React.useRef<HTMLDivElement>(null);
+  useKeepPlace(rowsBox, ':scope > *');
   const resume = useResume();
   const nextUp = useNextUp();
   const views = useViews();
@@ -218,6 +221,7 @@ export function HomePage() {
     <div className={cn('pb-16', noCatalogs && ['flex flex-col', FILL_WINDOW])}>
       <Hero items={heroItems} loading={heroLoading} />
       <div
+        ref={rowsBox}
         data-ui="home-rows"
         data-nav-start
         className={cn(

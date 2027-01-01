@@ -55,6 +55,7 @@ export function CommunityBrowser({
     <Modal
       data-ui="dialog"
       data-name="community-browser"
+      data-sheet
       open={open}
       onOpenChange={onOpenChange}
       title={title}

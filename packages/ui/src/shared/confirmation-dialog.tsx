@@ -41,6 +41,7 @@ export const ConfirmationDialog: React.FC<
   return (
     <>
       <Modal
+        data-alert
         {...(name && { 'data-ui': 'dialog', 'data-name': name })}
         title={title}
         titleClass="text-center"

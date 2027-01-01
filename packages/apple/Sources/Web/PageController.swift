@@ -4,7 +4,7 @@ import UIKit
 /// The page over the player, with what both apps do for it.
 class PageController: UIViewController, RendererViewListener {
   private let video = UIView()
-  private let page = RendererView()
+  private let page = PageView()
   private weak var failure: UIView?
   /// Without the person's own CSS.
   private(set) var isSafe = false
@@ -20,13 +20,22 @@ class PageController: UIViewController, RendererViewListener {
   override func viewDidLoad() {
     super.viewDidLoad()
     view.backgroundColor = .black
-    for layer in [video, page] {
-      layer.frame = view.bounds
-      layer.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-      view.addSubview(layer)
-    }
+    [video, page].forEach(view.addSubview)
+    fill()
     channels.forEach(bridge.add)
     start()
+  }
+
+  override func viewWillLayoutSubviews() {
+    super.viewWillLayoutSubviews()
+    fill()
+  }
+
+  /// Autoresizing adds up changes of size, and a phone folding while it turns has it count one twice.
+  private func fill() {
+    video.frame = view.bounds
+    page.frame = view.bounds
+    playback?.stageResized()
   }
 
   var channels: [Channel] {

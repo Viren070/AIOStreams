@@ -105,7 +105,7 @@ export function SyncByEar({
   );
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-20 z-20 flex justify-center px-4">
+    <div className="pointer-events-none absolute inset-x-0 top-20 z-20 flex justify-center px-4 fold-book:start-[var(--fold-trailing)] fold-laptop:top-[calc(var(--fold-end)+0.5rem)]">
       <div
         ref={panel}
         data-ui="sync-by-ear"

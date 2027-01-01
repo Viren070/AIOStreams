@@ -195,7 +195,7 @@ function Header({
   return (
     <div
       data-ui="playlists-header"
-      className="flex items-center gap-2 px-4 pb-3 pe-12 pt-[calc(0.75rem+env(safe-area-inset-top))]"
+      className="flex items-center gap-2 px-4 pb-3 pe-12 pt-[calc(0.75rem+var(--sheet-top,env(safe-area-inset-top)))]"
     >
       {onBack && (
         <IconButton
@@ -893,7 +893,7 @@ function AddToPlaylist({
           <div
             ref={box}
             data-nav-group
-            className="-mx-2 max-h-[50vh] space-y-1 overflow-y-auto"
+            className="-mx-2 max-h-[50vh] space-y-1 overflow-y-auto foldable:max-h-none foldable:overflow-visible side-bar:max-h-none side-bar:overflow-visible"
           >
             {playlists.isLoading && (
               <Skeleton className="mx-2 h-14 rounded-xl" />

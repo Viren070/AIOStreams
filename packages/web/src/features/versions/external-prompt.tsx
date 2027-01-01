@@ -19,6 +19,7 @@ export function ExternalPrompt({
     <Modal
       data-ui="dialog"
       data-name="external-player"
+      data-alert
       open={!!item}
       onOpenChange={(open) => !open && onClose()}
       title={t`Playing in your player`}

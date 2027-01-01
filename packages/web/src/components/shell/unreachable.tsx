@@ -16,7 +16,7 @@ export function ConnectionNote() {
 }
 
 const NOTE_PLACE =
-  'fixed bottom-[max(1rem,calc(var(--nav-bar)+var(--mini-bar,0px)+0.5rem))] end-4 z-[100] border border-white/10 bg-gray-950/90 shadow-lg backdrop-blur';
+  'fixed bottom-[max(1rem,calc(var(--nav-bar)+var(--mini-bar,0px)+0.5rem))] end-4 side-bar:ltr:right-[calc(1rem+env(safe-area-inset-right))] side-bar:rtl:left-[calc(1rem+env(safe-area-inset-left))] z-[100] border border-white/10 bg-gray-950/90 shadow-lg backdrop-blur';
 
 function Unreachable() {
   const [saved] = useSetting(settings.cache.enabled);

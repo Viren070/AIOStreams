@@ -666,6 +666,15 @@ export interface Quality {
   select(bitrate: number): void;
 }
 
+/** Stays whole where a folding phone's crease, or a narrow screen, splits the options. */
+function OptionGroup({ children }: { children: React.ReactNode }) {
+  return (
+    <div data-ui="player-option-group" data-moves className="contents">
+      {children}
+    </div>
+  );
+}
+
 export function OptionButtons({
   player,
   onMenu,
@@ -728,210 +737,237 @@ export function OptionButtons({
     return () => reportMenu.current(false);
   }, [anyOpen, reportMenu]);
   return (
-    <div className="ms-auto flex items-center sm:gap-1">
-      {onPlaylist && (
-        <ControlButton name="playlist" label={t`Playlist`} onClick={onPlaylist}>
-          <LuListVideo />
-        </ControlButton>
-      )}
-      {onChannels && (
-        <ControlButton name="channels" label={t`Channels`} onClick={onChannels}>
-          <LuTv />
-        </ControlButton>
-      )}
-      {onEpisodes && (
-        <ControlButton name="episodes" label={t`Episodes`} onClick={onEpisodes}>
-          <LuGalleryVerticalEnd />
-        </ControlButton>
-      )}
-      {onChapters && (
-        <ControlButton name="chapters" label={t`Chapters`} onClick={onChapters}>
-          <LuListOrdered />
-        </ControlButton>
-      )}
-      {onVersions && (
-        <ControlButton name="versions" label={t`Versions`} onClick={onVersions}>
-          <LuLayers />
-        </ControlButton>
-      )}
-      {(player.audioTracks.length > 1 || player.sound) && (
-        <Menu
-          name="audio"
-          label={t`Audio`}
-          icon={<LuAudioLines />}
-          options={player.audioTracks}
-          value={state.audio}
-          onSelect={(id) => id && player.setAudio(id)}
-          {...menuState('audio')}
-          pages={
-            player.sound
-              ? [
-                  {
-                    name: 'sound',
-                    label: t`Sound`,
-                    icon: <LuSlidersHorizontal className="flex-none" />,
-                    content: <SoundControls />,
-                  },
-                ]
-              : []
-          }
-        />
-      )}
-      {(player.subtitleTracks.length > 0 || player.subtitleFiles) && (
-        <Menu
-          name="subtitles"
-          label={t`Subtitles`}
-          icon={state.subtitle ? <LuCaptions /> : <LuCaptionsOff />}
-          options={[
-            { id: '', label: t`Off` },
-            ...subtitles.shown.map(subtitleRow),
-          ]}
-          more={{
-            label: t`More languages (${hidden})`,
-            options: subtitles.hidden.map(subtitleRow),
-          }}
-          value={state.subtitle}
-          onSelect={player.setSubtitle}
-          {...menuState('subtitles')}
-          action={
-            player.subtitleFiles && {
-              name: 'add-file',
-              label: t`Add a file…`,
-              icon: <LuFilePlus className="flex-none" />,
-              run: onAddFile,
-            }
-          }
-          pages={
-            state.subtitle
-              ? [
-                  ...(player.setSubtitleDelay
-                    ? [
-                        {
-                          name: 'timing',
-                          label: t`Timing`,
-                          icon: <LuTimer className="flex-none" />,
-                          value: delayLabel(state.subtitleDelayMs),
-                          content: (
-                            <SubtitleTiming
-                              delayMs={state.subtitleDelayMs}
-                              onChange={player.setSubtitleDelay}
-                              autoSync={player.autoSync}
-                              onSyncByEar={onSyncByEar}
-                              onSyncToLine={
-                                player.subtitleLines &&
-                                (player.canReadSubtitle?.(state.subtitle) ??
-                                  true)
-                                  ? onSyncToLine
-                                  : undefined
-                              }
-                            />
-                          ),
-                        },
-                      ]
-                    : []),
-                  ...(player.external
-                    ? []
-                    : [
-                        {
-                          name: 'style',
-                          label: t`Style`,
-                          icon: <LuType className="flex-none" />,
-                          value: subtitleSizeLabel(subtitleSize),
-                          content: <SubtitleStyleSteppers />,
-                        },
-                      ]),
-                ]
-              : []
-          }
-        />
-      )}
-      {player.setRate && (
-        <Menu
-          name="speed"
-          label={t`Speed`}
-          icon={<LuGauge />}
-          options={RATES.map((rate) => ({
-            id: String(rate),
-            label: rateLabel(rate),
-          }))}
-          value={String(state.rate)}
-          onSelect={(id) => id && player.setRate?.(Number(id))}
-          {...menuState('speed')}
-        />
-      )}
-      {quality && (
-        <Menu
-          name="quality"
-          label={t`Quality`}
-          icon={<LuSignalHigh />}
-          options={qualityOptions()}
-          value={String(quality.value)}
-          onSelect={(id) =>
-            id && Number(id) !== quality.value && quality.select(Number(id))
-          }
-          {...menuState('quality')}
-        />
-      )}
-      {player.fit && <FitButton notice={notice} />}
-      {onParty && (
-        <ControlButton
-          name="party"
-          label={
-            unread
-              ? plural(unread, {
-                  one: 'Watch party, # new message',
-                  other: 'Watch party, # new messages',
-                })
-              : player.shared
-                ? t`Watch party`
-                : t`Watch together`
-          }
-          onClick={onParty}
-          className="relative"
-        >
-          <LuUsers />
-          {unread > 0 && (
-            <span
-              data-ui="party-unread"
-              className="absolute end-0.5 top-0.5 min-w-4 rounded-full bg-brand-500 px-1 text-[10px] font-semibold leading-4 text-white"
-            >
-              {unread > 9 ? '9+' : unread}
-            </span>
-          )}
-        </ControlButton>
-      )}
-      {player.stats &&
-        (player.stats.pages.length === 1 ? (
-          <StatsButton stats={player.stats} />
-        ) : (
+    <div
+      data-ui="player-options"
+      className="ms-auto flex items-center sm:gap-1"
+    >
+      <OptionGroup>
+        {onPlaylist && (
+          <ControlButton
+            name="playlist"
+            label={t`Playlist`}
+            onClick={onPlaylist}
+          >
+            <LuListVideo />
+          </ControlButton>
+        )}
+        {onChannels && (
+          <ControlButton
+            name="channels"
+            label={t`Channels`}
+            onClick={onChannels}
+          >
+            <LuTv />
+          </ControlButton>
+        )}
+        {onEpisodes && (
+          <ControlButton
+            name="episodes"
+            label={t`Episodes`}
+            onClick={onEpisodes}
+          >
+            <LuGalleryVerticalEnd />
+          </ControlButton>
+        )}
+        {onChapters && (
+          <ControlButton
+            name="chapters"
+            label={t`Chapters`}
+            onClick={onChapters}
+          >
+            <LuListOrdered />
+          </ControlButton>
+        )}
+        {onVersions && (
+          <ControlButton
+            name="versions"
+            label={t`Versions`}
+            onClick={onVersions}
+          >
+            <LuLayers />
+          </ControlButton>
+        )}
+        {(player.audioTracks.length > 1 || player.sound) && (
           <Menu
-            name="statistics"
-            label={t`Statistics`}
-            icon={<LuActivity />}
-            options={[{ id: '', label: t`Off` }, ...player.stats.pages]}
-            value={player.stats.page}
-            onSelect={player.stats.show}
-            {...menuState('statistics')}
+            name="audio"
+            label={t`Audio`}
+            icon={<LuAudioLines />}
+            options={player.audioTracks}
+            value={state.audio}
+            onSelect={(id) => id && player.setAudio(id)}
+            {...menuState('audio')}
+            pages={
+              player.sound
+                ? [
+                    {
+                      name: 'sound',
+                      label: t`Sound`,
+                      icon: <LuSlidersHorizontal className="flex-none" />,
+                      content: <SoundControls />,
+                    },
+                  ]
+                : []
+            }
           />
-        ))}
-      {player.togglePictureInPicture && !tv && (
-        <ControlButton
-          name="picture-in-picture"
-          label={t`Picture-in-picture`}
-          onClick={player.togglePictureInPicture}
-        >
-          <LuPictureInPicture />
-        </ControlButton>
-      )}
-      {player.toggleFullscreen && !tv && (
-        <ControlButton
-          name="fullscreen"
-          label={state.fullscreen ? t`Exit full screen` : t`Full screen`}
-          onClick={player.toggleFullscreen}
-        >
-          {state.fullscreen ? <LuMinimize /> : <LuMaximize />}
-        </ControlButton>
-      )}
+        )}
+        {(player.subtitleTracks.length > 0 || player.subtitleFiles) && (
+          <Menu
+            name="subtitles"
+            label={t`Subtitles`}
+            icon={state.subtitle ? <LuCaptions /> : <LuCaptionsOff />}
+            options={[
+              { id: '', label: t`Off` },
+              ...subtitles.shown.map(subtitleRow),
+            ]}
+            more={{
+              label: t`More languages (${hidden})`,
+              options: subtitles.hidden.map(subtitleRow),
+            }}
+            value={state.subtitle}
+            onSelect={player.setSubtitle}
+            {...menuState('subtitles')}
+            action={
+              player.subtitleFiles && {
+                name: 'add-file',
+                label: t`Add a file…`,
+                icon: <LuFilePlus className="flex-none" />,
+                run: onAddFile,
+              }
+            }
+            pages={
+              state.subtitle
+                ? [
+                    ...(player.setSubtitleDelay
+                      ? [
+                          {
+                            name: 'timing',
+                            label: t`Timing`,
+                            icon: <LuTimer className="flex-none" />,
+                            value: delayLabel(state.subtitleDelayMs),
+                            content: (
+                              <SubtitleTiming
+                                delayMs={state.subtitleDelayMs}
+                                onChange={player.setSubtitleDelay}
+                                autoSync={player.autoSync}
+                                onSyncByEar={onSyncByEar}
+                                onSyncToLine={
+                                  player.subtitleLines &&
+                                  (player.canReadSubtitle?.(state.subtitle) ??
+                                    true)
+                                    ? onSyncToLine
+                                    : undefined
+                                }
+                              />
+                            ),
+                          },
+                        ]
+                      : []),
+                    ...(player.external
+                      ? []
+                      : [
+                          {
+                            name: 'style',
+                            label: t`Style`,
+                            icon: <LuType className="flex-none" />,
+                            value: subtitleSizeLabel(subtitleSize),
+                            content: <SubtitleStyleSteppers />,
+                          },
+                        ]),
+                  ]
+                : []
+            }
+          />
+        )}
+      </OptionGroup>
+      <OptionGroup>
+        {player.setRate && (
+          <Menu
+            name="speed"
+            label={t`Speed`}
+            icon={<LuGauge />}
+            options={RATES.map((rate) => ({
+              id: String(rate),
+              label: rateLabel(rate),
+            }))}
+            value={String(state.rate)}
+            onSelect={(id) => id && player.setRate?.(Number(id))}
+            {...menuState('speed')}
+          />
+        )}
+        {quality && (
+          <Menu
+            name="quality"
+            label={t`Quality`}
+            icon={<LuSignalHigh />}
+            options={qualityOptions()}
+            value={String(quality.value)}
+            onSelect={(id) =>
+              id && Number(id) !== quality.value && quality.select(Number(id))
+            }
+            {...menuState('quality')}
+          />
+        )}
+        {player.fit && <FitButton notice={notice} />}
+        {onParty && (
+          <ControlButton
+            name="party"
+            label={
+              unread
+                ? plural(unread, {
+                    one: 'Watch party, # new message',
+                    other: 'Watch party, # new messages',
+                  })
+                : player.shared
+                  ? t`Watch party`
+                  : t`Watch together`
+            }
+            onClick={onParty}
+            className="relative"
+          >
+            <LuUsers />
+            {unread > 0 && (
+              <span
+                data-ui="party-unread"
+                className="absolute end-0.5 top-0.5 min-w-4 rounded-full bg-brand-500 px-1 text-[10px] font-semibold leading-4 text-white"
+              >
+                {unread > 9 ? '9+' : unread}
+              </span>
+            )}
+          </ControlButton>
+        )}
+        {player.stats &&
+          (player.stats.pages.length === 1 ? (
+            <StatsButton stats={player.stats} />
+          ) : (
+            <Menu
+              name="statistics"
+              label={t`Statistics`}
+              icon={<LuActivity />}
+              options={[{ id: '', label: t`Off` }, ...player.stats.pages]}
+              value={player.stats.page}
+              onSelect={player.stats.show}
+              {...menuState('statistics')}
+            />
+          ))}
+        {player.togglePictureInPicture && !tv && (
+          <ControlButton
+            name="picture-in-picture"
+            label={t`Picture-in-picture`}
+            onClick={player.togglePictureInPicture}
+          >
+            <LuPictureInPicture />
+          </ControlButton>
+        )}
+        {player.toggleFullscreen && !tv && (
+          <ControlButton
+            name="fullscreen"
+            label={state.fullscreen ? t`Exit full screen` : t`Full screen`}
+            onClick={player.toggleFullscreen}
+          >
+            {state.fullscreen ? <LuMinimize /> : <LuMaximize />}
+          </ControlButton>
+        )}
+      </OptionGroup>
     </div>
   );
 }
