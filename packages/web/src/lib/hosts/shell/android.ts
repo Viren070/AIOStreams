@@ -14,6 +14,7 @@ import {
 } from './mobile';
 import { shellStreams, ifEngine } from './streams';
 import { appEngine, keepSubtitleFont, setEngine } from './player';
+import { readRange } from './range';
 import { shellUpdates } from './updates';
 import { resolveYouTube } from './youtube';
 
@@ -108,6 +109,7 @@ export const androidHost = appHost({
     };
   },
   resolveYouTube,
+  readRange,
   get streams() {
     return ifEngine(shellStreams);
   },

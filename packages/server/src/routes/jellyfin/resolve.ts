@@ -4,6 +4,7 @@ import {
   idsFromVideoId,
   config as appConfig,
   constants,
+  coveredEpisodes,
   createFormatter,
   createLogger,
   DistributedLock,
@@ -326,6 +327,18 @@ async function resolveUncached(
   const errorsAt = streamsAt + all.length;
   const statisticsAt = statisticsFirst ? 0 : errorsAt + errors.length;
   const placeOf = new Map(all.map((stream, i) => [stream, streamsAt + i]));
+  const asked =
+    d.k === 'episode'
+      ? await streamContext?.getMetadata().catch(() => undefined)
+      : undefined;
+  const covered = (stream: ParsedStream) =>
+    d.k === 'episode'
+      ? coveredEpisodes(stream, d.e, [
+          d.e,
+          asked?.absoluteEpisode,
+          asked?.relativeAbsoluteEpisode,
+        ])
+      : undefined;
 
   const sources: MediaSourceRecord[] = [];
   const moreSources: MediaSourceRecord[] = [];
@@ -343,6 +356,7 @@ async function resolveUncached(
         {
           bingeGroup: generateBingeGroup(stream, index, ctx.userData),
           index: placeOf.get(raw),
+          episodes: covered(stream),
         }
       )
     );
@@ -440,15 +454,27 @@ function fileExtrasFor(record: MediaSourceRecord): string {
   return parts.join('&');
 }
 
+export interface VideoFile {
+  hash: string;
+  size: number;
+}
+
 export async function enrichSourceSubtitles(
   ctx: JellyfinRequestContext,
   memo: PlaybackMemo,
-  msid?: string
+  msid?: string,
+  file?: VideoFile
 ): Promise<void> {
   const record = msid
     ? memo.sources.find((s) => s.msid === msid)
     : memo.sources[0];
-  if (!record || record.notice || record.subtitlesEnriched) return;
+  if (!record || record.notice) return;
+  const known = !file || record.videoHash === file.hash;
+  if (record.subtitlesEnriched && known) return;
+  if (file) {
+    record.videoHash = file.hash;
+    record.size = file.size;
+  }
   const extras = fileExtrasFor(record);
 
   const engine = await ctx.engine();

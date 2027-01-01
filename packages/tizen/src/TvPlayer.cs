@@ -21,6 +21,7 @@ sealed class TvPlayer
     float speed = 1;
     VideoStreamProperties? video;
     Tizen.Multimedia.Rectangle? frame;
+    string fit = "fit";
     IntPtr reporter;
 
     public TvPlayer(Window window, Action<object> send, Action<bool> showVideo)
@@ -39,6 +40,7 @@ sealed class TvPlayer
             case "player-seek": _ = Seek((int)(m.Number("positionMs") ?? 0)); break;
             case "player-stop": Stop(); break;
             case "player-sync": Report(); break;
+            case "player-style": Fit(m.Text("fit")); break;
         }
     }
 
@@ -46,6 +48,14 @@ sealed class TvPlayer
     public void Place(Tizen.Multimedia.Rectangle? next)
     {
         frame = next;
+        if (player != null) Show(player);
+    }
+
+    /// The page sends its style again for every change to the subtitles.
+    void Fit(string next)
+    {
+        if (next == null || next == fit) return;
+        fit = next;
         if (player != null) Show(player);
     }
 
@@ -58,7 +68,10 @@ sealed class TvPlayer
                 on.DisplaySettings.Mode = PlayerDisplayMode.Roi;
                 on.DisplaySettings.SetRoi(box);
             }
-            else on.DisplaySettings.Mode = PlayerDisplayMode.LetterBox;
+            else
+                on.DisplaySettings.Mode = fit == "crop" ? PlayerDisplayMode.CroppedFull
+                    : fit == "stretch" ? PlayerDisplayMode.FullScreen
+                    : PlayerDisplayMode.LetterBox;
         }
         catch (Exception error) { Log.Write("player: frame: " + error.Message); }
     }

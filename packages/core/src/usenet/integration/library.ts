@@ -241,7 +241,8 @@ export function toDebridFiles(files: UsenetLibraryFile[]): DebridFile[] {
 
 /** Map a persisted library entry onto the shared {@link DebridDownload} shape. */
 export function libraryEntryToDownload(
-  entry: UsenetLibraryEntry
+  entry: Pick<UsenetLibraryEntry, 'nzbHash' | 'name' | 'size' | 'status'> &
+    Partial<Pick<UsenetLibraryEntry, 'files'>>
 ): DebridDownload {
   return {
     id: entry.nzbHash,
@@ -250,7 +251,7 @@ export function libraryEntryToDownload(
     size: entry.size,
     status: entry.status === 'failed' ? 'failed' : 'downloaded',
     library: true,
-    files: toDebridFiles(entry.files),
+    files: entry.files && toDebridFiles(entry.files),
   };
 }
 
@@ -429,6 +430,7 @@ async function importNzb(
       source,
       origin,
       nzbUrl,
+      indexer: spec.indexer?.trim() || undefined,
       category: spec.category,
       releaseKey: spec.releaseKey,
       postedAt,

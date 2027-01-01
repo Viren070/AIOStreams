@@ -93,8 +93,10 @@ const HEADER_NAMES: Record<string, string> = {
   cookie: 'Cookie',
 };
 
-const headerName = (name: string) =>
-  HEADER_NAMES[name.toLowerCase()] ?? name.trim();
+function headerName(name: string) {
+  const key = name.trim();
+  return HEADER_NAMES[key.toLowerCase()] ?? key;
+}
 
 /** `Name=value&Name=value`, values URL-encoded, as after a stream's `|`. */
 function headerList(text: string, into: Record<string, string>) {
@@ -102,13 +104,14 @@ function headerList(text: string, into: Record<string, string>) {
     const at = pair.indexOf('=');
     if (at <= 0) continue;
     // Kodi marks headers it doesn't know with `!`.
-    const name = headerName(pair.slice(0, at).replace(/^!/, ''));
+    const name = headerName(pair.slice(0, at).replace(/^\s*!/, ''));
     let value = pair.slice(at + 1);
     try {
       value = decodeURIComponent(value);
     } catch {
       // Left as it is.
     }
+    value = value.trim();
     if (name && value) into[name] = value;
   }
 }
@@ -152,9 +155,10 @@ export async function parsePlaylist(
     } else if (line.startsWith('#EXTGRP:')) {
       beginGroups = groupList(line.slice(8).replace(/^"(.*)"$/, '$1'));
     } else if (line.startsWith('#EXTVLCOPT')) {
-      const [key, ...value] = line.replace(/^#EXTVLCOPT(:|--)/, '').split('=');
-      if (/^http-(user-agent|referr?er)$/i.test(key))
-        options[headerName(key)] = value.join('=').trim();
+      const [key, ...parts] = line.replace(/^#EXTVLCOPT(:|--)/, '').split('=');
+      const value = parts.join('=').trim();
+      if (value && /^http-(user-agent|referr?er)$/i.test(key.trim()))
+        options[headerName(key)] = value;
     } else if (line.startsWith('#KODIPROP:')) {
       const [key, ...value] = line.slice(10).split('=');
       if (/\.(stream|common|manifest)_headers$/.test(key))
@@ -262,6 +266,6 @@ function catchupOf(
     correction: hours(
       info['catchup-correction'] || header['catchup-correction']
     ),
-    headers,
+    headers: headers && Object.keys(headers).length ? headers : undefined,
   };
 }

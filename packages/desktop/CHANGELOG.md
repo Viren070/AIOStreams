@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.34.0](https://github.com/Viren070/AIOStreams/compare/desktop-v0.33.0...desktop-v0.34.0) (2026-12-31)
+
+
+### Features
+
+* **desktop:** add a read-range bridge message ([88832a8](https://github.com/Viren070/AIOStreams/commit/88832a868e7f7a400088efee1fd618974def778f))
+* **desktop:** find servers on the local network ([a254314](https://github.com/Viren070/AIOStreams/commit/a254314db8397a5d90ad372c8c5bffa73894bf33))
+* **desktop:** reopen the window full screen when it closed that way ([d3ca692](https://github.com/Viren070/AIOStreams/commit/d3ca692fc0baf7ae1e62dab82fc177b7af227be2)), refs [#2291](https://github.com/Viren070/AIOStreams/issues/2291)
+* **web:** add a library row length with a See all card ([3a3ceea](https://github.com/Viren070/AIOStreams/commit/3a3ceea17762760835ea6ed2714150f0faaccfdf))
+* **web:** add the stream type to what quick filters and badges read ([3a3ceea](https://github.com/Viren070/AIOStreams/commit/3a3ceea17762760835ea6ed2714150f0faaccfdf))
+* **web:** leave the TV layout and auto-playing trailers off on phones ([3a3ceea](https://github.com/Viren070/AIOStreams/commit/3a3ceea17762760835ea6ed2714150f0faaccfdf))
+* **web:** list the servers on the local network when adding one ([3a3ceea](https://github.com/Viren070/AIOStreams/commit/3a3ceea17762760835ea6ed2714150f0faaccfdf))
+* **web:** read a version's hash for its addon subtitles ([3a3ceea](https://github.com/Viren070/AIOStreams/commit/3a3ceea17762760835ea6ed2714150f0faaccfdf))
+* **web:** shuffle the hero's titles each hour ([3a3ceea](https://github.com/Viren070/AIOStreams/commit/3a3ceea17762760835ea6ed2714150f0faaccfdf))
+* **web:** skip the episodes the playing file holds in up next ([3a3ceea](https://github.com/Viren070/AIOStreams/commit/3a3ceea17762760835ea6ed2714150f0faaccfdf))
+* **web:** use community.aiostreams.org when a server names no community site ([3a3ceea](https://github.com/Viren070/AIOStreams/commit/3a3ceea17762760835ea6ed2714150f0faaccfdf))
+
+
+### Bug Fixes
+
+* **desktop:** observe the external player for now playing ([#2352](https://github.com/Viren070/AIOStreams/issues/2352)) ([b77720f](https://github.com/Viren070/AIOStreams/commit/b77720fbd302679716fd896a21bb53693bb05a33))
+* **web:** average a download's speed for its time left ([3a3ceea](https://github.com/Viren070/AIOStreams/commit/3a3ceea17762760835ea6ed2714150f0faaccfdf))
+* **web:** clear the renderer's pictures with saved artwork ([3a3ceea](https://github.com/Viren070/AIOStreams/commit/3a3ceea17762760835ea6ed2714150f0faaccfdf))
+* **web:** fail over from the version list already loaded ([3a3ceea](https://github.com/Viren070/AIOStreams/commit/3a3ceea17762760835ea6ed2714150f0faaccfdf))
+* **web:** go straight back from a page another page opened ([3a3ceea](https://github.com/Viren070/AIOStreams/commit/3a3ceea17762760835ea6ed2714150f0faaccfdf))
+* **web:** keep the desktop app full screen on Back in the TV layout ([3a3ceea](https://github.com/Viren070/AIOStreams/commit/3a3ceea17762760835ea6ed2714150f0faaccfdf))
+* **web:** match a party's version on its id and size ([3a3ceea](https://github.com/Viren070/AIOStreams/commit/3a3ceea17762760835ea6ed2714150f0faaccfdf))
+* **webos:** send mediaTransportType beside the load request's option ([#2287](https://github.com/Viren070/AIOStreams/issues/2287)) ([3a3ceea](https://github.com/Viren070/AIOStreams/commit/3a3ceea17762760835ea6ed2714150f0faaccfdf))
+* **web:** translate the next airing label and known genres ([3a3ceea](https://github.com/Viren070/AIOStreams/commit/3a3ceea17762760835ea6ed2714150f0faaccfdf))
+
 ## [0.33.0](https://github.com/Viren070/AIOStreams/compare/desktop-v0.32.1...desktop-v0.33.0) (2026-12-25)
 
 

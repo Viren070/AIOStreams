@@ -143,6 +143,12 @@ export interface AppWindow {
   fitted(): { zoom: number; scale: number } | null;
 }
 
+export interface FoundServer {
+  id: string;
+  name: string;
+  address: string;
+}
+
 /** What plays, and the user's choices for Discord and leaving the app. */
 export interface AppNowPlaying {
   title: string;
@@ -163,6 +169,14 @@ export type FetchPastCors = (
   url: string,
   init: { method?: string; headers: Record<string, string>; body?: string }
 ) => Promise<Response>;
+
+/** Part of a file, with the file's whole size; null where the host wouldn't send that part. */
+export type RangeRead = (
+  url: string,
+  headers: Record<string, string>,
+  start: number,
+  length: number
+) => Promise<{ bytes: Uint8Array; size: number } | null>;
 
 /**
  * The app the page runs in, from the bridge it injects. Anything left out
@@ -229,6 +243,7 @@ export interface Host {
   };
   /** What the app ships besides the page. */
   licenses?(): Promise<LicenseList | null>;
+  findServers?(): Promise<FoundServer[]>;
   /** The system opens `aiostreams://` links in the app, so a player can bring the user back. */
   returnLinks?: boolean;
   /** Focusing a field can open the system's keyboard. */
@@ -261,6 +276,7 @@ export interface Host {
   /** Saves what the page asks for to the device. */
   downloads?: DownloadsHost;
   fetchFile?: FetchPastCors;
+  readRange?: RangeRead;
   /** A YouTube video's stream, which only plays from the address that asked. */
   resolveYouTube?(id: string): Promise<YouTubeStream | null>;
   /** Torrents streamed by the app's own engine. */

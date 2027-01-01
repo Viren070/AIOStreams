@@ -5,7 +5,6 @@ import {
   UserData,
   APIError,
   constants,
-  formatZodError,
   createLogger,
   ApiTransformer,
   SearchApiResponseData,
@@ -25,7 +24,7 @@ import {
 } from '../../utils/loaded-config.js';
 import { parseBasicAuthHeader } from '../../utils/basic-auth.js';
 import { buildVariantRequestContext } from '../../utils/variant-context.js';
-import { z, ZodError } from 'zod';
+import { z } from 'zod';
 const router: Router = Router();
 
 const logger = createLogger('server');
@@ -35,7 +34,7 @@ router.use(streamApiRateLimiter);
 const SearchApiRequestSchema = z.object({
   type: z.string(),
   id: z.string(),
-  format: z.coerce.boolean().optional().default(false),
+  format: z.stringbool().optional().default(false),
   requiredFields: z
     .union([z.array(SearchApiResultField), SearchApiResultField])
     .optional()

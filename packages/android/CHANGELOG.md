@@ -1,5 +1,35 @@
 # Changelog
 
+## [0.24.0](https://github.com/Viren070/AIOStreams/compare/android-v0.23.0...android-v0.24.0) (2026-12-31)
+
+
+### Features
+
+* **android:** add a read-range bridge message ([7319cf5](https://github.com/Viren070/AIOStreams/commit/7319cf5a6517a888629922d57b13c9318aedd065))
+* **android:** find servers on the local network ([0e5b278](https://github.com/Viren070/AIOStreams/commit/0e5b2780f7d49daa2d65ba1038e44f216e7376d1))
+* **web:** add a library row length with a See all card ([91dec87](https://github.com/Viren070/AIOStreams/commit/91dec874d76d6b9c09884c21994482e282d8d69a))
+* **web:** add the stream type to what quick filters and badges read ([91dec87](https://github.com/Viren070/AIOStreams/commit/91dec874d76d6b9c09884c21994482e282d8d69a))
+* **web:** leave the TV layout and auto-playing trailers off on phones ([91dec87](https://github.com/Viren070/AIOStreams/commit/91dec874d76d6b9c09884c21994482e282d8d69a))
+* **web:** list the servers on the local network when adding one ([91dec87](https://github.com/Viren070/AIOStreams/commit/91dec874d76d6b9c09884c21994482e282d8d69a))
+* **web:** read a version's hash for its addon subtitles ([91dec87](https://github.com/Viren070/AIOStreams/commit/91dec874d76d6b9c09884c21994482e282d8d69a))
+* **web:** shuffle the hero's titles each hour ([91dec87](https://github.com/Viren070/AIOStreams/commit/91dec874d76d6b9c09884c21994482e282d8d69a))
+* **web:** skip the episodes the playing file holds in up next ([91dec87](https://github.com/Viren070/AIOStreams/commit/91dec874d76d6b9c09884c21994482e282d8d69a))
+* **web:** use community.aiostreams.org when a server names no community site ([91dec87](https://github.com/Viren070/AIOStreams/commit/91dec874d76d6b9c09884c21994482e282d8d69a))
+
+
+### Bug Fixes
+
+* **android:** find VC-1 decoders listed as video/vc1 ([#2284](https://github.com/Viren070/AIOStreams/issues/2284)) ([fe1bd3b](https://github.com/Viren070/AIOStreams/commit/fe1bd3bf3accbada1dfc9a0fbac76bd0f5a03913)), refs [#2320](https://github.com/Viren070/AIOStreams/issues/2320)
+* **android:** force the user's bold on styled subtitles with the rest of their look ([1823efa](https://github.com/Viren070/AIOStreams/commit/1823efa9ca47b776d36c883f54976dfed8bd2b86))
+* **web:** average a download's speed for its time left ([91dec87](https://github.com/Viren070/AIOStreams/commit/91dec874d76d6b9c09884c21994482e282d8d69a))
+* **web:** clear the renderer's pictures with saved artwork ([91dec87](https://github.com/Viren070/AIOStreams/commit/91dec874d76d6b9c09884c21994482e282d8d69a))
+* **web:** fail over from the version list already loaded ([91dec87](https://github.com/Viren070/AIOStreams/commit/91dec874d76d6b9c09884c21994482e282d8d69a))
+* **web:** go straight back from a page another page opened ([91dec87](https://github.com/Viren070/AIOStreams/commit/91dec874d76d6b9c09884c21994482e282d8d69a))
+* **web:** keep the desktop app full screen on Back in the TV layout ([91dec87](https://github.com/Viren070/AIOStreams/commit/91dec874d76d6b9c09884c21994482e282d8d69a))
+* **web:** match a party's version on its id and size ([91dec87](https://github.com/Viren070/AIOStreams/commit/91dec874d76d6b9c09884c21994482e282d8d69a))
+* **webos:** send mediaTransportType beside the load request's option ([#2287](https://github.com/Viren070/AIOStreams/issues/2287)) ([91dec87](https://github.com/Viren070/AIOStreams/commit/91dec874d76d6b9c09884c21994482e282d8d69a))
+* **web:** translate the next airing label and known genres ([91dec87](https://github.com/Viren070/AIOStreams/commit/91dec874d76d6b9c09884c21994482e282d8d69a))
+
 ## [0.23.0](https://github.com/Viren070/AIOStreams/compare/android-v0.22.1...android-v0.23.0) (2026-12-25)
 
 

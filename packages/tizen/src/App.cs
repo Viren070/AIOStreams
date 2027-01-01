@@ -46,9 +46,9 @@ class App : CoreUIApplication
         }
         try
         {
-            // Shown first, as a window shown later goes above it.
-            var video = new Window("video") { Alpha = true };
-            // It hears no keys, and a TV can give it the remote on the way back from Home.
+            // Show the video window first, below the renderer. Keep it opaque so Home can't show through the bars.
+            var video = new Window("video") { Alpha = false };
+             // It hears no keys, and a TV can give it the remote on the way back from Home.
             elm_win_prop_focus_skip_set(video.Handle, true);
             video.Show();
             renderer = Renderer.Tizen.Renderer.Open(Path.Combine(Path.GetDirectoryName(DirectoryInfo.Resource.TrimEnd('/')), "lib"), new Page
@@ -187,6 +187,13 @@ class App : CoreUIApplication
                 break;
             case "licenses":
                 Send(Licenses());
+                break;
+            case "find-servers":
+                Task.Run(() =>
+                {
+                    var answer = ServerFinder.Answer();
+                    EcoreMainloop.PostAndWakeUp(() => Send(answer));
+                });
                 break;
             case "crash-seen":
                 if (message.Number("at") is double at) Crashes.Seen(at);

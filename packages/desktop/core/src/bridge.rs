@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::discord::Presence;
+use crate::discovery::FoundServer;
 use crate::licenses::LicenseList;
 use crate::now_playing::{self, MediaKey};
 use crate::playback::{Change, Chapter, Load, PlayerState, Settings, Style, SubtitleLine, Track};
@@ -140,6 +141,15 @@ pub enum Inbound {
         request: String,
         id: String,
     },
+    /// Answered with `range-read` carrying the same `request`.
+    ReadRange {
+        request: String,
+        url: String,
+        #[serde(default)]
+        headers: BTreeMap<String, String>,
+        start: u64,
+        length: u64,
+    },
     /// Asks for an `audio-devices` answer.
     AudioDevices,
     /// A subtitle file the user dropped or picked, base64-encoded.
@@ -214,6 +224,8 @@ pub enum Inbound {
     },
     /// The licences of what the app ships besides the page.
     Licenses,
+    /// Answered with `servers-found`.
+    FindServers,
     /// Checks for an update and downloads it; `None` keeps the installed channel.
     UpdateCheck {
         channel: Option<UpdateChannel>,
@@ -373,6 +385,12 @@ pub enum Outbound {
         #[serde(rename = "originalLanguage", skip_serializing_if = "Option::is_none")]
         original_language: Option<String>,
     },
+    /// The file's whole size, and the part in base64; neither where it was refused.
+    RangeRead {
+        request: String,
+        size: Option<u64>,
+        data: Option<String>,
+    },
     PlayerState {
         #[serde(flatten)]
         state: PlayerState,
@@ -489,6 +507,9 @@ pub enum Outbound {
     },
     SubtitleFont,
     Licenses(LicenseList),
+    ServersFound {
+        servers: Vec<FoundServer>,
+    },
     /// `checking`, `downloading`, `ready`, `current`, `error`, or `off` for a
     /// copy Velopack did not install.
     UpdateState {

@@ -85,12 +85,10 @@ const nullableUrl = z.union([
 ]);
 
 /** Env values are JSON-parsed, so an all-numeric client ID arrives as a number. */
-const coercedNullableString = z.union([
-  z.null(),
-  z.string(),
-  z.number().transform(String),
-  z.boolean().transform(String),
-]);
+const coercedNullableString = z
+  .union([z.string(), z.number(), z.boolean()])
+  .pipe(z.coerce.string<string | number | boolean>())
+  .nullable();
 
 const scopeList = z.union([
   z.array(z.string()),

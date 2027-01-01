@@ -10,6 +10,12 @@ import {
   type CacheCategory,
 } from './store';
 
+declare global {
+  interface Window {
+    renderer?: { clearPictures(): void };
+  }
+}
+
 declare module '@tanstack/react-query' {
   interface Register {
     queryMeta: {
@@ -105,15 +111,20 @@ export function forgetUser(base: string, userId: string | undefined): void {
   void removeScope(`${base}|${userId}`).catch(() => undefined);
 }
 
+function forgetArtwork(): void {
+  savedArtwork = new Set();
+  window.renderer?.clearPictures();
+}
+
 export async function clearCategory(category: CacheCategory): Promise<void> {
   if (category === 'account') forgetSavedUsers();
-  if (category === 'artwork') savedArtwork = new Set();
+  if (category === 'artwork') forgetArtwork();
   await removeCategory(category);
 }
 
 export async function clearCache(): Promise<void> {
   forgetSavedUsers();
-  savedArtwork = new Set();
+  forgetArtwork();
   await removeAll();
 }
 

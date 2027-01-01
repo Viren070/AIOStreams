@@ -2,9 +2,9 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use aiostreams_desktop_core::bridge::{self, Inbound, Outbound, origin};
-use aiostreams_desktop_core::discord;
 use aiostreams_desktop_core::external::External;
 use aiostreams_desktop_core::player::Player;
+use aiostreams_desktop_core::{discord, discovery};
 use gtk4::prelude::*;
 use gtk4::{gdk, gio, glib};
 use webkit6::prelude::*;
@@ -258,6 +258,9 @@ impl Shell {
                     }
                 });
             }
+            UserEvent::FindServers => discovery::find_servers_later(|message| {
+                post(UserEvent::Emit(receive_script(&message)))
+            }),
             UserEvent::ChooseDownloadFolder => {
                 let dialog = gtk4::FileDialog::builder()
                     .title("Choose where downloads go")
@@ -291,6 +294,7 @@ fn placement_of(window: &gtk4::Window) -> Placement {
         height: height.max(MIN_SIZE.1 as i32) as u32,
         position: None,
         maximized: window.is_maximized(),
+        fullscreen: window.is_fullscreen(),
         pip: None,
     }
 }
@@ -325,6 +329,7 @@ pub fn run(app: App) {
         .default_width(saved.width as i32)
         .default_height(saved.height as i32)
         .maximized(saved.maximized)
+        .fullscreened(saved.fullscreen)
         .build();
     window.set_size_request(MIN_SIZE.0 as i32, MIN_SIZE.1 as i32);
     // A hidden title bar keeps GTK's frame: corners, shadow and resize borders.
@@ -539,6 +544,7 @@ pub fn run(app: App) {
     };
     window.connect_default_width_notify(save_later.clone());
     window.connect_default_height_notify(save_later.clone());
+    window.connect_fullscreened_notify(save_later.clone());
     window.connect_maximized_notify(save_later);
     window.connect_close_request({
         let data_dir = data_dir.clone();

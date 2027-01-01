@@ -10,7 +10,7 @@ publish = false
 crate-type = ["staticlib"]
 
 [dependencies]
-host = { git = "https://github.com/AIOStreams/engine", tag = "v1.2.12" }
+host = { git = "https://github.com/AIOStreams/engine", tag = "v1.4.0" }
 log = "0.4"
 serde_json = "1"
 

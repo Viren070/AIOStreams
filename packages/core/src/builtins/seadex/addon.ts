@@ -1,9 +1,9 @@
 import {
   BaseDebridAddon,
+  BaseDebridConfig,
   BaseDebridConfigSchema,
   SearchMetadata,
 } from '../base/debrid.js';
-import { z } from 'zod';
 import {
   createLogger,
   getTimeTakenSincePoint,
@@ -16,19 +16,15 @@ import { validateInfoHash } from '../utils/debrid.js';
 
 const logger = createLogger('seadex');
 
-export const SeaDexAddonConfigSchema = BaseDebridConfigSchema;
-
-export type SeaDexAddonConfig = z.infer<typeof SeaDexAddonConfigSchema>;
-
-export class SeaDexAddon extends BaseDebridAddon<SeaDexAddonConfig> {
+export class SeaDexAddon extends BaseDebridAddon<BaseDebridConfig> {
   readonly id = 'seadex';
   readonly name = 'SeaDex';
   readonly version = '1.0.0';
   readonly logger = logger;
   readonly dataset: SeaDexDataset;
 
-  constructor(userData: SeaDexAddonConfig, clientIp?: string) {
-    super(userData, SeaDexAddonConfigSchema, clientIp);
+  constructor(userData: BaseDebridConfig, clientIp?: string) {
+    super(userData, BaseDebridConfigSchema, clientIp);
     this.dataset = SeaDexDataset.getInstance();
   }
 

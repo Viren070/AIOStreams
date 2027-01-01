@@ -52,7 +52,7 @@ Standard Jellyfin clients ignore all of these, so offering them never breaks one
 | `features`     | name to version number | Turns on the parts below; a missing name, or no `aiostreams` object, means "off"      |
 | `version`      | object of strings      | Shows the build in About and diagnostics: `commit` on nightly or dev, else `tag`      |
 | `css`          | text or `null`         | Applies it on every screen, before the user's own custom CSS, unless they turn it off |
-| `community`    | URL or `null`          | Browses CSS shared there and checks the CSS added from it for updates                 |
+| `community`    | URL or `null`          | Browses what is shared there and checks what was added from it for updates; without it, `https://community.aiostreams.org`, and `null` turns it off |
 | `parties`      | object                 | Who the server's [party relay](#watch-parties) admits, and the relay it suggests      |
 | `reports`      | object or `null`       | Whether the server keeps [reports](#reports), and passes them on to the developer     |
 
@@ -92,6 +92,7 @@ object:
 | `name`        | string | The version's title in the version list, instead of `Name`                               |
 | `description` | string | The lines under the title in the version list                                            |
 | `bingeGroup`  | string | Autoplay picks the next episode's version with the same group, as Stremio's `bingeGroup` |
+| `episodes`    | number[] | The season's episodes its file holds, when it holds several: up next starts after the last, and the server marks them all played with the one asked for |
 | `ytId`        | string | A YouTube video, which the app's player opens itself rather than the version's address   |
 | `torrent`     | object | `infoHash`, optional `fileIdx` and `sources` (as Stremio's): the app streams the torrent |
 | `usenet`      | object | `nzbUrl` and `servers` (as Stremio's): the app streams the release from those servers    |
@@ -106,6 +107,7 @@ The [version search, quick filters and badges](/reference/version-badges) also r
 | `seMatched`, `regexMatched`                                                                                | string          | The stream expression and regex it matched first, by name   |
 | `rseMatched`, `rankedRegexMatched`                                                                         | string[]        | The ranked stream expressions and ranked regexes it matched |
 | `seadex`                                                                                                   | `best` or `alt` | Listed on SeaDex, as a best or an alternative release       |
+| `type`                                                                                                     | string          | The stream type, as the formatter has it                    |
 
 The first version's `Id` is the item's own id, as in standard Jellyfin, so `id` is how the app tells
 versions apart across listings. Without the feature, the next episode settings say nothing of
@@ -123,6 +125,8 @@ In the `PlaybackInfo` body:
 | `Refresh`                   | Look versions up again even if a recent list exists (with the `refreshVersions` feature) |
 | `MediaSourceId`             | Standard. The app is playing that version: answer from the list it came from             |
 | `SkipSubtitles`             | Don't wait for subtitle addons, for the version named or else the first                  |
+| `VideoHash`                 | The named version's OpenSubtitles hash, which the app read from its file                 |
+| `VideoSize`                 | That file's exact size in bytes, sent with `VideoHash`                                   |
 | `EnableRequiredHttpHeaders` | The app's player sends a version's standard `RequiredHttpHeaders` with its requests      |
 | `EnableYouTube`             | The app's player opens a version by its `ytId`                                           |
 | `EnableTorrents`            | The app streams a version by its `torrent`                                               |
@@ -140,9 +144,11 @@ file it picks for the item's episode as it would from a debrid download, or `nul
 tell, and the app then plays the largest.
 
 The app sends `SkipSubtitles` with every list and every play, so a slow subtitle addon never holds
-up the start. Once the version plays, it names it again without the field and adds the external
-subtitles that answer lists past the ones it already had. The server keeps a version's external
-subtitles in that order, adding the addons' after its own.
+up the start. Once the version plays, it names it again without the field, with `VideoHash` and
+`VideoSize` when it could read the file, and adds the external subtitles that answer lists past the
+ones it already had. Subtitle addons get the hash and size as Stremio's `videoHash` and
+`videoSize`, and a version asked about without them is asked about again once they come. The
+server keeps a version's external subtitles in that order, adding the addons' after its own.
 
 In the query, `MediaSourceFields` takes a comma-separated list of the `MediaSources` fields to send,
 in any case, such as `Id,Type,Name,Path,RunTimeTicks,aiostreams`. The app asks for those when it

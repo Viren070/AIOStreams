@@ -1,7 +1,7 @@
 /**
  * All must hold: `key` (truthy), `key=a|b` (equals one), `key~a|b` (contains
  * one). Case-insensitive; a leading `!` negates. A list matches when any of
- * its entries does.
+ * its entries does. A key may be a dotted path.
  *
  * A value may be `{section.property}`, which reads a list from the caller's
  * `resolve`. Without one, a reference contributes no values.
@@ -12,9 +12,17 @@ export type ObjectFilter = (
   resolve?: VariableResolver
 ) => boolean;
 
-const CONDITION = /^(!?)\s*([A-Za-z]+)\s*(?:([=~])(.*))?$/;
+const CONDITION = /^(!?)\s*([A-Za-z]+(?:\.[A-Za-z]+)*)\s*(?:([=~])(.*))?$/;
 const REFERENCE =
   /^\{\s*([A-Za-z_][A-Za-z0-9_]*\.[A-Za-z_][A-Za-z0-9_]*)\s*\}$/;
+
+export function valueAt(object: object, path: string): unknown {
+  let value: unknown = object;
+  for (const key of path.split('.')) {
+    value = (value as Record<string, unknown> | null | undefined)?.[key];
+  }
+  return value;
+}
 
 export function compileObjectFilter(
   conditions: readonly string[]
@@ -46,7 +54,7 @@ function compileCondition(condition: string): ObjectFilter {
   const negate = bang === '!';
 
   if (!operator) {
-    return (object) => !!(object as Record<string, unknown>)[key] !== negate;
+    return (object) => !!valueAt(object, key) !== negate;
   }
 
   const parts = rawValue.split('|').map((value) => value.trim());
@@ -73,7 +81,7 @@ function compileCondition(condition: string): ObjectFilter {
           ),
         ]
       : literals;
-    const actual = (object as Record<string, unknown>)[key];
+    const actual = valueAt(object, key);
     const entries = Array.isArray(actual) ? actual : [actual];
     return (
       entries.some(

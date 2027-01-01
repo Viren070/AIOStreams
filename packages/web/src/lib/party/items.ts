@@ -16,12 +16,16 @@ export interface PartyItem {
   runtimeMs?: number;
   /** The starter's version, which members play too where they have it. */
   version?: {
+    id?: string;
     filename?: string;
     size?: number;
     releaseGroup?: string;
     resolution?: string;
   };
 }
+
+const sizeOf = (source: SourceInfo) =>
+  source.aiostreams?.size ?? source.Size ?? undefined;
 
 export function partyItem(
   item: BaseItemDto,
@@ -40,12 +44,15 @@ export function partyItem(
     season: item.ParentIndexNumber ?? undefined,
     episode: item.IndexNumber ?? undefined,
     runtimeMs: runtime ? ticksToMs(runtime) : undefined,
-    version: extension && {
-      filename: extension.filename,
-      size: extension.size,
-      releaseGroup: extension.releaseGroup,
-      resolution: extension.resolution,
-    },
+    version: source
+      ? {
+          id: source.Id ?? undefined,
+          filename: extension?.filename,
+          size: sizeOf(source),
+          releaseGroup: extension?.releaseGroup,
+          resolution: extension?.resolution,
+        }
+      : undefined,
   };
 }
 
@@ -55,22 +62,24 @@ export function matchingVersion(
   wanted: PartyItem['version'],
   fallback?: (sources: SourceInfo[]) => SourceInfo | undefined
 ): SourceInfo | undefined {
-  const same = (s: SourceInfo) => s.aiostreams;
-  if (wanted?.filename) {
-    const file = sources.find(
-      (s) =>
-        same(s)?.filename === wanted.filename &&
-        (!wanted.size || !same(s)?.size || same(s)?.size === wanted.size)
-    );
-    if (file) return file;
-  }
-  if (wanted?.releaseGroup) {
-    const release = sources.find(
-      (s) =>
-        same(s)?.releaseGroup === wanted.releaseGroup &&
-        same(s)?.resolution === wanted.resolution
-    );
-    if (release) return release;
+  const size = wanted?.size;
+  const tests: ((s: SourceInfo) => boolean)[] = wanted
+    ? [
+        (s) => !!wanted.id && s.Id === wanted.id,
+        (s) =>
+          !!wanted.filename &&
+          s.aiostreams?.filename === wanted.filename &&
+          (!size || !sizeOf(s) || sizeOf(s) === size),
+        (s) => !!size && sizeOf(s) === size,
+        (s) =>
+          !!wanted.releaseGroup &&
+          s.aiostreams?.releaseGroup === wanted.releaseGroup &&
+          s.aiostreams?.resolution === wanted.resolution,
+      ]
+    : [];
+  for (const test of tests) {
+    const found = sources.find(test);
+    if (found) return found;
   }
   return fallback?.(sources) ?? sources[0];
 }

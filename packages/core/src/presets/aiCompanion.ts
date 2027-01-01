@@ -301,16 +301,16 @@ export class AICompanionPreset extends Preset {
 
       const data = await response.json();
 
-      const schema = z.union([
+      const schema = z.discriminatedUnion('success', [
         z.object({
           success: z.literal(true),
-          manifest_url: z.string().url(),
+          manifest_url: z.url(),
           manifest_urls: z.object({
-            combined: z.string().url(),
-            movie: z.string().url(),
-            series: z.string().url(),
+            combined: z.url(),
+            movie: z.url(),
+            series: z.url(),
           }),
-          preview_url: z.string().url().optional(),
+          preview_url: z.url().optional(),
           detail: z.string().optional(),
         }),
         z.object({

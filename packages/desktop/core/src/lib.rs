@@ -1,5 +1,6 @@
 pub mod bridge;
 pub mod discord;
+pub mod discovery;
 pub mod downloads;
 pub mod engine;
 pub mod external;
@@ -9,6 +10,7 @@ pub mod mpv;
 pub mod now_playing;
 pub mod playback;
 pub mod player;
+pub mod range;
 pub mod render;
 pub mod sound;
 pub mod thumbnails;

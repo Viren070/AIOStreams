@@ -1,6 +1,7 @@
 import { t } from '@lingui/core/macro';
 import type { AppPlayer, PageMessage, ShellBridge } from '@/bridge';
 import type { HostEvent } from '@/lib/downloads/types';
+import type { FoundServer } from '@/lib/hosts';
 import type { LicenseList } from '@/lib/licenses';
 import type { PlayerFeature } from '@/lib/playback/controller';
 import type { TimeRange } from '@/lib/playback/playhead';
@@ -39,6 +40,12 @@ export type ShellMessage =
       request: string;
       url: string | null;
       originalLanguage?: string;
+    }
+  | {
+      type: 'range-read';
+      request: string;
+      size: number | null;
+      data: string | null;
     }
   | {
       type: 'player-state';
@@ -178,6 +185,7 @@ export type ShellMessage =
   | { type: 'diagnostics'; text: string }
   /** What the app ships besides the page, in the shape of the page's own list. */
   | ({ type: 'licenses' } & LicenseList)
+  | { type: 'servers-found'; servers: FoundServer[] }
   /** Empty when the last run ended normally or was already shown. */
   | {
       type: 'crash-report';

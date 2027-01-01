@@ -226,6 +226,8 @@ import Combine
     return engine.nativePlayerLayer.flatMap(AVPictureInPictureController.init(playerLayer:))
   }
 
+  var pictureSource: AnyObject? { engine.softwarePiPSource ?? engine.nativePlayerLayer }
+
   private func loadOptions(for request: LoadRequest) -> LoadOptions {
     var options = settings.opening
     options.httpHeaders = request.headers
@@ -258,6 +260,9 @@ import Combine
       .sink { [weak self] event in
         if case .landed = event.outcome { self?.delegate?.playerShowedPicture() }
       }
+      .store(in: &watching)
+    engine.$softwarePiPSource.removeDuplicates { $0 === $1 }.dropFirst()
+      .sink { [weak self] _ in self?.delegate?.playerWillChangePictureSource() }
       .store(in: &watching)
     engine.$hasFirstFrameReadyForDisplay.removeDuplicates().filter { $0 }
       .sink { [weak self] _ in

@@ -202,7 +202,7 @@ impl Downloads {
     }
 }
 
-fn agent() -> ureq::Agent {
+pub(crate) fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
         .timeout_global(Some(REQUEST_LIMIT))
         .timeout_connect(Some(Duration::from_secs(20)))
@@ -676,17 +676,18 @@ fn total_of(response: &ureq::http::Response<ureq::Body>, offset: u64) -> Option<
 }
 
 /// With headers, follows redirects itself, as ureq drops `Authorization` and `Cookie` on the way.
-fn get(
+pub(crate) fn get(
     agent: &ureq::Agent,
     url: &str,
     headers: &BTreeMap<String, String>,
-    from: u64,
+    (from, to): (u64, Option<u64>),
 ) -> Result<ureq::http::Response<ureq::Body>, ureq::Error> {
     let mut address = url.to_string();
     for _ in 0..=MAX_REDIRECTS {
         let mut request = agent.get(&address);
-        if from > 0 {
-            request = request.header("Range", format!("bytes={from}-"));
+        if from > 0 || to.is_some() {
+            let to = to.map(|to| to.to_string()).unwrap_or_default();
+            request = request.header("Range", format!("bytes={from}-{to}"));
         }
         if headers.is_empty() {
             return request.call();
@@ -740,7 +741,7 @@ fn fetch(
         if total.is_some_and(|t| have >= t) {
             return fs::rename(&part, path).map_err(fail);
         }
-        let error = match get(agent, &address, headers, have) {
+        let error = match get(agent, &address, headers, (have, None)) {
             Ok(response) => {
                 if response.status() == 200 && have > 0 {
                     have = 0;

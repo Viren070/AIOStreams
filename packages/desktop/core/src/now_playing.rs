@@ -95,10 +95,7 @@ pub fn browsing(presence: Option<Presence>) {
 pub fn observe(message: &Outbound) {
     let Ok(mut state) = STATE.lock() else { return };
     match message {
-        Outbound::PlayerState {
-            state: player,
-            external: false,
-        } => {
+        Outbound::PlayerState { state: player, .. } => {
             if let Some(paused) = player.paused {
                 state.paused = paused;
                 publish(&mut state);
@@ -119,10 +116,13 @@ pub fn observe(message: &Outbound) {
             }
         }
         Outbound::PlayerEvent {
-            name: "restart",
-            external: false,
+            name: "restart", ..
         } => {
             state.seeked = true;
+            publish(&mut state);
+        }
+        Outbound::ExternalEnded { .. } => {
+            state.idle = true;
             publish(&mut state);
         }
         _ => {}

@@ -14,7 +14,9 @@ export function tvLayout(): boolean {
   if (laidOut === undefined) {
     const chosen = settings.interface.tvLayout.read();
     const host = currentHost();
-    laidOut = chosen === 'auto' ? !!(host.tv || host.console) : chosen === 'on';
+    laidOut =
+      !phone() &&
+      (chosen === 'auto' ? !!(host.tv || host.console) : chosen === 'on');
   }
   return laidOut;
 }

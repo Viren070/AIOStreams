@@ -10,6 +10,7 @@ import { useSession } from './jellyfin/session';
 import { storage, storedMap } from './storage';
 import { useAdjacentEpisodes, useEpisodesAfter } from './jellyfin/queries';
 import { airsLater } from './format';
+import { shuffled } from './shuffle';
 import type { BaseItemDto, BaseItemDtoQueryResult } from './jellyfin/types';
 
 /** Jellyfin cannot play a virtual item, such as an episode not yet aired. */
@@ -66,21 +67,10 @@ export function usePlayOrder(
   return [order, set];
 }
 
-/** Hashed rather than drawn, so a shuffle keeps its order as entries come and go. */
-function rank(seed: number, id: string): number {
-  const text = `${seed}:${bare(id)}`;
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++)
-    h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
-  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
-  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
-  return (h ^ (h >>> 16)) >>> 0;
-}
-
 export function inPlayOrder(list: BaseItemDto[], seed?: number) {
-  if (seed === undefined) return list;
-  const ranks = new Map(list.map((e) => [e, rank(seed, e.Id ?? '')]));
-  return [...list].sort((a, b) => ranks.get(a)! - ranks.get(b)!);
+  return seed === undefined
+    ? list
+    : shuffled(list, seed, (entry) => bare(entry.Id ?? ''));
 }
 
 function usePlaylistOptions() {
@@ -290,7 +280,11 @@ export interface UpNext {
  * The titles either side of the one playing: its playlist's, once that has
  * loaded and while it holds it, else its show's episodes.
  */
-export function useUpNext(item: BaseItemDto, playlist?: string): UpNext {
+export function useUpNext(
+  item: BaseItemDto,
+  playlist?: string,
+  held?: readonly number[]
+): UpNext {
   const entries = usePlaylistEntries(playlist);
   const [{ seed, repeat }] = usePlayOrder(playlist);
   // A deleted playlist leaves the title as if it was never in one.
@@ -310,7 +304,8 @@ export function useUpNext(item: BaseItemDto, playlist?: string): UpNext {
   const inPlaylist = !!listed && at >= 0;
   const episodes = useAdjacentEpisodes(
     item,
-    !playlist || gone || (!!listed && !inPlaylist)
+    !playlist || gone || (!!listed && !inPlaylist),
+    held
   ).data;
   if (playlist && !listed && !gone) return { next: null, previous: null };
   if (inPlaylist) {
