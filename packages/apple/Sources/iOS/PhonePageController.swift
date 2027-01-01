@@ -2,14 +2,14 @@ import UIKit
 
 final class PhonePageController: PageController {
   private lazy var fullScreen = FullScreen(bridge: bridge, controller: self)
-  private lazy var statusColumn = StatusColumn(bridge: bridge)
+  private lazy var screenShape = ScreenShape(bridge: bridge, controller: self)
   private lazy var levels = Levels(bridge: bridge, view: view)
   private lazy var voice = VoiceSearch(bridge: bridge)
   private lazy var backSwipe = BackSwipe(bridge: bridge, view: view)
 
   override var channels: [Channel] {
     super.channels + [
-      fullScreen, levels, voice, Haptics(), SavedFiles(controller: self),
+      fullScreen, screenShape, levels, voice, Haptics(), SavedFiles(controller: self),
       DownloadChannel(bridge: bridge, queue: .shared),
     ]
   }
@@ -21,12 +21,15 @@ final class PhonePageController: PageController {
   override func viewDidLoad() {
     super.viewDidLoad()
     backSwipe.start()
+    registerForTraitChanges([UITraitHorizontalSizeClass.self, UITraitVerticalSizeClass.self]) {
+      (page: PhonePageController, _) in page.setNeedsUpdateOfSupportedInterfaceOrientations()
+    }
     engine.hostChanged = { DownloadQueue.shared.engineChanged(to: $0) }
   }
 
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
-    statusColumn.follow(view.window?.windowScene?.statusBarManager)
+    screenShape.follow()
   }
 
   override func appLeft() {

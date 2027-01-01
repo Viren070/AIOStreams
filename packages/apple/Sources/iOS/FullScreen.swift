@@ -1,15 +1,19 @@
 import UIKit
 
-/// Hides the system's bars for a video and turns a phone on its side.
+/// Hides the system's bars for a video and turns a phone that isn't unfolded on its side.
 final class FullScreen: Channel {
   private let bridge: Bridge
   private weak var controller: UIViewController?
   private(set) var isOn = false
 
-  private var isPhone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
+  /// An unfolded phone's screen has room for a video either way up, and iOS shrinks an app that insists on one.
+  private var turns: Bool {
+    guard let traits = controller?.traitCollection, UIDevice.current.userInterfaceIdiom == .phone else { return false }
+    return traits.horizontalSizeClass != .regular || traits.verticalSizeClass != .regular
+  }
 
   var orientations: UIInterfaceOrientationMask {
-    isPhone ? (isOn ? .landscape : .allButUpsideDown) : .all
+    turns ? (isOn ? .landscape : .allButUpsideDown) : .all
   }
 
   init(bridge: Bridge, controller: UIViewController) {
@@ -30,7 +34,7 @@ final class FullScreen: Channel {
       controller?.setNeedsUpdateOfHomeIndicatorAutoHidden()
       controller?.setNeedsUpdateOfScreenEdgesDeferringSystemGestures()
       controller?.setNeedsUpdateOfSupportedInterfaceOrientations()
-      if isPhone { turn() }
+      if turns { turn() }
     }
     bridge.send(["type": "fullscreen", "value": isOn])
   }

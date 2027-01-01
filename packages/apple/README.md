@@ -18,7 +18,7 @@ them with libass.
 | `Sources/Player`   | The player's messages, its place under the page, Now Playing and picture in picture                           |
 | `Sources/Engine`   | Torrents and usenet releases, streamed by the native engine, which ends while the app is suspended            |
 | `Sources/Logs`     | The app's log, the last run's crash, diagnostics and licences                                                 |
-| `Sources/iOS`      | Downloads, full screen, volume and brightness, haptics, voice search, the share sheet and the back swipe      |
+| `Sources/iOS`      | Downloads, full screen, folding, volume and brightness, haptics, voice search, the share sheet, the back swipe |
 | `Sources/tvOS`     | Leaving to the Home Screen, the list for the Top Shelf and the menu a held Play/Pause opens                   |
 | `Sources/TopShelf` | The Top Shelf extension, and in `Shared` the list the app leaves for it in their App Groups                   |
 | `natives`          | [AIOStreams/engine](https://github.com/AIOStreams/engine)'s host behind C functions, as `Natives.xcframework` |
@@ -29,7 +29,7 @@ app knows of the player, so another one is another type beside `Player/Aether`.
 
 ## Building
 
-Needs a Mac with Xcode 27 or later, [XcodeGen](https://github.com/yonaskolb/XcodeGen), Node, pnpm and rustup:
+Needs a Mac with Xcode 27.1 or later, [XcodeGen](https://github.com/yonaskolb/XcodeGen), Node, pnpm and rustup:
 
 ```sh
 node scripts/prepare.mjs   # the web app, the renderer and the native library, into build/

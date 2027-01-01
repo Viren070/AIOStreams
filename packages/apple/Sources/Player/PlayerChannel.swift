@@ -28,6 +28,10 @@ import UIKit
     engine.moved = { [weak self] in self?.reopen(moved: $0) }
   }
 
+  func stageResized() {
+    stage.place()
+  }
+
   func appLeft() {
     isAppInFront = false
     if !playsAway { player.change(PlayerChange(isPaused: true)) }

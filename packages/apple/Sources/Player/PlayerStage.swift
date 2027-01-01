@@ -18,6 +18,8 @@ import UIKit
     guard view.superview !== container else { return }
     picture?.removeFromSuperview()
     picture = view
+    // A cropped picture is larger than its box, which the page need not cover around.
+    view.clipsToBounds = true
     container.addSubview(view)
     place()
   }
@@ -38,10 +40,8 @@ import UIKit
     page.cut(hole ?? .null, topRadius: points("radius"), bottomRadius: points("bottomRadius"))
   }
 
-  private func place() {
-    guard let picture else { return }
-    picture.frame = box ?? container.bounds
-    picture.autoresizingMask = box == nil ? [.flexibleWidth, .flexibleHeight] : []
+  func place() {
+    picture?.frame = box ?? container.bounds
   }
 }
 
