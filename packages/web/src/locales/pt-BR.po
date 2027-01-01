@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2027-01-01 00:52+0000\n"
+"PO-Revision-Date: 2027-01-01 01:32+0000\n"
 "Last-Translator: Prokyro <prokyro@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/aiostreams/web-app/pt_BR/>\n"
 "Language: pt-BR\n"
@@ -4621,17 +4621,17 @@ msgstr "Escaneie o código com o celular ou acesse o endereço abaixo no navegad
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Sci-Fi"
-msgstr ""
+msgstr "Ficção científica"
 
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Sci-Fi & Fantasy"
-msgstr ""
+msgstr "Ficção científica e fantasia"
 
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Science Fiction"
-msgstr ""
+msgstr "Ficção científica"
 
 #: src/app/item/_components/trailer.tsx
 msgid "Scroll up for playback controls"
@@ -4690,9 +4690,8 @@ msgid "Seasons"
 msgstr "Temporada {season}"
 
 #: src/components/media/cards.tsx
-#, fuzzy
 msgid "See all"
-msgstr "Selecionar tudo"
+msgstr "Ver tudo"
 
 #: src/components/media/item-menu.tsx
 msgid "See the download"
@@ -5092,7 +5091,7 @@ msgstr "Legendas menores"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Soap"
-msgstr ""
+msgstr "Novela"
 
 #: src/app/settings/theme.tsx
 msgid "Solid"
@@ -5152,10 +5151,9 @@ msgid "Speed up while held"
 msgstr "Acelerar enquanto pressionado"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Sport"
-msgstr "Exportar"
+msgstr "Esporte"
 
 #: src/app/settings/apps.tsx
 msgid "Stable"
@@ -5352,7 +5350,7 @@ msgstr "Apoiar o AIOStreams"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Suspense"
-msgstr ""
+msgstr "Suspense"
 
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "Swipe across to seek"
@@ -5442,12 +5440,12 @@ msgstr "Removido do site da comunidade"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Talk"
-msgstr ""
+msgstr "Talk show"
 
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Talk Show"
-msgstr ""
+msgstr "Talk show"
 
 #: src/features/player/lock.tsx
 msgid "Tap to unlock"
@@ -5991,10 +5989,9 @@ msgid "Three days"
 msgstr "Três dias"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Thriller"
-msgstr "Episódio filler"
+msgstr "Suspense"
 
 #: src/app/settings/interface.tsx
 msgid "Time format"
@@ -6023,7 +6020,7 @@ msgstr "Páginas de títulos"
 
 #: src/app/settings/browsing.tsx
 msgid "Titles in each library row"
-msgstr ""
+msgstr "Títulos por fileira da biblioteca"
 
 #: src/app/settings/interface.tsx
 msgid "Titles, synopses and version names stay in the language the server sends."
@@ -6142,10 +6139,9 @@ msgid "TV layout"
 msgstr "Layout de TV"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "TV Movie"
-msgstr "Filmes"
+msgstr "Telefilme"
 
 #: src/app/settings/cache.tsx
 msgid "Two weeks"
@@ -6449,15 +6445,14 @@ msgid "Waiting for peers to send…"
 msgstr "Aguardando os peers enviarem dados…"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "War"
-msgstr "Barra"
+msgstr "Guerra"
 
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "War & Politics"
-msgstr ""
+msgstr "Guerra e política"
 
 #: src/lib/streams/index.ts
 msgid "Wasted"
@@ -6525,10 +6520,9 @@ msgid "Web app"
 msgstr "Aplicativo Web"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Western"
-msgstr "Ontem"
+msgstr "Faroeste"
 
 #: src/components/send-report.tsx
 msgid "What happened"
