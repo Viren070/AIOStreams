@@ -143,6 +143,9 @@ class App : CoreUIApplication
             case "exit":
                 Exit();
                 break;
+            case "keyboard-style":
+                keyboard.Style(message);
+                break;
             case "log":
                 Log.Write("page " + message.Text("level") + ": " + message.Text("message"));
                 break;
