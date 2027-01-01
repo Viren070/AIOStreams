@@ -300,6 +300,16 @@ export function PlayerControls({
       latest.current.togglePlay();
     return true;
   };
+  const skip = skipping?.skip;
+  /** Drops a remote's scrub too, which Select would otherwise still play from. */
+  const skipSegment =
+    skip &&
+    (() => {
+      const resume = scrub.get()?.resume;
+      scrub.set(null);
+      skip();
+      if (resume && latest.current.state.paused) latest.current.togglePlay();
+    });
   const speed = useHeldSpeed(player);
 
   const positionNow = usePositionClock(player);
@@ -390,7 +400,7 @@ export function PlayerControls({
     onBack,
     onPrevious,
     onNext,
-    skipSegment: skipping?.skip,
+    skipSegment,
     speedUp: speed.start,
     zap: channel && { step: channel.step, type: numbers.type },
   });
@@ -673,7 +683,7 @@ export function PlayerControls({
         <SkipSegment
           segment={skipping.segment}
           fresh={skipping.fresh}
-          onSkip={skipping.skip}
+          onSkip={skipSegment}
         />
       )}
 
