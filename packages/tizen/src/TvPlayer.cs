@@ -109,7 +109,7 @@ sealed class TvPlayer
         var m = file;
         var resume = lastState;
         string url = Loopback.Playable(m.Text("url"));
-        int startMs = resume != null && m.Flag("live") != true
+        int StartMs() => resume != null && m.Flag("live") != true
             ? (int)resume["positionMs"] : (int)(m.Number("startMs") ?? 0);
         // Its address can hold a key.
         Log.Write("player: loading from " + (Uri.TryCreate(url, UriKind.Absolute, out Uri from) ? from.Host : "?"));
@@ -150,7 +150,15 @@ sealed class TvPlayer
             Report();
             await next.PrepareAsync();
             if (load != loads) return;
-            try { if (startMs > 0) await next.SetPlayPositionAsync(startMs, false); }
+            try
+            {
+                // A seek while it reopens moves its start.
+                for (int at = 0; at != StartMs() && load == loads;)
+                {
+                    at = StartMs();
+                    await next.SetPlayPositionAsync(at, false);
+                }
+            }
             // A stream that can't seek stays paused at its start: failing it would have the page play it again.
             catch (Exception error) when (resume != null) { Log.Write("player: returning to its place: " + error.Message); }
             if (load != loads) return;
@@ -237,6 +245,11 @@ sealed class TvPlayer
     /// The player takes one seek at a time.
     async Task Seek(int positionMs)
     {
+        if (!loaded && lastState != null)
+        {
+            lastState["positionMs"] = positionMs;
+            return;
+        }
         if (State is not PlayerState state || state == PlayerState.Idle) return;
         nextSeek = positionMs;
         if (seeking) return;
