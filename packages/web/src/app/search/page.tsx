@@ -38,6 +38,7 @@ import { useSearchHistory } from './search-history';
 import { cardImages, cardShape, animatedPosterOf } from '@/lib/artwork/urls';
 import { itemSubtitle, progressOf } from '@/lib/format';
 import { href, itemPath, navigate, to } from '@/lib/paths';
+import { usePageShown } from '@/lib/page-shown';
 import type { BaseItemDto } from '@/lib/jellyfin/types';
 import { PageBody } from '@/components/shell/page';
 import { MixedGrid } from '@/components/media/mixed-grid';
@@ -112,12 +113,13 @@ export function SearchPage({ initialTerm }: { initialTerm: string }) {
   // A remote reaches the microphone in one press, and the keyboard only on Select.
   const voiceFirst = !!voice && tvLayout();
 
-  // Keeps the term in the address, so back returns to the same results.
+  // A delayed search can finish after a title opens. Only update Search's own entry.
+  const shown = usePageShown();
   React.useEffect(() => {
-    if (query !== initialTerm) {
+    if (shown && query !== initialTerm) {
       navigate(to.search(query), { replace: true });
     }
-  }, [query, initialTerm]);
+  }, [shown, query, initialTerm]);
 
   const hints =
     suggesting && typed.length >= 2
