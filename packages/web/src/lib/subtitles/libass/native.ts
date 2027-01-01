@@ -83,18 +83,29 @@ export function nativeLayer(
 ): AssLayer & { resize(): void } {
   const isText = 'text' in source;
   let destroyed = false;
+  let scale = start.scale;
+  let style: SubtitleStyle | undefined;
+  // libass sizes text by the picture's height, which leaves a wide film's smaller than a 16:9 video's.
+  const showScale = () => {
+    const { width, height } = box();
+    const fill = height ? Math.max(1, (width * 9) / 16 / height) : 1;
+    context.setFontScale(
+      isText || style?.overrideStyled ? scale * fill : scale
+    );
+  };
   const resize = () => {
     const { width, height } = box();
     canvas.width = Math.max(1, Math.round(width * devicePixelRatio));
     canvas.height = Math.max(1, Math.round(height * devicePixelRatio));
+    showScale();
   };
   resize();
   context.setDelay(start.delayMs);
   context.setLinePosition(start.height);
-  context.setFontScale(start.scale);
-  let style: SubtitleStyle;
   const showStyle = () => {
-    if (!destroyed) context.setStyle(assStyle(style, isText));
+    if (destroyed || !style) return;
+    context.setStyle(assStyle(style, isText));
+    showScale();
   };
   const setStyle = (next: SubtitleStyle) => {
     style = next;
@@ -155,7 +166,10 @@ export function nativeLayer(
     addFontFiles: (paths) => context.addFontFiles(paths),
     setDelay: (ms) => context.setDelay(ms),
     setHeight: (percent) => context.setLinePosition(percent),
-    setScale: (scale) => context.setFontScale(scale),
+    setScale(next) {
+      scale = next;
+      showScale();
+    },
     setStyle,
     place() {
       place();
