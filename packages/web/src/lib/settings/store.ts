@@ -444,6 +444,28 @@ export const syncedText = (key: string) =>
 
 type Valid<T> = readonly T[] | ((value: T) => boolean);
 
+function isValid<T>(value: unknown, sample: T, valid?: Valid<T>): value is T {
+  return (
+    typeof value === typeof sample &&
+    (!valid ||
+      (typeof valid === 'function'
+        ? valid(value as T)
+        : valid.includes(value as T)))
+  );
+}
+
+function writeDevice<T>(
+  key: string,
+  value: T,
+  fallback: T,
+  was: Was<unknown>[]
+) {
+  forget(was);
+  if (value === fallback) storage.remove(key);
+  else storage.set(key, value);
+  announce();
+}
+
 /**
  * A setting kept on this device, over a default everyone's settings may set;
  * `fallback` is the built-in one, and a function's is read when needed.
@@ -457,12 +479,7 @@ export function device<T extends string | number | boolean>(
   DEVICE_KEYS.add(key);
   const initial = () =>
     typeof fallback === 'function' ? fallback() : fallback;
-  const ok = (value: unknown): value is T =>
-    typeof value === typeof initial() &&
-    (!valid ||
-      (typeof valid === 'function'
-        ? valid(value as T)
-        : valid.includes(value as T)));
+  const ok = (value: unknown): value is T => isValid(value, initial(), valid);
   const defaultIn = (doc: Synced): T | undefined => {
     const raw =
       setting.kind === 'local' ? undefined : doc[deviceDefaultKey(key)];
@@ -493,13 +510,35 @@ export function device<T extends string | number | boolean>(
       }
       // Another profile's settings hold none of this device's.
       if (layer !== live) return;
-      forget(was);
-      if (value === (defaultIn(everyoneDoc) ?? initial())) storage.remove(key);
-      else storage.set(key, value);
-      announce();
+      writeDevice(key, value, defaultIn(everyoneDoc) ?? initial(), was);
     },
   };
   return setting;
+}
+
+/** Kept on this device, falling back to a synced setting until changed here. */
+export function deviceOver<T extends string | number | boolean>(
+  key: string,
+  fallback: Setting<T>,
+  valid?: Valid<T>,
+  was: Was<T>[] = []
+): Setting<T> {
+  return {
+    kind: 'device',
+    read(layer = live) {
+      if (layer !== live) return fallback.read(layer);
+      const stored = storage.get<unknown>(key);
+      const inherited = fallback.read(layer);
+      return isValid(stored, inherited, valid) ? stored : inherited;
+    },
+    write(value, layer = live) {
+      if (layer !== live) {
+        if (layer.everyone) fallback.write(value, layer);
+        return;
+      }
+      writeDevice(key, value, fallback.read(layer), was);
+    },
+  };
 }
 
 /** Kept on each device with no default for everyone, such as a device's own outputs. */

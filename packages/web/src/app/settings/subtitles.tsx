@@ -24,6 +24,7 @@ import {
 import {
   settings,
   useSetting,
+  useSettingsLayer,
   SUBTITLE_POSITION_MAX,
   SUBTITLE_POSITION_MIN,
   SUBTITLE_SIZES,
@@ -34,7 +35,7 @@ import {
 } from '@/lib/settings';
 import { ColorInput } from '@aiostreams/ui/color-input';
 import { currentHost } from '@/lib/hosts';
-import { SettingsCard } from './_components/settings-card';
+import { holdsIn, SettingsCard } from './_components/settings-card';
 import {
   DeviceOnly,
   deviceOnly,
@@ -92,6 +93,7 @@ const subtitleTypeOptions = (): { value: SubtitleType; label: string }[] => [
 ];
 
 export function SubtitlesSection() {
+  const layer = useSettingsLayer();
   const { prefs, update, locked } = usePlaybackPrefs();
   const mode: SubtitleMode = prefs.SubtitleMode ?? 'Default';
   const subtitleLists = Array.isArray(prefs.SubtitleLanguages);
@@ -189,15 +191,18 @@ export function SubtitlesSection() {
         </div>
       </SettingsCard>
       <SettingsCard name="text" title={t`Text`} holds="profile">
-        <Select
-          label={t`Size`}
-          options={SUBTITLE_SIZES.map((value) => ({
-            value,
-            label: subtitleSizeLabel(value),
-          }))}
-          value={size}
-          onValueChange={(v) => setSize(v as SubtitleSize)}
-        />
+        {holdsIn(layer, 'device') && (
+          <Select
+            label={t`Size`}
+            help={layer ? undefined : deviceOnly()}
+            options={SUBTITLE_SIZES.map((value) => ({
+              value,
+              label: subtitleSizeLabel(value),
+            }))}
+            value={size}
+            onValueChange={(v) => setSize(v as SubtitleSize)}
+          />
+        )}
         <Select
           label={t`Font`}
           options={fontOptions(fontFile)}

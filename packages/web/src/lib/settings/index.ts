@@ -12,6 +12,7 @@ import {
   type Setting,
   device,
   deviceLists,
+  deviceOver,
   group,
   local,
   record,
@@ -359,10 +360,20 @@ const parseFeatured = (raw = 'auto'): Featured =>
       ? []
       : raw.split(',').filter(Boolean).slice(0, MAX_FEATURED);
 
+const subtitleSizeWas = ['aiostreams-web-subtitle-size'];
+
 const subtitleLook = {
-  size: syncedChoice<SubtitleSize>('subtitleSize', SUBTITLE_SIZES, 'normal', [
-    'aiostreams-web-subtitle-size',
-  ]),
+  size: deviceOver<SubtitleSize>(
+    'aiostreams-web-subtitle-device-size',
+    syncedChoice<SubtitleSize>(
+      'subtitleSize',
+      SUBTITLE_SIZES,
+      'normal',
+      subtitleSizeWas
+    ),
+    SUBTITLE_SIZES,
+    subtitleSizeWas
+  ),
   font: syncedChoice<SubtitleFont>('subtitleFont', SUBTITLE_FONTS, 'default'),
   fontFile: local(device<string>('aiostreams-web-subtitle-font-file', '')),
   bold: syncedFlag('subtitleBold', false, ['aiostreams-web-subtitle-bold']),
