@@ -35,6 +35,8 @@ sealed class Keyboard
         }
     }
 
+    public bool IsOpen => window?.IsVisible == true;
+
     public void Show(string text, string kind)
     {
         if (window == null) Make();

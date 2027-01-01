@@ -16,6 +16,7 @@ class App : CoreUIApplication
     Renderer.Tizen.Renderer renderer;
     TvPlayer player;
     Keyboard keyboard;
+    bool wasPaused;
 
     static string Version => typeof(App).Assembly.GetName().Version.ToString(3);
     static string SystemVersion => Info("http://tizen.org/feature/platform.version");
@@ -89,17 +90,44 @@ class App : CoreUIApplication
     protected override void OnResume()
     {
         base.OnResume();
+        Log.Write("Lifecycle: OnResume");
         Crashes.InFront(true);
+        try { player?.SetForeground(true); }
+        catch (Exception e) { Log.Write("Lifecycle: foreground failed " + e.GetType().Name); }
+        if (wasPaused)
+        {
+            wasPaused = false;
+            // Do not steal focus while the separate native keyboard is visible.
+            if (keyboard?.IsOpen != true)
+            {
+                try
+                {
+                    Log.Write("Lifecycle: requesting renderer focus");
+                    renderer?.Focus();
+                    Log.Write("Lifecycle: renderer focus requested");
+                }
+                catch (Exception e) { Log.Write("Lifecycle: focus failed " + e.GetType().Name); }
+            }
+        }
     }
 
     protected override void OnPause()
     {
-        Crashes.InFront(false);
-        base.OnPause();
+        try
+        {
+            Log.Write("Lifecycle: OnPause");
+            wasPaused = true;
+            try { player?.SetForeground(false); }
+            catch (Exception e) { Log.Write("Lifecycle: background failed " + e.GetType().Name); }
+            // Diagnostic bookkeeping must never gate the player pause.
+            Crashes.InFront(false);
+        }
+        finally { base.OnPause(); }
     }
 
     protected override void OnTerminate()
     {
+        Log.Write("Lifecycle: OnTerminate");
         Crashes.InFront(false);
         renderer?.Dispose();
         base.OnTerminate();
