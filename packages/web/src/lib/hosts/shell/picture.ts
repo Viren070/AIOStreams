@@ -29,7 +29,13 @@ export function appPicture(): AppPicture {
       const scale = Math.min(w / clock.width, h / clock.height);
       const width = clock.width * scale;
       const height = clock.height * scale;
-      return { x: (w - width) / 2, y: (h - height) / 2, width, height };
+      return {
+        x: (w - width) / 2,
+        y: (h - height) / 2,
+        width,
+        height,
+        frameHeight: h,
+      };
     },
     zIndex: () => 'auto',
     insert: (canvas) => document.body.prepend(canvas),
@@ -76,7 +82,8 @@ export function appPicture(): AppPicture {
       held.seeking = m.seeking ?? held.seeking;
       speed = m.speed ?? speed;
       const resized =
-        m.videoWidth !== undefined && m.videoWidth !== clock.width;
+        (m.videoWidth !== undefined && m.videoWidth !== clock.width) ||
+        (m.videoHeight !== undefined && m.videoHeight !== clock.height);
       clock = {
         positionMs: m.positionMs ?? positionMs(),
         rate: held.paused || held.buffering || held.seeking ? 0 : speed,
