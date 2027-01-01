@@ -113,6 +113,10 @@ export const appEngine: EngineFactory = (emit, { launched }) => {
   const external = !!launched;
   const shell = appBridge()!;
   const { features } = appPlayer();
+  // Neither TV app handles player-thumbnail. The server may still have Trickplay sheets.
+  const serverPicturesOnly =
+    shell.platform === 'tizen' || shell.platform === 'webos';
+  const readPictures = !external && !serverPicturesOnly;
   const has = (feature: PlayerFeature) =>
     !external && features.includes(feature);
   const target = external ? { external: true } : {};
@@ -410,7 +414,8 @@ export const appEngine: EngineFactory = (emit, { launched }) => {
             });
             send('player-subtitle-index');
           }),
-    thumbnails: external
+    scrubWithoutPictures: !external && serverPicturesOnly,
+    thumbnails: !readPictures
       ? undefined
       : ({ url, headers }, onThumbnail) => ({
           want: (positionMs, showingMs) =>

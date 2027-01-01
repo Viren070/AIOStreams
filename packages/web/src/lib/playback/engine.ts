@@ -194,6 +194,8 @@ export interface PlayerEngine {
   watchLines?(id: string, onLines: (lines: Span[]) => void): () => void;
   /** Every one of the file's own subtitles' lines from its index, by track; null when it has none. */
   subtitleIndex?(): Promise<Record<string, Span[]> | null>;
+  /** A remote can still pick a time when only the server can supply pictures. */
+  scrubWithoutPictures?: boolean;
   /** Pictures of the keyframes at or before positions asked for, newest asked first; null once the file has none. `prepare` reads the file's index ahead of the first. */
   thumbnails?(
     file: { url: string; headers?: Record<string, string> },

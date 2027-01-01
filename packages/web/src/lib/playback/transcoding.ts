@@ -301,6 +301,7 @@ export function transcodingEngine(
       },
       // Pictures would come from the conversion, not the file.
       thumbnails: undefined,
+      scrubWithoutPictures: false,
       picksTracks: false,
       ownSubtitles: false,
     };

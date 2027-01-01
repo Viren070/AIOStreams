@@ -247,7 +247,7 @@ export function PlayerControls({
     showSeekFlash(deltaMs);
   };
   // A remote's press skips. Held, or pressed while paused, it scrubs paused
-  // through pictures until Select plays from one or Back drops it.
+  // until Select plays from the chosen time or Back drops it.
   const held = React.useRef({ at: 0, repeats: 0 });
   const skippedFrom = React.useRef(0);
   const remoteStep = (deltaMs: number, repeat: boolean) => {
@@ -261,7 +261,8 @@ export function PlayerControls({
       1 + Math.floor(h.repeats / REPEATS_PER_STEP)
     );
     const last = scrub.get();
-    if (!last && !(thumbnails?.row() && (repeat || state.paused))) {
+    const canScrub = latest.current.scrubWithoutPictures || thumbnails?.row();
+    if (!last && !(canScrub && (repeat || state.paused))) {
       if (seekingTo.get() === null) skippedFrom.current = playhead.positionMs;
       seekBy(deltaMs * steps, false);
       return false;

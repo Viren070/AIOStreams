@@ -529,17 +529,12 @@ export function usePlayer(
 
   const [thumbnailsOn] = useSetting(settings.controls.thumbnails);
   const { pictures } = opts;
+  // A live stream has no seek bar, and opening it again can take the
+  // provider's only connection from the player.
+  const previews = thumbnailsOn && !liveSource && opts.thumbnails !== false;
   React.useEffect(() => {
     const read = engine.thumbnails;
-    // A live stream has no seek bar, and opening it again can take the
-    // provider's only connection from the player.
-    if (
-      (!pictures && !read) ||
-      !thumbnailsOn ||
-      liveSource ||
-      opts.thumbnails === false
-    )
-      return;
+    if (!previews || (!pictures && !read)) return;
     const feed = thumbnailFeed(
       pictures ??
         ((onThumbnail) =>
@@ -550,15 +545,7 @@ export function usePlayer(
       feed.stop();
       setThumbnails(undefined);
     };
-  }, [
-    engine,
-    latest,
-    url,
-    thumbnailsOn,
-    liveSource,
-    opts.thumbnails,
-    pictures,
-  ]);
+  }, [engine, latest, url, previews, pictures]);
 
   React.useEffect(() => {
     if (!thumbnails || !state.started) return;
@@ -613,6 +600,7 @@ export function usePlayer(
     subtitleText,
     subtitleLift: shownLift,
     thumbnails,
+    scrubWithoutPictures: previews && !pictures && engine.scrubWithoutPictures,
     togglePlay: () => engine.setPaused(!live.current.paused),
     setPaused: (paused) => engine.setPaused(paused),
     seek: (ms, snapMs) => {

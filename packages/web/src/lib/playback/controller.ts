@@ -177,6 +177,8 @@ export interface PlayerController {
   subtitleLift: Live<number>;
   /** Missing where the player has no pictures for the seek bar. */
   thumbnails?: ThumbnailFeed;
+  /** Let a remote pick a time without a row of pictures. */
+  scrubWithoutPictures?: boolean;
   /** Missing where the page always fills the screen. */
   toggleFullscreen?: () => void;
   togglePictureInPicture?: () => void;
