@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-31 15:02+0000\n"
-"Last-Translator: Daniel Nylander <yeagersthlm2@users.noreply.hosted.weblate.org>\n"
+"PO-Revision-Date: 2027-01-01 02:52+0000\n"
+"Last-Translator: bittin1ddc447d824349b2 <bittin1ddc447d824349b2@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Swedish <https://hosted.weblate.org/projects/aiostreams/web-app/sv/>\n"
 "Language: sv\n"
 "MIME-Version: 1.0\n"
@@ -49,9 +49,8 @@ msgid "{count, plural, one {# second} other {# seconds}}"
 msgstr "{count, plural, one {# sekund} other {# sekunder}}"
 
 #: src/features/player/options.tsx
-#, fuzzy
 msgid "{count, plural, one {# subtitle} other {# subtitles}}"
-msgstr "{count, plural, one {# titel} other {# titlar}}"
+msgstr "{count, plural, one {# undertext} other {# undertexter}}"
 
 #: src/features/playlists/playlists.tsx
 msgid "{count, plural, one {# title} other {# titles}}"
@@ -162,9 +161,8 @@ msgid "{key} is taken by {taken}"
 msgstr "{key} används redan för {taken}"
 
 #: src/components/filter-bar.tsx
-#, fuzzy
 msgid "{label}: {shown}"
-msgstr "Nu: {shown}"
+msgstr "{label}: {shown}"
 
 #: src/app/downloads/page.tsx src/app/home/page.tsx
 #: src/app/live-tv/_components/channel-details.tsx
@@ -235,9 +233,8 @@ msgid "{network} (not connected)"
 msgstr "{network} (inte ansluten)"
 
 #: src/components/media/episodes.tsx
-#, fuzzy
 msgid "{number}. {name}"
-msgstr "Din {name}"
+msgstr "{number}. {name}"
 
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "{off} off"
@@ -345,9 +342,8 @@ msgstr "{up} ({uploaded} totalt)"
 
 #. Each {name} is written in the player link as it is here.
 #: src/app/settings/player.tsx
-#, fuzzy
 msgid "{url} is the stream address, {encodedUrl} the same address URL-encoded, {scheme} its scheme, {filename} the file's name, {subtitles} each external subtitle (its parameter repeats per file), {srt} the one your settings start with, as SRT, {title} the title with the episode, {position} the second to start at ({positionMs} in milliseconds), and {returnUrl} a link back here for a player that reports where it stopped. Values other than {url} are URL-encoded. After intent://, {url} goes without its scheme."
-msgstr "{url} är strömmens adress, {encodedUrl} är samma adress i URL-kodat format, {scheme} är adressens schema och {filename} är filnamnet. {subtitles} motsvarar varje extern undertextfil (parametern upprepas för varje fil). {title} är titeln inklusive avsnitt, {position} är startpositionen i sekunder ({positionMs} i millisekunder) och {returnUrl} är en länk tillbaka hit för spelare som rapporterar var uppspelningen avslutades. Alla värden utom {url} är URL-kodade. Efter intent:// anges {url} utan sitt schema."
+msgstr "{url} är strömmens adress, {encodedUrl} är samma adress i URL-kodat format, {scheme} är dess schema och {filename} är filnamnet. {subtitles} motsvarar varje extern undertextfil (parametern upprepas för varje fil). {srt} den dina inställningar börjar med, som SRT, {title} är titeln inklusive avsnitt, {position} är startpositionen i sekunder ({positionMs} i millisekunder) och {returnUrl} är en länk tillbaka hit för spelare som rapporterar var uppspelningen avslutades. Alla värden utom {url} är URL-kodade. Efter intent:// anges {url} utan sitt schema."
 
 #: src/app/settings/streaming.tsx
 msgid "{used} of what was played, kept so it plays again without downloading. Clearing waits until nothing is playing."
@@ -726,9 +722,8 @@ msgid "Always shows subtitles, in your language when the version has them."
 msgstr "Visar alltid undertexter, på ditt språk om det finns tillgängligt i versionen."
 
 #: src/app/settings/audio.tsx
-#, fuzzy
 msgid "An audio track you pick plays again the next time you watch that title, and in a show's other episodes. Picking what the settings above would play forgets it."
-msgstr "Om du väljer ett ljudspår medan du tittar på en serie används samma språk även för seriens övriga avsnitt. Om du väljer det spår som inställningarna ovan normalt skulle använda tas ditt manuella språkval bort."
+msgstr "Ett ljudspår som du väljer spelas upp igen nästa gång du tittar på den titeln, samt i andra avsnitt av samma serie. Om du väljer det alternativ som anges i inställningarna ovan, glöms ditt tidigare val bort."
 
 #: src/lib/hosts/jellyfin-android.ts src/lib/hosts/shell/android.ts
 msgid "Android app"
@@ -1195,9 +1190,8 @@ msgstr "Välj en version"
 
 #: src/features/downloads/choose-episodes.tsx
 #: src/features/downloads/download-button.tsx
-#, fuzzy
 msgid "Choose episodes"
-msgstr "Visa avsnitt"
+msgstr "Välj avsnitt"
 
 #: src/app/settings/cache.tsx src/app/settings/streaming.tsx
 msgid "Clear"
@@ -1333,9 +1327,8 @@ msgid "Continue watching"
 msgstr "Fortsätt titta"
 
 #: src/lib/format.ts
-#, fuzzy
 msgid "Continuing"
-msgstr "Fortsätt"
+msgstr "Fortsätter"
 
 #: src/app/settings/player.tsx
 msgid "Controls"
@@ -1890,9 +1883,8 @@ msgid "Edit"
 msgstr "Redigera"
 
 #: src/features/player/options.tsx
-#, fuzzy
 msgid "Embedded"
-msgstr "Tillagt"
+msgstr "Inbäddad"
 
 #: src/lib/format.ts
 msgid "Ended"
@@ -4303,9 +4295,8 @@ msgid "Released"
 msgstr "Utgiven"
 
 #: src/app/settings/audio.tsx src/app/settings/subtitles.tsx
-#, fuzzy
 msgid "Remember picks"
-msgstr "Kom ihåg val per serie"
+msgstr "Kom ihåg val"
 
 #: src/app/live-tv/_components/channel-details.tsx
 msgid "Remind me"
@@ -4686,9 +4677,8 @@ msgid "Season {season}"
 msgstr "Säsong {season}"
 
 #: src/app/item/_components/seasons.tsx
-#, fuzzy
 msgid "Seasons"
-msgstr "Säsong {season}"
+msgstr "Säsonger"
 
 #: src/components/media/cards.tsx
 #, fuzzy
@@ -5211,9 +5201,8 @@ msgid "Stop"
 msgstr "Stoppa"
 
 #: src/features/downloads/choose-episodes.tsx
-#, fuzzy
 msgid "Stop choosing"
-msgstr "Sluta lyssna"
+msgstr "Sluta välj"
 
 #: src/app/search/page.tsx
 msgid "Stop listening"
@@ -5329,9 +5318,8 @@ msgid "Subtitles the version marks as default or forced, in your language when i
 msgstr "Undertexter som versionen markerar som standard eller tvingade, på ditt språk om sådana finns."
 
 #: src/app/settings/subtitles.tsx
-#, fuzzy
 msgid "Subtitles you pick or turn off stay that way the next time you watch that title, and in a show's other episodes. Picking what the settings above would show forgets it."
-msgstr "Undertexter du väljer eller stänger av när du tittar på en serie gäller även seriens övriga avsnitt. Om du väljer undertexterna som inställningarna ovan visar glöms ditt val bort."
+msgstr "Undertexter du väljer eller stänger av förblir så nästa gång du tittar på den titeln, och i seriens andra avsnitt. Om du ändrar inställningarna enligt ovan sparas inte ditt tidigare val."
 
 #: src/features/player/keys.ts
 msgid "Subtitles: {label}"
@@ -6643,9 +6631,8 @@ msgid "Whether the bar at the bottom, and tabs along the top, name each page."
 msgstr "Om fältet längst ned och flikarna högst upp visar varje sidas namn."
 
 #: src/app/settings/interface.tsx
-#, fuzzy
 msgid "Whether the rail names each page only while you're in it, all the time, or never."
-msgstr "Om sidopanelen visar varje sidas namn endast när du är på sidan eller hela tiden."
+msgstr "Huruvida listen namnger varje sida endast medan du befinner dig på den, hela tiden eller aldrig."
 
 #: src/app/settings/interface.tsx
 msgid "Whether the rail names each page under its icon."

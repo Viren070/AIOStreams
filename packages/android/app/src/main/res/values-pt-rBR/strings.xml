@@ -9,7 +9,7 @@
     <string name="channel_updates">Atualizações</string>
     <string name="updated_to">Atualizado para %1$s</string>
     <string name="tap_to_open">Toque para abrir</string>
-    <string name="update_no_build">Não há uma versão compatível com o processador deste dispositivo</string>
+    <string name="update_no_build">não há versão compatível com o processador deste dispositivo</string>
     <string name="update_damaged">O download foi corrompido</string>
     <string name="update_install_failed">Falha na instalação: %1$s</string>
     <string name="update_feed_answered">Falha ao buscar a atualização (código %1$d)</string>

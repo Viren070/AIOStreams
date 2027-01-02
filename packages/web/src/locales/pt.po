@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-25 21:40+0000\n"
+"PO-Revision-Date: 2027-01-01 02:52+0000\n"
 "Last-Translator: ssantos <ssantos@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese <https://hosted.weblate.org/projects/aiostreams/web-app/pt/>\n"
 "Language: pt\n"
@@ -162,9 +162,8 @@ msgid "{key} is taken by {taken}"
 msgstr "{key} já está atribuída a {taken}"
 
 #: src/components/filter-bar.tsx
-#, fuzzy
 msgid "{label}: {shown}"
-msgstr "Agora: {shown}"
+msgstr "{label}: {shown}"
 
 #: src/app/downloads/page.tsx src/app/home/page.tsx
 #: src/app/live-tv/_components/channel-details.tsx
@@ -235,9 +234,8 @@ msgid "{network} (not connected)"
 msgstr "{network} (desconectada)"
 
 #: src/components/media/episodes.tsx
-#, fuzzy
 msgid "{number}. {name}"
-msgstr "O seu {name}"
+msgstr "{number}. {name}"
 
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "{off} off"
@@ -1199,9 +1197,8 @@ msgstr "Escolher uma versão"
 
 #: src/features/downloads/choose-episodes.tsx
 #: src/features/downloads/download-button.tsx
-#, fuzzy
 msgid "Choose episodes"
-msgstr "Mostrar episódios"
+msgstr "Escolha episódios"
 
 #: src/app/settings/cache.tsx src/app/settings/streaming.tsx
 msgid "Clear"
@@ -1337,9 +1334,8 @@ msgid "Continue watching"
 msgstr "Continuar a ver"
 
 #: src/lib/format.ts
-#, fuzzy
 msgid "Continuing"
-msgstr "Continuar"
+msgstr "A continuar"
 
 #: src/app/settings/player.tsx
 msgid "Controls"
@@ -1896,9 +1892,8 @@ msgid "Edit"
 msgstr "Editar"
 
 #: src/features/player/options.tsx
-#, fuzzy
 msgid "Embedded"
-msgstr "Data adicionada"
+msgstr "Embutido"
 
 #: src/lib/format.ts
 msgid "Ended"
@@ -4316,9 +4311,8 @@ msgid "Released"
 msgstr "Lançado"
 
 #: src/app/settings/audio.tsx src/app/settings/subtitles.tsx
-#, fuzzy
 msgid "Remember picks"
-msgstr "Lembrar as escolhas por série"
+msgstr "Lembrar-se de escolhas"
 
 #: src/app/live-tv/_components/channel-details.tsx
 msgid "Remind me"
@@ -4701,9 +4695,8 @@ msgid "Season {season}"
 msgstr "Temporada {season}"
 
 #: src/app/item/_components/seasons.tsx
-#, fuzzy
 msgid "Seasons"
-msgstr "Temporada {season}"
+msgstr "Temporadas"
 
 #: src/components/media/cards.tsx
 #, fuzzy
@@ -5227,9 +5220,8 @@ msgid "Stop"
 msgstr "Parar"
 
 #: src/features/downloads/choose-episodes.tsx
-#, fuzzy
 msgid "Stop choosing"
-msgstr "Parar de ouvir"
+msgstr "Parar de escolher"
 
 #: src/app/search/page.tsx
 msgid "Stop listening"

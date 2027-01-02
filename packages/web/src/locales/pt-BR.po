@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-31 19:52+0000\n"
+"PO-Revision-Date: 2027-01-01 02:52+0000\n"
 "Last-Translator: Prokyro <prokyro@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Portuguese (Brazil) <https://hosted.weblate.org/projects/aiostreams/web-app/pt_BR/>\n"
 "Language: pt-BR\n"
@@ -49,9 +49,8 @@ msgid "{count, plural, one {# second} other {# seconds}}"
 msgstr "{count, plural, one {# segundo} other {# segundos}}"
 
 #: src/features/player/options.tsx
-#, fuzzy
 msgid "{count, plural, one {# subtitle} other {# subtitles}}"
-msgstr "{count, plural, one {# título} other {# títulos}}"
+msgstr "{count, plural, one {# legenda} other {# legendas}}"
 
 #: src/features/playlists/playlists.tsx
 msgid "{count, plural, one {# title} other {# titles}}"
@@ -159,12 +158,11 @@ msgstr "{inProgress, plural, one {# em andamento} other {# em andamento}}"
 
 #: src/app/settings/_components/shortcut-settings.tsx
 msgid "{key} is taken by {taken}"
-msgstr "{key} já está sendo usada por {taken}"
+msgstr "{key} já é um atalho para “{taken}”"
 
 #: src/components/filter-bar.tsx
-#, fuzzy
 msgid "{label}: {shown}"
-msgstr "Agora: {shown}"
+msgstr "{label}: {shown}"
 
 #: src/app/downloads/page.tsx src/app/home/page.tsx
 #: src/app/live-tv/_components/channel-details.tsx
@@ -211,11 +209,11 @@ msgstr "Adicionado: {name}"
 
 #: src/features/versions/unaired-question.tsx
 msgid "{name} airs {day} ({until}). Download it anyway?"
-msgstr "Lançamento de {name}: {day} ({until}). Baixar mesmo assim?"
+msgstr "“{name}” vai ao ar {until} ({day}). Baixar mesmo assim?"
 
 #: src/features/versions/unaired-question.tsx
 msgid "{name} airs {day} ({until}). Play it anyway?"
-msgstr "Lançamento de {name}: {day} ({until}). Reproduzir mesmo assim?"
+msgstr "“{name}” vai ao ar {until} ({day}). Reproduzir mesmo assim?"
 
 #: src/features/party/party-host.tsx
 msgid "{name} joined the party"
@@ -235,9 +233,8 @@ msgid "{network} (not connected)"
 msgstr "{network} (desconectada)"
 
 #: src/components/media/episodes.tsx
-#, fuzzy
 msgid "{number}. {name}"
-msgstr "Seu {name}"
+msgstr "{number}. {name}"
 
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "{off} off"
@@ -249,7 +246,7 @@ msgstr "{others, plural, one {Escolha a versão para baixar. O outro episódio u
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{own}, plus {packs}"
-msgstr "{own}, mais {packs}"
+msgstr "{own} + {packs}"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "{packs} and {own}"
@@ -261,7 +258,7 @@ msgstr "{r}×"
 
 #: src/lib/streams/index.ts
 msgid "{ready}/{allowed} connected, {articles} articles, {missing} missing, first byte {firstByte}"
-msgstr "{ready}/{allowed} conectadas, {articles} artigos, {missing} ausentes, primeiro byte {firstByte}"
+msgstr "Conexões: {ready}/{allowed} · Artigos: {articles} · Ausentes: {missing} · 1º byte (média): {firstByte}"
 
 #: src/lib/party/party.ts
 msgid "{relay} didn't answer."
@@ -345,9 +342,8 @@ msgstr "{up} ({uploaded} no total)"
 
 #. Each {name} is written in the player link as it is here.
 #: src/app/settings/player.tsx
-#, fuzzy
 msgid "{url} is the stream address, {encodedUrl} the same address URL-encoded, {scheme} its scheme, {filename} the file's name, {subtitles} each external subtitle (its parameter repeats per file), {srt} the one your settings start with, as SRT, {title} the title with the episode, {position} the second to start at ({positionMs} in milliseconds), and {returnUrl} a link back here for a player that reports where it stopped. Values other than {url} are URL-encoded. After intent://, {url} goes without its scheme."
-msgstr "{url} é o endereço do stream, {encodedUrl} é o mesmo endereço codificado para URL, {scheme} é o protocolo do endereço, {filename} é o nome do arquivo, {subtitles} representa cada legenda externa (o parâmetro se repete para cada arquivo), {title} é o título com o episódio, {position} é o segundo em que a reprodução deve começar ({positionMs} em milissegundos) e {returnUrl} é um link de retorno para esta página, usado por um player que informa onde a reprodução foi interrompida. Todos os valores, exceto {url}, são codificados para URL. Após intent://, {url} é usado sem o protocolo."
+msgstr "{url} é o endereço da transmissão e {encodedUrl}, sua versão codificada. {scheme} indica o protocolo e {filename}, o nome do arquivo. {subtitles} insere o link de cada legenda externa, repetindo o parâmetro por arquivo. {srt} é o link da legenda inicial em SRT, escolhida conforme suas preferências. {title} é o título com o episódio, se houver. {position} indica a posição inicial em segundos e {positionMs}, em milissegundos. Players compatíveis usam {returnUrl} para voltar ao app e informar onde você parou. Todos os valores, exceto {url}, usam codificação de URL. Após intent://, {url} fica sem o protocolo."
 
 #: src/app/settings/streaming.tsx
 msgid "{used} of what was played, kept so it plays again without downloading. Clearing waits until nothing is playing."
@@ -475,7 +471,7 @@ msgstr "Os botões do controle remoto ou do gamepad também funcionam."
 
 #: src/app/settings/browsing.tsx
 msgid "A row with more ends with a card that opens the whole library in Discover."
-msgstr ""
+msgstr "Se houver mais títulos, um card no fim da fileira abre a biblioteca completa em Descobrir."
 
 #: src/app/settings/playback.tsx
 msgid "A set time before the end."
@@ -726,9 +722,8 @@ msgid "Always shows subtitles, in your language when the version has them."
 msgstr "Sempre exibe legendas e usa o seu idioma quando disponível."
 
 #: src/app/settings/audio.tsx
-#, fuzzy
 msgid "An audio track you pick plays again the next time you watch that title, and in a show's other episodes. Picking what the settings above would play forgets it."
-msgstr "A faixa de áudio escolhida durante a reprodução de uma série define o idioma dos outros episódios. Ao escolher a faixa que seria reproduzida pelas configurações acima, essa preferência é apagada."
+msgstr "O idioma escolhido terá prioridade nas próximas reproduções do título e nos demais episódios da série. Para desfazer essa escolha, selecione o idioma que o app usaria com as configurações acima."
 
 #: src/lib/hosts/jellyfin-android.ts src/lib/hosts/shell/android.ts
 msgid "Android app"
@@ -746,7 +741,7 @@ msgstr "Animação"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Anime"
-msgstr ""
+msgstr "Anime"
 
 #: src/app/settings/player.tsx src/lib/input/actions.ts
 msgid "Anime upscaling"
@@ -945,10 +940,9 @@ msgid "Bigger subtitles"
 msgstr "Legendas maiores"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Biography"
-msgstr "Filmografia"
+msgstr "Biografia"
 
 #: src/lib/streams/index.ts
 msgid "Bitrate"
@@ -1196,9 +1190,8 @@ msgstr "Escolher uma versão"
 
 #: src/features/downloads/choose-episodes.tsx
 #: src/features/downloads/download-button.tsx
-#, fuzzy
 msgid "Choose episodes"
-msgstr "Mostrar episódios"
+msgstr "Selecionar episódios"
 
 #: src/app/settings/cache.tsx src/app/settings/streaming.tsx
 msgid "Clear"
@@ -1262,7 +1255,7 @@ msgstr "Combinar resultados de filmes e séries"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Comedy"
-msgstr ""
+msgstr "Comédia"
 
 #: src/app/settings/audio.tsx src/lib/playback/controller.ts
 msgid "Commentary"
@@ -1334,9 +1327,8 @@ msgid "Continue watching"
 msgstr "Continuar assistindo"
 
 #: src/lib/format.ts
-#, fuzzy
 msgid "Continuing"
-msgstr "Continuar"
+msgstr "Em andamento"
 
 #: src/app/settings/player.tsx
 msgid "Controls"
@@ -1553,10 +1545,9 @@ msgid "Crew"
 msgstr "Equipe"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Crime"
-msgstr "Carmesim"
+msgstr "Crime"
 
 #: src/app/settings/theme.tsx
 msgid "Crimson"
@@ -1747,10 +1738,9 @@ msgid "Docked keeps it in a column of its own. Floating hovers it over the page,
 msgstr "No modo Acoplado, o menu fica em uma coluna própria. No modo Flutuante, ele aparece sobre a página, um pouco afastado da borda. Com a opção Botão no canto, o menu vira um botão no canto superior da página; ao selecioná-lo, o menu completo é aberto."
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Documentary"
-msgstr "Comentário"
+msgstr "Documentário"
 
 #: src/app/settings/about.tsx
 msgid "Documentation"
@@ -1853,7 +1843,7 @@ msgstr "Os downloads aguardam uma conexão Wi-Fi ou outra rede sem limite de dad
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Drama"
-msgstr ""
+msgstr "Drama"
 
 #: src/app/settings/player.tsx
 msgid "Draw subtitles on the graphics card"
@@ -1893,9 +1883,8 @@ msgid "Edit"
 msgstr "Editar"
 
 #: src/features/player/options.tsx
-#, fuzzy
 msgid "Embedded"
-msgstr "Adicionado"
+msgstr "Embutidas"
 
 #: src/lib/format.ts
 msgid "Ended"
@@ -2026,12 +2015,12 @@ msgstr "Falha"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Family"
-msgstr ""
+msgstr "Família"
 
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Fantasy"
-msgstr ""
+msgstr "Fantasia"
 
 #: src/features/remote/remote-sheet.tsx src/lib/input/keys.ts
 msgid "Fast forward"
@@ -2197,7 +2186,7 @@ msgstr "Tela cheia"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Game Show"
-msgstr ""
+msgstr "Game show"
 
 #: src/lib/input/actions.ts
 msgid "General"
@@ -2340,10 +2329,9 @@ msgid "Hide QR code"
 msgstr "Ocultar código QR"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "History"
-msgstr "Redefinir histórico"
+msgstr "História"
 
 #. Holding the next key down, as in Hold + Enter
 #: src/lib/input/keys.ts
@@ -2365,9 +2353,8 @@ msgid "Home and libraries"
 msgstr "Início e bibliotecas"
 
 #: src/app/settings/page.tsx
-#, fuzzy
 msgid "Home, posters and episodes"
-msgstr "Início, pôsteres, trailers e episódios"
+msgstr "Tela inicial, pôsteres e episódios"
 
 #: src/app/settings/page.tsx
 msgid "Home, posters, trailers and episodes"
@@ -2380,7 +2367,7 @@ msgstr "Início, busca e catálogos"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Horror"
-msgstr ""
+msgstr "Terror"
 
 #: src/features/party/in-party.tsx
 msgid "Host"
@@ -2618,7 +2605,7 @@ msgstr "Teclas, controles remotos e controles de videogame"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Kids"
-msgstr ""
+msgstr "Infantil"
 
 #: src/app/settings/_components/version-settings.tsx
 msgid "Label"
@@ -2979,12 +2966,12 @@ msgstr "O mpv.conf, o input.conf, os scripts e os shaders desta pasta são aplic
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Music"
-msgstr ""
+msgstr "Música"
 
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Musical"
-msgstr ""
+msgstr "Musical"
 
 #: src/features/player/picture-in-picture.tsx src/features/player/volume.tsx
 #: src/lib/input/actions.ts
@@ -2996,10 +2983,9 @@ msgid "Mute key"
 msgstr "Tecla de silenciar"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Mystery"
-msgstr "Ontem"
+msgstr "Mistério"
 
 #: src/app/settings/_components/version-settings.tsx
 #: src/components/media/sort-picker.tsx src/features/playlists/playlists.tsx
@@ -3037,7 +3023,7 @@ msgstr "Nova playlist"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "News"
-msgstr ""
+msgstr "Notícias"
 
 #: src/features/player/controls.tsx src/features/remote/remote-sheet.tsx
 #: src/lib/i18n.ts
@@ -3259,7 +3245,7 @@ msgstr "Nada"
 
 #: src/app/calendar/page.tsx
 msgid "Nothing airs this month from your shows or watchlist."
-msgstr "Nenhum episódio das suas séries ou da sua lista de acompanhamento estreia este mês."
+msgstr "Nenhum lançamento entre suas séries e seus favoritos neste mês."
 
 #: src/app/downloads/page.tsx
 msgid "Nothing downloaded yet. Download a movie or episode from its page, or a whole season from the show's."
@@ -3428,9 +3414,8 @@ msgid "On wide screens"
 msgstr "Em telas largas"
 
 #: src/app/servers/page.tsx
-#, fuzzy
 msgid "On your network"
-msgstr "Apenas uma rede"
+msgstr "Na sua rede"
 
 #: src/components/shell/usage-stats.tsx
 msgid "Once a day, the app sends an anonymous count with your type of device, system, app version, language, and country and region. Nothing that identifies you or what you watch is kept."
@@ -4251,10 +4236,9 @@ msgid "Reads and decodes the file itself and draws it on the graphics card, so i
 msgstr "Lê e decodifica o arquivo, usando a placa de vídeo para exibir a imagem. Reproduz formatos que o navegador não suporta, como HEVC, Dolby Vision, AC-3, E-AC-3, TrueHD e DTS. Se não conseguir reproduzir uma versão, usa o player do navegador."
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Reality"
-msgstr "Qualidade"
+msgstr "Reality show"
 
 #: src/lib/format.ts
 msgid "Recap"
@@ -4310,9 +4294,8 @@ msgid "Released"
 msgstr "Lançado"
 
 #: src/app/settings/audio.tsx src/app/settings/subtitles.tsx
-#, fuzzy
 msgid "Remember picks"
-msgstr "Lembrar escolhas por série"
+msgstr "Lembrar minhas escolhas"
 
 #: src/app/live-tv/_components/channel-details.tsx
 msgid "Remind me"
@@ -4495,10 +4478,9 @@ msgid "Right"
 msgstr "Direita"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Romance"
-msgstr "Cancelar"
+msgstr "Romance"
 
 #: src/app/settings/browsing.tsx
 msgid "Rotates through featured titles"
@@ -4630,17 +4612,17 @@ msgstr "Escaneie o código com o celular ou acesse o endereço abaixo no navegad
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Sci-Fi"
-msgstr ""
+msgstr "Ficção científica"
 
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Sci-Fi & Fantasy"
-msgstr ""
+msgstr "Ficção científica e fantasia"
 
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Science Fiction"
-msgstr ""
+msgstr "Ficção científica"
 
 #: src/app/item/_components/trailer.tsx
 msgid "Scroll up for playback controls"
@@ -4694,14 +4676,12 @@ msgid "Season {season}"
 msgstr "Temporada {season}"
 
 #: src/app/item/_components/seasons.tsx
-#, fuzzy
 msgid "Seasons"
-msgstr "Temporada {season}"
+msgstr "Temporadas"
 
 #: src/components/media/cards.tsx
-#, fuzzy
 msgid "See all"
-msgstr "Selecionar tudo"
+msgstr "Ver tudo"
 
 #: src/components/media/item-menu.tsx
 msgid "See the download"
@@ -5101,7 +5081,7 @@ msgstr "Legendas menores"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Soap"
-msgstr ""
+msgstr "Novela"
 
 #: src/app/settings/theme.tsx
 msgid "Solid"
@@ -5161,10 +5141,9 @@ msgid "Speed up while held"
 msgstr "Acelerar enquanto pressionado"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Sport"
-msgstr "Exportar"
+msgstr "Esporte"
 
 #: src/app/settings/apps.tsx
 msgid "Stable"
@@ -5220,9 +5199,8 @@ msgid "Stop"
 msgstr "Parar"
 
 #: src/features/downloads/choose-episodes.tsx
-#, fuzzy
 msgid "Stop choosing"
-msgstr "Parar de ouvir"
+msgstr "Cancelar seleção"
 
 #: src/app/search/page.tsx
 msgid "Stop listening"
@@ -5338,9 +5316,8 @@ msgid "Subtitles the version marks as default or forced, in your language when i
 msgstr "Exibe as legendas marcadas como padrão ou forçadas, de preferência no seu idioma."
 
 #: src/app/settings/subtitles.tsx
-#, fuzzy
 msgid "Subtitles you pick or turn off stay that way the next time you watch that title, and in a show's other episodes. Picking what the settings above would show forgets it."
-msgstr "Legendas que você escolhe ou desativa ao assistir a uma série permanecem assim para os outros episódios. Escolher o que as configurações acima exibiriam apaga isso."
+msgstr "Se você escolher ou desativar as legendas, isso vale para os outros episódios da série. O app apaga a escolha salva se a seleção no player coincidir com as configurações acima."
 
 #: src/features/player/keys.ts
 msgid "Subtitles: {label}"
@@ -5361,7 +5338,7 @@ msgstr "Apoiar o AIOStreams"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Suspense"
-msgstr ""
+msgstr "Suspense"
 
 #: src/app/settings/_components/gesture-settings.tsx
 msgid "Swipe across to seek"
@@ -5451,12 +5428,12 @@ msgstr "Removido do site da comunidade"
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Talk"
-msgstr ""
+msgstr "Talk show"
 
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "Talk Show"
-msgstr ""
+msgstr "Talk show"
 
 #: src/features/player/lock.tsx
 msgid "Tap to unlock"
@@ -6000,10 +5977,9 @@ msgid "Three days"
 msgstr "Três dias"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Thriller"
-msgstr "Episódio filler"
+msgstr "Suspense"
 
 #: src/app/settings/interface.tsx
 msgid "Time format"
@@ -6032,7 +6008,7 @@ msgstr "Páginas de títulos"
 
 #: src/app/settings/browsing.tsx
 msgid "Titles in each library row"
-msgstr ""
+msgstr "Títulos por fileira da biblioteca"
 
 #: src/app/settings/interface.tsx
 msgid "Titles, synopses and version names stay in the language the server sends."
@@ -6151,10 +6127,9 @@ msgid "TV layout"
 msgstr "Layout de TV"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "TV Movie"
-msgstr "Filmes"
+msgstr "Telefilme"
 
 #: src/app/settings/cache.tsx
 msgid "Two weeks"
@@ -6458,15 +6433,14 @@ msgid "Waiting for peers to send…"
 msgstr "Aguardando os peers enviarem dados…"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "War"
-msgstr "Barra"
+msgstr "Guerra"
 
 #: src/lib/format.ts
 msgctxt "genre"
 msgid "War & Politics"
-msgstr ""
+msgstr "Guerra e política"
 
 #: src/lib/streams/index.ts
 msgid "Wasted"
@@ -6534,10 +6508,9 @@ msgid "Web app"
 msgstr "Aplicativo Web"
 
 #: src/lib/format.ts
-#, fuzzy
 msgctxt "genre"
 msgid "Western"
-msgstr "Ontem"
+msgstr "Faroeste"
 
 #: src/components/send-report.tsx
 msgid "What happened"
@@ -6656,9 +6629,8 @@ msgid "Whether the bar at the bottom, and tabs along the top, name each page."
 msgstr "Se a barra inferior e as guias no topo nomeiam cada página."
 
 #: src/app/settings/interface.tsx
-#, fuzzy
 msgid "Whether the rail names each page only while you're in it, all the time, or never."
-msgstr "Se a barra lateral nomeia cada página apenas enquanto você está nela ou o tempo todo."
+msgstr "Escolha se os nomes das páginas aparecem só quando a barra lateral está em foco, sempre ou nunca."
 
 #: src/app/settings/interface.tsx
 msgid "Whether the rail names each page under its icon."

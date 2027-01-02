@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "POT-Creation-Date: 2026-10-16 20:39+0100\n"
-"PO-Revision-Date: 2026-12-31 18:52+0000\n"
+"PO-Revision-Date: 2027-01-01 02:52+0000\n"
 "Last-Translator: Enric Pagès i Gassull <enpaga@users.noreply.hosted.weblate.org>\n"
 "Language-Team: Catalan <https://hosted.weblate.org/projects/aiostreams/web-app/ca/>\n"
 "Language: ca\n"
@@ -5316,9 +5316,8 @@ msgid "Subtitles the version marks as default or forced, in your language when i
 msgstr "Subtítols que la versió marca com a predefinits o forçats, en el teu idioma quan hi siguin."
 
 #: src/app/settings/subtitles.tsx
-#, fuzzy
 msgid "Subtitles you pick or turn off stay that way the next time you watch that title, and in a show's other episodes. Picking what the settings above would show forgets it."
-msgstr "Els subtítols que escullis o apaguis mentre mires una sèrie quedaran així per als altres episodis. Si esculls el que reproduiria la configuració superior s'oblidarà."
+msgstr "Els subtítols que escullis o apaguis d'aquesta manera el proper cop que miris aquest títol, i en d'altres episodis d'una sèrie. Si esculls el que reproduiria la configuració superior s'oblidarà."
 
 #: src/features/player/keys.ts
 msgid "Subtitles: {label}"
@@ -6124,9 +6123,8 @@ msgid "Turns it on or off for what is playing."
 msgstr "L'activa o desactiva al que s'està reproduint."
 
 #: src/app/settings/interface.tsx
-#, fuzzy
 msgid "TV layout"
-msgstr "Arranjament dels episodis"
+msgstr "Arranjament del televisor"
 
 #: src/lib/format.ts
 msgctxt "genre"
