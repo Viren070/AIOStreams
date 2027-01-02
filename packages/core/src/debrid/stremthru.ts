@@ -1002,16 +1002,16 @@ export class StremThruService
       });
     }
 
+    // Not every service reports whether a torrent is private.
+    magnetDownload.private ??= playbackInfo.private;
+
     // If this attempt loses a parallel failover race, drop the magnet we just
     // added. Skipped for items resolved from an existing library entry
     // (serviceItemId) and for private torrents (seeding obligations).
     if (!playbackInfo.serviceItemId) {
       removeDownloadOnAbort(
         signal,
-        {
-          id: magnetDownload.id,
-          private: magnetDownload.private ?? playbackInfo.private,
-        },
+        magnetDownload,
         (id) => this.removeMagnet(id),
         (m) => logger.warn(m)
       );
@@ -1019,7 +1019,8 @@ export class StremThruService
 
     if (magnetDownload.status !== 'downloaded') {
       StremThruService.playbackLinkCache.set(cacheKey, null, 60);
-      if (!cacheAndPlay) {
+      // A queued torrent may not have an id to poll yet.
+      if (!cacheAndPlay || !magnetDownload.id) {
         return undefined;
       }
       const pollingInterval = this.cacheAndPlayOptions.pollingInterval;
@@ -1037,40 +1038,36 @@ export class StremThruService
           });
         }
         await new Promise((resolve) => setTimeout(resolve, pollingInterval));
-        const list = await this.listMagnets();
-        const magnetDownloadInList = list.find(
-          (magnet) => magnet.hash === hash
+        // Polled by id: the library list is cached and has no files.
+        const polledDownload = await this.getMagnet(
+          magnetDownload.id.toString()
         );
-        if (!magnetDownloadInList) {
-          logger.warn(`Failed to find ${hash} in list`);
-        } else {
-          logger.debug(`Polled status for ${hash}`, {
-            attempt: i + 1,
-            status: magnetDownloadInList.status,
-          });
-          if (magnetDownloadInList.status === 'downloaded') {
-            magnetDownload = magnetDownloadInList;
-            break;
-          }
-          if (['failed', 'invalid'].includes(magnetDownloadInList.status)) {
-            const err = new DebridError(
-              `Magnet download ${magnetDownloadInList.status}`,
-              {
-                statusCode: 400,
-                statusText: `Magnet download ${magnetDownloadInList.status}`,
-                code: 'UNKNOWN',
-                headers: {},
-                body: magnetDownloadInList,
-              }
-            );
-            DebridFailureCache.mark(
-              this.serviceName,
-              'torrent',
-              hash,
-              err
-            ).catch(() => {});
-            throw err;
-          }
+        logger.debug(`Polled status for ${hash}`, {
+          attempt: i + 1,
+          status: polledDownload.status,
+        });
+        if (polledDownload.status === 'downloaded') {
+          magnetDownload = {
+            ...polledDownload,
+            private: polledDownload.private ?? magnetDownload.private,
+          };
+          break;
+        }
+        if (['failed', 'invalid'].includes(polledDownload.status)) {
+          const err = new DebridError(
+            `Magnet download ${polledDownload.status}`,
+            {
+              statusCode: 400,
+              statusText: `Magnet download ${polledDownload.status}`,
+              code: 'UNKNOWN',
+              headers: {},
+              body: polledDownload,
+            }
+          );
+          DebridFailureCache.mark(this.serviceName, 'torrent', hash, err).catch(
+            () => {}
+          );
+          throw err;
         }
       }
       if (magnetDownload.status !== 'downloaded') {
