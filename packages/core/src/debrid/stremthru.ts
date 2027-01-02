@@ -1047,7 +1047,11 @@ export class StremThruService
           status: polledDownload.status,
         });
         if (polledDownload.status === 'downloaded') {
-          magnetDownload = polledDownload;
+          magnetDownload = {
+            ...polledDownload,
+            // Some services only report this when the torrent is added.
+            private: polledDownload.private ?? magnetDownload.private,
+          };
           break;
         }
         if (['failed', 'invalid'].includes(polledDownload.status)) {
