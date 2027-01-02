@@ -1019,7 +1019,7 @@ export class StremThruService
 
     if (magnetDownload.status !== 'downloaded') {
       StremThruService.playbackLinkCache.set(cacheKey, null, 60);
-      // A torrent in TorBox's queue has no id to poll.
+      // A queued torrent may not have an id to poll yet.
       if (!cacheAndPlay || !magnetDownload.id) {
         return undefined;
       }
