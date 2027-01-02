@@ -1049,8 +1049,11 @@ export class StremThruService
         if (polledDownload.status === 'downloaded') {
           magnetDownload = {
             ...polledDownload,
-            // Some services only report this when the torrent is added.
-            private: polledDownload.private ?? magnetDownload.private,
+            // Not every service reports this when polled.
+            private:
+              polledDownload.private ??
+              magnetDownload.private ??
+              playbackInfo.private,
           };
           break;
         }
