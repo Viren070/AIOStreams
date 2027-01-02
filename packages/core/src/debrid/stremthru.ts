@@ -1019,7 +1019,8 @@ export class StremThruService
 
     if (magnetDownload.status !== 'downloaded') {
       StremThruService.playbackLinkCache.set(cacheKey, null, 60);
-      if (!cacheAndPlay) {
+      // A torrent in TorBox's queue has no id to poll.
+      if (!cacheAndPlay || !magnetDownload.id) {
         return undefined;
       }
       const pollingInterval = this.cacheAndPlayOptions.pollingInterval;
@@ -1038,17 +1039,9 @@ export class StremThruService
         }
         await new Promise((resolve) => setTimeout(resolve, pollingInterval));
         // Polled by id: the library list is cached and has no files.
-        let polledDownload: DebridDownload;
-        try {
-          polledDownload = await this.getMagnet(magnetDownload.id.toString());
-        } catch (error) {
-          // A torrent that was just added may not be listed yet.
-          if (error instanceof DebridError && error.statusCode === 404) {
-            logger.warn(`Failed to find ${hash} while polling`);
-            continue;
-          }
-          throw error;
-        }
+        const polledDownload = await this.getMagnet(
+          magnetDownload.id.toString()
+        );
         logger.debug(`Polled status for ${hash}`, {
           attempt: i + 1,
           status: polledDownload.status,
