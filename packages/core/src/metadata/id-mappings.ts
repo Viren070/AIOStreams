@@ -343,6 +343,10 @@ export class IdMappingDataset extends BaseDataset {
     return out;
   }
 
+  public isLoaded(mediaType: 'movie' | 'series'): boolean {
+    return (mediaType === 'movie' ? this.movie : this.tv).imdb.length > 0;
+  }
+
   /**
    * Each type and provider's ordering is built on its first lookup, 4 bytes per
    * mapped row.

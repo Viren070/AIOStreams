@@ -51,6 +51,30 @@ export type AddonDispositionMap = Map<string, AddonDispositionInfo>;
 
 const logger = createLogger('fetcher');
 
+export function supportsAddonMediaType(addon: Addon, queryType: string) {
+  if (
+    addon.mediaTypes &&
+    addon.mediaTypes.length > 0 &&
+    ['movie', 'series', 'anime.series', 'anime.movie'].includes(queryType)
+  ) {
+    const mappedType =
+      queryType === 'anime.series' || queryType === 'anime.movie'
+        ? 'anime'
+        : queryType;
+    const result = addon.mediaTypes.includes(
+      mappedType as 'movie' | 'series' | 'anime'
+    );
+    if (!result) {
+      logger.debug(
+        { addon: getAddonName(addon), type: mappedType },
+        'skipping addon due to media type restriction'
+      );
+    }
+    return result;
+  }
+  return true;
+}
+
 class StreamFetcher {
   private userData: UserData;
   private filter: StreamFilter;
@@ -69,7 +93,8 @@ class StreamFetcher {
 
   public async fetch(
     addons: Addon[],
-    context: StreamContext
+    context: StreamContext,
+    addonIds: ReadonlyMap<Addon, string>
   ): Promise<{
     streams: ParsedStream[];
     errors: {
@@ -115,36 +140,17 @@ class StreamFetcher {
       });
     }
 
-    addons = addons.filter((addon) => {
-      if (
-        addon.mediaTypes &&
-        addon.mediaTypes.length > 0 &&
-        ['movie', 'series', 'anime.series', 'anime.movie'].includes(queryType)
-      ) {
-        let mappedType = queryType;
-        if (queryType === 'anime.series' || queryType === 'anime.movie') {
-          mappedType = 'anime';
-        }
-        const result = addon.mediaTypes.includes(
-          mappedType as 'movie' | 'series' | 'anime'
-        );
-        if (!result) {
-          logger.debug(
-            { addon: getAddonName(addon), type: mappedType },
-            'skipping addon due to media type restriction'
-          );
-        }
-        return result;
-      }
-      return true;
-    });
+    addons = addons.filter((addon) => supportsAddonMediaType(addon, queryType));
 
     // Helper function to fetch streams from an addon and log summary
     const fetchFromAddon = async (addon: Addon) => {
       const start = Date.now();
 
       try {
-        const streams = await new Wrapper(addon).getStreams(type, id);
+        const streams = await new Wrapper(addon).getStreams(
+          type,
+          addonIds.get(addon) ?? id
+        );
         const errorStreams = streams.filter(
           (s) => s.type === constants.ERROR_STREAM_TYPE
         );

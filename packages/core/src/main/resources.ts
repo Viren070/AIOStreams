@@ -34,6 +34,8 @@ import type {
 } from '../db/schemas.js';
 import type { Addon } from '../db/index.js';
 import type { Metadata } from '../metadata/utils.js';
+import { IdMappingDataset } from '../metadata/id-mappings.js';
+import { TMDBMetadata } from '../metadata/tmdb.js';
 import type {
   AIOStreamsContext,
   AIOStreamsError,
@@ -52,7 +54,10 @@ import {
   userAnalyticsEnabled,
   type AnalyticsServiceBreakdown,
 } from '../analytics/index.js';
-import type { AddonDispositionMap } from '../streams/fetcher.js';
+import {
+  supportsAddonMediaType,
+  type AddonDispositionMap,
+} from '../streams/fetcher.js';
 
 const logger = createLogger('core');
 
@@ -152,7 +157,8 @@ function getAddonsForResource(
   ctx: Pick<AIOStreamsContext, 'supportedResources' | 'addons'>,
   resourceName: string,
   type: string,
-  id: string
+  id: string,
+  matchesPrefix = (prefix: string) => id.startsWith(prefix)
 ): Addon[] {
   const addons: Addon[] = [];
   for (const [instanceId, resources] of Object.entries(
@@ -162,7 +168,7 @@ function getAddonsForResource(
       (r) =>
         r.name === resourceName &&
         r.types.includes(type) &&
-        (r.idPrefixes ? r.idPrefixes.some((p) => id.startsWith(p)) : true)
+        (r.idPrefixes ? r.idPrefixes.some(matchesPrefix) : true)
     );
     if (supported) {
       const addon = ctx.addons.find((a) => a.instanceId === instanceId);
@@ -170,6 +176,66 @@ function getAddonsForResource(
     }
   }
   return addons;
+}
+
+async function getStreamAddons(
+  ctx: AIOStreamsContext,
+  { type, id, queryType }: StreamContext
+) {
+  const addons = getAddonsForResource(ctx, 'stream', type, id);
+  const addonIds = new Map<Addon, string>();
+  const match = /^tmdb:(\d+)(:\d+:\d+)?$/.exec(id);
+  if (!match || (type !== 'movie' && type !== 'series')) {
+    return { addons, addonIds };
+  }
+
+  const imdbCandidates = getAddonsForResource(
+    ctx,
+    'stream',
+    type,
+    'tt',
+    (p) => 'tt'.startsWith(p) || /^tt\d/.test(p)
+  );
+  if (
+    !imdbCandidates.some(
+      (addon) =>
+        !addons.includes(addon) && supportsAddonMediaType(addon, queryType)
+    )
+  ) {
+    return { addons, addonIds };
+  }
+
+  const tmdbId = Number(match[1]);
+  let imdbId: string | undefined;
+  if (appConfig.metadata.idMappings.enabled) {
+    try {
+      const dataset = IdMappingDataset.getInstance();
+      if (dataset.isLoaded(type)) {
+        imdbId = dataset.imdbIdFor(type, 'tmdb', tmdbId);
+      }
+    } catch (error) {
+      logger.debug({ error, type, id }, 'ID mapping lookup failed');
+    }
+  }
+  if (!imdbId) {
+    try {
+      imdbId = await new TMDBMetadata({
+        accessToken: ctx.userData.tmdbAccessToken,
+        apiKey: ctx.userData.tmdbApiKey,
+      }).getImdbId(type === 'movie' ? 'movie' : 'tv', tmdbId);
+    } catch {
+      return { addons, addonIds, aliasFailed: true };
+    }
+  }
+  if (!imdbId) return { addons, addonIds, aliasFailed: true };
+
+  const alias = `${imdbId}${match[2] ?? ''}`;
+  for (const addon of getAddonsForResource(ctx, 'stream', type, alias)) {
+    if (addons.includes(addon)) continue;
+    addons.push(addon);
+    addonIds.set(addon, alias);
+  }
+  return { addons, addonIds };
 }
 
 /**
@@ -720,16 +786,6 @@ export async function getStreams(
   const statistics: { title: string; description: string; forced?: boolean }[] =
     [];
 
-  const supportedAddons = getAddonsForResource(ctx, 'stream', type, id);
-
-  logger.debug(
-    {
-      count: supportedAddons.length,
-      addons: supportedAddons.map((a) => a.name),
-    },
-    'found addons for stream resource'
-  );
-
   const context = await StreamContext.create(type, id, ctx.userData);
   ctx.streamContext = context;
 
@@ -757,6 +813,19 @@ export async function getStreams(
     }
   }
 
+  const {
+    addons: supportedAddons,
+    addonIds,
+    aliasFailed,
+  } = await getStreamAddons(ctx, context);
+  logger.debug(
+    {
+      count: supportedAddons.length,
+      addons: supportedAddons.map((a) => a.name),
+    },
+    'found addons for stream resource'
+  );
+
   ctx.filterer.resetFilterTimings();
   ctx.precomputer.resetPrecomputeTimings();
 
@@ -767,7 +836,7 @@ export async function getStreams(
     statistics: addonStatistics,
     dispositions,
     mediaInfoMs: fetcherMediaInfoMs,
-  } = await ctx.fetcher.fetch(supportedAddons, context);
+  } = await ctx.fetcher.fetch(supportedAddons, context, addonIds);
   const fetchMs = Date.now() - fetchStart;
 
   if (
@@ -1039,7 +1108,7 @@ export async function getStreams(
     data: { streams: finalStreams, statistics },
     errors,
   };
-  if (usePipelineCache) {
+  if (usePipelineCache && !aliasFailed) {
     await pipelineResultCache.set(pipelineCacheKey, response, pipelineTtl);
   }
   return response;
