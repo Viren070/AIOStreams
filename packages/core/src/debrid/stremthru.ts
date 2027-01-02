@@ -1002,16 +1002,16 @@ export class StremThruService
       });
     }
 
+    // Not every service reports whether a torrent is private.
+    magnetDownload.private ??= playbackInfo.private;
+
     // If this attempt loses a parallel failover race, drop the magnet we just
     // added. Skipped for items resolved from an existing library entry
     // (serviceItemId) and for private torrents (seeding obligations).
     if (!playbackInfo.serviceItemId) {
       removeDownloadOnAbort(
         signal,
-        {
-          id: magnetDownload.id,
-          private: magnetDownload.private ?? playbackInfo.private,
-        },
+        magnetDownload,
         (id) => this.removeMagnet(id),
         (m) => logger.warn(m)
       );
@@ -1049,11 +1049,7 @@ export class StremThruService
         if (polledDownload.status === 'downloaded') {
           magnetDownload = {
             ...polledDownload,
-            // Not every service reports this when polled.
-            private:
-              polledDownload.private ??
-              magnetDownload.private ??
-              playbackInfo.private,
+            private: polledDownload.private ?? magnetDownload.private,
           };
           break;
         }
